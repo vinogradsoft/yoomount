@@ -1,0 +1,198 @@
+import ComponentUI from "./ComponentUI";
+import container from '../html/tab-container/tab-container-container.html';
+import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
+import PopUpMenu from "../PopUpMenu";
+import MenuItem from "../MenuItem";
+import FleetinglyMenuManager from "../FleetinglyMenuManager";
+import IconButton from "../IconButton";
+import $ from "jquery";
+
+var ui = null;
+export default class TabContainerUI extends ComponentUI {
+
+    constructor() {
+        super();
+    }
+
+    static createUi(comp) {
+        if (ui == null) {
+            ui = new TabContainerUI();
+            return ui;
+        }
+        return ui;
+    }
+
+    installModels(comp) {
+        let selModel = comp.getSelectedModel();
+        if (selModel == null) {
+            selModel = this.createModel(comp);
+            comp.setSelectedModel(selModel);
+        }
+    }
+
+    createHtml(comp) {
+        comp.html = $(container).attr('id', comp.getID());
+    }
+
+    createModel(comp) {
+        return new SelectedInstrumentsModel();
+    }
+
+    executeHandle(e) {
+        let id = $(e.currentTarget).attr('id');
+
+        let component = e.data.component;
+        let idx = component.getModel().getIndexOfId(id);
+        let selModel = component.getSelectedModel();
+
+        if (selModel.isDisabled(idx)) {
+            return true;
+        }
+
+        if (selModel.getSelectedIndex() === idx) {
+            return true;
+        }
+
+        selModel.setSelectedIndex(idx);
+    }
+
+    handleActionListTab(e) {
+        var tabContainer = e.data.component;
+        let model = tabContainer.getModel();
+        let len = model.getCount();
+
+        if (len < 1) {
+            return true;
+        }
+
+        let handle = {
+            actionPerformed: function (e) {
+                let item = e.getSource();
+                let command = e.getActionCommand();
+                let paramCommand = command.split('#');
+
+                if (paramCommand[0] === 'close') {
+
+                    let menuItem = item.getParent();
+                    let popaup = menuItem.getParent();
+                    popaup.setVisible(false);
+                    let manager = popaup.getMenuManager();
+                    manager.setComponent(null);
+                    let id = paramCommand[1];
+
+                    tabContainer.removeItemOf(id);
+                    let comps = popaup.getComponents();
+
+                    for (var i = 0; i < comps.length; i++) {
+                        let it = comps[i];
+                        let c = it.getComponentAt(0);
+                        c.removeActionListener(this);
+                        it.removeActionListener(this);
+                    }
+                    return;
+                }
+
+                if (paramCommand[0] === 'select') {
+
+                    let popaup = item.getParent();
+                    popaup.setVisible(false);
+                    let manager = popaup.getMenuManager();
+                    manager.setComponent(null);
+                    let index = tabContainer.getItemOf(paramCommand[1]);
+                    tabContainer.setSelected(index);
+                    let comps = popaup.getComponents();
+
+                    for (var i = 0; i < comps.length; i++) {
+                        let it = comps[i];
+                        let c = it.getComponentAt(0);
+                        c.removeActionListener(this);
+                        it.removeActionListener(this);
+                    }
+                }
+            }
+        };
+
+        let popup = new PopUpMenu();
+        $(popup.getHtml()).attr('tabindex', '-1');
+
+        let menuManager = new FleetinglyMenuManager();
+        menuManager.setComponent(popup);
+        for (var i = 0; i < len; i++) {
+            let menuItem = new MenuItem();
+            let tabItem = getItemAt(i);
+            menuItem.setLabel(tabItem.label);
+
+            let close = new IconButton();
+
+            menuItem.setIcon(tabItem.icon);
+            menuItem.addTo('info', close);
+            let command = tabItem.id;
+
+            close.setActionCommand('close#' + command);
+            menuItem.setActionCommand('select#' + command);
+
+            menuItem.addActionListener(handle);
+            close.addActionListener(handle);
+
+            popup.add(menuItem);
+        }
+        let target = e.currentTarget;
+
+        let rectTarget = target.getBoundingClientRect();
+        popup.setLocation(-99999, -99999);
+        popup.setVisible(true);
+
+        let compp = document.getElementById(popup.getID());
+        let rect = compp.getBoundingClientRect();
+        popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
+        $(popup.getHtml()).focus();
+    }
+
+    htmlInserted(component) {
+        let id = component.getID();
+        $("#" + id + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.executeHandle);
+        $("#" + id)
+                .on('click', '.cmln-tabs-list-button',
+                        {component: component}, this.handleActionListTab);
+    }
+
+    htmlRemoved(component) {
+        var id = component.getID();
+        $('#' + id).off('click', this.executeHandle);
+        $("#" + component.getID()).off('click', this.handleActionListTab);
+    }
+
+    transform(comp) {
+        let model = comp.getModel();
+
+        if (model == null) {
+            return;
+        }
+
+        let selectedModel = comp.selectedModel;
+        let compHtml = comp.getHtml();
+
+        let renderer = comp.getRenderer();
+        let max = model.getCount();
+        let html = [];
+        for (let i = 0; i < max; i++) {
+            let item = model.getItemAt(i);
+            let idx = selectedModel.getSelectedIndex();
+
+            let isSelected = false;
+            if (i === idx) {
+                isSelected = true;
+            }
+
+            let h = renderer.getVisualizeHtml(comp, i, item, isSelected);
+            html.push(h);
+        }
+        let container = $(compHtml).find(comp.getChildsIndicate());
+        $(container).html(html);
+    }
+
+    getDefaultChildsIndicate(comp) {
+        return '.cmln-tabs';
+    }
+}
+

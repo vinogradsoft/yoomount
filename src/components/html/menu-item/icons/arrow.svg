@@ -1,0 +1,13 @@
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="7.77px"
+     height="10px" viewBox="0 0 7.77 15.18" style="enable-background:new 0 0 7.77 10.18;" xml:space="preserve">
+<style type="text/css">
+	.cmln-item-arrow{
+fill:none;
+stroke:#ffffff;
+stroke-width:1;
+stroke-miterlimit:10;
+    height:10px;
+}
+</style>
+	<polyline class="cmln-item-arrow" points="0.09,0.09 7.59,7.59 0.09,15.09"/>
+</svg>
