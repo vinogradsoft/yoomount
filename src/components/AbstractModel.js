@@ -14,7 +14,7 @@ export default class AbstractModel {
     }
 
     fireStateChanged() {
-        var e = new Event(this);
+        let e = new Event(this);
         for (let [key, listener] of this.stateChangeListeners) {
             listener.stateChanged(e);
         }

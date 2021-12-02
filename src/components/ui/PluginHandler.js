@@ -1,11 +1,4 @@
-
-
-
 export default class PluginHandler {
-
-    constructor() {
-
-    }
 
     componentVisible(e) {
         let comp = e.getSource();
@@ -51,7 +44,7 @@ export default class PluginHandler {
     }
 
     sendAccept(comp, state) {
-        if (comp.getStateAccept() == state) {
+        if (comp.getStateAccept() === state) {
             return;
         }
         comp.setStateAccept(state);
@@ -62,7 +55,7 @@ export default class PluginHandler {
     }
 
     sendSubscribe(comp, state) {
-        if (comp.getStateSubscribe() == state) {
+        if (comp.getStateSubscribe() === state) {
             return;
         }
         comp.setStateSubscribe(state);
@@ -73,7 +66,7 @@ export default class PluginHandler {
     }
 
     buildJobAccept(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT',
@@ -84,11 +77,10 @@ export default class PluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     buildJobSubscribe(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_SUBSCRIBE',
@@ -99,7 +91,6 @@ export default class PluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {

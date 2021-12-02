@@ -15,11 +15,11 @@ export default class SelectedInstrumentsModel {
     }
 
     addDisabledIndexes(ids) {
-        var a = this.disabledIndexes;
+        var indexes = this.disabledIndexes;
         var newDisabled = [];
-        this.disabledIndexes = this.disabledIndexes.concat(ids.filter(function (el) {
-            if (a.indexOf(el) === -1) {
-                newDisabled.push(el);
+        this.disabledIndexes = this.disabledIndexes.concat(ids.filter(function (element) {
+            if (indexes.indexOf(element) === -1) {
+                newDisabled.push(element);
                 return true;
             }
             return false;
@@ -32,7 +32,7 @@ export default class SelectedInstrumentsModel {
     }
 
     addDisabledIndex(id) {
-        var idx = this.disabledIndexes.indexOf(id);
+        let idx = this.disabledIndexes.indexOf(id);
         if (idx === -1) {
             this.disabledIndexes.push(id);
             let evt = new ModelEvent(this, {indexes: [id]}, 'ADDED_DISABLED');
@@ -57,7 +57,7 @@ export default class SelectedInstrumentsModel {
     }
 
     removeDisabledIndex(id) {
-        var idx = this.disabledIndexes.indexOf(id);
+        let idx = this.disabledIndexes.indexOf(id);
         if (idx !== -1) {
             this.disabledIndexes.splice(idx, 1);
             let evt = new ModelEvent(this, {indexes: [id]}, 'REMOVE_DISABLED');

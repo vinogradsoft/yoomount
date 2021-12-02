@@ -7,7 +7,6 @@ export default class DefaultInstrumentRenderer {
     }
 
     getVisualizeHtml(component, index, item, isSelected) {
-       
         let pluginStorage = component.bus.getPluginStorage();
         let plugin = pluginStorage.getPluginByName(item.name);
         let icon = plugin.getIcon();

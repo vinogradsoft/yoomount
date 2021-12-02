@@ -1,11 +1,6 @@
 
 export default class Dispatcher {
 
-    constructor() {
-        this.queue;
-        this.dispatcherContext;
-    }
-
     setContext(context) {
         this.dispatcherContext = context;
     }

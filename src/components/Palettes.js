@@ -93,7 +93,7 @@ export default class Palettes extends Panel {
     setSizeMode(sizeMode) {
         let oldValue = this.sizeMode;
         this.sizeMode = sizeMode;
-        var evt = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
+        let evt = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -115,10 +115,10 @@ export default class Palettes extends Panel {
         }
 
         let idx = this.components.findIndex(function (currentValue) {
-            if (currentValue.constructor.name != 'Slot') {
+            if (!currentValue instanceof Slot) {
                 return false;
             }
-            return currentValue.getPluginName() == pluginName;
+            return currentValue.getPluginName() === pluginName;
         });
 
         return this.getComponentAt(idx);

@@ -1,7 +1,3 @@
-import TopBar from "../components/TopBar";
-import MenuBar from "../components/MenuBar";
-import Instruments from "../components/Instruments";
-import CssFactory from "./CssFactory";
 import ComponentFactory from "./ComponentFactory";
 
 export default class FrameEnvAssistant {
@@ -28,8 +24,7 @@ export default class FrameEnvAssistant {
     create(params) {
         let componentFactoryProto = this.factories.get('component');
         let componentFactory = new componentFactoryProto();
-        let component = componentFactory.create(params);
-        return component;
+        return componentFactory.create(params);
     }
 
     addFactoryListener(l) {

@@ -2,8 +2,8 @@ import FrameEnvAssistant from "./FrameEnvAssistant";
 import ContextSupport from "../components/ContextSupport";
 import PropertyEvent from "../components/event/PropertyEvent";
 import Bus from "../bus/Bus";
-import CssFactory from "./CssFactory";
 import PluginFactory from "./PluginFactory";
+import DependencyFactory from "./DependencyFactory";
 
 export default class Bootstrap {
 
@@ -25,7 +25,7 @@ export default class Bootstrap {
     setMaster(master) {
         let oldValue = this.master;
         this.master = master;
-        var evt = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
+        let evt = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -36,35 +36,35 @@ export default class Bootstrap {
     setBus(bus) {
         let oldValue = this.bus;
         this.bus = bus;
-        var evt = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
+        let evt = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setSystemStyles(styles) {
         let oldValue = this.styles;
         this.styles = styles;
-        var evt = new PropertyEvent(this, 'SYSTEM_STYLES_CHANGED', oldValue, styles);
+        let evt = new PropertyEvent(this, 'SYSTEM_STYLES_CHANGED', oldValue, styles);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setPluginEnvironment(env) {
         let oldValue = this.envPlugin;
         this.envPlugin = env;
-        var evt = new PropertyEvent(this, 'PLUGINS_ENV_CHANGED', oldValue, env);
+        let evt = new PropertyEvent(this, 'PLUGINS_ENV_CHANGED', oldValue, env);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setFrameEnvironment(env) {
         let oldValue = this.envFrame;
         this.envFrame = env;
-        var evt = new PropertyEvent(this, 'FRAME_ENV_CHANGED', oldValue, env);
+        let evt = new PropertyEvent(this, 'FRAME_ENV_CHANGED', oldValue, env);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setEventQueueURL(url) {
         let oldValue = this.eventQueueURL;
         this.eventQueueURL = url;
-        var evt = new PropertyEvent(this, 'EVENT_QUEUE_URL_CHANGED', oldValue, url);
+        let evt = new PropertyEvent(this, 'EVENT_QUEUE_URL_CHANGED', oldValue, url);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -114,8 +114,8 @@ class EnvExtractor {
         this.bootstrap.setPluginEnvironment(this.plugins);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let master = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let master = propertyEvent.getNewValue();
         let jsonObject = master.getJsonObject();
 
         this.extractSystemStyles(jsonObject);
@@ -152,8 +152,8 @@ class BusHandler {
         this.bootstrap.addPropertyChengeListener(this, 'EVENT_QUEUE_URL_CHANGED');
     }
 
-    firePropertyChange(proppertyEvent) {
-        let url = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let url = propertyEvent.getNewValue();
         let bus = new Bus(url);
         this.bootstrap.setBus(bus);
     }
@@ -161,15 +161,19 @@ class BusHandler {
 }
 
 class SystemStyleHandler {
+
     constructor(bootstrap) {
         this.bootstrap = bootstrap;
         this.bootstrap.addPropertyChengeListener(this, 'SYSTEM_STYLES_CHANGED');
     }
-
-    firePropertyChange(proppertyEvent) {
-        let styles = proppertyEvent.getNewValue();
-        let cssFactory = new CssFactory();
-        cssFactory.create(styles);
+//TODO: пересмотреть
+    firePropertyChange(propertyEvent) {
+        let styles = propertyEvent.getNewValue();
+        if (!styles.hasOwnProperty('css')) {
+            return;
+        }
+        let dependencyFactory = new DependencyFactory();
+        dependencyFactory.create(styles.css,'link');
     }
 }
 
@@ -179,8 +183,8 @@ class FrameHandler {
         this.bootstrap.addPropertyChengeListener(this, 'FRAME_ENV_CHANGED');
     }
 
-    firePropertyChange(proppertyEvent) {
-        let env = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let env = propertyEvent.getNewValue();
         this.bootstrap.frame.buildOf(env);
         this.bootstrap.frame.setVisible(true);
     }
@@ -192,43 +196,40 @@ class PluginHandler {
         this.bootstrap.addPropertyChengeListener(this, 'PLUGINS_ENV_CHANGED');
     }
 
-    firePropertyChange(proppertyEvent) {
+    firePropertyChange(propertyEvent) {
+        //TODO: btoa везде заменить на альтернативу
         let id = 'Plugin-' + btoa(Math.random()).substring(0, 12);
-        let env = proppertyEvent.getNewValue();
+        let env = propertyEvent.getNewValue();
         let max = env.length;
-        let pliginFactory = new PluginFactory(this.bootstrap.bus);
+        let pluginFactory = new PluginFactory(this.bootstrap.bus);
         this.sessionInit(id, max);
 
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             let pEnv = env[i];
-            pliginFactory.executeRegister(pEnv, id);
+            pluginFactory.executeRegister(pEnv, id);
         }
         this.sessionFinal(id);
     }
 
     sessionInit(id, count) {
-        let message = {
+        this.bootstrap.bus.getSender().sendMessage({
             head: 'job',
             body: {
                 name: 'SESSION_INIT',
                 meta: {id: id, countActivity: count},
                 priority: 1
             }
-        };
-        let sender = this.bootstrap.bus.getSender();
-        sender.sendMessage(message);
+        });
     }
 
     sessionFinal(id) {
-        let message = {
+        this.bootstrap.bus.getSender().sendMessage({
             head: 'job',
             body: {
                 name: 'SESSION_FINAL',
                 meta: id,
                 priority: 1
             }
-        };
-        let sender = this.bootstrap.bus.getSender();
-        sender.sendMessage(message);
+        });
     }
 }

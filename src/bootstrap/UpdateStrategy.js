@@ -1,13 +1,6 @@
-import PopUpMenu from "../components/PopUpMenu";
-import MenuItem from "../components/MenuItem";
-import MenuBarItem from "../components/MenuBarItem";
 import ComponentEvent from "../components/event/ComponentEvent";
 
 export default class UpdateStrategy {
-
-    constructor() {
-
-    }
 
     external(component, assistant) {
         let method = this['exec' + component.constructor.name];
@@ -15,14 +8,14 @@ export default class UpdateStrategy {
     }
 
     execMenuItem(component, assistant) {
-        if (assistant.size() == 0) {
+        if (assistant.size() === 0) {
             let param = assistant.getExecutionParams();
             let icon = param.icon;
             let info = param.info;
-            if (icon != null && icon != '') {
+            if (icon != null && icon !== '') {
                 component.setIcon(icon);
             }
-            if (info != null && info != '') {
+            if (info != null && info !== '') {
                 component.setLabelInfo(info);
             }
             return;
@@ -40,7 +33,7 @@ export default class UpdateStrategy {
         let menuItem = component.getComponentOf(label);
 
         if (menuItem != null) {
-            if (assistant.size() == 0) {
+            if (assistant.size() === 0) {
                 let param = assistant.getExecutionParams();
                 if (Reflect.has(param, 'icon')) {
                     menuItem.setIcon(param.icon);
@@ -57,7 +50,7 @@ export default class UpdateStrategy {
     }
 
     execMenuBarItem(component, assistant) {
-        if (assistant.size() == 0) {
+        if (assistant.size() === 0) {
             return;
         }
 

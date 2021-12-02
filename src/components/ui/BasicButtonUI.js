@@ -54,19 +54,20 @@ export default class BasicButtonUI extends ComponentUI {
         if (!model) {
             return;
         }
+        let selector = '#' + comp.getID();
 
         if (model.isEnabled()) {
-            $('#' + comp.getID()).removeClass('cmln-disabled');
+            $(selector).removeClass('cmln-disabled');
         } else {
-            $('#' + comp.getID()).addClass('cmln-disabled');
-            $('#' + comp.getID()).removeClass('cmln-selected');
+            $(selector).addClass('cmln-disabled');
+            $(selector).removeClass('cmln-selected');
             return;
         }
 
         if (model.isSelected()) {
-            $('#' + comp.getID()).addClass('cmln-selected');
+            $(selector).addClass('cmln-selected');
         } else {
-            $('#' + comp.getID()).removeClass('cmln-selected');
+            $(selector).removeClass('cmln-selected');
         }
     }
 

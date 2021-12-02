@@ -2,6 +2,7 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import TabContainerUI from "./ui/TabContainerUI";
 import DefaultTebContainerModel from "./DefaultTebContainerModel";
+import DefaultInstrumentRenderer from "./DefaultInstrumentRenderer";
 
 export default class TabContainer extends Container {
 
@@ -26,7 +27,7 @@ export default class TabContainer extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        var evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -48,7 +49,7 @@ export default class TabContainer extends Container {
 
     removeItemOf(value) {
         let idx = this.model.getIndexOf(value);
-        if (idx == -1) {
+        if (idx === -1) {
             return;
         }
         this.model.removeItemAt(idx);
@@ -56,7 +57,7 @@ export default class TabContainer extends Container {
 
     getItemOf(id) {
         let idx = this.model.getIndexOf(id);
-        if (idx == -1) {
+        if (idx === -1) {
             return null;
         }
         return this.model.getItemAt(idx);
@@ -65,7 +66,7 @@ export default class TabContainer extends Container {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        var evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
+        let evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -76,7 +77,7 @@ export default class TabContainer extends Container {
     setRenderer(renderer) {
         let oldValue = this.renderer;
         this.renderer = renderer;
-        var evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
+        let evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -122,25 +123,25 @@ class ModelHandler {
         this.currentContainer;
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
 
         if (name === 'MODEL_CHANGED') {
 
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
 
         } else if (name === 'SELECTED_MODEL_CHANGED') {
 
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
 
@@ -166,7 +167,6 @@ class ModelHandler {
             if (selectedIndex > data.index) {
                 selectedIndex--;
                 selectedModel.setSelectedIndex(selectedIndex);
-                return;
             }
 
         } else if (type === 'CLEAR_ITEMS') {

@@ -50,7 +50,7 @@ export default class Frame extends Container {
     setMaster(master) {
         let oldValue = this.master;
         this.master = master;
-        var evt = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
+        let evt = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -61,7 +61,7 @@ export default class Frame extends Container {
     setChildsIndicateOfLeft(indicate) {
         let oldValue = this.childsIndicateLeft;
         this.childsIndicateLeft = indicate;
-        var evt = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -75,7 +75,7 @@ export default class Frame extends Container {
     setChildsIndicateOfRight(indicate) {
         let oldValue = this.childsIndicateRight;
         this.childsIndicateRight = indicate;
-        var evt = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -89,7 +89,7 @@ export default class Frame extends Container {
     setChildsIndicateOfTop(indicate) {
         let oldValue = this.childsIndicateTop;
         this.childsIndicateTop = indicate;
-        var evt = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -103,7 +103,7 @@ export default class Frame extends Container {
     setChildsIndicateOfBottom(indicate) {
         let oldValue = this.childsIndicateBottom;
         this.childsIndicateBottom = indicate;
-        var evt = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -138,7 +138,7 @@ export default class Frame extends Container {
         }
 
         this.components.push(component);
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executEvent(evt);
         component.setParent(this);
     }
@@ -149,43 +149,43 @@ export default class Frame extends Container {
         this.title = object.title;
         this.description = object.description;
         this.setIndicateInsert(object.space);
-        let evts = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
-        environment.fireCreatedStart(evts);
+        let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
+        environment.fireCreatedStart(eventStartCreated);
         super.buildOf(environment);
-        let evt = new ComponentEvent(environment, {}, 'COMPONENTS_CREATED', this);
-        environment.fireCreatedComplete(evt);
+        let eventCreated = new ComponentEvent(environment, {}, 'COMPONENTS_CREATED', this);
+        environment.fireCreatedComplete(eventCreated);
     }
 
     toEnvironment() {
-        let senv = {};
-        senv.name = this.name;
-        senv.title = this.title;
-        senv.description = this.description;
-        senv.space = this.getIndicateInsert();
+        let selfEnv = {};
+        selfEnv.name = this.name;
+        selfEnv.title = this.title;
+        selfEnv.description = this.description;
+        selfEnv.space = this.getIndicateInsert();
         let max = this.components.length;
         if (max > 0) {
-            senv.childs = [];
-            for (var i = 0; i < max; i++) {
+            selfEnv.childs = [];
+            for (let i = 0; i < max; i++) {
                 let component = this.components[i];
-                let cenv = component.toEnvironment();
+                let componentEnv = component.toEnvironment();
 
-                if (cenv.space === this.getChildsIndicateOfLeft()) {
-                    cenv.space = 'left';
-                } else if (cenv.space === this.getChildsIndicateOfRight()) {
-                    cenv.space = 'right';
-                } else if (cenv.space === this.getChildsIndicateOfTop()) {
-                    cenv.space = 'top';
-                } else if (cenv.space === this.getChildsIndicateOfBottom()) {
-                    cenv.space = 'bottom';
-                } else if (cenv.space === this.getChildsIndicate()) {
-                    cenv.space = 'center';
+                if (componentEnv.space === this.getChildsIndicateOfLeft()) {
+                    componentEnv.space = 'left';
+                } else if (componentEnv.space === this.getChildsIndicateOfRight()) {
+                    componentEnv.space = 'right';
+                } else if (componentEnv.space === this.getChildsIndicateOfTop()) {
+                    componentEnv.space = 'top';
+                } else if (componentEnv.space === this.getChildsIndicateOfBottom()) {
+                    componentEnv.space = 'bottom';
+                } else if (componentEnv.space === this.getChildsIndicate()) {
+                    componentEnv.space = 'center';
                 } else {
-                    cenv.space = 'default';
+                    componentEnv.space = 'default';
                 }
-                senv.childs.push(cenv);
+                selfEnv.childs.push(componentEnv);
             }
         }
-        return senv;
+        return selfEnv;
     }
 
 }

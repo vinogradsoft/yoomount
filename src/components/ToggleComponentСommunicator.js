@@ -4,7 +4,7 @@
  * and open the template in the editor.
  */
 
-export default class ToggleComponentСommunicator {
+export default class ToggleComponentCommunicator {
 
     constructor(sender) {
         this.sender = sender;

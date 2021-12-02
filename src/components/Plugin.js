@@ -42,7 +42,7 @@ export default class Plugin extends Container {
             this.setUI(PluginUI.createUi(this));
         }
 
-        var evt = new PropertyEvent(this, 'PLUGIN_CHANGED', oldValue, plugin);
+        let evt = new PropertyEvent(this, 'PLUGIN_CHANGED', oldValue, plugin);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 

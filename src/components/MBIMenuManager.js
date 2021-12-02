@@ -24,28 +24,28 @@ export default class MBIMenuManager extends MenuManager {
     componentHandler(e) {
         let comp = e.data.component;
         let orig = e.originalEvent;
+        // TODO:  клик
+        //comp.isSelected() && $(orig.relatedTarget).hasClass('cmln-popup-menu-item')
         if (comp.isSelected() && !$(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
             let model = e.data.menuBar.getSelectedModel();
             model.clearSelection();
-            $(this).focus();
-            console.log('orig.relatedTarget1', orig.relatedTarget);
-            console.log('comp.isSelected()1', comp.isSelected());
+//TODO: нужно произвести клик
         }
         console.log('orig.relatedTarget', orig.relatedTarget);
         console.log('comp.isSelected()', comp.isSelected());
-//$(this).focus();
+        $(this).focus();
     }
 
     insertPopupMenu(comp, e) {
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
-                {component: this.component, popupMenu: comp, menuBar: this.menuBar},
-                this.popupHandler);
+            {component: this.component, popupMenu: comp, menuBar: this.menuBar},
+            this.popupHandler);
     }
 
     popupHandler(e) {
-        let terget = $(e.currentTarget);
+        let target = $(e.currentTarget);
         console.log('e.currentTarget', e.currentTarget);
-        let id = terget.attr('id');
+        let id = target.attr('id');
         let popupMenu = e.data.popupMenu;
         let comp = popupMenu.getComponent(id);
         let c = e.data.component;

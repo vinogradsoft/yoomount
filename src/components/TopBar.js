@@ -18,7 +18,7 @@ export default class TopBar extends Container {
     setRightPositionOf(index) {
         let oldValue = this.rightPositionIndex;
         this.rightPositionIndex = index;
-        var evt = new PropertyEvent(this, 'RIGHT_POSITION', oldValue, index);
+        let evt = new PropertyEvent(this, 'RIGHT_POSITION', oldValue, index);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -29,7 +29,7 @@ export default class TopBar extends Container {
         let max = this.components.length;
         if (max > 0) {
             senv.childs = [];
-            for (var i = 0; i < max; i++) {
+            for (let i = 0; i < max; i++) {
                 let component = this.components[i];
                 let cenv = component.toEnvironment();
                 cenv.space = 'default';

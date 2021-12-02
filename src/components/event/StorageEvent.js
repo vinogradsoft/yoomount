@@ -1,6 +1,7 @@
 import Event from "./Event";
 
 export default class StorageEvent extends Event {
+
     constructor(source, eventType, data) {
         super(source);
         this.eventType = eventType;

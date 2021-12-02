@@ -1,4 +1,3 @@
-
 export default class Point {
     constructor(x, y) {
         this.x = x;
@@ -22,9 +21,6 @@ export default class Point {
     }
 
     equals(point) {
-        if (point.getX() === this.x && point.getY() === this.y) {
-            return true;
-        }
-        return false;
+        return point.getX() === this.x && point.getY() === this.y;
     }
 }

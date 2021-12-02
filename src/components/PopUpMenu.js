@@ -1,5 +1,6 @@
 import Container from "./Container";
 import PopUpMenuUI from "./ui/PopUpMenuUI";
+import MenuItem from "./MenuItem";
 
 export default class PopUpMenu extends Container {
 
@@ -20,7 +21,7 @@ export default class PopUpMenu extends Container {
             let len = this.getComponentCount();
             if (len > 0) {
 
-                for (var i = 0; i < len; i++) {
+                for (let i = 0; i < len; i++) {
                     let item = this.components[i];
                     this.menuManager.removeMenuItem(item);
                 }
@@ -34,7 +35,7 @@ export default class PopUpMenu extends Container {
 
 
         let  len2 = this.getComponentCount();
-        for (var ii = 0; ii < len2; ii++) {
+        for (let ii = 0; ii < len2; ii++) {
             let item = this.components[ii];
             menuManager.addMenuItem(item);
         }
@@ -52,10 +53,10 @@ export default class PopUpMenu extends Container {
         }
 
         let idx = this.components.findIndex(function (currentValue) {
-            if (currentValue.constructor.name != 'MenuItem') {
+            if (!currentValue instanceof MenuItem) {
                 return false;
             }
-            return currentValue.getLabel() == label;
+            return currentValue.getLabel() === label;
         });
 
         return this.getComponentAt(idx);
@@ -70,32 +71,32 @@ class Handler {
         this.comp.addPropertyChengeListener(this);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (oldModel != null) {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         } else if (name === 'COMPONENT_ADDED') {
-            let newMenuItem = proppertyEvent.getNewValue();
+            let newMenuItem = propertyEvent.getNewValue();
             newMenuItem.addPropertyChengeListener(this, 'POPUP_MENU_CHANGED');
             let menu = newMenuItem.getMenu();
             if (menu != null) {
                 this.comp.addComponentChengeListener(menu.parentMenuHandler);
             }
         } else if (name === 'COMPONENT_REMOVED') {
-            let removeMenuItem = proppertyEvent.getNewValue();
+            let removeMenuItem = propertyEvent.getNewValue();
             removeMenuItem.removePropertyChengeListener(this);
             let menu = removeMenuItem.getMenu();
             if (menu != null) {
                 this.comp.removeComponentChengeListener(menu.parentMenuHandler);
             }
         } else if (name === 'POPUP_MENU_CHANGED') {
-            let oldMenu = proppertyEvent.getOldValue();
-            let newMenu = proppertyEvent.getNewValue();
+            let oldMenu = propertyEvent.getOldValue();
+            let newMenu = propertyEvent.getNewValue();
             if (oldMenu != null) {
                 this.comp.removeComponentChengeListener(oldMenu.parentMenuHandler);
             }

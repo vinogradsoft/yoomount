@@ -6,20 +6,20 @@ export default class ProppertySupport {
 
     addPropertyChengeListener(listener, propName = 'all') {
 
-        var l = this.listeners.get(propName);
+        let listenerData = this.listeners.get(propName);
 
-        if (typeof l === "undefined") {
-            l = [];
-            l.push(listener);
-            this.listeners.set(propName, l);
+        if (typeof listenerData === "undefined") {
+            listenerData = [];
+            listenerData.push(listener);
+            this.listeners.set(propName, listenerData);
             return;
         }
-        l.push(listener);
+        listenerData.push(listener);
     }
 
     removePropertyChengeListener(listener) {
         this.listeners.forEach(function (value, key, map) {
-            var idx = value.indexOf(listener);
+            let idx = value.indexOf(listener);
             if (idx !== -1) {
                 value.splice(idx, 1);
             }
@@ -27,18 +27,18 @@ export default class ProppertySupport {
     }
 
     executEvent(evt) {
-        var name = evt.getPropertyName();
-        var l = this.listeners.get(name);
-        var all = this.listeners.get('all');
+        let name = evt.getPropertyName();
+        let listener = this.listeners.get(name);
+        let listenerSubscribeAll = this.listeners.get('all');
 
-        if (typeof all !== "undefined") {
-            for (var index = 0; index < all.length; ++index) {
-                all[index].firePropertyChange(evt);
+        if (typeof listenerSubscribeAll !== "undefined") {
+            for (let index = 0; index < listenerSubscribeAll.length; ++index) {
+                listenerSubscribeAll[index].firePropertyChange(evt);
             }
         }
-        if (typeof l !== "undefined") {
-            for (var index = 0; index < l.length; ++index) {
-                l[index].firePropertyChange(evt);
+        if (typeof listener !== "undefined") {
+            for (let index = 0; index < listener.length; ++index) {
+                listener[index].firePropertyChange(evt);
             }
         }
 

@@ -11,11 +11,7 @@ export default class EditorManager {
             throw new Error("This type (" + type + ") of editor is not supported!");
         }
         this.editors.forEach((editor, key, map) => {
-            if (type !== key) {
-                editor.setVisible(false);
-            } else {
-                editor.setVisible(true);
-            }
+            editor.setVisible(type === key);
         });
     }
 

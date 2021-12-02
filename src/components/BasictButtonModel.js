@@ -1,6 +1,6 @@
 import ModelEvent from "./event/ModelEvent";
 /**
- * Создан для будущего рефакторинга
+ * TODO: Создан для будущего рефакторинга
  */
 export default class BasictButtonModel {
 
@@ -21,7 +21,7 @@ export default class BasictButtonModel {
     }
 
     setSelected(select) {
-        if (select == this.isSelected()) {
+        if (select === this.isSelected()) {
             return;
         }
         this.select = select;

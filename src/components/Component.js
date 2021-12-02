@@ -27,7 +27,7 @@ export default class Component {
     setBus(bus) {
         let oldValue = this.bus;
         this.bus = bus;
-        var evt = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
+        let evt = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -38,7 +38,7 @@ export default class Component {
     setIndicateInsert(indicate) {
         let oldValue = this.indicateInsert;
         this.indicateInsert = indicate;
-        var evt = new PropertyEvent(this, 'INDICATE_INSERT_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'INDICATE_INSERT_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -90,9 +90,9 @@ export default class Component {
     }
 
     setHtml(html) {
-        var oldValue = this.html;
+        let oldValue = this.html;
         this.html = html;
-        var evt = new PropertyEvent(this, this.contextSupport.HTML_CHANGED, oldValue, html);
+        let evt = new PropertyEvent(this, this.contextSupport.HTML_CHANGED, oldValue, html);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -112,7 +112,7 @@ export default class Component {
         let oldValue = this.menu;
         this.menu = menu;
 
-        var evt = new PropertyEvent(this, 'POPUP_MENU_CHANGED', oldValue, menu);
+        let evt = new PropertyEvent(this, 'POPUP_MENU_CHANGED', oldValue, menu);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -133,18 +133,18 @@ export default class Component {
     }
 
     setID(id) {
-        var oldValue = this.id;
+        let oldValue = this.id;
         this.id = id;
-        var evt = new PropertyEvent(this, this.contextSupport.ID_CHANGED, oldValue, id);
+        let evt = new PropertyEvent(this, this.contextSupport.ID_CHANGED, oldValue, id);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setLocation(x, y) {
-        var oldValue = new Point(this.x, this.y);
+        let oldValue = new Point(this.x, this.y);
         this.x = x;
         this.y = y;
         let point = new Point(x, y);
-        var evt = new PropertyEvent(this, this.contextSupport.LOCATION_CHANGED, oldValue, point);
+        let evt = new PropertyEvent(this, this.contextSupport.LOCATION_CHANGED, oldValue, point);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -158,13 +158,13 @@ export default class Component {
     }
 
     setBounds(x, y, width, height) {
-        var oldValue = new Rectangle(this.x, this.y, this.width, this.height);
+        let oldValue = new Rectangle(this.x, this.y, this.width, this.height);
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
         let rect = new Rectangle(x, y, width, height);
-        var evt = new PropertyEvent(this, this.contextSupport.BOUNDS_CHANGED, oldValue, rect);
+        let evt = new PropertyEvent(this, this.contextSupport.BOUNDS_CHANGED, oldValue, rect);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -179,7 +179,7 @@ export default class Component {
     setMenuManager(menuManager) {
         let oldValue = this.menuManager;
         this.menuManager = menuManager;
-        var evt = new PropertyEvent(this, this.contextSupport.MENU_MANAGER_CHANGED, oldValue, menuManager);
+        let evt = new PropertyEvent(this, this.contextSupport.MENU_MANAGER_CHANGED, oldValue, menuManager);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -196,7 +196,7 @@ export default class Component {
     }
 
     setVisible(visible) {
-        if (visible == this.isVisible()) {
+        if (visible === this.isVisible()) {
             return;
         }
         this.visible = visible;
@@ -212,28 +212,28 @@ export default class Component {
     }
 
     fireComponentVisible() {
-        var e = new ComponentEvent(this, {}, 'VISIBLE', true);
+        let e = new ComponentEvent(this, {}, 'VISIBLE', true);
         for (let [key, listener] of this.componentListeners) {
             listener.componentVisible(e);
         }
     }
 
     fireComponentHiden() {
-        var e = new ComponentEvent(this, {}, 'VISIBLE', false);
+        let e = new ComponentEvent(this, {}, 'VISIBLE', false);
         for (let [key, listener] of this.componentListeners) {
             listener.componentHiden(e);
         }
     }
 
     setUI(ui) {
-        var oldValue = this.ui;
+        let oldValue = this.ui;
         this.ui = ui;
         if (oldValue != null) {
             this.uninstallUI(oldValue);
         }
 
         this.installUI(ui);
-        var evt = new PropertyEvent(this, this.contextSupport.UI_CHANGED, oldValue, ui);
+        let evt = new PropertyEvent(this, this.contextSupport.UI_CHANGED, oldValue, ui);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -243,7 +243,7 @@ export default class Component {
 
     installUI(ui) {
         ui.installUI(this);
-        var evt = new PropertyEvent(this, this.contextSupport.UI_INSTALLED, null, ui);
+        let evt = new PropertyEvent(this, this.contextSupport.UI_INSTALLED, null, ui);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -252,7 +252,7 @@ export default class Component {
             return;
         }
         ui.uninstallUI(this);
-        var evt = new PropertyEvent(this, this.contextSupport.UI_UNINSTALLED, null, ui);
+        let evt = new PropertyEvent(this, this.contextSupport.UI_UNINSTALLED, null, ui);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 

@@ -3,7 +3,6 @@ import container from '../html/frame/frame-container.html';
 import Bootstrap from "../../bootstrap/Bootstrap";
 import $ from "jquery";
 
-
 export default class FrameUI extends ComponentUI {
 
     constructor(frame) {
@@ -48,10 +47,10 @@ export default class FrameUI extends ComponentUI {
         return '.cmln-statusbar-space';
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'MASTER_CHANGED') {
-            let master = proppertyEvent.getNewValue();
+            let master = propertyEvent.getNewValue();
             let bootstrap = new Bootstrap(this.frame);
             bootstrap.setMaster(master);
             this.bus = bootstrap.bus;
@@ -76,8 +75,9 @@ export default class FrameUI extends ComponentUI {
         let parent = frame.getParent();
         if (parent == null) {
             if (frame.isDocumentInserted()) {
+                let selector = '#' + frame.getID();
                 frame.html = $('#' + frame.getID()).clone();
-                $('#' + frame.getID()).remove();
+                $(selector).remove();
                 frame.removeFromDocument();
             }
             return;

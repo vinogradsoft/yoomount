@@ -1,6 +1,5 @@
 import Event from "./Event";
 
-
 export default class DocumentEvent extends Event {
 
     constructor(source, component, child) {

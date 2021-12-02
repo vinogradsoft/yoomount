@@ -1,5 +1,3 @@
-
-
 export default class Session {
 
     constructor(id, sender) {
@@ -9,15 +7,14 @@ export default class Session {
         this.pluginNames = [];
         this.flagFinal = false;
 
-        let message = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'SESSION_START',
                 meta: id,
                 priority: 1
             }
-        };
-        this.sender.sendMessage(message);
+        });
     }
 
     addTask(event) {
@@ -29,16 +26,15 @@ export default class Session {
         this.tasks.delete(name);
         this.pluginNames.push({name: name, activity: event.name});
 
-        if (this.tasks.size == 0 && this.flagFinal) {
-            let finalMessage = {
+        if (this.tasks.size === 0 && this.flagFinal) {
+            this.sender.sendMessage({
                 head: 'job',
                 body: {
                     name: 'SESSION_END',
                     meta: {sessionId: this.id, history: this.pluginNames},
                     priority: 1
                 }
-            };
-            this.sender.sendMessage(finalMessage);
+            });
             return false;
         }
         return true;

@@ -4,7 +4,6 @@ export default class EditorPlugin extends Plugin {
 
     constructor() {
         super();
-
     }
 
 }

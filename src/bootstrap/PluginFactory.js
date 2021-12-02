@@ -17,7 +17,6 @@ export default class PluginFactory {
         factory.setEnv(env);
 
         if (factory.isSurrogate()) {
-            //Surrogate rgister
             return;
         }
 
@@ -29,15 +28,14 @@ export default class PluginFactory {
 
         if (Reflect.has(env, 'menus')) {
             let menus = {menus: env.menus, initial: env.initial, name: env.name};
-            let job = {
+            sender.sendMessage({
                 head: 'job',
                 body: {
                     name: 'CREATE_MENU_ITEMS',
                     meta: menus,
                     priority: 1
                 }
-            };
-            sender.sendMessage(job);
+            });
         }
     }
 }

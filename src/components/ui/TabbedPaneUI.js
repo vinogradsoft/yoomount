@@ -8,6 +8,7 @@ import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import $ from "jquery";
+import Tab from "../Tab";
 
 
 export default class TabbedPaneUI extends ComponentUI {
@@ -29,8 +30,8 @@ export default class TabbedPaneUI extends ComponentUI {
     htmlInserted(component) {
         $("#" + component.getID() + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.handleActionTab);
         $("#" + component.getID())
-                .on('click', '.cmln-tabs-list-button',
-                        {component: component}, this.handleActionListTab);
+            .on('click', '.cmln-tabs-list-button',
+                {component: component}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
@@ -56,20 +57,20 @@ export default class TabbedPaneUI extends ComponentUI {
                 if (paramCommand[0] === 'close') {
 
                     let menuItem = item.getParent();
-                    let popaup = menuItem.getParent();
-                    popaup.setVisible(false);
-                    let manager = popaup.getMenuManager();
+                    let popup = menuItem.getParent();
+                    popup.setVisible(false);
+                    let manager = popup.getMenuManager();
                     manager.setComponent(null);
                     let id = paramCommand[1];
                     //  let index = tabbedPane.getIndexOf(id);
                     tabbedPane.removeTab(id);
                     // tabbedPane.setSelectedTab(index);
-                    let comps = popaup.getComponents();
+                    let comps = popup.getComponents();
 
-                    for (var i = 0; i < comps.length; i++) {
+                    for (let i = 0; i < comps.length; i++) {
                         let it = comps[i];
-                        let c = it.getComponentAt(0);
-                        c.removeActionListener(this);
+                        let component = it.getComponentAt(0);
+                        component.removeActionListener(this);
                         it.removeActionListener(this);
                     }
                     return;
@@ -77,18 +78,18 @@ export default class TabbedPaneUI extends ComponentUI {
 
                 if (paramCommand[0] === 'select') {
 
-                    let popaup = item.getParent();
-                    popaup.setVisible(false);
-                    let manager = popaup.getMenuManager();
+                    let popup = item.getParent();
+                    popup.setVisible(false);
+                    let manager = popup.getMenuManager();
                     manager.setComponent(null);
                     let index = tabbedPane.getIndexOf(paramCommand[1]);
                     tabbedPane.setSelectedTab(index);
-                    let comps = popaup.getComponents();
+                    let comps = popup.getComponents();
 
-                    for (var i = 0; i < comps.length; i++) {
+                    for (let i = 0; i < comps.length; i++) {
                         let it = comps[i];
-                        let c = it.getComponentAt(0);
-                        c.removeActionListener(this);
+                        let component = it.getComponentAt(0);
+                        component.removeActionListener(this);
                         it.removeActionListener(this);
                     }
                 }
@@ -100,7 +101,7 @@ export default class TabbedPaneUI extends ComponentUI {
 
         let menuManager = new FleetinglyMenuManager();
         menuManager.setComponent(popup);
-        for (var i = 0; i < len; i++) {
+        for (let i = 0; i < len; i++) {
             let menuItem = new MenuItem();
             let tab = tabs[i];
             menuItem.setLabel(tab.getLabel());
@@ -125,8 +126,8 @@ export default class TabbedPaneUI extends ComponentUI {
         popup.setLocation(-99999, -99999);
         popup.setVisible(true);
 
-        let compp = document.getElementById(popup.getID());
-        let rect = compp.getBoundingClientRect();
+        let popupElement = document.getElementById(popup.getID());
+        let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
         $(popup.getHtml()).focus();
     }
@@ -168,7 +169,7 @@ export default class TabbedPaneUI extends ComponentUI {
     installManagers(comp) {
         let manager = new DataManager(this);
         comp.setEditorManager(manager);//dataManager set
-        comp.EditorManager
+        // comp.EditorManager
     }
 
     createManager(comp) {
@@ -220,24 +221,24 @@ export default class TabbedPaneUI extends ComponentUI {
         return '.cmln-tab-page';
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         } else if (name === 'COMPONENT_ADDED') {
-            let comp = proppertyEvent.getNewValue();
-            if (comp.constructor.name === 'Tab') {
+            let comp = propertyEvent.getNewValue();
+            if (comp instanceof Tab) {
                 comp.addActionListener(this);
                 comp.setActionCommand(comp.getID());
             }
         } else if (name === 'COMPONENT_REMOVED') {
-            let comp = proppertyEvent.getNewValue();
-            if (comp.constructor.name === 'Tab') {
+            let comp = propertyEvent.getNewValue();
+            if (comp instanceof Tab) {
                 comp.removeActionListener(this);
             }
         }
@@ -265,9 +266,6 @@ export default class TabbedPaneUI extends ComponentUI {
 }
 
 class TabbedPluginHandler {
-
-    constructor() {
-    }
 
     componentVisible(e) {
         let comp = e.getSource();
@@ -326,7 +324,7 @@ class TabbedPluginHandler {
     }
 
     buildJobAccept(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT',
@@ -337,11 +335,10 @@ class TabbedPluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     buildJobSubscribe(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_SUBSCRIBE',
@@ -352,7 +349,6 @@ class TabbedPluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {

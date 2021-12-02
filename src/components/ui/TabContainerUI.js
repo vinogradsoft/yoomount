@@ -74,19 +74,19 @@ export default class TabContainerUI extends ComponentUI {
                 if (paramCommand[0] === 'close') {
 
                     let menuItem = item.getParent();
-                    let popaup = menuItem.getParent();
-                    popaup.setVisible(false);
-                    let manager = popaup.getMenuManager();
+                    let popup = menuItem.getParent();
+                    popup.setVisible(false);
+                    let manager = popup.getMenuManager();
                     manager.setComponent(null);
                     let id = paramCommand[1];
 
                     tabContainer.removeItemOf(id);
-                    let comps = popaup.getComponents();
+                    let childs = popup.getComponents();
 
-                    for (var i = 0; i < comps.length; i++) {
-                        let it = comps[i];
-                        let c = it.getComponentAt(0);
-                        c.removeActionListener(this);
+                    for (let i = 0; i < childs.length; i++) {
+                        let it = childs[i];
+                        let component = it.getComponentAt(0);
+                        component.removeActionListener(this);
                         it.removeActionListener(this);
                     }
                     return;
@@ -94,18 +94,18 @@ export default class TabContainerUI extends ComponentUI {
 
                 if (paramCommand[0] === 'select') {
 
-                    let popaup = item.getParent();
-                    popaup.setVisible(false);
-                    let manager = popaup.getMenuManager();
+                    let popup = item.getParent();
+                    popup.setVisible(false);
+                    let manager = popup.getMenuManager();
                     manager.setComponent(null);
                     let index = tabContainer.getItemOf(paramCommand[1]);
                     tabContainer.setSelected(index);
-                    let comps = popaup.getComponents();
+                    let childs = popup.getComponents();
 
-                    for (var i = 0; i < comps.length; i++) {
-                        let it = comps[i];
-                        let c = it.getComponentAt(0);
-                        c.removeActionListener(this);
+                    for (let i = 0; i < childs.length; i++) {
+                        let it = childs[i];
+                        let component = it.getComponentAt(0);
+                        component.removeActionListener(this);
                         it.removeActionListener(this);
                     }
                 }
@@ -117,9 +117,9 @@ export default class TabContainerUI extends ComponentUI {
 
         let menuManager = new FleetinglyMenuManager();
         menuManager.setComponent(popup);
-        for (var i = 0; i < len; i++) {
+        for (let i = 0; i < len; i++) {
             let menuItem = new MenuItem();
-            let tabItem = getItemAt(i);
+            let tabItem = tabContainer.getItemOf(i);//TODO: проверить так ли потому что было getItemAt(i); и все без tabContainer.
             menuItem.setLabel(tabItem.label);
 
             let close = new IconButton();
@@ -136,30 +136,27 @@ export default class TabContainerUI extends ComponentUI {
 
             popup.add(menuItem);
         }
-        let target = e.currentTarget;
 
-        let rectTarget = target.getBoundingClientRect();
+        let rectTarget = e.currentTarget.getBoundingClientRect();
         popup.setLocation(-99999, -99999);
         popup.setVisible(true);
 
-        let compp = document.getElementById(popup.getID());
-        let rect = compp.getBoundingClientRect();
+        let popupElement = document.getElementById(popup.getID());
+        let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
         $(popup.getHtml()).focus();
     }
 
     htmlInserted(component) {
-        let id = component.getID();
-        $("#" + id + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.executeHandle);
-        $("#" + id)
-                .on('click', '.cmln-tabs-list-button',
-                        {component: component}, this.handleActionListTab);
+        let id = "#" + component.getID();
+        $(id + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.executeHandle);
+        $(id).on('click', '.cmln-tabs-list-button', {component: component}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
-        var id = component.getID();
-        $('#' + id).off('click', this.executeHandle);
-        $("#" + component.getID()).off('click', this.handleActionListTab);
+        let id = '#' + component.getID();
+        $(id).off('click', this.executeHandle);
+        $(id).off('click', this.handleActionListTab);
     }
 
     transform(comp) {

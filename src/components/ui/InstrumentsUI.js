@@ -45,13 +45,11 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     htmlInserted(component) {
-        var id = component.getID();
-        $('#' + id).on('click', '.cmln-slot', {component: component}, this.executeHandle);
+        $('#' + component.getID()).on('click', '.cmln-slot', {component: component}, this.executeHandle);
     }
 
     htmlRemoved(component) {
-        var id = component.getID();
-        $('#' + id).off('click', this.executeHandle);
+        $('#' + component.getID()).off('click', this.executeHandle);
     }
 
     transform(comp) {
@@ -93,11 +91,11 @@ export default class InstrumentsUI extends AbstractPanelUI {
         $(html).addClass('cmln-' + newPos);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
-        if (name == 'PANEL_POSITION') {
-            let instruments = proppertyEvent.getSource();
-            this.positionChanged(instruments, proppertyEvent.getOldValue(), proppertyEvent.getNewValue());
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === 'PANEL_POSITION') {
+            let instruments = propertyEvent.getSource();
+            this.positionChanged(instruments, propertyEvent.getOldValue(), propertyEvent.getNewValue());
         }
     }
 

@@ -55,7 +55,7 @@ export default class MenuManager {
 
     removeMenuItem(menuItem) {
         let idx = this.menuItems.indexOf(menuItem);
-        if (idx == -1) {
+        if (idx === -1) {
             return;
         }
 
@@ -68,24 +68,24 @@ export default class MenuManager {
     }
 
     addPopupMenu(popupMenu) {
-        console.log('addPopupMenu',popupMenu);
+        console.log('addPopupMenu', popupMenu);
         popupMenu.setMenuManager(this);
         popupMenu.addPropertyChengeListener(this, 'COMPONENT_ADDED');
         popupMenu.addPropertyChengeListener(this, 'COMPONENT_REMOVED');
         popupMenu.addDocumentChangedListener(this);
         if (popupMenu.isDocumentInserted()) {
             this.insertPopupMenu(popupMenu);
-            
+
         }
         this.popupMenus.push(popupMenu);
     }
 
     removePopupMenu(popupMenu) {
         let idx = this.popupMenus.indexOf(popupMenu);
-        if (idx == -1) {
+        if (idx === -1) {
             return;
         }
-        
+
         let popup = this.popupMenus[idx];
         popup.setMenuManager(null);
         popup.removePropertyChengeListener(this);
@@ -94,32 +94,32 @@ export default class MenuManager {
         this.popupMenus.splice(idx, 1);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'COMPONENT_ADDED') {
-            let menuItem = proppertyEvent.getNewValue();
+            let menuItem = propertyEvent.getNewValue();
             this.addMenuItem(menuItem);
-           // menuItem.setMenuManager(this);
-            console.log('this.insertPopupMenu',menuItem);
+            // menuItem.setMenuManager(this);
+            console.log('this.insertPopupMenu', menuItem);
         } else if (name === 'COMPONENT_REMOVED') {
-            let menuItem = proppertyEvent.getNewValue();
-          //  menuItem.setMenuManager(null);
+            let menuItem = propertyEvent.getNewValue();
+            //  menuItem.setMenuManager(null);
             this.removeMenuItem(menuItem)
         } else if (name === 'POPUP_MENU_CHANGED') {
-            let oldMenu = proppertyEvent.getOldValue();
+            let oldMenu = propertyEvent.getOldValue();
             if (oldMenu != null) {
                 oldMenu.setMenuManager(null);
             }
-            let newMenu = proppertyEvent.getNewValue();
+            let newMenu = propertyEvent.getNewValue();
             if (newMenu != null) {
                 newMenu.setMenuManager(this);
             }
         } else if (name === 'MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
     }
@@ -134,9 +134,8 @@ export default class MenuManager {
 
         if (component instanceof MenuItem) {
             this.insertMenuItem(component, e);
-        } else
-        if (component instanceof PopUpMenu) {
-            console.log('componentcomponent',component);
+        } else if (component instanceof PopUpMenu) {
+            console.log('componentcomponent', component);
             this.insertPopupMenu(component, e);
         }
     }
@@ -150,8 +149,7 @@ export default class MenuManager {
 
         if (component instanceof MenuItem) {
             this.deleteMenuItem(component, e);
-        } else
-        if (component instanceof PopUpMenu) {
+        } else if (component instanceof PopUpMenu) {
             this.deletePopupMenu(component, e);
         }
     }
@@ -163,8 +161,8 @@ export default class MenuManager {
 
         let model = e.getSource();
         let popupMenu = this.component.getMenu();
-        let compp = document.getElementById(this.component.getID());
-        let rect = compp.getBoundingClientRect();
+        let htmlElement = document.getElementById(this.component.getID());
+        let rect = htmlElement.getBoundingClientRect();
 
         popupMenu.setLocation(rect.left, rect.bottom);
         popupMenu.setVisible(model.isSelected());
@@ -177,23 +175,26 @@ export default class MenuManager {
     componentHandler(e) {
         let comp = e.data.component;
         let orig = e.originalEvent;
+        //TODO: !!! баг совместный MBIMenuManager
         if (comp.isSelected() && !$(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
             comp.setSelected(false);
-            $(this).focus();
+           // $(this).focus();
         }
+        $(this).focus();
     }
 
     insertPopupMenu(comp, e) {
+        var self = this;
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
-                {component: this.component, popupMenu: comp},
-                function (e) {
-                    return this.popupHandler;
-                });
+            {component: this.component, popupMenu: comp},
+            function (e) {
+                return self.popupHandler;
+            });
     }
 
     popupHandler(e) {
-        let terget = $(e.currentTarget);
-        let id = terget.attr('id');
+        let target = $(e.currentTarget);
+        let id = target.attr('id');
         let popupMenu = e.data.popupMenu;
         let comp = popupMenu.getComponent(id);
         if (!comp.isEnable()) {

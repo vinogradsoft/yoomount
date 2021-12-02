@@ -15,15 +15,14 @@ export default class MenuBarAssistant {
     }
 
     nextMenuItem() {
-        if (this.path.length == 0) {
+        if (this.path.length === 0) {
             return;
         }
-        let removed = this.path.splice(0, 1)[0];
-        return removed;
+        return this.path.splice(0, 1)[0];
     }
 
     getNextMenuItem() {
-        if (this.path.length == 0) {
+        if (this.path.length === 0) {
             return;
         }
         return this.path[0];

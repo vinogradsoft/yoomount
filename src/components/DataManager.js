@@ -1,5 +1,3 @@
-
-
 export default class DataManager {
 
     constructor(factoryManager) {
@@ -14,9 +12,9 @@ export default class DataManager {
         this.currentDataManager.getTimestamp();
     }
 
-    createManager(projectid) {
+    createManager(projectId) {
         let manager = this.factory.createManager(this);
-        this.dataManagers.set(projectid, manager);
+        this.dataManagers.set(projectId, manager);
     }
 
     switchManager(projectId) {
@@ -25,19 +23,19 @@ export default class DataManager {
         this.currentDataManager = this.dataManagers.get(projectId);
     }
 
-    removeManager(projectid) {
-        if (projectid === this.currentProjectId) {
+    removeManager(projectId) {
+        if (projectId === this.currentProjectId) {
             this.currentDataManager = null;
         }
-        this.dataManagers.delete(projectid);
+        this.dataManagers.delete(projectId);
     }
 
-    addDataListener(l) {
-        this.dataListeners.set(l, l);
+    addDataListener(listener) {
+        this.dataListeners.set(listener, listener);
     }
 
-    removeDataListener(l) {
-        this.dataListeners.delete(l);
+    removeDataListener(listener) {
+        this.dataListeners.delete(listener);
     }
 
     getSnapshot(version) {
@@ -71,7 +69,7 @@ export default class DataManager {
     }
 
     fireDataOpiration() {
-        var e = new Event(this);
+        let e = new Event(this);
         for (let [key, listener] of this.dataListeners) {
             listener.dataChanged(e);
         }

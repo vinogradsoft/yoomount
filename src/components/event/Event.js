@@ -1,5 +1,3 @@
-
-
 export default class Event {
     constructor(source) {
         this.source = source;

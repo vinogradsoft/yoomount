@@ -6,7 +6,6 @@ export default class AbstractButton extends Container {
 
     constructor() {
         super();
-        this.handler;
         this.actionListeners = new Map();
         this.init();
     }
@@ -45,7 +44,7 @@ export default class AbstractButton extends Container {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        var evt = new PropertyEvent(this, this.contextSupport.MODEL_CHANGED, oldValue, model);
+        let evt = new PropertyEvent(this, this.contextSupport.MODEL_CHANGED, oldValue, model);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -78,14 +77,14 @@ class Handler {
         this.comp.addPropertyChengeListener(this);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
         this.comp.transform(this.comp);

@@ -1,7 +1,6 @@
 import BasicButtonUI from "./BasicButtonUI";
 import container from '../html/icon-button/icon-button-container.html';
 import Model from "../BasictButtonModel";
-import ActionEvent from "../event/ActionEvent";
 import $ from "jquery";
 
 var ui = null;
@@ -40,10 +39,10 @@ export default class IconButtonUI extends BasicButtonUI {
         $(html).html(comp.getIcon());
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
-        if (name == 'ICON_CHANGED') {
-            let item = proppertyEvent.getSource();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === 'ICON_CHANGED') {
+            let item = propertyEvent.getSource();
             let count = item.getComponentCount();
             if (count > 0) {
                 return;

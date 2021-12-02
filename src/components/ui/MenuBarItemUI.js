@@ -1,7 +1,5 @@
 import ToolUI from "./ToolUI";
 import container from '../html/menu-bar-item/menu-bar-item-container.html';
-import Model from "../ToolModel";
-import ActionEvent from "../event/ActionEvent";
 import $ from "jquery";
 
 var ui = null;
@@ -36,11 +34,11 @@ export default class MenuBarItemUI extends ToolUI {
         $(html).find('.cmln-text').html(text);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'LABEL_CHANGED') {
-            let comp = proppertyEvent.getSource();
-            let text = proppertyEvent.getNewValue();
+            let comp = propertyEvent.getSource();
+            let text = propertyEvent.getNewValue();
             this.renderLabel(comp, text);
         }
     }

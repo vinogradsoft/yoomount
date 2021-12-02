@@ -1,18 +1,16 @@
-
-
 export default class MemoryDataManager {
 
     constructor() {
         this.snapshots = [];
-        this.timestamp;
+        this.stamp;
     }
 
     getTimestamp() {
-        return this.timestamp;
+        return this.stamp;
     }
 
     timestamp() {
-        this.timestamp = performance.now();
+        this.stamp = performance.now();
     }
 
     getSnapshot(idx) {

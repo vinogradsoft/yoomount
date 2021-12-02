@@ -19,5 +19,4 @@ export default class ComponentFactory {
         let componentProto = this.mapFactory.get(params);
         return new componentProto();
     }
-
 }

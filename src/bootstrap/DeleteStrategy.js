@@ -1,13 +1,7 @@
-import PopUpMenu from "../components/PopUpMenu";
 import MenuItem from "../components/MenuItem";
-import MenuBarItem from "../components/MenuBarItem";
 import ComponentEvent from "../components/event/ComponentEvent";
 
 export default class DeleteStrategy {
-
-    constructor() {
-
-    }
 
     external(component, assistant) {
         let method = this['exec' + component.constructor.name];
@@ -25,14 +19,13 @@ export default class DeleteStrategy {
         let flag = false;
         for (let i = 0; i < max; i++) {
             let comp = components[i];
-            if (comp.constructor.name === 'MenuItem') {
+            if (comp instanceof MenuItem) {
                 flag = true;
                 break;
             }
         }
         if (flag === false) {
             component.setMenu(null);
-            return;
         }
     }
 
@@ -40,12 +33,12 @@ export default class DeleteStrategy {
         let label = assistant.nextMenuItem();
         let menuItem = component.getComponentOf(label);
 
-        if (menuItem == null) {
+        if (menuItem === null) {
             return;
         }
 
         let menu = menuItem.getMenu();
-        if (menu == null) {
+        if (menu === null) {
             component.removeComponent(menuItem);
             let evt = new ComponentEvent(assistant, {popup: component}, 'MENU_ITEM_REMOVED', menuItem);
             assistant.fireRemove(evt);
@@ -59,7 +52,7 @@ export default class DeleteStrategy {
     }
 
     execMenuBarItem(component, assistant) {
-        if (assistant.size() == 0) {
+        if (assistant.size() === 0) {
             return;
         }
         let menu = component.getMenu();
@@ -73,7 +66,7 @@ export default class DeleteStrategy {
             for (let i = 0; i < max; i++) {
                 let component = components[i];
 
-                if (component.constructor.name == 'MenuItem') {
+                if (component instanceof MenuItem) {
                     flag = true;
                     break;
                 }

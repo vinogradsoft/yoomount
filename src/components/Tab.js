@@ -1,7 +1,5 @@
-import Container from "./Container";
 import TabUI from "./ui/TabUI";
 import Tool from "./Tool";
-import PropertyEvent from "./event/PropertyEvent";
 
 export default class Tab extends Tool {
 

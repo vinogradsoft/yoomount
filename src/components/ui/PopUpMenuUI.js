@@ -1,6 +1,5 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/popup-menu/popup-menu-container.html';
-import MenuItem from "../MenuItem";
 import $ from "jquery";
 
 var ui = null;
@@ -32,8 +31,10 @@ export default class PopUpMenuUI extends ComponentUI {
 
     location(point, menu) {
         let html = menu.getHtml();
-        $(html).css({"left": point.getX() + 'px',
-            "top": point.getY() + 'px'});
+        $(html).css({
+            "left": point.getX() + 'px',
+            "top": point.getY() + 'px'
+        });
     }
 
     htmlInserted(component) {
@@ -45,16 +46,16 @@ export default class PopUpMenuUI extends ComponentUI {
     }
 
     executeHandle(e) {
-        let terget = $(e.currentTarget);
-        let id = terget.attr('id');
-        
+        let target = $(e.currentTarget);
+        let id = target.attr('id');
+
         let popupMenu = e.data.popupMenu;
         let idx = popupMenu.getIndexOf(id);
         let comps = popupMenu.getComponents();
         let count = comps.length;
 
         for (let i = 0; i < count; i++) {
-            if (idx == i) {
+            if (idx === i) {
                 if (comps[i].getMenu() != null) {
                     comps[i].setShowMenu(true);
                     comps[i].setSelected(true);
@@ -66,13 +67,13 @@ export default class PopUpMenuUI extends ComponentUI {
         }
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
-        if (name == 'LOCATION_CHANGED') {
-            let menu = proppertyEvent.getSource();
-            let point = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === 'LOCATION_CHANGED') {
+            let menu = propertyEvent.getSource();
+            let point = propertyEvent.getNewValue();
             this.location(point, menu);
-        } 
+        }
     }
 
     componentVisible(e) {
@@ -86,8 +87,9 @@ export default class PopUpMenuUI extends ComponentUI {
     componentHiden(e) {
         let popupMenu = e.getSource();
         if (popupMenu.isDocumentInserted()) {
-            popupMenu.html = $('#' + popupMenu.getID()).clone();
-            $('#' + popupMenu.getID()).remove();
+            let selector = '#' + popupMenu.getID();
+            popupMenu.html = $(selector).clone();
+            $(selector).remove();
             popupMenu.removeFromDocument();
         }
     }

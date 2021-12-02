@@ -43,7 +43,7 @@ export default class MenuItem extends Tool {
         }
 
         this.components.push(component);
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executEvent(evt);
         component.setParent(this);
     }
@@ -80,7 +80,7 @@ export default class MenuItem extends Tool {
         if (this.menu == null) {
             return;
         }
-        if (this.menu.isVisible() == show) {
+        if (this.menu.isVisible() === show) {
             return;
         }
 

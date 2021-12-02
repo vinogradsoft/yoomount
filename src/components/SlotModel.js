@@ -7,7 +7,7 @@ export default class SlotModel extends AbstractModel {
     }
 
     setSelected(select) {
-        if (select == this.isSelected()) {
+        if (select === this.isSelected()) {
             return;
         }
         this.select = select;

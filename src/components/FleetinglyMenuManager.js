@@ -1,6 +1,5 @@
 import MenuItem from "./MenuItem";
 import PopUpMenu from "./PopUpMenu";
-import MenuManager from "./MenuManager";
 import $ from "jquery";
 
 export default class FleetinglyMenuManager {
@@ -59,29 +58,29 @@ export default class FleetinglyMenuManager {
 
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'COMPONENT_ADDED') {
-            let menuItem = proppertyEvent.getNewValue();
+            let menuItem = propertyEvent.getNewValue();
             menuItem.setMenuManager(this);
         } else if (name === 'COMPONENT_REMOVED') {
-            let menuItem = proppertyEvent.getNewValue();
+            let menuItem = propertyEvent.getNewValue();
             menuItem.setMenuManager(null);
         } else if (name === 'POPUP_MENU_CHANGED') {
-            let oldMenu = proppertyEvent.getOldValue();
+            let oldMenu = propertyEvent.getOldValue();
             if (oldMenu != null) {
                 oldMenu.setMenuManager(null);
             }
-            let newMenu = proppertyEvent.getNewValue();
+            let newMenu = propertyEvent.getNewValue();
             if (newMenu != null) {
                 newMenu.setMenuManager(this);
             }
         } else if (name === 'MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
     }
@@ -95,9 +94,8 @@ export default class FleetinglyMenuManager {
         }
 
         if (component instanceof MenuItem) {
-            this.insertMenuItem(component, e);
-        } else
-        if (component instanceof PopUpMenu) {
+            this.addMenuItem(component, e);//TODO: !!!Возможно найдена ошибка меню
+        } else if (component instanceof PopUpMenu) {
             this.insertPopupMenu(component, e);
         }
     }
@@ -110,9 +108,8 @@ export default class FleetinglyMenuManager {
         }
 
         if (component instanceof MenuItem) {
-            this.deleteMenuItem(component, e);
-        } else
-        if (component instanceof PopUpMenu) {
+            this.removeMenuItem(component, e);//TODO: !!!Возможно найдена ошибка меню
+        } else if (component instanceof PopUpMenu) {
             this.deletePopupMenu(component, e);
         }
     }
@@ -135,16 +132,17 @@ export default class FleetinglyMenuManager {
     }
 
     insertPopupMenu(comp, e) {
+        var self = this;
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
-                {component: this.component, popupMenu: comp},
-                function (e) {
-                    return this.popupHandler;
-                });
+            {component: this.component, popupMenu: comp},
+            function (e) {
+                return self.popupHandler;
+            });
     }
 
     popupHandler(e) {
-        let terget = $(e.currentTarget);
-        let id = terget.attr('id');
+        let target = $(e.currentTarget);
+        let id = target.attr('id');
         let popupMenu = e.data.popupMenu;
         let comp = popupMenu.getComponent(id);
         if (!comp.isEnable()) {

@@ -1,6 +1,6 @@
-import CssFactory from "../bootstrap/CssFactory";
 import SessionManager from "./SessionManager";
-import $ from "jquery";
+import DependencyFactory from "../bootstrap/DependencyFactory";
+
 export default class PluginLoader {
 
     constructor(pluginStorage) {
@@ -27,6 +27,10 @@ export default class PluginLoader {
         };
     }
 
+    /**
+     *
+     * @returns {string[]}
+     */
     getSendMessageMap() {
         return [
             'SESSION_START',
@@ -65,50 +69,39 @@ export default class PluginLoader {
     createDependency(e) {
         if (e.meta.hasOwnProperty('dependency')) {
             let dependency = e.meta.dependency;
-            let cssFactory = new CssFactory();
-            cssFactory.create(dependency);
+            let dependencyFactory = new DependencyFactory();
+
             if (dependency.hasOwnProperty('js')) {
+                dependencyFactory.create(dependency.js, 'script')
+            }
 
-                var script = document.createElement('script');
-                let js = dependency.js;
-                let max = js.length;
-                for (var i = 0; i < max; i++) {
-                    let item = js[i];
-
-                    for (var key in item) {
-                        let value = item[key];
-                        if (value === "noValue") {
-                            script.setAttribute(key, "");
-                        } else {
-                            script.setAttribute(key, value);
-                        }
-                    }
-                    document.head.append(script);
-                }
+            if (dependency.hasOwnProperty('css')) {
+                dependencyFactory.create(dependency.css, 'link')
             }
         }
     }
 
     createScriptPlugin(e) {
-        let selfScript = document.createElement('script');
+        let scriptElement = document.createElement('script');
         let selfItem = e.meta.self;
         let entries = Object.entries(selfItem);
-        for (let [keySelf, value] of entries) {
+
+        for (let [qualifiedName, value] of entries) {
             if (value === "noValue") {
-                selfScript.setAttribute(keySelf, "");
+                scriptElement.setAttribute(qualifiedName, "");
             } else {
-                selfScript.setAttribute(keySelf, value);
+                scriptElement.setAttribute(qualifiedName, value);
             }
         }
 
-        document.head.append(selfScript);
-        return selfScript;
+        document.head.append(scriptElement);
+        return scriptElement;
     }
 
-    processLoadError(e, event, scr) {
+    processLoadError(e, event, src) {
         let meta = event.meta;
-        scr.onload = null;
-        scr.onerror = null;
+        src.onload = null;
+        src.onerror = null;
 
         let message = {
             head: 'job',
@@ -122,11 +115,11 @@ export default class PluginLoader {
         this.sessionManager.activity(event);
     }
 
-    processRegister(e, event, scr) {
-        let scrPlugin = window[event.meta.name];
-        scr.onload = null;
-        scr.onerror = null;
-        this.pluginStorage.registerPlugin(scrPlugin);
+    processRegister(e, event, src) {
+        let plugin = window[event.meta.name];
+        src.onload = null;
+        src.onerror = null;
+        this.pluginStorage.registerPlugin(plugin);
 
         let message = {
             head: 'job',
@@ -165,7 +158,8 @@ export default class PluginLoader {
                 let max = js.length;
                 for (let i = 0; i < max; i++) {
                     let item = js[i];
-                    $('head').find('script[src="' + item.src + '"]').remove();
+                  //  $('head').find('script[src="' + item.src + '"]').remove();
+                    document.head.querySelector('script[src="' + item.src + '"]').remove();
                 }
             }
 
@@ -174,13 +168,15 @@ export default class PluginLoader {
                 let maxCss = css.length;
                 for (let i = 0; i < maxCss; i++) {
                     let item = css[i];
-                    $('head').find('link[href="' + item.href + '"]').remove();
+                    //$('head').find('link[href="' + item.href + '"]').remove();
+                    document.head.querySelector('link[href="' + item.href + '"]').remove();
                 }
             }
         }
 
         let pluginSrc = e.meta.self.src;
-        $('head').find('script[src="' + pluginSrc + '"]').remove();
+        document.head.querySelector('script[src="' + pluginSrc + '"]').remove()
+        //$('head').find('script[src="' + pluginSrc + '"]').remove();
         this.createDependency(e);
         let scriptPlugin = this.createScriptPlugin(e);
         var loader = this;
@@ -193,11 +189,11 @@ export default class PluginLoader {
         };
     }
 
-    processUpdate(e, event, scr) {
+    processUpdate(e, event, src) {
         let meta = event.meta;
-        var value = eval(meta.name);
-        scr.onload = null;
-        scr.onerror = null;
+        let value = eval(meta.name);
+        src.onload = null;
+        src.onerror = null;
         this.pluginStorage.updatePlugin(value);
         let message = {
             head: 'job',

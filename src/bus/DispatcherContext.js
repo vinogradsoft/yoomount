@@ -1,6 +1,7 @@
 import PluginSupport from "./PluginSupport";
 import SurrogatePluginSupport from "./SurrogatePluginSupport";
 import RoomPluginSupport from "./RoomPluginSupport";
+import SurrogatePlugin from "./SurrogatePlugin";
 
 var dispatcherContextInstance = null;
 export default class DispatcherContext {
@@ -27,7 +28,7 @@ export default class DispatcherContext {
 
         plugin.setSender(this.sender);
 
-        if (plugin.constructor.name === 'SurrogatePlugin') {
+        if (plugin instanceof SurrogatePlugin) {
             support = new SurrogatePluginSupport(plugin);
         } else {
             support = new PluginSupport(plugin);
@@ -53,7 +54,7 @@ export default class DispatcherContext {
 
         let subscribeSupport = new RoomPluginSupport();
         let max = sendMap.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             let messageName = sendMap[i];
             if (this.supports.has(messageName)) {
                 throw new Error('Message ' + messageName + ' already registered!');
@@ -127,7 +128,7 @@ export default class DispatcherContext {
         }
 
         let max = sendMap.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             let messageName = sendMap[i];
             if (!this.supports.has(messageName)) {
                 this.supports.set(messageName, roomSupport);

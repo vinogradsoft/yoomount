@@ -19,7 +19,7 @@ export default class Slot extends Container {
             this.addTo('control', plugin);
         }
 
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PLUGIN_CHANGED, oldValue, plugin);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PLUGIN_CHANGED, oldValue, plugin);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -34,7 +34,7 @@ export default class Slot extends Container {
     setIcon(svg) {
         let oldValue = this.icon;
         this.icon = svg;
-        var evt = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
+        let evt = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -45,7 +45,7 @@ export default class Slot extends Container {
     setLabel(text) {
         let oldValue = this.label;
         this.label = text;
-        var evt = new PropertyEvent(this, 'LABEL_CHANGED', oldValue, text);
+        let evt = new PropertyEvent(this, 'LABEL_CHANGED', oldValue, text);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -69,7 +69,7 @@ export default class Slot extends Container {
         }
 
         this.components.push(component);
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executEvent(evt);
         component.setParent(this);
     }
@@ -84,7 +84,7 @@ export default class Slot extends Container {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        var evt = new PropertyEvent(this, this.contextSupport.SLOT_MODEL_CHANGED, oldValue, model);
+        let evt = new PropertyEvent(this, this.contextSupport.SLOT_MODEL_CHANGED, oldValue, model);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -121,14 +121,14 @@ class Handler {
         this.comp.addPropertyChengeListener(this);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'SLOT_MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
         this.comp.transform(this.comp);

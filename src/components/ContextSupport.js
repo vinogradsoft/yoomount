@@ -39,7 +39,7 @@ export default class ContextSupport {
             this.supports = new Map();
         }
         if (!this.supports.has(comp)) {
-            var s = new ProppertySupport();
+            let s = new ProppertySupport();//TODO: переименовать
             this.supports.set(comp, s);
             return s;
         }

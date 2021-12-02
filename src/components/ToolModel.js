@@ -1,4 +1,5 @@
 import ModelEvent from "./event/ModelEvent";
+
 export default class ToolModel {
 
     constructor() {
@@ -18,7 +19,7 @@ export default class ToolModel {
     }
 
     setSelected(select) {
-        if (select == this.isSelected()) {
+        if (select === this.isSelected()) {
             return;
         }
         this.select = select;

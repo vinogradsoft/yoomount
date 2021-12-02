@@ -1,5 +1,3 @@
-
-
 export default class MessageManager {
 
     constructor(pluginStorage) {
@@ -41,7 +39,7 @@ export default class MessageManager {
         let pluginName = meta.name;
 
         if (accept) {
-            let messageDoStart = {
+            this.sender.sendMessage({
                 head: 'job',
                 body: {
                     name: 'DO_CHECK_ACCEPT_MESSAGES_START',
@@ -50,10 +48,9 @@ export default class MessageManager {
                     },
                     priority: 1
                 }
-            };
-            this.sender.sendMessage(messageDoStart);
+            });
         } else {
-            let messageDoStop = {
+            this.sender.sendMessage({
                 head: 'job',
                 body: {
                     name: 'DO_CHECK_ACCEPT_MESSAGES_STOP',
@@ -62,21 +59,20 @@ export default class MessageManager {
                     },
                     priority: 1
                 }
-            };
-            this.sender.sendMessage(messageDoStop);
+            });
         }
     }
 
     startMessages(e) {
         let pluginName = e.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
-        setTimeout(this.sendRemote, 0,this, plugin, 'removeFilter');
+        setTimeout(this.sendRemote, 0, this, plugin, 'removeFilter');
     }
 
     stopMessages(e) {
         let pluginName = e.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
-        setTimeout(this.sendRemote, 0,this, plugin, 'addFilter');
+        setTimeout(this.sendRemote, 0, this, plugin, 'addFilter');
     }
 
     checkSubscribe(e) {
@@ -92,7 +88,7 @@ export default class MessageManager {
     }
 
     sendJob(command, name) {
-        let job = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: command,
@@ -101,14 +97,13 @@ export default class MessageManager {
                 },
                 priority: 1
             }
-        };
-        this.sender.sendMessage(job);
+        });
     }
 
-    sendRemote(mManager, plugin, command) {
+    sendRemote(messageManager, plugin, command) {
         let map = plugin.getAcceptMessageMap();
         let names = Object.getOwnPropertyNames(map);
-        var remote = {
+        messageManager.sender.sendMessage({
             head: 'remote',
             body: {
                 cmd: command,
@@ -116,8 +111,7 @@ export default class MessageManager {
                     name: names
                 }
             }
-        };
-        mManager.sender.sendMessage(remote);
+        });
     }
 
 }

@@ -328,10 +328,6 @@ $(window).load(function () {
 //    console.log(copy);
 
 
-
-
-
-
 //    console.log(master.getData());
 
     let master = {
@@ -578,3 +574,24 @@ $(window).load(function () {
 //    let col = colCount - (row * colCount - idx);
 //    return col;
 //}
+
+let element = document.createElement('div');
+
+element.innerHTML = '<div class="cmln-panel ">' +
+    '    <div class="cmln-top-button">' +
+    '        <button class="cmln-divider-top cmln-expand" style="width: 21px;">&gt;&gt;</button>' +
+    '        <button class="cmln-divider-top cmln-collapse" style="width: 21px;"><span>&lt;&lt;</span></button>' +
+    '    </div>' +
+    '    <div class="cmln-container">' +
+    '        <div class="cmln-button-left">' +
+    '            <button class="cmln-divider-horisontal">|</button>' +
+    '        </div>' +
+    '        <div class="cmln-slots">' +
+    '        </div>' +
+    '        <div class="test-selector">' +
+    '            <button class="cmln-divider-horisontal">|</button>' +
+    '        </div>' +
+    '    </div>' +
+    '</div>';
+
+console.log(element.querySelector('.test-selector'));

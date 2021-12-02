@@ -21,10 +21,10 @@ export default class AbstractPanelUI extends ComponentUI {
     }
 
     installModels(comp) {
-        let selModel = comp.getSelectedModel();
-        if (typeof selModel === "undefined") {
-            selModel = this.createModel(comp);
-            comp.setSelectedModel(selModel);
+        let selectedModel = comp.getSelectedModel();
+        if (typeof selectedModel === "undefined") {
+            selectedModel = this.createModel(comp);
+            comp.setSelectedModel(selectedModel);
         }
     }
 
@@ -39,9 +39,6 @@ export default class AbstractPanelUI extends ComponentUI {
 }
 
 class PanelPluginHandler {
-
-    constructor() {
-    }
 
     componentVisible(e) {
         let comp = e.getSource();
@@ -100,7 +97,7 @@ class PanelPluginHandler {
     }
 
     buildJobAccept(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT',
@@ -111,11 +108,10 @@ class PanelPluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     buildJobSubscribe(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_SUBSCRIBE',
@@ -126,7 +122,6 @@ class PanelPluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {

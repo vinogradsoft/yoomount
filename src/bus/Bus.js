@@ -33,7 +33,8 @@ export default class Bus {
         
         this.pluginStorage.registerPlugin(this.messageManager);
         this.dispatcherContext.subscribeAllMessages(this.messageManager);
-        var filter = {
+
+        this.sender.sendMessage({
             head: 'remote',
             body: {
                 cmd: 'manager',
@@ -41,8 +42,7 @@ export default class Bus {
                     name: 'FilterQueueManager'
                 }
             }
-        };
-        this.sender.sendMessage(filter);
+        });
     }
 
     getSender() {

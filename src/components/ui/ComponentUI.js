@@ -1,14 +1,10 @@
 import HierarchyManager from "../HierarchyManager";
 import LayoutManager from "../LayoutManager";
-import DocumentEvent from "../event/DocumentEvent";
 import $ from "jquery";
 
 var documentHandler = null;
 var componentHandler = null;
 
-/**
- * 
- */
 export default class ComponentUI {
 
     constructor() {
@@ -197,18 +193,19 @@ class DocumentHandler {
 
 class ComponentHandler {
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+
         if (name === 'COMPONENT_ADDED') {
-            let parent = proppertyEvent.getSource();
+            let parent = propertyEvent.getSource();
             let ui = parent.getUI();
-            let child = proppertyEvent.getNewValue();
+            let child = propertyEvent.getNewValue();
             ui.insertChild(parent, child);
             child.html = undefined;
         } else if (name === 'COMPONENT_REMOVED') {
-            let parent = proppertyEvent.getSource();
+            let parent = propertyEvent.getSource();
             let ui = parent.getUI();
-            let child = proppertyEvent.getNewValue();
+            let child = propertyEvent.getNewValue();
             ui.removeChild(parent, child);
         }
     }

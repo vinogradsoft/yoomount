@@ -1,7 +1,7 @@
 import Event from "./Event";
 
-
 export default class PropertyEvent extends Event {
+
     constructor(source, propName, oldValue, newValue) {
         super(source);
         this.oldValue = oldValue;

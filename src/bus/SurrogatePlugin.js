@@ -1,6 +1,6 @@
 
 export default class SurrogatePlugin {
-
+//TODO: SurrogatePlugin
     constructor() {
         this.icon = '<div>i</div>';
         this.menuText = 'файл.сохранить как.json';

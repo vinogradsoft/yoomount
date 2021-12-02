@@ -7,20 +7,20 @@ export default class RoomPluginSupport {
     }
 
     addSubscriber(subscriber, messageName) {
-        var l = this.subscriberPlugins.get(messageName);
+        let data = this.subscriberPlugins.get(messageName);
 
-        if (typeof l === "undefined") {
-            l = [];
-            l.push(subscriber);
-            this.subscriberPlugins.set(messageName, l);
+        if (typeof data === "undefined") {
+            data = [];
+            data.push(subscriber);
+            this.subscriberPlugins.set(messageName, data);
             return;
         }
-        l.push(subscriber);
+        data.push(subscriber);
     }
 
     removeSubscriber(subscriber) {
         this.subscriberPlugins.forEach(function (value, key, map) {
-            var idx = value.indexOf(subscriber);
+            let idx = value.indexOf(subscriber);
             if (idx !== -1) {
                 value.splice(idx, 1);
             }
@@ -37,7 +37,7 @@ export default class RoomPluginSupport {
 
         if (typeof plugins !== "undefined") {
             let len = plugins.length;
-            for (var index = 0; index < len; index++) {
+            for (let index = 0; index < len; index++) {
                 let plugin = plugins[index];
                 let subscribeMethods = plugin.getSubscribeMessageMap();
                 subscribeMethods[name].call(plugin, message);

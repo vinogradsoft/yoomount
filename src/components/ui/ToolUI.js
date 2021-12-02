@@ -82,11 +82,11 @@ export default class ToolUI extends ComponentUI {
         
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
-        if (name == 'ID_CHANGED') {
-            let tool = proppertyEvent.getSource();
-            let id = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === 'ID_CHANGED') {
+            let tool = propertyEvent.getSource();
+            let id = propertyEvent.getNewValue();
             let html = tool.getHtml();
 
             $(html).attr('id', id);

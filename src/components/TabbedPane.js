@@ -1,7 +1,6 @@
 import Container from "./Container";
 import TabbedPaneUI from "./ui/TabbedPaneUI";
 import PropertyEvent from "./event/PropertyEvent";
-import EditorPlugin from "./EditorPlugin";
 import Tab from "./Tab";
 
 export default class TabbedPane extends Container {
@@ -96,18 +95,15 @@ export default class TabbedPane extends Container {
         if (this.components.length === 0) {
             return false;
         }
-        var idx = this.components.findIndex(i => i.getType() === type);
-        if (idx === -1) {
-            return false;
-        }
-        return true;
+        let idx = this.components.findIndex(i => i.getType() === type);
+        return idx !== -1;
     }
 
     getEditorOf(type) {
         if (this.components.length === 0) {
             return null;
         }
-        var idx = this.components.findIndex(i => i.getType() === type);
+        let idx = this.components.findIndex(i => i.getType() === type);
         if (idx === -1) {
             return null;
         }
@@ -117,7 +113,7 @@ export default class TabbedPane extends Container {
     setEditorManager(manager) {
         let oldValue = this.editorManager;
         this.editorManager = manager;
-        var evt = new PropertyEvent(this, 'EDITOR_MANAGER_CHANGED', oldValue, manager);
+        let evt = new PropertyEvent(this, 'EDITOR_MANAGER_CHANGED', oldValue, manager);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -143,7 +139,7 @@ export default class TabbedPane extends Container {
         }
 
         this.components.push(component);
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executEvent(evt);
         component.setParent(this);
     }
@@ -165,7 +161,7 @@ export default class TabbedPane extends Container {
     setSelectorOfTabsSpace(selector) {
         let oldValue = this.selectorOfTabSpace;
         this.selectorOfTabSpace = selector;
-        var evt = new PropertyEvent(this, 'SELECTOR_OF_TAB_SPACE_CHANGED', oldValue, selector);
+        let evt = new PropertyEvent(this, 'SELECTOR_OF_TAB_SPACE_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -179,21 +175,20 @@ export default class TabbedPane extends Container {
     setSelectorOfEditorSpace(selector) {
         let oldValue = this.selectorOfEditorSpace;
         this.selectorOfEditorSpace = selector;
-        var evt = new PropertyEvent(this, 'SELECTOR_OF_EDITOR_SPACE_CHANGED', oldValue, selector);
+        let evt = new PropertyEvent(this, 'SELECTOR_OF_EDITOR_SPACE_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     getTabs() {
-        let tabs = this.components.filter(comp => comp.constructor.name === 'Tab');
-        return tabs;
+        return this.components.filter(comp => comp instanceof Tab);
     }
 
     removeTabOf(title) {
         if (this.components.length === 0) {
             return null;
         }
-        var idx = this.components.findIndex(function (tab) {
-            if (tab.constructor.name === 'Tab') {
+        let idx = this.components.findIndex(function (tab) {
+            if (tab instanceof Tab) {
                 return tab.getLabel() === title;
             }
             return false;
@@ -205,8 +200,8 @@ export default class TabbedPane extends Container {
         if (this.components.length === 0) {
             return null;
         }
-        var idx = this.components.findIndex(function (tab) {
-            if (tab.constructor.name === 'Tab') {
+        let idx = this.components.findIndex(function (tab) {
+            if (tab instanceof Tab) {
                 return tab.getID() === id;
             }
             return false;
@@ -218,8 +213,8 @@ export default class TabbedPane extends Container {
         if (this.components.length === 0) {
             return null;
         }
-        var idx = this.components.findIndex(function (editor) {
-            if (editor.constructor.name === 'Tab') {
+        let idx = this.components.findIndex(function (editor) {
+            if (editor instanceof Tab) {
                 return editor.getType() === type;
             }
             return false;
@@ -230,7 +225,7 @@ export default class TabbedPane extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        var evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -275,14 +270,14 @@ class Handler {
         this.comp.addPropertyChengeListener(this);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
         this.comp.transform(this.comp);

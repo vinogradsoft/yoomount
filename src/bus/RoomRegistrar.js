@@ -1,11 +1,8 @@
-
-
 export default class RoomRegistrar {
 
     constructor(pluginStorage, dispatcherContext) {
         this.pluginStorage = pluginStorage;
         this.dispatcherContext = dispatcherContext;
-        this.sender;
     }
 
     getName() {
@@ -18,8 +15,8 @@ export default class RoomRegistrar {
 
     getAcceptMessageMap() {
         return {
-            REGISTER_ROOM: this.register,
-            UNREGISTER_ROOM: this.unregister,
+            REGISTER_ROOM: this.register,//TODO:this.register
+            UNREGISTER_ROOM: this.unregister,//TODO:this.unregister
             START_SUBSCRIBE_MESSAGE: this.startSubscribe,
             STOP_SUBSCRIBE_MESSAGE: this.stopSubscribe
         };
@@ -50,7 +47,8 @@ export default class RoomRegistrar {
 
     startSubscribe(e) {
         let pluginName = e.meta.name;
-        let job = {
+
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'DO_CHECK_SUBSCRIBE_MESSAGES_START',
@@ -59,15 +57,14 @@ export default class RoomRegistrar {
                 },
                 priority: 1
             }
-        };
-        this.sender.sendMessage(job);
+        });
     }
 
     subscribe(e) {
         let pluginName = e.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
         let subscribeMap = plugin.getSubscribeMessageMap();
-        let job = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'REGISTER_ROOM_START',
@@ -76,20 +73,20 @@ export default class RoomRegistrar {
                 },
                 priority: 1
             }
-        };
-        this.sender.sendMessage(job);
+        });
         setTimeout(this.subscribeImpl, 0, this, plugin, subscribeMap);
     }
 
     subscribeImpl(roomRegistrar, plugin, subscribeMap) {
-
         let max = subscribeMap.length;
         let dispatcherContext = roomRegistrar.dispatcherContext;
-        for (var i = 0; i < max; i++) {
+
+        for (let i = 0; i < max; i++) {
             let name = subscribeMap[i];
             dispatcherContext.subscribeMessage(plugin, name);
         }
-        let job = {
+
+        roomRegistrar.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'REGISTER_ROOM_COMPLETE',
@@ -98,13 +95,12 @@ export default class RoomRegistrar {
                 },
                 priority: 1
             }
-        };
-        roomRegistrar.sender.sendMessage(job);
+        });
     }
 
     stopSubscribe(e) {
         let pluginName = e.meta.name;
-        let job = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'DO_CHECK_SUBSCRIBE_MESSAGES_STOP',
@@ -113,8 +109,7 @@ export default class RoomRegistrar {
                 },
                 priority: 1
             }
-        };
-        this.sender.sendMessage(job);
+        });
     }
 
     unsubscribe(e) {
@@ -128,7 +123,7 @@ export default class RoomRegistrar {
     unsubscribeImpl(roomRegistrar, plugin, subscribeMap) {
         let max = subscribeMap.length;
         let dispatcherContext = roomRegistrar.dispatcherContext;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             let name = subscribeMap[i];
             dispatcherContext.unsubscribeMessage(plugin, name);
         }
@@ -141,14 +136,14 @@ export default class RoomRegistrar {
 
     registerOf(history) {
         let max = history.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             let item = history[i];
             let plugin = this.pluginStorage.getPluginByName(item.name);
             let type = plugin.getType();
 
             if (type === 'hidden') {
                 this.dispatcherContext.subscribeAllMessages(plugin);
-                let job = {
+                this.sender.sendMessage({
                     head: 'job',
                     body: {
                         name: 'REGISTER_ROOM_COMPLETE',
@@ -157,12 +152,11 @@ export default class RoomRegistrar {
                         },
                         priority: 1
                     }
-                };
-                this.sender.sendMessage(job);
+                });
             } else if (type === 'visible') {
                 let map = plugin.getAcceptMessageMap();
                 let names = Object.getOwnPropertyNames(map);
-                var remote = {
+                this.sender.sendMessage({
                     head: 'remote',
                     body: {
                         cmd: 'addFilter',
@@ -170,8 +164,7 @@ export default class RoomRegistrar {
                             name: names
                         }
                     }
-                };
-                this.sender.sendMessage(remote);
+                });
             }
         }
     }

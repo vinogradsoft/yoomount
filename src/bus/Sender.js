@@ -1,5 +1,3 @@
-
-
 export default class Sender {
 
     constructor(queue) {
@@ -11,4 +9,3 @@ export default class Sender {
     }
 
 }
-

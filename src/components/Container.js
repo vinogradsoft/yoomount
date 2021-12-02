@@ -17,7 +17,7 @@ export default class Container extends Component {
     setChildsIndicate(indicate) {
         let oldValue = this.childsIndicate;
         this.childsIndicate = indicate;
-        var evt = new PropertyEvent(this, 'CHILDS_INDICATE_CHANGED', oldValue, indicate);
+        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -42,8 +42,8 @@ export default class Container extends Component {
     }
 
     getTopAncestor() {
-        var p = this.getParent();
-        if (p === null) {
+        let parent = this.getParent();
+        if (parent === null) {
             return this;
         }
         return this.getParent().getTopAncestor();
@@ -57,7 +57,7 @@ export default class Container extends Component {
     }
 
     insertChildsToDocument() {
-        for (var component of this.components) {
+        for (let component of this.components) {// TODO: убедиться в правильности по моему это происходит в хаотичном порядке, а не в порядке очереди
             component.insertToDocument();
         }
     }
@@ -70,15 +70,15 @@ export default class Container extends Component {
     }
 
     removeChildsFromDocument() {
-        for (var component of this.components) {
+        for (let component of this.components) {
             component.removeFromDocument();
         }
     }
 
     setParent(parent) {
-        var oldValue = this.parent;
+        let oldValue = this.parent;
         this.parent = parent;
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -102,7 +102,7 @@ export default class Container extends Component {
         comp.setIndicateInsert(this.getChildsIndicate());
 
         this.components.push(comp);
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, comp);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, comp);
         this.contextSupport.getSupport(this).executEvent(evt);
         comp.setParent(this);
     }
@@ -117,7 +117,7 @@ export default class Container extends Component {
 
         let removed = this.components.splice(idx, 1)[0];
 
-        var evt = new PropertyEvent(this, this.contextSupport.COMPONENT_REMOVED, null, removed);
+        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_REMOVED, null, removed);
         this.contextSupport.getSupport(this).executEvent(evt);
         removed.setParent(null);
         removed.setIndicateInsert(null);
@@ -135,7 +135,7 @@ export default class Container extends Component {
         if (this.components.length === 0) {
             return false;
         }
-        var idx = this.components.findIndex(i => i.getID() === id);
+        let idx = this.components.findIndex(i => i.getID() === id);
 
         return this.removeComponentAt(idx);
     }
@@ -155,8 +155,7 @@ export default class Container extends Component {
         if (this.components.length === 0) {
             return -1;
         }
-        var idx = this.components.findIndex(i => i.getID() === id);
-        return idx;
+        return this.components.findIndex(i => i.getID() === id);
     }
 
     getComponent(id) {
@@ -172,16 +171,16 @@ export default class Container extends Component {
     }
 
     setHierarchyManager(hierarchyManager) {
-        var oldValue = this.hierarchyManager;
+        let oldValue = this.hierarchyManager;
         this.hierarchyManager = hierarchyManager;
-        var evt = new PropertyEvent(this, this.contextSupport.HIERARCHY_MANAGER_CHANGED, oldValue, hierarchyManager);
+        let evt = new PropertyEvent(this, this.contextSupport.HIERARCHY_MANAGER_CHANGED, oldValue, hierarchyManager);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
     setLayoutManager(layoutManager) {
-        var oldValue = this.layoutManager;
+        let oldValue = this.layoutManager;
         this.layoutManager = layoutManager;
-        var evt = new PropertyEvent(this, this.contextSupport.LAYOUT_MANAGER_CHANGED, oldValue, layoutManager);
+        let evt = new PropertyEvent(this, this.contextSupport.LAYOUT_MANAGER_CHANGED, oldValue, layoutManager);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -197,7 +196,7 @@ export default class Container extends Component {
 
             let max = childs.length;
 
-            for (var i = 0; i < max; i++) {
+            for (let i = 0; i < max; i++) {
                 let comp = childs[i];
                 let component = environment.create(comp.component);
                 let space = comp.space;
@@ -223,9 +222,9 @@ export default class Container extends Component {
         if (max > 0) {
             env.childs = [];
         }
-        for (var i = 0; i < max; i++) {
-            let comonent = this.components[i];
-            env.childs.push(comonent.toEnvironment());
+        for (let i = 0; i < max; i++) {
+            let component = this.components[i];
+            env.childs.push(component.toEnvironment());
         }
         return env;
     }

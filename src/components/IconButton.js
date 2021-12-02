@@ -17,7 +17,7 @@ export default class IconButton extends AbstractButton {
     setIcon(svg) {
         let oldValue = this.icon;
         this.icon = svg;
-        var evt = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
+        let evt = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 

@@ -1,7 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import $ from "jquery";
 
-
 var ui = null;
 export default class PluginUI extends ComponentUI {
 
@@ -73,12 +72,12 @@ export default class PluginUI extends ComponentUI {
         this.sendSubscribe(comp, subscribe);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
-        if (name == 'PLUGIN_CHANGED') {
-            let comp = proppertyEvent.getSource();
-            let oldPlugin = proppertyEvent.getOldValue();
-            let plugin = proppertyEvent.getNewValue();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === 'PLUGIN_CHANGED') {
+            let comp = propertyEvent.getSource();
+            let oldPlugin = propertyEvent.getOldValue();
+            let plugin = propertyEvent.getNewValue();
             let sender = comp.getSender();
             let inserted = comp.isDocumentInserted();
             let visible = comp.isVisible();
@@ -89,12 +88,12 @@ export default class PluginUI extends ComponentUI {
                 let accept = this.checkAcceptBehavior(oldPlugin, visible, inserted, false);
                 let subscribe = this.checkSubscribeBehavior(oldPlugin, visible, inserted, false);
 
-                if (comp.getStateAccept() != accept) {
+                if (comp.getStateAccept() !== accept) {
                     let jobAccept = this.buildJobAccept(oldPlugin.getName(), accept);
                     sender.sendMessage(jobAccept);
                 }
 
-                if (comp.getStateSubscribe() != subscribe) {
+                if (comp.getStateSubscribe() !== subscribe) {
                     let jobSubscribe = this.buildJobSubscribe(oldPlugin.getName(), subscribe);
                     sender.sendMessage(jobSubscribe);
                 }
@@ -154,7 +153,7 @@ export default class PluginUI extends ComponentUI {
     }
 
     sendAccept(comp, state) {
-        if (comp.getStateAccept() == state) {
+        if (comp.getStateAccept() === state) {
             return;
         }
         comp.setStateAccept(state);
@@ -167,7 +166,7 @@ export default class PluginUI extends ComponentUI {
     }
 
     sendSubscribe(comp, state) {
-        if (comp.getStateSubscribe() == state) {
+        if (comp.getStateSubscribe() === state) {
             return;
         }
         comp.setStateSubscribe(state);
@@ -179,7 +178,7 @@ export default class PluginUI extends ComponentUI {
     }
 
     buildJobAccept(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT',
@@ -190,11 +189,10 @@ export default class PluginUI extends ComponentUI {
                 priority: 1
             }
         };
-        return job;
     }
 
     buildJobSubscribe(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_SUBSCRIBE',
@@ -205,7 +203,6 @@ export default class PluginUI extends ComponentUI {
                 priority: 1
             }
         };
-        return job;
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {
@@ -216,10 +213,7 @@ export default class PluginUI extends ComponentUI {
         if (!inserted) {
             return false;
         }
-        if (!visible) {
-            return false;
-        }
-        return true;
+        return visible;
     }
 
     checkSubscribeBehavior(plugin, visible, inserted, inContainer) {
@@ -230,10 +224,7 @@ export default class PluginUI extends ComponentUI {
         if (!inserted) {
             return false;
         }
-        if (!visible) {
-            return false;
-        }
-        return true;
+        return visible;
     }
 
     createHtml(comp) {

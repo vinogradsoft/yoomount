@@ -36,7 +36,7 @@ export default class Instruments extends Panel {
 
     getSendMessageMap() {
         return [
-            'TOOL_CRETED',
+            'TOOL_CRETED',//TODO: в константу и переименовать
             'TOOL_UPDATED',
             'TOOL_REMOVED'
         ];
@@ -58,7 +58,7 @@ export default class Instruments extends Panel {
         let meta = e.meta;
         let pluginName = meta.name;
         let idx = this.model.getIndexOf(pluginName);
-        if (idx != -1) {
+        if (idx !== -1) {
             this.model.removeItemAt(idx);
             return;
         }
@@ -92,7 +92,7 @@ export default class Instruments extends Panel {
 
     removeItemOf(name) {
         let idx = this.model.getIndexOf(name);
-        if (idx == -1) {
+        if (idx === -1) {
             return null;
         }
         this.model.removeItemAt(idx);
@@ -100,7 +100,7 @@ export default class Instruments extends Panel {
 
     getItemOf(name) {
         let idx = this.model.getIndexOf(name);
-        if (idx == -1) {
+        if (idx === -1) {
             return null;
         }
         return this.model.getItemAt(idx);
@@ -109,7 +109,7 @@ export default class Instruments extends Panel {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        var evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
+        let evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -120,7 +120,7 @@ export default class Instruments extends Panel {
     setRenderer(renderer) {
         let oldValue = this.renderer;
         this.renderer = renderer;
-        var evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
+        let evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
         this.contextSupport.getSupport(this).executEvent(evt);
     }
 
@@ -162,10 +162,10 @@ export default class Instruments extends Panel {
         }
 
         let idx = this.components.findIndex(function (currentValue) {
-            if (currentValue.constructor.name != 'Tool') {
+            if (!currentValue instanceof Tool) {
                 return false;
             }
-            return currentValue.getActionCommand() == command;
+            return currentValue.getActionCommand() === command;
         });
 
         return this.getComponentAt(idx);
@@ -180,25 +180,25 @@ class ModelHandler {
         this.currentContainer;
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
 
         if (name === 'MODEL_CHANGED') {
 
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
 
         } else if (name === 'SELECTED_MODEL_CHANGED') {
 
-            let oldModel = proppertyEvent.getOldValue();
+            let oldModel = propertyEvent.getOldValue();
             if (typeof oldModel !== "undefined") {
                 oldModel.removeStateChangedListener(this);
             }
-            let newModel = proppertyEvent.getNewValue();
+            let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
 
@@ -207,12 +207,12 @@ class ModelHandler {
 
     stateChanged(e) {
         this.comp.transform(this.comp);
-        let type = e.getEventType();
+        let eventType = e.getEventType();
         let data = e.getData();
         let selectedModel = this.comp.getSelectedModel();
-        if (type === 'INSERT_ITEM') {
+        if (eventType === 'INSERT_ITEM') {
             selectedModel.setSelectedIndex(data.index);
-        } else if (type === 'REMOVE_ITEM') {
+        } else if (eventType === 'REMOVE_ITEM') {
             let selectedIndex = selectedModel.getSelectedIndex();
             if (selectedIndex === data.index) {
                 selectedModel.clearSelection();
@@ -222,11 +222,10 @@ class ModelHandler {
             if (selectedIndex > data.index) {
                 selectedIndex--;
                 selectedModel.setSelectedIndex(selectedIndex);
-                return;
             }
-        } else if (type === 'CLEAR_ITEMS') {
+        } else if (eventType === 'CLEAR_ITEMS') {
             selectedModel.clearSelection();
-        } else if (type === 'SET_SELECT') {
+        } else if (eventType === 'SET_SELECT') {
 
             if (this.currentContainer != null) {
                 this.currentContainer.setVisible(false);
@@ -248,11 +247,11 @@ class ModelHandler {
 
             this.currentContainer.setVisible(true);
 
-        } else if (type === 'REMOVE_SELECT') {
+        } else if (eventType === 'REMOVE_SELECT') {
 
-        } else if (type === 'ADDED_DISABLED') {
+        } else if (eventType === 'ADDED_DISABLED') {
 
-        } else if (type === 'REMOVE_DISABLED') {
+        } else if (eventType === 'REMOVE_DISABLED') {
 
         }
 

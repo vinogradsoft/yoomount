@@ -21,7 +21,7 @@ export default class PluginStorage {
 
     updatePlugin(plugin) {
         let name = plugin.getName();
-        var idx = this.plugins.findIndex(i => i.getName() === name);
+        let idx = this.plugins.findIndex(i => i.getName() === name);
         if (idx === -1) {
             throw new Error(name + ' plugin update failed because such a plugin is not registered!');
         }
@@ -32,7 +32,7 @@ export default class PluginStorage {
     }
 
     getPluginByName(name) {
-        var idx = this.plugins.findIndex(i => i.getName() === name);
+        let idx = this.plugins.findIndex(i => i.getName() === name);
         if (idx === -1) {
             return null;
         }
@@ -40,23 +40,18 @@ export default class PluginStorage {
     }
 
     isRegister(plugin) {
-        var idx = this.plugins.findIndex(i => i === plugin);
-        if (idx === -1) {
-            return false;
-        }
-        return true;
+        return this.plugins.findIndex(i => i === plugin) >= 0;
     }
 
     addStorageListener(listener) {
-        var idx = this.storageChangeListeners.findIndex(i => i === listener);
-        if (idx != -1) {
+        if (this.storageChangeListeners.findIndex(i => i === listener) !== -1) {
             return;
         }
         this.storageChangeListeners.push(listener);
     }
 
     removeStorageListener(listener) {
-        var idx = this.storageChangeListeners.findIndex(i => i === listener);
+        let idx = this.storageChangeListeners.findIndex(i => i === listener);
         if (idx === -1) {
             return;
         }
@@ -65,21 +60,21 @@ export default class PluginStorage {
 
     fireRegisterPlugin(e) {
         let max = this.storageChangeListeners.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             this.storageChangeListeners[i].register(e);
         }
     }
 
     fireUnregisterPlugin(e) {
         let max = this.storageChangeListeners.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             this.storageChangeListeners[i].unregister(e);
         }
     }
 
     fireUpdatePlugin(e) {
         let max = this.storageChangeListeners.length;
-        for (var i = 0; i < max; i++) {
+        for (let i = 0; i < max; i++) {
             this.storageChangeListeners[i].update(e);
         }
     }

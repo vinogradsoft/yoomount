@@ -1,8 +1,6 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import container from '../html/menu-bar/menu-bar-container.html';
-import Model from "../ToolModel";
 import SingleSelectedModel from "../SingleSelectedModel";
-import ActionEvent from "../event/ActionEvent";
 import MBIMenuManager from "../MBIMenuManager";
 import MenuBarAssistant from "../../bootstrap/MenuBarAssistant";
 import $ from "jquery";
@@ -41,23 +39,23 @@ export default class MenuBarUI extends AbstractPanelUI {
         if (model) {
             let idx = model.getSelectedIndex();
             let isSelected = model.isSelected();
-            let comps = comp.getComponents();
+            let childs = comp.getComponents();
             if (isSelected) {
-                for (let i = 0; i < comps.length; i++) {
+                for (let i = 0; i < childs.length; i++) {
                     if (i !== idx) {
-                        comps[i].setSelected(false);
+                        childs[i].setSelected(false);
                     } else {
-                        let c = comps[i];
-                        c.setSelected(true);
+                        let components = childs[i];
+                        components.setSelected(true);
                     }
                 }
             } else {
-                for (let i = 0; i < comps.length; i++) {
+                for (let i = 0; i < childs.length; i++) {
                     if (i !== idx) {
-                        comps[i].setSelected(false);
+                        childs[i].setSelected(false);
                     } else {
-                        let c = comps[i];
-                        c.isSelected(i) ? c.setSelected(false) : c.setSelected(true);
+                        let components = childs[i];
+                        components.isSelected(i) ? components.setSelected(false) : components.setSelected(true);
                     }
                 }
             }
@@ -71,13 +69,14 @@ export default class MenuBarUI extends AbstractPanelUI {
     }
 
     htmlRemoved(component) {
-        $('#' + component.getID()).off('click', '.cmln-menu-bar-item', this.clickHandler);
-        $('#' + component.getID()).off('mouseenter', '.cmln-menu-bar-item', this.executeHandle);
+        let selector = '#' + component.getID();
+        $(selector).off('click', '.cmln-menu-bar-item', this.clickHandler);
+        $(selector).off('mouseenter', '.cmln-menu-bar-item', this.executeHandle);
     }
 
     clickHandler(e) {
-        let terget = $(e.currentTarget);
-        let id = terget.attr('id');
+        let target = $(e.currentTarget);
+        let id = target.attr('id');
         let menubar = e.data.menubar;
         let selectedModel = menubar.getSelectedModel();
         let idx = menubar.getIndexOf(id);
@@ -89,8 +88,8 @@ export default class MenuBarUI extends AbstractPanelUI {
     }
 
     executeHandle(e) {
-        let terget = $(e.currentTarget);
-        let id = terget.attr('id');
+        let target = $(e.currentTarget);
+        let id = target.attr('id');
 
         let menubar = e.data.menubar;
         let model = menubar.getSelectedModel();
@@ -112,17 +111,17 @@ export default class MenuBarUI extends AbstractPanelUI {
         }
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'COMPONENT_ADDED') {
-            let menuBarItem = proppertyEvent.getNewValue();
-            let menubar = proppertyEvent.getSource();
+            let menuBarItem = propertyEvent.getNewValue();
+            let menubar = propertyEvent.getSource();
 
             let menuManager = new MBIMenuManager();
             menuManager.setMenuBar(menubar);
             menuManager.setComponent(menuBarItem);
         } else if (name === 'COMPONENT_REMOVED') {
-            let child = proppertyEvent.getNewValue();
+            let child = propertyEvent.getNewValue();
             let menuManager = child.getMenuManager();
             if (menuManager == null) {
                 return;
@@ -177,7 +176,7 @@ class MPluginHandler {
     }
 
     buildJobAccept(name, state) {
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT',
@@ -188,7 +187,6 @@ class MPluginHandler {
                 priority: 1
             }
         };
-        return job;
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {

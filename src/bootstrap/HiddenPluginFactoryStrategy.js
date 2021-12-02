@@ -1,27 +1,26 @@
 export default class HiddenPluginFactoryStrategy {
 
-    constructor() {
-        this.env;
-    }
-
     isSurrogate() {
         return false;
     }
-    
+
     setEnv(env) {
         this.env = env;
     }
-    
-    create() {
-        let meta = {};
 
-        meta.name = this.env.name;
-        meta.self = this.env.self;
+    create() {
+        if (this.isSurrogate()) {
+            return;
+        }
+        let meta = {
+            name: this.env.name,
+            self: this.env.self
+        };
         if (this.env.hasOwnProperty('dependency')) {
             meta.dependency = this.env.dependency;
         }
 
-        let job = {
+        return {
             head: 'job',
             body: {
                 name: 'REGISTER_PLUGIN',
@@ -29,8 +28,5 @@ export default class HiddenPluginFactoryStrategy {
                 priority: 1
             }
         };
-
-        return job;
     }
-
 }

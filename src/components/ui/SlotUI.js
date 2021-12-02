@@ -70,25 +70,25 @@ export default class SlotUI extends ComponentUI {
         $(html).find('.cmln-icon').html(icon);
     }
 
-    firePropertyChange(proppertyEvent) {
-        let name = proppertyEvent.getPropertyName();
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
         if (name === 'LABEL_CHANGED') {
-            let slot = proppertyEvent.getSource();
+            let slot = propertyEvent.getSource();
             this.renderLabel(slot, slot.getHtml());
         } else if (name === 'COMPONENT_PLUGIN_CHANGED') {
-            let slot = proppertyEvent.getSource();
+            let slot = propertyEvent.getSource();
 
-            let plugin = proppertyEvent.getNewValue();
+            let plugin = propertyEvent.getNewValue();
             if (plugin == null) {
-                let oldPlugin = proppertyEvent.getOldValue();
+                let oldPlugin = propertyEvent.getOldValue();
                 slot.removeComponent(oldPlugin);
                 return;
             }
             slot.setLabel(plugin.getTitle());
             slot.setIcon(plugin.getIcon());
         } else if (name === 'ICON_CHANGED') {
-            let icon = proppertyEvent.getNewValue();
-            let slot = proppertyEvent.getSource();
+            let icon = propertyEvent.getNewValue();
+            let slot = propertyEvent.getSource();
             icon = $(icon).css('width', '22px');
             icon = $(icon).css('height', '22px');
             icon = $(icon).css('filter', ' brightness(0) invert(1)');

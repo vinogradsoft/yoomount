@@ -16,16 +16,14 @@ export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {
         if (this.items.length === 0) {
             return -1;
         }
-        let idx = this.items.findIndex(i => i.name === name);
-        return idx;
+        return this.items.findIndex(i => i.name === name);
     }
 
     getIndexOfId(id) {
         if (this.items.length === 0) {
             return -1;
         }
-        let idx = this.items.findIndex(i => i.id === id);
-        return idx;
+        return this.items.findIndex(i => i.id === id);
     }
 
     getItemAt(idx) {
@@ -37,8 +35,7 @@ export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {
     }
 
     remove(idx) {
-        let removed = this.items.splice(idx, 1)[0];
-        return removed;
+        return this.items.splice(idx, 1)[0];
     }
 
     getCount() {

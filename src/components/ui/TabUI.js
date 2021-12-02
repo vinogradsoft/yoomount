@@ -1,4 +1,3 @@
-import ComponentUI from "./ComponentUI";
 import container from '../html/tab/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
