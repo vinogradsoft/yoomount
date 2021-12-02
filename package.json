@@ -4,33 +4,29 @@
     "main": "Quantum.js",
     "scripts": {
         "build": "webpack --mode production",
-        "dev": "webpack-dev-server --mode development --open"
+        "dev": "webpack serve --mode development"
     },
     "keywords": [],
     "author": "",
     "license": "ISC",
+
     "devDependencies": {
-        "babel-core": "^6.26.3",
-        "babel-loader": "^7.1.5",
-        "babel-preset-env": "^1.7.0",
-        "babel-preset-stage-3": "^6.24.1",
-        "css-loader": "^3.4.2",
-        "extract-text-webpack-plugin": "^3.0.2",
-        "file-loader": "^5.1.0",
-        "html-loader": "^0.5.5",
-        "node-nightly": "^1.7.3",
-        "path": "^0.12.7",
-        "style-loader": "^1.1.3",
+        "@babel/core": "^7.16.0",
+        "@babel/preset-env": "^7.16.4",
+        "babel-loader": "^8.2.3",
+        "css-loader": "^6.5.1",
+        "file-loader": "^6.2.0",
+        "html-loader": "^3.0.1",
+        "mini-css-extract-plugin": "^2.4.5",
         "svg-inline-loader": "^0.8.2",
-        "webpack": "^4.41.2",
-        "webpack-cli": "^3.3.10",
-        "webpack-dev-server": "^3.9.0",
-        "worker-loader": "^2.0.0"
+        "webpack": "^5.64.4",
+        "webpack-cli": "^4.9.1",
+        "webpack-dev-server": "^4.6.0"
     },
     "dependencies": {
         "ast-types": "^0.13.2",
         "imports-loader": "^0.8.0",
-        "jquery": "^3.4.1",
+        "jquery": "^3.6.0",
         "simple-html-tokenizer": "^0.5.9"
     },
     "description": "Редактор для проекта Studio"

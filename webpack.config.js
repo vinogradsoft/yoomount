@@ -1,12 +1,14 @@
-var webpack = require("webpack");
+let webpack = require("webpack");
 let path = require("path");
+let MiniCssExtractPlugin = require("mini-css-extract-plugin");
+
 let conf = {
     entry: "./src/Quantum.js",
     output: {
         path: path.resolve(__dirname, "./dist"),
         filename: "quantum.js",
-        library: "Quantum",
-        publicPath: "dist/"
+            library: "Quantum",
+        publicPath: "/dist/"
     },
     module: {
         rules: [
@@ -14,17 +16,6 @@ let conf = {
                 test: /\.js$/,
                 exclude: [/bower_components/, /node_modules/],
                 loader: "babel-loader"
-            },
-            {
-                test: /\.html$/i,
-                loader: "html-loader"
-            },
-            {
-                test: /\.css$/i,
-                use: [
-                    {loader: 'style-loader', options: {attributes: {id: 'id'}}},
-                    {loader: 'css-loader'}
-                ]
             },
             {
                 test: /\.(png|jpe?g|gif)$/i,
@@ -39,23 +30,29 @@ let conf = {
                 loader: 'svg-inline-loader'
             },
             {
-                test: /\.worker\.js$/,
-                use: {loader: 'worker-loader'}
-            }
+                test: /\.html$/i,
+                loader: "html-loader",
+            },
+            {
+                test: /\.css$/,
+                use: [MiniCssExtractPlugin.loader, "css-loader"],
+            },
         ]
     },
     plugins: [
         new webpack.ProvidePlugin({
-            $: "./jquery-3.4.1",
-            jQuery: "./jquery-3.4.1"
+            $: 'jquery',
+            jQuery: 'jquery',
+        }),
+        new MiniCssExtractPlugin({
+            filename: './style.css'
         })
-    ],
-    devtool: "source-map"
-            //debug: true,
+    ]
+
 };
 module.exports = (env, option) => {
-    let mode = option.mode === "production";
-    conf.devtool = mode ? "source-map" : "eval-sourcemap";
+    let isProd = option.mode === "production";
+    conf.devtool = isProd ? false : "eval-cheap-source-map";
     conf.externals = {
         jquery: "jQuery"
     };
