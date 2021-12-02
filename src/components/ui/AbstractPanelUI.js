@@ -7,92 +7,92 @@ export default class AbstractPanelUI extends ComponentUI {
         this.panelPluginHandler = new PanelPluginHandler();
     }
 
-    installUI(comp) {
-        super.installUI(comp);
-        comp.addComponentChengeListener(this.panelPluginHandler);
-        comp.addDocumentChangedListener(this.panelPluginHandler);
+    installUI(component) {
+        super.installUI(component);
+        component.addComponentChangeListener(this.panelPluginHandler);
+        component.addDocumentChangedListener(this.panelPluginHandler);
 //        console.log(this.panelPluginHandler);
     }
 
-    uninstallUI(comp) {
-        super.uninstallUI(comp);
-        comp.removeComponentChengeListener(this.panelPluginHandler);
-        comp.removeDocumentChangedListener(this.panelPluginHandler);
+    uninstallUI(component) {
+        super.uninstallUI(component);
+        component.removeComponentChangeListener(this.panelPluginHandler);
+        component.removeDocumentChangedListener(this.panelPluginHandler);
     }
 
-    installModels(comp) {
-        let selectedModel = comp.getSelectedModel();
+    installModels(component) {
+        let selectedModel = component.getSelectedModel();
         if (typeof selectedModel === "undefined") {
-            selectedModel = this.createModel(comp);
-            comp.setSelectedModel(selectedModel);
+            selectedModel = this.createModel(component);
+            component.setSelectedModel(selectedModel);
         }
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
 }
 
 class PanelPluginHandler {
 
-    componentVisible(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, true, inserted, true);
+    componentVisible(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, true, inserted, true);
         //  let subscribe = this.checkSubscribeBehavior(comp, true, inserted, true);
-        this.sendAccept(comp, accept);
+        this.sendAccept(component, accept);
         // this.sendSubscribe(comp, subscribe);
     }
 
-    componentHiden(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, false, inserted, true);
+    componentHidden(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, false, inserted, true);
 //        let subscribe = this.checkSubscribeBehavior(comp, false, inserted, true);
-        this.sendAccept(comp, accept);
+        this.sendAccept(component, accept);
         // this.sendSubscribe(comp, subscribe);
     }
 
-    insert(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, true, true);
+    insert(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, true, true);
         //  let subscribe = this.checkSubscribeBehavior(comp, visible, true, true);
-        this.sendAccept(comp, accept);
+        this.sendAccept(component, accept);
         // this.sendSubscribe(comp, subscribe);
     }
 
-    remove(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, false, true);
+    remove(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, false, true);
 //        let subscribe = this.checkSubscribeBehavior(comp, visible, false, true);
-        this.sendAccept(comp, accept);
+        this.sendAccept(component, accept);
         // this.sendSubscribe(comp, subscribe);
     }
 
-    sendAccept(comp, state) {
-        if (comp.getStateAccept() === state) {
+    sendAccept(component, state) {
+        if (component.getStateAccept() === state) {
             return;
         }
-        comp.setStateAccept(state);
-        let sender = comp.getSender();
-        let job = this.buildJobAccept(comp.getName(), state);
+        component.setStateAccept(state);
+        let sender = component.getSender();
+        let job = this.buildJobAccept(component.getName(), state);
         sender.sendMessage(job);
     }
 
-    sendSubscribe(comp, state) {
-        if (comp.getStateSubscribe() === state) {
+    sendSubscribe(component, state) {
+        if (component.getStateSubscribe() === state) {
             return;
         }
-        comp.setStateSubscribe(state);
-        let sender = comp.getSender();
-        let job = this.buildJobSubscribe(comp.getName(), state);
+        component.setStateSubscribe(state);
+        let sender = component.getSender();
+        let job = this.buildJobSubscribe(component.getName(), state);
         sender.sendMessage(job);
     }
 

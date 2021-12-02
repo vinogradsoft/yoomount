@@ -11,39 +11,39 @@ export default class FrameUI extends ComponentUI {
         this.bus = null;
     }
 
-    static createUi(comp) {
-        return new FrameUI(comp);
+    static createUi(component) {
+        return new FrameUI(component);
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    getDefaultChildsIndicate(comp) {
+    getDefaultSpaceSelector(component) {
         return '.cmln-editor-space';
     }
 
-    getDefaultChildsIndicateLeft(comp) {
+    getDefaultLeftSpaceSelector(component) {
         return '.cmln-instruments-space';
     }
 
-    getDefaultChildsIndicateRight(comp) {
+    getDefaultRightSpaceSelector(component) {
         return '.cmln-palette-space';
     }
 
-    getDefaultChildsIndicateTop(comp) {
+    getDefaultTopSpaceSelector(component) {
         return '.cmln-topbar-space';
     }
 
-    getDefaultChildsIndicateBottom(comp) {
+    getDefaultBottomSpaceSelector(component) {
         return '.cmln-statusbar-space';
     }
 
@@ -57,12 +57,12 @@ export default class FrameUI extends ComponentUI {
         }
     }
 
-    componentVisible(e) {
-        let frame = e.getSource();
+    componentVisible(event) {
+        let frame = event.getSource();
         let parent = frame.getParent();
         if (parent == null) {
             let html = frame.getHtml();
-            $(html).appendTo(frame.getIndicateInsert());
+            $(html).appendTo(frame.getInsertSpaceSelector());
             frame.insertToDocument();
             return;
         }
@@ -70,8 +70,8 @@ export default class FrameUI extends ComponentUI {
         $(html).css('display', '');
     }
 
-    componentHiden(e) {
-        let frame = e.getSource();
+    componentHidden(event) {
+        let frame = event.getSource();
         let parent = frame.getParent();
         if (parent == null) {
             if (frame.isDocumentInserted()) {

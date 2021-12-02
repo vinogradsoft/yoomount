@@ -16,61 +16,61 @@ export default class MBIMenuManager extends MenuManager {
         return this.menuBar;
     }
 
-    insertComponent(comp, e) {
-        console.log('comp', comp);
-        $("#" + comp.getID()).on('blur', {component: comp, menuBar: this.menuBar}, this.componentHandler);
+    insertComponent(component, domEvent) {
+        console.log('comp', component);
+        $("#" + component.getID()).on('blur', {component: component, menuBar: this.menuBar}, this.componentHandler);
     }
 
-    componentHandler(e) {
-        let comp = e.data.component;
-        let orig = e.originalEvent;
+    componentHandler(domEvent) {
+        let component = domEvent.data.component;
+        let originalEvent = domEvent.originalEvent;
         // TODO:  клик
         //comp.isSelected() && $(orig.relatedTarget).hasClass('cmln-popup-menu-item')
-        if (comp.isSelected() && !$(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
-            let model = e.data.menuBar.getSelectedModel();
+        if (component.isSelected() && !$(originalEvent.relatedTarget).hasClass('cmln-popup-menu-item')) {
+            let model = domEvent.data.menuBar.getSelectedModel();
             model.clearSelection();
 //TODO: нужно произвести клик
         }
-        console.log('orig.relatedTarget', orig.relatedTarget);
-        console.log('comp.isSelected()', comp.isSelected());
+        console.log('orig.relatedTarget', originalEvent.relatedTarget);
+        console.log('comp.isSelected()', component.isSelected());
         $(this).focus();
     }
 
-    insertPopupMenu(comp, e) {
-        $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
-            {component: this.component, popupMenu: comp, menuBar: this.menuBar},
+    insertPopupMenu(component, domEvent) {
+        $("#" + component.getID()).on('click', '.cmln-popup-menu-item',
+            {component: this.component, popupMenu: component, menuBar: this.menuBar},
             this.popupHandler);
     }
 
-    popupHandler(e) {
-        let target = $(e.currentTarget);
-        console.log('e.currentTarget', e.currentTarget);
+    popupHandler(domEvent) {
+        let target = $(domEvent.currentTarget);
+        console.log('domEvent.currentTarget', domEvent.currentTarget);
         let id = target.attr('id');
-        let popupMenu = e.data.popupMenu;
-        let comp = popupMenu.getComponent(id);
-        let c = e.data.component;
+        let popupMenu = domEvent.data.popupMenu;
+        let component = popupMenu.getComponent(id);
+        let c = domEvent.data.component;
         console.log('model10', model);
         console.log('model10', model);
         $("#" + c.getID()).focus();
-        if (!comp.isEnable()) {
+        if (!component.isEnable()) {
             return true;
         }
         console.log('model1', model);
         console.log('model1', model);
-        if (comp.getMenu() != null) {
+        if (component.getMenu() != null) {
             return true;
         }
-        let model = e.data.menuBar.getSelectedModel();
+        let model = domEvent.data.menuBar.getSelectedModel();
         model.clearSelection();
         console.log('model', model);
         console.log('model', model);
     }
 
-    deleteComponent(comp, e) {
-        $("#" + comp.getID()).off('blur', this.componentHandler);
+    deleteComponent(component, domEvent) {
+        $("#" + component.getID()).off('blur', this.componentHandler);
     }
 
-    deletePopupMenu(comp, e) {
-        $("#" + comp.getID()).off('click', this.popupHandler);
+    deletePopupMenu(component, domEvent) {
+        $("#" + component.getID()).off('click', this.popupHandler);
     }
 }

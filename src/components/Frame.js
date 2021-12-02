@@ -50,66 +50,66 @@ export default class Frame extends Container {
     setMaster(master) {
         let oldValue = this.master;
         this.master = master;
-        let evt = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getMaster() {
         return this.master;
     }
 
-    setChildsIndicateOfLeft(indicate) {
+    setLeftSpaceSelector(selector) {
         let oldValue = this.childsIndicateLeft;
-        this.childsIndicateLeft = indicate;
-        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, indicate);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.childsIndicateLeft = selector;
+        let event = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getChildsIndicateOfLeft() {
+    getLeftSpaceSelector() {
         if (this.childsIndicateLeft === null) {
-            return this.ui.getDefaultChildsIndicateLeft(this);
+            return this.ui.getDefaultLeftSpaceSelector(this);
         }
         return this.childsIndicateLeft;
     }
 
-    setChildsIndicateOfRight(indicate) {
+    setRightSpaceSelector(selector) {
         let oldValue = this.childsIndicateRight;
-        this.childsIndicateRight = indicate;
-        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, indicate);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.childsIndicateRight = selector;
+        let event = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getChildsIndicateOfRight() {
+    getRightSpaceSelector() {
         if (this.childsIndicateRight === null) {
-            return this.ui.getDefaultChildsIndicateRight(this);
+            return this.ui.getDefaultRightSpaceSelector(this);
         }
         return this.childsIndicateRight;
     }
 
-    setChildsIndicateOfTop(indicate) {
+    setTopSpaceSelector(selector) {
         let oldValue = this.childsIndicateTop;
-        this.childsIndicateTop = indicate;
-        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, indicate);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.childsIndicateTop = selector;
+        let event = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getChildsIndicateOfTop() {
+    getTopSpaceSelector() {
         if (this.childsIndicateTop === null) {
-            return this.ui.getDefaultChildsIndicateTop(this);
+            return this.ui.getDefaultTopSpaceSelector(this);
         }
         return this.childsIndicateTop;
     }
 
-    setChildsIndicateOfBottom(indicate) {
+    setBottomSpaceSelector(indicate) {
         let oldValue = this.childsIndicateBottom;
         this.childsIndicateBottom = indicate;
-        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getChildsIndicateOfBottom() {
+    getBottomSpaceSelector() {
         if (this.childsIndicateBottom === null) {
-            return this.ui.getDefaultChildsIndicateBottom(this);
+            return this.ui.getDefaultBottomSpaceSelector(this);
         }
         return this.childsIndicateBottom;
     }
@@ -124,22 +124,22 @@ export default class Frame extends Container {
         }
 
         if (space === 'left') {
-            component.setIndicateInsert(this.getChildsIndicateOfLeft());
+            component.setInsertSpaceSelector(this.getLeftSpaceSelector());
         } else if (space === 'right') {
-            component.setIndicateInsert(this.getChildsIndicateOfRight());
+            component.setInsertSpaceSelector(this.getRightSpaceSelector());
         } else if (space === 'top') {
-            component.setIndicateInsert(this.getChildsIndicateOfTop());
+            component.setInsertSpaceSelector(this.getTopSpaceSelector());
         } else if (space === 'bottom') {
-            component.setIndicateInsert(this.getChildsIndicateOfBottom());
+            component.setInsertSpaceSelector(this.getBottomSpaceSelector());
         } else if (space === 'center') {
-            component.setIndicateInsert(this.getChildsIndicate());
+            component.setInsertSpaceSelector(this.getSpaceSelector());
         } else {
-            component.setIndicateInsert(this.getChildsIndicate());
+            component.setInsertSpaceSelector(this.getSpaceSelector());
         }
 
         this.components.push(component);
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        this.contextSupport.getSupport(this).executeEvent(event);
         component.setParent(this);
     }
 
@@ -148,7 +148,7 @@ export default class Frame extends Container {
         this.name = object.name;
         this.title = object.title;
         this.description = object.description;
-        this.setIndicateInsert(object.space);
+        this.setInsertSpaceSelector(object.space);
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
         environment.fireCreatedStart(eventStartCreated);
         super.buildOf(environment);
@@ -161,7 +161,7 @@ export default class Frame extends Container {
         selfEnv.name = this.name;
         selfEnv.title = this.title;
         selfEnv.description = this.description;
-        selfEnv.space = this.getIndicateInsert();
+        selfEnv.space = this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
             selfEnv.childs = [];
@@ -169,15 +169,15 @@ export default class Frame extends Container {
                 let component = this.components[i];
                 let componentEnv = component.toEnvironment();
 
-                if (componentEnv.space === this.getChildsIndicateOfLeft()) {
+                if (componentEnv.space === this.getLeftSpaceSelector()) {
                     componentEnv.space = 'left';
-                } else if (componentEnv.space === this.getChildsIndicateOfRight()) {
+                } else if (componentEnv.space === this.getRightSpaceSelector()) {
                     componentEnv.space = 'right';
-                } else if (componentEnv.space === this.getChildsIndicateOfTop()) {
+                } else if (componentEnv.space === this.getTopSpaceSelector()) {
                     componentEnv.space = 'top';
-                } else if (componentEnv.space === this.getChildsIndicateOfBottom()) {
+                } else if (componentEnv.space === this.getBottomSpaceSelector()) {
                     componentEnv.space = 'bottom';
-                } else if (componentEnv.space === this.getChildsIndicate()) {
+                } else if (componentEnv.space === this.getSpaceSelector()) {
                     componentEnv.space = 'center';
                 } else {
                     componentEnv.space = 'default';

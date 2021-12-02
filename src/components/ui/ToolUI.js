@@ -11,7 +11,7 @@ export default class ToolUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new ToolUI();
             return ui;
@@ -19,28 +19,28 @@ export default class ToolUI extends ComponentUI {
         return ui;
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    installModels(comp) {
-        let model = comp.getModel();
+    installModels(component) {
+        let model = component.getModel();
         if (typeof model === "undefined") {
-            model = this.createModel(comp);
-            comp.setModel(model);
+            model = this.createModel(component);
+            component.setModel(model);
         }
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new Model();
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
     htmlInserted(component) {
@@ -57,14 +57,14 @@ export default class ToolUI extends ComponentUI {
         component.actionPerformed(actionEvent);
     }
 
-    transform(comp) {
-        let model = comp.getModel();
+    transform(component) {
+        let model = component.getModel();
         if (!model) {
             return;
         }
-        let html = comp.getHtml();
+        let html = component.getHtml();
         
-        $(html).find('.cmln-icon').html(comp.getIcon());
+        $(html).find('.cmln-icon').html(component.getIcon());
         
         if (model.isEnabled()) {
             $(html).removeClass('cmln-disabled');

@@ -18,25 +18,25 @@ export default class TopBar extends Container {
     setRightPositionOf(index) {
         let oldValue = this.rightPositionIndex;
         this.rightPositionIndex = index;
-        let evt = new PropertyEvent(this, 'RIGHT_POSITION', oldValue, index);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'RIGHT_POSITION', oldValue, index);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     toEnvironment() {
-        let senv = {};
-        senv.component = this.constructor.name;
-        senv.space = this.getIndicateInsert();
+        let selfEnv = {};
+        selfEnv.component = this.constructor.name;
+        selfEnv.space = this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
-            senv.childs = [];
+            selfEnv.childs = [];
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
-                let cenv = component.toEnvironment();
-                cenv.space = 'default';
-                senv.childs.push(cenv);
+                let componentEnv = component.toEnvironment();
+                componentEnv.space = 'default';
+                selfEnv.childs.push(componentEnv);
             }
         }
-        return senv;
+        return selfEnv;
     }
 }
 

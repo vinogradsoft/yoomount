@@ -13,7 +13,7 @@ export default class MenuItemUI extends ToolUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new MenuItemUI();
             return ui;
@@ -21,39 +21,39 @@ export default class MenuItemUI extends ToolUI {
         return ui;
     }
 
-    installUI(comp) {
-        comp.addPropertyChengeListener(this);
-        super.installUI(comp);
+    installUI(component) {
+        component.addPropertyChangeListener(this);
+        super.installUI(component);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new Model();
     }
 
-    getDefaultSelectorOfIconSpace(comp) {
+    getDefaultSelectorOfIconSpace(component) {
         return '.cmln-item-icon';
     }
 
-    getDefaultSelectorOfInfoSpace(comp) {
+    getDefaultSelectorOfInfoSpace(component) {
         return '.cmln-item-info';
     }
 
-    getDefaultSelectorOfLabelSpace(comp) {
+    getDefaultSelectorOfLabelSpace(component) {
 
         return '.cmln-item-text';
     }
 
-    transform(comp) {
-        let model = comp.getModel();
-        let html = comp.getHtml();
+    transform(component) {
+        let model = component.getModel();
+        let html = component.getHtml();
         if (!model) {
             return;
         }
@@ -80,15 +80,15 @@ export default class MenuItemUI extends ToolUI {
         $(html).find('.cmln-item-info').html(arrow);
     }
 
-    renderLabelInfo(comp, html) {
-        $(html).find('.cmln-item-info').html(comp.getLabelInfo());
+    renderLabelInfo(component, html) {
+        $(html).find('.cmln-item-info').html(component.getLabelInfo());
     }
 
-    renderLabel(comp, html) {
-        $(html).find('.cmln-item-text').html(comp.getLabel());
+    renderLabel(component, html) {
+        $(html).find('.cmln-item-text').html(component.getLabel());
     }
 
-    renderIcon(comp, html, icon) {
+    renderIcon(component, html, icon) {
         $(html).find('.cmln-item-icon').html(icon);
     }
 
@@ -169,7 +169,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'COMPONENT_ADDED') {
             let parent = propertyEvent.getSource();
             let child = propertyEvent.getNewValue();
-            let space = child.getIndicateInsert();
+            let space = child.getInsertSpaceSelector();
             let html = parent.getHtml();
 
             if (space === 'label') {
@@ -189,7 +189,7 @@ export default class MenuItemUI extends ToolUI {
             }
 
             let child = propertyEvent.getNewValue();
-            let space = child.getIndicateInsert();
+            let space = child.getInsertSpaceSelector();
             let html = parent.getHtml();
 
             if (space === 'label') {

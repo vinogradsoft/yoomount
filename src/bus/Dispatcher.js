@@ -18,8 +18,8 @@ export default class Dispatcher {
         this.queue.addEventListener('message', function(e){ dispatcher.dispatch(e)}, true);
     }
 
-    dispatch(e) {
-        let message = e.data;
+    dispatch(event) {
+        let message = event.data;
         let name = message.name;
         if (name === 'remote') {
        //     console.log(message);

@@ -81,18 +81,18 @@ class PluginStorageListener {
         this.dispatcherContext = dispatcherContext;
     }
 
-    register(e) {
-        let data = e.getData();
+    register(event) {
+        let data = event.getData();
         this.dispatcherContext.registerPlugin(data.plugin);
     }
 
-    unregister(e) {
-        let data = e.getData();
+    unregister(event) {
+        let data = event.getData();
         this.dispatcherContext.unregisterPlugin(data.plugin);
     }
 
-    update(e) {
-        let data = e.getData();
+    update(event) {
+        let data = event.getData();
         this.dispatcherContext.updatePlugin(data.removed, data.plugin);
     }
 }

@@ -40,13 +40,13 @@ export default class DeleteStrategy {
         let menu = menuItem.getMenu();
         if (menu === null) {
             component.removeComponent(menuItem);
-            let evt = new ComponentEvent(assistant, {popup: component}, 'MENU_ITEM_REMOVED', menuItem);
-            assistant.fireRemove(evt);
+            let event = new ComponentEvent(assistant, {popup: component}, 'MENU_ITEM_REMOVED', menuItem);
+            assistant.fireRemove(event);
             return;
         }
         menuItem.visit(assistant);
-        let cMenu = menuItem.getMenu();
-        if (cMenu == null) {
+        let componentMenu = menuItem.getMenu();
+        if (componentMenu == null) {
             component.removeComponent(menuItem);
         }
     }

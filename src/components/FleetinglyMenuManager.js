@@ -11,7 +11,7 @@ export default class FleetinglyMenuManager {
     setComponent(component) {
         if (this.component != null) {
             this.component.setMenuManager(null);
-            this.component.removePropertyChengeListener(this);
+            this.component.removePropertyChangeListener(this);
             this.component.removeDocumentChangedListener(this);
             this.deleteComponent(this.component);
         }
@@ -27,7 +27,7 @@ export default class FleetinglyMenuManager {
             this.insertComponent(component);
         }
         this.component.setMenuManager(this);
-        this.component.addPropertyChengeListener(this);
+        this.component.addPropertyChangeListener(this);
 
         let menu = this.component.getMenu();
         if (menu != null) {

@@ -109,8 +109,8 @@ export default class Instruments extends Panel {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        let evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getModel() {
@@ -120,8 +120,8 @@ export default class Instruments extends Panel {
     setRenderer(renderer) {
         let oldValue = this.renderer;
         this.renderer = renderer;
-        let evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getRenderer() {
@@ -176,7 +176,7 @@ class ModelHandler {
 
     constructor(comp) {
         this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+        this.comp.addPropertyChangeListener(this);
         this.currentContainer;
     }
 

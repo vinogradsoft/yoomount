@@ -41,15 +41,15 @@ export default class FrameEnvAssistant {
         }
     }
 
-    fireCreate(evt) {
+    fireCreate(event) {
         for (let [key, listener] of this.listeners) {
-            listener.componentCreated(evt);
+            listener.componentCreated(event);
         }
     }
 
-    fireCreatedComplete(evt) {
+    fireCreatedComplete(event) {
         for (let [key, listener] of this.listeners) {
-            listener.complete(evt);
+            listener.complete(event);
         }
     }
 }

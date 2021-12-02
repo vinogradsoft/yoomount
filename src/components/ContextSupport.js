@@ -1,4 +1,4 @@
-import ProppertySupport from "./ProppertySupport";
+import PropertySupport from "./PropertySupport";
 
 let contextSupportInstance = null;
 export default class ContextSupport {
@@ -39,9 +39,9 @@ export default class ContextSupport {
             this.supports = new Map();
         }
         if (!this.supports.has(comp)) {
-            let s = new ProppertySupport();//TODO: переименовать
-            this.supports.set(comp, s);
-            return s;
+            let support = new PropertySupport();//TODO: переименовать
+            this.supports.set(comp, support);
+            return support;
         }
         return this.supports.get(comp);
     }

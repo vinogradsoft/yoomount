@@ -13,18 +13,18 @@ import Tab from "../Tab";
 
 export default class TabbedPaneUI extends ComponentUI {
 
-    constructor(comp) {
+    constructor(component) {
         super();
-        this.tabbedPane = comp;
+        this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
     }
 
-    static createUi(comp) {
-        return new TabbedPaneUI(comp);
+    static createUi(component) {
+        return new TabbedPaneUI(component);
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
     htmlInserted(component) {
@@ -140,84 +140,84 @@ export default class TabbedPaneUI extends ComponentUI {
         tabbedPane.setSelectedTab(index);
     }
 
-    transform(comp) {
+    transform(component) {
 
     }
 
-    installUI(comp) {
-        comp.addComponentChengeListener(this);
-        comp.addPropertyChengeListener(this.compHandler);
-        comp.addDocumentChangedListener(this.handler);
+    installUI(component) {
+        component.addComponentChangeListener(this);
+        component.addPropertyChangeListener(this.compHandler);
+        component.addDocumentChangedListener(this.handler);
         let id = this.createId();
-        comp.setID('cmln-' + id);
-        this.installListeners(comp);
-        comp.setLayoutManager(this.layoutManager);
-        comp.setHierarchyManager(this.hierarchyManager);
-        this.installModels(comp);
-        this.createHtml(comp);
-        comp.addPropertyChengeListener(this);
-        this.installManagers(comp);
-        if (comp.visible) {
-            comp.fireComponentVisible();
+        component.setID('cmln-' + id);
+        this.installListeners(component);
+        component.setLayoutManager(this.layoutManager);
+        component.setHierarchyManager(this.hierarchyManager);
+        this.installModels(component);
+        this.createHtml(component);
+        component.addPropertyChangeListener(this);
+        this.installManagers(component);
+        if (component.visible) {
+            component.fireComponentVisible();
         } else {
-            comp.fireComponentHiden();
+            component.fireComponentHide();
         }
-        comp.addComponentChengeListener(this.panelPluginHandler);
-        comp.addDocumentChangedListener(this.panelPluginHandler);
+        component.addComponentChangeListener(this.panelPluginHandler);
+        component.addDocumentChangedListener(this.panelPluginHandler);
     }
 
-    installManagers(comp) {
+    installManagers(component) {
         let manager = new DataManager(this);
-        comp.setEditorManager(manager);//dataManager set
+        component.setEditorManager(manager);//dataManager set
         // comp.EditorManager
     }
 
-    createManager(comp) {
+    createManager(component) {
         return new MemoryDataManager();
     }
 
-    uninstallManagers(comp) {
-        comp.setEditorManager(null);
+    uninstallManagers(component) {
+        component.setEditorManager(null);
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new SelectedInstrumentsModel();
     }
 
-    installModels(comp) {
-        let selModel = comp.getSelectedModel();
+    installModels(component) {
+        let selModel = component.getSelectedModel();
         if (typeof selModel === "undefined") {
-            selModel = this.createModel(comp);
+            selModel = this.createModel(component);
             selModel.addStateChangedListener(this);
-            comp.setSelectedModel(selModel);
+            component.setSelectedModel(selModel);
         } else {
             selModel.addStateChangedListener(this);
         }
     }
 
-    uninstallUI(comp) {
-        comp.removeComponentChengeListener(this);
-        comp.removePropertyChengeListener(this.compHandler);
-        comp.removeDocumentChangedListener(this.handler);
-        this.uninstallListeners(comp);
-        this.uninstallManagers(comp);
-        comp.removeComponentChengeListener(this.panelPluginHandler);
-        comp.removeDocumentChangedListener(this.panelPluginHandler);
+    uninstallUI(component) {
+        component.removeComponentChangeListener(this);
+        component.removePropertyChangeListener(this.compHandler);
+        component.removeDocumentChangedListener(this.handler);
+        this.uninstallListeners(component);
+        this.uninstallManagers(component);
+        component.removeComponentChangeListener(this.panelPluginHandler);
+        component.removeDocumentChangedListener(this.panelPluginHandler);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    getDefaultSelectorOfTabListSpace(comp) {
+    getDefaultSelectorOfTabListSpace(component) {
         return '.cmln-tabs-list-button';
     }
 
-    getDefaultSelectorOfTabSpace(comp) {
+    getDefaultSelectorOfTabSpace(component) {
         return '.cmln-tabs';
     }
 
-    getDefaultSelectorOfEditorSpace(comp) {
+    getDefaultSelectorOfEditorSpace(component) {
         return '.cmln-tab-page';
     }
 
@@ -244,11 +244,11 @@ export default class TabbedPaneUI extends ComponentUI {
         }
     }
 
-    actionPerformed(e) {
-        this.tabbedPane.removeComponentOf(e.getActionCommand());
+    actionPerformed(event) {
+        this.tabbedPane.removeComponentOf(event.getActionCommand());
     }
 
-    stateChanged(e) {
+    stateChanged(event) {
         this.tabbedPane.transform(this.comp);
         let model = this.tabbedPane.selectedModel;
         if (model) {
@@ -267,59 +267,59 @@ export default class TabbedPaneUI extends ComponentUI {
 
 class TabbedPluginHandler {
 
-    componentVisible(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, true, inserted, true);
+    componentVisible(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, true, inserted, true);
         //  let subscribe = this.checkSubscribeBehavior(comp, true, inserted, true);
-        this.sendAccept(comp, accept);
+        this.sendAccept(component, accept);
         // this.sendSubscribe(comp, subscribe);
     }
 
-    componentHiden(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, false, inserted, true);
-        let subscribe = this.checkSubscribeBehavior(comp, false, inserted, true);
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+    componentHidden(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, false, inserted, true);
+        let subscribe = this.checkSubscribeBehavior(component, false, inserted, true);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    insert(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, true, true);
-        let subscribe = this.checkSubscribeBehavior(comp, visible, true, true);
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+    insert(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, true, true);
+        let subscribe = this.checkSubscribeBehavior(component, visible, true, true);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    remove(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, false, true);
-        let subscribe = this.checkSubscribeBehavior(comp, visible, false, true);
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+    remove(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, false, true);
+        let subscribe = this.checkSubscribeBehavior(component, visible, false, true);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    sendAccept(comp, state) {
-        if (comp.getStateAccept() === state) {
+    sendAccept(component, state) {
+        if (component.getStateAccept() === state) {
             return;
         }
-        comp.setStateAccept(state);
-        let sender = comp.getSender();
-        let job = this.buildJobAccept(comp.getName(), state);
+        component.setStateAccept(state);
+        let sender = component.getSender();
+        let job = this.buildJobAccept(component.getName(), state);
         sender.sendMessage(job);
     }
 
-    sendSubscribe(comp, state) {
-        if (comp.getStateSubscribe() === state) {
+    sendSubscribe(component, state) {
+        if (component.getStateSubscribe() === state) {
             return;
         }
-        comp.setStateSubscribe(state);
-        let sender = comp.getSender();
-        let job = this.buildJobSubscribe(comp.getName(), state);
+        component.setStateSubscribe(state);
+        let sender = component.getSender();
+        let job = this.buildJobSubscribe(component.getName(), state);
         sender.sendMessage(job);
     }
 

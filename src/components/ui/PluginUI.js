@@ -8,7 +8,7 @@ export default class PluginUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new PluginUI();
             return ui;
@@ -16,60 +16,60 @@ export default class PluginUI extends ComponentUI {
         return ui;
     }
 
-    installUI(comp) {
-        comp.addComponentChengeListener(this);
-        comp.addPropertyChengeListener(this.compHandler);
-        comp.addDocumentChangedListener(this.handler);
+    installUI(component) {
+        component.addComponentChangeListener(this);
+        component.addPropertyChangeListener(this.compHandler);
+        component.addDocumentChangedListener(this.handler);
         let id = this.createId();
-        comp.setID('cmln-' + id);
-        this.installListeners(comp);
-        comp.setLayoutManager(this.layoutManager);
-        comp.setHierarchyManager(this.hierarchyManager);
-        this.installModels(comp);
-        this.createHtml(comp);
+        component.setID('cmln-' + id);
+        this.installListeners(component);
+        component.setLayoutManager(this.layoutManager);
+        component.setHierarchyManager(this.hierarchyManager);
+        this.installModels(component);
+        this.createHtml(component);
     }
 
-    uninstallUI(comp) {
-        comp.removeComponentChengeListener(this);
-        comp.removePropertyChengeListener(this.compHandler);
-        comp.removeDocumentChangedListener(this.handler);
-        this.uninstallListeners(comp);
+    uninstallUI(component) {
+        component.removeComponentChangeListener(this);
+        component.removePropertyChangeListener(this.compHandler);
+        component.removeDocumentChangedListener(this.handler);
+        this.uninstallListeners(component);
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    htmlInserted(comp) {
-        let plugin = comp.getPlugin();
+    htmlInserted(component) {
+        let plugin = component.getPlugin();
         if (Reflect.has(plugin, 'onEventListeners')) {
             plugin.onEventListeners();
         }
-        let visible = comp.isVisible();
+        let visible = component.isVisible();
 
         let accept = this.checkAcceptBehavior(plugin, visible, true, true);
         let subscribe = this.checkSubscribeBehavior(plugin, visible, true, true);
 
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    htmlRemoved(comp) {
-        let plugin = comp.getPlugin();
+    htmlRemoved(component) {
+        let plugin = component.getPlugin();
         if (Reflect.has(plugin, 'offEventListeners')) {
             plugin.offEventListeners();
         }
-        let visible = comp.isVisible();
+        let visible = component.isVisible();
 
         let accept = this.checkAcceptBehavior(plugin, visible, false, true);
         let subscribe = this.checkSubscribeBehavior(plugin, visible, false, true);
 
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
     firePropertyChange(propertyEvent) {
@@ -116,63 +116,63 @@ export default class PluginUI extends ComponentUI {
         }
     }
 
-    componentVisible(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let plugin = comp.getPlugin();
+    componentVisible(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let plugin = component.getPlugin();
 
         if (Reflect.has(plugin, 'componentVisible')) {
-            plugin.componentVisible(e);
+            plugin.componentVisible(event);
         } else {
-            super.componentVisible(e);
+            super.componentVisible(event);
         }
 
         let accept = this.checkAcceptBehavior(plugin, true, inserted, true);
         let subscribe = this.checkSubscribeBehavior(plugin, true, inserted, true);
 
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    componentHiden(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let plugin = comp.getPlugin();
+    componentHidden(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let plugin = component.getPlugin();
 
         if (Reflect.has(plugin, 'componentHiden')) {
-            plugin.componentHiden(e);
+            plugin.componentHidden(event);
         } else {
-            super.componentHiden(e);
+            super.componentHidden(event);
         }
 
         let accept = this.checkAcceptBehavior(plugin, false, inserted, true);
         let subscribe = this.checkSubscribeBehavior(plugin, false, inserted, true);
 
-        this.sendAccept(comp, accept);
-        this.sendSubscribe(comp, subscribe);
+        this.sendAccept(component, accept);
+        this.sendSubscribe(component, subscribe);
     }
 
-    sendAccept(comp, state) {
-        if (comp.getStateAccept() === state) {
+    sendAccept(component, state) {
+        if (component.getStateAccept() === state) {
             return;
         }
-        comp.setStateAccept(state);
+        component.setStateAccept(state);
 
-        let sender = comp.getSender();
-        let plugin = comp.getPlugin();
+        let sender = component.getSender();
+        let plugin = component.getPlugin();
         let job = this.buildJobAccept(plugin.getName(), state);
 
         sender.sendMessage(job);
     }
 
-    sendSubscribe(comp, state) {
-        if (comp.getStateSubscribe() === state) {
+    sendSubscribe(component, state) {
+        if (component.getStateSubscribe() === state) {
             return;
         }
-        comp.setStateSubscribe(state);
+        component.setStateSubscribe(state);
 
-        let sender = comp.getSender();
-        let plugin = comp.getPlugin();
+        let sender = component.getSender();
+        let plugin = component.getPlugin();
         let job = this.buildJobSubscribe(plugin.getName(), state);
         sender.sendMessage(job);
     }
@@ -227,13 +227,13 @@ export default class PluginUI extends ComponentUI {
         return visible;
     }
 
-    createHtml(comp) {
-        let plugin = comp.getPlugin();
-        comp.html = $(plugin.getHtml()).attr('id', comp.getID());
+    createHtml(component) {
+        let plugin = component.getPlugin();
+        component.html = $(plugin.getHtml()).attr('id', component.getID());
     }
 
-    getDefaultChildsIndicate(comp) {
-        let plugin = comp.getPlugin();
+    getDefaultSpaceSelector(component) {
+        let plugin = component.getPlugin();
         if (Reflect.has(plugin, 'getIndicateChilds')) {
             return plugin.getIndicateChilds();
         }

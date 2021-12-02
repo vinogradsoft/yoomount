@@ -1,10 +1,10 @@
-export default class ProppertySupport {
+export default class PropertySupport {
 
     constructor() {
         this.listeners = new Map();
     }
 
-    addPropertyChengeListener(listener, propName = 'all') {
+    addPropertyChangeListener(listener, propName = 'all') {
 
         let listenerData = this.listeners.get(propName);
 
@@ -17,7 +17,7 @@ export default class ProppertySupport {
         listenerData.push(listener);
     }
 
-    removePropertyChengeListener(listener) {
+    removePropertyChangeListener(listener) {
         this.listeners.forEach(function (value, key, map) {
             let idx = value.indexOf(listener);
             if (idx !== -1) {
@@ -26,19 +26,19 @@ export default class ProppertySupport {
         });
     }
 
-    executEvent(evt) {
-        let name = evt.getPropertyName();
+    executeEvent(event) {
+        let name = event.getPropertyName();
         let listener = this.listeners.get(name);
         let listenerSubscribeAll = this.listeners.get('all');
 
         if (typeof listenerSubscribeAll !== "undefined") {
             for (let index = 0; index < listenerSubscribeAll.length; ++index) {
-                listenerSubscribeAll[index].firePropertyChange(evt);
+                listenerSubscribeAll[index].firePropertyChange(event);
             }
         }
         if (typeof listener !== "undefined") {
             for (let index = 0; index < listener.length; ++index) {
-                listener[index].firePropertyChange(evt);
+                listener[index].firePropertyChange(event);
             }
         }
 

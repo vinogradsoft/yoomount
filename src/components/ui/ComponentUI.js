@@ -33,33 +33,33 @@ export default class ComponentUI {
         return btoa(Math.random()).substring(0, 12);
     }
 
-    getDefaultChildsIndicate(comp) {
+    getDefaultSpaceSelector(comp) {
         return '';
     }
 
-    getDefaltIndicateInsert(comp) {
+    getDefaultInsertSpaceSelector(comp) {
         return 'body';
     }
 
     insertChild(component, child) {
-        let indicator = child.getIndicateInsert();
+        let selector = child.getInsertSpaceSelector();
         if (component.isDocumentInserted()) {
-            $("#" + component.getID() + ' ' + indicator).append(child.getHtml());
+            $("#" + component.getID() + ' ' + selector).append(child.getHtml());
             child.insertToDocument();
             return;
         }
 
         if (component.getTopAncestor() === component) {
-            if (indicator === '') {
+            if (selector === '') {
                 $(component.html).append(child.getHtml());
             } else {
-                $(component.html).find(indicator).append(child.getHtml());
+                $(component.html).find(selector).append(child.getHtml());
             }
             return;
         }
 
         let ancestor = component.getTopAncestor();
-        $(ancestor.html).find("#" + component.getID() + ' ' + indicator).append(child.getHtml());
+        $(ancestor.html).find("#" + component.getID() + ' ' + selector).append(child.getHtml());
     }
 
     removeChild(component, child) {
@@ -91,81 +91,81 @@ export default class ComponentUI {
     htmlRemoved(component) {
     }
 
-    bounds(comp) {
-        if (comp.isDocumentInserted()) {
-            let rect = $('#' + comp.getID())[0].getBoundingClientRect();
-            comp.x = rect.left;
-            comp.y = rect.top;
-            comp.width = rect.width;
-            comp.height = rect.height;
+    bounds(component) {
+        if (component.isDocumentInserted()) {
+            let rect = $('#' + component.getID())[0].getBoundingClientRect();
+            component.x = rect.left;
+            component.y = rect.top;
+            component.width = rect.width;
+            component.height = rect.height;
         }
     }
 
-    getHtml(comp) {
-        let topAncestor = comp.getTopAncestor();
-        if (comp.isDocumentInserted()) {
-            return $("#" + comp.getID());
+    getHtml(component) {
+        let topAncestor = component.getTopAncestor();
+        if (component.isDocumentInserted()) {
+            return $("#" + component.getID());
         }
-        if (topAncestor === comp) {
-            return comp.html;
+        if (topAncestor === component) {
+            return component.html;
         }
         let html = topAncestor.getHtml();
-        return $(html).find("#" + comp.getID());
+        return $(html).find("#" + component.getID());
     }
 
-    installUI(comp) {
-        comp.addComponentChengeListener(this);
-        comp.addPropertyChengeListener(this.compHandler);
-        comp.addDocumentChangedListener(this.handler);
+    installUI(component) {
+        component.addComponentChangeListener(this);
+        component.addPropertyChangeListener(this.compHandler);
+        component.addDocumentChangedListener(this.handler);
         let id = this.createId();
-        comp.setID('cmln-' + id);
-        this.installListeners(comp);
-        comp.setLayoutManager(this.layoutManager);
-        comp.setHierarchyManager(this.hierarchyManager);
-        this.installModels(comp);
-        this.createHtml(comp);
-        if (comp.visible) {
-            comp.fireComponentVisible();
+        component.setID('cmln-' + id);
+        this.installListeners(component);
+        component.setLayoutManager(this.layoutManager);
+        component.setHierarchyManager(this.hierarchyManager);
+        this.installModels(component);
+        this.createHtml(component);
+        if (component.visible) {
+            component.fireComponentVisible();
         } else {
-            comp.fireComponentHiden();
+            component.fireComponentHide();
         }
     }
 
-    installModels(comp) {
+    installModels(component) {
 
     }
 
-    createHtml(comp) {
+    createHtml(component) {
 
     }
 
-    installListeners(comp) {
+    installListeners(component) {
 
     }
 
-    uninstallListeners(comp) {
+    uninstallListeners(component) {
 
     }
 
-    uninstallUI(comp) {
-        comp.removeComponentChengeListener(this);
-        comp.removePropertyChengeListener(this.compHandler);
-        comp.removeDocumentChangedListener(this.handler);
-        this.uninstallListeners(comp);
+    uninstallUI(component) {
+        component.removeComponentChangeListener(this);
+        component.removePropertyChangeListener(this.compHandler);
+        component.removeDocumentChangedListener(this.handler);
+        this.uninstallListeners(component);
     }
 
-    transform(comp) {
+    transform(component) {
 
     }
 
-    componentVisible(e) {
-        let component = e.getSource();
+    componentVisible(event) {
+        let component = event.getSource();
         let html = component.getHtml();
         $(html).css('display', '');
     }
 
-    componentHiden(e) {
-        let component = e.getSource();
+    componentHidden(event) {
+        let component = event.getSource();
         let html = component.getHtml();
         $(html).css('display', 'none');
     }
@@ -174,16 +174,16 @@ export default class ComponentUI {
 
 class DocumentHandler {
 
-    insert(e) {
-        let component = e.getChild();
+    insert(event) {
+        let component = event.getChild();
         let ui = component.getUI();
         ui.htmlInserted(component);
         component.html = undefined;
         component.transform(component);
     }
 
-    remove(e) {
-        let component = e.getChild();
+    remove(event) {
+        let component = event.getChild();
         let ui = component.getUI();
         ui.htmlRemoved(component);
         component.transform(component);

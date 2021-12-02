@@ -45,8 +45,8 @@ export default class RoomRegistrar {
         };
     }
 
-    startSubscribe(e) {
-        let pluginName = e.meta.name;
+    startSubscribe(event) {
+        let pluginName = event.meta.name;
 
         this.sender.sendMessage({
             head: 'job',
@@ -60,8 +60,8 @@ export default class RoomRegistrar {
         });
     }
 
-    subscribe(e) {
-        let pluginName = e.meta.name;
+    subscribe(event) {
+        let pluginName = event.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
         let subscribeMap = plugin.getSubscribeMessageMap();
         this.sender.sendMessage({
@@ -98,8 +98,8 @@ export default class RoomRegistrar {
         });
     }
 
-    stopSubscribe(e) {
-        let pluginName = e.meta.name;
+    stopSubscribe(event) {
+        let pluginName = event.meta.name;
         this.sender.sendMessage({
             head: 'job',
             body: {
@@ -112,8 +112,8 @@ export default class RoomRegistrar {
         });
     }
 
-    unsubscribe(e) {
-        let pluginName = e.meta.name;
+    unsubscribe(event) {
+        let pluginName = event.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
         let subscribeMap = plugin.getSubscribeMessageMap();
 
@@ -129,8 +129,8 @@ export default class RoomRegistrar {
         }
     }
 
-    registerAll(e) {
-        let history = e.meta.history;
+    registerAll(event) {
+        let history = event.meta.history;
         this.registerOf(history);
     }
 

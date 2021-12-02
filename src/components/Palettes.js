@@ -44,8 +44,8 @@ export default class Palettes extends Panel {
         return 'system';
     }
 
-    togglePlugin(e) {
-        let pluginName = e.meta.name;
+    togglePlugin(event) {
+        let pluginName = event.meta.name;
         let slot = this.getComponentOf(pluginName);
         if (slot != null) {
             this.removeComponent(slot);
@@ -67,8 +67,8 @@ export default class Palettes extends Panel {
         this.add(slot);
     }
 
-    initialPlugin(e) {
-        let pluginName = e.meta.name;
+    initialPlugin(event) {
+        let pluginName = event.meta.name;
         let pluginStorage = this.bus.getPluginStorage();
         let plugin = pluginStorage.getPluginByName(pluginName);
 
@@ -80,7 +80,7 @@ export default class Palettes extends Panel {
         this.add(slot);
     }
 
-    removePlugin(e) {
+    removePlugin(event) {
 
     }
 
@@ -93,8 +93,8 @@ export default class Palettes extends Panel {
     setSizeMode(sizeMode) {
         let oldValue = this.sizeMode;
         this.sizeMode = sizeMode;
-        let evt = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSizeMode() {

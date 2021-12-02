@@ -11,21 +11,21 @@ export default class Container extends Component {
         this.hierarchyManager;
         this.layoutManager;
         this.parent = null;
-        this.childsIndicate = null;
+        this.spaceSelector = null;
     }
 
-    setChildsIndicate(indicate) {
-        let oldValue = this.childsIndicate;
-        this.childsIndicate = indicate;
-        let evt = new PropertyEvent(this, 'CHILDS_INDICATE_CHANGED', oldValue, indicate);
-        this.contextSupport.getSupport(this).executEvent(evt);
+    setSpaceSelector(spaceSelector) {
+        let oldValue = this.spaceSelector;
+        this.spaceSelector = spaceSelector;
+        let event = new PropertyEvent(this, 'CHILDS_INDICATE_CHANGED', oldValue, spaceSelector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getChildsIndicate() {
-        if (this.childsIndicate === null) {
-            return this.ui.getDefaultChildsIndicate(this);
+    getSpaceSelector() {
+        if (this.spaceSelector === null) {
+            return this.ui.getDefaultSpaceSelector(this);
         }
-        return this.childsIndicate;
+        return this.spaceSelector;
     }
 
     transformAll(initiator) {
@@ -51,8 +51,8 @@ export default class Container extends Component {
 
     insertToDocument() {
         this.setDocumentInserted(true);
-        let e = new DocumentEvent(this, this.getParent(), this);
-        this.fireInsertHtmlToDocument(e);
+        let event = new DocumentEvent(this, this.getParent(), this);
+        this.fireInsertHtmlToDocument(event);
         this.insertChildsToDocument();
     }
 
@@ -64,8 +64,8 @@ export default class Container extends Component {
 
     removeFromDocument() {
         this.setDocumentInserted(false);
-        let e = new DocumentEvent(this, this.getParent(), this);
-        this.fireRemoveHtmlFromDocument(e);
+        let event = new DocumentEvent(this, this.getParent(), this);
+        this.fireRemoveHtmlFromDocument(event);
         this.removeChildsFromDocument();
     }
 
@@ -78,8 +78,8 @@ export default class Container extends Component {
     setParent(parent) {
         let oldValue = this.parent;
         this.parent = parent;
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getParent() {
@@ -99,11 +99,11 @@ export default class Container extends Component {
             parent.removeComponentOf(comp.getID());
         }
 
-        comp.setIndicateInsert(this.getChildsIndicate());
+        comp.setInsertSpaceSelector(this.getSpaceSelector());
 
         this.components.push(comp);
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, comp);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, comp);
+        this.contextSupport.getSupport(this).executeEvent(event);
         comp.setParent(this);
     }
 
@@ -117,10 +117,10 @@ export default class Container extends Component {
 
         let removed = this.components.splice(idx, 1)[0];
 
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_REMOVED, null, removed);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_REMOVED, null, removed);
+        this.contextSupport.getSupport(this).executeEvent(event);
         removed.setParent(null);
-        removed.setIndicateInsert(null);
+        removed.setInsertSpaceSelector(null);
         return removed;
     }
 
@@ -173,15 +173,15 @@ export default class Container extends Component {
     setHierarchyManager(hierarchyManager) {
         let oldValue = this.hierarchyManager;
         this.hierarchyManager = hierarchyManager;
-        let evt = new PropertyEvent(this, this.contextSupport.HIERARCHY_MANAGER_CHANGED, oldValue, hierarchyManager);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.HIERARCHY_MANAGER_CHANGED, oldValue, hierarchyManager);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     setLayoutManager(layoutManager) {
         let oldValue = this.layoutManager;
         this.layoutManager = layoutManager;
-        let evt = new PropertyEvent(this, this.contextSupport.LAYOUT_MANAGER_CHANGED, oldValue, layoutManager);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.LAYOUT_MANAGER_CHANGED, oldValue, layoutManager);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getLayoutManager() {
@@ -208,8 +208,8 @@ export default class Container extends Component {
 
                 this.addTo(space, component);
 
-                let evt = new ComponentEvent(environment, {parent: this}, 'COMPONENT_CREATE', component);
-                environment.fireCreate(evt);
+                let event = new ComponentEvent(environment, {parent: this}, 'COMPONENT_CREATE', component);
+                environment.fireCreate(event);
             }
         }
     }
@@ -217,7 +217,7 @@ export default class Container extends Component {
     toEnvironment() {
         let env = {};
         env.component = this.constructor.name;
-        env.space = this.getIndicateInsert();
+        env.space = this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
             env.childs = [];

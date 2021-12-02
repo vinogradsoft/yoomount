@@ -10,7 +10,7 @@ export default class InstrumentsUI extends AbstractPanelUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new InstrumentsUI();
             return ui;
@@ -18,11 +18,11 @@ export default class InstrumentsUI extends AbstractPanelUI {
         return ui;
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new SelectedInstrumentsModel();
     }
 
@@ -52,17 +52,17 @@ export default class InstrumentsUI extends AbstractPanelUI {
         $('#' + component.getID()).off('click', this.executeHandle);
     }
 
-    transform(comp) {
-        let model = comp.getModel();
+    transform(component) {
+        let model = component.getModel();
 
         if (model == null) {
             return;
         }
 
-        let selectedModel = comp.selectedModel;
-        let compHtml = comp.getHtml();
+        let selectedModel = component.selectedModel;
+        let compHtml = component.getHtml();
 
-        let renderer = comp.getRenderer();
+        let renderer = component.getRenderer();
         let max = model.getCount();
         let html = [];
         for (let i = 0; i < max; i++) {
@@ -74,14 +74,14 @@ export default class InstrumentsUI extends AbstractPanelUI {
                 isSelected = true;
             }
 
-            let h = renderer.getVisualizeHtml(comp, i, item, isSelected);
+            let h = renderer.getVisualizeHtml(component, i, item, isSelected);
             html.push(h);
         }
-        let container = $(compHtml).find(comp.getChildsIndicate());
+        let container = $(compHtml).find(component.getSpaceSelector());
         $(container).html(html);
     }
 
-    getDefaultChildsIndicate(comp) {
+    getDefaultSpaceSelector(component) {
         return '.cmln-slots';
     }
 

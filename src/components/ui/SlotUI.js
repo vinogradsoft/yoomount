@@ -10,7 +10,7 @@ export default class SlotUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new SlotUI();
             return ui;
@@ -18,55 +18,55 @@ export default class SlotUI extends ComponentUI {
         return ui;
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    getDefaultChildsIndicate(comp) {
+    getDefaultSpaceSelector(component) {
         return '.cmln-slot-control';
     }
 
-    getDefaultChildsIndicateHead(comp) {
+    getDefaultHeadSpaceSelector(component) {
         return '.cmln-slot-title';
     }
 
-    installModels(comp) {
-        let model = comp.getModel();
+    installModels(component) {
+        let model = component.getModel();
         if (model == null) {
-            model = this.createModel(comp);
-            comp.setModel(model);
+            model = this.createModel(component);
+            component.setModel(model);
         }
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new SlotModel();
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    transform(comp) {
-        let model = comp.getModel();
+    transform(component) {
+        let model = component.getModel();
         if (!model) {
             return;
         }
         if (model.isSelected()) {
-            $('#' + comp.getID()).addClass('cmln-selected');
+            $('#' + component.getID()).addClass('cmln-selected');
         } else {
-            $('#' + comp.getID()).removeClass('cmln-selected');
+            $('#' + component.getID()).removeClass('cmln-selected');
         }
     }
 
-    renderLabel(comp, html) {
-        $(html).find('.cmln-slot-title-text').html(comp.getLabel());
+    renderLabel(component, html) {
+        $(html).find('.cmln-slot-title-text').html(component.getLabel());
     }
 
-    renderIcon(comp, html, icon) {
+    renderIcon(component, html, icon) {
         $(html).find('.cmln-icon').html(icon);
     }
 

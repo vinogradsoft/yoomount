@@ -33,8 +33,8 @@ export default class MenuBar extends Container {
             oldValue.removeFactoryListener(this.menuHandler);
         }
         this.menuBarAssistant.addFactoryListener(this.menuHandler);
-        let evt = new PropertyEvent(this, 'ASSISTANT_CHANGED', oldValue, assistant);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'ASSISTANT_CHANGED', oldValue, assistant);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getMenuBarAssistant() {
@@ -52,8 +52,8 @@ export default class MenuBar extends Container {
     setSender(sender) {
         let oldValue = this.sender;
         this.sender = sender;
-        let evt = new PropertyEvent(this, 'SENDER_CHANGED', oldValue, sender);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'SENDER_CHANGED', oldValue, sender);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getAcceptMessageMap() {
@@ -96,10 +96,10 @@ export default class MenuBar extends Container {
         return this.stateSubscribe;
     }
 
-    createMenuItemFromPaths(e) {
-        let meta = e.meta.menus;
-        let name = e.meta.name;
-        let initial = e.meta.initial;
+    createMenuItemFromPaths(event) {
+        let meta = event.meta.menus;
+        let name = event.meta.name;
+        let initial = event.meta.initial;
         let max = meta.length;
 
         this.menuBarAssistant.setStrategy(new InsertStrategy());
@@ -125,8 +125,8 @@ export default class MenuBar extends Container {
         this.menuBarAssistant.setStrategy(null);
     }
 
-    removeMenuItemFromPaths(e) {
-        let meta = e.meta.menus;
+    removeMenuItemFromPaths(event) {
+        let meta = event.meta.menus;
         let max = meta.length;
 
         this.menuBarAssistant.setStrategy(new DeleteStrategy());
@@ -148,8 +148,8 @@ export default class MenuBar extends Container {
         this.menuBarAssistant.setStrategy(null);
     }
 
-    updateMenuItemFromPaths(e) {
-        let meta = e.meta.menus;
+    updateMenuItemFromPaths(event) {
+        let meta = event.meta.menus;
         let max = meta.length;
 
         this.menuBarAssistant.setStrategy(new UpdateStrategy());
@@ -180,7 +180,7 @@ export default class MenuBar extends Container {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
         let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.contextSupport.getSupport(this).executeEvent(evt);
     }
 
     getSelectedModel() {
@@ -205,9 +205,9 @@ export default class MenuBar extends Container {
 
 class Handler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {
@@ -222,31 +222,31 @@ class Handler {
             this.oldSelected = newModel.isSelected();
         } else if (name === 'SENDER_CHANGED') {
             let sender = propertyEvent.getNewValue();
-            this.comp.menuHandler.setSender(sender);
+            this.component.menuHandler.setSender(sender);
         }
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
-    stateChanged(e) {
-        this.comp.transform(this.comp);
+    stateChanged(event) {
+        this.component.transform(this.component);
 
-        let selectedModel = e.getSource();
+        let selectedModel = event.getSource();
         let selected = selectedModel.isSelected();
         if (this.oldSelected === selected) {
             return;
         }
         this.oldSelected = selected;
-        let ui = this.comp.getUI();
+        let ui = this.component.getUI();
 
-        ui.switchEventHandler(selected, this.comp);
+        ui.switchEventHandler(selected, this.component);
     }
 
 }
 
 class MenuHandler {
 
-    constructor(comp) {
-        this.comp = comp;
+    constructor(component) {
+        this.component = component;
         this.commandStorage = new Map();
         this.freeCommandCommunicator = new FreeCommandCommunicator();
         this.toggleComponentCommunicator = new ToggleComponentCommunicator();
@@ -257,9 +257,9 @@ class MenuHandler {
         this.toggleComponentCommunicator.sender = sender;
     }
 
-    menuItemCreated(evt) {
-        let menuItem = evt.getValue();
-        let assistant = evt.getSource();
+    menuItemCreated(event) {
+        let menuItem = event.getValue();
+        let assistant = event.getSource();
         let params = assistant.getExecutionParams();
 
         if (Reflect.has(params, 'command')) {
@@ -283,16 +283,16 @@ class MenuHandler {
         }
     }
 
-    menuItemUpdated(evt) {
+    menuItemUpdated(event) {
 
     }
 
-    menuItemRemoved(evt) {
+    menuItemRemoved(event) {
 
     }
 
-    actionPerformed(evt) {
-        let command = evt.getActionCommand();
+    actionPerformed(event) {
+        let command = event.getActionCommand();
         let bunchOfInformation = this.commandStorage.get(command);
         let data = bunchOfInformation.data;
         let communicator = bunchOfInformation.communicator;

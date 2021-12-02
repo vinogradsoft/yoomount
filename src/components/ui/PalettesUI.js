@@ -13,7 +13,7 @@ export default class PalettesUI extends AbstractPanelUI {
         this.positionHandler = new PositionHandler();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new PalettesUI();
             return ui;
@@ -21,11 +21,11 @@ export default class PalettesUI extends AbstractPanelUI {
         return ui;
     }
 
-    createHtml(comp) {
-        comp.html = $(panelContainer).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(panelContainer).attr('id', component.getID());
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new SingleSelectedModel()
     }
 
@@ -64,23 +64,23 @@ export default class PalettesUI extends AbstractPanelUI {
         $(id + ' .cmln-divider-horisontal').off('click');
     }
 
-    transform(comp) {
-        let model = comp.selectedModel;
+    transform(component) {
+        let model = component.selectedModel;
         if (model) {
-            let idx = comp.selectedModel.getSelectedIndex();
-            let childs = comp.getComponents();
+            let idx = component.selectedModel.getSelectedIndex();
+            let childs = component.getComponents();
             for (let i = 0; i < childs.length; i++) {
                 if (i !== idx) {
                     childs[i].setSelected(false);
                 } else {
-                    let component = childs[i];
-                    component.isSelected(i) ? component.setSelected(false) : component.setSelected(true);
+                    let childComponent = childs[i];
+                    childComponent.isSelected(i) ? childComponent.setSelected(false) : childComponent.setSelected(true);
                 }
             }
         }
     }
 
-    getDefaultChildsIndicate(comp) {
+    getDefaultSpaceSelector(component) {
         return '.cmln-slots';
     }
 
@@ -110,8 +110,8 @@ export default class PalettesUI extends AbstractPanelUI {
 
 class PositionHandler {
 
-    setPosition(position, comp) {
-        let html = comp.getHtml();
+    setPosition(position, component) {
+        let html = component.getHtml();
         if (position === 'left') {
             $(html).find('.cmln-divider-top.cmln-expand').html(arrowRight);
             $(html).find('.cmln-divider-top.cmln-collapse').html(arrowLeft);

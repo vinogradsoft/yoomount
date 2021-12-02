@@ -38,24 +38,24 @@ export default class Tool extends Container {
         this.actionListeners.delete(listener);
     }
 
-    actionPerformed(e) {
+    actionPerformed(event) {
         for (let [key, listener] of this.actionListeners) {
-            listener.actionPerformed(e);
+            listener.actionPerformed(event);
         }
     }
 
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        let evt = new PropertyEvent(this, this.contextSupport.MODEL_CHANGED, oldValue, model);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.MODEL_CHANGED, oldValue, model);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     setIcon(svg) {
         let oldValue = this.icon;
         this.icon = svg;
-        let evt = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'ICON_CHANGED', oldValue, svg);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getIcon() {
@@ -65,8 +65,8 @@ export default class Tool extends Container {
     setLabel(text) {
         let oldValue = this.label;
         this.label = text;
-        let evt = new PropertyEvent(this, 'LABEL_CHANGED', oldValue, text);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'LABEL_CHANGED', oldValue, text);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getLabel() {
@@ -97,9 +97,9 @@ export default class Tool extends Container {
 
 class Handler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {
@@ -112,11 +112,11 @@ class Handler {
             let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
-    stateChanged(e) {
-        this.comp.transform(this.comp);
+    stateChanged(event) {
+        this.component.transform(this.component);
     }
 
 }

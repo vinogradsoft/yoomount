@@ -11,7 +11,7 @@ export default class TabUI extends ToolUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new TabUI();
             return ui;
@@ -19,17 +19,17 @@ export default class TabUI extends ToolUI {
         return ui;
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new Model();
     }
 
-    transform(comp) {
-        let model = comp.getModel();
-        let html = comp.getHtml();
+    transform(component) {
+        let model = component.getModel();
+        let html = component.getHtml();
         if (!model) {
             return;
         }
@@ -51,16 +51,16 @@ export default class TabUI extends ToolUI {
             $(html).removeClass('cmln-selected');
         }
 
-        this.renderLabel(comp, html);
-        this.renderIcon(comp, html);
+        this.renderLabel(component, html);
+        this.renderIcon(component, html);
     }
 
-    renderLabel(comp, html) {
-        $(html).find('.cmln-tab-text').html(comp.getLabel());
+    renderLabel(component, html) {
+        $(html).find('.cmln-tab-text').html(component.getLabel());
     }
 
-    renderIcon(comp, html) {
-        $(html).find('.cmln-tab-icon').html(comp.getIcon());
+    renderIcon(component, html) {
+        $(html).find('.cmln-tab-icon').html(component.getIcon());
     }
 
     htmlInserted(component) {
@@ -73,8 +73,8 @@ export default class TabUI extends ToolUI {
         $("#" + component.getID()).off('click', this.actionPerformed);
     }
 
-    actionPerformed(e) {
-        let component = e.data.component;
+    actionPerformed(event) {
+        let component = event.data.component;
         if (!component.isEnable()) {
             return;
         }

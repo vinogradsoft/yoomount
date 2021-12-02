@@ -1,7 +1,5 @@
 import ModelEvent from "./event/ModelEvent";
-/**
- * 
- */
+
 export default class SelectedInstrumentsModel {
 
     constructor() {
@@ -26,8 +24,8 @@ export default class SelectedInstrumentsModel {
         }));
 
         if (newDisabled.length > 0) {
-            let evt = new ModelEvent(this, {indexes: newDisabled}, 'ADDED_DISABLED');
-            this.fireStateChanged(evt);
+            let event = new ModelEvent(this, {indexes: newDisabled}, 'ADDED_DISABLED');
+            this.fireStateChanged(event);
         }
     }
 
@@ -35,8 +33,8 @@ export default class SelectedInstrumentsModel {
         let idx = this.disabledIndexes.indexOf(id);
         if (idx === -1) {
             this.disabledIndexes.push(id);
-            let evt = new ModelEvent(this, {indexes: [id]}, 'ADDED_DISABLED');
-            this.fireStateChanged(evt);
+            let event = new ModelEvent(this, {indexes: [id]}, 'ADDED_DISABLED');
+            this.fireStateChanged(event);
         }
     }
 
@@ -51,8 +49,8 @@ export default class SelectedInstrumentsModel {
         });
 
         if (removedDisabled.length > 0) {
-            let evt = new ModelEvent(this, {indexes: removedDisabled}, 'REMOVE_DISABLED');
-            this.fireStateChanged(evt);
+            let event = new ModelEvent(this, {indexes: removedDisabled}, 'REMOVE_DISABLED');
+            this.fireStateChanged(event);
         }
     }
 
@@ -60,8 +58,8 @@ export default class SelectedInstrumentsModel {
         let idx = this.disabledIndexes.indexOf(id);
         if (idx !== -1) {
             this.disabledIndexes.splice(idx, 1);
-            let evt = new ModelEvent(this, {indexes: [id]}, 'REMOVE_DISABLED');
-            this.fireStateChanged(evt);
+            let event = new ModelEvent(this, {indexes: [id]}, 'REMOVE_DISABLED');
+            this.fireStateChanged(event);
         }
     }
 
@@ -72,27 +70,27 @@ export default class SelectedInstrumentsModel {
     setSelectedIndex(index) {
         let oldSelectIndex = this.selectedIndex;
         this.selectedIndex = index;
-        let evt = new ModelEvent(this, {index: index, oldIndex: oldSelectIndex}, 'SET_SELECT');
-        this.fireStateChanged(evt);
+        let event = new ModelEvent(this, {index: index, oldIndex: oldSelectIndex}, 'SET_SELECT');
+        this.fireStateChanged(event);
     }
 
     clearSelection() {
         let oldValue = this.selectedIndex;
         this.selectedIndex = -1;
-        let evt = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_SELECT');
-        this.fireStateChanged(evt);
+        let event = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_SELECT');
+        this.fireStateChanged(event);
     }
 
     isSelected() {
         return this.selectedIndex !== -1;
     }
 
-    clearDisableds() {
+    clearDisabled() {
         let oldValue = this.disabledIndexes;
         this.disabledIndexes = [];
         if (oldValue.length > 0) {
-            let evt = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_DISABLED');
-            this.fireStateChanged(evt);
+            let event = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_DISABLED');
+            this.fireStateChanged(event);
         }
     }
 
@@ -112,9 +110,9 @@ export default class SelectedInstrumentsModel {
         this.stateChangeListeners.delete(l);
     }
 
-    fireStateChanged(e) {
+    fireStateChanged(event) {
         for (let [key, listener] of this.stateChangeListeners) {
-            listener.stateChanged(e);
+            listener.stateChanged(event);
         }
     }
 }

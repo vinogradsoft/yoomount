@@ -10,8 +10,8 @@ export default class TabModel extends ToolModel {
 
     setTooltipText(text) {
         this.tooltipText = text;
-        let e = new ModelEvent(this, {toolTipText: text}, 'TOOLTIP_TEXT_CHANGED');
-        this.fireStateChanged(e);
+        let event = new ModelEvent(this, {toolTipText: text}, 'TOOLTIP_TEXT_CHANGED');
+        this.fireStateChanged(event);
     }
 
     getTooltipText() {

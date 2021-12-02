@@ -9,7 +9,7 @@ export default class PopUpMenuUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new PopUpMenuUI();
             return ui;
@@ -17,16 +17,16 @@ export default class PopUpMenuUI extends ComponentUI {
         return ui;
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
     location(point, menu) {
@@ -76,16 +76,16 @@ export default class PopUpMenuUI extends ComponentUI {
         }
     }
 
-    componentVisible(e) {
-        let popupMenu = e.getSource();
+    componentVisible(event) {
+        let popupMenu = event.getSource();
         let html = popupMenu.getHtml();
         $(html).appendTo('body');
         $('#' + popupMenu.getID()).addClass('cmln-show');
         popupMenu.insertToDocument();
     }
 
-    componentHiden(e) {
-        let popupMenu = e.getSource();
+    componentHidden(event) {
+        let popupMenu = event.getSource();
         if (popupMenu.isDocumentInserted()) {
             let selector = '#' + popupMenu.getID();
             popupMenu.html = $(selector).clone();

@@ -4,8 +4,8 @@ export default class Sender {
         this.queue = queue;
     }
 
-    sendMessage(e) {
-        this.queue.postMessage(e);
+    sendMessage(event) {
+        this.queue.postMessage(event);
     }
 
 }

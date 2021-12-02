@@ -46,8 +46,8 @@ export default class Panel extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectedModel() {
@@ -57,8 +57,8 @@ export default class Panel extends Container {
     setPosition(position) {
         let oldValue = this.position;
         this.position = position;
-        let evt = new PropertyEvent(this, 'PANEL_POSITION', oldValue, position);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'PANEL_POSITION', oldValue, position);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getPosition() {
@@ -68,9 +68,9 @@ export default class Panel extends Container {
 
 class Handler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {
@@ -83,11 +83,11 @@ class Handler {
             let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
-    stateChanged(e) {
-        this.comp.transform(this.comp);
+    stateChanged(event) {
+        this.component.transform(this.component);
     }
 
 }

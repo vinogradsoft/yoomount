@@ -43,19 +43,19 @@ export default class PluginLoader {
         ];
     }
 
-    sessionInit(e) {
-        this.sessionManager.sessionInit(e);
+    sessionInit(event) {
+        this.sessionManager.sessionInit(event);
     }
 
-    sessionFinal(e) {
-        this.sessionManager.sessionFinal(e);
+    sessionFinal(event) {
+        this.sessionManager.sessionFinal(event);
     }
 
-    processLoad(e) {
-        this.createDependency(e);
-        let scriptPlugin = this.createScriptPlugin(e);
+    processLoad(event) {
+        this.createDependency(event);
+        let scriptPlugin = this.createScriptPlugin(event);
         var loader = this;
-        var meta = e;
+        var meta = event;
 
         scriptPlugin.onload = function (e) {
             loader.processRegister(e, meta, this);
@@ -66,9 +66,9 @@ export default class PluginLoader {
         };
     }
 
-    createDependency(e) {
-        if (e.meta.hasOwnProperty('dependency')) {
-            let dependency = e.meta.dependency;
+    createDependency(event) {
+        if (event.meta.hasOwnProperty('dependency')) {
+            let dependency = event.meta.dependency;
             let dependencyFactory = new DependencyFactory();
 
             if (dependency.hasOwnProperty('js')) {
@@ -81,9 +81,9 @@ export default class PluginLoader {
         }
     }
 
-    createScriptPlugin(e) {
+    createScriptPlugin(event) {
         let scriptElement = document.createElement('script');
-        let selfItem = e.meta.self;
+        let selfItem = event.meta.self;
         let entries = Object.entries(selfItem);
 
         for (let [qualifiedName, value] of entries) {
@@ -103,15 +103,14 @@ export default class PluginLoader {
         src.onload = null;
         src.onerror = null;
 
-        let message = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'LOAD_ERROR',
                 meta: meta,
                 priority: 1
             }
-        };
-        this.sender.sendMessage(message);
+        });
         this.sessionManager.activity(event);
     }
 
@@ -121,38 +120,37 @@ export default class PluginLoader {
         src.onerror = null;
         this.pluginStorage.registerPlugin(plugin);
 
-        let message = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'REGISTER_COMPLETE',
                 meta: event.meta,
                 priority: 1
             }
-        };
-        this.sender.sendMessage(message);
+        });
         this.sessionManager.activity(event);
     }
 
-    register(e) {
+    register(event) {
         setTimeout(function (e, loader) {
             loader.processLoad(e);
-        }, 0, e, this);
+        }, 0, event, this);
 
-        this.sessionManager.addTask(e);
+        this.sessionManager.addTask(event);
 
         this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'REGISTER_START',
-                meta: e.meta,
+                meta: event.meta,
                 priority: 1
             }
         });
     }
 
-    processRemove(e) {
-        if (e.meta.hasOwnProperty('dependency')) {
-            let dependency = e.meta.dependency;
+    processRemove(event) {
+        if (event.meta.hasOwnProperty('dependency')) {
+            let dependency = event.meta.dependency;
             if (dependency.hasOwnProperty('js')) {
                 let js = dependency.js;
                 let max = js.length;
@@ -174,13 +172,13 @@ export default class PluginLoader {
             }
         }
 
-        let pluginSrc = e.meta.self.src;
+        let pluginSrc = event.meta.self.src;
         document.head.querySelector('script[src="' + pluginSrc + '"]').remove()
         //$('head').find('script[src="' + pluginSrc + '"]').remove();
-        this.createDependency(e);
-        let scriptPlugin = this.createScriptPlugin(e);
+        this.createDependency(event);
+        let scriptPlugin = this.createScriptPlugin(event);
         var loader = this;
-        var meta = e;
+        var meta = event;
         scriptPlugin.onload = function (e) {
             loader.processUpdate(e, meta, this);
         };
@@ -195,15 +193,15 @@ export default class PluginLoader {
         src.onload = null;
         src.onerror = null;
         this.pluginStorage.updatePlugin(value);
-        let message = {
+
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: 'UPDATE_COMPLETE',
                 meta: meta,
                 priority: 1
             }
-        };
-        this.sender.sendMessage(message);
+        });
         this.sessionManager.activity(event);
     }
 

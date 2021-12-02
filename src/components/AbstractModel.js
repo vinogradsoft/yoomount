@@ -1,6 +1,7 @@
 import Event from "./event/Event";
 
 export default class AbstractModel {
+
     constructor() {
         this.stateChangeListeners = new Map();
     }

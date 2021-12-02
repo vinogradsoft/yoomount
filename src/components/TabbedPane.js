@@ -113,8 +113,8 @@ export default class TabbedPane extends Container {
     setEditorManager(manager) {
         let oldValue = this.editorManager;
         this.editorManager = manager;
-        let evt = new PropertyEvent(this, 'EDITOR_MANAGER_CHANGED', oldValue, manager);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'EDITOR_MANAGER_CHANGED', oldValue, manager);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getEditorManager() {
@@ -131,16 +131,16 @@ export default class TabbedPane extends Container {
         }
 
         if (space === 'tab') {
-            component.setIndicateInsert(this.getSelectorOfTabSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfTabSpace());
         } else if (space === 'editor') {
-            component.setIndicateInsert(this.getSelectorOfEditorSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfEditorSpace());
         } else if (space === 'tabList') {
-            component.setIndicateInsert(this.getSelectorOfTabListSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfTabListSpace());
         }
 
         this.components.push(component);
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        this.contextSupport.getSupport(this).executeEvent(event);
         component.setParent(this);
     }
 
@@ -161,8 +161,8 @@ export default class TabbedPane extends Container {
     setSelectorOfTabsSpace(selector) {
         let oldValue = this.selectorOfTabSpace;
         this.selectorOfTabSpace = selector;
-        let evt = new PropertyEvent(this, 'SELECTOR_OF_TAB_SPACE_CHANGED', oldValue, selector);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'SELECTOR_OF_TAB_SPACE_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectorOfEditorSpace() {
@@ -175,8 +175,8 @@ export default class TabbedPane extends Container {
     setSelectorOfEditorSpace(selector) {
         let oldValue = this.selectorOfEditorSpace;
         this.selectorOfEditorSpace = selector;
-        let evt = new PropertyEvent(this, 'SELECTOR_OF_EDITOR_SPACE_CHANGED', oldValue, selector);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'SELECTOR_OF_EDITOR_SPACE_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getTabs() {
@@ -225,8 +225,8 @@ export default class TabbedPane extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectedModel() {
@@ -265,9 +265,9 @@ export default class TabbedPane extends Container {
 
 class Handler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {
@@ -280,11 +280,11 @@ class Handler {
             let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
         }
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
-    stateChanged(e) {
-        this.comp.transform(this.comp);
+    stateChanged(event) {
+        this.component.transform(this.component);
     }
 
 }

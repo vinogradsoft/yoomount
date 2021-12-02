@@ -17,8 +17,8 @@ export default class MenuItem extends Tool {
     setLabelInfo(labelInfo) {
         let oldValue = this.labelInfo;
         this.labelInfo = labelInfo;
-        var evt = new PropertyEvent(this, 'SET_LABEL_INFO', oldValue, labelInfo);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'SET_LABEL_INFO', oldValue, labelInfo);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getLabelInfo() {
@@ -35,16 +35,16 @@ export default class MenuItem extends Tool {
         }
 
         if (space === 'label') {
-            component.setIndicateInsert(this.getSelectorOfLabelSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfLabelSpace());
         } else if (space === 'info') {
-            component.setIndicateInsert(this.getSelectorOfInfoSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfInfoSpace());
         } else if (space === 'icon') {
-            component.setIndicateInsert(this.getSelectorOfIconSpace());
+            component.setInsertSpaceSelector(this.getSelectorOfIconSpace());
         }
 
         this.components.push(component);
-        let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
+        this.contextSupport.getSupport(this).executeEvent(event);
         component.setParent(this);
     }
 

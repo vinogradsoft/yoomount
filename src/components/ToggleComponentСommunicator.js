@@ -13,16 +13,14 @@ export default class ToggleComponentCommunicator {
     communication(command, data) {
         let initialCommand = 'TOGGLE_PLUGIN_IN_' + data.initial.toUpperCase();
 
-        let message = {
+        this.sender.sendMessage({
             head: 'job',
             body: {
                 name: initialCommand,
                 meta: data,
                 priority: 1
             }
-        };
-
-        this.sender.sendMessage(message);
+        });
     }
 
 }

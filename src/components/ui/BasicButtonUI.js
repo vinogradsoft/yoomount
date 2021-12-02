@@ -1,6 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/icon-button/icon-button-container.html';
-import Model from "../BasictButtonModel";
+import Model from "../BasicButtonModel";
 import ActionEvent from "../event/ActionEvent";
 import $ from "jquery";
 
@@ -11,7 +11,7 @@ export default class BasicButtonUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new BasicButtonUI();
             return ui;
@@ -19,20 +19,20 @@ export default class BasicButtonUI extends ComponentUI {
         return ui;
     }
 
-    installModels(comp) {
-        let model = comp.getModel();
+    installModels(component) {
+        let model = component.getModel();
         if (typeof model === "undefined") {
-            model = this.createModel(comp);
-            comp.setModel(model);
+            model = this.createModel(component);
+            component.setModel(model);
         }
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new Model();
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
     htmlInserted(component) {
@@ -49,12 +49,12 @@ export default class BasicButtonUI extends ComponentUI {
         component.actionPerformed(actionEvent);
     }
 
-    transform(comp) {
-        let model = comp.getModel();
+    transform(component) {
+        let model = component.getModel();
         if (!model) {
             return;
         }
-        let selector = '#' + comp.getID();
+        let selector = '#' + component.getID();
 
         if (model.isEnabled()) {
             $(selector).removeClass('cmln-disabled');

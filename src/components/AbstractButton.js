@@ -45,7 +45,7 @@ export default class AbstractButton extends Container {
         let oldValue = this.model;
         this.model = model;
         let evt = new PropertyEvent(this, this.contextSupport.MODEL_CHANGED, oldValue, model);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.contextSupport.getSupport(this).executeEvent(evt);
     }
 
     getModel() {
@@ -74,7 +74,7 @@ class Handler {
 
     constructor(comp) {
         this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+        this.comp.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {

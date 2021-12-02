@@ -66,9 +66,9 @@ export default class PopUpMenu extends Container {
 
 class Handler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
     }
 
     firePropertyChange(propertyEvent) {
@@ -82,49 +82,49 @@ class Handler {
             newModel.addStateChangedListener(this);
         } else if (name === 'COMPONENT_ADDED') {
             let newMenuItem = propertyEvent.getNewValue();
-            newMenuItem.addPropertyChengeListener(this, 'POPUP_MENU_CHANGED');
+            newMenuItem.addPropertyChangeListener(this, 'POPUP_MENU_CHANGED');
             let menu = newMenuItem.getMenu();
             if (menu != null) {
-                this.comp.addComponentChengeListener(menu.parentMenuHandler);
+                this.component.addComponentChangeListener(menu.parentMenuHandler);
             }
         } else if (name === 'COMPONENT_REMOVED') {
             let removeMenuItem = propertyEvent.getNewValue();
-            removeMenuItem.removePropertyChengeListener(this);
+            removeMenuItem.removePropertyChangeListener(this);
             let menu = removeMenuItem.getMenu();
             if (menu != null) {
-                this.comp.removeComponentChengeListener(menu.parentMenuHandler);
+                this.component.removeComponentChangeListener(menu.parentMenuHandler);
             }
         } else if (name === 'POPUP_MENU_CHANGED') {
             let oldMenu = propertyEvent.getOldValue();
             let newMenu = propertyEvent.getNewValue();
             if (oldMenu != null) {
-                this.comp.removeComponentChengeListener(oldMenu.parentMenuHandler);
+                this.component.removeComponentChangeListener(oldMenu.parentMenuHandler);
             }
             if (newMenu != null) {
-                this.comp.addComponentChengeListener(newMenu.parentMenuHandler);
+                this.component.addComponentChangeListener(newMenu.parentMenuHandler);
             }
         }
 
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
     stateChanged(e) {
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
 }
 
 class ParentMenuHandler {
 
-    constructor(comp) {
-        this.comp = comp;
+    constructor(component) {
+        this.component = component;
     }
 
-    componentVisible(e) {
+    componentVisible(event) {
 
     }
 
-    componentHiden(e) {
-        this.comp.setVisible(false);
+    componentHidden(event) {
+        this.component.setVisible(false);
     }
 }

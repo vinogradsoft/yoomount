@@ -33,8 +33,8 @@ export default class MessageManager {
         };
     }
 
-    checkAccept(e) {
-        let meta = e.meta;
+    checkAccept(event) {
+        let meta = event.meta;
         let accept = meta.state;
         let pluginName = meta.name;
 
@@ -63,20 +63,20 @@ export default class MessageManager {
         }
     }
 
-    startMessages(e) {
-        let pluginName = e.meta.name;
+    startMessages(event) {
+        let pluginName = event.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
         setTimeout(this.sendRemote, 0, this, plugin, 'removeFilter');
     }
 
-    stopMessages(e) {
-        let pluginName = e.meta.name;
+    stopMessages(event) {
+        let pluginName = event.meta.name;
         let plugin = this.pluginStorage.getPluginByName(pluginName);
         setTimeout(this.sendRemote, 0, this, plugin, 'addFilter');
     }
 
-    checkSubscribe(e) {
-        let meta = e.meta;
+    checkSubscribe(event) {
+        let meta = event.meta;
         let pluginName = meta.name;
         let subscribe = meta.state;
 

@@ -9,7 +9,7 @@ export default class MenuBarItemUI extends ToolUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new MenuBarItemUI();
             return ui;
@@ -17,29 +17,29 @@ export default class MenuBarItemUI extends ToolUI {
         return ui;
     }
 
-    installListeners(comp) {
-        comp.addPropertyChengeListener(this);
+    installListeners(component) {
+        component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    renderLabel(comp, text) {
-        let html = comp.getHtml();
+    renderLabel(component, text) {
+        let html = component.getHtml();
         $(html).find('.cmln-text').html(text);
     }
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
         if (name === 'LABEL_CHANGED') {
-            let comp = propertyEvent.getSource();
+            let component = propertyEvent.getSource();
             let text = propertyEvent.getNewValue();
-            this.renderLabel(comp, text);
+            this.renderLabel(component, text);
         }
     }
 }

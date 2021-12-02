@@ -9,14 +9,14 @@ export default class PluginStorage {
 
     registerPlugin(plugin) {
         this.plugins.push(plugin);
-        let e = new StorageEvent(this, 'REGISTER', {plugin: plugin});
-        this.fireRegisterPlugin(e);
+        let event = new StorageEvent(this, 'REGISTER', {plugin: plugin});
+        this.fireRegisterPlugin(event);
     }
 
     unregisterPlugin(plugin) {
         this.plugins.push(plugin);
-        let e = new StorageEvent(this, 'UNREGISTER', {plugin: plugin});
-        this.fireRegisterPlugin(e);
+        let event = new StorageEvent(this, 'UNREGISTER', {plugin: plugin});
+        this.fireRegisterPlugin(event);
     }
 
     updatePlugin(plugin) {
@@ -27,8 +27,8 @@ export default class PluginStorage {
         }
 
         let removed = this.plugins.splice(idx, 1, plugin)[0];
-        let e = new StorageEvent(this, 'UPDATE', {removed: removed, plugin: plugin});
-        this.fireUpdatePlugin(e);
+        let event = new StorageEvent(this, 'UPDATE', {removed: removed, plugin: plugin});
+        this.fireUpdatePlugin(event);
     }
 
     getPluginByName(name) {

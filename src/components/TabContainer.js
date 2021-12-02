@@ -27,8 +27,8 @@ export default class TabContainer extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectedModel() {
@@ -66,8 +66,8 @@ export default class TabContainer extends Container {
     setModel(model) {
         let oldValue = this.model;
         this.model = model;
-        let evt = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'MODEL_CHANGED', oldValue, model);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getModel() {
@@ -77,8 +77,8 @@ export default class TabContainer extends Container {
     setRenderer(renderer) {
         let oldValue = this.renderer;
         this.renderer = renderer;
-        let evt = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        let event = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getRenderer() {
@@ -117,9 +117,9 @@ export default class TabContainer extends Container {
 
 class ModelHandler {
 
-    constructor(comp) {
-        this.comp = comp;
-        this.comp.addPropertyChengeListener(this);
+    constructor(component) {
+        this.component = component;
+        this.component.addPropertyChangeListener(this);
         this.currentContainer;
     }
 
@@ -145,14 +145,14 @@ class ModelHandler {
             newModel.addStateChangedListener(this);
         }
 
-        this.comp.transform(this.comp);
+        this.component.transform(this.component);
     }
 
-    stateChanged(e) {
-        this.comp.transform(this.comp);
-        let type = e.getEventType();
-        let data = e.getData();
-        let selectedModel = this.comp.getSelectedModel();
+    stateChanged(event) {
+        this.component.transform(this.component);
+        let type = event.getEventType();
+        let data = event.getData();
+        let selectedModel = this.component.getSelectedModel();
 
         if (type === 'INSERT_ITEM') {
             selectedModel.setSelectedIndex(data.index);

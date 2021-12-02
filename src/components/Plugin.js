@@ -43,7 +43,7 @@ export default class Plugin extends Container {
         }
 
         let evt = new PropertyEvent(this, 'PLUGIN_CHANGED', oldValue, plugin);
-        this.contextSupport.getSupport(this).executEvent(evt);
+        this.contextSupport.getSupport(this).executeEvent(evt);
     }
 
     getPlugin() {

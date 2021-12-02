@@ -2,7 +2,7 @@ import ModelEvent from "./event/ModelEvent";
 /**
  * TODO: Создан для будущего рефакторинга
  */
-export default class BasictButtonModel {
+export default class BasicButtonModel {
 
     constructor() {
         this.stateChangeListeners = new Map();

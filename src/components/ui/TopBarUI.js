@@ -9,7 +9,7 @@ export default class TopBarUI extends ComponentUI {
         super();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new TopBarUI();
             return ui;
@@ -17,8 +17,8 @@ export default class TopBarUI extends ComponentUI {
         return ui;
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
 }

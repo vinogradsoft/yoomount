@@ -1,6 +1,6 @@
 import BasicButtonUI from "./BasicButtonUI";
 import container from '../html/icon-button/icon-button-container.html';
-import Model from "../BasictButtonModel";
+import Model from "../BasicButtonModel";
 import $ from "jquery";
 
 var ui = null;
@@ -10,16 +10,16 @@ export default class IconButtonUI extends BasicButtonUI {
         super();
     }
 
-    installUI(comp) {
-        comp.addPropertyChengeListener(this);
-        super.installUI(comp);
+    installUI(component) {
+        component.addPropertyChangeListener(this);
+        super.installUI(component);
     }
 
-    uninstallListeners(comp) {
-        comp.removePropertyChengeListener(this);
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new IconButtonUI();
             return ui;
@@ -27,16 +27,16 @@ export default class IconButtonUI extends BasicButtonUI {
         return ui;
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new Model();
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    renderIcon(comp, html) {
-        $(html).html(comp.getIcon());
+    renderIcon(component, html) {
+        $(html).html(component.getIcon());
     }
 
     firePropertyChange(propertyEvent) {

@@ -13,7 +13,7 @@ export default class MenuBarUI extends AbstractPanelUI {
         this.panelPluginHandler = new MPluginHandler();
     }
 
-    static createUi(comp) {
+    static createUi(component) {
         if (ui == null) {
             ui = new MenuBarUI();
             return ui;
@@ -21,25 +21,25 @@ export default class MenuBarUI extends AbstractPanelUI {
         return ui;
     }
 
-    installUI(comp) {
-        comp.setMenuBarAssistant(new MenuBarAssistant());
-        super.installUI(comp);
+    installUI(component) {
+        component.setMenuBarAssistant(new MenuBarAssistant());
+        super.installUI(component);
     }
 
-    createModel(comp) {
+    createModel(component) {
         return new SingleSelectedModel()
     }
 
-    createHtml(comp) {
-        comp.html = $(container).attr('id', comp.getID());
+    createHtml(component) {
+        component.html = $(container).attr('id', component.getID());
     }
 
-    transform(comp) {
-        let model = comp.selectedModel;
+    transform(component) {
+        let model = component.selectedModel;
         if (model) {
             let idx = model.getSelectedIndex();
             let isSelected = model.isSelected();
-            let childs = comp.getComponents();
+            let childs = component.getComponents();
             if (isSelected) {
                 for (let i = 0; i < childs.length; i++) {
                     if (i !== idx) {
@@ -137,41 +137,41 @@ class MPluginHandler {
     constructor() {
     }
 
-    componentVisible(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, true, inserted, true);
-        this.sendAccept(comp, accept);
+    componentVisible(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, true, inserted, true);
+        this.sendAccept(component, accept);
     }
 
-    componentHiden(e) {
-        let comp = e.getSource();
-        let inserted = comp.isDocumentInserted();
-        let accept = this.checkAcceptBehavior(comp, false, inserted, true);
-        this.sendAccept(comp, accept);
+    componentHidden(event) {
+        let component = event.getSource();
+        let inserted = component.isDocumentInserted();
+        let accept = this.checkAcceptBehavior(component, false, inserted, true);
+        this.sendAccept(component, accept);
     }
 
-    insert(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, true, true);
-        this.sendAccept(comp, accept);
+    insert(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, true, true);
+        this.sendAccept(component, accept);
     }
 
-    remove(e) {
-        let comp = e.getSource();
-        let visible = comp.isVisible();
-        let accept = this.checkAcceptBehavior(comp, visible, false, true);
-        this.sendAccept(comp, accept);
+    remove(event) {
+        let component = event.getSource();
+        let visible = component.isVisible();
+        let accept = this.checkAcceptBehavior(component, visible, false, true);
+        this.sendAccept(component, accept);
     }
 
-    sendAccept(comp, state) {
-        if (comp.getStateAccept() === state) {
+    sendAccept(component, state) {
+        if (component.getStateAccept() === state) {
             return;
         }
-        comp.setStateAccept(state);
-        let sender = comp.getSender();
-        let job = this.buildJobAccept(comp.getName(), state);
+        component.setStateAccept(state);
+        let sender = component.getSender();
+        let job = this.buildJobAccept(component.getName(), state);
         sender.sendMessage(job);
     }
 
