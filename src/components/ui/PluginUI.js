@@ -139,7 +139,7 @@ export default class PluginUI extends ComponentUI {
         let inserted = component.isDocumentInserted();
         let plugin = component.getPlugin();
 
-        if (Reflect.has(plugin, 'componentHiden')) {
+        if (Reflect.has(plugin, 'componentHidden')) {
             plugin.componentHidden(event);
         } else {
             super.componentHidden(event);

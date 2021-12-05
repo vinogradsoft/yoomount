@@ -66,6 +66,7 @@ export default class MenuItem extends Tool {
                 this.menuManager.removePopupMenu(this.menu);
             }
         }
+
         if (menuManager == null) {
             super.setMenuManager(menuManager);
             return;

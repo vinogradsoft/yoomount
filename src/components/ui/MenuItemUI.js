@@ -107,6 +107,10 @@ export default class MenuItemUI extends ToolUI {
         if (!component.isEnable()) {
             return;
         }
+        let command = component.getActionCommand()
+        if (typeof command === "undefined") {
+            return;
+        }
         let actionEvent = new ActionEvent(component, component.getActionCommand());
         component.actionPerformed(actionEvent);
     }
@@ -126,7 +130,7 @@ export default class MenuItemUI extends ToolUI {
             icon = $(icon).css('width', '15px');
             icon = $(icon).css('height', '15px');
             icon = $(icon).css('filter', ' brightness(0) invert(1)');
-         
+
             let item = propertyEvent.getSource();
             let count = item.getComponentCount();
             if (count > 0) {

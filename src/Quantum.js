@@ -594,4 +594,4 @@ element.innerHTML = '<div class="cmln-panel ">' +
     '    </div>' +
     '</div>';
 
-console.log(element.querySelector('.test-selector'));
+//console.log(element.querySelector('.test-selector'));

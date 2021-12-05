@@ -94,7 +94,7 @@ export default class FleetinglyMenuManager {
         }
 
         if (component instanceof MenuItem) {
-            this.addMenuItem(component, e);//TODO: !!!Возможно найдена ошибка меню
+            this.addMenuItem(component, e);
         } else if (component instanceof PopUpMenu) {
             this.insertPopupMenu(component, e);
         }
@@ -108,7 +108,7 @@ export default class FleetinglyMenuManager {
         }
 
         if (component instanceof MenuItem) {
-            this.removeMenuItem(component, e);//TODO: !!!Возможно найдена ошибка меню
+            this.removeMenuItem(component, e);
         } else if (component instanceof PopUpMenu) {
             this.deletePopupMenu(component, e);
         }
@@ -123,7 +123,6 @@ export default class FleetinglyMenuManager {
         let menuManager = e.data.menuManager;
         let orig = e.originalEvent;
         if ($(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
-
             $(this).focus();
             return false;
         }

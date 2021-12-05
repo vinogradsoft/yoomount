@@ -26,11 +26,13 @@ export default class InsertStrategy {
         let menu = component.getMenu();
 
         if (menu != null) {
-            menu.visit(assistant);
+          //  menu.visit(assistant);
+            assistant.external(menu);
         } else {
             let popUpMenu = new PopUpMenu();
             component.setMenu(popUpMenu);
-            popUpMenu.visit(assistant);
+           // popUpMenu.visit(assistant);
+            assistant.external(popUpMenu);
         }
     }
 
@@ -39,16 +41,18 @@ export default class InsertStrategy {
         let menuItem = component.getComponentOf(label);
 
         if (menuItem != null) {
-            menuItem.visit(assistant);
+           // menuItem.visit(assistant);
+            assistant.external(menuItem);
         } else {
             let menuItem2 = new MenuItem();
             menuItem2.setLabel(label);
             component.add(menuItem2);
             let size = assistant.size();
-            menuItem2.visit(assistant);
+           // menuItem2.visit(assistant);
+            assistant.external(menuItem2);
             if (size === 0) {
-                let evt = new ComponentEvent(assistant, {popup: component}, 'MENU_ITEM_CREATED', menuItem2);
-                assistant.fireCreate(evt);
+                let event = new ComponentEvent(assistant, {popup: component}, 'MENU_ITEM_CREATED', menuItem2);
+                assistant.fireCreate(event);
             }
         }
     }
@@ -61,11 +65,13 @@ export default class InsertStrategy {
         let menu = component.getMenu();
 
         if (menu != null) {
-            menu.visit(assistant);
+           // menu.visit(assistant);
+            assistant.external(menu);
         } else {
             let popUpMenu = new PopUpMenu();
             component.setMenu(popUpMenu);
-            popUpMenu.visit(assistant);
+           // popUpMenu.visit(assistant);
+            assistant.external(popUpMenu);
         }
     }
 }

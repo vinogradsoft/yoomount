@@ -28,15 +28,17 @@ export default class PopUpMenu extends Container {
 
             }
         }
+
         if (menuManager == null) {
             super.setMenuManager(menuManager);
             return;
         }
 
+        let len2 = this.getComponentCount();
 
-        let  len2 = this.getComponentCount();
         for (let ii = 0; ii < len2; ii++) {
             let item = this.components[ii];
+
             menuManager.addMenuItem(item);
         }
 

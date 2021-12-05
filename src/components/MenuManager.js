@@ -68,14 +68,12 @@ export default class MenuManager {
     }
 
     addPopupMenu(popupMenu) {
-        console.log('addPopupMenu', popupMenu);
         popupMenu.setMenuManager(this);
         popupMenu.addPropertyChangeListener(this, 'COMPONENT_ADDED');
         popupMenu.addPropertyChangeListener(this, 'COMPONENT_REMOVED');
         popupMenu.addDocumentChangedListener(this);
         if (popupMenu.isDocumentInserted()) {
             this.insertPopupMenu(popupMenu);
-
         }
         this.popupMenus.push(popupMenu);
     }
@@ -99,20 +97,17 @@ export default class MenuManager {
         if (name === 'COMPONENT_ADDED') {
             let menuItem = propertyEvent.getNewValue();
             this.addMenuItem(menuItem);
-            // menuItem.setMenuManager(this);
-            console.log('this.insertPopupMenu', menuItem);
         } else if (name === 'COMPONENT_REMOVED') {
             let menuItem = propertyEvent.getNewValue();
-            //  menuItem.setMenuManager(null);
             this.removeMenuItem(menuItem)
         } else if (name === 'POPUP_MENU_CHANGED') {
             let oldMenu = propertyEvent.getOldValue();
             if (oldMenu != null) {
-                oldMenu.setMenuManager(null);
+                this.removePopupMenu(oldMenu);
             }
             let newMenu = propertyEvent.getNewValue();
             if (newMenu != null) {
-                newMenu.setMenuManager(this);
+               this.addPopupMenu(newMenu);
             }
         } else if (name === 'MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
@@ -135,7 +130,6 @@ export default class MenuManager {
         if (component instanceof MenuItem) {
             this.insertMenuItem(component, event);
         } else if (component instanceof PopUpMenu) {
-            console.log('componentcomponent', component);
             this.insertPopupMenu(component, event);
         }
     }
@@ -175,10 +169,8 @@ export default class MenuManager {
     componentHandler(domEvent) {
         let component = domEvent.data.component;
         let orig = domEvent.originalEvent;
-        //TODO: !!! баг совместный MBIMenuManager
-        if (component.isSelected() && !$(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
+        if (component.isSelected() && $(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
             component.setSelected(false);
-            // $(this).focus();
         }
         $(this).focus();
     }

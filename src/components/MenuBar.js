@@ -118,7 +118,8 @@ export default class MenuBar extends Container {
             } else {
                 let newMenubarItem = new MenuBarItem();
                 newMenubarItem.setLabel(item);
-                newMenubarItem.visit(this.menuBarAssistant);
+               // newMenubarItem.visit(this.menuBarAssistant);
+                this.menuBarAssistant.external(newMenubarItem)
                 this.add(newMenubarItem);
             }
         }
@@ -138,7 +139,8 @@ export default class MenuBar extends Container {
             let menubarItem = this.getComponentOf(item);
 
             if (menubarItem != null) {
-                menubarItem.visit(this.menuBarAssistant);
+             //   menubarItem.visit(this.menuBarAssistant);
+                this.menuBarAssistant.external(menubarItem)
                 let menu = menubarItem.getMenu();
                 if (menu == null) {
                     this.removeComponent(menubarItem);
@@ -161,7 +163,8 @@ export default class MenuBar extends Container {
             let menubarItem = this.getComponentOf(item);
 
             if (menubarItem != null) {
-                menubarItem.visit(this.menuBarAssistant);
+               // menubarItem.visit(this.menuBarAssistant);
+                this.menuBarAssistant.external(menubarItem);
             }
         }
 
@@ -179,8 +182,8 @@ export default class MenuBar extends Container {
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
         this.selectedModel = selectedModel;
-        let evt = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
-        this.contextSupport.getSupport(this).executeEvent(evt);
+        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectedModel() {
@@ -236,9 +239,7 @@ class Handler {
             return;
         }
         this.oldSelected = selected;
-        let ui = this.component.getUI();
-
-        ui.switchEventHandler(selected, this.component);
+        this.component.getUI().switchEventHandler(selected, this.component);
     }
 
 }

@@ -95,7 +95,6 @@ export default class MenuBarUI extends AbstractPanelUI {
         let model = menubar.getSelectedModel();
         if (model.isSelected()) {
             menubar.setSelected(menubar.getIndexOf(id));
-            $('#' + id).focus();
         }
     }
 
