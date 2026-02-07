@@ -39,6 +39,13 @@ let conf = {
             },
         ]
     },
+    devServer: {
+        static: {
+            directory: path.resolve(__dirname, "./"),
+        },
+        hot: true,
+        open: false,
+    },
     plugins: [
         new webpack.ProvidePlugin({
             $: 'jquery',

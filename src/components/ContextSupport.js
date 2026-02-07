@@ -36,7 +36,7 @@ export default class ContextSupport {
 
     getSupport(comp) {
         if (typeof this.supports === "undefined") {
-            this.supports = new Map();
+            this.supports = new WeakMap();
         }
         if (!this.supports.has(comp)) {
             let support = new PropertySupport();//TODO: переименовать
