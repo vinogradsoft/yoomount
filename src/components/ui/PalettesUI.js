@@ -1,8 +1,8 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import SingleSelectedModel from "../SingleSelectedModel";
-import panelContainer from '../html/panel/panel-container.html';
-import arrowLeft from '../html/panel/icons/left.svg';
-import arrowRight from '../html/panel/icons/right.svg';
+import panelContainer from '../html/panel-container.html';
+import arrowLeft from '../html/panel-icon-left.svg';
+import arrowRight from '../html/panel-icon-right.svg';
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;

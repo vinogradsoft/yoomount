@@ -1,5 +1,5 @@
 import ToolUI from "./ToolUI";
-import container from '../html/menu-bar-item/menu-bar-item-container.html';
+import container from '../html/menu-bar-item-container.html';
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;

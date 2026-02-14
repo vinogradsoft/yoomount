@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/tab-container/tab-container-container.html';
+import container from '../html/tab-container-container.html';
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";

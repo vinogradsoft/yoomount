@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/icon-button/icon-button-container.html';
+import container from '../html/icon-button-container.html';
 import Model from "../BasicButtonModel";
 import ActionEvent from "../event/ActionEvent";
 import $ from "../../utils/DOMUtils.js";

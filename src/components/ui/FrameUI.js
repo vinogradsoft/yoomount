@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/frame/frame-container.html';
+import container from '../html/frame-container.html';
 import Bootstrap from "../../bootstrap/Bootstrap";
 import $ from "../../utils/DOMUtils.js";
 

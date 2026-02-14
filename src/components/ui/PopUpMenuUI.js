@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/popup-menu/popup-menu-container.html';
+import container from '../html/popup-menu-container.html';
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;

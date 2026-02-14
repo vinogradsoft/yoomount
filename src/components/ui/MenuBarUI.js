@@ -1,5 +1,5 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import container from '../html/menu-bar/menu-bar-container.html';
+import container from '../html/menu-bar-container.html';
 import SingleSelectedModel from "../SingleSelectedModel";
 import MBIMenuManager from "../MBIMenuManager";
 import MenuBarAssistant from "../../bootstrap/MenuBarAssistant";

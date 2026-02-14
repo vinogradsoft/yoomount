@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/slot/slot-container.html';
+import container from '../html/slot-container.html';
 import SlotModel from "../SlotModel";
 import $ from "../../utils/DOMUtils.js";
 

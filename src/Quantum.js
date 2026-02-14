@@ -7,7 +7,7 @@ import $ from "./utils/DOMUtils.js";
 //import Tool from "./components/Tool";
 //import TopBar from "./components/TopBar";
 //import PopUpMenu from "./components/PopUpMenu";
-//import svg from "./components/html/menu-item/icons/arrow.svg";
+//import svg from "./components/html/menu-item-arrow.svg";
 //import MenuItem from "./components/MenuItem";
 //import MenuBar from "./components/MenuBar";
 //import Container from "./components/Container";
@@ -230,7 +230,7 @@ $(window).on('load', function () {
 //        /**
 //         * не обязательный
 //         * @returns {
-//         visible: true, // будет принимать сообщения от диспетчера только тогда когда плагин виден (надо понимать что состояние виден зависит еще от состояния documentInserted т.е. сотсояния visible true может быть и когда documentInserted false. Параметр visible носить рекомендательный хараткер и он сообщает контейнеру как себя вести после вставки в документ.
+//         visible: true, // будет принимать сообщения от диспетчера только тогда когда плагин виден (надо понимать что состояние виден зависит еще от состояния documentInserted т.е. состояния visible true может быть и когда documentInserted false. Параметр visible носить рекомендательный хараткер и он сообщает контейнеру как себя вести после вставки в документ.
 //         documentInserted: true, // будет принимать сообщения диспетчера только тогда когду будет добавлен в документ даже, если будет не виден.
 //         always: false // необязательный параметр, если true, будет принимать сообщения всегда, поумолчанию false
 //         }

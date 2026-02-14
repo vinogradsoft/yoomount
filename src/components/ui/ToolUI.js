@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/tool/tool-container.html';
+import container from '../html/tool-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
 import $ from "../../utils/DOMUtils.js";

@@ -1,6 +1,6 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
-import container from '../html/instruments/instruments-container.html';
+import container from '../html/instruments-container.html';
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;

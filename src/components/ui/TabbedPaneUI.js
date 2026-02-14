@@ -1,6 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
-import container from '../html/tabbed-pane/tabbed-pane-container.html';
+import container from '../html/tabbed-pane-container.html';
 import DataManager from "../DataManager";
 import MemoryDataManager from "../MemoryDataManager";
 import PopUpMenu from "../PopUpMenu";

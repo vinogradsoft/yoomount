@@ -4,15 +4,15 @@ let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 let conf = {
     entry: {
-        quantum: "./src/Quantum.js",
-        // Отдельный entry для EDT воркера (для обратной совместимости)
-        worker: "./src/workers/EventDispatcherWorker.js"
+        dream: "./src/Dream.js",
+        worker: "./src/workers/EventDispatcherWorker.js",
+        eventqueue: "./src/workers/EventQueueWorker.js"
     },
     output: {
         path: path.resolve(__dirname, "./dist"),
         filename: "[name].js",
         library: {
-            name: "Quantum",
+            name: "Dream",
             type: "var"
         },
         publicPath: "/dist/"
