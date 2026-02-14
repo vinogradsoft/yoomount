@@ -2,7 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/icon-button/icon-button-container.html';
 import Model from "../BasicButtonModel";
 import ActionEvent from "../event/ActionEvent";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class BasicButtonUI extends ComponentUI {

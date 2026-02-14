@@ -3,7 +3,7 @@ import container from '../html/menu-item/menu-item-container.html';
 import arrow from '../html/menu-item/icons/arrow.svg';
 import Model from "../MenuItemModel";
 import ActionEvent from "../event/ActionEvent";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 
@@ -77,19 +77,23 @@ export default class MenuItemUI extends ToolUI {
     }
 
     renderArrow(html) {
-        $(html).find('.cmln-item-info').html(arrow);
+        let el = $(html).find('.cmln-item-info');
+        if (el) el.html(arrow);
     }
 
     renderLabelInfo(component, html) {
-        $(html).find('.cmln-item-info').html(component.getLabelInfo());
+        let el = $(html).find('.cmln-item-info');
+        if (el) el.html(component.getLabelInfo());
     }
 
     renderLabel(component, html) {
-        $(html).find('.cmln-item-text').html(component.getLabel());
+        let el = $(html).find('.cmln-item-text');
+        if (el) el.html(component.getLabel());
     }
 
     renderIcon(component, html, icon) {
-        $(html).find('.cmln-item-icon').html(icon);
+        let el = $(html).find('.cmln-item-icon');
+        if (el) el.html(icon);
     }
 
     htmlInserted(component) {
@@ -127,9 +131,19 @@ export default class MenuItemUI extends ToolUI {
             this.renderLabel(item, item.getHtml());
         } else if (name === 'ICON_CHANGED') {
             let icon = propertyEvent.getNewValue();
-            icon = $(icon).css('width', '15px');
-            icon = $(icon).css('height', '15px');
-            icon = $(icon).css('filter', ' brightness(0) invert(1)');
+            // If icon is SVG string, wrap it in a div and apply CSS
+            if (typeof icon === 'string' && icon.trim().startsWith('<')) {
+                let wrapper = $('<div>' + icon + '</div>');
+                if (wrapper) {
+                    let svgEl = wrapper.find('svg');
+                    if (svgEl) {
+                        svgEl.css('width', '15px');
+                        svgEl.css('height', '15px');
+                        svgEl.css('filter', ' brightness(0) invert(1)');
+                    }
+                    icon = wrapper.html();
+                }
+            }
 
             let item = propertyEvent.getSource();
             let count = item.getComponentCount();
@@ -177,11 +191,14 @@ export default class MenuItemUI extends ToolUI {
             let html = parent.getHtml();
 
             if (space === 'label') {
-                $(html).find('.cmln-item-text').html('');
+                let el = $(html).find('.cmln-item-text');
+                if (el) el.html('');
             } else if (space === 'info') {
-                $(html).find('.cmln-item-info').html('');
+                let el = $(html).find('.cmln-item-info');
+                if (el) el.html('');
             } else if (space === 'icon') {
-                $(html).find('.cmln-item-icon').html('');
+                let el = $(html).find('.cmln-item-icon');
+                if (el) el.html('');
             }
 
         } else if (name === 'COMPONENT_REMOVED') {

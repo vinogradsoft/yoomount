@@ -1,6 +1,6 @@
 import HierarchyManager from "../HierarchyManager";
 import LayoutManager from "../LayoutManager";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var documentHandler = null;
 var componentHandler = null;
@@ -43,45 +43,80 @@ export default class ComponentUI {
 
     insertChild(component, child) {
         let selector = child.getInsertSpaceSelector();
+        let childHtml = child.getHtml();
+        
         if (component.isDocumentInserted()) {
-            $("#" + component.getID() + ' ' + selector).append(child.getHtml());
+            let parentEl = $("#" + component.getID());
+            if (selector) {
+                parentEl = parentEl.find(selector);
+            }
+            if (parentEl && childHtml) {
+                parentEl.append(childHtml);
+            }
             child.insertToDocument();
             return;
         }
 
         if (component.getTopAncestor() === component) {
-            if (selector === '') {
-                $(component.html).append(child.getHtml());
-            } else {
-                $(component.html).find(selector).append(child.getHtml());
+            if (component.html && childHtml) {
+                if (selector === '') {
+                    $(component.html).append(childHtml);
+                } else {
+                    let container = $(component.html).find(selector);
+                    if (container) {
+                        container.append(childHtml);
+                    }
+                }
             }
             return;
         }
 
         let ancestor = component.getTopAncestor();
-        $(ancestor.html).find("#" + component.getID() + ' ' + selector).append(child.getHtml());
+        if (ancestor.html && childHtml) {
+            let target = $(ancestor.html).find("#" + component.getID());
+            if (selector) {
+                target = target.find(selector);
+            }
+            if (target) {
+                target.append(childHtml);
+            }
+        }
     }
 
     removeChild(component, child) {
+        let childHtml = child.getHtml();
+        
         if (component.isDocumentInserted()) {
-            let hChild = child.getHtml().clone();
-            $("#" + child.getID()).remove();
+            let hChild = childHtml ? childHtml.clone() : null;
+            let el = $("#" + child.getID());
+            if (el) {
+                el.remove();
+            }
             child.html = hChild;
             child.removeFromDocument();
             return;
         }
 
         if (component.getTopAncestor() === component) {
-            let hChild = child.getHtml().clone();
-            $(component.html).find('#' + child.getID()).remove();
+            let hChild = childHtml ? childHtml.clone() : null;
+            if (component.html) {
+                let el = $(component.html).find('#' + child.getID());
+                if (el) {
+                    el.remove();
+                }
+            }
             child.html = hChild;
-
             return;
         }
 
-        let hChild = $(child.getHtml()).clone();
+        let hChild = childHtml ? $(childHtml).clone() : null;
         let ancestor = component.getTopAncestor();
-        $(ancestor.html).find('#' + child.getID()).remove();
+        if (ancestor.html) {
+            let el = $(ancestor.html).find('#' + child.getID());
+            if (el) {
+                el.remove();
+            }
+        }
         child.html = hChild;
     }
 
@@ -93,11 +128,15 @@ export default class ComponentUI {
 
     bounds(component) {
         if (component.isDocumentInserted()) {
-            let rect = $('#' + component.getID())[0].getBoundingClientRect();
-            component.x = rect.left;
-            component.y = rect.top;
-            component.width = rect.width;
-            component.height = rect.height;
+            let el = $("#" + component.getID());
+            let domEl = el ? el.get() : null;
+            if (domEl) {
+                let rect = domEl.getBoundingClientRect();
+                component.x = rect.left;
+                component.y = rect.top;
+                component.width = rect.width;
+                component.height = rect.height;
+            }
         }
     }
 
@@ -110,7 +149,10 @@ export default class ComponentUI {
             return component.html;
         }
         let html = topAncestor.getHtml();
-        return $(html).find("#" + component.getID());
+        if (html) {
+            return $(html).find("#" + component.getID());
+        }
+        return null;
     }
 
     installUI(component) {
@@ -161,13 +203,17 @@ export default class ComponentUI {
     componentVisible(event) {
         let component = event.getSource();
         let html = component.getHtml();
-        $(html).css('display', '');
+        if (html) {
+            $(html).css('display', '');
+        }
     }
 
     componentHidden(event) {
         let component = event.getSource();
         let html = component.getHtml();
-        $(html).css('display', 'none');
+        if (html) {
+            $(html).css('display', 'none');
+        }
     }
 
 }
@@ -211,4 +257,3 @@ class ComponentHandler {
     }
 
 }
-

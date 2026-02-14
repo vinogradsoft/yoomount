@@ -1,5 +1,5 @@
 import MenuManager from "./MenuManager"
-import $ from "jquery";
+import $ from "../utils/DOMUtils.js";
 
 export default class MBIMenuManager extends MenuManager {
 
@@ -21,9 +21,9 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     componentHandler(domEvent) {
-        let originalEvent = domEvent.originalEvent;
+        let relatedTarget = domEvent.relatedTarget;
 
-        if (!$(originalEvent.relatedTarget).hasClass('cmln-popup-menu-item')) {
+        if (!relatedTarget || !$(relatedTarget).hasClass('cmln-popup-menu-item')) {
             let model = domEvent.data.menuBar.getSelectedModel();
             model.clearSelection();
         }

@@ -1,6 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/popup-menu/popup-menu-container.html';
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class PopUpMenuUI extends ComponentUI {
@@ -38,18 +38,21 @@ export default class PopUpMenuUI extends ComponentUI {
     }
 
     htmlInserted(component) {
-        $('#' + component.getID()).on('mouseenter', '.cmln-popup-menu-item', {popupMenu: component}, this.executeHandle);
+        let el = $('#' + component.getID());
+        if (el) {
+            // Use mouseover instead of mouseenter because mouseenter doesn't bubble
+            el.on('mouseover', '.cmln-popup-menu-item', {popupMenu: component}, this.executeHandle);
+        }
     }
 
     htmlRemoved(component) {
-        $('#' + component.getID()).off('mouseenter', this.executeHandle);
+        $('#' + component.getID()).off('mouseover', this.executeHandle);
     }
 
     executeHandle(e) {
         let target = $(e.currentTarget);
-        let id = target.attr('id');
-
-        let popupMenu = e.data.popupMenu;
+        let id = target ? target.attr('id') : null;
+        let popupMenu = e.data ? e.data.popupMenu : null;
         let idx = popupMenu.getIndexOf(id);
         let comps = popupMenu.getComponents();
         let count = comps.length;
@@ -79,8 +82,13 @@ export default class PopUpMenuUI extends ComponentUI {
     componentVisible(event) {
         let popupMenu = event.getSource();
         let html = popupMenu.getHtml();
-        $(html).appendTo('body');
-        $('#' + popupMenu.getID()).addClass('cmln-show');
+        if (html) {
+            $(html).appendTo('body');
+        }
+        let el = $('#' + popupMenu.getID());
+        if (el) {
+            el.addClass('cmln-show');
+        }
         popupMenu.insertToDocument();
     }
 

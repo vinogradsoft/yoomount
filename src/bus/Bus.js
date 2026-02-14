@@ -5,6 +5,7 @@ import DispatcherContext from "./DispatcherContext";
 import PluginLoader from "./PluginLoader";
 import RoomRegistrar from "./RoomRegistrar";
 import MessageManager from "./MessageManager";
+import { WorkerFactory } from "../workers";
 
 export default class Bus {
 
@@ -14,7 +15,16 @@ export default class Bus {
 
         this.dispatcherContext = new DispatcherContext();
         this.dispatcher.setContext(this.dispatcherContext);
-        this.queue = new Worker(eventQueueUrl);
+        
+        // Создаём Event Dispatcher Thread (EDT) для обработки событий
+        // EDT гарантирует асинхронную обработку без блокировки UI
+        if (eventQueueUrl) {
+            // Обратная совместимость - если передан URL, используем его
+            this.queue = new Worker(eventQueueUrl);
+        } else {
+            // Новый способ - создаём EDT через фабрику
+            this.queue = WorkerFactory.createEventDispatcher();
+        }
 
         this.dispatcher.setQueue(this.queue);
         let psListener = new PluginStorageListener();

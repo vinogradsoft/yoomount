@@ -1,6 +1,6 @@
 import ToolUI from "./ToolUI";
 import container from '../html/menu-bar-item/menu-bar-item-container.html';
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class MenuBarItemUI extends ToolUI {
@@ -31,7 +31,8 @@ export default class MenuBarItemUI extends ToolUI {
 
     renderLabel(component, text) {
         let html = component.getHtml();
-        $(html).find('.cmln-text').html(text);
+        let el = $(html).find('.cmln-text');
+        if (el) el.html(text);
     }
 
     firePropertyChange(propertyEvent) {

@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class PluginUI extends ComponentUI {
@@ -230,6 +230,20 @@ export default class PluginUI extends ComponentUI {
     createHtml(component) {
         let plugin = component.getPlugin();
         component.html = $(plugin.getHtml()).attr('id', component.getID());
+    }
+
+    /**
+     * Return native DOM element for jQuery compatibility with legacy plugins
+     */
+    getHtml(component) {
+        let domEl;
+        if (component.isDocumentInserted()) {
+            domEl = document.getElementById(component.getID());
+        } else {
+            // Return the native element from DomElement
+            domEl = component.html ? component.html.get() : null;
+        }
+        return domEl;
     }
 
     getDefaultSpaceSelector(component) {

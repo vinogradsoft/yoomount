@@ -156,7 +156,6 @@ export default class PluginLoader {
                 let max = js.length;
                 for (let i = 0; i < max; i++) {
                     let item = js[i];
-                  //  $('head').find('script[src="' + item.src + '"]').remove();
                     document.head.querySelector('script[src="' + item.src + '"]').remove();
                 }
             }
@@ -166,15 +165,13 @@ export default class PluginLoader {
                 let maxCss = css.length;
                 for (let i = 0; i < maxCss; i++) {
                     let item = css[i];
-                    //$('head').find('link[href="' + item.href + '"]').remove();
                     document.head.querySelector('link[href="' + item.href + '"]').remove();
                 }
             }
         }
 
         let pluginSrc = event.meta.self.src;
-        document.head.querySelector('script[src="' + pluginSrc + '"]').remove()
-        //$('head').find('script[src="' + pluginSrc + '"]').remove();
+        document.head.querySelector('script[src="' + pluginSrc + '"]').remove();
         this.createDependency(event);
         let scriptPlugin = this.createScriptPlugin(event);
         var loader = this;

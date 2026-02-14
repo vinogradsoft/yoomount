@@ -1,6 +1,6 @@
 import MenuItem from "./MenuItem";
 import PopUpMenu from "./PopUpMenu";
-import $ from "jquery";
+import $ from "../utils/DOMUtils.js";
 
 export default class FleetinglyMenuManager {
 
@@ -121,8 +121,8 @@ export default class FleetinglyMenuManager {
     componentHandler(e) {
         let comp = e.data.component;
         let menuManager = e.data.menuManager;
-        let orig = e.originalEvent;
-        if ($(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
+        let relatedTarget = e.relatedTarget;
+        if (relatedTarget && $(relatedTarget).hasClass('cmln-popup-menu-item')) {
             $(this).focus();
             return false;
         }
@@ -135,7 +135,7 @@ export default class FleetinglyMenuManager {
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
             {component: this.component, popupMenu: comp},
             function (e) {
-                return self.popupHandler;
+                return self.popupHandler(e);
             });
     }
 

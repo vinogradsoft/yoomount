@@ -7,7 +7,7 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
 
 
@@ -129,7 +129,10 @@ export default class TabbedPaneUI extends ComponentUI {
         let popupElement = document.getElementById(popup.getID());
         let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
-        $(popup.getHtml()).focus();
+        let popupHtml = popup.getHtml();
+        if (popupHtml) {
+            $(popupHtml).focus();
+        }
     }
 
     handleActionTab(e) {

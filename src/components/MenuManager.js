@@ -1,6 +1,6 @@
 import MenuItem from "./MenuItem";
 import PopUpMenu from "./PopUpMenu";
-import $ from "jquery";
+import $ from "../utils/DOMUtils.js";
 
 export default class MenuManager {
 
@@ -168,8 +168,8 @@ export default class MenuManager {
 
     componentHandler(domEvent) {
         let component = domEvent.data.component;
-        let orig = domEvent.originalEvent;
-        if (component.isSelected() && $(orig.relatedTarget).hasClass('cmln-popup-menu-item')) {
+        let relatedTarget = domEvent.relatedTarget;
+        if (component.isSelected() && relatedTarget && $(relatedTarget).hasClass('cmln-popup-menu-item')) {
             component.setSelected(false);
         }
         $(this).focus();
@@ -180,7 +180,7 @@ export default class MenuManager {
         $("#" + component.getID()).on('click', '.cmln-popup-menu-item',
             {component: this.component, popupMenu: component},
             function (e) {
-                return self.popupHandler;
+                return self.popupHandler(e);
             });
     }
 

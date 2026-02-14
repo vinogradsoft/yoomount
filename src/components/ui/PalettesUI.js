@@ -3,7 +3,7 @@ import SingleSelectedModel from "../SingleSelectedModel";
 import panelContainer from '../html/panel/panel-container.html';
 import arrowLeft from '../html/panel/icons/left.svg';
 import arrowRight from '../html/panel/icons/right.svg';
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class PalettesUI extends AbstractPanelUI {
@@ -30,11 +30,11 @@ export default class PalettesUI extends AbstractPanelUI {
     }
 
     executeHandle(e) {
-        let parent = $(e.target).parents('.cmln-slot');
-        if (!parent) {
+        let parents = $(e.target).parents('.cmln-slot');
+        if (!parents || parents.length === 0) {
             return true;
         }
-        let id = parent.attr('id');
+        let id = parents[0].attr('id');
         let palettes = e.data.palettes;
         palettes.setSelected(palettes.getIndexOf(id));
     }
@@ -113,11 +113,15 @@ class PositionHandler {
     setPosition(position, component) {
         let html = component.getHtml();
         if (position === 'left') {
-            $(html).find('.cmln-divider-top.cmln-expand').html(arrowRight);
-            $(html).find('.cmln-divider-top.cmln-collapse').html(arrowLeft);
+            let expand = $(html).find('.cmln-divider-top.cmln-expand');
+            let collapse = $(html).find('.cmln-divider-top.cmln-collapse');
+            if (expand) expand.html(arrowRight);
+            if (collapse) collapse.html(arrowLeft);
         } else if (position === 'right') {
-            $(html).find('.cmln-divider-top.cmln-expand').html(arrowLeft);
-            $(html).find('.cmln-divider-top.cmln-collapse').html(arrowRight);
+            let expand = $(html).find('.cmln-divider-top.cmln-expand');
+            let collapse = $(html).find('.cmln-divider-top.cmln-collapse');
+            if (expand) expand.html(arrowLeft);
+            if (collapse) collapse.html(arrowRight);
         }
     }
 

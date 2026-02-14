@@ -1,7 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/slot/slot-container.html';
 import SlotModel from "../SlotModel";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class SlotUI extends ComponentUI {
@@ -63,11 +63,13 @@ export default class SlotUI extends ComponentUI {
     }
 
     renderLabel(component, html) {
-        $(html).find('.cmln-slot-title-text').html(component.getLabel());
+        let el = $(html).find('.cmln-slot-title-text');
+        if (el) el.html(component.getLabel());
     }
 
     renderIcon(component, html, icon) {
-        $(html).find('.cmln-icon').html(icon);
+        let el = $(html).find('.cmln-icon');
+        if (el) el.html(icon);
     }
 
     firePropertyChange(propertyEvent) {
@@ -89,9 +91,19 @@ export default class SlotUI extends ComponentUI {
         } else if (name === 'ICON_CHANGED') {
             let icon = propertyEvent.getNewValue();
             let slot = propertyEvent.getSource();
-            icon = $(icon).css('width', '22px');
-            icon = $(icon).css('height', '22px');
-            icon = $(icon).css('filter', ' brightness(0) invert(1)');
+            // If icon is SVG string, wrap it in a div and apply CSS
+            if (typeof icon === 'string' && icon.trim().startsWith('<')) {
+                let wrapper = $('<div>' + icon + '</div>');
+                if (wrapper) {
+                    let svgEl = wrapper.find('svg');
+                    if (svgEl) {
+                        svgEl.css('width', '22px');
+                        svgEl.css('height', '22px');
+                        svgEl.css('filter', ' brightness(0) invert(1)');
+                    }
+                    icon = wrapper.html();
+                }
+            }
             this.renderIcon(slot, slot.getHtml(), icon);
         }
     }

@@ -5,7 +5,7 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import IconButton from "../IconButton";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class TabContainerUI extends ComponentUI {
@@ -144,7 +144,10 @@ export default class TabContainerUI extends ComponentUI {
         let popupElement = document.getElementById(popup.getID());
         let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
-        $(popup.getHtml()).focus();
+        let popupHtml = popup.getHtml();
+        if (popupHtml) {
+            $(popupHtml).focus();
+        }
     }
 
     htmlInserted(component) {
@@ -185,7 +188,12 @@ export default class TabContainerUI extends ComponentUI {
             html.push(h);
         }
         let container = $(compHtml).find(component.getSpaceSelector());
-        $(container).html(html);
+        if (container) {
+            container.empty();
+            for (let el of html) {
+                container.append(el);
+            }
+        }
     }
 
     getDefaultSpaceSelector(component) {

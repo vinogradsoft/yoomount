@@ -1,7 +1,7 @@
 import BasicButtonUI from "./BasicButtonUI";
 import container from '../html/icon-button/icon-button-container.html';
 import Model from "../BasicButtonModel";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class IconButtonUI extends BasicButtonUI {

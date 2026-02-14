@@ -1,7 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/frame/frame-container.html';
 import Bootstrap from "../../bootstrap/Bootstrap";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 export default class FrameUI extends ComponentUI {
 
@@ -62,12 +62,16 @@ export default class FrameUI extends ComponentUI {
         let parent = frame.getParent();
         if (parent == null) {
             let html = frame.getHtml();
-            $(html).appendTo(frame.getInsertSpaceSelector());
-            frame.insertToDocument();
+            if (html) {
+                $(html).appendTo(frame.getInsertSpaceSelector());
+                frame.insertToDocument();
+            }
             return;
         }
         let html = frame.getHtml();
-        $(html).css('display', '');
+        if (html) {
+            $(html).css('display', '');
+        }
     }
 
     componentHidden(event) {

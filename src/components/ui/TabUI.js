@@ -2,7 +2,7 @@ import container from '../html/tab/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class TabUI extends ToolUI {
@@ -56,11 +56,13 @@ export default class TabUI extends ToolUI {
     }
 
     renderLabel(component, html) {
-        $(html).find('.cmln-tab-text').html(component.getLabel());
+        let el = $(html).find('.cmln-tab-text');
+        if (el) el.html(component.getLabel());
     }
 
     renderIcon(component, html) {
-        $(html).find('.cmln-tab-icon').html(component.getIcon());
+        let el = $(html).find('.cmln-tab-icon');
+        if (el) el.html(component.getIcon());
     }
 
     htmlInserted(component) {

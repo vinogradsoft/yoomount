@@ -3,7 +3,7 @@ import container from '../html/menu-bar/menu-bar-container.html';
 import SingleSelectedModel from "../SingleSelectedModel";
 import MBIMenuManager from "../MBIMenuManager";
 import MenuBarAssistant from "../../bootstrap/MenuBarAssistant";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class MenuBarUI extends AbstractPanelUI {

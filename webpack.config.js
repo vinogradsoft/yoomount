@@ -3,11 +3,18 @@ let path = require("path");
 let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 let conf = {
-    entry: "./src/Quantum.js",
+    entry: {
+        quantum: "./src/Quantum.js",
+        // Отдельный entry для EDT воркера (для обратной совместимости)
+        worker: "./src/workers/EventDispatcherWorker.js"
+    },
     output: {
         path: path.resolve(__dirname, "./dist"),
-        filename: "quantum.js",
-            library: "Quantum",
+        filename: "[name].js",
+        library: {
+            name: "Quantum",
+            type: "var"
+        },
         publicPath: "/dist/"
     },
     module: {
@@ -47,10 +54,6 @@ let conf = {
         open: false,
     },
     plugins: [
-        new webpack.ProvidePlugin({
-            $: 'jquery',
-            jQuery: 'jquery',
-        }),
         new MiniCssExtractPlugin({
             filename: './style.css'
         })
@@ -60,8 +63,5 @@ let conf = {
 module.exports = (env, option) => {
     let isProd = option.mode === "production";
     conf.devtool = isProd ? false : "eval-cheap-source-map";
-    conf.externals = {
-        jquery: "jQuery"
-    };
     return conf;
 };

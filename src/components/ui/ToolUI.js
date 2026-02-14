@@ -2,7 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/tool/tool-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class ToolUI extends ComponentUI {
@@ -64,7 +64,8 @@ export default class ToolUI extends ComponentUI {
         }
         let html = component.getHtml();
         
-        $(html).find('.cmln-icon').html(component.getIcon());
+        let iconEl = $(html).find('.cmln-icon');
+        if (iconEl) iconEl.html(component.getIcon());
         
         if (model.isEnabled()) {
             $(html).removeClass('cmln-disabled');

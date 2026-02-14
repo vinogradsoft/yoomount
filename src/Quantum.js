@@ -1,5 +1,6 @@
 //import html from './hello.html';
-import $ from "jquery";
+import $ from "./utils/DOMUtils.js";
+
 //import Palettes from "./components/Palettes";
 //import Slot from "./components/Slot";
 //import Instruments from "./components/Instruments";
@@ -19,7 +20,7 @@ import Plugin from "./components/Plugin";
 
 //$('head').append('<link rel="stylesheet" href="./src/style.css" type="text/css" />');
 
-$(window).load(function () {
+$(window).on('load', function () {
 //
 //    $(html).appendTo('body');
 //    $("html").on("dragover", function (event) {
@@ -335,7 +336,7 @@ $(window).load(function () {
         main(args) {
             this.args = args;
             var master = this;
-            $.getJSON(args.get('env'), function (data) {
+            $.getJSON(args.get('env')).then(function (data) {
                 master.jsonObject = data;
                 let frame = new Frame();
                 frame.setMaster(master);

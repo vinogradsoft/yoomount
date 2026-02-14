@@ -1,7 +1,7 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from '../html/instruments/instruments-container.html';
-import $ from "jquery";
+import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class InstrumentsUI extends AbstractPanelUI {
@@ -78,7 +78,12 @@ export default class InstrumentsUI extends AbstractPanelUI {
             html.push(h);
         }
         let container = $(compHtml).find(component.getSpaceSelector());
-        $(container).html(html);
+        if (container) {
+            container.empty();
+            for (let el of html) {
+                container.append(el);
+            }
+        }
     }
 
     getDefaultSpaceSelector(component) {
