@@ -4,6 +4,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
+import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 
 export default class TabbedPane extends Container {
 
@@ -19,6 +20,7 @@ export default class TabbedPane extends Container {
         this.sender;
         this.workspaceRuntime = new WorkspaceRuntime();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime);
+        this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
     }
 
@@ -45,78 +47,27 @@ export default class TabbedPane extends Container {
     }
 
     getAcceptMessageMap() {
-        return {
-            WORKSPACE_OPEN_CONTEXT: this.openContext,
-            WORKSPACE_SELECT_CONTEXT: this.selectContext,
-            WORKSPACE_CLOSE_CONTEXT: this.closeContext,
-            WORKSPACE_CLOSE_ACTIVE_CONTEXT: this.closeActiveContext
-        };
+        return this.workspaceBridge.getAcceptMessageMap();
     }
 
     openTab(event) {
-        return this.openContext(event);
+        return this.workspaceBridge.openTab(event);
     }
 
     openContext(event) {
-        let data = this.resolveMessageData(event);
-        let projectData = data.projectData && typeof data.projectData === 'object'
-            ? data.projectData
-            : {};
-        let title = typeof data.title === 'string' ? data.title : null;
-        let icon = Object.prototype.hasOwnProperty.call(data, 'icon') ? data.icon : null;
-        let tooltip = typeof data.tooltip === 'string' ? data.tooltip : null;
-        return this.addTab(projectData, title, icon, tooltip);
+        return this.workspaceBridge.openContext(event);
     }
 
     selectContext(event) {
-        let data = this.resolveMessageData(event);
-        let contextId = this.resolveContextId(data);
-        if (contextId == null) {
-            return false;
-        }
-        return this.setSelectedTabByContextId(contextId);
+        return this.workspaceBridge.selectContext(event);
     }
 
     closeContext(event) {
-        let data = this.resolveMessageData(event);
-        let contextId = this.resolveContextId(data);
-        if (contextId == null) {
-            return null;
-        }
-        return this.removeTab(contextId);
+        return this.workspaceBridge.closeContext(event);
     }
 
     closeActiveContext() {
-        return this.removeActiveTab();
-    }
-
-    resolveMessageData(event) {
-        if (!event || typeof event !== 'object') {
-            return {};
-        }
-        if (event.meta && typeof event.meta === 'object') {
-            return event.meta;
-        }
-        if (event.payload && typeof event.payload === 'object') {
-            return event.payload;
-        }
-        return event;
-    }
-
-    resolveContextId(data) {
-        if (!data || typeof data !== 'object') {
-            return null;
-        }
-        if (typeof data.contextId === 'string' && data.contextId.length > 0) {
-            return data.contextId;
-        }
-        if (typeof data.id === 'string' && data.id.length > 0) {
-            return data.id;
-        }
-        if (typeof data.tabId === 'string' && data.tabId.length > 0) {
-            return data.tabId;
-        }
-        return null;
+        return this.workspaceBridge.closeActiveContext();
     }
 
     getSendMessageMap() {
@@ -340,6 +291,10 @@ export default class TabbedPane extends Container {
 
     getWorkspaceAdapter() {
         return this.workspaceAdapter;
+    }
+
+    getWorkspaceBridge() {
+        return this.workspaceBridge;
     }
 
     getTabDescriptors() {
