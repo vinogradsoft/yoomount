@@ -7,7 +7,7 @@ export default class Frame extends Container {
 
     constructor() {
         super();
-        this.master;
+        this.legacyMaster = null;
         this.runtimeConfig = null;
         this.childsIndicateTop = null;
         this.childsIndicateLeft = null;
@@ -49,16 +49,16 @@ export default class Frame extends Container {
     }
 
     setMaster(master) {
-        let oldValue = this.master;
-        this.master = master;
+        let oldValue = this.legacyMaster;
+        this.legacyMaster = master;
         this.setRuntimeConfig(master);
         let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getMaster() {
-        if (this.master != null) {
-            return this.master;
+        if (this.legacyMaster != null) {
+            return this.legacyMaster;
         }
         return this.runtimeConfig;
     }
