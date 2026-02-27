@@ -338,6 +338,13 @@ $(window).on('load', function () {
             return new Frame();
         }
     });
+    if (typeof globalThis !== 'undefined') {
+        globalThis.__CH_BOOTSTRAP_DEBUG__ = {
+            PlatformBootstrap: PlatformBootstrap,
+            JsonUrlConfigProvider: JsonUrlConfigProvider,
+            Frame: Frame
+        };
+    }
     let start = function (args) {
         let provider = new JsonUrlConfigProvider({
             url: args.get('env'),

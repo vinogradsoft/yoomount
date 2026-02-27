@@ -8,6 +8,7 @@ export default class Frame extends Container {
     constructor() {
         super();
         this.master;
+        this.runtimeConfig = null;
         this.childsIndicateTop = null;
         this.childsIndicateLeft = null;
         this.childsIndicateRight = null;
@@ -50,12 +51,27 @@ export default class Frame extends Container {
     setMaster(master) {
         let oldValue = this.master;
         this.master = master;
+        this.setRuntimeConfig(master);
         let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getMaster() {
-        return this.master;
+        if (this.master != null) {
+            return this.master;
+        }
+        return this.runtimeConfig;
+    }
+
+    setRuntimeConfig(runtimeConfig) {
+        let oldValue = this.runtimeConfig;
+        this.runtimeConfig = runtimeConfig;
+        let event = new PropertyEvent(this, 'RUNTIME_CONFIG_CHANGED', oldValue, runtimeConfig);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    getRuntimeConfig() {
+        return this.runtimeConfig;
     }
 
     setLeftSpaceSelector(selector) {
@@ -189,4 +205,3 @@ export default class Frame extends Container {
     }
 
 }
-

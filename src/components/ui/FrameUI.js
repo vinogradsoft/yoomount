@@ -9,6 +9,7 @@ export default class FrameUI extends ComponentUI {
         super();
         this.frame = frame;
         this.bus = null;
+        this.bootstrap = null;
     }
 
     static createUi(component) {
@@ -49,11 +50,13 @@ export default class FrameUI extends ComponentUI {
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
-        if (name === 'MASTER_CHANGED') {
-            let master = propertyEvent.getNewValue();
-            let bootstrap = new Bootstrap(this.frame);
-            bootstrap.setMaster(master);
-            this.bus = bootstrap.bus;
+        if (name === 'RUNTIME_CONFIG_CHANGED') {
+            let runtimeConfig = propertyEvent.getNewValue();
+            if (this.bootstrap == null) {
+                this.bootstrap = new Bootstrap(this.frame);
+            }
+            this.bootstrap.setRuntimeConfig(runtimeConfig);
+            this.bus = this.bootstrap.bus;
         }
     }
 

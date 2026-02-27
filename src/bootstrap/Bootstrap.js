@@ -10,6 +10,7 @@ export default class Bootstrap {
     constructor(frame) {
         this.frame = frame;
         this.master;
+        this.runtimeConfig = null;
         this.contextSupport = new ContextSupport();
         this.pluginHandler = new PluginHandler(this);
         this.systemStyleHandler = new SystemStyleHandler(this);
@@ -25,12 +26,27 @@ export default class Bootstrap {
     setMaster(master) {
         let oldValue = this.master;
         this.master = master;
+        this.setRuntimeConfig(master);
         let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getMaster() {
-        return this.master;
+        if (this.master != null) {
+            return this.master;
+        }
+        return this.runtimeConfig;
+    }
+
+    setRuntimeConfig(runtimeConfig) {
+        let oldValue = this.runtimeConfig;
+        this.runtimeConfig = runtimeConfig;
+        let event = new PropertyEvent(this, 'RUNTIME_CONFIG_CHANGED', oldValue, runtimeConfig);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    getRuntimeConfig() {
+        return this.runtimeConfig;
     }
 
     setBus(bus) {
@@ -82,7 +98,7 @@ class EnvExtractor {
 
     constructor(bootstrap) {
         this.bootstrap = bootstrap;
-        this.bootstrap.addPropertyChangeListener(this, 'MASTER_CHANGED');
+        this.bootstrap.addPropertyChangeListener(this, 'RUNTIME_CONFIG_CHANGED');
         this.environment;
         this.plugins;
         this.eventQueue;
@@ -115,11 +131,11 @@ class EnvExtractor {
     }
 
     firePropertyChange(propertyEvent) {
-        let master = propertyEvent.getNewValue();
-        let jsonObject = master.getJsonObject();
+        let runtimeConfig = propertyEvent.getNewValue();
+        let jsonObject = runtimeConfig.getJsonObject();
 
         this.extractSystemStyles(jsonObject);
-        this.extractEventQueueURL(master);
+        this.extractEventQueueURL(runtimeConfig);
         this.extractPluginEnv(jsonObject);
         this.extractFrameEnv(jsonObject);
         this.installProperty();
@@ -135,8 +151,8 @@ class EnvExtractor {
         this.plugins = jsonObject.plugins;
     }
 
-    extractEventQueueURL(master) {
-        this.eventQueue = master.getEventQueue();
+    extractEventQueueURL(runtimeConfig) {
+        this.eventQueue = runtimeConfig.getEventQueue();
     }
 
     extractSystemStyles(jsonObject) {
