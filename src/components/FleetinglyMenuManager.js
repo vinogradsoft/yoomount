@@ -6,19 +6,29 @@ export default class FleetinglyMenuManager {
 
     constructor() {
         this.component = null;
+        this.menuItems = [];
+        this.popupMenus = [];
     }
 
     setComponent(component) {
-        if (this.component != null) {
-            this.component.setMenuManager(null);
-            this.component.removePropertyChangeListener(this);
-            this.component.removeDocumentChangedListener(this);
-            this.deleteComponent(this.component);
+        let current = this.component;
+        if (current != null) {
+            current.setMenuManager(null);
+            current.removePropertyChangeListener(this);
+            current.removeDocumentChangedListener(this);
+            if (typeof current.getModel === 'function') {
+                let model = current.getModel();
+                if (model != null && typeof model.removeStateChangedListener === 'function') {
+                    model.removeStateChangedListener(this);
+                }
+            }
+            this.deleteComponent(current);
         }
 
+        this.menuItems = [];
+        this.popupMenus = [];
+        this.component = null;
         if (component == null) {
-            this.component = null;
-            delete this.component;
             return;
         }
 
@@ -27,12 +37,19 @@ export default class FleetinglyMenuManager {
             this.insertComponent(component);
         }
         this.component.setMenuManager(this);
-        this.component.addPropertyChangeListener(this);
+        this.component.addPropertyChangeListener(this, 'POPUP_MENU_CHANGED');
+        this.component.addPropertyChangeListener(this, 'MODEL_CHANGED');
+        if (component instanceof PopUpMenu) {
+            this.component.addPropertyChangeListener(this, 'COMPONENT_ADDED');
+            this.component.addPropertyChangeListener(this, 'COMPONENT_REMOVED');
+        }
 
         let menu = this.component.getMenu();
         if (menu != null) {
             let model = this.component.getModel();
-            model.addStateChangedListener(this);
+            if (model != null && typeof model.addStateChangedListener === 'function') {
+                model.addStateChangedListener(this);
+            }
         }
 
         this.component.addDocumentChangedListener(this);
@@ -43,45 +60,84 @@ export default class FleetinglyMenuManager {
     }
 
     addMenuItem(menuItem) {
-
+        if (this.menuItems.indexOf(menuItem) !== -1) {
+            return;
+        }
+        menuItem.setMenuManager(this);
+        menuItem.addPropertyChangeListener(this, 'POPUP_MENU_CHANGED');
+        menuItem.addDocumentChangedListener(this);
+        if (menuItem.isDocumentInserted()) {
+            this.insertMenuItem(menuItem);
+        }
+        this.menuItems.push(menuItem);
     }
 
     removeMenuItem(menuItem) {
-
+        let idx = this.menuItems.indexOf(menuItem);
+        if (idx === -1) {
+            return;
+        }
+        let item = this.menuItems[idx];
+        item.setMenuManager(null);
+        item.removePropertyChangeListener(this);
+        item.removeDocumentChangedListener(this);
+        this.deleteMenuItem(item);
+        this.menuItems.splice(idx, 1);
     }
 
     addPopupMenu(popupMenu) {
-
+        if (this.popupMenus.indexOf(popupMenu) !== -1) {
+            return;
+        }
+        popupMenu.setMenuManager(this);
+        popupMenu.addPropertyChangeListener(this, 'COMPONENT_ADDED');
+        popupMenu.addPropertyChangeListener(this, 'COMPONENT_REMOVED');
+        popupMenu.addDocumentChangedListener(this);
+        if (popupMenu.isDocumentInserted()) {
+            this.insertPopupMenu(popupMenu);
+        }
+        this.popupMenus.push(popupMenu);
     }
 
     removePopupMenu(popupMenu) {
-
+        let idx = this.popupMenus.indexOf(popupMenu);
+        if (idx === -1) {
+            return;
+        }
+        let popup = this.popupMenus[idx];
+        popup.setMenuManager(null);
+        popup.removePropertyChangeListener(this);
+        popup.removeDocumentChangedListener(this);
+        this.deletePopupMenu(popup);
+        this.popupMenus.splice(idx, 1);
     }
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
         if (name === 'COMPONENT_ADDED') {
             let menuItem = propertyEvent.getNewValue();
-            menuItem.setMenuManager(this);
+            this.addMenuItem(menuItem);
         } else if (name === 'COMPONENT_REMOVED') {
             let menuItem = propertyEvent.getNewValue();
-            menuItem.setMenuManager(null);
+            this.removeMenuItem(menuItem);
         } else if (name === 'POPUP_MENU_CHANGED') {
             let oldMenu = propertyEvent.getOldValue();
             if (oldMenu != null) {
-                oldMenu.setMenuManager(null);
+                this.removePopupMenu(oldMenu);
             }
             let newMenu = propertyEvent.getNewValue();
             if (newMenu != null) {
-                newMenu.setMenuManager(this);
+                this.addPopupMenu(newMenu);
             }
         } else if (name === 'MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (typeof oldModel !== "undefined" && oldModel != null) {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
+            if (newModel != null) {
+                newModel.addStateChangedListener(this);
+            }
         }
     }
 
@@ -130,7 +186,9 @@ export default class FleetinglyMenuManager {
             if (menuManager.getComponent() !== comp) {
                 return true;
             }
-            comp.setVisible(false);
+            if (comp != null && typeof comp.setVisible === 'function') {
+                comp.setVisible(false);
+            }
             menuManager.setComponent(null);
             return true;
         };
@@ -147,7 +205,7 @@ export default class FleetinglyMenuManager {
 
     insertPopupMenu(comp, e) {
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
-            {component: this.component, popupMenu: comp},
+            {component: this.component, popupMenu: comp, menuManager: this},
             this.popupHandler);
     }
 
@@ -167,7 +225,20 @@ export default class FleetinglyMenuManager {
             return true;
         }
 
-        e.data.component.setSelected(false);
+        let component = e.data.component;
+        if (component != null && typeof component.setSelected === 'function') {
+            component.setSelected(false);
+            return true;
+        }
+
+        let menuManager = e.data.menuManager;
+        if (menuManager != null && menuManager.getComponent() === component) {
+            if (component != null && typeof component.setVisible === 'function') {
+                component.setVisible(false);
+            }
+            menuManager.setComponent(null);
+        }
+        return true;
     }
 
     deleteComponent(comp, e) {
@@ -176,6 +247,35 @@ export default class FleetinglyMenuManager {
 
     deletePopupMenu(comp, e) {
         $("#" + comp.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+    }
+
+    insertMenuItem(comp, e) {
+
+    }
+
+    deleteMenuItem(comp, e) {
+
+    }
+
+    stateChanged(event) {
+        if (this.component == null || !this.component.isDocumentInserted()) {
+            return;
+        }
+
+        let popupMenu = this.component.getMenu();
+        if (popupMenu == null) {
+            return;
+        }
+
+        let htmlElement = document.getElementById(this.component.getID());
+        if (htmlElement == null) {
+            return;
+        }
+
+        let model = event.getSource();
+        let rect = htmlElement.getBoundingClientRect();
+        popupMenu.setLocation(rect.left, rect.bottom);
+        popupMenu.setVisible(model.isSelected());
     }
 
     isPopupRelatedTarget(target) {
