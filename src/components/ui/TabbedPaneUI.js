@@ -106,11 +106,7 @@ export default class TabbedPaneUI extends ComponentUI {
 
                 if (paramCommand[0] === 'close') {
                     let id = paramCommand[1];
-                    ui.dispatchWorkspaceIntent(
-                        tabbedPane,
-                        WORKSPACE_INTENTS.CLOSE_CONTEXT,
-                        {contextId: id}
-                    );
+                    ui.dispatchCloseIntent(tabbedPane, id);
                     ui.closeListPopup(tabbedPane);
                     return;
                 }
@@ -339,11 +335,23 @@ export default class TabbedPaneUI extends ComponentUI {
 
     actionPerformed(event) {
         let id = event.getActionCommand();
-        this.dispatchWorkspaceIntent(
-            this.tabbedPane,
-            WORKSPACE_INTENTS.CLOSE_CONTEXT,
-            {contextId: id}
-        );
+        this.dispatchCloseIntent(this.tabbedPane, id);
+    }
+
+    dispatchCloseIntent(tabbedPane, contextId) {
+        let activeContextId = tabbedPane && typeof tabbedPane.getSelectedTabContextId === 'function'
+            ? tabbedPane.getSelectedTabContextId()
+            : null;
+
+        let intentName = activeContextId === contextId
+            ? WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
+            : WORKSPACE_INTENTS.CLOSE_CONTEXT;
+
+        let meta = intentName === WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
+            ? {}
+            : {contextId: contextId};
+
+        return this.dispatchWorkspaceIntent(tabbedPane, intentName, meta);
     }
 
     dispatchWorkspaceIntent(tabbedPane, intentName, meta) {
