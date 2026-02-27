@@ -3,16 +3,11 @@ import SurrogatePluginSupport from "./SurrogatePluginSupport";
 import RoomPluginSupport from "./RoomPluginSupport";
 import SurrogatePlugin from "./SurrogatePlugin";
 
-var dispatcherContextInstance = null;
 export default class DispatcherContext {
 
     constructor() {
-        if (!dispatcherContextInstance) {
-            this.supports = new Map();
-            this.sender;
-            dispatcherContextInstance = this;
-        }
-        return dispatcherContextInstance;
+        this.supports = new Map();
+        this.sender = null;
     }
 
     setSender(sender) {
