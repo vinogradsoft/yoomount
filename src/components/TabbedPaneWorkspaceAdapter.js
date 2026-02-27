@@ -52,6 +52,14 @@ export default class TabbedPaneWorkspaceAdapter {
         return removed;
     }
 
+    closeActiveTab() {
+        let activeContextId = this.runtime.getActiveContextId();
+        if (activeContextId == null) {
+            return null;
+        }
+        return this.closeTabByContextId(activeContextId);
+    }
+
     selectTabByContextId(contextId) {
         if (!this.runtime.selectContext(contextId)) {
             return false;
@@ -67,13 +75,16 @@ export default class TabbedPaneWorkspaceAdapter {
             return true;
         }
 
-        let tabs = this.tabbedPane.getTabs();
-        if (index < 0 || index >= tabs.length) {
+        let contextId = this.getContextIdByTabIndex(index);
+        if (contextId == null) {
             return false;
         }
 
-        let contextId = tabs[index].getID();
         return this.selectTabByContextId(contextId);
+    }
+
+    getSelectedContextId() {
+        return this.runtime.getActiveContextId();
     }
 
     getSelectedTabIndex() {

@@ -109,8 +109,7 @@ export default class TabbedPaneUI extends ComponentUI {
                 }
 
                 if (paramCommand[0] === 'select') {
-                    let index = tabbedPane.getTabIndexOf(paramCommand[1]);
-                    tabbedPane.setSelectedTab(index);
+                    tabbedPane.setSelectedTabByContextId(paramCommand[1]);
                     ui.closeListPopup(tabbedPane);
                 }
             }
@@ -196,8 +195,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let target = e.currentTarget;
         let id = $(target).attr('id');
         let tabbedPane = e.data.component;
-        let index = tabbedPane.getTabIndexOf(id);
-        tabbedPane.setSelectedTab(index);
+        tabbedPane.setSelectedTabByContextId(id);
     }
 
     transform(component) {
@@ -311,17 +309,10 @@ export default class TabbedPaneUI extends ComponentUI {
 
     stateChanged(event) {
         this.tabbedPane.transform(this.comp);
-        let model = this.tabbedPane.selectedModel;
-        if (model) {
-            let idx = model.getSelectedIndex();
-            let comps = this.tabbedPane.getTabs();
-            for (let i = 0; i < comps.length; i++) {
-                if (i !== idx) {
-                    comps[i].setSelected(false);
-                } else {
-                    comps[i].setSelected(true);
-                }
-            }
+        let activeContextId = this.tabbedPane.getSelectedTabContextId();
+        let comps = this.tabbedPane.getTabs();
+        for (let i = 0; i < comps.length; i++) {
+            comps[i].setSelected(comps[i].getID() === activeContextId);
         }
     }
 }

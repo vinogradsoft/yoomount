@@ -215,6 +215,10 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.closeTabByContextId(id);
     }
 
+    removeActiveTab() {
+        return this.workspaceAdapter.closeActiveTab();
+    }
+
     removeEditor(type) {
         if (this.components.length === 0) {
             return null;
@@ -247,12 +251,20 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.getTabIndexByContextId(contextId);
     }
 
+    getSelectedTabContextId() {
+        return this.workspaceAdapter.getSelectedContextId();
+    }
+
     getDisabledTabIndexes() {
         return this.selectedModel.getDisabledIndexes();
     }
 
     setSelectedTab(index) {
         this.workspaceAdapter.setSelectedTabByIndex(index);
+    }
+
+    setSelectedTabByContextId(contextId) {
+        return this.workspaceAdapter.selectTabByContextId(contextId);
     }
 
     addDisabledTabIndexes(ids) {
