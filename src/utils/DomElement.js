@@ -566,18 +566,17 @@ export default class DomElement {
             return this;
         }
 
-        // Wrap handler with data if provided
-        let wrappedHandler = eventHandler;
+        let handlerWithData = eventHandler;
         if (eventData) {
-            wrappedHandler = (e) => {
+            handlerWithData = function (e) {
                 e.data = eventData;
                 return eventHandler.call(this, e);
             };
         }
 
-        // Apply delegation if selector provided
+        let wrappedHandler = handlerWithData;
         if (selectorStr) {
-            wrappedHandler = this._createDelegatedHandler(selectorStr, wrappedHandler);
+            wrappedHandler = this._createDelegatedHandler(selectorStr, handlerWithData);
         }
 
         // Store for off()
@@ -653,15 +652,39 @@ export default class DomElement {
      */
     _createDelegatedHandler(selectorStr, handler) {
         return (event) => {
-            const target = event.target.closest(selectorStr);
-            if (target && this._el.contains(target)) {
-                const wrappedEvent = new Proxy(event, {
-                    get(obj, prop) {
-                        return prop === 'currentTarget' ? target : obj[prop];
-                    }
-                });
-                handler.call(target, wrappedEvent);
+            const eventTarget = event.target instanceof Element
+                ? event.target
+                : event.target && event.target.parentElement;
+            if (!eventTarget || typeof eventTarget.closest !== 'function') {
+                return;
             }
+
+            const target = eventTarget.closest(selectorStr);
+            if (!target) {
+                return;
+            }
+
+            const root = this._el;
+            const inRoot = root && typeof root.contains === 'function'
+                ? root.contains(target)
+                : root === target;
+            if (!inRoot) {
+                return;
+            }
+
+            const wrappedEvent = new Proxy(event, {
+                get(obj, prop) {
+                    if (prop === 'currentTarget') {
+                        return target;
+                    }
+                    const value = obj[prop];
+                    if (typeof value === 'function') {
+                        return value.bind(obj);
+                    }
+                    return value;
+                }
+            });
+            handler.call(target, wrappedEvent);
         };
     }
 

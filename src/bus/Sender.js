@@ -1,3 +1,5 @@
+import {traceBusSend} from "./BusTrace";
+
 export default class Sender {
 
     constructor(queue) {
@@ -5,6 +7,7 @@ export default class Sender {
     }
 
     sendMessage(event) {
+        traceBusSend(event);
         this.queue.postMessage(event);
     }
 

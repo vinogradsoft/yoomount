@@ -17,18 +17,39 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     insertComponent(component, domEvent) {
-        $("#" + component.getID()).on('blur', {component: component, menuBar: this.menuBar}, this.componentHandler);
+        $("#" + component.getID()).on('blur', {component: component, menuBar: this.menuBar, menuManager: this}, this.componentHandler);
     }
 
     componentHandler(domEvent) {
-        let relatedTarget = domEvent.relatedTarget;
+        let menuManager = domEvent.data.menuManager;
+        let menuBar = domEvent.data.menuBar;
+        let element = this;
+        let apply = function (target) {
+            let menuBarRelated = menuManager.isMenuBarRelatedTarget(target);
+            let popupRelated = menuManager.isPopupRelatedTarget(target);
 
-        if (!relatedTarget || !$(relatedTarget).hasClass('cmln-popup-menu-item')) {
-            let model = domEvent.data.menuBar.getSelectedModel();
-            model.clearSelection();
+            if (!popupRelated && !menuBarRelated) {
+                if (menuBar != null && typeof menuBar.getSelectedModel === 'function') {
+                    let model = menuBar.getSelectedModel();
+                    if (model != null && typeof model.clearSelection === 'function') {
+                        model.clearSelection();
+                    }
+                }
+                return true;
+            }
+
+            $(element).focus();
+            return false;
+        };
+
+        if (domEvent.relatedTarget == null) {
+            setTimeout(function () {
+                apply(document.activeElement);
+            }, 0);
+            return true;
         }
 
-        $(this).focus();
+        return apply(domEvent.relatedTarget);
     }
 
     insertPopupMenu(component, domEvent) {
@@ -44,8 +65,13 @@ export default class MBIMenuManager extends MenuManager {
         let popupMenu = domEvent.data.popupMenu;
         let component = popupMenu.getComponent(id);
         let c = domEvent.data.component;
+        if (c != null) {
+            $("#" + c.getID()).focus();
+        }
+        if (component == null) {
+            return true;
+        }
 
-        $("#" + c.getID()).focus();
         if (!component.isEnable()) {
             return true;
         }
@@ -62,6 +88,14 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', this.popupHandler);
+        $("#" + component.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+    }
+
+    isMenuBarRelatedTarget(target) {
+        let node = this.resolveTargetElement(target);
+        if (!node || typeof node.closest !== 'function') {
+            return false;
+        }
+        return !!node.closest('.cmln-menu-bar-item');
     }
 }

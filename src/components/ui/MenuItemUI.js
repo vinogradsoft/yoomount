@@ -83,17 +83,18 @@ export default class MenuItemUI extends ToolUI {
 
     renderLabelInfo(component, html) {
         let el = $(html).find('.cmln-item-info');
-        if (el) el.html(component.getLabelInfo());
+        if (el) el.html(this.normalizeHtmlContent(component.getLabelInfo()));
     }
 
     renderLabel(component, html) {
         let el = $(html).find('.cmln-item-text');
-        if (el) el.html(component.getLabel());
+        if (el) el.html(this.normalizeHtmlContent(component.getLabel()));
     }
 
     renderIcon(component, html, icon) {
         let el = $(html).find('.cmln-item-icon');
-        if (el) el.html(icon);
+        let value = typeof icon === 'undefined' ? component.getIcon() : icon;
+        if (el) el.html(this.normalizeHtmlContent(value));
     }
 
     htmlInserted(component) {

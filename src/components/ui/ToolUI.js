@@ -65,7 +65,7 @@ export default class ToolUI extends ComponentUI {
         let html = component.getHtml();
         
         let iconEl = $(html).find('.cmln-icon');
-        if (iconEl) iconEl.html(component.getIcon());
+        if (iconEl) iconEl.html(this.normalizeHtmlContent(component.getIcon()));
         
         if (model.isEnabled()) {
             $(html).removeClass('cmln-disabled');
@@ -81,6 +81,21 @@ export default class ToolUI extends ComponentUI {
             $(html).removeClass('cmln-selected');
         }
         
+    }
+
+    normalizeHtmlContent(content) {
+        if (content == null) {
+            return '';
+        }
+
+        if (typeof content === 'string') {
+            let value = content.trim();
+            if (value === 'null' || value === 'undefined') {
+                return '';
+            }
+        }
+
+        return content;
     }
 
     firePropertyChange(propertyEvent) {

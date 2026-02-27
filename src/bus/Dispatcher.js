@@ -1,4 +1,6 @@
 
+import {traceBusDispatch} from "./BusTrace";
+
 export default class Dispatcher {
 
     setContext(context) {
@@ -20,6 +22,7 @@ export default class Dispatcher {
 
     dispatch(event) {
         let message = event.data;
+        traceBusDispatch(message);
         let name = message.name;
         if (name === 'remote') {
        //     console.log(message);
@@ -30,4 +33,3 @@ export default class Dispatcher {
         this.dispatcherContext.getSupport(name).accept(message);
     }
 }
-

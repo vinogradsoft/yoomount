@@ -1,0 +1,177 @@
+import Tab from "./Tab";
+
+export default class TabbedPaneWorkspaceAdapter {
+
+    constructor(tabbedPane, runtime) {
+        this.tabbedPane = tabbedPane;
+        this.runtime = runtime;
+    }
+
+    openTab(input = {}) {
+        let projectData = this.resolveProjectData(input.projectData);
+        let label = this.resolveLabel(input.title);
+        let tooltip = this.resolveTooltip(input.tooltip, label);
+        let icon = this.resolveIcon(input.icon);
+
+        let tab = new Tab();
+        tab.setLabel(label);
+        tab.setTooltipText(tooltip);
+        tab.setIcon(icon);
+
+        this.tabbedPane.addTo('tab', tab);
+        let contextId = tab.getID();
+
+        projectData.projectId = contextId;
+
+        this.runtime.openContext({
+            id: contextId,
+            label: label,
+            icon: icon,
+            tooltip: tooltip,
+            resourceRef: this.resolveNullable(projectData.resourceRef),
+            stateRef: contextId,
+            activeViewId: this.resolveNullable(input.editorType),
+            disabled: false,
+            dirty: false,
+            activate: true
+        });
+
+        this.syncSelectionModel();
+        return contextId;
+    }
+
+    closeTabByContextId(contextId) {
+        let removed = this.removeTabComponentByContextId(contextId);
+        if (removed == null) {
+            return null;
+        }
+
+        this.runtime.closeContext(contextId);
+        this.clearDisabledContext(contextId);
+        this.syncSelectionModel();
+        return removed;
+    }
+
+    selectTabByContextId(contextId) {
+        if (!this.runtime.selectContext(contextId)) {
+            return false;
+        }
+        this.syncSelectionModel();
+        return true;
+    }
+
+    setSelectedTabByIndex(index) {
+        if (index === -1) {
+            this.runtime.clearActiveContext();
+            this.syncSelectionModel();
+            return true;
+        }
+
+        let tabs = this.tabbedPane.getTabs();
+        if (index < 0 || index >= tabs.length) {
+            return false;
+        }
+
+        let contextId = tabs[index].getID();
+        return this.selectTabByContextId(contextId);
+    }
+
+    getSelectedTabIndex() {
+        let activeContextId = this.runtime.getActiveContextId();
+        if (activeContextId == null) {
+            return -1;
+        }
+        let tabs = this.tabbedPane.getTabs();
+        return tabs.findIndex(tab => tab.getID() === activeContextId);
+    }
+
+    setContextsDisabled(ids, disabled) {
+        if (!Array.isArray(ids)) {
+            return;
+        }
+        for (let i = 0; i < ids.length; i++) {
+            let id = ids[i];
+            this.runtime.setContextDisabled(id, disabled);
+        }
+    }
+
+    isContextDisabled(contextId) {
+        let context = this.runtime.getContext(contextId);
+        if (context == null) {
+            return false;
+        }
+        return !!context.disabled;
+    }
+
+    toTabDescriptors() {
+        return this.runtime.toTabDescriptors();
+    }
+
+    syncSelectionModel() {
+        let selectedModel = this.tabbedPane.getSelectedModel();
+        if (!selectedModel) {
+            return;
+        }
+
+        let selectedIndex = this.getSelectedTabIndex();
+        if (selectedIndex === -1) {
+            if (selectedModel.isSelected()) {
+                selectedModel.clearSelection();
+            }
+            return;
+        }
+
+        if (selectedModel.getSelectedIndex() !== selectedIndex) {
+            selectedModel.setSelectedIndex(selectedIndex);
+        }
+    }
+
+    removeTabComponentByContextId(contextId) {
+        let idx = this.tabbedPane.getIndexOf(contextId);
+        if (idx === -1) {
+            return null;
+        }
+        return this.tabbedPane.removeComponentAt(idx);
+    }
+
+    clearDisabledContext(contextId) {
+        let selectedModel = this.tabbedPane.getSelectedModel();
+        if (!selectedModel) {
+            return;
+        }
+        selectedModel.removeDisabledIndex(contextId);
+    }
+
+    resolveProjectData(projectData) {
+        if (projectData && typeof projectData === 'object') {
+            return projectData;
+        }
+        return {};
+    }
+
+    resolveLabel(title) {
+        if (typeof title === 'string' && title.length > 0) {
+            return title;
+        }
+        let tabIndex = this.tabbedPane.getTabs().length + 1;
+        return "Tab " + tabIndex;
+    }
+
+    resolveTooltip(tooltip, fallbackLabel) {
+        if (typeof tooltip === 'string' && tooltip.length > 0) {
+            return tooltip;
+        }
+        return fallbackLabel;
+    }
+
+    resolveIcon(icon) {
+        return this.resolveNullable(icon);
+    }
+
+    resolveNullable(value) {
+        if (typeof value === "undefined") {
+            return null;
+        }
+        return value;
+    }
+}

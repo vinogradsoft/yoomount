@@ -78,11 +78,12 @@ export default class RoomRegistrar {
     }
 
     subscribeImpl(roomRegistrar, plugin, subscribeMap) {
-        let max = subscribeMap.length;
+        let messageNames = roomRegistrar.resolveSubscribeMessageNames(subscribeMap);
+        let max = messageNames.length;
         let dispatcherContext = roomRegistrar.dispatcherContext;
 
         for (let i = 0; i < max; i++) {
-            let name = subscribeMap[i];
+            let name = messageNames[i];
             dispatcherContext.subscribeMessage(plugin, name);
         }
 
@@ -121,12 +122,25 @@ export default class RoomRegistrar {
     }
 
     unsubscribeImpl(roomRegistrar, plugin, subscribeMap) {
-        let max = subscribeMap.length;
+        let messageNames = roomRegistrar.resolveSubscribeMessageNames(subscribeMap);
+        let max = messageNames.length;
         let dispatcherContext = roomRegistrar.dispatcherContext;
         for (let i = 0; i < max; i++) {
-            let name = subscribeMap[i];
+            let name = messageNames[i];
             dispatcherContext.unsubscribeMessage(plugin, name);
         }
+    }
+
+    resolveSubscribeMessageNames(subscribeMap) {
+        if (Array.isArray(subscribeMap)) {
+            return subscribeMap;
+        }
+
+        if (subscribeMap == null) {
+            return [];
+        }
+
+        return Object.getOwnPropertyNames(subscribeMap);
     }
 
     registerAll(event) {

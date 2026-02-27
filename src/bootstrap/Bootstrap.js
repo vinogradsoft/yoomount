@@ -155,6 +155,9 @@ class BusHandler {
     firePropertyChange(propertyEvent) {
         let url = propertyEvent.getNewValue();
         let bus = new Bus(url);
+        if (typeof globalThis !== 'undefined') {
+            globalThis.__CH_DEBUG_BUS__ = bus;
+        }
         this.bootstrap.setBus(bus);
     }
 

@@ -12,6 +12,7 @@ export default class TabContainerUI extends ComponentUI {
 
     constructor() {
         super();
+        this.listPopupState = new WeakMap();
     }
 
     static createUi(component) {
@@ -42,7 +43,8 @@ export default class TabContainerUI extends ComponentUI {
         let id = $(e.currentTarget).attr('id');
 
         let component = e.data.component;
-        let idx = component.getModel().getIndexOfId(id);
+        let model = component.getModel();
+        let idx = model.getIndexOf(id);
         let selModel = component.getSelectedModel();
 
         if (selModel.isDisabled(idx)) {
@@ -57,7 +59,19 @@ export default class TabContainerUI extends ComponentUI {
     }
 
     handleActionListTab(e) {
+        if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+
+        let ui = e.data.ui;
         var tabContainer = e.data.component;
+        let activePopup = ui.listPopupState.get(tabContainer);
+        if (activePopup && activePopup.popup && activePopup.popup.isVisible()) {
+            ui.closeListPopup(tabContainer);
+            return true;
+        }
+
+        ui.closeListPopup(tabContainer);
         let model = tabContainer.getModel();
         let len = model.getCount();
 
@@ -67,47 +81,21 @@ export default class TabContainerUI extends ComponentUI {
 
         let handle = {
             actionPerformed: function (e) {
-                let item = e.getSource();
                 let command = e.getActionCommand();
                 let paramCommand = command.split('#');
 
                 if (paramCommand[0] === 'close') {
-
-                    let menuItem = item.getParent();
-                    let popup = menuItem.getParent();
-                    popup.setVisible(false);
-                    let manager = popup.getMenuManager();
-                    manager.setComponent(null);
                     let id = paramCommand[1];
 
                     tabContainer.removeItemOf(id);
-                    let childs = popup.getComponents();
-
-                    for (let i = 0; i < childs.length; i++) {
-                        let it = childs[i];
-                        let component = it.getComponentAt(0);
-                        component.removeActionListener(this);
-                        it.removeActionListener(this);
-                    }
+                    ui.closeListPopup(tabContainer);
                     return;
                 }
 
                 if (paramCommand[0] === 'select') {
-
-                    let popup = item.getParent();
-                    popup.setVisible(false);
-                    let manager = popup.getMenuManager();
-                    manager.setComponent(null);
-                    let index = tabContainer.getItemOf(paramCommand[1]);
+                    let index = tabContainer.getModel().getIndexOf(paramCommand[1]);
                     tabContainer.setSelected(index);
-                    let childs = popup.getComponents();
-
-                    for (let i = 0; i < childs.length; i++) {
-                        let it = childs[i];
-                        let component = it.getComponentAt(0);
-                        component.removeActionListener(this);
-                        it.removeActionListener(this);
-                    }
+                    ui.closeListPopup(tabContainer);
                 }
             }
         };
@@ -117,9 +105,10 @@ export default class TabContainerUI extends ComponentUI {
 
         let menuManager = new FleetinglyMenuManager();
         menuManager.setComponent(popup);
+        let popupItems = [];
         for (let i = 0; i < len; i++) {
             let menuItem = new MenuItem();
-            let tabItem = tabContainer.getItemOf(i);//TODO: проверить так ли потому что было getItemAt(i); и все без tabContainer.
+            let tabItem = model.getItemAt(i);
             menuItem.setLabel(tabItem.label);
 
             let close = new IconButton();
@@ -135,7 +124,14 @@ export default class TabContainerUI extends ComponentUI {
             close.addActionListener(handle);
 
             popup.add(menuItem);
+            popupItems.push({menuItem, close});
         }
+
+        ui.listPopupState.set(tabContainer, {
+            popup,
+            handle,
+            items: popupItems
+        });
 
         let rectTarget = e.currentTarget.getBoundingClientRect();
         popup.setLocation(-99999, -99999);
@@ -148,18 +144,80 @@ export default class TabContainerUI extends ComponentUI {
         if (popupHtml) {
             $(popupHtml).focus();
         }
+
+        let outsideHandler = function (domEvent) {
+            let target = domEvent.target instanceof Element
+                ? domEvent.target
+                : domEvent.target && domEvent.target.parentElement;
+
+            if (!target) {
+                return;
+            }
+
+            let trigger = e.currentTarget;
+            if (trigger instanceof Element && (target === trigger || trigger.contains(target))) {
+                return;
+            }
+
+            let popupElement = document.getElementById(popup.getID());
+            if (popupElement != null && popupElement.contains(target)) {
+                return;
+            }
+
+            ui.closeListPopup(tabContainer);
+        };
+
+        document.addEventListener('mousedown', outsideHandler, true);
+        let state = ui.listPopupState.get(tabContainer);
+        if (state) {
+            state.outsideHandler = outsideHandler;
+        }
     }
 
     htmlInserted(component) {
         let id = "#" + component.getID();
         $(id + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.executeHandle);
-        $(id).on('click', '.cmln-tabs-list-button', {component: component}, this.handleActionListTab);
+        $(id).on('mousedown', '.cmln-tabs-list-button', {component: component, ui: this}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
+        this.closeListPopup(component);
         let id = '#' + component.getID();
-        $(id).off('click', this.executeHandle);
-        $(id).off('click', this.handleActionListTab);
+        $(id + ' .cmln-tabs').off('click', '.cmln-tab', this.executeHandle);
+        $(id).off('mousedown', '.cmln-tabs-list-button', this.handleActionListTab);
+    }
+
+    closeListPopup(component) {
+        let state = this.listPopupState.get(component);
+        if (!state) {
+            return false;
+        }
+
+        if (typeof document !== 'undefined' && typeof state.outsideHandler === 'function') {
+            document.removeEventListener('mousedown', state.outsideHandler, true);
+        }
+
+        let items = state.items || [];
+        let handle = state.handle;
+        for (let i = 0; i < items.length; i++) {
+            let item = items[i];
+            item.menuItem.removeActionListener(handle);
+            item.close.removeActionListener(handle);
+        }
+
+        let popup = state.popup;
+        if (popup) {
+            let manager = popup.getMenuManager();
+            if (popup.isVisible()) {
+                popup.setVisible(false);
+            }
+            if (manager != null) {
+                manager.setComponent(null);
+            }
+        }
+
+        this.listPopupState.delete(component);
+        return true;
     }
 
     transform(component) {
@@ -200,4 +258,3 @@ export default class TabContainerUI extends ComponentUI {
         return '.cmln-tabs';
     }
 }
-

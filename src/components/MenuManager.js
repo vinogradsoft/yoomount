@@ -11,14 +11,20 @@ export default class MenuManager {
     }
 
     setComponent(component) {
-        if (this.component != null) {
-            this.component.setMenuManager(null);
-            this.component.removePropertyChangeListener(this);
-            this.component.removeDocumentChangedListener(this);
-            let model = this.component.getModel();
-            model.removeStateChangedListener(this);
-            this.deleteComponent(this.component);
+        let current = this.component;
+        if (current != null) {
+            current.setMenuManager(null);
+            current.removePropertyChangeListener(this);
+            current.removeDocumentChangedListener(this);
+            if (typeof current.getModel === 'function') {
+                let model = current.getModel();
+                if (model != null && typeof model.removeStateChangedListener === 'function') {
+                    model.removeStateChangedListener(this);
+                }
+            }
+            this.deleteComponent(current);
         }
+        this.component = null;
         if (component == null) {
             return;
         }
@@ -163,25 +169,38 @@ export default class MenuManager {
     }
 
     insertComponent(component, domEvent) {
-        $("#" + component.getID()).on('blur', {component: component}, this.componentHandler);
+        $("#" + component.getID()).on('blur', {component: component, menuManager: this}, this.componentHandler);
     }
 
     componentHandler(domEvent) {
+        let menuManager = domEvent.data.menuManager;
         let component = domEvent.data.component;
-        let relatedTarget = domEvent.relatedTarget;
-        if (component.isSelected() && relatedTarget && $(relatedTarget).hasClass('cmln-popup-menu-item')) {
-            component.setSelected(false);
+        let element = this;
+        let apply = function (target) {
+            if (menuManager.isPopupRelatedTarget(target)) {
+                $(element).focus();
+                return false;
+            }
+            if (component != null && typeof component.setSelected === 'function') {
+                component.setSelected(false);
+            }
+            return true;
+        };
+
+        if (domEvent.relatedTarget == null) {
+            setTimeout(function () {
+                apply(document.activeElement);
+            }, 0);
+            return true;
         }
-        $(this).focus();
+
+        return apply(domEvent.relatedTarget);
     }
 
     insertPopupMenu(component, domEvent) {
-        var self = this;
         $("#" + component.getID()).on('click', '.cmln-popup-menu-item',
             {component: this.component, popupMenu: component},
-            function (e) {
-                return self.popupHandler(e);
-            });
+            this.popupHandler);
     }
 
     popupHandler(domEvent) {
@@ -189,6 +208,9 @@ export default class MenuManager {
         let id = target.attr('id');
         let popupMenu = domEvent.data.popupMenu;
         let component = popupMenu.getComponent(id);
+        if (component == null) {
+            return true;
+        }
         if (!component.isEnable()) {
             return true;
         }
@@ -209,10 +231,39 @@ export default class MenuManager {
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', this.popupHandler);
+        $("#" + component.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
     }
 
     deleteMenuItem(component, domEvent) {
 
+    }
+
+    isPopupRelatedTarget(target) {
+        let node = this.resolveTargetElement(target);
+        if (!node || typeof node.closest !== 'function') {
+            return false;
+        }
+        return !!(node.closest('.cmln-popup-menu-item') || node.closest('.cmln-popup-menu'));
+    }
+
+    isPopupMenuItemTarget(target) {
+        let node = this.resolveTargetElement(target);
+        if (!node || typeof node.closest !== 'function') {
+            return false;
+        }
+        return !!node.closest('.cmln-popup-menu-item');
+    }
+
+    resolveTargetElement(target) {
+        if (!target) {
+            return null;
+        }
+        if (target instanceof Element) {
+            return target;
+        }
+        if (target.parentElement instanceof Element) {
+            return target.parentElement;
+        }
+        return null;
     }
 }

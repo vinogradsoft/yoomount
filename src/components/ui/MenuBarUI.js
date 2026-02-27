@@ -71,7 +71,7 @@ export default class MenuBarUI extends AbstractPanelUI {
     htmlRemoved(component) {
         let selector = '#' + component.getID();
         $(selector).off('click', '.cmln-menu-bar-item', this.clickHandler);
-        $(selector).off('mouseenter', '.cmln-menu-bar-item', this.executeHandle);
+        $(selector).off('mouseover', '.cmln-menu-bar-item', this.executeHandle);
     }
 
     clickHandler(e) {
@@ -104,9 +104,9 @@ export default class MenuBarUI extends AbstractPanelUI {
         }
 
         if (boolHover) {
-            $('#' + menubar.getID()).on('mouseenter', '.cmln-menu-bar-item', {menubar: menubar}, this.executeHandle);
+            $('#' + menubar.getID()).on('mouseover', '.cmln-menu-bar-item', {menubar: menubar}, this.executeHandle);
         } else {
-            $('#' + menubar.getID()).off('mouseenter', '.cmln-menu-bar-item', this.executeHandle);
+            $('#' + menubar.getID()).off('mouseover', '.cmln-menu-bar-item', this.executeHandle);
         }
     }
 
@@ -140,6 +140,9 @@ class MPluginHandler {
         let component = event.getSource();
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, true, inserted, true);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
     }
 
@@ -147,6 +150,9 @@ class MPluginHandler {
         let component = event.getSource();
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, false, inserted, true);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
     }
 

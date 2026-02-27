@@ -1,5 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import $ from "../../utils/DOMUtils.js";
+import {traceLifecycleLocal} from "../../bus/BusTrace";
 
 var ui = null;
 export default class PluginUI extends ComponentUI {
@@ -54,6 +55,7 @@ export default class PluginUI extends ComponentUI {
         let accept = this.checkAcceptBehavior(plugin, visible, true, true);
         let subscribe = this.checkSubscribeBehavior(plugin, visible, true, true);
 
+        this.traceLifecycleMarker(component, plugin, 'PLUGIN_UI_HTML_INSERTED', visible, true, true, accept, subscribe);
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -68,6 +70,7 @@ export default class PluginUI extends ComponentUI {
         let accept = this.checkAcceptBehavior(plugin, visible, false, true);
         let subscribe = this.checkSubscribeBehavior(plugin, visible, false, true);
 
+        this.traceLifecycleMarker(component, plugin, 'PLUGIN_UI_HTML_REMOVED', visible, false, true, accept, subscribe);
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -81,6 +84,7 @@ export default class PluginUI extends ComponentUI {
             let sender = comp.getSender();
             let inserted = comp.isDocumentInserted();
             let visible = comp.isVisible();
+            this.tracePluginChanged(comp, oldPlugin, plugin, visible, inserted);
 
             if (oldPlugin != null) {
                 oldPlugin.terminate(comp);
@@ -130,6 +134,10 @@ export default class PluginUI extends ComponentUI {
         let accept = this.checkAcceptBehavior(plugin, true, inserted, true);
         let subscribe = this.checkSubscribeBehavior(plugin, true, inserted, true);
 
+        this.traceLifecycleMarker(component, plugin, 'PLUGIN_UI_COMPONENT_VISIBLE', true, inserted, true, accept, subscribe);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -148,6 +156,10 @@ export default class PluginUI extends ComponentUI {
         let accept = this.checkAcceptBehavior(plugin, false, inserted, true);
         let subscribe = this.checkSubscribeBehavior(plugin, false, inserted, true);
 
+        this.traceLifecycleMarker(component, plugin, 'PLUGIN_UI_COMPONENT_HIDDEN', false, inserted, true, accept, subscribe);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -252,6 +264,52 @@ export default class PluginUI extends ComponentUI {
             return plugin.getIndicateChilds();
         }
         return '';
+    }
+
+    traceLifecycleMarker(component, plugin, markerName, visible, inserted, inContainer, accept, subscribe) {
+        let pluginName = this.extractPluginName(plugin);
+        let componentId = typeof component.getID === 'function' ? component.getID() : undefined;
+        let stateAccept = typeof component.getStateAccept === 'function' ? component.getStateAccept() : undefined;
+        let stateSubscribe = typeof component.getStateSubscribe === 'function' ? component.getStateSubscribe() : undefined;
+
+        traceLifecycleLocal(markerName, {
+            pluginName: pluginName,
+            componentId: componentId,
+            visible: visible,
+            inserted: inserted,
+            inContainer: inContainer,
+            accept: accept,
+            subscribe: subscribe,
+            stateAccept: stateAccept,
+            stateSubscribe: stateSubscribe
+        });
+    }
+
+    tracePluginChanged(component, oldPlugin, newPlugin, visible, inserted) {
+        let componentId = typeof component.getID === 'function' ? component.getID() : undefined;
+        traceLifecycleLocal('PLUGIN_UI_PLUGIN_CHANGED', {
+            componentId: componentId,
+            visible: visible,
+            inserted: inserted,
+            oldPluginName: this.extractPluginName(oldPlugin),
+            newPluginName: this.extractPluginName(newPlugin)
+        });
+    }
+
+    extractPluginName(plugin) {
+        if (plugin == null) {
+            return undefined;
+        }
+
+        if (typeof plugin.getName === 'function') {
+            return plugin.getName();
+        }
+
+        if (typeof plugin.name === 'string') {
+            return plugin.name;
+        }
+
+        return undefined;
     }
 
 }

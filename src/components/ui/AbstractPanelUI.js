@@ -1,4 +1,5 @@
 import ComponentUI from "./ComponentUI";
+import {traceLifecycleLocal} from "../../bus/BusTrace";
 
 export default class AbstractPanelUI extends ComponentUI {
 
@@ -44,36 +45,38 @@ class PanelPluginHandler {
         let component = event.getSource();
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, true, inserted, true);
-        //  let subscribe = this.checkSubscribeBehavior(comp, true, inserted, true);
+        this.traceLifecycle(component, 'PANEL_UI_COMPONENT_VISIBLE', true, inserted, accept);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
-        // this.sendSubscribe(comp, subscribe);
     }
 
     componentHidden(event) {
         let component = event.getSource();
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, false, inserted, true);
-//        let subscribe = this.checkSubscribeBehavior(comp, false, inserted, true);
+        this.traceLifecycle(component, 'PANEL_UI_COMPONENT_HIDDEN', false, inserted, accept);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
-        // this.sendSubscribe(comp, subscribe);
     }
 
     insert(event) {
         let component = event.getSource();
         let visible = component.isVisible();
         let accept = this.checkAcceptBehavior(component, visible, true, true);
-        //  let subscribe = this.checkSubscribeBehavior(comp, visible, true, true);
+        this.traceLifecycle(component, 'PANEL_UI_HTML_INSERTED', visible, true, accept);
         this.sendAccept(component, accept);
-        // this.sendSubscribe(comp, subscribe);
     }
 
     remove(event) {
         let component = event.getSource();
         let visible = component.isVisible();
         let accept = this.checkAcceptBehavior(component, visible, false, true);
-//        let subscribe = this.checkSubscribeBehavior(comp, visible, false, true);
+        this.traceLifecycle(component, 'PANEL_UI_HTML_REMOVED', visible, false, accept);
         this.sendAccept(component, accept);
-        // this.sendSubscribe(comp, subscribe);
     }
 
     sendAccept(component, state) {
@@ -125,10 +128,32 @@ class PanelPluginHandler {
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {
+        if (!inserted) {
+            return false;
+        }
         return visible;
     }
 
     checkSubscribeBehavior(plugin, visible, inserted, inContainer) {
         return visible;
+    }
+
+    traceLifecycle(component, markerName, visible, inserted, accept) {
+        let componentId = typeof component.getID === 'function' ? component.getID() : undefined;
+        let componentName = typeof component.getName === 'function' ? component.getName() : undefined;
+        let stateAccept = typeof component.getStateAccept === 'function' ? component.getStateAccept() : undefined;
+        let stateSubscribe = typeof component.getStateSubscribe === 'function' ? component.getStateSubscribe() : undefined;
+
+        traceLifecycleLocal(markerName, {
+            componentId: componentId,
+            pluginName: componentName,
+            visible: visible,
+            inserted: inserted,
+            inContainer: true,
+            accept: accept,
+            subscribe: undefined,
+            stateAccept: stateAccept,
+            stateSubscribe: stateSubscribe
+        });
     }
 }

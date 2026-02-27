@@ -2,6 +2,8 @@ import Container from "./Container";
 import TabbedPaneUI from "./ui/TabbedPaneUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
+import WorkspaceRuntime from "./WorkspaceRuntime";
+import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 
 export default class TabbedPane extends Container {
 
@@ -15,6 +17,8 @@ export default class TabbedPane extends Container {
         this.dataManager = null;
         this.handler = new Handler(this);
         this.sender;
+        this.workspaceRuntime = new WorkspaceRuntime();
+        this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime);
         this.init();
     }
 
@@ -41,7 +45,29 @@ export default class TabbedPane extends Container {
     }
 
     getAcceptMessageMap() {
-        return [];
+        return {
+            OPEN_TAB: this.openTab
+        };
+    }
+
+    openTab(event) {
+        let meta = event ? event.meta : null;
+        let projectData = meta && meta.projectData && typeof meta.projectData === 'object'
+            ? meta.projectData
+            : {};
+        let title = meta && typeof meta.title === 'string' ? meta.title : null;
+        let icon = meta && Object.prototype.hasOwnProperty.call(meta, 'icon') ? meta.icon : null;
+        let tooltip = meta && typeof meta.tooltip === 'string' ? meta.tooltip : null;
+
+        if (title == null || title.length === 0) {
+            title = 'Tab ' + (this.getTabs().length + 1);
+        }
+
+        if (tooltip == null || tooltip.length === 0) {
+            tooltip = title;
+        }
+
+        this.addTab(projectData, title, icon, tooltip);
     }
 
     getSendMessageMap() {
@@ -73,22 +99,12 @@ export default class TabbedPane extends Container {
     }
 
     addTab(projectData, title = null, icon = null, tooltip = null) {
-        let tab = new Tab();
-        tab.setIcon(icon);
-        tab.setLabel(title);
-        tab.setTooltipText(tooltip);
-
-        let idxTab = this.getComponentCount();
-        this.addTo('tab', tab);
-
-        let projectId = tab.getID();
-        projectData.projectId = projectId;
-
-        this.selectedModel.setSelectedIndex(idxTab);
-
-        // this.dataManager.createManager(projectId);
-        // this.editorManager.switchEditor(projectData.editorType);
-        // this.dataManager.switchManager(projectId);
+        return this.workspaceAdapter.openTab({
+            projectData: projectData,
+            title: title,
+            icon: icon,
+            tooltip: tooltip
+        });
     }
 
     isAddedEditorOf(type) {
@@ -184,29 +200,19 @@ export default class TabbedPane extends Container {
     }
 
     removeTabOf(title) {
-        if (this.components.length === 0) {
+        let tabs = this.getTabs();
+        if (tabs.length === 0) {
             return null;
         }
-        let idx = this.components.findIndex(function (tab) {
-            if (tab instanceof Tab) {
-                return tab.getLabel() === title;
-            }
-            return false;
-        });
-        return this.removeComponentAt(idx);
+        let target = tabs.find(tab => tab.getLabel() === title);
+        if (typeof target === "undefined") {
+            return null;
+        }
+        return this.workspaceAdapter.closeTabByContextId(target.getID());
     }
 
     removeTab(id) {
-        if (this.components.length === 0) {
-            return null;
-        }
-        let idx = this.components.findIndex(function (tab) {
-            if (tab instanceof Tab) {
-                return tab.getID() === id;
-            }
-            return false;
-        });
-        return this.removeComponentAt(idx);
+        return this.workspaceAdapter.closeTabByContextId(id);
     }
 
     removeEditor(type) {
@@ -234,7 +240,7 @@ export default class TabbedPane extends Container {
     }
 
     getSelectedTabIndex() {
-        return this.selectedModel.getSelectedIndex();
+        return this.workspaceAdapter.getSelectedTabIndex();
     }
 
     getDisabledTabIndexes() {
@@ -242,15 +248,17 @@ export default class TabbedPane extends Container {
     }
 
     setSelectedTab(index) {
-        this.selectedModel.setSelectedIndex(index);
+        this.workspaceAdapter.setSelectedTabByIndex(index);
     }
 
     addDisabledTabIndexes(ids) {
         this.selectedModel.addDisabledIndexes(ids);
+        this.workspaceAdapter.setContextsDisabled(ids, true);
     }
 
     removeDisabledTabIndexes(ids) {
         this.selectedModel.removeDisabledIndexes(ids);
+        this.workspaceAdapter.setContextsDisabled(ids, false);
     }
 
     isSelectedTab() {
@@ -258,7 +266,19 @@ export default class TabbedPane extends Container {
     }
 
     isDisabledTab(id) {
-        return this.selectedModel.isDisabled(id);
+        return this.workspaceAdapter.isContextDisabled(id);
+    }
+
+    getWorkspaceRuntime() {
+        return this.workspaceRuntime;
+    }
+
+    getWorkspaceAdapter() {
+        return this.workspaceAdapter;
+    }
+
+    getTabDescriptors() {
+        return this.workspaceAdapter.toTabDescriptors();
     }
 
 }

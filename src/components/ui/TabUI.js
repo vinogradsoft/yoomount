@@ -57,12 +57,12 @@ export default class TabUI extends ToolUI {
 
     renderLabel(component, html) {
         let el = $(html).find('.cmln-tab-text');
-        if (el) el.html(component.getLabel());
+        if (el) el.html(this.normalizeHtmlContent(component.getLabel()));
     }
 
     renderIcon(component, html) {
         let el = $(html).find('.cmln-tab-icon');
-        if (el) el.html(component.getIcon());
+        if (el) el.html(this.normalizeHtmlContent(component.getIcon()));
     }
 
     htmlInserted(component) {
@@ -72,7 +72,7 @@ export default class TabUI extends ToolUI {
     htmlRemoved(component) {
         super.htmlRemoved(component);
         component.setSelected(false);
-        $("#" + component.getID()).off('click', this.actionPerformed);
+        $("#" + component.getID()).off('click', '.cmln-tab-close', this.actionPerformed);
     }
 
     actionPerformed(event) {

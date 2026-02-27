@@ -14,14 +14,24 @@ export default class PluginStorage {
     }
 
     unregisterPlugin(plugin) {
-        this.plugins.push(plugin);
-        let event = new StorageEvent(this, 'UNREGISTER', {plugin: plugin});
-        this.fireRegisterPlugin(event);
+        let idx = this.resolvePluginIndex(plugin);
+        if (idx === -1) {
+            return null;
+        }
+
+        let removed = this.plugins.splice(idx, 1)[0];
+        let event = new StorageEvent(this, 'UNREGISTER', {plugin: removed});
+        this.fireUnregisterPlugin(event);
+        return removed;
     }
 
     updatePlugin(plugin) {
-        let name = plugin.getName();
-        let idx = this.plugins.findIndex(i => i.getName() === name);
+        let name = this.resolvePluginName(plugin);
+        if (name == null) {
+            throw new Error('Plugin update failed because plugin name is not resolved!');
+        }
+
+        let idx = this.plugins.findIndex(i => this.resolvePluginName(i) === name);
         if (idx === -1) {
             throw new Error(name + ' plugin update failed because such a plugin is not registered!');
         }
@@ -32,7 +42,11 @@ export default class PluginStorage {
     }
 
     getPluginByName(name) {
-        let idx = this.plugins.findIndex(i => i.getName() === name);
+        if (typeof name !== 'string' || name.length < 1) {
+            return null;
+        }
+
+        let idx = this.plugins.findIndex(i => this.resolvePluginName(i) === name);
         if (idx === -1) {
             return null;
         }
@@ -61,22 +75,62 @@ export default class PluginStorage {
     fireRegisterPlugin(e) {
         let max = this.storageChangeListeners.length;
         for (let i = 0; i < max; i++) {
-            this.storageChangeListeners[i].register(e);
+            let listener = this.storageChangeListeners[i];
+            if (listener != null && typeof listener.register === 'function') {
+                listener.register(e);
+            }
         }
     }
 
     fireUnregisterPlugin(e) {
         let max = this.storageChangeListeners.length;
         for (let i = 0; i < max; i++) {
-            this.storageChangeListeners[i].unregister(e);
+            let listener = this.storageChangeListeners[i];
+            if (listener != null && typeof listener.unregister === 'function') {
+                listener.unregister(e);
+            }
         }
     }
 
     fireUpdatePlugin(e) {
         let max = this.storageChangeListeners.length;
         for (let i = 0; i < max; i++) {
-            this.storageChangeListeners[i].update(e);
+            let listener = this.storageChangeListeners[i];
+            if (listener != null && typeof listener.update === 'function') {
+                listener.update(e);
+            }
         }
+    }
+
+    resolvePluginName(plugin) {
+        if (typeof plugin === 'string') {
+            return plugin;
+        }
+
+        if (plugin == null || typeof plugin.getName !== 'function') {
+            return null;
+        }
+
+        let name = plugin.getName();
+        if (typeof name !== 'string' || name.length < 1) {
+            return null;
+        }
+
+        return name;
+    }
+
+    resolvePluginIndex(plugin) {
+        let idx = this.plugins.findIndex(i => i === plugin);
+        if (idx !== -1) {
+            return idx;
+        }
+
+        let name = this.resolvePluginName(plugin);
+        if (name == null) {
+            return -1;
+        }
+
+        return this.plugins.findIndex(i => this.resolvePluginName(i) === name);
     }
 
 }

@@ -121,22 +121,34 @@ export default class FleetinglyMenuManager {
     componentHandler(e) {
         let comp = e.data.component;
         let menuManager = e.data.menuManager;
-        let relatedTarget = e.relatedTarget;
-        if (relatedTarget && $(relatedTarget).hasClass('cmln-popup-menu-item')) {
-            $(this).focus();
-            return false;
+        let element = this;
+        let apply = function (target) {
+            if (menuManager.isPopupRelatedTarget(target)) {
+                $(element).focus();
+                return false;
+            }
+            if (menuManager.getComponent() !== comp) {
+                return true;
+            }
+            comp.setVisible(false);
+            menuManager.setComponent(null);
+            return true;
+        };
+
+        if (e.relatedTarget == null) {
+            setTimeout(function () {
+                apply(document.activeElement);
+            }, 0);
+            return true;
         }
-        comp.setVisible(false);
-        menuManager.setComponent(null);
+
+        return apply(e.relatedTarget);
     }
 
     insertPopupMenu(comp, e) {
-        var self = this;
         $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
             {component: this.component, popupMenu: comp},
-            function (e) {
-                return self.popupHandler(e);
-            });
+            this.popupHandler);
     }
 
     popupHandler(e) {
@@ -144,6 +156,9 @@ export default class FleetinglyMenuManager {
         let id = target.attr('id');
         let popupMenu = e.data.popupMenu;
         let comp = popupMenu.getComponent(id);
+        if (comp == null) {
+            return true;
+        }
         if (!comp.isEnable()) {
             return true;
         }
@@ -160,7 +175,28 @@ export default class FleetinglyMenuManager {
     }
 
     deletePopupMenu(comp, e) {
-        $("#" + comp.getID()).off('click', this.popupHandler);
+        $("#" + comp.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+    }
+
+    isPopupRelatedTarget(target) {
+        let node = this.resolveTargetElement(target);
+        if (!node || typeof node.closest !== 'function') {
+            return false;
+        }
+        return !!(node.closest('.cmln-popup-menu-item') || node.closest('.cmln-popup-menu'));
+    }
+
+    resolveTargetElement(target) {
+        if (!target) {
+            return null;
+        }
+        if (target instanceof Element) {
+            return target;
+        }
+        if (target.parentElement instanceof Element) {
+            return target.parentElement;
+        }
+        return null;
     }
 
 }

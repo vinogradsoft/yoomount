@@ -9,6 +9,7 @@ import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
+import {traceLifecycleLocal} from "../../bus/BusTrace";
 
 
 export default class TabbedPaneUI extends ComponentUI {
@@ -17,6 +18,7 @@ export default class TabbedPaneUI extends ComponentUI {
         super();
         this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
+        this.listPopupState = new WeakMap();
     }
 
     static createUi(component) {
@@ -30,17 +32,63 @@ export default class TabbedPaneUI extends ComponentUI {
     htmlInserted(component) {
         $("#" + component.getID() + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.handleActionTab);
         $("#" + component.getID())
-            .on('click', '.cmln-tabs-list-button',
-                {component: component}, this.handleActionListTab);
+            .on('mousedown', '.cmln-tabs-list-button',
+                {component: component, ui: this}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
-        $("#" + component.getID() + ' .cmln-tabs').off('click', this.handleActionTab);
-        $("#" + component.getID()).off('click', this.handleActionListTab);
+        this.closeListPopup(component);
+        $("#" + component.getID() + ' .cmln-tabs').off('click', '.cmln-tab', this.handleActionTab);
+        $("#" + component.getID()).off('mousedown', '.cmln-tabs-list-button', this.handleActionListTab);
+    }
+
+    closeListPopup(component) {
+        let state = this.listPopupState.get(component);
+        if (!state) {
+            return false;
+        }
+
+        if (typeof document !== 'undefined' && typeof state.outsideHandler === 'function') {
+            document.removeEventListener('mousedown', state.outsideHandler, true);
+        }
+
+        let items = state.items || [];
+        let handle = state.handle;
+        for (let i = 0; i < items.length; i++) {
+            let item = items[i];
+            item.menuItem.removeActionListener(handle);
+            item.close.removeActionListener(handle);
+        }
+
+        let popup = state.popup;
+        if (popup) {
+            let manager = popup.getMenuManager();
+            if (popup.isVisible()) {
+                popup.setVisible(false);
+            }
+            if (manager != null) {
+                manager.setComponent(null);
+            }
+        }
+
+        this.listPopupState.delete(component);
+        return true;
     }
 
     handleActionListTab(e) {
+        if (e && typeof e.preventDefault === 'function') {
+            e.preventDefault();
+        }
+
+        let ui = e.data.ui;
         var tabbedPane = e.data.component;
+        let activePopup = ui.listPopupState.get(tabbedPane);
+        if (activePopup && activePopup.popup && activePopup.popup.isVisible()) {
+            ui.closeListPopup(tabbedPane);
+            return true;
+        }
+
+        ui.closeListPopup(tabbedPane);
         let tabs = tabbedPane.getTabs();
         let len = tabs.length;
 
@@ -50,48 +98,20 @@ export default class TabbedPaneUI extends ComponentUI {
 
         let handle = {
             actionPerformed: function (e) {
-                let item = e.getSource();
                 let command = e.getActionCommand();
                 let paramCommand = command.split('#');
 
                 if (paramCommand[0] === 'close') {
-
-                    let menuItem = item.getParent();
-                    let popup = menuItem.getParent();
-                    popup.setVisible(false);
-                    let manager = popup.getMenuManager();
-                    manager.setComponent(null);
                     let id = paramCommand[1];
-                    //  let index = tabbedPane.getIndexOf(id);
                     tabbedPane.removeTab(id);
-                    // tabbedPane.setSelectedTab(index);
-                    let comps = popup.getComponents();
-
-                    for (let i = 0; i < comps.length; i++) {
-                        let it = comps[i];
-                        let component = it.getComponentAt(0);
-                        component.removeActionListener(this);
-                        it.removeActionListener(this);
-                    }
+                    ui.closeListPopup(tabbedPane);
                     return;
                 }
 
                 if (paramCommand[0] === 'select') {
-
-                    let popup = item.getParent();
-                    popup.setVisible(false);
-                    let manager = popup.getMenuManager();
-                    manager.setComponent(null);
                     let index = tabbedPane.getIndexOf(paramCommand[1]);
                     tabbedPane.setSelectedTab(index);
-                    let comps = popup.getComponents();
-
-                    for (let i = 0; i < comps.length; i++) {
-                        let it = comps[i];
-                        let component = it.getComponentAt(0);
-                        component.removeActionListener(this);
-                        it.removeActionListener(this);
-                    }
+                    ui.closeListPopup(tabbedPane);
                 }
             }
         };
@@ -101,6 +121,7 @@ export default class TabbedPaneUI extends ComponentUI {
 
         let menuManager = new FleetinglyMenuManager();
         menuManager.setComponent(popup);
+        let popupItems = [];
         for (let i = 0; i < len; i++) {
             let menuItem = new MenuItem();
             let tab = tabs[i];
@@ -119,7 +140,15 @@ export default class TabbedPaneUI extends ComponentUI {
             close.addActionListener(handle);
 
             popup.add(menuItem);
+            popupItems.push({menuItem, close});
         }
+
+        ui.listPopupState.set(tabbedPane, {
+            popup,
+            handle,
+            items: popupItems
+        });
+
         let target = e.currentTarget;
 
         let rectTarget = target.getBoundingClientRect();
@@ -132,6 +161,34 @@ export default class TabbedPaneUI extends ComponentUI {
         let popupHtml = popup.getHtml();
         if (popupHtml) {
             $(popupHtml).focus();
+        }
+
+        let outsideHandler = function (domEvent) {
+            let target = domEvent.target instanceof Element
+                ? domEvent.target
+                : domEvent.target && domEvent.target.parentElement;
+
+            if (!target) {
+                return;
+            }
+
+            let trigger = e.currentTarget;
+            if (trigger instanceof Element && (target === trigger || trigger.contains(target))) {
+                return;
+            }
+
+            let popupElement = document.getElementById(popup.getID());
+            if (popupElement != null && popupElement.contains(target)) {
+                return;
+            }
+
+            ui.closeListPopup(tabbedPane);
+        };
+
+        document.addEventListener('mousedown', outsideHandler, true);
+        let state = ui.listPopupState.get(tabbedPane);
+        if (state) {
+            state.outsideHandler = outsideHandler;
         }
     }
 
@@ -199,6 +256,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     uninstallUI(component) {
+        this.closeListPopup(component);
         component.removeComponentChangeListener(this);
         component.removePropertyChangeListener(this.compHandler);
         component.removeDocumentChangedListener(this.handler);
@@ -248,7 +306,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     actionPerformed(event) {
-        this.tabbedPane.removeComponentOf(event.getActionCommand());
+        this.tabbedPane.removeTab(event.getActionCommand());
     }
 
     stateChanged(event) {
@@ -274,9 +332,13 @@ class TabbedPluginHandler {
         let component = event.getSource();
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, true, inserted, true);
-        //  let subscribe = this.checkSubscribeBehavior(comp, true, inserted, true);
+        let subscribe = this.checkSubscribeBehavior(component, true, inserted, true);
+        this.traceLifecycle(component, 'TABBED_UI_COMPONENT_VISIBLE', true, inserted, accept, subscribe);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
-        // this.sendSubscribe(comp, subscribe);
+        this.sendSubscribe(component, subscribe);
     }
 
     componentHidden(event) {
@@ -284,6 +346,10 @@ class TabbedPluginHandler {
         let inserted = component.isDocumentInserted();
         let accept = this.checkAcceptBehavior(component, false, inserted, true);
         let subscribe = this.checkSubscribeBehavior(component, false, inserted, true);
+        this.traceLifecycle(component, 'TABBED_UI_COMPONENT_HIDDEN', false, inserted, accept, subscribe);
+        if (!inserted) {
+            return;
+        }
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -293,6 +359,7 @@ class TabbedPluginHandler {
         let visible = component.isVisible();
         let accept = this.checkAcceptBehavior(component, visible, true, true);
         let subscribe = this.checkSubscribeBehavior(component, visible, true, true);
+        this.traceLifecycle(component, 'TABBED_UI_HTML_INSERTED', visible, true, accept, subscribe);
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -302,6 +369,7 @@ class TabbedPluginHandler {
         let visible = component.isVisible();
         let accept = this.checkAcceptBehavior(component, visible, false, true);
         let subscribe = this.checkSubscribeBehavior(component, visible, false, true);
+        this.traceLifecycle(component, 'TABBED_UI_HTML_REMOVED', visible, false, accept, subscribe);
         this.sendAccept(component, accept);
         this.sendSubscribe(component, subscribe);
     }
@@ -355,10 +423,35 @@ class TabbedPluginHandler {
     }
 
     checkAcceptBehavior(plugin, visible, inserted, inContainer) {
+        if (!inserted) {
+            return false;
+        }
         return visible;
     }
 
     checkSubscribeBehavior(plugin, visible, inserted, inContainer) {
+        if (!inserted) {
+            return false;
+        }
         return visible;
+    }
+
+    traceLifecycle(component, markerName, visible, inserted, accept, subscribe) {
+        let componentId = typeof component.getID === 'function' ? component.getID() : undefined;
+        let componentName = typeof component.getName === 'function' ? component.getName() : undefined;
+        let stateAccept = typeof component.getStateAccept === 'function' ? component.getStateAccept() : undefined;
+        let stateSubscribe = typeof component.getStateSubscribe === 'function' ? component.getStateSubscribe() : undefined;
+
+        traceLifecycleLocal(markerName, {
+            componentId: componentId,
+            pluginName: componentName,
+            visible: visible,
+            inserted: inserted,
+            inContainer: true,
+            accept: accept,
+            subscribe: subscribe,
+            stateAccept: stateAccept,
+            stateSubscribe: stateSubscribe
+        });
     }
 }
