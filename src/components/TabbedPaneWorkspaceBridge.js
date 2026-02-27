@@ -9,6 +9,8 @@ export default class TabbedPaneWorkspaceBridge {
             [WORKSPACE_INTENTS.SELECT_CONTEXT]: this.selectContext.bind(this),
             [WORKSPACE_INTENTS.CLOSE_CONTEXT]: this.closeContext.bind(this),
             [WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT]: this.closeActiveContext.bind(this),
+            [WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW]: this.registerEditorView.bind(this),
+            [WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW]: this.unregisterEditorView.bind(this),
             [WORKSPACE_INTENTS.SET_ACTIVE_VIEW]: this.setActiveView.bind(this)
         };
     }
@@ -59,6 +61,22 @@ export default class TabbedPaneWorkspaceBridge {
         return this.tabbedPane.closeActiveWorkspaceContext();
     }
 
+    registerEditorView(event) {
+        let data = this.resolveMessageData(event);
+        let view = this.resolveEditorViewInput(data);
+        return this.tabbedPane.registerEditorView(view);
+    }
+
+    unregisterEditorView(event) {
+        let data = this.resolveMessageData(event);
+        let view = this.resolveEditorViewInput(data);
+        let viewId = this.resolveViewId(view);
+        if (viewId == null) {
+            return false;
+        }
+        return this.tabbedPane.unregisterEditorView(viewId);
+    }
+
     setActiveView(event) {
         let data = this.resolveMessageData(event);
         let contextId = this.resolveContextId(data);
@@ -80,6 +98,16 @@ export default class TabbedPaneWorkspaceBridge {
             return event.payload;
         }
         return event;
+    }
+
+    resolveEditorViewInput(data) {
+        if (!data || typeof data !== 'object') {
+            return null;
+        }
+        if (data.view && typeof data.view === 'object') {
+            return data.view;
+        }
+        return data;
     }
 
     resolveContextId(data) {
