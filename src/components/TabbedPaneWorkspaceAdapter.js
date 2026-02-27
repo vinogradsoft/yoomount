@@ -136,6 +136,46 @@ export default class TabbedPaneWorkspaceAdapter {
         return this.runtime.toTabDescriptors();
     }
 
+    registerEditorView(view) {
+        if (this.editorHostRuntime == null) {
+            return false;
+        }
+
+        let descriptor = this.resolveEditorViewDescriptor(view);
+        if (descriptor == null) {
+            return false;
+        }
+
+        this.syncEditorComponentRegistration(view, descriptor.viewId);
+        return this.editorHostRuntime.registerView(descriptor);
+    }
+
+    unregisterEditorView(viewId) {
+        if (this.editorHostRuntime == null) {
+            return false;
+        }
+
+        let manager = this.tabbedPane.getEditorManager();
+        if (manager && typeof manager.unregisterEditor === 'function') {
+            manager.unregisterEditor(viewId);
+        }
+
+        return this.editorHostRuntime.unregisterView(viewId);
+    }
+
+    setActiveWorkspaceView(contextId, viewId) {
+        if (!this.runtime.setActiveView(contextId, viewId)) {
+            return false;
+        }
+
+        if (this.editorHostRuntime != null) {
+            this.editorHostRuntime.setActiveView(contextId, viewId);
+            this.syncEditorHostSelection();
+        }
+
+        return true;
+    }
+
     syncEditorHostContext(contextId) {
         if (this.editorHostRuntime == null) {
             return;
@@ -246,5 +286,62 @@ export default class TabbedPaneWorkspaceAdapter {
             return null;
         }
         return value;
+    }
+
+    resolveEditorViewDescriptor(view) {
+        if (!view || typeof view !== 'object') {
+            return null;
+        }
+
+        if (typeof view.viewId === 'string' && view.viewId.length > 0) {
+            return {
+                viewId: view.viewId,
+                type: typeof view.type === 'string' ? view.type : view.viewId,
+                providerName: typeof view.providerName === 'string' ? view.providerName : '',
+                capabilities: Array.isArray(view.capabilities) ? view.capabilities.slice() : []
+            };
+        }
+
+        if (typeof view.getType === 'function') {
+            let viewId = view.getType();
+            if (typeof viewId !== 'string' || viewId.length === 0) {
+                return null;
+            }
+            return {
+                viewId: viewId,
+                type: viewId,
+                providerName: typeof view.getName === 'function' ? view.getName() : '',
+                capabilities: []
+            };
+        }
+
+        return null;
+    }
+
+    syncEditorComponentRegistration(view, viewId) {
+        let manager = this.tabbedPane.getEditorManager();
+        let editor = this.resolveEditorComponent(view);
+        if (!manager || !editor || typeof manager.registerEditor !== 'function') {
+            return;
+        }
+
+        if (manager.editors && typeof manager.editors.has === 'function' && manager.editors.has(viewId)) {
+            return;
+        }
+
+        manager.registerEditor(editor);
+    }
+
+    resolveEditorComponent(view) {
+        if (view && typeof view.getType === 'function') {
+            return view;
+        }
+        if (view && view.editor && typeof view.editor.getType === 'function') {
+            return view.editor;
+        }
+        if (view && view.component && typeof view.component.getType === 'function') {
+            return view.component;
+        }
+        return null;
     }
 }

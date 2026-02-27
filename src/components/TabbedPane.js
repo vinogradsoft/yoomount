@@ -113,6 +113,18 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.openTab(input);
     }
 
+    registerEditorView(view) {
+        return this.workspaceAdapter.registerEditorView(view);
+    }
+
+    unregisterEditorView(viewId) {
+        return this.workspaceAdapter.unregisterEditorView(viewId);
+    }
+
+    setActiveWorkspaceView(contextId, viewId) {
+        return this.workspaceAdapter.setActiveWorkspaceView(contextId, viewId);
+    }
+
     isAddedEditorOf(type) {
         if (this.components.length === 0) {
             return false;
