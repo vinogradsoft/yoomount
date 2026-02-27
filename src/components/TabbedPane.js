@@ -46,7 +46,6 @@ export default class TabbedPane extends Container {
 
     getAcceptMessageMap() {
         return {
-            OPEN_TAB: this.openTab,
             WORKSPACE_OPEN_CONTEXT: this.openContext,
             'workspace/open-context': this.openContext,
             WORKSPACE_SELECT_CONTEXT: this.selectContext,
