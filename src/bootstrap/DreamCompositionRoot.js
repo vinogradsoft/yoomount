@@ -38,22 +38,56 @@ export function exposeBootstrapDebugApi(target = globalThis) {
     return api;
 }
 
-export function startDreamWithArgs(args, {
+export function createDreamApp({
     bootstrap = null,
     debugTarget = globalThis
 } = {}) {
     let runtimeBootstrap = bootstrap || createDefaultPlatformBootstrap();
     exposeBootstrapDebugApi(debugTarget);
 
-    let provider = new JsonUrlConfigProvider({
+    return {
+        start(source) {
+            return runtimeBootstrap.start(source);
+        },
+        startDefault(args = createDefaultDreamArgs()) {
+            return startDreamWithArgs(args, {
+                bootstrap: runtimeBootstrap,
+                debugTarget: debugTarget
+            });
+        },
+        createUrlProvider(options = {}) {
+            return new JsonUrlConfigProvider(options);
+        },
+        createStaticProvider(config = {}, options = {}) {
+            return new StaticConfigProvider(config, options);
+        },
+        getBootstrap() {
+            return runtimeBootstrap;
+        }
+    };
+}
+
+export function startDreamApp(source, options = {}) {
+    return createDreamApp(options).start(source);
+}
+
+export function startDreamWithArgs(args, {
+    bootstrap = null,
+    debugTarget = globalThis
+} = {}) {
+    let app = createDreamApp({
+        bootstrap: bootstrap,
+        debugTarget: debugTarget
+    });
+    let provider = app.createUrlProvider({
         url: args.get('env'),
         eventQueue: args.get('eventqueue'),
         splashScreen: args.get('splashScreen')
     });
 
-    return runtimeBootstrap.start(provider);
+    return app.start(provider);
 }
 
 export function startDefaultDreamApp(options = {}) {
-    return startDreamWithArgs(createDefaultDreamArgs(), options);
+    return createDreamApp(options).startDefault();
 }
