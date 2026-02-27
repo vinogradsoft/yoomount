@@ -81,8 +81,20 @@ export default class TabbedPaneWorkspaceAdapter {
         if (activeContextId == null) {
             return -1;
         }
+        return this.getTabIndexByContextId(activeContextId);
+    }
+
+    getTabIndexByContextId(contextId) {
         let tabs = this.tabbedPane.getTabs();
-        return tabs.findIndex(tab => tab.getID() === activeContextId);
+        return tabs.findIndex(tab => tab.getID() === contextId);
+    }
+
+    getContextIdByTabIndex(index) {
+        let tabs = this.tabbedPane.getTabs();
+        if (index < 0 || index >= tabs.length) {
+            return null;
+        }
+        return tabs[index].getID();
     }
 
     setContextsDisabled(ids, disabled) {
@@ -127,11 +139,16 @@ export default class TabbedPaneWorkspaceAdapter {
     }
 
     removeTabComponentByContextId(contextId) {
-        let idx = this.tabbedPane.getIndexOf(contextId);
+        let idx = this.getTabIndexByContextId(contextId);
         if (idx === -1) {
             return null;
         }
-        return this.tabbedPane.removeComponentAt(idx);
+        let tabs = this.tabbedPane.getTabs();
+        let tab = tabs[idx];
+        if (tab == null) {
+            return null;
+        }
+        return this.tabbedPane.removeComponentOf(tab.getID());
     }
 
     clearDisabledContext(contextId) {

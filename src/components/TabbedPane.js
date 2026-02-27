@@ -243,6 +243,10 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.getSelectedTabIndex();
     }
 
+    getTabIndexOf(contextId) {
+        return this.workspaceAdapter.getTabIndexByContextId(contextId);
+    }
+
     getDisabledTabIndexes() {
         return this.selectedModel.getDisabledIndexes();
     }

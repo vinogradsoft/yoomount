@@ -109,7 +109,7 @@ export default class TabbedPaneUI extends ComponentUI {
                 }
 
                 if (paramCommand[0] === 'select') {
-                    let index = tabbedPane.getIndexOf(paramCommand[1]);
+                    let index = tabbedPane.getTabIndexOf(paramCommand[1]);
                     tabbedPane.setSelectedTab(index);
                     ui.closeListPopup(tabbedPane);
                 }
@@ -196,7 +196,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let target = e.currentTarget;
         let id = $(target).attr('id');
         let tabbedPane = e.data.component;
-        let index = tabbedPane.getIndexOf(id);
+        let index = tabbedPane.getTabIndexOf(id);
         tabbedPane.setSelectedTab(index);
     }
 
@@ -314,7 +314,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let model = this.tabbedPane.selectedModel;
         if (model) {
             let idx = model.getSelectedIndex();
-            let comps = this.tabbedPane.getComponents();
+            let comps = this.tabbedPane.getTabs();
             for (let i = 0; i < comps.length; i++) {
                 if (i !== idx) {
                     comps[i].setSelected(false);
