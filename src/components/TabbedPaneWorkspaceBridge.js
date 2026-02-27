@@ -28,7 +28,12 @@ export default class TabbedPaneWorkspaceBridge {
         let title = typeof data.title === 'string' ? data.title : null;
         let icon = Object.prototype.hasOwnProperty.call(data, 'icon') ? data.icon : null;
         let tooltip = typeof data.tooltip === 'string' ? data.tooltip : null;
-        return this.tabbedPane.addTab(projectData, title, icon, tooltip);
+        return this.tabbedPane.openWorkspaceContext({
+            projectData: projectData,
+            title: title,
+            icon: icon,
+            tooltip: tooltip
+        });
     }
 
     selectContext(event) {
@@ -37,7 +42,7 @@ export default class TabbedPaneWorkspaceBridge {
         if (contextId == null) {
             return false;
         }
-        return this.tabbedPane.setSelectedTabByContextId(contextId);
+        return this.tabbedPane.selectWorkspaceContext(contextId);
     }
 
     closeContext(event) {
@@ -46,11 +51,11 @@ export default class TabbedPaneWorkspaceBridge {
         if (contextId == null) {
             return null;
         }
-        return this.tabbedPane.removeTab(contextId);
+        return this.tabbedPane.closeWorkspaceContext(contextId);
     }
 
     closeActiveContext() {
-        return this.tabbedPane.removeActiveTab();
+        return this.tabbedPane.closeActiveWorkspaceContext();
     }
 
     resolveMessageData(event) {
