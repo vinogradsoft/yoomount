@@ -30,7 +30,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     htmlInserted(component) {
-        $("#" + component.getID() + ' .cmln-tabs').on('click', '.cmln-tab', {component: component}, this.handleActionTab);
+        $("#" + component.getID() + ' .cmln-tabs').on('click', '.cmln-tab', {component: component, ui: this}, this.handleActionTab);
         $("#" + component.getID())
             .on('mousedown', '.cmln-tabs-list-button',
                 {component: component, ui: this}, this.handleActionListTab);
@@ -103,13 +103,28 @@ export default class TabbedPaneUI extends ComponentUI {
 
                 if (paramCommand[0] === 'close') {
                     let id = paramCommand[1];
-                    tabbedPane.removeTab(id);
+                    ui.dispatchWorkspaceIntent(
+                        tabbedPane,
+                        'WORKSPACE_CLOSE_CONTEXT',
+                        {contextId: id},
+                        function () {
+                            tabbedPane.removeTab(id);
+                        }
+                    );
                     ui.closeListPopup(tabbedPane);
                     return;
                 }
 
                 if (paramCommand[0] === 'select') {
-                    tabbedPane.setSelectedTabByContextId(paramCommand[1]);
+                    let contextId = paramCommand[1];
+                    ui.dispatchWorkspaceIntent(
+                        tabbedPane,
+                        'WORKSPACE_SELECT_CONTEXT',
+                        {contextId: contextId},
+                        function () {
+                            tabbedPane.setSelectedTabByContextId(contextId);
+                        }
+                    );
                     ui.closeListPopup(tabbedPane);
                 }
             }
@@ -192,10 +207,18 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     handleActionTab(e) {
+        let ui = e.data.ui;
         let target = e.currentTarget;
         let id = $(target).attr('id');
         let tabbedPane = e.data.component;
-        tabbedPane.setSelectedTabByContextId(id);
+        ui.dispatchWorkspaceIntent(
+            tabbedPane,
+            'WORKSPACE_SELECT_CONTEXT',
+            {contextId: id},
+            function () {
+                tabbedPane.setSelectedTabByContextId(id);
+            }
+        );
     }
 
     transform(component) {
@@ -304,7 +327,36 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     actionPerformed(event) {
-        this.tabbedPane.removeTab(event.getActionCommand());
+        let id = event.getActionCommand();
+        this.dispatchWorkspaceIntent(
+            this.tabbedPane,
+            'WORKSPACE_CLOSE_CONTEXT',
+            {contextId: id},
+            () => this.tabbedPane.removeTab(id)
+        );
+    }
+
+    dispatchWorkspaceIntent(tabbedPane, intentName, meta, fallback) {
+        let sender = tabbedPane && typeof tabbedPane.getSender === 'function'
+            ? tabbedPane.getSender()
+            : null;
+
+        if (!sender || typeof sender.sendMessage !== 'function') {
+            if (typeof fallback === 'function') {
+                return fallback();
+            }
+            return false;
+        }
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: intentName,
+                meta: meta || {},
+                priority: 1
+            }
+        });
+        return true;
     }
 
     stateChanged(event) {
