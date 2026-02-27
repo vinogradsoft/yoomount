@@ -156,6 +156,17 @@ export default class TabbedPane extends Container {
         return this.editorManager;
     }
 
+    setDataManager(manager) {
+        let oldValue = this.dataManager;
+        this.dataManager = manager;
+        let event = new PropertyEvent(this, 'DATA_MANAGER_CHANGED', oldValue, manager);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    getDataManager() {
+        return this.dataManager;
+    }
+
     addTo(space, component) {
         if (component === this) {
             throw new Error('Component ' + component + " added himself!");

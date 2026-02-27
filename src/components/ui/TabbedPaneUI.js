@@ -256,8 +256,7 @@ export default class TabbedPaneUI extends ComponentUI {
 
     installManagers(component) {
         let manager = new DataManager(this);
-        component.setEditorManager(manager);//dataManager set
-        // comp.EditorManager
+        component.setDataManager(manager);
     }
 
     createManager(component) {
@@ -265,7 +264,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     uninstallManagers(component) {
-        component.setEditorManager(null);
+        component.setDataManager(null);
     }
 
     createModel(component) {
