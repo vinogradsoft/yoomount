@@ -2,9 +2,10 @@ import Tab from "./Tab";
 
 export default class TabbedPaneWorkspaceAdapter {
 
-    constructor(tabbedPane, runtime) {
+    constructor(tabbedPane, runtime, editorHostRuntime = null) {
         this.tabbedPane = tabbedPane;
         this.runtime = runtime;
+        this.editorHostRuntime = editorHostRuntime;
     }
 
     openTab(input = {}) {
@@ -36,6 +37,7 @@ export default class TabbedPaneWorkspaceAdapter {
             activate: true
         });
 
+        this.syncEditorHostContext(contextId);
         this.syncSelectionModel();
         return contextId;
     }
@@ -47,7 +49,9 @@ export default class TabbedPaneWorkspaceAdapter {
         }
 
         this.runtime.closeContext(contextId);
+        this.detachEditorHostContext(contextId);
         this.clearDisabledContext(contextId);
+        this.syncEditorHostSelection();
         this.syncSelectionModel();
         return removed;
     }
@@ -64,6 +68,7 @@ export default class TabbedPaneWorkspaceAdapter {
         if (!this.runtime.selectContext(contextId)) {
             return false;
         }
+        this.syncEditorHostSelection();
         this.syncSelectionModel();
         return true;
     }
@@ -71,6 +76,7 @@ export default class TabbedPaneWorkspaceAdapter {
     setSelectedTabByIndex(index) {
         if (index === -1) {
             this.runtime.clearActiveContext();
+            this.syncEditorHostSelection();
             this.syncSelectionModel();
             return true;
         }
@@ -128,6 +134,45 @@ export default class TabbedPaneWorkspaceAdapter {
 
     toTabDescriptors() {
         return this.runtime.toTabDescriptors();
+    }
+
+    syncEditorHostContext(contextId) {
+        if (this.editorHostRuntime == null) {
+            return;
+        }
+        let context = this.runtime.getContext(contextId);
+        if (context == null) {
+            return;
+        }
+        this.editorHostRuntime.attachContext(context);
+        this.syncEditorHostSelection();
+    }
+
+    detachEditorHostContext(contextId) {
+        if (this.editorHostRuntime == null) {
+            return;
+        }
+        this.editorHostRuntime.detachContext(contextId);
+    }
+
+    syncEditorHostSelection() {
+        if (this.editorHostRuntime == null) {
+            return;
+        }
+        let activeContextId = this.runtime.getActiveContextId();
+        if (activeContextId == null) {
+            let previousActiveContextId = this.editorHostRuntime.getActiveContextId();
+            if (previousActiveContextId != null) {
+                this.editorHostRuntime.deactivate(previousActiveContextId);
+            }
+            return;
+        }
+
+        let context = this.runtime.getContext(activeContextId);
+        if (context == null) {
+            return;
+        }
+        this.editorHostRuntime.activate(context);
     }
 
     syncSelectionModel() {

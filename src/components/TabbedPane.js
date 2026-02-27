@@ -3,6 +3,7 @@ import TabbedPaneUI from "./ui/TabbedPaneUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
+import EditorHostRuntime from "./EditorHostRuntime";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 
@@ -19,7 +20,8 @@ export default class TabbedPane extends Container {
         this.handler = new Handler(this);
         this.sender;
         this.workspaceRuntime = new WorkspaceRuntime();
-        this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime);
+        this.editorHostRuntime = new EditorHostRuntime(this);
+        this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
     }
@@ -133,6 +135,7 @@ export default class TabbedPane extends Container {
     setEditorManager(manager) {
         let oldValue = this.editorManager;
         this.editorManager = manager;
+        this.editorHostRuntime.setManager(manager);
         let event = new PropertyEvent(this, 'EDITOR_MANAGER_CHANGED', oldValue, manager);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -303,6 +306,10 @@ export default class TabbedPane extends Container {
 
     getWorkspaceRuntime() {
         return this.workspaceRuntime;
+    }
+
+    getEditorHostRuntime() {
+        return this.editorHostRuntime;
     }
 
     getWorkspaceAdapter() {
