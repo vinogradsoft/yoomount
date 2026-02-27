@@ -8,7 +8,8 @@ export default class TabbedPaneWorkspaceBridge {
             [WORKSPACE_INTENTS.OPEN_CONTEXT]: this.openContext.bind(this),
             [WORKSPACE_INTENTS.SELECT_CONTEXT]: this.selectContext.bind(this),
             [WORKSPACE_INTENTS.CLOSE_CONTEXT]: this.closeContext.bind(this),
-            [WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT]: this.closeActiveContext.bind(this)
+            [WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT]: this.closeActiveContext.bind(this),
+            [WORKSPACE_INTENTS.SET_ACTIVE_VIEW]: this.setActiveView.bind(this)
         };
     }
 
@@ -58,6 +59,16 @@ export default class TabbedPaneWorkspaceBridge {
         return this.tabbedPane.closeActiveWorkspaceContext();
     }
 
+    setActiveView(event) {
+        let data = this.resolveMessageData(event);
+        let contextId = this.resolveContextId(data);
+        let viewId = this.resolveViewId(data);
+        if (contextId == null || viewId == null) {
+            return false;
+        }
+        return this.tabbedPane.setActiveWorkspaceView(contextId, viewId);
+    }
+
     resolveMessageData(event) {
         if (!event || typeof event !== 'object') {
             return {};
@@ -83,6 +94,22 @@ export default class TabbedPaneWorkspaceBridge {
         }
         if (typeof data.tabId === 'string' && data.tabId.length > 0) {
             return data.tabId;
+        }
+        return null;
+    }
+
+    resolveViewId(data) {
+        if (!data || typeof data !== 'object') {
+            return null;
+        }
+        if (typeof data.viewId === 'string' && data.viewId.length > 0) {
+            return data.viewId;
+        }
+        if (typeof data.activeViewId === 'string' && data.activeViewId.length > 0) {
+            return data.activeViewId;
+        }
+        if (typeof data.type === 'string' && data.type.length > 0) {
+            return data.type;
         }
         return null;
     }
