@@ -57,7 +57,9 @@ export default class TabbedPaneUI extends ComponentUI {
         for (let i = 0; i < items.length; i++) {
             let item = items[i];
             item.menuItem.removeActionListener(handle);
-            item.close.removeActionListener(handle);
+            if (item.close) {
+                item.close.removeActionListener(handle);
+            }
         }
 
         let popup = state.popup;
@@ -89,8 +91,8 @@ export default class TabbedPaneUI extends ComponentUI {
         }
 
         ui.closeListPopup(tabbedPane);
-        let tabs = tabbedPane.getTabs();
-        let len = tabs.length;
+        let tabDescriptors = tabbedPane.getTabDescriptors();
+        let len = tabDescriptors.length;
 
         if (len < 1) {
             return true;
@@ -137,24 +139,41 @@ export default class TabbedPaneUI extends ComponentUI {
         menuManager.setComponent(popup);
         let popupItems = [];
         for (let i = 0; i < len; i++) {
+            let descriptor = tabDescriptors[i];
+            if (!descriptor || descriptor.contextId == null) {
+                continue;
+            }
+
             let menuItem = new MenuItem();
-            let tab = tabs[i];
-            menuItem.setLabel(tab.getLabel());
+            let label = typeof descriptor.label === 'string' && descriptor.label.length > 0
+                ? descriptor.label
+                : String(descriptor.contextId);
+            let icon = descriptor.icon == null ? '' : descriptor.icon;
+            let command = String(descriptor.contextId);
 
-            let close = new IconButton();
-
-            menuItem.setIcon(tab.getIcon());
-            menuItem.addTo('info', close);
-            let command = tab.getID();
-
-            close.setActionCommand('close#' + command);
+            menuItem.setLabel(label);
+            menuItem.setIcon(icon);
+            menuItem.setEnable(!descriptor.disabled);
+            menuItem.setSelected(!!descriptor.active);
             menuItem.setActionCommand('select#' + command);
 
             menuItem.addActionListener(handle);
-            close.addActionListener(handle);
+
+            let close = null;
+            if (descriptor.closable !== false) {
+                close = new IconButton();
+                menuItem.addTo('info', close);
+                close.setActionCommand('close#' + command);
+                close.addActionListener(handle);
+            }
 
             popup.add(menuItem);
             popupItems.push({menuItem, close});
+        }
+
+        if (popupItems.length === 0) {
+            menuManager.setComponent(null);
+            return true;
         }
 
         ui.listPopupState.set(tabbedPane, {
