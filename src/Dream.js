@@ -15,6 +15,8 @@ import $ from "./utils/DOMUtils.js";
 //import SurrogatePlugin from "./bus/SurrogatePlugin";
 import Frame from "./components/Frame";
 import Plugin from "./components/Plugin";
+import PlatformBootstrap from "./bootstrap/PlatformBootstrap";
+import JsonUrlConfigProvider from "./bootstrap/JsonUrlConfigProvider";
 //import TabbedPane from "./components/TabbedPane";
 //import ContextSupport from "./components/ContextSupport";
 
@@ -331,15 +333,18 @@ $(window).on('load', function () {
 
 //    console.log(master.getData());
 
-    let master = {
-
-        main(args) {
-            this.args = args;
-            var master = this;
-            $.getJSON(args.get('env')).then(function (data) {
-                master.jsonObject = data;
-                let frame = new Frame();
-                frame.setMaster(master);
+    let bootstrap = new PlatformBootstrap({
+        frameFactory() {
+            return new Frame();
+        }
+    });
+    let start = function (args) {
+        let provider = new JsonUrlConfigProvider({
+            url: args.get('env'),
+            eventQueue: args.get('eventqueue'),
+            splashScreen: args.get('splashScreen')
+        });
+        return bootstrap.start(provider).then(function () {
 //                var s = frame.getUI().bus.getSender();
 //                let pl = data.plugins[0];
 //
@@ -520,24 +525,13 @@ $(window).on('load', function () {
 //////                    e.sendMessage(menu9);
 ////                    e.sendMessage(menu10);
 //                }, 1000, s);
-            });
-        },
-
-        getJsonObject() {
-            return this.jsonObject;
-        },
-        getSplashScreen() {
-            return this.args.get('splashScreen');
-        },
-        getEventQueue() {
-            return this.args.get('eventqueue');
-        }
+        });
     };
 
     let args = new Map();
     args.set('env', "dist/env/studio.json");
     args.set('eventqueue', "dist/eventqueue.js");
-    master.main(args);
+    start(args);
 
 
 //    let start = new Date(); // начинаем отсчёт времени
