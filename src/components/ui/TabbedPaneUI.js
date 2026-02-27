@@ -108,10 +108,7 @@ export default class TabbedPaneUI extends ComponentUI {
                     ui.dispatchWorkspaceIntent(
                         tabbedPane,
                         'WORKSPACE_CLOSE_CONTEXT',
-                        {contextId: id},
-                        function () {
-                            tabbedPane.removeTab(id);
-                        }
+                        {contextId: id}
                     );
                     ui.closeListPopup(tabbedPane);
                     return;
@@ -122,10 +119,7 @@ export default class TabbedPaneUI extends ComponentUI {
                     ui.dispatchWorkspaceIntent(
                         tabbedPane,
                         'WORKSPACE_SELECT_CONTEXT',
-                        {contextId: contextId},
-                        function () {
-                            tabbedPane.setSelectedTabByContextId(contextId);
-                        }
+                        {contextId: contextId}
                     );
                     ui.closeListPopup(tabbedPane);
                 }
@@ -233,10 +227,7 @@ export default class TabbedPaneUI extends ComponentUI {
         ui.dispatchWorkspaceIntent(
             tabbedPane,
             'WORKSPACE_SELECT_CONTEXT',
-            {contextId: id},
-            function () {
-                tabbedPane.setSelectedTabByContextId(id);
-            }
+            {contextId: id}
         );
     }
 
@@ -350,19 +341,24 @@ export default class TabbedPaneUI extends ComponentUI {
         this.dispatchWorkspaceIntent(
             this.tabbedPane,
             'WORKSPACE_CLOSE_CONTEXT',
-            {contextId: id},
-            () => this.tabbedPane.removeTab(id)
+            {contextId: id}
         );
     }
 
-    dispatchWorkspaceIntent(tabbedPane, intentName, meta, fallback) {
+    dispatchWorkspaceIntent(tabbedPane, intentName, meta) {
         let sender = tabbedPane && typeof tabbedPane.getSender === 'function'
             ? tabbedPane.getSender()
             : null;
 
         if (!sender || typeof sender.sendMessage !== 'function') {
-            if (typeof fallback === 'function') {
-                return fallback();
+            traceLifecycleLocal('TABBED_UI_WORKSPACE_INTENT_DROPPED', {
+                pluginName: tabbedPane && typeof tabbedPane.getName === 'function' ? tabbedPane.getName() : null,
+                intentName: intentName,
+                meta: meta || {},
+                reason: 'sender_unavailable'
+            });
+            if (typeof console !== 'undefined' && typeof console.error === 'function') {
+                console.error('[TabbedPaneUI] sender is unavailable for workspace intent', intentName, meta || {});
             }
             return false;
         }
