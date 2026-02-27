@@ -47,13 +47,9 @@ export default class TabbedPane extends Container {
     getAcceptMessageMap() {
         return {
             WORKSPACE_OPEN_CONTEXT: this.openContext,
-            'workspace/open-context': this.openContext,
             WORKSPACE_SELECT_CONTEXT: this.selectContext,
-            'workspace/select-context': this.selectContext,
             WORKSPACE_CLOSE_CONTEXT: this.closeContext,
-            'workspace/close-context': this.closeContext,
-            WORKSPACE_CLOSE_ACTIVE_CONTEXT: this.closeActiveContext,
-            'workspace/close-active-context': this.closeActiveContext
+            WORKSPACE_CLOSE_ACTIVE_CONTEXT: this.closeActiveContext
         };
     }
 
