@@ -164,7 +164,9 @@ export default class Frame extends Container {
         this.name = object.name;
         this.title = object.title;
         this.description = object.description;
-        this.setInsertSpaceSelector(object.space);
+        if (typeof object.space === 'string' && object.space.length > 0) {
+            this.setInsertSpaceSelector(object.space);
+        }
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
         environment.fireCreatedStart(eventStartCreated);
         super.buildOf(environment);
