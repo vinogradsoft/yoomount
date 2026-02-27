@@ -10,6 +10,7 @@ import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
+import {TABBED_UI_WORKSPACE_INTENT_DROPPED, WORKSPACE_INTENTS} from "../WorkspaceIntentNames";
 
 
 export default class TabbedPaneUI extends ComponentUI {
@@ -107,7 +108,7 @@ export default class TabbedPaneUI extends ComponentUI {
                     let id = paramCommand[1];
                     ui.dispatchWorkspaceIntent(
                         tabbedPane,
-                        'WORKSPACE_CLOSE_CONTEXT',
+                        WORKSPACE_INTENTS.CLOSE_CONTEXT,
                         {contextId: id}
                     );
                     ui.closeListPopup(tabbedPane);
@@ -118,7 +119,7 @@ export default class TabbedPaneUI extends ComponentUI {
                     let contextId = paramCommand[1];
                     ui.dispatchWorkspaceIntent(
                         tabbedPane,
-                        'WORKSPACE_SELECT_CONTEXT',
+                        WORKSPACE_INTENTS.SELECT_CONTEXT,
                         {contextId: contextId}
                     );
                     ui.closeListPopup(tabbedPane);
@@ -226,7 +227,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let tabbedPane = e.data.component;
         ui.dispatchWorkspaceIntent(
             tabbedPane,
-            'WORKSPACE_SELECT_CONTEXT',
+            WORKSPACE_INTENTS.SELECT_CONTEXT,
             {contextId: id}
         );
     }
@@ -340,7 +341,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let id = event.getActionCommand();
         this.dispatchWorkspaceIntent(
             this.tabbedPane,
-            'WORKSPACE_CLOSE_CONTEXT',
+            WORKSPACE_INTENTS.CLOSE_CONTEXT,
             {contextId: id}
         );
     }
@@ -351,7 +352,7 @@ export default class TabbedPaneUI extends ComponentUI {
             : null;
 
         if (!sender || typeof sender.sendMessage !== 'function') {
-            traceLifecycleLocal('TABBED_UI_WORKSPACE_INTENT_DROPPED', {
+            traceLifecycleLocal(TABBED_UI_WORKSPACE_INTENT_DROPPED, {
                 pluginName: tabbedPane && typeof tabbedPane.getName === 'function' ? tabbedPane.getName() : null,
                 intentName: intentName,
                 meta: meta || {},

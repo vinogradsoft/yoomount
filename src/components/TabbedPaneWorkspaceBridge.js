@@ -1,12 +1,14 @@
+import {WORKSPACE_INTENTS} from "./WorkspaceIntentNames";
+
 export default class TabbedPaneWorkspaceBridge {
 
     constructor(tabbedPane) {
         this.tabbedPane = tabbedPane;
         this.acceptMessageMap = {
-            WORKSPACE_OPEN_CONTEXT: this.openContext.bind(this),
-            WORKSPACE_SELECT_CONTEXT: this.selectContext.bind(this),
-            WORKSPACE_CLOSE_CONTEXT: this.closeContext.bind(this),
-            WORKSPACE_CLOSE_ACTIVE_CONTEXT: this.closeActiveContext.bind(this)
+            [WORKSPACE_INTENTS.OPEN_CONTEXT]: this.openContext.bind(this),
+            [WORKSPACE_INTENTS.SELECT_CONTEXT]: this.selectContext.bind(this),
+            [WORKSPACE_INTENTS.CLOSE_CONTEXT]: this.closeContext.bind(this),
+            [WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT]: this.closeActiveContext.bind(this)
         };
     }
 
