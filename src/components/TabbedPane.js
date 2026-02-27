@@ -46,28 +46,82 @@ export default class TabbedPane extends Container {
 
     getAcceptMessageMap() {
         return {
-            OPEN_TAB: this.openTab
+            OPEN_TAB: this.openTab,
+            WORKSPACE_OPEN_CONTEXT: this.openContext,
+            'workspace/open-context': this.openContext,
+            WORKSPACE_SELECT_CONTEXT: this.selectContext,
+            'workspace/select-context': this.selectContext,
+            WORKSPACE_CLOSE_CONTEXT: this.closeContext,
+            'workspace/close-context': this.closeContext,
+            WORKSPACE_CLOSE_ACTIVE_CONTEXT: this.closeActiveContext,
+            'workspace/close-active-context': this.closeActiveContext
         };
     }
 
     openTab(event) {
-        let meta = event ? event.meta : null;
-        let projectData = meta && meta.projectData && typeof meta.projectData === 'object'
-            ? meta.projectData
+        return this.openContext(event);
+    }
+
+    openContext(event) {
+        let data = this.resolveMessageData(event);
+        let projectData = data.projectData && typeof data.projectData === 'object'
+            ? data.projectData
             : {};
-        let title = meta && typeof meta.title === 'string' ? meta.title : null;
-        let icon = meta && Object.prototype.hasOwnProperty.call(meta, 'icon') ? meta.icon : null;
-        let tooltip = meta && typeof meta.tooltip === 'string' ? meta.tooltip : null;
+        let title = typeof data.title === 'string' ? data.title : null;
+        let icon = Object.prototype.hasOwnProperty.call(data, 'icon') ? data.icon : null;
+        let tooltip = typeof data.tooltip === 'string' ? data.tooltip : null;
+        return this.addTab(projectData, title, icon, tooltip);
+    }
 
-        if (title == null || title.length === 0) {
-            title = 'Tab ' + (this.getTabs().length + 1);
+    selectContext(event) {
+        let data = this.resolveMessageData(event);
+        let contextId = this.resolveContextId(data);
+        if (contextId == null) {
+            return false;
         }
+        return this.setSelectedTabByContextId(contextId);
+    }
 
-        if (tooltip == null || tooltip.length === 0) {
-            tooltip = title;
+    closeContext(event) {
+        let data = this.resolveMessageData(event);
+        let contextId = this.resolveContextId(data);
+        if (contextId == null) {
+            return null;
         }
+        return this.removeTab(contextId);
+    }
 
-        this.addTab(projectData, title, icon, tooltip);
+    closeActiveContext() {
+        return this.removeActiveTab();
+    }
+
+    resolveMessageData(event) {
+        if (!event || typeof event !== 'object') {
+            return {};
+        }
+        if (event.meta && typeof event.meta === 'object') {
+            return event.meta;
+        }
+        if (event.payload && typeof event.payload === 'object') {
+            return event.payload;
+        }
+        return event;
+    }
+
+    resolveContextId(data) {
+        if (!data || typeof data !== 'object') {
+            return null;
+        }
+        if (typeof data.contextId === 'string' && data.contextId.length > 0) {
+            return data.contextId;
+        }
+        if (typeof data.id === 'string' && data.id.length > 0) {
+            return data.id;
+        }
+        if (typeof data.tabId === 'string' && data.tabId.length > 0) {
+            return data.tabId;
+        }
+        return null;
     }
 
     getSendMessageMap() {
