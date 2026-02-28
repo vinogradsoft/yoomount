@@ -1,6 +1,7 @@
 import Container from "./Container";
 import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
+import SlotSchema from "./SlotSchema";
 
 export default class Slot extends Container {
 
@@ -8,7 +9,18 @@ export default class Slot extends Container {
         super();
         this.handler = new Handler(this);
         this.pluginName;
+        this.slotSchema = this.createSlotSchema();
         this.setUI(SlotUI.createUi(this));
+    }
+
+    createSlotSchema() {
+        return new SlotSchema({defaultSlotName: 'control'})
+            .register('head', (component) => component.getHeadSpaceSelector())
+            .register('control', (component) => component.getSpaceSelector(), ['default']);
+    }
+
+    getSlotSchema() {
+        return this.slotSchema;
     }
 
     setPlugin(plugin) {
@@ -54,11 +66,8 @@ export default class Slot extends Container {
     }
 
     addTo(space, component) {
-        let selector = space === 'head'
-            ? this.getHeadSpaceSelector()
-            : this.getSpaceSelector();
-
-        this.attachComponent(component, selector, space);
+        let slot = this.slotSchema.resolve(space, this, 'Slot');
+        this.attachComponent(component, slot.selector, slot.name);
     }
 
     getHeadSpaceSelector() {

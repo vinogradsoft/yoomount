@@ -1,17 +1,30 @@
 import Tool from "./Tool";
 import MenuItemUI from "./ui/MenuItemUI";
 import PropertyEvent from "./event/PropertyEvent";
+import SlotSchema from "./SlotSchema";
 
 export default class MenuItem extends Tool {
 
     constructor() {
         super();
         this.labelInfo = null;
+        this.slotSchema = this.createSlotSchema();
     }
 
     init() {
         this.handler = this.createHandler();
         this.setUI(MenuItemUI.createUi(this));
+    }
+
+    createSlotSchema() {
+        return new SlotSchema({defaultSlotName: 'label'})
+            .register('icon', (component) => component.getSelectorOfIconSpace())
+            .register('label', (component) => component.getSelectorOfLabelSpace(), ['default'])
+            .register('info', (component) => component.getSelectorOfInfoSpace());
+    }
+
+    getSlotSchema() {
+        return this.slotSchema;
     }
 
     setLabelInfo(labelInfo) {
@@ -26,15 +39,8 @@ export default class MenuItem extends Tool {
     }
 
     addTo(space, component) {
-        let selector;
-        if (space === 'label') {
-            selector = this.getSelectorOfLabelSpace();
-        } else if (space === 'info') {
-            selector = this.getSelectorOfInfoSpace();
-        } else if (space === 'icon') {
-            selector = this.getSelectorOfIconSpace();
-        }
-        this.attachComponent(component, selector, space);
+        let slot = this.slotSchema.resolve(space, this, 'MenuItem');
+        this.attachComponent(component, slot.selector, slot.name);
     }
 
     getSelectorOfIconSpace() {
