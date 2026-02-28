@@ -1173,6 +1173,14 @@
 
         dispatchDrag(source, 'dragstart', dataTransfer);
         let draggingAfterStart = source.classList.contains('cmln-dnd-dragging');
+        let bodyAfterStart = {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
+        };
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
         let acceptClassesAfterEnter = {
@@ -1181,12 +1189,29 @@
             reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
         };
         let acceptDropEffect = dataTransfer.dropEffect;
+        let bodyAfterAcceptEnter = {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            effectCopy: document.body.classList.contains('cmln-dnd-effect-copy'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
+        };
 
         dispatchDrag(acceptTarget, 'dragleave', dataTransfer);
         let acceptClassesAfterLeave = {
             accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
             over: acceptTarget.classList.contains('cmln-dnd-target-over'),
             reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
+        };
+        let bodyAfterAcceptLeave = {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
         };
 
         dispatchDrag(rejectTarget, 'dragenter', dataTransfer);
@@ -1195,20 +1220,43 @@
             over: rejectTarget.classList.contains('cmln-dnd-target-over'),
             reject: rejectTarget.classList.contains('cmln-dnd-target-reject')
         };
+        let bodyAfterRejectEnter = {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
+        };
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
         dispatchDrag(acceptTarget, 'drop', dataTransfer);
         dispatchDrag(source, 'dragend', dataTransfer);
 
+        let bodyAfterDrop = {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            effectCopy: document.body.classList.contains('cmln-dnd-effect-copy'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
+        };
+
         let report = {
             sourceAttached: source.classList.contains('cmln-dnd-source'),
             draggingAfterStart: draggingAfterStart,
+            bodyAfterStart: bodyAfterStart,
             effectAllowed: dataTransfer.effectAllowed,
             acceptClassesAfterEnter: acceptClassesAfterEnter,
             acceptDropEffect: acceptDropEffect,
+            bodyAfterAcceptEnter: bodyAfterAcceptEnter,
             acceptClassesAfterLeave: acceptClassesAfterLeave,
+            bodyAfterAcceptLeave: bodyAfterAcceptLeave,
             rejectClassesAfterEnter: rejectClassesAfterEnter,
+            bodyAfterRejectEnter: bodyAfterRejectEnter,
             sourceDraggingAfterEnd: source.classList.contains('cmln-dnd-dragging'),
+            bodyAfterDrop: bodyAfterDrop,
             dropInserted: dropResult != null && dropResult.label === 'Bridge Probe',
             ok: false
         };
@@ -1216,18 +1264,48 @@
         report.ok =
             report.sourceAttached === true &&
             report.draggingAfterStart === true &&
+            report.bodyAfterStart.active === true &&
+            report.bodyAfterStart.accept === false &&
+            report.bodyAfterStart.reject === false &&
+            report.bodyAfterStart.state === 'dragging' &&
+            report.bodyAfterStart.effect === null &&
             report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
             report.acceptClassesAfterEnter.accept === true &&
             report.acceptClassesAfterEnter.over === true &&
             report.acceptClassesAfterEnter.reject === false &&
             report.acceptDropEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.bodyAfterAcceptEnter.active === true &&
+            report.bodyAfterAcceptEnter.accept === true &&
+            report.bodyAfterAcceptEnter.reject === false &&
+            report.bodyAfterAcceptEnter.effectCopy === true &&
+            report.bodyAfterAcceptEnter.state === 'over' &&
+            report.bodyAfterAcceptEnter.effect === dream.dnd.DND_EFFECTS.COPY &&
+            report.bodyAfterAcceptEnter.target === 'smoke-target-accept' &&
             report.acceptClassesAfterLeave.accept === false &&
             report.acceptClassesAfterLeave.over === false &&
             report.acceptClassesAfterLeave.reject === false &&
+            report.bodyAfterAcceptLeave.active === true &&
+            report.bodyAfterAcceptLeave.accept === false &&
+            report.bodyAfterAcceptLeave.reject === false &&
+            report.bodyAfterAcceptLeave.state === 'dragging' &&
+            report.bodyAfterAcceptLeave.effect === null &&
             report.rejectClassesAfterEnter.accept === false &&
             report.rejectClassesAfterEnter.over === false &&
             report.rejectClassesAfterEnter.reject === true &&
+            report.bodyAfterRejectEnter.active === true &&
+            report.bodyAfterRejectEnter.accept === false &&
+            report.bodyAfterRejectEnter.reject === true &&
+            report.bodyAfterRejectEnter.state === 'dragging' &&
+            report.bodyAfterRejectEnter.effect === null &&
+            report.bodyAfterRejectEnter.target === 'smoke-target-reject' &&
             report.sourceDraggingAfterEnd === false &&
+            report.bodyAfterDrop.active === false &&
+            report.bodyAfterDrop.accept === false &&
+            report.bodyAfterDrop.reject === false &&
+            report.bodyAfterDrop.effectCopy === false &&
+            report.bodyAfterDrop.state === null &&
+            report.bodyAfterDrop.effect === null &&
+            report.bodyAfterDrop.target === null &&
             report.dropInserted === true;
 
         bridge.detachSource(source);

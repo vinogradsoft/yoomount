@@ -215,6 +215,26 @@ body {
     background: linear-gradient(180deg, rgba(141, 207, 114, 0.12), rgba(141, 207, 114, 0.04));
 }
 
+body.cmln-dnd-feedback-active{
+    cursor: grabbing;
+}
+
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-copy{
+    cursor: copy;
+}
+
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-move{
+    cursor: move;
+}
+
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-link{
+    cursor: alias;
+}
+
+body.cmln-dnd-feedback-reject{
+    cursor: not-allowed;
+}
+
 .cmln-max .cmln-expand{
     display: none;
 }
