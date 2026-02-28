@@ -1,4 +1,7 @@
 import Frame from "../components/Frame";
+import MenuItem from "../components/MenuItem";
+import Slot from "../components/Slot";
+import TabbedPane from "../components/TabbedPane";
 import JsonUrlConfigProvider from "./JsonUrlConfigProvider";
 import PlatformBootstrap from "./PlatformBootstrap";
 import RuntimeConfig from "./RuntimeConfig";
@@ -25,7 +28,10 @@ export function createBootstrapDebugApi() {
         JsonUrlConfigProvider: JsonUrlConfigProvider,
         RuntimeConfig: RuntimeConfig,
         StaticConfigProvider: StaticConfigProvider,
-        Frame: Frame
+        Frame: Frame,
+        TabbedPane: TabbedPane,
+        Slot: Slot,
+        MenuItem: MenuItem
     };
 }
 
