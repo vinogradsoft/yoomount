@@ -83,6 +83,9 @@ export default class PluginLoader {
     }
 
     createLoadErrorDetails(event, src, phase, code, strategyRecord, extra = {}) {
+        let fallbackAssetSrc = event != null && event.meta != null && event.meta.self != null
+            ? event.meta.self.src
+            : null;
         return Object.assign({
             code: code,
             phase: phase,
@@ -92,10 +95,10 @@ export default class PluginLoader {
             strategyFallback: strategyRecord != null ? strategyRecord.fallback : false,
             assetSrc: src != null && typeof src.getAttribute === 'function'
                 ? src.getAttribute('src')
-                : null,
+                : fallbackAssetSrc,
             assetTag: src != null && typeof src.tagName === 'string'
                 ? src.tagName.toLowerCase()
-                : null
+                : 'script'
         }, extra);
     }
 
