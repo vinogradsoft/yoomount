@@ -39,6 +39,43 @@ export default class Frame extends Container {
         return this.slotSchema;
     }
 
+    getSlotSelector(slotName) {
+        let slot = this.resolveSlot(slotName);
+        return slot.selector;
+    }
+
+    setSlotSelector(slotName, selector) {
+        let normalizedName = this.slotSchema.assertSupported(slotName, 'Frame');
+        if (typeof selector !== 'string' || selector.length < 1) {
+            throw new Error('Frame slot "' + normalizedName + '" selector must be a non-empty string');
+        }
+
+        if (normalizedName === 'top') {
+            this.setTopSpaceSelector(selector);
+        } else if (normalizedName === 'left') {
+            this.setLeftSpaceSelector(selector);
+        } else if (normalizedName === 'center') {
+            this.setSpaceSelector(selector);
+        } else if (normalizedName === 'right') {
+            this.setRightSpaceSelector(selector);
+        } else if (normalizedName === 'bottom') {
+            this.setBottomSpaceSelector(selector);
+        }
+    }
+
+    applySlotOverrides(slots) {
+        if (slots == null || typeof slots !== 'object') {
+            return;
+        }
+
+        let entries = Object.entries(slots);
+        let max = entries.length;
+        for (let i = 0; i < max; i++) {
+            let entry = entries[i];
+            this.setSlotSelector(entry[0], entry[1]);
+        }
+    }
+
     setName(name) {
         this.name = name;
     }
@@ -162,6 +199,7 @@ export default class Frame extends Container {
         if (typeof object.space === 'string' && object.space.length > 0) {
             this.setInsertSpaceSelector(object.space);
         }
+        this.applySlotOverrides(object.slots);
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
         environment.fireCreatedStart(eventStartCreated);
         super.buildOf(environment);
@@ -175,6 +213,10 @@ export default class Frame extends Container {
         selfEnv.title = this.title;
         selfEnv.description = this.description;
         selfEnv.space = this.getInsertSpaceSelector();
+        let slots = this.getSlotOverridesEnvironment();
+        if (slots != null) {
+            selfEnv.slots = slots;
+        }
         let max = this.components.length;
         if (max > 0) {
             selfEnv.childs = [];
@@ -187,6 +229,28 @@ export default class Frame extends Container {
             }
         }
         return selfEnv;
+    }
+
+    getSlotOverridesEnvironment() {
+        let slots = {};
+
+        if (typeof this.childsIndicateTop === 'string' && this.childsIndicateTop.length > 0) {
+            slots.top = this.childsIndicateTop;
+        }
+        if (typeof this.childsIndicateLeft === 'string' && this.childsIndicateLeft.length > 0) {
+            slots.left = this.childsIndicateLeft;
+        }
+        if (typeof this.spaceSelector === 'string' && this.spaceSelector.length > 0) {
+            slots.center = this.spaceSelector;
+        }
+        if (typeof this.childsIndicateRight === 'string' && this.childsIndicateRight.length > 0) {
+            slots.right = this.childsIndicateRight;
+        }
+        if (typeof this.childsIndicateBottom === 'string' && this.childsIndicateBottom.length > 0) {
+            slots.bottom = this.childsIndicateBottom;
+        }
+
+        return Object.keys(slots).length > 0 ? slots : null;
     }
 
 }
