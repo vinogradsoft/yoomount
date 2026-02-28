@@ -491,6 +491,68 @@
         return report;
     }
 
+    async function t7LoaderScriptError() {
+        let bus = await getDebugBus();
+        normalizeTrace(['REGISTER_START', 'REGISTER_COMPLETE', 'LOAD_ERROR']);
+
+        let pluginName = '__ScriptLoadErrorSmoke_' + Date.now();
+        let scriptUrl = window.location.origin + '/__missing_plugin_' + Date.now() + '.js';
+
+        dispatchBusMessage(bus, {
+            name: 'REGISTER_PLUGIN',
+            meta: {
+                name: pluginName,
+                self: {
+                    src: scriptUrl,
+                    type: 'text/javascript'
+                }
+            },
+            priority: 1
+        });
+
+        await waitFor(function () {
+            let records = Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : [];
+            return records.some(function (entry) {
+                return entry.phase === 'send' &&
+                    getTraceMetaName(entry) === pluginName &&
+                    (entry.name === 'LOAD_ERROR' || entry.name === 'REGISTER_COMPLETE');
+            });
+        }, {
+            timeoutMs: 4000,
+            label: 't7 loader script error records'
+        });
+
+        let records = (Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : []).filter(function (entry) {
+            return getTraceMetaName(entry) === pluginName;
+        });
+        let loadErrorEntry = records.find(function (entry) {
+            return entry.name === 'LOAD_ERROR' && entry.phase === 'send';
+        });
+        let loadErrorBody = getTraceBody(loadErrorEntry);
+        let loadError = loadErrorBody && loadErrorBody.meta ? loadErrorBody.meta.loadError : null;
+
+        let report = {
+            eventNames: records.map(function (entry) {
+                return entry.phase + ':' + entry.name;
+            }),
+            loadError: loadError,
+            ok: false
+        };
+
+        report.ok =
+            report.eventNames.includes('send:REGISTER_START') &&
+            report.eventNames.includes('send:LOAD_ERROR') &&
+            !report.eventNames.includes('send:REGISTER_COMPLETE') &&
+            loadError &&
+            loadError.code === 'SCRIPT_LOAD_ERROR' &&
+            loadError.phase === 'register' &&
+            loadError.pluginName === pluginName &&
+            loadError.assetSrc === scriptUrl &&
+            loadError.assetTag === 'script';
+
+        return report;
+    }
+
     async function t7DomModuleUpdate() {
         let bus = await getDebugBus();
         let storage = bus.getPluginStorage();
@@ -606,6 +668,50 @@
         }
         delete window[counterKey];
         URL.revokeObjectURL(moduleUrl);
+
+        return report;
+    }
+
+    async function t9BusClassifier() {
+        let dream = await getDream();
+        let provisioning = dream.bus.classifyBusEnvelope({
+            head: 'job',
+            body: {
+                name: 'SESSION_INIT'
+            }
+        });
+        let lifecycle = dream.bus.classifyBusEnvelope({
+            head: 'job',
+            body: {
+                name: 'CHECK_BEHAVIOR_ACCEPT'
+            }
+        });
+        let domain = dream.bus.classifyBusEnvelope({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
+            }
+        });
+        let transport = dream.bus.classifyBusEnvelope({
+            head: 'remote',
+            body: {
+                cmd: 'removeFilter'
+            }
+        });
+
+        let report = {
+            provisioning: provisioning.classCode,
+            lifecycle: lifecycle.classCode,
+            domain: domain.classCode,
+            transport: transport.classCode,
+            ok: false
+        };
+
+        report.ok =
+            report.provisioning === 'A' &&
+            report.lifecycle === 'C' &&
+            report.domain === 'G' &&
+            report.transport === 'H';
 
         return report;
     }
@@ -1426,11 +1532,13 @@
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
+        't7-loader-script-error': t7LoaderScriptError,
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
+        't9-bus-classifier': t9BusClassifier,
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
@@ -1443,8 +1551,10 @@
             't11-public-api',
             't5-platform-bootstrap',
             't7-loader-error',
+            't7-loader-script-error',
             't7-dom-module-update',
             't4-workspace-runtime',
+            't9-bus-classifier',
             't9-workspace-session-macro',
             't9-snapshot-history',
             't10-palette-workspace',
