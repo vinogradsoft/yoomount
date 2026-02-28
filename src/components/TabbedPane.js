@@ -8,6 +8,8 @@ import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 import SlotSchema from "./SlotSchema";
+import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
+import {WORKSPACE_OPEN_CONTEXT} from "./WorkspaceIntentNames";
 
 export default class TabbedPane extends Container {
 
@@ -459,6 +461,68 @@ export default class TabbedPane extends Container {
 
     getTabDescriptors() {
         return this.workspaceAdapter.toTabDescriptors();
+    }
+
+    getDnDTargetSpec() {
+        let tabbedPane = this;
+        return {
+            id: 'tabbed-pane:' + tabbedPane.getID() + ':editor',
+            accept({session}) {
+                if (session == null || session.payload == null || session.payload.type !== DND_CONTENT_TYPES.PLUGIN_SLOT) {
+                    return {
+                        accepted: false,
+                        reason: 'unsupported-type'
+                    };
+                }
+
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.COPY
+                };
+            },
+            drop({session}) {
+                let payload = session != null && session.payload != null && session.payload.data != null
+                    ? session.payload.data
+                    : {};
+                let title = typeof payload.label === 'string' && payload.label.length > 0
+                    ? payload.label
+                    : typeof payload.pluginName === 'string' && payload.pluginName.length > 0
+                        ? payload.pluginName
+                        : 'Dropped Item';
+                let meta = {
+                    title: title,
+                    icon: payload.icon || null,
+                    tooltip: payload.pluginName || null,
+                    projectData: {
+                        resourceRef: payload.pluginName || null,
+                        dndPayload: payload,
+                        dndContentType: DND_CONTENT_TYPES.PLUGIN_SLOT
+                    }
+                };
+
+                if (tabbedPane.sender == null || typeof tabbedPane.sender.sendMessage !== 'function') {
+                    return {
+                        opened: false,
+                        reason: 'sender-unavailable'
+                    };
+                }
+
+                tabbedPane.sender.sendMessage({
+                    head: 'job',
+                    body: {
+                        name: WORKSPACE_OPEN_CONTEXT,
+                        meta: meta,
+                        priority: 1
+                    }
+                });
+
+                return {
+                    opened: true,
+                    title: title,
+                    resourceRef: meta.projectData.resourceRef
+                };
+            }
+        };
     }
 
 }

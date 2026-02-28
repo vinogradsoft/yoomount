@@ -5,7 +5,9 @@ import MemoryDataManager from "../components/MemoryDataManager";
 import Snapshot from "../components/Snapshot";
 import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
 import DnDService from "../dnd/DnDService";
-import {DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
+import DnDDomBridge from "../dnd/DnDDomBridge";
+import {getGlobalDnDService} from "../dnd/DnDGlobal";
+import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
@@ -46,6 +48,9 @@ export function createBootstrapDebugApi() {
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,
         DnDService: DnDService,
+        DnDDomBridge: DnDDomBridge,
+        getGlobalDnDService: getGlobalDnDService,
+        DND_CONTENT_TYPES: DND_CONTENT_TYPES,
         DND_EFFECTS: DND_EFFECTS,
         DND_EVENT_TYPES: DND_EVENT_TYPES,
         DND_SESSION_STATES: DND_SESSION_STATES,

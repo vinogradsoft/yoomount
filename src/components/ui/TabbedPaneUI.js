@@ -7,6 +7,7 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
+import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
@@ -20,10 +21,29 @@ export default class TabbedPaneUI extends ComponentUI {
         this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
         this.listPopupState = new WeakMap();
+        this.dndBridge = new DnDDomBridge();
     }
 
     static createUi(component) {
         return new TabbedPaneUI(component);
+    }
+
+    resolveDropTargetElement(component) {
+        let selector = component.getSelectorOfEditorSpace();
+        let documentElement = document.querySelector('#' + component.getID() + ' ' + selector);
+        if (documentElement != null) {
+            return documentElement;
+        }
+
+        let html = component.getHtml();
+        if (html != null && typeof html.get === 'function') {
+            let root = html.get();
+            if (root != null && typeof root.querySelector === 'function') {
+                return root.querySelector(selector);
+            }
+        }
+
+        return null;
     }
 
     createHtml(component) {
@@ -35,12 +55,20 @@ export default class TabbedPaneUI extends ComponentUI {
         $("#" + component.getID())
             .on('mousedown', '.cmln-tabs-list-button',
                 {component: component, ui: this}, this.handleActionListTab);
+        let target = this.resolveDropTargetElement(component);
+        if (target != null) {
+            this.dndBridge.attachTarget(target, component);
+        }
     }
 
     htmlRemoved(component) {
         this.closeListPopup(component);
         $("#" + component.getID() + ' .cmln-tabs').off('click', '.cmln-tab', this.handleActionTab);
         $("#" + component.getID()).off('mousedown', '.cmln-tabs-list-button', this.handleActionListTab);
+        let target = this.resolveDropTargetElement(component);
+        if (target != null) {
+            this.dndBridge.detachTarget(target);
+        }
     }
 
     closeListPopup(component) {

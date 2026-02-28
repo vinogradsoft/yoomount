@@ -2,6 +2,7 @@ import Container from "./Container";
 import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
 import SlotSchema from "./SlotSchema";
+import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Slot extends Container {
 
@@ -113,6 +114,26 @@ export default class Slot extends Container {
 
     getPlugin() {
         return this.plugin;
+    }
+
+    getDnDSourceSpec() {
+        let slot = this;
+        return {
+            id: 'slot:' + slot.getID(),
+            type: DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [DND_EFFECTS.COPY],
+            createPayload() {
+                return {
+                    type: DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    data: {
+                        slotId: slot.getID(),
+                        pluginName: slot.getPluginName(),
+                        label: slot.getLabel(),
+                        icon: slot.getIcon()
+                    }
+                };
+            }
+        };
     }
 
 }

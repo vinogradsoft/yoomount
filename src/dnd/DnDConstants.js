@@ -20,3 +20,7 @@ export const DND_EVENT_TYPES = Object.freeze({
     DROP_COMPLETED: 'DROP_COMPLETED',
     SESSION_CANCELLED: 'SESSION_CANCELLED'
 });
+
+export const DND_CONTENT_TYPES = Object.freeze({
+    PLUGIN_SLOT: 'plugin-slot'
+});
