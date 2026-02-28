@@ -59,7 +59,7 @@ export default class PluginLoader {
                 loader.processRegister(domEvent, message, scriptPlugin);
             },
             function (domEvent, message, scriptPlugin) {
-                loader.processLoadError(domEvent, message, scriptPlugin);
+                loader.processLoadError(domEvent, message, scriptPlugin, 'register');
             });
     }
 
@@ -77,9 +77,25 @@ export default class PluginLoader {
         });
     }
 
-    processLoadError(e, event, src) {
+    createLoadErrorDetails(event, src, phase, code, extra = {}) {
+        return Object.assign({
+            code: code,
+            phase: phase,
+            pluginName: event.meta.name,
+            assetSrc: src != null && typeof src.getAttribute === 'function'
+                ? src.getAttribute('src')
+                : null,
+            assetTag: src != null && typeof src.tagName === 'string'
+                ? src.tagName.toLowerCase()
+                : null
+        }, extra);
+    }
+
+    processLoadError(e, event, src, phase) {
         this.loadStrategy.clear(src);
-        this.emitLoadError(event);
+        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'SCRIPT_LOAD_ERROR', {
+            eventType: e != null && typeof e.type === 'string' ? e.type : null
+        }));
         this.sessionManager.activity(event);
     }
 
@@ -90,11 +106,7 @@ export default class PluginLoader {
             return plugin;
         }
 
-        this.emitLoadError(event, {
-            code: 'PLUGIN_GLOBAL_NOT_FOUND',
-            phase: phase,
-            pluginName: event.meta.name
-        });
+        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'PLUGIN_GLOBAL_NOT_FOUND'));
         this.sessionManager.activity(event);
         return null;
     }
@@ -141,7 +153,7 @@ export default class PluginLoader {
                 loader.processUpdate(domEvent, message, scriptPlugin);
             },
             function (domEvent, message, scriptPlugin) {
-                loader.processLoadError(domEvent, message, scriptPlugin);
+                loader.processLoadError(domEvent, message, scriptPlugin, 'update');
             });
     }
 
