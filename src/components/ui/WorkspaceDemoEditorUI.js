@@ -28,6 +28,45 @@ function formatMultiline(value) {
     return escapeHtml(value).replace(/\n/g, '<br>');
 }
 
+function renderMetaRows(meta) {
+    if (meta == null || typeof meta !== 'object') {
+        return '';
+    }
+
+    let rows = [];
+
+    if (typeof meta.origin === 'string' && meta.origin.length > 0) {
+        rows.push({label: 'Origin', value: meta.origin});
+    }
+
+    if (typeof meta.pluginName === 'string' && meta.pluginName.length > 0) {
+        rows.push({label: 'Plugin', value: meta.pluginName});
+    }
+
+    if (typeof meta.contentType === 'string' && meta.contentType.length > 0) {
+        rows.push({label: 'Content type', value: meta.contentType});
+    }
+
+    if (typeof meta.source === 'string' && meta.source.length > 0) {
+        rows.push({label: 'Source', value: meta.source});
+    }
+
+    if (rows.length === 0) {
+        return '';
+    }
+
+    return ''
+        + '<div class="cmln-workspace-demo-meta-rows">'
+        + rows.map(function (row) {
+            return ''
+                + '<div class="cmln-workspace-demo-meta-row">'
+                + '  <div class="cmln-workspace-demo-meta-key">' + escapeHtml(row.label) + '</div>'
+                + '  <div class="cmln-workspace-demo-meta-value">' + escapeHtml(row.value) + '</div>'
+                + '</div>';
+        }).join('')
+        + '</div>';
+}
+
 export default class WorkspaceDemoEditorUI extends ComponentUI {
 
     constructor() {
@@ -123,6 +162,7 @@ export default class WorkspaceDemoEditorUI extends ComponentUI {
             : 'No resource selected';
         let notes = state != null ? state.notes : 'Open a workspace context to start editing.';
         let content = state != null ? state.content : '';
+        let meta = state != null ? state.meta : null;
         let contextLabel = context != null && typeof context.label === 'string'
             ? context.label
             : 'No active tab';
@@ -148,12 +188,13 @@ export default class WorkspaceDemoEditorUI extends ComponentUI {
                 draft: draft,
                 content: content,
                 notes: notes,
+                meta: meta,
                 errorText: errorText
             })
             + '</div>';
     }
 
-    renderBody({mode, hasContext, draft, content, notes, errorText}) {
+    renderBody({mode, hasContext, draft, content, notes, meta, errorText}) {
         if (!hasContext) {
             return ''
                 + '<div class="cmln-workspace-demo-empty">'
@@ -188,6 +229,7 @@ export default class WorkspaceDemoEditorUI extends ComponentUI {
             + '    <div class="cmln-workspace-demo-preview-card">'
             + '      <div class="cmln-workspace-demo-preview-content">' + formatMultiline(content) + '</div>'
             + '      <div class="cmln-workspace-demo-preview-notes">' + escapeHtml(notes) + '</div>'
+            +        renderMetaRows(meta)
             + '    </div>'
             + '  </div>'
             + '</div>';

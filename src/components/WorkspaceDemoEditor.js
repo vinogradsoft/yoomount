@@ -267,29 +267,72 @@ export default class WorkspaceDemoEditor extends Container {
     }
 
     createInitialState(context) {
+        let projectData = this.getCurrentProjectData(context);
+        let slotPayload = this.getPluginSlotPayload(projectData);
+        if (slotPayload != null) {
+            let title = this.resolveText(slotPayload.label, this.resolveText(context != null ? context.label : null, 'Palette Item'));
+            let pluginName = this.resolveText(slotPayload.pluginName, 'Unknown plugin');
+            return {
+                kind: 'plugin-slot-resource',
+                title: title,
+                resourceRef: context != null ? this.resolveNullable(context.resourceRef) : pluginName,
+                content: 'Palette item "' + title + '" is open in the workspace.',
+                notes: 'Plugin resource: ' + pluginName,
+                meta: {
+                    origin: 'palette-drop',
+                    pluginName: pluginName,
+                    label: title,
+                    contentType: projectData.dndContentType || null
+                }
+            };
+        }
+
+        if (projectData != null && projectData.source === 'json-menu') {
+            return {
+                kind: 'demo-document',
+                title: this.resolveText(context != null ? context.label : null, 'Untitled'),
+                resourceRef: context != null ? this.resolveNullable(context.resourceRef) : null,
+                content: 'Menu-created document ready for editing.',
+                notes: 'Opened through JSON menu configuration.',
+                meta: {
+                    origin: 'json-menu',
+                    source: 'json-menu'
+                }
+            };
+        }
+
         return {
             kind: 'demo-document',
             title: this.resolveText(context != null ? context.label : null, 'Untitled'),
             resourceRef: context != null ? this.resolveNullable(context.resourceRef) : null,
             content: 'Edit this document in Visual view, then switch to Source view.',
-            notes: 'This state is stored per workspace context through SnapshotHistoryRuntime.'
+            notes: 'This state is stored per workspace context through SnapshotHistoryRuntime.',
+            meta: {
+                origin: 'workspace'
+            }
         };
     }
 
     normalizeState(state, context) {
         let input = state != null && typeof state === 'object' ? state : {};
+        let projectData = this.getCurrentProjectData(context);
         let resourceRef = Object.prototype.hasOwnProperty.call(input, 'resourceRef')
             ? this.resolveNullable(input.resourceRef)
             : context != null
                 ? this.resolveNullable(context.resourceRef)
                 : null;
+        let meta = this.normalizeMeta(
+            Object.prototype.hasOwnProperty.call(input, 'meta') ? input.meta : null,
+            projectData
+        );
 
         return {
             kind: this.resolveText(input.kind, 'demo-document'),
             title: this.resolveText(input.title, context != null ? context.label : 'Untitled'),
             resourceRef: resourceRef,
             content: this.resolveText(input.content, ''),
-            notes: this.resolveText(input.notes, '')
+            notes: this.resolveText(input.notes, ''),
+            meta: meta
         };
     }
 
@@ -360,12 +403,76 @@ export default class WorkspaceDemoEditor extends Container {
             : null;
     }
 
+    getCurrentProjectData(context = null) {
+        let currentContext = context || this.getCurrentContext();
+        if (currentContext == null || currentContext.projectData == null || typeof currentContext.projectData !== 'object') {
+            return {};
+        }
+        return currentContext.projectData;
+    }
+
+    getPluginSlotPayload(projectData) {
+        if (projectData == null || typeof projectData !== 'object') {
+            return null;
+        }
+
+        if (projectData.dndContentType !== 'plugin-slot') {
+            return null;
+        }
+
+        let payload = projectData.dndPayload;
+        if (payload == null || typeof payload !== 'object') {
+            return null;
+        }
+
+        return payload;
+    }
+
+    normalizeMeta(meta, projectData) {
+        let input = meta != null && typeof meta === 'object' ? meta : {};
+        let normalized = {
+            origin: this.resolveNullableString(input.origin),
+            pluginName: this.resolveNullableString(input.pluginName),
+            label: this.resolveNullableString(input.label),
+            contentType: this.resolveNullableString(input.contentType),
+            source: this.resolveNullableString(input.source)
+        };
+
+        if (normalized.contentType == null && projectData != null && typeof projectData.dndContentType === 'string') {
+            normalized.contentType = projectData.dndContentType;
+        }
+
+        if (normalized.source == null && projectData != null && typeof projectData.source === 'string') {
+            normalized.source = projectData.source;
+        }
+
+        if (normalized.pluginName == null) {
+            let payload = this.getPluginSlotPayload(projectData);
+            if (payload != null && typeof payload.pluginName === 'string' && payload.pluginName.length > 0) {
+                normalized.pluginName = payload.pluginName;
+            }
+        }
+
+        if (normalized.label == null) {
+            let payload = this.getPluginSlotPayload(projectData);
+            if (payload != null && typeof payload.label === 'string' && payload.label.length > 0) {
+                normalized.label = payload.label;
+            }
+        }
+
+        return normalized;
+    }
+
     resolveText(value, fallback) {
         return typeof value === 'string' ? value : fallback;
     }
 
     resolveNullable(value) {
         return typeof value === 'undefined' ? null : value;
+    }
+
+    resolveNullableString(value) {
+        return typeof value === 'string' && value.length > 0 ? value : null;
     }
 
 }

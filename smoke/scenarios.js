@@ -1343,6 +1343,107 @@
         return report;
     }
 
+    async function t4PaletteResourceWorkflow() {
+        let dream = await getDream();
+        let host = await createStandaloneFrameRoot(dream, 't4-palette-resource-workflow-root');
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+
+        tabbedPane.setSender(sender);
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+        }, {
+            timeoutMs: 4000,
+            label: 'palette resource editor views inserted'
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Palette Widget',
+                    projectData: {
+                        resourceRef: 'PaletteWidgetPlugin',
+                        dndContentType: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                        dndPayload: {
+                            pluginName: 'PaletteWidgetPlugin',
+                            label: 'Palette Widget'
+                        }
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let visualRoot = await waitFor(function () {
+            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            return element != null && element.querySelector('.cmln-workspace-demo-visual-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'palette resource visual editor visible'
+        });
+
+        let titleText = visualRoot.querySelector('.cmln-workspace-demo-title');
+        let resourceText = visualRoot.querySelector('.cmln-workspace-demo-resource');
+        let notesText = visualRoot.querySelector('.cmln-workspace-demo-preview-notes');
+        let pluginMeta = Array.from(visualRoot.querySelectorAll('.cmln-workspace-demo-meta-row')).find(function (row) {
+            let key = row.querySelector('.cmln-workspace-demo-meta-key');
+            return key != null && key.textContent === 'Plugin';
+        });
+        let contentTypeMeta = Array.from(visualRoot.querySelectorAll('.cmln-workspace-demo-meta-row')).find(function (row) {
+            let key = row.querySelector('.cmln-workspace-demo-meta-key');
+            return key != null && key.textContent === 'Content type';
+        });
+        let sourceSwitchButton = visualRoot.querySelector('[data-action="switch-view"][data-view-id="source"]');
+
+        dispatchMouse(sourceSwitchButton, 'click');
+
+        let sourceRoot = await waitFor(function () {
+            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            return element != null && element.querySelector('.cmln-workspace-demo-source-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'palette resource source editor visible'
+        });
+
+        let sourceInput = sourceRoot.querySelector('.cmln-workspace-demo-source-input');
+        let report = {
+            title: titleText != null ? titleText.textContent : null,
+            resourceRef: resourceText != null ? resourceText.textContent : null,
+            notes: notesText != null ? notesText.textContent : null,
+            pluginMeta: pluginMeta != null ? pluginMeta.querySelector('.cmln-workspace-demo-meta-value').textContent : null,
+            contentTypeMeta: contentTypeMeta != null ? contentTypeMeta.querySelector('.cmln-workspace-demo-meta-value').textContent : null,
+            sourceContainsPluginName: sourceInput != null && sourceInput.value.indexOf('"pluginName": "PaletteWidgetPlugin"') !== -1,
+            sourceContainsOrigin: sourceInput != null && sourceInput.value.indexOf('"origin": "palette-drop"') !== -1,
+            ok: false
+        };
+
+        report.ok =
+            report.title === 'Palette Widget' &&
+            report.resourceRef === 'PaletteWidgetPlugin' &&
+            report.notes === 'Plugin resource: PaletteWidgetPlugin' &&
+            report.pluginMeta === 'PaletteWidgetPlugin' &&
+            report.contentTypeMeta === 'plugin-slot' &&
+            report.sourceContainsPluginName === true &&
+            report.sourceContainsOrigin === true;
+
+        clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t8ContainerSlotSchema() {
         let dream = await getDream();
         let frame = new dream.components.Frame();
@@ -3574,6 +3675,7 @@
         't4-editor-host-runtime': t4EditorHostRuntime,
         't4-editor-view-bus': t4EditorViewBus,
         't4-demo-editor-workflow': t4DemoEditorWorkflow,
+        't4-palette-resource-workflow': t4PaletteResourceWorkflow,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
         't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
@@ -3607,6 +3709,7 @@
             't4-editor-host-runtime',
             't4-editor-view-bus',
             't4-demo-editor-workflow',
+            't4-palette-resource-workflow',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',

@@ -155,6 +155,7 @@ export default class WorkspaceRuntime {
             icon: this.resolveNullable(input.icon),
             tooltip: this.resolveNullable(input.tooltip),
             resourceRef: this.resolveNullable(input.resourceRef),
+            projectData: this.resolveNullable(input.projectData),
             stateRef: this.resolveNullable(input.stateRef),
             activeViewId: this.resolveNullable(input.activeViewId),
             disabled: !!input.disabled,

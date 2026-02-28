@@ -182,6 +182,7 @@ export default class EditorHostRuntime {
             icon: this.normalizeNullable(context.icon),
             tooltip: this.normalizeNullable(context.tooltip),
             resourceRef: this.normalizeNullable(context.resourceRef),
+            projectData: this.normalizeNullable(context.projectData),
             stateRef: this.normalizeNullable(context.stateRef),
             activeViewId: this.normalizeNullableString(context.activeViewId),
             disabled: !!context.disabled,

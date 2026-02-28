@@ -31,6 +31,7 @@ export default class TabbedPaneWorkspaceAdapter {
             icon: icon,
             tooltip: tooltip,
             resourceRef: this.resolveNullable(projectData.resourceRef),
+            projectData: projectData,
             stateRef: contextId,
             activeViewId: activeViewId,
             disabled: false,

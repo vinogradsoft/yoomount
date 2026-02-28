@@ -1032,6 +1032,34 @@ body.cmln-dnd-feedback-reject{
     font-size: 1.25rem;
 }
 
+.cmln-workspace-demo-meta-rows{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.cmln-workspace-demo-meta-row{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: baseline;
+}
+
+.cmln-workspace-demo-meta-key{
+    color: #8f9aa5;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.cmln-workspace-demo-meta-value{
+    color: #d9e3ec;
+    font-size: 1.15rem;
+    text-align: right;
+}
+
 .cmln-workspace-demo-footer{
     display: flex;
     align-items: center;
