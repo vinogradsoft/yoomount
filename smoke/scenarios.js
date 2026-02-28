@@ -168,6 +168,21 @@
         }));
     }
 
+    function dispatchDrag(target, type, dataTransfer) {
+        let event = new Event(type, {
+            bubbles: true,
+            cancelable: true
+        });
+
+        Object.defineProperty(event, 'dataTransfer', {
+            value: dataTransfer,
+            configurable: true
+        });
+
+        target.dispatchEvent(event);
+        return event;
+    }
+
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
@@ -211,6 +226,86 @@
             getPluginStorage() {
                 return pluginStorage;
             }
+        };
+    }
+
+    async function createStandaloneFrameRoot(dream, rootId) {
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        document.body.append(root);
+
+        let frame = new dream.components.Frame();
+        frame.setInsertSpaceSelector('#' + rootId);
+
+        return {
+            root: root,
+            frame: frame
+        };
+    }
+
+    async function createStandaloneMenuBarFixture(dream, rootId) {
+        let debug = await getDebugApi();
+        let host = await createStandaloneFrameRoot(dream, rootId);
+        let frame = host.frame;
+        let root = host.root;
+        let outsideButton = document.createElement('button');
+        outsideButton.id = rootId + '-outside';
+        outsideButton.textContent = 'outside';
+        root.append(outsideButton);
+
+        let menuBar = new debug.MenuBar();
+        menuBar.setSender({
+            sendMessage() {
+                return true;
+            }
+        });
+
+        let file = new debug.MenuBarItem();
+        file.setLabel('File');
+        let fileMenu = new debug.PopUpMenu();
+        let fileOpen = new dream.components.MenuItem();
+        fileOpen.setLabel('Open');
+        fileMenu.add(fileOpen);
+        file.setMenu(fileMenu);
+
+        let edit = new debug.MenuBarItem();
+        edit.setLabel('Edit');
+        let editMenu = new debug.PopUpMenu();
+        let editCopy = new dream.components.MenuItem();
+        editCopy.setLabel('Copy');
+        editMenu.add(editCopy);
+        edit.setMenu(editMenu);
+
+        menuBar.add(file);
+        menuBar.add(edit);
+        frame.addTo('top', menuBar);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            return document.getElementById(file.getID()) && document.getElementById(edit.getID());
+        }, {
+            timeoutMs: 4000,
+            label: 'standalone menu bar roots'
+        });
+
+        return {
+            root: root,
+            frame: frame,
+            menuBar: menuBar,
+            roots: {
+                file: file,
+                edit: edit
+            },
+            menus: {
+                file: fileMenu,
+                edit: editMenu
+            },
+            outsideButton: outsideButton
         };
     }
 
@@ -565,17 +660,9 @@
     async function t6TabListPopup() {
         let dream = await getDream();
         let rootId = 't6-tab-list-popup-smoke-root';
-        let existingRoot = document.getElementById(rootId);
-        if (existingRoot) {
-            existingRoot.remove();
-        }
-
-        let root = document.createElement('div');
-        root.id = rootId;
-        document.body.append(root);
-
-        let frame = new dream.components.Frame();
-        frame.setInsertSpaceSelector('#' + rootId);
+        let host = await createStandaloneFrameRoot(dream, rootId);
+        let root = host.root;
+        let frame = host.frame;
 
         let tabbedPane = new dream.components.TabbedPane();
         tabbedPane.setSender({
@@ -714,6 +801,223 @@
         ui.closeListPopup(tabbedPane);
         clearTabbedPane(tabbedPane);
         frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
+    async function t6MenuBarHoverBlur() {
+        let dream = await getDream();
+        let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-bar-hover-blur-root');
+        let menuBar = fixture.menuBar;
+        let fileRoot = document.getElementById(fixture.roots.file.getID());
+        let editRoot = document.getElementById(fixture.roots.edit.getID());
+        let outsideButton = fixture.outsideButton;
+
+        if (!fileRoot || !editRoot) {
+            throw new Error('Menu bar roots not found');
+        }
+
+        fileRoot.focus();
+        dispatchMouse(fileRoot, 'click');
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === true;
+        }, {
+            timeoutMs: 4000,
+            label: 'menu bar first root open'
+        });
+
+        let selectedAfterClick = menuBar.getSelectedModel().getSelectedIndex();
+        let popupCountAfterClick = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+
+        editRoot.dispatchEvent(new MouseEvent('mouseover', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+        }));
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === false && fixture.menus.edit.isVisible() === true;
+        }, {
+            timeoutMs: 4000,
+            label: 'menu bar root hover switch'
+        });
+
+        let selectedAfterHover = menuBar.getSelectedModel().getSelectedIndex();
+        let popupCountAfterHover = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+
+        editRoot.focus();
+        outsideButton.focus();
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === false &&
+                fixture.menus.edit.isVisible() === false &&
+                menuBar.getSelectedModel().isSelected() === false;
+        }, {
+            timeoutMs: 4000,
+            label: 'menu bar outside blur close'
+        });
+
+        let report = {
+            selectedAfterClick: selectedAfterClick,
+            popupCountAfterClick: popupCountAfterClick,
+            selectedAfterHover: selectedAfterHover,
+            popupCountAfterHover: popupCountAfterHover,
+            selectedAfterBlur: menuBar.getSelectedModel().isSelected(),
+            popupCountAfterBlur: document.querySelectorAll('.cmln-popup-menu.cmln-show').length,
+            ok: false
+        };
+
+        report.ok =
+            report.selectedAfterClick === 0 &&
+            report.popupCountAfterClick === 1 &&
+            report.selectedAfterHover === 1 &&
+            report.popupCountAfterHover === 1 &&
+            report.selectedAfterBlur === false &&
+            report.popupCountAfterBlur === 0;
+
+        fixture.frame.setVisible(false);
+        fixture.root.remove();
+        return report;
+    }
+
+    async function t10DndDomBridgeClasses() {
+        let dream = await getDream();
+        let rootId = 't10-dnd-dom-bridge-smoke-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        document.body.append(root);
+
+        let source = document.createElement('div');
+        source.id = rootId + '-source';
+        let acceptTarget = document.createElement('div');
+        acceptTarget.id = rootId + '-accept';
+        let rejectTarget = document.createElement('div');
+        rejectTarget.id = rootId + '-reject';
+        root.append(source, acceptTarget, rejectTarget);
+
+        let service = new dream.dnd.DnDService();
+        let bridge = new dream.dnd.DnDDomBridge(service);
+        let dropResult = null;
+
+        bridge.attachSource(source, {
+            id: 'smoke-source',
+            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [dream.dnd.DND_EFFECTS.COPY],
+            createPayload() {
+                return {
+                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    data: {
+                        label: 'Bridge Probe'
+                    }
+                };
+            }
+        });
+
+        bridge.attachTarget(acceptTarget, {
+            id: 'smoke-target-accept',
+            accept(input) {
+                if (input.session.payload.type !== dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT) {
+                    return false;
+                }
+                return {
+                    accepted: true,
+                    effect: dream.dnd.DND_EFFECTS.COPY
+                };
+            },
+            drop(input) {
+                dropResult = input.session.payload.data;
+                return {
+                    inserted: true
+                };
+            }
+        });
+
+        bridge.attachTarget(rejectTarget, {
+            id: 'smoke-target-reject',
+            accept() {
+                return {
+                    accepted: false,
+                    reason: 'unsupported-target'
+                };
+            }
+        });
+
+        let dataTransfer = {
+            effectAllowed: null,
+            dropEffect: null,
+            setData() {
+                return true;
+            }
+        };
+
+        dispatchDrag(source, 'dragstart', dataTransfer);
+        let draggingAfterStart = source.classList.contains('cmln-dnd-dragging');
+
+        dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
+        let acceptClassesAfterEnter = {
+            accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
+            over: acceptTarget.classList.contains('cmln-dnd-target-over'),
+            reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
+        };
+        let acceptDropEffect = dataTransfer.dropEffect;
+
+        dispatchDrag(acceptTarget, 'dragleave', dataTransfer);
+        let acceptClassesAfterLeave = {
+            accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
+            over: acceptTarget.classList.contains('cmln-dnd-target-over'),
+            reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
+        };
+
+        dispatchDrag(rejectTarget, 'dragenter', dataTransfer);
+        let rejectClassesAfterEnter = {
+            accept: rejectTarget.classList.contains('cmln-dnd-target-accept'),
+            over: rejectTarget.classList.contains('cmln-dnd-target-over'),
+            reject: rejectTarget.classList.contains('cmln-dnd-target-reject')
+        };
+
+        dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
+        dispatchDrag(acceptTarget, 'drop', dataTransfer);
+        dispatchDrag(source, 'dragend', dataTransfer);
+
+        let report = {
+            sourceAttached: source.classList.contains('cmln-dnd-source'),
+            draggingAfterStart: draggingAfterStart,
+            effectAllowed: dataTransfer.effectAllowed,
+            acceptClassesAfterEnter: acceptClassesAfterEnter,
+            acceptDropEffect: acceptDropEffect,
+            acceptClassesAfterLeave: acceptClassesAfterLeave,
+            rejectClassesAfterEnter: rejectClassesAfterEnter,
+            sourceDraggingAfterEnd: source.classList.contains('cmln-dnd-dragging'),
+            dropInserted: dropResult != null && dropResult.label === 'Bridge Probe',
+            ok: false
+        };
+
+        report.ok =
+            report.sourceAttached === true &&
+            report.draggingAfterStart === true &&
+            report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
+            report.acceptClassesAfterEnter.accept === true &&
+            report.acceptClassesAfterEnter.over === true &&
+            report.acceptClassesAfterEnter.reject === false &&
+            report.acceptDropEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.acceptClassesAfterLeave.accept === false &&
+            report.acceptClassesAfterLeave.over === false &&
+            report.acceptClassesAfterLeave.reject === false &&
+            report.rejectClassesAfterEnter.accept === false &&
+            report.rejectClassesAfterEnter.over === false &&
+            report.rejectClassesAfterEnter.reject === true &&
+            report.sourceDraggingAfterEnd === false &&
+            report.dropInserted === true;
+
+        bridge.detachSource(source);
+        bridge.detachTarget(acceptTarget);
+        bridge.detachTarget(rejectTarget);
         root.remove();
         return report;
     }
@@ -1016,10 +1320,12 @@
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't6-tab-list-popup': t6TabListPopup,
+        't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
-        't10-tab-reorder': t10TabReorder
+        't10-tab-reorder': t10TabReorder,
+        't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses
     };
 
     let suites = {
@@ -1035,7 +1341,9 @@
             't10-tab-reorder'
         ],
         'ui-regression': [
-            't6-tab-list-popup'
+            't6-tab-list-popup',
+            't6-menu-bar-hover-blur',
+            't10-dnd-dom-bridge-classes'
         ]
     };
 
