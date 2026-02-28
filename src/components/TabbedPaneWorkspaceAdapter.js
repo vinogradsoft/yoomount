@@ -67,6 +67,19 @@ export default class TabbedPaneWorkspaceAdapter {
         return this.closeTabByContextId(activeContextId);
     }
 
+    moveTabBefore(sourceContextId, targetContextId) {
+        if (!this.runtime.moveContextBefore(sourceContextId, targetContextId)) {
+            return false;
+        }
+
+        if (!this.tabbedPane.moveTabComponentBefore(sourceContextId, targetContextId)) {
+            return false;
+        }
+
+        this.syncSelectionModel();
+        return true;
+    }
+
     selectTabByContextId(contextId) {
         if (!this.runtime.selectContext(contextId)) {
             return false;

@@ -2,13 +2,30 @@ import container from '../html/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";
+import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
+
+function resolveElement(component) {
+    let documentElement = document.getElementById(component.getID());
+    if (documentElement != null) {
+        return documentElement;
+    }
+
+    let html = component.getHtml();
+    if (html != null && typeof html.get === 'function') {
+        return html.get();
+    }
+
+    return null;
+}
+
 export default class TabUI extends ToolUI {
 
     constructor() {
         super();
+        this.dndBridge = new DnDDomBridge();
     }
 
     static createUi(component) {
@@ -66,12 +83,22 @@ export default class TabUI extends ToolUI {
     }
 
     htmlInserted(component) {
+        let element = resolveElement(component);
+        if (element != null) {
+            this.dndBridge.attachSource(element, component);
+            this.dndBridge.attachTarget(element, component);
+        }
         $("#" + component.getID()).on('click', '.cmln-tab-close', {component: component}, this.actionPerformed);
     }
 
     htmlRemoved(component) {
         super.htmlRemoved(component);
         component.setSelected(false);
+        let element = resolveElement(component);
+        if (element != null) {
+            this.dndBridge.detachSource(element);
+            this.dndBridge.detachTarget(element);
+        }
         $("#" + component.getID()).off('click', '.cmln-tab-close', this.actionPerformed);
     }
 

@@ -51,6 +51,27 @@ export default class WorkspaceRuntime {
         return true;
     }
 
+    moveContextBefore(contextId, targetContextId) {
+        if (!this.contextMap.has(contextId) || !this.contextMap.has(targetContextId)) {
+            return false;
+        }
+
+        if (contextId === targetContextId) {
+            return false;
+        }
+
+        let sourceIndex = this.contextOrder.indexOf(contextId);
+        let targetIndex = this.contextOrder.indexOf(targetContextId);
+        if (sourceIndex === -1 || targetIndex === -1) {
+            return false;
+        }
+
+        this.contextOrder.splice(sourceIndex, 1);
+        let nextTargetIndex = this.contextOrder.indexOf(targetContextId);
+        this.contextOrder.splice(nextTargetIndex, 0, contextId);
+        return true;
+    }
+
     selectContext(contextId) {
         if (!this.contextMap.has(contextId)) {
             return false;

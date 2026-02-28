@@ -373,6 +373,10 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.closeActiveTab();
     }
 
+    moveWorkspaceContextBefore(sourceContextId, targetContextId) {
+        return this.workspaceAdapter.moveTabBefore(sourceContextId, targetContextId);
+    }
+
     removeEditor(type) {
         if (this.components.length === 0) {
             return null;
@@ -461,6 +465,44 @@ export default class TabbedPane extends Container {
 
     getTabDescriptors() {
         return this.workspaceAdapter.toTabDescriptors();
+    }
+
+    moveTabComponentBefore(sourceContextId, targetContextId) {
+        let tabs = this.getTabs();
+        let sourceTab = tabs.find((tab) => tab.getID() === sourceContextId);
+        let targetTab = tabs.find((tab) => tab.getID() === targetContextId);
+        if (sourceTab == null || targetTab == null || sourceTab === targetTab) {
+            return false;
+        }
+
+        let orderedTabs = tabs.slice().filter((tab) => tab !== sourceTab);
+        let targetIndex = orderedTabs.findIndex((tab) => tab === targetTab);
+        if (targetIndex === -1) {
+            return false;
+        }
+        orderedTabs.splice(targetIndex, 0, sourceTab);
+
+        let nonTabs = this.components.filter((component) => !(component instanceof Tab));
+        this.components = orderedTabs.concat(nonTabs);
+        this.moveTabHtmlBefore(sourceTab.getID(), targetTab.getID());
+        return true;
+    }
+
+    moveTabHtmlBefore(sourceContextId, targetContextId) {
+        if (typeof document === 'undefined') {
+            return false;
+        }
+        let sourceElement = document.getElementById(sourceContextId);
+        let targetElement = document.getElementById(targetContextId);
+        if (sourceElement == null || targetElement == null) {
+            return false;
+        }
+        let parent = targetElement.parentElement;
+        if (parent == null) {
+            return false;
+        }
+        parent.insertBefore(sourceElement, targetElement);
+        return true;
     }
 
     getDnDTargetSpec() {

@@ -1,5 +1,6 @@
 import TabUI from "./ui/TabUI";
 import Tool from "./Tool";
+import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Tab extends Tool {
 
@@ -18,6 +19,68 @@ export default class Tab extends Tool {
 
     getTooltipText(text) {
         this.model.getTooltipText(text);
+    }
+
+    getDnDSourceSpec() {
+        let tab = this;
+        return {
+            id: 'tab:' + tab.getID(),
+            type: DND_CONTENT_TYPES.TAB_CONTEXT,
+            allowedEffects: [DND_EFFECTS.MOVE],
+            createPayload() {
+                return {
+                    type: DND_CONTENT_TYPES.TAB_CONTEXT,
+                    data: {
+                        contextId: tab.getID(),
+                        label: tab.getLabel()
+                    }
+                };
+            }
+        };
+    }
+
+    getDnDTargetSpec() {
+        let tab = this;
+        return {
+            id: 'tab-target:' + tab.getID(),
+            accept({session}) {
+                let payload = session != null ? session.payload : null;
+                let data = payload != null ? payload.data : null;
+                let parent = tab.getParent();
+                if (parent == null || typeof parent.moveWorkspaceContextBefore !== 'function') {
+                    return {
+                        accepted: false,
+                        reason: 'parent-unavailable'
+                    };
+                }
+                if (payload == null || payload.type !== DND_CONTENT_TYPES.TAB_CONTEXT) {
+                    return {
+                        accepted: false,
+                        reason: 'unsupported-type'
+                    };
+                }
+                if (data == null || data.contextId === tab.getID()) {
+                    return {
+                        accepted: false,
+                        reason: 'same-source'
+                    };
+                }
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE
+                };
+            },
+            drop({session}) {
+                let parent = tab.getParent();
+                let sourceContextId = session.payload.data.contextId;
+                let moved = parent.moveWorkspaceContextBefore(sourceContextId, tab.getID());
+                return {
+                    moved: moved,
+                    sourceContextId: sourceContextId,
+                    targetContextId: tab.getID()
+                };
+            }
+        };
     }
 
 }

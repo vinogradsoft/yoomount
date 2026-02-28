@@ -22,5 +22,6 @@ export const DND_EVENT_TYPES = Object.freeze({
 });
 
 export const DND_CONTENT_TYPES = Object.freeze({
-    PLUGIN_SLOT: 'plugin-slot'
+    PLUGIN_SLOT: 'plugin-slot',
+    TAB_CONTEXT: 'tab-context'
 });
