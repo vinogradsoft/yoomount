@@ -2,6 +2,7 @@ import Container from "./Container";
 import FrameUI from "./ui/FrameUI";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
+import SlotSchema from "./SlotSchema";
 
 export default class Frame extends Container {
 
@@ -16,12 +17,26 @@ export default class Frame extends Container {
         this.name;
         this.title;
         this.description;
+        this.slotSchema = this.createSlotSchema();
         this.init();
     }
 
     init() {
         this.visible = false;
         this.setUI(FrameUI.createUi(this));
+    }
+
+    createSlotSchema() {
+        return new SlotSchema({defaultSlotName: 'center'})
+            .register('top', (frame) => frame.getTopSpaceSelector())
+            .register('left', (frame) => frame.getLeftSpaceSelector())
+            .register('center', (frame) => frame.getSpaceSelector(), ['default'])
+            .register('right', (frame) => frame.getRightSpaceSelector())
+            .register('bottom', (frame) => frame.getBottomSpaceSelector());
+    }
+
+    getSlotSchema() {
+        return this.slotSchema;
     }
 
     setName(name) {
@@ -131,23 +146,12 @@ export default class Frame extends Container {
     }
 
     addTo(space, component) {
-        this.attachComponent(component, this.resolveInsertSpaceSelector(space), space);
+        let slot = this.resolveSlot(space);
+        this.attachComponent(component, slot.selector, slot.name);
     }
 
-    resolveInsertSpaceSelector(space) {
-        if (space === 'left') {
-            return this.getLeftSpaceSelector();
-        }
-        if (space === 'right') {
-            return this.getRightSpaceSelector();
-        }
-        if (space === 'top') {
-            return this.getTopSpaceSelector();
-        }
-        if (space === 'bottom') {
-            return this.getBottomSpaceSelector();
-        }
-        return this.getSpaceSelector();
+    resolveSlot(space) {
+        return this.slotSchema.resolve(space, this, 'Frame');
     }
 
     buildOf(environment) {
@@ -178,22 +182,7 @@ export default class Frame extends Container {
                 let component = this.components[i];
                 let componentEnv = component.toEnvironment();
                 let insertSpaceName = component.getInsertSpaceName();
-
-                if (typeof insertSpaceName === 'string' && insertSpaceName.length > 0) {
-                    componentEnv.space = insertSpaceName;
-                } else if (componentEnv.space === this.getLeftSpaceSelector()) {
-                    componentEnv.space = 'left';
-                } else if (componentEnv.space === this.getRightSpaceSelector()) {
-                    componentEnv.space = 'right';
-                } else if (componentEnv.space === this.getTopSpaceSelector()) {
-                    componentEnv.space = 'top';
-                } else if (componentEnv.space === this.getBottomSpaceSelector()) {
-                    componentEnv.space = 'bottom';
-                } else if (componentEnv.space === this.getSpaceSelector()) {
-                    componentEnv.space = 'center';
-                } else {
-                    componentEnv.space = 'default';
-                }
+                componentEnv.space = this.slotSchema.serialize(insertSpaceName, componentEnv.space, this) || 'default';
                 selfEnv.childs.push(componentEnv);
             }
         }

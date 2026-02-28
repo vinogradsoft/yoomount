@@ -6,6 +6,7 @@ import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
+import SlotSchema from "./SlotSchema";
 
 export default class TabbedPane extends Container {
 
@@ -23,6 +24,7 @@ export default class TabbedPane extends Container {
         this.editorHostRuntime = new EditorHostRuntime(this);
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
+        this.slotSchema = this.createSlotSchema();
         this.init();
     }
 
@@ -30,6 +32,17 @@ export default class TabbedPane extends Container {
         this.stateSubscribe = false;
         this.stateAccept = false;
         this.setUI(TabbedPaneUI.createUi(this));
+    }
+
+    createSlotSchema() {
+        return new SlotSchema({defaultSlotName: 'editor'})
+            .register('tab', (component) => component.getSelectorOfTabSpace())
+            .register('editor', (component) => component.getSelectorOfEditorSpace(), ['default'])
+            .register('tabList', (component) => component.getSelectorOfTabListSpace());
+    }
+
+    getSlotSchema() {
+        return this.slotSchema;
     }
 
     getSender() {
@@ -168,20 +181,12 @@ export default class TabbedPane extends Container {
     }
 
     addTo(space, component) {
-        this.attachComponent(component, this.resolveInsertSpaceSelector(space), space);
+        let slot = this.resolveSlot(space);
+        this.attachComponent(component, slot.selector, slot.name);
     }
 
-    resolveInsertSpaceSelector(space) {
-        if (space === 'tab') {
-            return this.getSelectorOfTabSpace();
-        }
-        if (space === 'editor') {
-            return this.getSelectorOfEditorSpace();
-        }
-        if (space === 'tabList') {
-            return this.getSelectorOfTabListSpace();
-        }
-        return undefined;
+    resolveSlot(space) {
+        return this.slotSchema.resolve(space, this, 'TabbedPane');
     }
 
     getSelectorOfTabListSpace() {
