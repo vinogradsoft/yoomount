@@ -1,5 +1,6 @@
 
 import {traceBusDispatch} from "./BusTrace";
+import {recordBusDispatch} from "./BusRecorder";
 
 export default class Dispatcher {
 
@@ -23,6 +24,7 @@ export default class Dispatcher {
     dispatch(event) {
         let message = event.data;
         traceBusDispatch(message);
+        recordBusDispatch(message);
         let name = message.name;
         if (name === 'remote') {
        //     console.log(message);
