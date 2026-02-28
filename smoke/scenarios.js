@@ -270,7 +270,15 @@
         let fileMenu = new debug.PopUpMenu();
         let fileOpen = new dream.components.MenuItem();
         fileOpen.setLabel('Open');
+        let fileRecent = new dream.components.MenuItem();
+        fileRecent.setLabel('Recent');
+        let fileRecentMenu = new debug.PopUpMenu();
+        let fileRecentProject = new dream.components.MenuItem();
+        fileRecentProject.setLabel('Project A');
+        fileRecentMenu.add(fileRecentProject);
+        fileRecent.setMenu(fileRecentMenu);
         fileMenu.add(fileOpen);
+        fileMenu.add(fileRecent);
         file.setMenu(fileMenu);
 
         let edit = new debug.MenuBarItem();
@@ -303,7 +311,14 @@
             },
             menus: {
                 file: fileMenu,
-                edit: editMenu
+                edit: editMenu,
+                fileRecent: fileRecentMenu
+            },
+            items: {
+                fileOpen: fileOpen,
+                fileRecent: fileRecent,
+                fileRecentProject: fileRecentProject,
+                editCopy: editCopy
             },
             outsideButton: outsideButton
         };
@@ -881,6 +896,100 @@
         return report;
     }
 
+    async function t6MenuNestedPopupChain() {
+        let dream = await getDream();
+        let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-nested-popup-chain-root');
+        let menuBar = fixture.menuBar;
+        let fileRoot = document.getElementById(fixture.roots.file.getID());
+        let recentItem = document.getElementById(fixture.items.fileRecent.getID());
+        let recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getID());
+        let outsideButton = fixture.outsideButton;
+
+        if (!fileRoot) {
+            throw new Error('File root menu item not found');
+        }
+
+        fileRoot.focus();
+        dispatchMouse(fileRoot, 'click');
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === true;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested chain root popup open'
+        });
+
+        recentItem = document.getElementById(fixture.items.fileRecent.getID());
+        if (!recentItem) {
+            throw new Error('Recent submenu item not found');
+        }
+
+        recentItem.dispatchEvent(new MouseEvent('mouseover', {
+            bubbles: true,
+            cancelable: true,
+            view: window
+        }));
+
+        await waitFor(function () {
+            return fixture.menus.fileRecent.isVisible() === true;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested submenu open'
+        });
+
+        let popupCountAfterNestedOpen = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+
+        recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getID());
+        if (!recentProjectItem) {
+            throw new Error('Recent submenu leaf not found');
+        }
+
+        recentProjectItem.focus();
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === true &&
+                fixture.menus.fileRecent.isVisible() === true &&
+                menuBar.getSelectedModel().isSelected() === true;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested submenu chain stable'
+        });
+
+        let popupCountInsideChain = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let selectedIndexInsideChain = menuBar.getSelectedModel().getSelectedIndex();
+
+        outsideButton.focus();
+
+        await waitFor(function () {
+            return fixture.menus.file.isVisible() === false &&
+                fixture.menus.fileRecent.isVisible() === false &&
+                menuBar.getSelectedModel().isSelected() === false;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested submenu outside blur close'
+        });
+
+        let report = {
+            popupCountAfterNestedOpen: popupCountAfterNestedOpen,
+            popupCountInsideChain: popupCountInsideChain,
+            selectedIndexInsideChain: selectedIndexInsideChain,
+            popupCountAfterBlur: document.querySelectorAll('.cmln-popup-menu.cmln-show').length,
+            selectedAfterBlur: menuBar.getSelectedModel().isSelected(),
+            ok: false
+        };
+
+        report.ok =
+            report.popupCountAfterNestedOpen === 2 &&
+            report.popupCountInsideChain === 2 &&
+            report.selectedIndexInsideChain === 0 &&
+            report.popupCountAfterBlur === 0 &&
+            report.selectedAfterBlur === false;
+
+        fixture.frame.setVisible(false);
+        fixture.root.remove();
+        return report;
+    }
+
     async function t10DndDomBridgeClasses() {
         let dream = await getDream();
         let rootId = 't10-dnd-dom-bridge-smoke-root';
@@ -1321,6 +1430,7 @@
         't4-workspace-runtime': t4WorkspaceRuntime,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
+        't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
@@ -1343,6 +1453,7 @@
         'ui-regression': [
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
+            't6-menu-nested-popup-chain',
             't10-dnd-dom-bridge-classes'
         ]
     };
