@@ -1,13 +1,13 @@
 import SessionManager from "./SessionManager";
-import LegacyDomPluginLoadStrategy from "./LegacyDomPluginLoadStrategy";
+import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 
 export default class PluginLoader {
 
-    constructor(pluginStorage, loadStrategy = new LegacyDomPluginLoadStrategy()) {
+    constructor(pluginStorage, strategySelector = new PluginLoadStrategySelector()) {
         this.sender;
         this.pluginStorage = pluginStorage;
         this.sessionManager;
-        this.loadStrategy = loadStrategy;
+        this.strategySelector = strategySelector;
     }
 
     getName() {
@@ -52,14 +52,19 @@ export default class PluginLoader {
         this.sessionManager.sessionFinal(event);
     }
 
+    getSelectedStrategy(event) {
+        return this.strategySelector.select(event);
+    }
+
     processLoad(event) {
         let loader = this;
-        this.loadStrategy.load(event,
+        let strategyRecord = this.getSelectedStrategy(event);
+        strategyRecord.strategy.load(event,
             function (domEvent, message, scriptPlugin) {
-                loader.processRegister(domEvent, message, scriptPlugin);
+                loader.processRegister(domEvent, message, scriptPlugin, strategyRecord);
             },
             function (domEvent, message, scriptPlugin) {
-                loader.processLoadError(domEvent, message, scriptPlugin, 'register');
+                loader.processLoadError(domEvent, message, scriptPlugin, 'register', strategyRecord);
             });
     }
 
@@ -77,11 +82,14 @@ export default class PluginLoader {
         });
     }
 
-    createLoadErrorDetails(event, src, phase, code, extra = {}) {
+    createLoadErrorDetails(event, src, phase, code, strategyRecord, extra = {}) {
         return Object.assign({
             code: code,
             phase: phase,
             pluginName: event.meta.name,
+            strategyName: strategyRecord != null ? strategyRecord.name : null,
+            requestedStrategyName: strategyRecord != null ? strategyRecord.requestedName : null,
+            strategyFallback: strategyRecord != null ? strategyRecord.fallback : false,
             assetSrc: src != null && typeof src.getAttribute === 'function'
                 ? src.getAttribute('src')
                 : null,
@@ -91,28 +99,28 @@ export default class PluginLoader {
         }, extra);
     }
 
-    processLoadError(e, event, src, phase) {
-        this.loadStrategy.clear(src);
-        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'SCRIPT_LOAD_ERROR', {
+    processLoadError(e, event, src, phase, strategyRecord) {
+        strategyRecord.strategy.clear(src);
+        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'SCRIPT_LOAD_ERROR', strategyRecord, {
             eventType: e != null && typeof e.type === 'string' ? e.type : null
         }));
         this.sessionManager.activity(event);
     }
 
-    resolvePlugin(event, src, phase) {
-        this.loadStrategy.clear(src);
-        let plugin = this.loadStrategy.resolve(event);
+    resolvePlugin(event, src, phase, strategyRecord) {
+        strategyRecord.strategy.clear(src);
+        let plugin = strategyRecord.strategy.resolve(event);
         if (plugin != null) {
             return plugin;
         }
 
-        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'PLUGIN_GLOBAL_NOT_FOUND'));
+        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'PLUGIN_GLOBAL_NOT_FOUND', strategyRecord));
         this.sessionManager.activity(event);
         return null;
     }
 
-    processRegister(e, event, src) {
-        let plugin = this.resolvePlugin(event, src, 'register');
+    processRegister(e, event, src, strategyRecord) {
+        let plugin = this.resolvePlugin(event, src, 'register', strategyRecord);
         if (plugin == null) {
             return;
         }
@@ -148,18 +156,19 @@ export default class PluginLoader {
 
     processRemove(event) {
         let loader = this;
-        this.loadStrategy.reload(event,
+        let strategyRecord = this.getSelectedStrategy(event);
+        strategyRecord.strategy.reload(event,
             function (domEvent, message, scriptPlugin) {
-                loader.processUpdate(domEvent, message, scriptPlugin);
+                loader.processUpdate(domEvent, message, scriptPlugin, strategyRecord);
             },
             function (domEvent, message, scriptPlugin) {
-                loader.processLoadError(domEvent, message, scriptPlugin, 'update');
+                loader.processLoadError(domEvent, message, scriptPlugin, 'update', strategyRecord);
             });
     }
 
-    processUpdate(e, event, src) {
+    processUpdate(e, event, src, strategyRecord) {
         let meta = event.meta;
-        let value = this.resolvePlugin(event, src, 'update');
+        let value = this.resolvePlugin(event, src, 'update', strategyRecord);
         if (value == null) {
             return;
         }

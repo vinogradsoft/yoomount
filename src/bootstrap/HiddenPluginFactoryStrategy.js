@@ -19,6 +19,9 @@ export default class HiddenPluginFactoryStrategy {
         if (this.env.hasOwnProperty('dependency')) {
             meta.dependency = this.env.dependency;
         }
+        if (this.env.hasOwnProperty('loader')) {
+            meta.loader = this.env.loader;
+        }
 
         return {
             head: 'job',
