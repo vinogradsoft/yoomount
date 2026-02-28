@@ -10,6 +10,10 @@ import {getGlobalDnDService} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
+import * as bootstrapApi from "../public/bootstrap";
+import * as busApi from "../public/bus";
+import * as componentsApi from "../public/components";
+import * as dndApi from "../public/dnd";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
 import {BUS_RECORDER_MODES, DEFAULT_MACRO_RECORD_ALLOWLIST, WORKSPACE_SESSION_MACRO_ALLOWLIST} from "../bus/BusRecorder";
@@ -34,7 +38,22 @@ export function createDefaultPlatformBootstrap() {
 }
 
 export function createBootstrapDebugApi() {
+    let appApi = {
+        createBootstrapDebugApi: createBootstrapDebugApi,
+        createDefaultDreamArgs: createDefaultDreamArgs,
+        createDefaultPlatformBootstrap: createDefaultPlatformBootstrap,
+        createDreamApp: createDreamApp,
+        exposeBootstrapDebugApi: exposeBootstrapDebugApi,
+        startDreamApp: startDreamApp,
+        startDreamWithArgs: startDreamWithArgs,
+        startDefaultDreamApp: startDefaultDreamApp
+    };
+
     return {
+        app: appApi,
+        bootstrap: bootstrapApi,
+        bus: busApi,
+        components: componentsApi,
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
         RuntimeConfig: RuntimeConfig,
@@ -49,6 +68,7 @@ export function createBootstrapDebugApi() {
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,
         DnDService: DnDService,
         DnDDomBridge: DnDDomBridge,
+        dnd: dndApi,
         getGlobalDnDService: getGlobalDnDService,
         DND_CONTENT_TYPES: DND_CONTENT_TYPES,
         DND_EFFECTS: DND_EFFECTS,
