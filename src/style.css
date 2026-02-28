@@ -235,6 +235,71 @@ body.cmln-dnd-feedback-reject{
     cursor: not-allowed;
 }
 
+.cmln-dnd-feedback-overlay{
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 2147483647;
+    min-width: 180px;
+    max-width: 280px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    background: rgba(22, 24, 28, 0.92);
+    color: #f2f4f7;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 120ms linear, transform 120ms ease, border-color 120ms ease;
+}
+
+.cmln-dnd-feedback-overlay.cmln-show{
+    opacity: 1;
+    transform: translateY(0px);
+}
+
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept{
+    border-color: rgba(141, 207, 114, 0.82);
+}
+
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject{
+    border-color: rgba(210, 111, 111, 0.82);
+}
+
+.cmln-dnd-feedback-status{
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.cmln-dnd-feedback-meta{
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cmln-dnd-feedback-source,
+.cmln-dnd-feedback-target,
+.cmln-dnd-feedback-effect{
+    min-height: 18px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 1.2rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.cmln-dnd-feedback-effect{
+    background: rgba(255, 255, 255, 0.12);
+}
+
 .cmln-max .cmln-expand{
     display: none;
 }

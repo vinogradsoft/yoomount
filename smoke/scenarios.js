@@ -183,6 +183,29 @@
         return event;
     }
 
+    function readDndOverlay() {
+        let overlay = document.querySelector('.cmln-dnd-feedback-overlay');
+        let status = overlay ? overlay.querySelector('.cmln-dnd-feedback-status') : null;
+        let source = overlay ? overlay.querySelector('.cmln-dnd-feedback-source') : null;
+        let target = overlay ? overlay.querySelector('.cmln-dnd-feedback-target') : null;
+        let effect = overlay ? overlay.querySelector('.cmln-dnd-feedback-effect') : null;
+
+        return {
+            present: overlay != null,
+            visible: overlay != null && overlay.classList.contains('cmln-show'),
+            accept: overlay != null && overlay.classList.contains('cmln-dnd-overlay-accept'),
+            reject: overlay != null && overlay.classList.contains('cmln-dnd-overlay-reject'),
+            state: overlay ? overlay.dataset.cmlnDndState || null : null,
+            sourceType: overlay ? overlay.dataset.cmlnDndSourceType || null : null,
+            targetId: overlay ? overlay.dataset.cmlnDndTarget || null : null,
+            effectValue: overlay ? overlay.dataset.cmlnDndEffect || null : null,
+            statusText: status ? status.textContent : null,
+            sourceText: source ? source.textContent : null,
+            targetText: target ? target.textContent : null,
+            effectText: effect ? effect.textContent : null
+        };
+    }
+
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
@@ -1181,6 +1204,7 @@
             effect: document.body.dataset.cmlnDndEffect || null,
             target: document.body.dataset.cmlnDndTarget || null
         };
+        let overlayAfterStart = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
         let acceptClassesAfterEnter = {
@@ -1198,6 +1222,7 @@
             effect: document.body.dataset.cmlnDndEffect || null,
             target: document.body.dataset.cmlnDndTarget || null
         };
+        let overlayAfterAcceptEnter = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragleave', dataTransfer);
         let acceptClassesAfterLeave = {
@@ -1213,6 +1238,7 @@
             effect: document.body.dataset.cmlnDndEffect || null,
             target: document.body.dataset.cmlnDndTarget || null
         };
+        let overlayAfterAcceptLeave = readDndOverlay();
 
         dispatchDrag(rejectTarget, 'dragenter', dataTransfer);
         let rejectClassesAfterEnter = {
@@ -1228,6 +1254,7 @@
             effect: document.body.dataset.cmlnDndEffect || null,
             target: document.body.dataset.cmlnDndTarget || null
         };
+        let overlayAfterRejectEnter = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
         dispatchDrag(acceptTarget, 'drop', dataTransfer);
@@ -1242,21 +1269,27 @@
             effect: document.body.dataset.cmlnDndEffect || null,
             target: document.body.dataset.cmlnDndTarget || null
         };
+        let overlayAfterDrop = readDndOverlay();
 
         let report = {
             sourceAttached: source.classList.contains('cmln-dnd-source'),
             draggingAfterStart: draggingAfterStart,
             bodyAfterStart: bodyAfterStart,
+            overlayAfterStart: overlayAfterStart,
             effectAllowed: dataTransfer.effectAllowed,
             acceptClassesAfterEnter: acceptClassesAfterEnter,
             acceptDropEffect: acceptDropEffect,
             bodyAfterAcceptEnter: bodyAfterAcceptEnter,
+            overlayAfterAcceptEnter: overlayAfterAcceptEnter,
             acceptClassesAfterLeave: acceptClassesAfterLeave,
             bodyAfterAcceptLeave: bodyAfterAcceptLeave,
+            overlayAfterAcceptLeave: overlayAfterAcceptLeave,
             rejectClassesAfterEnter: rejectClassesAfterEnter,
             bodyAfterRejectEnter: bodyAfterRejectEnter,
+            overlayAfterRejectEnter: overlayAfterRejectEnter,
             sourceDraggingAfterEnd: source.classList.contains('cmln-dnd-dragging'),
             bodyAfterDrop: bodyAfterDrop,
+            overlayAfterDrop: overlayAfterDrop,
             dropInserted: dropResult != null && dropResult.label === 'Bridge Probe',
             ok: false
         };
@@ -1269,6 +1302,16 @@
             report.bodyAfterStart.reject === false &&
             report.bodyAfterStart.state === 'dragging' &&
             report.bodyAfterStart.effect === null &&
+            report.overlayAfterStart.present === true &&
+            report.overlayAfterStart.visible === true &&
+            report.overlayAfterStart.accept === false &&
+            report.overlayAfterStart.reject === false &&
+            report.overlayAfterStart.state === 'dragging' &&
+            report.overlayAfterStart.sourceType === dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
+            report.overlayAfterStart.targetId === null &&
+            report.overlayAfterStart.effectValue === null &&
+            report.overlayAfterStart.statusText === 'Dragging' &&
+            report.overlayAfterStart.effectText === 'Copy' &&
             report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
             report.acceptClassesAfterEnter.accept === true &&
             report.acceptClassesAfterEnter.over === true &&
@@ -1281,6 +1324,14 @@
             report.bodyAfterAcceptEnter.state === 'over' &&
             report.bodyAfterAcceptEnter.effect === dream.dnd.DND_EFFECTS.COPY &&
             report.bodyAfterAcceptEnter.target === 'smoke-target-accept' &&
+            report.overlayAfterAcceptEnter.visible === true &&
+            report.overlayAfterAcceptEnter.accept === true &&
+            report.overlayAfterAcceptEnter.reject === false &&
+            report.overlayAfterAcceptEnter.state === 'over' &&
+            report.overlayAfterAcceptEnter.targetId === 'smoke-target-accept' &&
+            report.overlayAfterAcceptEnter.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.overlayAfterAcceptEnter.statusText === 'Ready to drop' &&
+            report.overlayAfterAcceptEnter.effectText === 'Copy' &&
             report.acceptClassesAfterLeave.accept === false &&
             report.acceptClassesAfterLeave.over === false &&
             report.acceptClassesAfterLeave.reject === false &&
@@ -1289,6 +1340,13 @@
             report.bodyAfterAcceptLeave.reject === false &&
             report.bodyAfterAcceptLeave.state === 'dragging' &&
             report.bodyAfterAcceptLeave.effect === null &&
+            report.overlayAfterAcceptLeave.visible === true &&
+            report.overlayAfterAcceptLeave.accept === false &&
+            report.overlayAfterAcceptLeave.reject === false &&
+            report.overlayAfterAcceptLeave.state === 'dragging' &&
+            report.overlayAfterAcceptLeave.targetId === null &&
+            report.overlayAfterAcceptLeave.effectValue === null &&
+            report.overlayAfterAcceptLeave.statusText === 'Dragging' &&
             report.rejectClassesAfterEnter.accept === false &&
             report.rejectClassesAfterEnter.over === false &&
             report.rejectClassesAfterEnter.reject === true &&
@@ -1298,6 +1356,14 @@
             report.bodyAfterRejectEnter.state === 'dragging' &&
             report.bodyAfterRejectEnter.effect === null &&
             report.bodyAfterRejectEnter.target === 'smoke-target-reject' &&
+            report.overlayAfterRejectEnter.visible === true &&
+            report.overlayAfterRejectEnter.accept === false &&
+            report.overlayAfterRejectEnter.reject === true &&
+            report.overlayAfterRejectEnter.state === 'dragging' &&
+            report.overlayAfterRejectEnter.targetId === 'smoke-target-reject' &&
+            report.overlayAfterRejectEnter.effectValue === null &&
+            report.overlayAfterRejectEnter.statusText === 'Drop blocked' &&
+            report.overlayAfterRejectEnter.effectText === 'unsupported-target' &&
             report.sourceDraggingAfterEnd === false &&
             report.bodyAfterDrop.active === false &&
             report.bodyAfterDrop.accept === false &&
@@ -1306,6 +1372,9 @@
             report.bodyAfterDrop.state === null &&
             report.bodyAfterDrop.effect === null &&
             report.bodyAfterDrop.target === null &&
+            report.overlayAfterDrop.visible === false &&
+            report.overlayAfterDrop.targetId === null &&
+            report.overlayAfterDrop.effectValue === null &&
             report.dropInserted === true;
 
         bridge.detachSource(source);
@@ -1396,7 +1465,8 @@
             over: parentTarget.classList.contains('cmln-dnd-target-over'),
             reject: parentTarget.classList.contains('cmln-dnd-target-reject'),
             bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null
+            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            overlay: readDndOverlay()
         };
 
         dispatchDrag(childTarget, 'dragenter', dataTransfer);
@@ -1407,7 +1477,8 @@
             childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
             childOver: childTarget.classList.contains('cmln-dnd-target-over'),
             bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null
+            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            overlay: readDndOverlay()
         };
 
         dispatchDrag(childTarget, 'dragleave', dataTransfer);
@@ -1418,7 +1489,8 @@
             childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
             childOver: childTarget.classList.contains('cmln-dnd-target-over'),
             bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null
+            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            overlay: readDndOverlay()
         };
 
         dispatchDrag(parentTarget, 'drop', dataTransfer);
@@ -1442,18 +1514,30 @@
             report.parentAfterEnter.reject === false &&
             report.parentAfterEnter.bodyTarget === 'nested-parent-target' &&
             report.parentAfterEnter.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.parentAfterEnter.overlay.visible === true &&
+            report.parentAfterEnter.overlay.accept === true &&
+            report.parentAfterEnter.overlay.targetId === 'nested-parent-target' &&
+            report.parentAfterEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
             report.nestedAfterChildEnter.parentAccept === false &&
             report.nestedAfterChildEnter.parentOver === false &&
             report.nestedAfterChildEnter.childAccept === true &&
             report.nestedAfterChildEnter.childOver === true &&
             report.nestedAfterChildEnter.bodyTarget === 'nested-child-target' &&
             report.nestedAfterChildEnter.bodyEffect === dream.dnd.DND_EFFECTS.MOVE &&
+            report.nestedAfterChildEnter.overlay.visible === true &&
+            report.nestedAfterChildEnter.overlay.accept === true &&
+            report.nestedAfterChildEnter.overlay.targetId === 'nested-child-target' &&
+            report.nestedAfterChildEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
             report.nestedAfterChildLeave.parentAccept === true &&
             report.nestedAfterChildLeave.parentOver === true &&
             report.nestedAfterChildLeave.childAccept === false &&
             report.nestedAfterChildLeave.childOver === false &&
             report.nestedAfterChildLeave.bodyTarget === 'nested-parent-target' &&
             report.nestedAfterChildLeave.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.nestedAfterChildLeave.overlay.visible === true &&
+            report.nestedAfterChildLeave.overlay.accept === true &&
+            report.nestedAfterChildLeave.overlay.targetId === 'nested-parent-target' &&
+            report.nestedAfterChildLeave.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
             report.bodyAfterDrop.active === false &&
             report.bodyAfterDrop.target === null &&
             report.bodyAfterDrop.effect === null;
