@@ -130,6 +130,19 @@ export default class Slot extends Container {
         return {
             id: 'slot:' + slot.getID(),
             type: DND_CONTENT_TYPES.PLUGIN_SLOT,
+            feedbackLabel() {
+                let label = typeof slot.getLabel === 'function' ? slot.getLabel() : null;
+                if (typeof label === 'string' && label.length > 0) {
+                    return 'Palette item: ' + label;
+                }
+
+                let pluginName = typeof slot.getPluginName === 'function' ? slot.getPluginName() : null;
+                if (typeof pluginName === 'string' && pluginName.length > 0) {
+                    return 'Palette item: ' + pluginName;
+                }
+
+                return 'Palette item';
+            },
             allowedEffects: [DND_EFFECTS.COPY],
             createPayload() {
                 return {

@@ -458,6 +458,7 @@ export default class TabbedPane extends Container {
         let tabbedPane = this;
         return {
             id: 'tabbed-pane:' + tabbedPane.getID() + ':editor',
+            feedbackLabel: 'Workspace editor',
             accept({session}) {
                 if (session == null || session.payload == null || session.payload.type !== DND_CONTENT_TYPES.PLUGIN_SLOT) {
                     return {

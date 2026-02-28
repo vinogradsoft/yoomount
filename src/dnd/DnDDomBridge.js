@@ -161,11 +161,139 @@ function getEffectLabel(effect) {
     return '';
 }
 
+function getContentTypeLabel(type) {
+    if (type === 'plugin-slot') {
+        return 'Palette item';
+    }
+    if (type === 'tab-context') {
+        return 'Tab';
+    }
+    if (typeof type !== 'string' || type.length < 1) {
+        return 'Item';
+    }
+
+    return type;
+}
+
 function getAllowedEffectsLabel(session) {
     let items = Array.isArray(session != null ? session.allowedEffects : null)
         ? session.allowedEffects.map(getEffectLabel).filter(Boolean)
         : [];
     return items.join(', ');
+}
+
+function getRejectReasonLabel(reason) {
+    if (reason === 'unsupported-target') {
+        return 'Target does not accept this item';
+    }
+    if (reason === 'unsupported-type') {
+        return 'Unsupported item type';
+    }
+    if (reason === 'same-source') {
+        return 'Item is already here';
+    }
+    if (reason === 'parent-unavailable') {
+        return 'Target parent is unavailable';
+    }
+    if (reason === 'sender-unavailable') {
+        return 'Workspace sender is unavailable';
+    }
+    if (reason === 'effect-not-allowed') {
+        return 'Effect is not allowed';
+    }
+    if (reason === 'effect-not-supported') {
+        return 'Effect is not supported';
+    }
+    if (typeof reason === 'string' && reason.length > 0) {
+        return reason;
+    }
+    return 'Not allowed';
+}
+
+function resolveFeedbackLabel(label) {
+    return typeof label === 'string' && label.length > 0
+        ? label
+        : null;
+}
+
+function getSpecFeedbackLabel(spec, context) {
+    if (spec == null || typeof spec !== 'object') {
+        return null;
+    }
+
+    if (typeof spec.feedbackLabel === 'function') {
+        return resolveFeedbackLabel(spec.feedbackLabel(context));
+    }
+
+    if (typeof spec.feedbackLabel === 'string') {
+        return resolveFeedbackLabel(spec.feedbackLabel);
+    }
+
+    if (typeof spec.label === 'function') {
+        return resolveFeedbackLabel(spec.label(context));
+    }
+
+    if (typeof spec.label === 'string') {
+        return resolveFeedbackLabel(spec.label);
+    }
+
+    return null;
+}
+
+function getPayloadPrimaryLabel(session) {
+    let payload = session != null ? session.payload : null;
+    let data = payload != null ? payload.data : null;
+
+    if (data != null && typeof data.label === 'string' && data.label.length > 0) {
+        return data.label;
+    }
+
+    if (data != null && typeof data.pluginName === 'string' && data.pluginName.length > 0) {
+        return data.pluginName;
+    }
+
+    if (payload != null && payload.meta != null && typeof payload.meta.label === 'string' && payload.meta.label.length > 0) {
+        return payload.meta.label;
+    }
+
+    return null;
+}
+
+function getSourceFeedbackText(state, session) {
+    let spec = state.sourceSpecs.get(session.sourceId) || null;
+    let label = getSpecFeedbackLabel(spec, {
+        session: session,
+        payload: session.payload,
+        sourceId: session.sourceId
+    });
+    if (label != null) {
+        return label;
+    }
+
+    let baseLabel = getContentTypeLabel(session.payload != null ? session.payload.type : null);
+    let primaryLabel = getPayloadPrimaryLabel(session);
+    if (primaryLabel != null) {
+        return baseLabel + ': ' + primaryLabel;
+    }
+
+    return baseLabel;
+}
+
+function getTargetFeedbackText(activeEntry, session) {
+    if (activeEntry == null) {
+        return 'Waiting for target';
+    }
+
+    let label = getSpecFeedbackLabel(activeEntry.spec, {
+        session: session,
+        decision: activeEntry.decision,
+        targetId: activeEntry.id
+    });
+    if (label != null) {
+        return label;
+    }
+
+    return activeEntry.id;
 }
 
 function ensureFeedbackOverlay() {
@@ -552,16 +680,12 @@ function syncFeedbackOverlay(state, session, activeEntry) {
         : rejected
             ? 'Drop blocked'
             : 'Dragging';
-    overlay.source.textContent = session.payload != null && typeof session.payload.type === 'string'
-        ? session.payload.type
-        : '';
-    overlay.target.textContent = activeEntry != null
-        ? activeEntry.id
-        : 'Waiting for target';
+    overlay.source.textContent = getSourceFeedbackText(state, session);
+    overlay.target.textContent = getTargetFeedbackText(activeEntry, session);
     overlay.effect.textContent = accepted
         ? getEffectLabel(decision.effect)
         : rejected
-            ? decision.reason || 'Not allowed'
+            ? getRejectReasonLabel(decision.reason)
             : getAllowedEffectsLabel(session);
 
     let positionMode = null;
@@ -603,6 +727,7 @@ function getServiceVisualState(service) {
 
     state = {
         service: service,
+        sourceSpecs: new Map(),
         sourceElements: new Map(),
         targetElements: new Map(),
         targetEntries: new Map(),
@@ -642,6 +767,7 @@ export default class DnDDomBridge {
         }
 
         this.service.registerSource(spec);
+        this.visualState.sourceSpecs.set(spec.id, spec);
 
         let bridge = this;
         let state = {
@@ -687,6 +813,7 @@ export default class DnDDomBridge {
         element.removeAttribute('draggable');
         element.classList.remove(CSS.SOURCE, CSS.DRAGGING);
         unregisterElement(this.visualState.sourceElements, state.id, element);
+        this.visualState.sourceSpecs.delete(state.id);
         this.service.unregisterSource(state.id);
         this.sourceStates.delete(element);
         return true;
@@ -711,6 +838,7 @@ export default class DnDDomBridge {
         let bridge = this;
         let state = {
             id: spec.id,
+            spec: spec,
             element: element,
             depth: 0,
             decision: null,

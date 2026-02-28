@@ -1407,6 +1407,7 @@
 
         bridge.attachTarget(acceptTarget, {
             id: 'smoke-target-accept',
+            feedbackLabel: 'Workspace editor',
             accept(input) {
                 if (input.session.payload.type !== dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT) {
                     return false;
@@ -1426,6 +1427,7 @@
 
         bridge.attachTarget(rejectTarget, {
             id: 'smoke-target-reject',
+            feedbackLabel: 'Blocked target',
             accept() {
                 return {
                     accepted: false,
@@ -1562,6 +1564,8 @@
             isPixelValue(report.overlayAfterStart.left) &&
             isPixelValue(report.overlayAfterStart.top) &&
             report.overlayAfterStart.statusText === 'Dragging' &&
+            report.overlayAfterStart.sourceText === 'Palette item: Bridge Probe' &&
+            report.overlayAfterStart.targetText === 'Waiting for target' &&
             report.overlayAfterStart.effectText === 'Copy' &&
             report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
             report.acceptClassesAfterEnter.accept === true &&
@@ -1585,6 +1589,8 @@
             isPixelValue(report.overlayAfterAcceptEnter.left) &&
             report.overlayAfterAcceptEnter.top === '138px' &&
             report.overlayAfterAcceptEnter.statusText === 'Ready to drop' &&
+            report.overlayAfterAcceptEnter.sourceText === 'Palette item: Bridge Probe' &&
+            report.overlayAfterAcceptEnter.targetText === 'Workspace editor' &&
             report.overlayAfterAcceptEnter.effectText === 'Copy' &&
             report.acceptClassesAfterLeave.accept === false &&
             report.acceptClassesAfterLeave.over === false &&
@@ -1604,6 +1610,8 @@
             isPixelValue(report.overlayAfterAcceptLeave.left) &&
             report.overlayAfterAcceptLeave.top === '138px' &&
             report.overlayAfterAcceptLeave.statusText === 'Dragging' &&
+            report.overlayAfterAcceptLeave.sourceText === 'Palette item: Bridge Probe' &&
+            report.overlayAfterAcceptLeave.targetText === 'Waiting for target' &&
             report.rejectClassesAfterEnter.accept === false &&
             report.rejectClassesAfterEnter.over === false &&
             report.rejectClassesAfterEnter.reject === true &&
@@ -1623,7 +1631,9 @@
             isPixelValue(report.overlayAfterRejectEnter.left) &&
             report.overlayAfterRejectEnter.top === '228px' &&
             report.overlayAfterRejectEnter.statusText === 'Drop blocked' &&
-            report.overlayAfterRejectEnter.effectText === 'unsupported-target' &&
+            report.overlayAfterRejectEnter.sourceText === 'Palette item: Bridge Probe' &&
+            report.overlayAfterRejectEnter.targetText === 'Blocked target' &&
+            report.overlayAfterRejectEnter.effectText === 'Target does not accept this item' &&
             report.sourceDraggingAfterEnd === false &&
             report.bodyAfterDrop.active === false &&
             report.bodyAfterDrop.accept === false &&
@@ -1682,6 +1692,7 @@
 
         bridge.attachTarget(parentTarget, {
             id: 'nested-parent-target',
+            feedbackLabel: 'Parent target',
             accept() {
                 return {
                     accepted: true,
@@ -1697,6 +1708,7 @@
 
         bridge.attachTarget(childTarget, {
             id: 'nested-child-target',
+            feedbackLabel: 'Child target',
             accept() {
                 return {
                     accepted: true,
@@ -1782,6 +1794,9 @@
             report.parentAfterEnter.overlay.positionMode === 'cursor' &&
             isPixelValue(report.parentAfterEnter.overlay.left) &&
             report.parentAfterEnter.overlay.top === '138px' &&
+            report.parentAfterEnter.overlay.sourceText === 'Palette item: Nested Probe' &&
+            report.parentAfterEnter.overlay.targetText === 'Parent target' &&
+            report.parentAfterEnter.overlay.effectText === 'Copy' &&
             report.nestedAfterChildEnter.parentAccept === false &&
             report.nestedAfterChildEnter.parentOver === false &&
             report.nestedAfterChildEnter.childAccept === true &&
@@ -1795,6 +1810,9 @@
             report.nestedAfterChildEnter.overlay.positionMode === 'cursor' &&
             isPixelValue(report.nestedAfterChildEnter.overlay.left) &&
             report.nestedAfterChildEnter.overlay.top === '188px' &&
+            report.nestedAfterChildEnter.overlay.sourceText === 'Palette item: Nested Probe' &&
+            report.nestedAfterChildEnter.overlay.targetText === 'Child target' &&
+            report.nestedAfterChildEnter.overlay.effectText === 'Move' &&
             report.nestedAfterChildLeave.parentAccept === true &&
             report.nestedAfterChildLeave.parentOver === true &&
             report.nestedAfterChildLeave.childAccept === false &&
@@ -1808,6 +1826,9 @@
             report.nestedAfterChildLeave.overlay.positionMode === 'cursor' &&
             isPixelValue(report.nestedAfterChildLeave.overlay.left) &&
             report.nestedAfterChildLeave.overlay.top === '188px' &&
+            report.nestedAfterChildLeave.overlay.sourceText === 'Palette item: Nested Probe' &&
+            report.nestedAfterChildLeave.overlay.targetText === 'Parent target' &&
+            report.nestedAfterChildLeave.overlay.effectText === 'Copy' &&
             report.bodyAfterDrop.active === false &&
             report.bodyAfterDrop.target === null &&
             report.bodyAfterDrop.effect === null;
@@ -3085,6 +3106,9 @@
             typeof report.beforeDropBody.target === 'string' &&
             report.beforeDropOverlay.accept === true &&
             report.beforeDropOverlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
+            report.beforeDropOverlay.sourceText === 'Tab: Tab 3' &&
+            report.beforeDropOverlay.targetText === 'Insert before: Tab 1' &&
+            report.beforeDropOverlay.effectText === 'Move' &&
             report.labels.length === 3 &&
             report.labels[0] === 'Tab 3' &&
             report.labels[1] === 'Tab 1' &&

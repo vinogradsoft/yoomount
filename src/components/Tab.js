@@ -26,6 +26,13 @@ export default class Tab extends Tool {
         return {
             id: 'tab:' + tab.getID(),
             type: DND_CONTENT_TYPES.TAB_CONTEXT,
+            feedbackLabel() {
+                let label = typeof tab.getLabel === 'function' ? tab.getLabel() : null;
+                if (typeof label === 'string' && label.length > 0) {
+                    return 'Tab: ' + label;
+                }
+                return 'Tab';
+            },
             allowedEffects: [DND_EFFECTS.MOVE],
             createPayload() {
                 return {
@@ -43,6 +50,13 @@ export default class Tab extends Tool {
         let tab = this;
         return {
             id: 'tab-target:' + tab.getID(),
+            feedbackLabel() {
+                let label = typeof tab.getLabel === 'function' ? tab.getLabel() : null;
+                if (typeof label === 'string' && label.length > 0) {
+                    return 'Insert before: ' + label;
+                }
+                return 'Insert before tab';
+            },
             accept({session}) {
                 let payload = session != null ? session.payload : null;
                 let data = payload != null ? payload.data : null;
