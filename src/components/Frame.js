@@ -191,7 +191,7 @@ export default class Frame extends Container {
         return this.slotSchema.resolve(space, this, 'Frame');
     }
 
-    buildOf(environment) {
+    buildFromEnvironment(environment) {
         let object = environment.getEnvironment();
         this.name = object.name;
         this.title = object.title;
@@ -202,13 +202,14 @@ export default class Frame extends Container {
         this.applySlotOverrides(object.slots);
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
         environment.fireCreatedStart(eventStartCreated);
-        super.buildOf(environment);
+        super.buildFromEnvironment(environment);
         let eventCreated = new ComponentEvent(environment, {}, 'COMPONENTS_CREATED', this);
         environment.fireCreatedComplete(eventCreated);
     }
 
-    toEnvironment() {
+    toConfig({legacy = false} = {}) {
         let selfEnv = {};
+        let childKey = legacy ? 'childs' : 'children';
         selfEnv.name = this.name;
         selfEnv.title = this.title;
         selfEnv.description = this.description;
@@ -219,13 +220,13 @@ export default class Frame extends Container {
         }
         let max = this.components.length;
         if (max > 0) {
-            selfEnv.childs = [];
+            selfEnv[childKey] = [];
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
-                let componentEnv = component.toEnvironment();
+                let componentEnv = component.toConfig({legacy: legacy});
                 let insertSpaceName = component.getInsertSpaceName();
                 componentEnv.space = this.slotSchema.serialize(insertSpaceName, componentEnv.space, this) || 'default';
-                selfEnv.childs.push(componentEnv);
+                selfEnv[childKey].push(componentEnv);
             }
         }
         return selfEnv;

@@ -196,23 +196,35 @@ export default class Container extends Component {
         return this.layoutManager;
     }
 
-    buildOf(environment) {
+    getChildConfigs(object) {
+        if (Array.isArray(object.children)) {
+            return object.children;
+        }
+        if (Array.isArray(object.childs)) {
+            return object.childs;
+        }
+        return null;
+    }
+
+    buildFromEnvironment(environment) {
         let object = environment.getEnvironment();
-        let childs = object.childs;
+        let childConfigs = this.getChildConfigs(object);
 
-        if (childs != null) {
+        if (childConfigs != null) {
 
-            let max = childs.length;
+            let max = childConfigs.length;
 
             for (let i = 0; i < max; i++) {
-                let comp = childs[i];
-                let component = environment.create(comp.component);
-                let space = comp.space;
-                delete comp.component;
-                delete comp.space;
+                let childConfig = childConfigs[i];
+                let componentType = childConfig.component;
+                let space = childConfig.space;
+                let componentConfig = Object.assign({}, childConfig);
+                delete componentConfig.component;
+                delete componentConfig.space;
+                let component = environment.create(componentType);
 
-                environment.setEnvironment(comp);
-                component.buildOf(environment);
+                environment.setEnvironment(componentConfig);
+                component.buildFromEnvironment(environment);
 
                 this.addTo(space, component);
 
@@ -222,17 +234,18 @@ export default class Container extends Component {
         }
     }
 
-    toEnvironment() {
+    toConfig({legacy = false} = {}) {
         let env = {};
+        let childKey = legacy ? 'childs' : 'children';
         env.component = this.constructor.name;
         env.space = this.getInsertSpaceName() || this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
-            env.childs = [];
+            env[childKey] = [];
         }
         for (let i = 0; i < max; i++) {
             let component = this.components[i];
-            env.childs.push(component.toEnvironment());
+            env[childKey].push(component.toConfig({legacy: legacy}));
         }
         return env;
     }

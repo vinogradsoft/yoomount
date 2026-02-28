@@ -265,11 +265,23 @@ export default class Component {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    buildOf(environment) {
+    buildFromEnvironment(environment) {
 
     }
 
+    buildOf(environment) {
+        return this.buildFromEnvironment(environment);
+    }
+
+    toConfig(options = {}) {
+        return {
+            component: this.constructor.name,
+            space: this.getInsertSpaceName() || this.getInsertSpaceSelector()
+        };
+    }
+
     toEnvironment() {
+        return this.toConfig({legacy: true});
 
     }
 }

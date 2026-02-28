@@ -301,23 +301,23 @@ export default class TabbedPane extends Container {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    buildOf(environment) {
+    buildFromEnvironment(environment) {
         let object = environment.getEnvironment();
         this.applySlotOverrides(object.slots);
-        super.buildOf(environment);
+        super.buildFromEnvironment(environment);
     }
 
-    toEnvironment() {
-        let env = super.toEnvironment();
+    toConfig({legacy = false} = {}) {
+        let env = super.toConfig({legacy: legacy});
         let slots = this.getSlotOverridesEnvironment();
         if (slots != null) {
             env.slots = slots;
         }
 
-        let childs = env.childs || [];
-        let max = childs.length;
+        let childConfigs = env.children || env.childs || [];
+        let max = childConfigs.length;
         for (let i = 0; i < max; i++) {
-            let componentEnv = childs[i];
+            let componentEnv = childConfigs[i];
             let component = this.components[i];
             let insertSpaceName = component.getInsertSpaceName();
             componentEnv.space = this.slotSchema.serialize(insertSpaceName, componentEnv.space, this) || 'default';
