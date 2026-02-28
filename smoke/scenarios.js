@@ -874,6 +874,215 @@
         return report;
     }
 
+    async function t4EditorHostRuntime() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let runtime = tabbedPane.getWorkspaceRuntime();
+        let host = tabbedPane.getEditorHostRuntime();
+
+        clearTabbedPane(tabbedPane);
+
+        let a = tabbedPane.openWorkspaceContext({title: 'Host A'});
+        let b = tabbedPane.openWorkspaceContext({title: 'Host B'});
+        let c = tabbedPane.openWorkspaceContext({title: 'Host C'});
+
+        let getRuntimeLabel = function () {
+            let contextId = runtime.getActiveContextId();
+            let context = contextId ? runtime.getContext(contextId) : null;
+            return context ? context.label : null;
+        };
+        let getHostLabel = function () {
+            let contextId = host.getActiveContextId();
+            let context = contextId ? host.getContext(contextId) : null;
+            return context ? context.label : null;
+        };
+
+        let report = {
+            runtimeLabelsAfterOpen: runtime.getContexts().map(function (context) {
+                return context.label;
+            }),
+            hostLabelsAfterOpen: host.getContexts().map(function (context) {
+                return context.label;
+            }),
+            runtimeActiveAfterOpen: runtime.getActiveContextId(),
+            hostActiveAfterOpen: host.getActiveContextId(),
+            runtimeLabelAfterOpen: getRuntimeLabel(),
+            hostLabelAfterOpen: getHostLabel(),
+            runtimeActiveAfterSelect: null,
+            hostActiveAfterSelect: null,
+            runtimeLabelAfterSelect: null,
+            hostLabelAfterSelect: null,
+            runtimeActiveAfterCloseFirst: null,
+            hostActiveAfterCloseFirst: null,
+            runtimeLabelAfterCloseFirst: null,
+            hostLabelAfterCloseFirst: null,
+            runtimeActiveFinal: null,
+            hostActiveFinal: null,
+            runtimeLabelFinal: null,
+            hostLabelFinal: null,
+            hostLabelsFinal: [],
+            ok: false
+        };
+
+        tabbedPane.selectWorkspaceContext(a);
+        report.runtimeActiveAfterSelect = runtime.getActiveContextId();
+        report.hostActiveAfterSelect = host.getActiveContextId();
+        report.runtimeLabelAfterSelect = getRuntimeLabel();
+        report.hostLabelAfterSelect = getHostLabel();
+
+        tabbedPane.closeActiveWorkspaceContext();
+        report.runtimeActiveAfterCloseFirst = runtime.getActiveContextId();
+        report.hostActiveAfterCloseFirst = host.getActiveContextId();
+        report.runtimeLabelAfterCloseFirst = getRuntimeLabel();
+        report.hostLabelAfterCloseFirst = getHostLabel();
+
+        tabbedPane.closeWorkspaceContext(b);
+        report.runtimeActiveFinal = runtime.getActiveContextId();
+        report.hostActiveFinal = host.getActiveContextId();
+        report.runtimeLabelFinal = getRuntimeLabel();
+        report.hostLabelFinal = getHostLabel();
+        report.hostLabelsFinal = host.getContexts().map(function (context) {
+            return context.label;
+        });
+
+        report.ok =
+            report.runtimeLabelsAfterOpen.join(',') === 'Host A,Host B,Host C' &&
+            report.hostLabelsAfterOpen.join(',') === 'Host A,Host B,Host C' &&
+            report.runtimeActiveAfterOpen === c &&
+            report.hostActiveAfterOpen === c &&
+            report.runtimeLabelAfterOpen === 'Host C' &&
+            report.hostLabelAfterOpen === 'Host C' &&
+            report.runtimeActiveAfterSelect === a &&
+            report.hostActiveAfterSelect === a &&
+            report.runtimeLabelAfterSelect === 'Host A' &&
+            report.hostLabelAfterSelect === 'Host A' &&
+            report.runtimeActiveAfterCloseFirst === b &&
+            report.hostActiveAfterCloseFirst === b &&
+            report.runtimeLabelAfterCloseFirst === 'Host B' &&
+            report.hostLabelAfterCloseFirst === 'Host B' &&
+            report.runtimeActiveFinal === c &&
+            report.hostActiveFinal === c &&
+            report.runtimeLabelFinal === 'Host C' &&
+            report.hostLabelFinal === 'Host C' &&
+            report.hostLabelsFinal.join(',') === 'Host C';
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t4EditorViewBus() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let sender = bus.getSender();
+        let runtime = tabbedPane.getWorkspaceRuntime();
+        let host = tabbedPane.getEditorHostRuntime();
+        let suffix = String(Date.now());
+        let visualId = 'smoke-visual-' + suffix;
+        let sourceId = 'smoke-source-' + suffix;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                meta: {
+                    viewId: visualId,
+                    type: 'visual',
+                    providerName: 'smoke'
+                },
+                priority: 1
+            }
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                meta: {
+                    viewId: sourceId,
+                    type: 'source',
+                    providerName: 'smoke'
+                },
+                priority: 1
+            }
+        });
+
+        let registeredViews = host.getViews().map(function (view) {
+            return view.viewId;
+        });
+
+        let contextId = tabbedPane.openWorkspaceContext({
+            title: 'Editor View Doc',
+            editorType: visualId
+        });
+
+        let runtimeViewAfterOpen = runtime.getContext(contextId)
+            ? runtime.getContext(contextId).activeViewId
+            : null;
+        let hostViewAfterOpen = host.getActiveViewId();
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                meta: {
+                    contextId: contextId,
+                    viewId: sourceId
+                },
+                priority: 1
+            }
+        });
+
+        let runtimeViewAfterBusSwitch = runtime.getContext(contextId)
+            ? runtime.getContext(contextId).activeViewId
+            : null;
+        let hostViewAfterBusSwitch = host.getActiveViewId();
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW,
+                meta: {
+                    viewId: visualId
+                },
+                priority: 1
+            }
+        });
+
+        let remainingViews = host.getViews().map(function (view) {
+            return view.viewId;
+        });
+
+        let report = {
+            registeredViews: registeredViews,
+            runtimeViewAfterOpen: runtimeViewAfterOpen,
+            hostViewAfterOpen: hostViewAfterOpen,
+            runtimeViewAfterBusSwitch: runtimeViewAfterBusSwitch,
+            hostViewAfterBusSwitch: hostViewAfterBusSwitch,
+            unregisterVisual: !host.hasView(visualId),
+            remainingViews: remainingViews,
+            ok: false
+        };
+
+        report.ok =
+            report.registeredViews.join(',') === [visualId, sourceId].join(',') &&
+            report.runtimeViewAfterOpen === visualId &&
+            report.hostViewAfterOpen === visualId &&
+            report.runtimeViewAfterBusSwitch === sourceId &&
+            report.hostViewAfterBusSwitch === sourceId &&
+            report.unregisterVisual === true &&
+            report.remainingViews.join(',') === sourceId;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        return report;
+    }
+
     async function t8ContainerSlotSchema() {
         let dream = await getDream();
         let frame = new dream.components.Frame();
@@ -3127,6 +3336,8 @@
         't7-loader-script-error': t7LoaderScriptError,
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
+        't4-editor-host-runtime': t4EditorHostRuntime,
+        't4-editor-view-bus': t4EditorViewBus,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
         't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
@@ -3157,6 +3368,8 @@
             't7-loader-script-error',
             't7-dom-module-update',
             't4-workspace-runtime',
+            't4-editor-host-runtime',
+            't4-editor-view-bus',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',
