@@ -1,18 +1,24 @@
+import DocumentHeadAssetLoader from "./DocumentHeadAssetLoader";
+
 export default class DependencyFactory {
 
+    constructor(assetLoader = new DocumentHeadAssetLoader()) {
+        this.assetLoader = assetLoader;
+    }
+
     create(dependencies, elementName) {
-        let max = dependencies.length;
-        for (let i = 0; i < max; i++) {
+        return this.assetLoader.appendAll(dependencies, elementName);
+    }
 
-            let element = document.createElement(elementName);
-            let dependency = dependencies[i];
+    createOne(dependency, elementName) {
+        return this.assetLoader.append(dependency, elementName);
+    }
 
-            for (let qualifiedName in dependency) {
-                let value = dependency[qualifiedName];
-                value === 'noValue' ? element.setAttribute(qualifiedName, "")
-                    : element.setAttribute(qualifiedName, value);
-            }
-            document.head.append(element);
-        }
+    remove(dependencies, elementName) {
+        return this.assetLoader.removeAll(dependencies, elementName);
+    }
+
+    removeOne(dependency, elementName) {
+        return this.assetLoader.remove(dependency, elementName);
     }
 }

@@ -1,12 +1,15 @@
 import SessionManager from "./SessionManager";
 import DependencyFactory from "../bootstrap/DependencyFactory";
+import GlobalPluginResolver from "./GlobalPluginResolver";
 
 export default class PluginLoader {
 
-    constructor(pluginStorage) {
+    constructor(pluginStorage, dependencyFactory = new DependencyFactory(), pluginResolver = new GlobalPluginResolver()) {
         this.sender;
         this.pluginStorage = pluginStorage;
         this.sessionManager;
+        this.dependencyFactory = dependencyFactory;
+        this.pluginResolver = pluginResolver;
     }
 
     getName() {
@@ -69,33 +72,19 @@ export default class PluginLoader {
     createDependency(event) {
         if (event.meta.hasOwnProperty('dependency')) {
             let dependency = event.meta.dependency;
-            let dependencyFactory = new DependencyFactory();
 
             if (dependency.hasOwnProperty('js')) {
-                dependencyFactory.create(dependency.js, 'script')
+                this.dependencyFactory.create(dependency.js, 'script');
             }
 
             if (dependency.hasOwnProperty('css')) {
-                dependencyFactory.create(dependency.css, 'link')
+                this.dependencyFactory.create(dependency.css, 'link');
             }
         }
     }
 
     createScriptPlugin(event) {
-        let scriptElement = document.createElement('script');
-        let selfItem = event.meta.self;
-        let entries = Object.entries(selfItem);
-
-        for (let [qualifiedName, value] of entries) {
-            if (value === "noValue") {
-                scriptElement.setAttribute(qualifiedName, "");
-            } else {
-                scriptElement.setAttribute(qualifiedName, value);
-            }
-        }
-
-        document.head.append(scriptElement);
-        return scriptElement;
+        return this.dependencyFactory.createOne(event.meta.self, 'script');
     }
 
     processLoadError(e, event, src) {
@@ -115,7 +104,7 @@ export default class PluginLoader {
     }
 
     processRegister(e, event, src) {
-        let plugin = window[event.meta.name];
+        let plugin = this.pluginResolver.resolve(event.meta.name);
         src.onload = null;
         src.onerror = null;
         this.pluginStorage.registerPlugin(plugin);
@@ -152,26 +141,15 @@ export default class PluginLoader {
         if (event.meta.hasOwnProperty('dependency')) {
             let dependency = event.meta.dependency;
             if (dependency.hasOwnProperty('js')) {
-                let js = dependency.js;
-                let max = js.length;
-                for (let i = 0; i < max; i++) {
-                    let item = js[i];
-                    document.head.querySelector('script[src="' + item.src + '"]').remove();
-                }
+                this.dependencyFactory.remove(dependency.js, 'script');
             }
 
             if (dependency.hasOwnProperty('css')) {
-                let css = dependency.css;
-                let maxCss = css.length;
-                for (let i = 0; i < maxCss; i++) {
-                    let item = css[i];
-                    document.head.querySelector('link[href="' + item.href + '"]').remove();
-                }
+                this.dependencyFactory.remove(dependency.css, 'link');
             }
         }
 
-        let pluginSrc = event.meta.self.src;
-        document.head.querySelector('script[src="' + pluginSrc + '"]').remove();
+        this.dependencyFactory.removeOne(event.meta.self, 'script');
         this.createDependency(event);
         let scriptPlugin = this.createScriptPlugin(event);
         var loader = this;
@@ -186,7 +164,7 @@ export default class PluginLoader {
 
     processUpdate(e, event, src) {
         let meta = event.meta;
-        let value = eval(meta.name);
+        let value = this.pluginResolver.resolve(meta.name);
         src.onload = null;
         src.onerror = null;
         this.pluginStorage.updatePlugin(value);
