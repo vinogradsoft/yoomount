@@ -12,6 +12,19 @@ export default class Container extends Component {
         this.layoutManager;
         this.parent = null;
         this.spaceSelector = null;
+        this.slotSchema = this.createSlotSchema();
+    }
+
+    createSlotSchema() {
+        return null;
+    }
+
+    getSlotSchema() {
+        return this.slotSchema;
+    }
+
+    getSlotSelector(slotName) {
+        return this.resolveSlot(slotName).selector;
     }
 
     setSpaceSelector(spaceSelector) {
@@ -87,11 +100,41 @@ export default class Container extends Component {
     }
 
     addTo(space, component) {
-        this.attachComponent(component, this.getSpaceSelector(), space);
+        let slot = this.resolveSlot(space);
+        this.attachComponent(component, slot.selector, slot.name);
     }
 
     add(comp) {
-        this.attachComponent(comp, this.getSpaceSelector(), null);
+        let slot = this.resolveSlot(null);
+        this.attachComponent(comp, slot.selector, slot.name);
+    }
+
+    resolveSlot(space) {
+        let slotSchema = this.getSlotSchema();
+        if (slotSchema != null) {
+            return slotSchema.resolve(space, this, this.constructor.name);
+        }
+
+        return {
+            name: typeof space === 'string' && space.length > 0 ? space : null,
+            selector: this.getSpaceSelector()
+        };
+    }
+
+    serializeSlotSpace(spaceName, selector) {
+        let slotSchema = this.getSlotSchema();
+        if (slotSchema != null) {
+            let slot = slotSchema.serialize(spaceName, selector, this);
+            if (slot != null) {
+                return slot;
+            }
+        }
+
+        if (typeof spaceName === 'string' && spaceName.length > 0) {
+            return spaceName;
+        }
+
+        return selector;
     }
 
     attachComponent(component, insertSpaceSelector, insertSpaceName = null) {
@@ -238,14 +281,16 @@ export default class Container extends Component {
         let env = {};
         let childKey = legacy ? 'childs' : 'children';
         env.component = this.constructor.name;
-        env.space = this.getInsertSpaceName() || this.getInsertSpaceSelector();
+        env.space = this.serializeSlotSpace(this.getInsertSpaceName(), this.getInsertSpaceSelector());
         let max = this.components.length;
         if (max > 0) {
             env[childKey] = [];
         }
         for (let i = 0; i < max; i++) {
             let component = this.components[i];
-            env[childKey].push(component.toConfig({legacy: legacy}));
+            let componentEnv = component.toConfig({legacy: legacy});
+            componentEnv.space = this.serializeSlotSpace(component.getInsertSpaceName(), componentEnv.space);
+            env[childKey].push(componentEnv);
         }
         return env;
     }

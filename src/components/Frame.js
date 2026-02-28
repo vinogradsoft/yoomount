@@ -17,7 +17,6 @@ export default class Frame extends Container {
         this.name;
         this.title;
         this.description;
-        this.slotSchema = this.createSlotSchema();
         this.init();
     }
 
@@ -33,15 +32,6 @@ export default class Frame extends Container {
             .register('center', (frame) => frame.getSpaceSelector(), ['default'])
             .register('right', (frame) => frame.getRightSpaceSelector())
             .register('bottom', (frame) => frame.getBottomSpaceSelector());
-    }
-
-    getSlotSchema() {
-        return this.slotSchema;
-    }
-
-    getSlotSelector(slotName) {
-        let slot = this.resolveSlot(slotName);
-        return slot.selector;
     }
 
     setSlotSelector(slotName, selector) {
@@ -180,15 +170,6 @@ export default class Frame extends Container {
             return this.ui.getDefaultBottomSpaceSelector(this);
         }
         return this.childsIndicateBottom;
-    }
-
-    addTo(space, component) {
-        let slot = this.resolveSlot(space);
-        this.attachComponent(component, slot.selector, slot.name);
-    }
-
-    resolveSlot(space) {
-        return this.slotSchema.resolve(space, this, 'Frame');
     }
 
     buildFromEnvironment(environment) {

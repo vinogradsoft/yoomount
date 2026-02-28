@@ -846,6 +846,66 @@
         return report;
     }
 
+    async function t8ContainerSlotSchema() {
+        let dream = await getDream();
+        let frame = new dream.components.Frame();
+        let tabbedPane = new dream.components.TabbedPane();
+        let slot = new dream.components.Slot();
+        let menuItem = new dream.components.MenuItem();
+        let plainContainer = new dream.components.Container();
+        let frameChild = new dream.components.Frame();
+        let tabbedChild = new dream.components.Frame();
+        let slotChild = new dream.components.Frame();
+        let menuItemChild = new dream.components.Frame();
+        let plainChild = new dream.components.Frame();
+
+        plainContainer.setSpaceSelector('.plain-space');
+
+        frame.addTo('default', frameChild);
+        tabbedPane.add(tabbedChild);
+        slot.add(slotChild);
+        menuItem.add(menuItemChild);
+        plainContainer.addTo('custom-space', plainChild);
+
+        let report = {
+            frameInsertSpace: frameChild.getInsertSpaceName(),
+            frameSelectorMatches: frameChild.getInsertSpaceSelector() === frame.getSpaceSelector(),
+            tabbedInsertSpace: tabbedChild.getInsertSpaceName(),
+            tabbedSelectorMatches: tabbedChild.getInsertSpaceSelector() === tabbedPane.getSelectorOfEditorSpace(),
+            slotInsertSpace: slotChild.getInsertSpaceName(),
+            slotSelectorMatches: slotChild.getInsertSpaceSelector() === slot.getSpaceSelector(),
+            menuItemInsertSpace: menuItemChild.getInsertSpaceName(),
+            menuItemSelectorMatches: menuItemChild.getInsertSpaceSelector() === menuItem.getSelectorOfLabelSpace(),
+            plainInsertSpace: plainChild.getInsertSpaceName(),
+            plainSelectorMatches: plainChild.getInsertSpaceSelector() === '.plain-space',
+            frameSerializedSpace: frame.serializeSlotSpace(frameChild.getInsertSpaceName(), frameChild.getInsertSpaceSelector()),
+            tabbedSerializedSpace: tabbedPane.serializeSlotSpace(tabbedChild.getInsertSpaceName(), tabbedChild.getInsertSpaceSelector()),
+            slotSerializedSpace: slot.serializeSlotSpace(slotChild.getInsertSpaceName(), slotChild.getInsertSpaceSelector()),
+            menuItemSerializedSpace: menuItem.serializeSlotSpace(menuItemChild.getInsertSpaceName(), menuItemChild.getInsertSpaceSelector()),
+            plainSerializedSpace: plainContainer.serializeSlotSpace(plainChild.getInsertSpaceName(), plainChild.getInsertSpaceSelector()),
+            ok: false
+        };
+
+        report.ok =
+            report.frameInsertSpace === 'center' &&
+            report.frameSelectorMatches === true &&
+            report.tabbedInsertSpace === 'editor' &&
+            report.tabbedSelectorMatches === true &&
+            report.slotInsertSpace === 'control' &&
+            report.slotSelectorMatches === true &&
+            report.menuItemInsertSpace === 'label' &&
+            report.menuItemSelectorMatches === true &&
+            report.plainInsertSpace === 'custom-space' &&
+            report.plainSelectorMatches === true &&
+            report.frameSerializedSpace === 'center' &&
+            report.tabbedSerializedSpace === 'editor' &&
+            report.slotSerializedSpace === 'control' &&
+            report.menuItemSerializedSpace === 'label' &&
+            report.plainSerializedSpace === 'custom-space';
+
+        return report;
+    }
+
     async function t6TabListPopup() {
         let dream = await getDream();
         let rootId = 't6-tab-list-popup-smoke-root';
@@ -2521,6 +2581,7 @@
         't7-loader-script-error': t7LoaderScriptError,
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
+        't8-container-slot-schema': t8ContainerSlotSchema,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
@@ -2545,6 +2606,7 @@
             't7-loader-script-error',
             't7-dom-module-update',
             't4-workspace-runtime',
+            't8-container-slot-schema',
             't9-bus-classifier',
             't9-workspace-session-macro',
             't9-workspace-close-active-alias',

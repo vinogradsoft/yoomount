@@ -10,7 +10,6 @@ export default class Slot extends Container {
         super();
         this.handler = new Handler(this);
         this.pluginName;
-        this.slotSchema = this.createSlotSchema();
         this.setUI(SlotUI.createUi(this));
     }
 
@@ -18,10 +17,6 @@ export default class Slot extends Container {
         return new SlotSchema({defaultSlotName: 'control'})
             .register('head', (component) => component.getHeadSpaceSelector())
             .register('control', (component) => component.getSpaceSelector(), ['default']);
-    }
-
-    getSlotSchema() {
-        return this.slotSchema;
     }
 
     setPlugin(plugin) {
@@ -64,11 +59,6 @@ export default class Slot extends Container {
 
     getLabel() {
         return this.label;
-    }
-
-    addTo(space, component) {
-        let slot = this.slotSchema.resolve(space, this, 'Slot');
-        this.attachComponent(component, slot.selector, slot.name);
     }
 
     getHeadSpaceSelector() {

@@ -8,7 +8,6 @@ export default class MenuItem extends Tool {
     constructor() {
         super();
         this.labelInfo = null;
-        this.slotSchema = this.createSlotSchema();
     }
 
     init() {
@@ -23,10 +22,6 @@ export default class MenuItem extends Tool {
             .register('info', (component) => component.getSelectorOfInfoSpace());
     }
 
-    getSlotSchema() {
-        return this.slotSchema;
-    }
-
     setLabelInfo(labelInfo) {
         let oldValue = this.labelInfo;
         this.labelInfo = labelInfo;
@@ -36,11 +31,6 @@ export default class MenuItem extends Tool {
 
     getLabelInfo() {
         return this.labelInfo;
-    }
-
-    addTo(space, component) {
-        let slot = this.slotSchema.resolve(space, this, 'MenuItem');
-        this.attachComponent(component, slot.selector, slot.name);
     }
 
     getSelectorOfIconSpace() {

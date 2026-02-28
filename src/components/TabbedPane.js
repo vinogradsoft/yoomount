@@ -28,7 +28,6 @@ export default class TabbedPane extends Container {
         this.snapshotHistoryRuntime = new SnapshotHistoryRuntime();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
-        this.slotSchema = this.createSlotSchema();
         this.init();
     }
 
@@ -43,15 +42,6 @@ export default class TabbedPane extends Container {
             .register('tab', (component) => component.getSelectorOfTabSpace())
             .register('editor', (component) => component.getSelectorOfEditorSpace(), ['default'])
             .register('tabList', (component) => component.getSelectorOfTabListSpace());
-    }
-
-    getSlotSchema() {
-        return this.slotSchema;
-    }
-
-    getSlotSelector(slotName) {
-        let slot = this.resolveSlot(slotName);
-        return slot.selector;
     }
 
     setSlotSelector(slotName, selector) {
@@ -244,15 +234,6 @@ export default class TabbedPane extends Container {
 
     redoWorkspaceSnapshot() {
         return this.snapshotHistoryRuntime.redo();
-    }
-
-    addTo(space, component) {
-        let slot = this.resolveSlot(space);
-        this.attachComponent(component, slot.selector, slot.name);
-    }
-
-    resolveSlot(space) {
-        return this.slotSchema.resolve(space, this, 'TabbedPane');
     }
 
     getSelectorOfTabListSpace() {
