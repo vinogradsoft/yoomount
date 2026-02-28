@@ -45,6 +45,39 @@ export default class TabbedPane extends Container {
         return this.slotSchema;
     }
 
+    getSlotSelector(slotName) {
+        let slot = this.resolveSlot(slotName);
+        return slot.selector;
+    }
+
+    setSlotSelector(slotName, selector) {
+        let normalizedName = this.slotSchema.assertSupported(slotName, 'TabbedPane');
+        if (typeof selector !== 'string' || selector.length < 1) {
+            throw new Error('TabbedPane slot "' + normalizedName + '" selector must be a non-empty string');
+        }
+
+        if (normalizedName === 'tab') {
+            this.setSelectorOfTabSpace(selector);
+        } else if (normalizedName === 'editor') {
+            this.setSelectorOfEditorSpace(selector);
+        } else if (normalizedName === 'tabList') {
+            this.setSelectorOfTabListSpace(selector);
+        }
+    }
+
+    applySlotOverrides(slots) {
+        if (slots == null || typeof slots !== 'object') {
+            return;
+        }
+
+        let entries = Object.entries(slots);
+        let max = entries.length;
+        for (let i = 0; i < max; i++) {
+            let entry = entries[i];
+            this.setSlotSelector(entry[0], entry[1]);
+        }
+    }
+
     getSender() {
         return this.sender;
     }
@@ -204,6 +237,10 @@ export default class TabbedPane extends Container {
     }
 
     setSelectorOfTabsSpace(selector) {
+        this.setSelectorOfTabSpace(selector);
+    }
+
+    setSelectorOfTabSpace(selector) {
         let oldValue = this.selectorOfTabSpace;
         this.selectorOfTabSpace = selector;
         let event = new PropertyEvent(this, 'SELECTOR_OF_TAB_SPACE_CHANGED', oldValue, selector);
@@ -222,6 +259,53 @@ export default class TabbedPane extends Container {
         this.selectorOfEditorSpace = selector;
         let event = new PropertyEvent(this, 'SELECTOR_OF_EDITOR_SPACE_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setSelectorOfTabListSpace(selector) {
+        let oldValue = this.selectorOfTabListSpace;
+        this.selectorOfTabListSpace = selector;
+        let event = new PropertyEvent(this, 'SELECTOR_OF_TAB_LIST_SPACE_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    buildOf(environment) {
+        let object = environment.getEnvironment();
+        this.applySlotOverrides(object.slots);
+        super.buildOf(environment);
+    }
+
+    toEnvironment() {
+        let env = super.toEnvironment();
+        let slots = this.getSlotOverridesEnvironment();
+        if (slots != null) {
+            env.slots = slots;
+        }
+
+        let childs = env.childs || [];
+        let max = childs.length;
+        for (let i = 0; i < max; i++) {
+            let componentEnv = childs[i];
+            let component = this.components[i];
+            let insertSpaceName = component.getInsertSpaceName();
+            componentEnv.space = this.slotSchema.serialize(insertSpaceName, componentEnv.space, this) || 'default';
+        }
+        return env;
+    }
+
+    getSlotOverridesEnvironment() {
+        let slots = {};
+
+        if (typeof this.selectorOfTabSpace === 'string' && this.selectorOfTabSpace.length > 0) {
+            slots.tab = this.selectorOfTabSpace;
+        }
+        if (typeof this.selectorOfEditorSpace === 'string' && this.selectorOfEditorSpace.length > 0) {
+            slots.editor = this.selectorOfEditorSpace;
+        }
+        if (typeof this.selectorOfTabListSpace === 'string' && this.selectorOfTabListSpace.length > 0) {
+            slots.tabList = this.selectorOfTabListSpace;
+        }
+
+        return Object.keys(slots).length > 0 ? slots : null;
     }
 
     getTabs() {
