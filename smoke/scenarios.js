@@ -222,6 +222,35 @@
         return typeof value === 'string' && /px$/.test(value);
     }
 
+    function getRectSnapshot(element) {
+        if (!(element instanceof Element)) {
+            return null;
+        }
+
+        let rect = element.getBoundingClientRect();
+        return {
+            left: rect.left,
+            top: rect.top,
+            right: rect.right,
+            bottom: rect.bottom,
+            width: rect.width,
+            height: rect.height,
+            centerX: rect.left + (rect.width / 2),
+            centerY: rect.top + (rect.height / 2)
+        };
+    }
+
+    function readDndBodyState() {
+        return {
+            active: document.body.classList.contains('cmln-dnd-feedback-active'),
+            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
+            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
+            state: document.body.dataset.cmlnDndState || null,
+            effect: document.body.dataset.cmlnDndEffect || null,
+            target: document.body.dataset.cmlnDndTarget || null
+        };
+    }
+
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
@@ -1765,6 +1794,182 @@
         return report;
     }
 
+    async function t10RealDragPaletteWorkspaceFixture() {
+        let dream = await getDream();
+        let rootId = 't10-real-drag-palette-workspace-root';
+        let host = await createStandaloneFrameRoot(dream, rootId);
+        let frame = host.frame;
+        let root = host.root;
+
+        root.style.position = 'fixed';
+        root.style.left = '24px';
+        root.style.top = '24px';
+        root.style.width = 'calc(100vw - 48px)';
+        root.style.height = '640px';
+        root.style.padding = '24px';
+        root.style.zIndex = '1000';
+        root.style.background = '#f4f1e8';
+
+        let slot = new dream.components.Slot();
+        slot.setPluginName('ProbePalettePlugin');
+        slot.setLabel('Probe Palette Item');
+        slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill=\"#ffffff\"/></svg>');
+
+        let tabbedPane = new dream.components.TabbedPane();
+        tabbedPane.setSender({
+            sendMessage(envelope) {
+                let body = envelope && envelope.body ? envelope.body : {};
+                let meta = body.meta || {};
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                    tabbedPane.openWorkspaceContext(meta);
+                    return true;
+                }
+
+                return false;
+            }
+        });
+
+        frame.addTo('left', slot);
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            let frameElement = document.getElementById(frame.getID());
+            let source = document.getElementById(slot.getID());
+            let target = document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace());
+            return frameElement && source && target;
+        }, {
+            timeoutMs: 4000,
+            label: 'real drag palette workspace fixture'
+        });
+
+        let frameElement = document.getElementById(frame.getID());
+        let editorSpaceElement = frameElement.querySelector(frame.getSpaceSelector());
+        let tabbedPaneElement = document.getElementById(tabbedPane.getID());
+        let paneContainerElement = tabbedPaneElement
+            ? tabbedPaneElement.querySelector(tabbedPane.getSelectorOfEditorSpace())
+            : null;
+        frameElement.style.height = '100%';
+        frameElement.style.width = '100%';
+        root.style.overflow = 'hidden';
+        if (editorSpaceElement != null) {
+            editorSpaceElement.style.height = '360px';
+        }
+        if (tabbedPaneElement != null) {
+            tabbedPaneElement.style.position = 'fixed';
+            tabbedPaneElement.style.left = '48px';
+            tabbedPaneElement.style.top = '160px';
+            tabbedPaneElement.style.width = '1392px';
+            tabbedPaneElement.style.height = '360px';
+        }
+        if (paneContainerElement != null) {
+            paneContainerElement.style.height = '320px';
+        }
+
+        await sleep(50);
+
+        let getElements = function () {
+            return {
+                source: document.getElementById(slot.getID()),
+                target: document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace())
+            };
+        };
+
+        window.__CH_REAL_DRAG_FIXTURE__ = {
+            ready: true,
+            type: 't10-real-drag-palette-workspace',
+            getGeometry() {
+                let elements = getElements();
+                return {
+                    sourceId: slot.getID(),
+                    targetSelector: '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace(),
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            getReport() {
+                let elements = getElements();
+                let descriptors = tabbedPane.getTabDescriptors();
+                let openedDescriptor = descriptors[descriptors.length - 1] || null;
+                let openedContext = openedDescriptor
+                    ? tabbedPane.getWorkspaceRuntime().getContext(openedDescriptor.contextId)
+                    : null;
+
+                return {
+                    tabCount: descriptors.length,
+                    labels: descriptors.map(function (descriptor) {
+                        return descriptor.label;
+                    }),
+                    openedLabel: openedDescriptor ? openedDescriptor.label : null,
+                    openedResourceRef: openedContext ? openedContext.resourceRef : null,
+                    body: readDndBodyState(),
+                    overlay: readDndOverlay(),
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            completeDrop() {
+                let elements = getElements();
+                let target = elements.target;
+                if (target == null) {
+                    throw new Error('Real drag target element not found');
+                }
+
+                let targetRect = getRectSnapshot(target);
+                let dataTransfer = {
+                    effectAllowed: 'copy',
+                    dropEffect: 'copy',
+                    types: ['text/plain'],
+                    setData() {
+                        return true;
+                    },
+                    getData() {
+                        return '';
+                    }
+                };
+
+                dispatchDrag(target, 'dragenter', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+                dispatchDrag(target, 'dragover', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+
+                let hover = this.getReport();
+
+                dispatchDrag(target, 'drop', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+
+                return {
+                    hover: hover,
+                    afterDrop: this.getReport()
+                };
+            },
+            cleanup() {
+                clearTabbedPane(tabbedPane);
+                frame.setVisible(false);
+                root.remove();
+                delete window.__CH_REAL_DRAG_FIXTURE__;
+                return true;
+            }
+        };
+
+        let geometry = window.__CH_REAL_DRAG_FIXTURE__.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            ok: geometry.source != null && geometry.target != null
+        };
+    }
+
     async function t9SnapshotHistory() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -1892,6 +2097,7 @@
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
+        't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
         't10-tab-reorder': t10TabReorder,
         't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
         't10-dnd-nested-target-arbitration': t10DndNestedTargetArbitration

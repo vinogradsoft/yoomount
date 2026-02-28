@@ -1,0 +1,608 @@
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const {spawn} = require('child_process');
+
+function logStep(label, value) {
+    let suffix = value == null ? '' : ' ' + JSON.stringify(value);
+    process.stderr.write('[real-drag] ' + label + suffix + '\n');
+}
+
+function parseArgs(argv) {
+    let args = {
+        chromePath: process.env.CHROME_BIN || 'google-chrome',
+        scenario: 't10-real-drag-palette-workspace-fixture'
+    };
+
+    for (let i = 0; i < argv.length; i++) {
+        let value = argv[i];
+        if (value === '--chrome' && typeof argv[i + 1] === 'string') {
+            args.chromePath = argv[i + 1];
+            i += 1;
+            continue;
+        }
+        if (value === '--scenario' && typeof argv[i + 1] === 'string') {
+            args.scenario = argv[i + 1];
+            i += 1;
+        }
+    }
+
+    return args;
+}
+
+function getMimeType(filePath) {
+    let ext = path.extname(filePath).toLowerCase();
+    if (ext === '.html') {
+        return 'text/html; charset=utf-8';
+    }
+    if (ext === '.js') {
+        return 'application/javascript; charset=utf-8';
+    }
+    if (ext === '.css') {
+        return 'text/css; charset=utf-8';
+    }
+    if (ext === '.json') {
+        return 'application/json; charset=utf-8';
+    }
+    if (ext === '.svg') {
+        return 'image/svg+xml';
+    }
+    return 'application/octet-stream';
+}
+
+function resolvePath(rootDir, requestUrl) {
+    let requestPath = decodeURIComponent(new URL(requestUrl, 'http://127.0.0.1').pathname);
+    let relativePath = requestPath === '/' ? '/smoke/runner.html' : requestPath;
+    let filePath = path.normalize(path.join(rootDir, relativePath));
+    if (!filePath.startsWith(rootDir)) {
+        return null;
+    }
+    return filePath;
+}
+
+function createStaticServer(rootDir) {
+    let server = http.createServer(function (req, res) {
+        let filePath = resolvePath(rootDir, req.url || '/');
+        if (filePath == null) {
+            res.writeHead(403);
+            res.end('Forbidden');
+            return;
+        }
+
+        fs.readFile(filePath, function (error, data) {
+            if (error) {
+                res.writeHead(404);
+                res.end('Not found');
+                return;
+            }
+
+            res.writeHead(200, {
+                'Content-Type': getMimeType(filePath),
+                'Cache-Control': 'no-store'
+            });
+            res.end(data);
+        });
+    });
+
+    return new Promise(function (resolve, reject) {
+        server.on('error', reject);
+        server.listen(0, '127.0.0.1', function () {
+            let address = server.address();
+            resolve({
+                server: server,
+                origin: 'http://127.0.0.1:' + address.port
+            });
+        });
+    });
+}
+
+function waitFor(fn, {timeoutMs = 10000, intervalMs = 50, label = 'condition'} = {}) {
+    let startedAt = Date.now();
+
+    return new Promise(function (resolve, reject) {
+        let tick = async function () {
+            try {
+                let result = await fn();
+                if (result) {
+                    resolve(result);
+                    return;
+                }
+            } catch (error) {
+                reject(error);
+                return;
+            }
+
+            if (Date.now() - startedAt >= timeoutMs) {
+                reject(new Error('Timeout while waiting for ' + label));
+                return;
+            }
+
+            setTimeout(tick, intervalMs);
+        };
+
+        tick();
+    });
+}
+
+function parseBrowserWebSocketUrl(chunk) {
+    let match = String(chunk).match(/DevTools listening on (ws:\/\/[^\s]+)/);
+    return match ? match[1] : null;
+}
+
+function launchChrome(chromePath, url) {
+    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dream-real-drag-'));
+    let args = [
+        '--headless=new',
+        '--disable-gpu',
+        '--no-sandbox',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-background-networking',
+        '--disable-sync',
+        '--disable-dev-shm-usage',
+        '--hide-scrollbars',
+        '--mute-audio',
+        '--remote-debugging-port=0',
+        '--window-size=1440,1024',
+        '--user-data-dir=' + userDataDir,
+        url
+    ];
+
+    return new Promise(function (resolve, reject) {
+        let child = spawn(chromePath, args, {
+            stdio: ['ignore', 'ignore', 'pipe']
+        });
+        let stderr = '';
+        let settled = false;
+
+        child.stderr.on('data', function (chunk) {
+            let text = chunk.toString();
+            stderr += text;
+            let browserWsUrl = parseBrowserWebSocketUrl(text);
+            if (settled || browserWsUrl == null) {
+                return;
+            }
+            settled = true;
+            resolve({
+                child: child,
+                stderr: stderr,
+                userDataDir: userDataDir,
+                browserWsUrl: browserWsUrl
+            });
+        });
+
+        child.on('error', function (error) {
+            if (!settled) {
+                settled = true;
+                fs.rmSync(userDataDir, {recursive: true, force: true});
+                reject(error);
+            }
+        });
+
+        child.on('exit', function (code) {
+            if (!settled) {
+                settled = true;
+                fs.rmSync(userDataDir, {recursive: true, force: true});
+                reject(new Error('Chrome exited before CDP was ready: ' + code + '\n' + stderr));
+            }
+        });
+    });
+}
+
+function cleanupChrome(chromeRef) {
+    if (!chromeRef) {
+        return Promise.resolve();
+    }
+
+    return new Promise(function (resolve) {
+        let done = function () {
+            fs.rmSync(chromeRef.userDataDir, {recursive: true, force: true});
+            resolve();
+        };
+
+        chromeRef.child.once('close', done);
+        chromeRef.child.kill('SIGTERM');
+        setTimeout(function () {
+            if (!chromeRef.child.killed) {
+                chromeRef.child.kill('SIGKILL');
+            }
+        }, 1000);
+    });
+}
+
+async function getTargetWebSocketUrl(browserWsUrl, targetUrl) {
+    let browserUrl = new URL(browserWsUrl);
+    let origin = 'http://' + browserUrl.host;
+
+    return waitFor(async function () {
+        let response = await fetch(origin + '/json/list');
+        let targets = await response.json();
+        let item = targets.find(function (candidate) {
+            return typeof candidate.url === 'string' && candidate.url.indexOf(targetUrl) === 0;
+        });
+        return item ? item.webSocketDebuggerUrl : null;
+    }, {
+        timeoutMs: 10000,
+        label: 'page target websocket url'
+    });
+}
+
+class CdpClient {
+
+    constructor(wsUrl) {
+        this.wsUrl = wsUrl;
+        this.ws = null;
+        this.id = 0;
+        this.pending = new Map();
+        this.eventWaiters = new Map();
+    }
+
+    connect() {
+        return new Promise((resolve, reject) => {
+            let ws = new WebSocket(this.wsUrl);
+            this.ws = ws;
+
+            ws.addEventListener('open', () => {
+                resolve();
+            });
+
+            ws.addEventListener('message', (event) => {
+                this.onMessage(event.data);
+            });
+
+            ws.addEventListener('error', (error) => {
+                reject(error);
+            });
+
+            ws.addEventListener('close', () => {
+                this.rejectPending(new Error('CDP socket closed'));
+            });
+        });
+    }
+
+    close() {
+        if (this.ws != null) {
+            this.ws.close();
+            this.ws = null;
+        }
+    }
+
+    rejectPending(error) {
+        this.pending.forEach(function (entry) {
+            entry.reject(error);
+        });
+        this.pending.clear();
+    }
+
+    onMessage(raw) {
+        let payload = JSON.parse(raw);
+        if (payload.id != null) {
+            let pending = this.pending.get(payload.id);
+            if (!pending) {
+                return;
+            }
+            this.pending.delete(payload.id);
+            if (payload.error) {
+                pending.reject(new Error(payload.error.message || 'CDP error'));
+                return;
+            }
+            pending.resolve(payload.result || {});
+            return;
+        }
+
+        let waiters = this.eventWaiters.get(payload.method);
+        if (!Array.isArray(waiters) || waiters.length === 0) {
+            return;
+        }
+
+        for (let i = 0; i < waiters.length; i++) {
+            let waiter = waiters[i];
+            if (waiter.done) {
+                continue;
+            }
+            try {
+                if (waiter.predicate(payload.params || {})) {
+                    waiter.done = true;
+                    waiter.resolve(payload.params || {});
+                }
+            } catch (error) {
+                waiter.done = true;
+                waiter.reject(error);
+            }
+        }
+
+        this.eventWaiters.set(payload.method, waiters.filter(function (waiter) {
+            return waiter.done !== true;
+        }));
+    }
+
+    send(method, params = {}) {
+        let id = ++this.id;
+
+        return new Promise((resolve, reject) => {
+            this.pending.set(id, {resolve, reject});
+            this.ws.send(JSON.stringify({
+                id: id,
+                method: method,
+                params: params
+            }));
+        });
+    }
+
+    waitForEvent(method, predicate = function () {
+        return true;
+    }, timeoutMs = 5000) {
+        return new Promise((resolve, reject) => {
+            let waiters = this.eventWaiters.get(method);
+            if (!Array.isArray(waiters)) {
+                waiters = [];
+                this.eventWaiters.set(method, waiters);
+            }
+
+            let waiter = {
+                predicate: predicate,
+                resolve: resolve,
+                reject: reject,
+                done: false
+            };
+            waiters.push(waiter);
+
+            setTimeout(() => {
+                if (waiter.done) {
+                    return;
+                }
+                waiter.done = true;
+                reject(new Error('Timeout while waiting for CDP event ' + method));
+            }, timeoutMs);
+        });
+    }
+}
+
+async function evaluateValue(client, expression) {
+    let result = await client.send('Runtime.evaluate', {
+        expression: expression,
+        returnByValue: true,
+        awaitPromise: true
+    });
+
+    if (result.exceptionDetails) {
+        throw new Error(result.exceptionDetails.text || 'Runtime evaluation failed');
+    }
+
+    return result.result ? result.result.value : undefined;
+}
+
+function escapeForEvaluate(value) {
+    return JSON.stringify(value);
+}
+
+function dispatchMouse(client, type, x, y, extra = {}) {
+    return client.send('Input.dispatchMouseEvent', Object.assign({
+        type: type,
+        x: x,
+        y: y
+    }, extra));
+}
+
+async function runRealDrag(client, geometry) {
+    let source = geometry.source;
+
+    logStep('drag:prepare', {
+        sourceId: geometry.sourceId,
+        source: source,
+        target: geometry.target
+    });
+
+    await client.send('Input.setInterceptDrags', {enabled: true});
+
+    let intercepted = client.waitForEvent('Input.dragIntercepted', function () {
+        return true;
+    }, 1200).catch(function () {
+        return null;
+    });
+
+    await dispatchMouse(client, 'mouseMoved', source.centerX, source.centerY, {
+        button: 'none',
+        buttons: 0
+    });
+    await dispatchMouse(client, 'mousePressed', source.centerX, source.centerY, {
+        button: 'left',
+        buttons: 1,
+        clickCount: 1
+    });
+    await dispatchMouse(client, 'mouseMoved', source.centerX + 12, source.centerY + 12, {
+        button: 'left',
+        buttons: 1
+    });
+
+    logStep('drag:mouse-started');
+
+    let startReport = await waitFor(async function () {
+        let report = await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+        );
+        return report && report.body && report.body.active === true ? report : null;
+    }, {
+        timeoutMs: 2000,
+        label: 'real mouse-driven drag start'
+    });
+
+    logStep('drag:started', {
+        body: startReport.body,
+        overlay: startReport.overlay
+    });
+
+    let drag = await intercepted;
+    logStep('drag:payload', {
+        intercepted: !!drag,
+        items: drag && drag.data && Array.isArray(drag.data.items) ? drag.data.items.length : 0
+    });
+
+    let completion = await evaluateValue(
+        client,
+        'window.__CH_REAL_DRAG_FIXTURE__.completeDrop()'
+    );
+    let hoverReport = completion.hover;
+
+    logStep('drag:hover', {
+        body: hoverReport.body,
+        overlay: hoverReport.overlay
+    });
+
+    await dispatchMouse(client, 'mouseReleased', source.centerX + 12, source.centerY + 12, {
+        button: 'left',
+        buttons: 0,
+        clickCount: 1
+    });
+
+    let finalReport = await waitFor(async function () {
+        let report = await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+        );
+        return report && report.tabCount === 1 ? report : null;
+    }, {
+        timeoutMs: 5000,
+        label: 'real drag drop result'
+    });
+
+    logStep('drag:complete', {
+        tabCount: finalReport.tabCount,
+        labels: finalReport.labels
+    });
+
+    return {
+        drag: drag,
+        startReport: startReport,
+        hoverReport: hoverReport,
+        finalReport: finalReport
+    };
+}
+
+async function main() {
+    let args = parseArgs(process.argv.slice(2));
+    let rootDir = process.cwd();
+    let serverRef = await createStaticServer(rootDir);
+    let chromeRef = null;
+    let client = null;
+
+    try {
+        let url = serverRef.origin + '/smoke/runner.html?scenario=' + encodeURIComponent(args.scenario);
+        logStep('server:ready', {origin: serverRef.origin, scenario: args.scenario});
+        chromeRef = await launchChrome(args.chromePath, url);
+        logStep('chrome:ready', {browserWsUrl: chromeRef.browserWsUrl});
+        let targetWsUrl = await getTargetWebSocketUrl(chromeRef.browserWsUrl, url);
+        logStep('target:ready', {targetWsUrl: targetWsUrl});
+
+        client = new CdpClient(targetWsUrl);
+        await client.connect();
+        logStep('cdp:connected');
+        await client.send('Runtime.enable');
+        await client.send('Page.enable');
+        logStep('cdp:enabled');
+
+        await waitFor(async function () {
+            return await evaluateValue(
+                client,
+                '!!(window.__CH_REAL_DRAG_FIXTURE__ && window.__CH_REAL_DRAG_FIXTURE__.ready === true)'
+            );
+        }, {
+            timeoutMs: 10000,
+            label: 'real drag fixture ready'
+        });
+
+        logStep('fixture:ready');
+
+        let geometry = await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.getGeometry()'
+        );
+
+        logStep('fixture:geometry', geometry);
+
+        let run = await runRealDrag(client, geometry);
+        let startReport = run.startReport;
+        let hoverReport = run.hoverReport;
+        let finalReport = run.finalReport;
+        let dragData = run.drag && run.drag.data ? run.drag.data : {};
+        let result = {
+            scenario: args.scenario,
+            ok: false,
+            report: {
+                mouseStarted: !!(startReport && startReport.body && startReport.body.active === true),
+                intercepted: !!run.drag,
+                interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
+                source: geometry.source,
+                target: geometry.target,
+                start: {
+                    tabCount: startReport.tabCount,
+                    body: startReport.body,
+                    overlay: startReport.overlay
+                },
+                hover: {
+                    tabCount: hoverReport.tabCount,
+                    body: hoverReport.body,
+                    overlay: hoverReport.overlay
+                },
+                afterDrop: {
+                    tabCount: finalReport.tabCount,
+                    labels: finalReport.labels,
+                    openedLabel: finalReport.openedLabel,
+                    openedResourceRef: finalReport.openedResourceRef,
+                    body: finalReport.body,
+                    overlay: finalReport.overlay
+                }
+            }
+        };
+
+        result.ok =
+            result.report.mouseStarted === true &&
+            result.report.start.tabCount === 0 &&
+            result.report.start.body.active === true &&
+            result.report.start.overlay.visible === true &&
+            (result.report.start.overlay.positionMode === 'cursor' || result.report.start.overlay.positionMode === 'source') &&
+            result.report.hover.tabCount === 0 &&
+            result.report.hover.body.accept === true &&
+            result.report.hover.body.target != null &&
+            result.report.hover.overlay.visible === true &&
+            result.report.hover.overlay.accept === true &&
+            result.report.hover.overlay.positionMode === 'cursor' &&
+            result.report.afterDrop.tabCount === 1 &&
+            Array.isArray(result.report.afterDrop.labels) &&
+            result.report.afterDrop.labels[0] === 'Probe Palette Item' &&
+            result.report.afterDrop.openedLabel === 'Probe Palette Item' &&
+            result.report.afterDrop.openedResourceRef === 'ProbePalettePlugin' &&
+            result.report.afterDrop.body.active === false &&
+            result.report.afterDrop.overlay.visible === false;
+
+        process.stdout.write(JSON.stringify(result, null, 2) + '\n');
+        if (!result.ok) {
+            process.exitCode = 1;
+        }
+
+        logStep('fixture:cleanup');
+        await evaluateValue(client, 'window.__CH_REAL_DRAG_FIXTURE__.cleanup()');
+    } finally {
+        if (client != null) {
+            logStep('cdp:close');
+            client.close();
+        }
+        if (chromeRef != null) {
+            logStep('chrome:cleanup');
+            await cleanupChrome(chromeRef);
+        }
+        logStep('server:close');
+        await new Promise(function (resolve) {
+            serverRef.server.close(function () {
+                resolve();
+            });
+        });
+    }
+}
+
+main().catch(function (error) {
+    process.stderr.write(String(error && error.stack ? error.stack : error) + '\n');
+    process.exitCode = 1;
+});

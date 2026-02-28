@@ -7,7 +7,8 @@
         "dev": "webpack serve --mode development",
         "smoke": "node scripts/run-smoke.js",
         "smoke:core": "node scripts/run-smoke.js --suite core",
-        "smoke:ui": "node scripts/run-smoke.js --suite ui-regression"
+        "smoke:ui": "node scripts/run-smoke.js --suite ui-regression",
+        "smoke:drag": "node scripts/run-real-drag-smoke.js"
     },
     "keywords": [],
     "author": "",

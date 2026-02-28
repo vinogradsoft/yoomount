@@ -352,7 +352,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     getDefaultSelectorOfEditorSpace(component) {
-        return '.cmln-tab-page';
+        return '.cmln-pane-container';
     }
 
     firePropertyChange(propertyEvent) {
