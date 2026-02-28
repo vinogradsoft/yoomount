@@ -385,7 +385,81 @@ function dispatchMouse(client, type, x, y, extra = {}) {
     }, extra));
 }
 
-async function runRealDrag(client, geometry) {
+function isPaletteWorkspaceScenario(scenario) {
+    return scenario === 't10-real-drag-palette-workspace-fixture';
+}
+
+function isTabReorderScenario(scenario) {
+    return scenario === 't10-real-drag-tab-reorder-fixture';
+}
+
+function isFinalReportReady(scenario, report) {
+    if (report == null) {
+        return false;
+    }
+
+    if (isPaletteWorkspaceScenario(scenario)) {
+        return report.tabCount === 1;
+    }
+
+    if (isTabReorderScenario(scenario)) {
+        return Array.isArray(report.labels) &&
+            report.labels[0] === 'Tab 3' &&
+            report.labels[1] === 'Tab 1' &&
+            report.labels[2] === 'Tab 2';
+    }
+
+    return false;
+}
+
+function isSuccessfulResult(scenario, result) {
+    let report = result.report;
+    let commonOk =
+        report.mouseStarted === true &&
+        report.start.tabCount >= 0 &&
+        report.start.body.active === true &&
+        report.start.overlay.visible === true &&
+        (report.start.overlay.positionMode === 'cursor' || report.start.overlay.positionMode === 'source') &&
+        report.hover.body.accept === true &&
+        report.hover.body.target != null &&
+        report.hover.overlay.visible === true &&
+        report.hover.overlay.accept === true &&
+        report.hover.overlay.positionMode === 'cursor' &&
+        report.afterDrop.body.active === false &&
+        report.afterDrop.overlay.visible === false;
+
+    if (!commonOk) {
+        return false;
+    }
+
+    if (isPaletteWorkspaceScenario(scenario)) {
+        return report.start.tabCount === 0 &&
+            report.hover.tabCount === 0 &&
+            report.afterDrop.tabCount === 1 &&
+            Array.isArray(report.afterDrop.labels) &&
+            report.afterDrop.labels[0] === 'Probe Palette Item' &&
+            report.afterDrop.openedLabel === 'Probe Palette Item' &&
+            report.afterDrop.openedResourceRef === 'ProbePalettePlugin';
+    }
+
+    if (isTabReorderScenario(scenario)) {
+        return report.start.tabCount === 3 &&
+            report.hover.tabCount === 3 &&
+            report.hover.body.effect === 'move' &&
+            report.hover.overlay.effectValue === 'move' &&
+            Array.isArray(report.afterDrop.labels) &&
+            report.afterDrop.labels[0] === 'Tab 3' &&
+            report.afterDrop.labels[1] === 'Tab 1' &&
+            report.afterDrop.labels[2] === 'Tab 2' &&
+            report.afterDrop.activeLabel === 'Tab 3' &&
+            typeof report.afterDrop.activeContextId === 'string' &&
+            report.afterDrop.activeContextId.length > 0;
+    }
+
+    return false;
+}
+
+async function runRealDrag(client, scenario, geometry) {
     let source = geometry.source;
 
     logStep('drag:prepare', {
@@ -462,7 +536,7 @@ async function runRealDrag(client, geometry) {
             client,
             'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
         );
-        return report && report.tabCount === 1 ? report : null;
+        return isFinalReportReady(scenario, report) ? report : null;
     }, {
         timeoutMs: 5000,
         label: 'real drag drop result'
@@ -522,7 +596,7 @@ async function main() {
 
         logStep('fixture:geometry', geometry);
 
-        let run = await runRealDrag(client, geometry);
+        let run = await runRealDrag(client, args.scenario, geometry);
         let startReport = run.startReport;
         let hoverReport = run.hoverReport;
         let finalReport = run.finalReport;
@@ -551,31 +625,15 @@ async function main() {
                     labels: finalReport.labels,
                     openedLabel: finalReport.openedLabel,
                     openedResourceRef: finalReport.openedResourceRef,
+                    activeLabel: finalReport.activeLabel,
+                    activeContextId: finalReport.activeContextId,
                     body: finalReport.body,
                     overlay: finalReport.overlay
                 }
             }
         };
 
-        result.ok =
-            result.report.mouseStarted === true &&
-            result.report.start.tabCount === 0 &&
-            result.report.start.body.active === true &&
-            result.report.start.overlay.visible === true &&
-            (result.report.start.overlay.positionMode === 'cursor' || result.report.start.overlay.positionMode === 'source') &&
-            result.report.hover.tabCount === 0 &&
-            result.report.hover.body.accept === true &&
-            result.report.hover.body.target != null &&
-            result.report.hover.overlay.visible === true &&
-            result.report.hover.overlay.accept === true &&
-            result.report.hover.overlay.positionMode === 'cursor' &&
-            result.report.afterDrop.tabCount === 1 &&
-            Array.isArray(result.report.afterDrop.labels) &&
-            result.report.afterDrop.labels[0] === 'Probe Palette Item' &&
-            result.report.afterDrop.openedLabel === 'Probe Palette Item' &&
-            result.report.afterDrop.openedResourceRef === 'ProbePalettePlugin' &&
-            result.report.afterDrop.body.active === false &&
-            result.report.afterDrop.overlay.visible === false;
+        result.ok = isSuccessfulResult(args.scenario, result);
 
         process.stdout.write(JSON.stringify(result, null, 2) + '\n');
         if (!result.ok) {

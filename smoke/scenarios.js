@@ -1970,6 +1970,147 @@
         };
     }
 
+    async function t10RealDragTabReorderFixture() {
+        let dream = await getDream();
+        let rootId = 't10-real-drag-tab-reorder-root';
+        let host = await createStandaloneFrameRoot(dream, rootId);
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+
+        tabbedPane.setSender({
+            sendMessage() {
+                return true;
+            }
+        });
+
+        root.style.position = 'fixed';
+        root.style.left = '24px';
+        root.style.top = '24px';
+        root.style.width = '720px';
+        root.style.height = '240px';
+        root.style.padding = '24px';
+        root.style.zIndex = '1000';
+        root.style.background = '#f4f1e8';
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
+        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
+        let thirdId = tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+
+        await waitFor(function () {
+            return tabbedPane.getTabs().length === 3;
+        }, {
+            timeoutMs: 4000,
+            label: 'real drag tab reorder fixture'
+        });
+
+        let getElements = function () {
+            let tabs = tabbedPane.getTabs();
+            let firstTab = tabs[0];
+            let thirdTab = tabs[2];
+
+            return {
+                source: thirdTab ? document.getElementById(thirdTab.getID()) : null,
+                target: firstTab ? document.querySelector('#' + firstTab.getID() + ' .cmln-tab-text') : null
+            };
+        };
+
+        window.__CH_REAL_DRAG_FIXTURE__ = {
+            ready: true,
+            type: 't10-real-drag-tab-reorder',
+            getGeometry() {
+                let elements = getElements();
+                return {
+                    sourceId: elements.source ? elements.source.id : null,
+                    targetSelector: '.cmln-tab-text',
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            getReport() {
+                let elements = getElements();
+                let descriptors = tabbedPane.getTabDescriptors();
+                let activeDescriptor = descriptors.find(function (descriptor) {
+                    return descriptor.active;
+                });
+
+                return {
+                    tabCount: descriptors.length,
+                    labels: descriptors.map(function (descriptor) {
+                        return descriptor.label;
+                    }),
+                    activeLabel: activeDescriptor ? activeDescriptor.label : null,
+                    activeContextId: tabbedPane.getSelectedTabContextId(),
+                    body: readDndBodyState(),
+                    overlay: readDndOverlay(),
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            completeDrop() {
+                let elements = getElements();
+                let target = elements.target;
+                if (target == null) {
+                    throw new Error('Real drag tab reorder target element not found');
+                }
+
+                let targetRect = getRectSnapshot(target);
+                let dataTransfer = {
+                    effectAllowed: 'move',
+                    dropEffect: 'move',
+                    types: ['text/plain'],
+                    setData() {
+                        return true;
+                    },
+                    getData() {
+                        return '';
+                    }
+                };
+
+                dispatchDrag(target, 'dragenter', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+                dispatchDrag(target, 'dragover', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+
+                let hover = this.getReport();
+
+                dispatchDrag(target, 'drop', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+
+                return {
+                    hover: hover,
+                    afterDrop: this.getReport()
+                };
+            },
+            cleanup() {
+                frame.setVisible(false);
+                root.remove();
+                delete window.__CH_REAL_DRAG_FIXTURE__;
+                return true;
+            }
+        };
+
+        let geometry = window.__CH_REAL_DRAG_FIXTURE__.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            expectedActiveContextId: thirdId,
+            ok: geometry.source != null && geometry.target != null
+        };
+    }
+
     async function t9SnapshotHistory() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -2209,6 +2350,7 @@
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
         't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
+        't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
         't10-tab-reorder': t10TabReorder,
         't10-tab-reorder-descendant-hit-area': t10TabReorderDescendantHitArea,
         't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
