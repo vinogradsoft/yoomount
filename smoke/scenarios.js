@@ -490,6 +490,10 @@
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
+            hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
+            legacyWorkspaceDemoEditorAlias: dream && dream.components
+                ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
+                : false,
             flatStartAvailable: typeof (dream && dream.startDreamApp) === 'function',
             debugBootstrapMirrorsDream: dream && debug && dream.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
             debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
@@ -512,6 +516,8 @@
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
             report.hasDndNamespace === true &&
+            report.hasWorkspaceDocumentEditor === true &&
+            report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
             report.debugBootstrapMirrorsDream === true &&
             report.debugBusMirrorsDream === true &&
@@ -1039,12 +1045,12 @@
         let suffix = String(Date.now());
         let visualId = 'smoke-visual-' + suffix;
         let sourceId = 'smoke-source-' + suffix;
-        let visualEditor = new dream.components.WorkspaceDemoEditor({
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDemoEditor({
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
@@ -1475,7 +1481,7 @@
                         source: 'json-menu',
                         label: 'Menu Document',
                         menuPath: 'Debug/Open Demo Document',
-                        resourceRef: 'demo-document:json-menu'
+                        resourceRef: 'workspace-document:json-menu'
                     }
                 },
                 priority: 1
@@ -1532,7 +1538,7 @@
 
         report.ok =
             report.title === 'Menu Document' &&
-            report.resourceRef === 'demo-document:json-menu' &&
+            report.resourceRef === 'workspace-document:json-menu' &&
             report.notes === 'Config resource from JSON menu.' &&
             report.sourceMeta === 'json-menu' &&
             report.menuPathMeta === 'Debug/Open Demo Document' &&

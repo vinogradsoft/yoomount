@@ -8,7 +8,7 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
-import WorkspaceDemoEditor from "../WorkspaceDemoEditor";
+import WorkspaceDocumentEditor from "../WorkspaceDocumentEditor";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
@@ -335,8 +335,8 @@ export default class TabbedPaneUI extends ComponentUI {
 
     createDefaultEditors(component) {
         return [
-            new WorkspaceDemoEditor({viewId: 'visual', mode: 'visual', tabbedPane: component}),
-            new WorkspaceDemoEditor({viewId: 'source', mode: 'source', tabbedPane: component})
+            new WorkspaceDocumentEditor({viewId: 'visual', mode: 'visual', tabbedPane: component}),
+            new WorkspaceDocumentEditor({viewId: 'source', mode: 'source', tabbedPane: component})
         ];
     }
 

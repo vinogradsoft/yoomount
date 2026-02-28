@@ -13,6 +13,7 @@ export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRu
 export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {default as TopBar} from "../components/TopBar";
+export {default as WorkspaceDocumentEditor} from "../components/WorkspaceDocumentEditor";
 export {default as WorkspaceDemoEditor} from "../components/WorkspaceDemoEditor";
 export {default as WorkspaceRuntime} from "../components/WorkspaceRuntime";
 export {
