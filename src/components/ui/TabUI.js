@@ -21,6 +21,18 @@ function resolveElement(component) {
     return null;
 }
 
+function resolveTargetElement(component) {
+    let root = resolveElement(component);
+    if (root != null && typeof root.querySelector === 'function') {
+        let target = root.querySelector('.cmln-tab-content');
+        if (target != null) {
+            return target;
+        }
+    }
+
+    return root;
+}
+
 export default class TabUI extends ToolUI {
 
     constructor() {
@@ -83,10 +95,13 @@ export default class TabUI extends ToolUI {
     }
 
     htmlInserted(component) {
-        let element = resolveElement(component);
-        if (element != null) {
-            this.dndBridge.attachSource(element, component);
-            this.dndBridge.attachTarget(element, component);
+        let sourceElement = resolveElement(component);
+        let targetElement = resolveTargetElement(component);
+        if (sourceElement != null) {
+            this.dndBridge.attachSource(sourceElement, component);
+        }
+        if (targetElement != null) {
+            this.dndBridge.attachTarget(targetElement, component);
         }
         $("#" + component.getID()).on('click', '.cmln-tab-close', {component: component}, this.actionPerformed);
     }
@@ -94,10 +109,13 @@ export default class TabUI extends ToolUI {
     htmlRemoved(component) {
         super.htmlRemoved(component);
         component.setSelected(false);
-        let element = resolveElement(component);
-        if (element != null) {
-            this.dndBridge.detachSource(element);
-            this.dndBridge.detachTarget(element);
+        let sourceElement = resolveElement(component);
+        let targetElement = resolveTargetElement(component);
+        if (sourceElement != null) {
+            this.dndBridge.detachSource(sourceElement);
+        }
+        if (targetElement != null) {
+            this.dndBridge.detachTarget(targetElement);
         }
         $("#" + component.getID()).off('click', '.cmln-tab-close', this.actionPerformed);
     }
