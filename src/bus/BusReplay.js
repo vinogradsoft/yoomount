@@ -1,3 +1,4 @@
+import {WORKSPACE_SELECT_CONTEXT} from "../components/WorkspaceIntentNames";
 import {DEFAULT_MACRO_RECORD_ALLOWLIST} from "./BusRecorder";
 
 function cloneValue(value) {
@@ -68,6 +69,66 @@ function normalizeReplayRecords(records, options = {}) {
     };
 }
 
+function getTabbedPane(bus) {
+    if (bus == null || typeof bus.getPluginStorage !== 'function') {
+        return null;
+    }
+    let storage = bus.getPluginStorage();
+    if (storage == null || typeof storage.getPluginByName !== 'function') {
+        return null;
+    }
+    return storage.getPluginByName('TabbedPane');
+}
+
+function resolveContextId(raw) {
+    let meta = raw != null && raw.body != null ? raw.body.meta : null;
+    if (meta == null || typeof meta !== 'object') {
+        return null;
+    }
+    if (typeof meta.contextId === 'string' && meta.contextId.length > 0) {
+        return meta.contextId;
+    }
+    if (typeof meta.id === 'string' && meta.id.length > 0) {
+        return meta.id;
+    }
+    if (typeof meta.tabId === 'string' && meta.tabId.length > 0) {
+        return meta.tabId;
+    }
+    return null;
+}
+
+function validateReplayPlanItem(bus, item) {
+    let raw = item.raw;
+    if (raw == null || raw.body == null) {
+        return null;
+    }
+
+    if (item.normalizedName === WORKSPACE_SELECT_CONTEXT) {
+        let contextId = resolveContextId(raw);
+        if (contextId == null) {
+            return 'WORKSPACE_SELECT_CONTEXT requires meta.contextId';
+        }
+
+        let tabbedPane = getTabbedPane(bus);
+        if (tabbedPane == null) {
+            return 'TabbedPane plugin is required for workspace selection replay';
+        }
+
+        let runtime = typeof tabbedPane.getWorkspaceRuntime === 'function'
+            ? tabbedPane.getWorkspaceRuntime()
+            : null;
+        if (runtime == null || typeof runtime.getContext !== 'function') {
+            return 'TabbedPane workspace runtime is not available';
+        }
+
+        if (runtime.getContext(contextId) == null) {
+            return 'Workspace context "' + contextId + '" is not available for replay';
+        }
+    }
+
+    return null;
+}
+
 export function createBusReplayPreflight(bus, records, options = {}) {
     let sender = bus != null && typeof bus.getSender === 'function' ? bus.getSender() : null;
     let dispatcherContext = bus != null && typeof bus.getDispatcherContext === 'function'
@@ -91,13 +152,31 @@ export function createBusReplayPreflight(bus, records, options = {}) {
         }
     }
 
+    let validationErrors = [];
+    for (let i = 0; i < normalized.plan.length; i++) {
+        let item = normalized.plan[i];
+        let error = validateReplayPlanItem(bus, item);
+        if (error != null) {
+            validationErrors.push({
+                index: item.index,
+                normalizedName: item.normalizedName,
+                error: error
+            });
+        }
+    }
+
     return {
         senderAvailable: sender != null,
         dispatcherContextAvailable: dispatcherContext != null,
         replayableCount: normalized.plan.length,
         skipped: normalized.skipped,
         missingHandlers: missingHandlers,
-        ok: sender != null && dispatcherContext != null && normalized.plan.length > 0 && missingHandlers.length === 0
+        validationErrors: validationErrors,
+        ok: sender != null &&
+            dispatcherContext != null &&
+            normalized.plan.length > 0 &&
+            missingHandlers.length === 0 &&
+            validationErrors.length === 0
     };
 }
 

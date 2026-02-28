@@ -8,7 +8,7 @@ import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
-import {BUS_RECORDER_MODES, DEFAULT_MACRO_RECORD_ALLOWLIST} from "../bus/BusRecorder";
+import {BUS_RECORDER_MODES, DEFAULT_MACRO_RECORD_ALLOWLIST, WORKSPACE_SESSION_MACRO_ALLOWLIST} from "../bus/BusRecorder";
 import JsonUrlConfigProvider from "./JsonUrlConfigProvider";
 import PlatformBootstrap from "./PlatformBootstrap";
 import RuntimeConfig from "./RuntimeConfig";
@@ -48,7 +48,8 @@ export function createBootstrapDebugApi() {
         createBusReplayPreflight: createBusReplayPreflight,
         replayBusRecords: replayBusRecords,
         BUS_RECORDER_MODES: BUS_RECORDER_MODES,
-        DEFAULT_MACRO_RECORD_ALLOWLIST: DEFAULT_MACRO_RECORD_ALLOWLIST
+        DEFAULT_MACRO_RECORD_ALLOWLIST: DEFAULT_MACRO_RECORD_ALLOWLIST,
+        WORKSPACE_SESSION_MACRO_ALLOWLIST: WORKSPACE_SESSION_MACRO_ALLOWLIST
     };
 }
 

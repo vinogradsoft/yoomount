@@ -1,4 +1,4 @@
-import {WORKSPACE_OPEN_CONTEXT} from "../components/WorkspaceIntentNames";
+import {WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT} from "../components/WorkspaceIntentNames";
 import {classifyBusEnvelope, classifyBusMessage, isPlatformUiToggle} from "./BusMessageClassifier";
 
 export const BUS_RECORDER_MODES = Object.freeze({
@@ -10,6 +10,11 @@ export const BUS_RECORDER_MODES = Object.freeze({
 
 export const DEFAULT_MACRO_RECORD_ALLOWLIST = Object.freeze([
     WORKSPACE_OPEN_CONTEXT
+]);
+
+export const WORKSPACE_SESSION_MACRO_ALLOWLIST = Object.freeze([
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT
 ]);
 
 function getConfig() {
