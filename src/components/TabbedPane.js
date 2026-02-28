@@ -168,26 +168,20 @@ export default class TabbedPane extends Container {
     }
 
     addTo(space, component) {
-        if (component === this) {
-            throw new Error('Component ' + component + " added himself!");
-        }
-        let parent = component.getParent();
-        if (parent != null) {
-            parent.removeComponentOf(component.getID());
-        }
+        this.attachComponent(component, this.resolveInsertSpaceSelector(space), space);
+    }
 
+    resolveInsertSpaceSelector(space) {
         if (space === 'tab') {
-            component.setInsertSpaceSelector(this.getSelectorOfTabSpace());
-        } else if (space === 'editor') {
-            component.setInsertSpaceSelector(this.getSelectorOfEditorSpace());
-        } else if (space === 'tabList') {
-            component.setInsertSpaceSelector(this.getSelectorOfTabListSpace());
+            return this.getSelectorOfTabSpace();
         }
-
-        this.components.push(component);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        component.setParent(this);
+        if (space === 'editor') {
+            return this.getSelectorOfEditorSpace();
+        }
+        if (space === 'tabList') {
+            return this.getSelectorOfTabListSpace();
+        }
+        return undefined;
     }
 
     getSelectorOfTabListSpace() {

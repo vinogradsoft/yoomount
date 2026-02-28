@@ -188,7 +188,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'COMPONENT_ADDED') {
             let parent = propertyEvent.getSource();
             let child = propertyEvent.getNewValue();
-            let space = child.getInsertSpaceSelector();
+            let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
             let html = parent.getHtml();
 
             if (space === 'label') {
@@ -211,7 +211,7 @@ export default class MenuItemUI extends ToolUI {
             }
 
             let child = propertyEvent.getNewValue();
-            let space = child.getInsertSpaceSelector();
+            let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
             let html = parent.getHtml();
 
             if (space === 'label') {

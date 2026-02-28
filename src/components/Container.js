@@ -87,24 +87,31 @@ export default class Container extends Component {
     }
 
     addTo(space, component) {
-        this.add(component);
+        this.attachComponent(component, this.getSpaceSelector(), space);
     }
 
     add(comp) {
-        if (comp === this) {
-            throw new Error('Component ' + comp + " added himself!");
+        this.attachComponent(comp, this.getSpaceSelector(), null);
+    }
+
+    attachComponent(component, insertSpaceSelector, insertSpaceName = null) {
+        if (component === this) {
+            throw new Error('Component ' + component + " added himself!");
         }
-        let parent = comp.getParent();
+        let parent = component.getParent();
         if (parent != null) {
-            parent.removeComponentOf(comp.getID());
+            parent.removeComponentOf(component.getID());
         }
 
-        comp.setInsertSpaceSelector(this.getSpaceSelector());
+        if (typeof insertSpaceSelector !== 'undefined') {
+            component.setInsertSpaceSelector(insertSpaceSelector);
+        }
+        component.setInsertSpaceName(insertSpaceName);
 
-        this.components.push(comp);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, comp);
+        this.components.push(component);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executeEvent(event);
-        comp.setParent(this);
+        component.setParent(this);
     }
 
     removeComponentAt(idx) {
@@ -121,6 +128,7 @@ export default class Container extends Component {
         this.contextSupport.getSupport(this).executeEvent(event);
         removed.setParent(null);
         removed.setInsertSpaceSelector(null);
+        removed.setInsertSpaceName(null);
         return removed;
     }
 
@@ -217,7 +225,7 @@ export default class Container extends Component {
     toEnvironment() {
         let env = {};
         env.component = this.constructor.name;
-        env.space = this.getInsertSpaceSelector();
+        env.space = this.getInsertSpaceName() || this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
             env.childs = [];

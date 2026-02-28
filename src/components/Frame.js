@@ -131,32 +131,23 @@ export default class Frame extends Container {
     }
 
     addTo(space, component) {
-        if (component === this) {
-            throw new Error('Component ' + component + " added himself!");
-        }
-        let parent = component.getParent();
-        if (parent != null) {
-            parent.removeComponentOf(component.getID());
-        }
+        this.attachComponent(component, this.resolveInsertSpaceSelector(space), space);
+    }
 
+    resolveInsertSpaceSelector(space) {
         if (space === 'left') {
-            component.setInsertSpaceSelector(this.getLeftSpaceSelector());
-        } else if (space === 'right') {
-            component.setInsertSpaceSelector(this.getRightSpaceSelector());
-        } else if (space === 'top') {
-            component.setInsertSpaceSelector(this.getTopSpaceSelector());
-        } else if (space === 'bottom') {
-            component.setInsertSpaceSelector(this.getBottomSpaceSelector());
-        } else if (space === 'center') {
-            component.setInsertSpaceSelector(this.getSpaceSelector());
-        } else {
-            component.setInsertSpaceSelector(this.getSpaceSelector());
+            return this.getLeftSpaceSelector();
         }
-
-        this.components.push(component);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        component.setParent(this);
+        if (space === 'right') {
+            return this.getRightSpaceSelector();
+        }
+        if (space === 'top') {
+            return this.getTopSpaceSelector();
+        }
+        if (space === 'bottom') {
+            return this.getBottomSpaceSelector();
+        }
+        return this.getSpaceSelector();
     }
 
     buildOf(environment) {
@@ -186,8 +177,11 @@ export default class Frame extends Container {
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
                 let componentEnv = component.toEnvironment();
+                let insertSpaceName = component.getInsertSpaceName();
 
-                if (componentEnv.space === this.getLeftSpaceSelector()) {
+                if (typeof insertSpaceName === 'string' && insertSpaceName.length > 0) {
+                    componentEnv.space = insertSpaceName;
+                } else if (componentEnv.space === this.getLeftSpaceSelector()) {
                     componentEnv.space = 'left';
                 } else if (componentEnv.space === this.getRightSpaceSelector()) {
                     componentEnv.space = 'right';

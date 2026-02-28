@@ -26,26 +26,15 @@ export default class MenuItem extends Tool {
     }
 
     addTo(space, component) {
-        if (component === this) {
-            throw new Error('Component ' + component + " added himself!");
-        }
-        let parent = component.getParent();
-        if (parent != null) {
-            parent.removeComponentOf(component.getID());
-        }
-
+        let selector;
         if (space === 'label') {
-            component.setInsertSpaceSelector(this.getSelectorOfLabelSpace());
+            selector = this.getSelectorOfLabelSpace();
         } else if (space === 'info') {
-            component.setInsertSpaceSelector(this.getSelectorOfInfoSpace());
+            selector = this.getSelectorOfInfoSpace();
         } else if (space === 'icon') {
-            component.setInsertSpaceSelector(this.getSelectorOfIconSpace());
+            selector = this.getSelectorOfIconSpace();
         }
-
-        this.components.push(component);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        component.setParent(this);
+        this.attachComponent(component, selector, space);
     }
 
     getSelectorOfIconSpace() {

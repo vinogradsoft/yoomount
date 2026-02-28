@@ -54,24 +54,11 @@ export default class Slot extends Container {
     }
 
     addTo(space, component) {
-        if (component === this) {
-            throw new Error('Component ' + component + " added himself!");
-        }
-        let parent = component.getParent();
-        if (parent != null) {
-            parent.removeComponentOf(component.getID());
-        }
+        let selector = space === 'head'
+            ? this.getHeadSpaceSelector()
+            : this.getSpaceSelector();
 
-        if (space === 'head') {
-            component.setInsertSpaceSelector(this.getHeadSpaceSelector());
-        } else {
-            component.setInsertSpaceSelector(this.getSpaceSelector());
-        }
-
-        this.components.push(component);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        component.setParent(this);
+        this.attachComponent(component, selector, space);
     }
 
     getHeadSpaceSelector() {

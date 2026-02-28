@@ -21,6 +21,7 @@ export default class Component {
         this.visible = true;
         this.componentListeners = new Map();
         this.insertSpaceSelector = null;
+        this.insertSpaceName = null;
         this.menuManager = null;
     }
 
@@ -40,6 +41,14 @@ export default class Component {
         this.insertSpaceSelector = selector;
         let event = new PropertyEvent(this, 'INDICATE_INSERT_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setInsertSpaceName(name) {
+        this.insertSpaceName = name;
+    }
+
+    getInsertSpaceName() {
+        return this.insertSpaceName;
     }
 
     getInsertSpaceSelector() {
