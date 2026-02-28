@@ -7,6 +7,7 @@ const {spawn} = require('child_process');
 function parseArgs(argv) {
     let args = {
         scenario: null,
+        suite: null,
         chromePath: process.env.CHROME_BIN || 'google-chrome'
     };
 
@@ -14,6 +15,11 @@ function parseArgs(argv) {
         let value = argv[i];
         if (value === '--scenario' && typeof argv[i + 1] === 'string') {
             args.scenario = argv[i + 1];
+            i += 1;
+            continue;
+        }
+        if (value === '--suite' && typeof argv[i + 1] === 'string') {
+            args.suite = argv[i + 1];
             i += 1;
             continue;
         }
@@ -189,6 +195,8 @@ async function main() {
         let url = serverRef.origin + '/smoke/runner.html';
         if (args.scenario) {
             url += '?scenario=' + encodeURIComponent(args.scenario);
+        } else if (args.suite) {
+            url += '?suite=' + encodeURIComponent(args.suite);
         }
 
         let chromeResult = await runChrome(url, args.chromePath);

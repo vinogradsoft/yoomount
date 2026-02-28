@@ -1022,17 +1022,26 @@
         't10-tab-reorder': t10TabReorder
     };
 
+    let suites = {
+        core: [
+            't11-public-api',
+            't5-platform-bootstrap',
+            't7-loader-error',
+            't7-dom-module-update',
+            't4-workspace-runtime',
+            't9-workspace-session-macro',
+            't9-snapshot-history',
+            't10-palette-workspace',
+            't10-tab-reorder'
+        ],
+        'ui-regression': [
+            't6-tab-list-popup'
+        ]
+    };
+
+    suites.full = suites.core.concat(suites['ui-regression']);
+
     window.__CH_SMOKE_SCENARIOS__ = scenarios;
-    window.__CH_SMOKE_DEFAULT_SUITE__ = [
-        't11-public-api',
-        't5-platform-bootstrap',
-        't7-loader-error',
-        't7-dom-module-update',
-        't4-workspace-runtime',
-        't6-tab-list-popup',
-        't9-workspace-session-macro',
-        't9-snapshot-history',
-        't10-palette-workspace',
-        't10-tab-reorder'
-    ];
+    window.__CH_SMOKE_SUITES__ = suites;
+    window.__CH_SMOKE_DEFAULT_SUITE__ = suites.full.slice();
 })();

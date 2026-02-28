@@ -2,11 +2,21 @@
     function parseQuery() {
         let params = new URLSearchParams(window.location.search);
         let scenario = params.get('scenario');
-        let names = scenario
-            ? [scenario]
-            : (Array.isArray(window.__CH_SMOKE_DEFAULT_SUITE__) ? window.__CH_SMOKE_DEFAULT_SUITE__.slice() : []);
+        let suite = params.get('suite');
+        let suites = window.__CH_SMOKE_SUITES__ || {};
+        let names;
+
+        if (scenario) {
+            names = [scenario];
+        } else if (suite) {
+            names = Array.isArray(suites[suite]) ? suites[suite].slice() : [];
+        } else {
+            names = Array.isArray(window.__CH_SMOKE_DEFAULT_SUITE__) ? window.__CH_SMOKE_DEFAULT_SUITE__.slice() : [];
+        }
+
         return {
             scenario: scenario,
+            suite: suite,
             names: names
         };
     }
@@ -65,6 +75,7 @@
 
         let result = {
             scenario: query.scenario,
+            suite: query.suite,
             ok: results.every(function (item) {
                 return item.ok === true;
             }),
