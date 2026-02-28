@@ -390,7 +390,8 @@ function isPaletteWorkspaceScenario(scenario) {
 }
 
 function isTabReorderScenario(scenario) {
-    return scenario === 't10-real-drag-tab-reorder-fixture';
+    return scenario === 't10-real-drag-tab-reorder-fixture' ||
+        scenario === 't10-real-drag-tab-reorder-hit-area-fixture';
 }
 
 function isFinalReportReady(scenario, report) {
@@ -610,6 +611,7 @@ async function main() {
                 interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
                 source: geometry.source,
                 target: geometry.target,
+                targetPoint: geometry.targetPoint,
                 start: {
                     tabCount: startReport.tabCount,
                     body: startReport.body,

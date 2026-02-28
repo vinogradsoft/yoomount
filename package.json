@@ -9,7 +9,8 @@
         "smoke:core": "node scripts/run-smoke.js --suite core",
         "smoke:ui": "node scripts/run-smoke.js --suite ui-regression",
         "smoke:drag": "node scripts/run-real-drag-smoke.js",
-        "smoke:drag:tab": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-tab-reorder-fixture"
+        "smoke:drag:tab": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-tab-reorder-fixture",
+        "smoke:drag:tab-area": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-tab-reorder-hit-area-fixture"
     },
     "keywords": [],
     "author": "",

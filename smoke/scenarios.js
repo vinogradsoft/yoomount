@@ -2209,9 +2209,13 @@
         };
     }
 
-    async function t10RealDragTabReorderFixture() {
-        let dream = await getDream();
-        let rootId = 't10-real-drag-tab-reorder-root';
+    async function createRealDragTabReorderFixture(dream, {
+        rootId,
+        type,
+        targetSelector,
+        targetSelectorLabel,
+        targetPointResolver = null
+    }) {
         let host = await createStandaloneFrameRoot(dream, rootId);
         let frame = host.frame;
         let root = host.root;
@@ -2253,20 +2257,24 @@
 
             return {
                 source: thirdTab ? document.getElementById(thirdTab.getID()) : null,
-                target: firstTab ? document.querySelector('#' + firstTab.getID() + ' .cmln-tab-text') : null
+                target: firstTab ? document.querySelector('#' + firstTab.getID() + ' ' + targetSelector) : null
             };
         };
 
         window.__CH_REAL_DRAG_FIXTURE__ = {
             ready: true,
-            type: 't10-real-drag-tab-reorder',
+            type: type,
             getGeometry() {
                 let elements = getElements();
+                let targetRect = getRectSnapshot(elements.target);
                 return {
                     sourceId: elements.source ? elements.source.id : null,
-                    targetSelector: '.cmln-tab-text',
+                    targetSelector: targetSelectorLabel,
                     source: getRectSnapshot(elements.source),
-                    target: getRectSnapshot(elements.target)
+                    target: targetRect,
+                    targetPoint: targetPointResolver != null && targetRect != null
+                        ? targetPointResolver(targetRect)
+                        : targetRect
                 };
             },
             getReport() {
@@ -2297,6 +2305,9 @@
                 }
 
                 let targetRect = getRectSnapshot(target);
+                let targetPoint = targetPointResolver != null
+                    ? targetPointResolver(targetRect)
+                    : targetRect;
                 let dataTransfer = {
                     effectAllowed: 'move',
                     dropEffect: 'move',
@@ -2310,19 +2321,19 @@
                 };
 
                 dispatchDrag(target, 'dragenter', dataTransfer, {
-                    clientX: targetRect.centerX,
-                    clientY: targetRect.centerY
+                    clientX: targetPoint.centerX,
+                    clientY: targetPoint.centerY
                 });
                 dispatchDrag(target, 'dragover', dataTransfer, {
-                    clientX: targetRect.centerX,
-                    clientY: targetRect.centerY
+                    clientX: targetPoint.centerX,
+                    clientY: targetPoint.centerY
                 });
 
                 let hover = this.getReport();
 
                 dispatchDrag(target, 'drop', dataTransfer, {
-                    clientX: targetRect.centerX,
-                    clientY: targetRect.centerY
+                    clientX: targetPoint.centerX,
+                    clientY: targetPoint.centerY
                 });
 
                 return {
@@ -2345,9 +2356,36 @@
             targetSelector: geometry.targetSelector,
             source: geometry.source,
             target: geometry.target,
+            targetPoint: geometry.targetPoint,
             expectedActiveContextId: thirdId,
             ok: geometry.source != null && geometry.target != null
         };
+    }
+
+    async function t10RealDragTabReorderFixture() {
+        let dream = await getDream();
+        return createRealDragTabReorderFixture(dream, {
+            rootId: 't10-real-drag-tab-reorder-root',
+            type: 't10-real-drag-tab-reorder',
+            targetSelector: '.cmln-tab-text',
+            targetSelectorLabel: '.cmln-tab-text'
+        });
+    }
+
+    async function t10RealDragTabReorderHitAreaFixture() {
+        let dream = await getDream();
+        return createRealDragTabReorderFixture(dream, {
+            rootId: 't10-real-drag-tab-reorder-hit-area-root',
+            type: 't10-real-drag-tab-reorder-hit-area',
+            targetSelector: '.cmln-tab-content',
+            targetSelectorLabel: '.cmln-tab-content[right-gap]',
+            targetPointResolver(targetRect) {
+                return {
+                    centerX: targetRect.right - 14,
+                    centerY: targetRect.centerY
+                };
+            }
+        });
     }
 
     async function t9SnapshotHistory() {
@@ -2592,6 +2630,7 @@
         't10-palette-workspace': t10PaletteWorkspace,
         't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
         't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
+        't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
         't10-tab-reorder': t10TabReorder,
         't10-tab-reorder-descendant-hit-area': t10TabReorderDescendantHitArea,
         't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
