@@ -398,9 +398,31 @@ function clearRegisteredDraggingSources(state) {
     });
 }
 
-function isNestedEvent(element, event) {
+function resolveEventElementTarget(event) {
     let target = event != null ? event.target : null;
-    return target instanceof Element && target !== element && element.contains(target);
+    if (target instanceof Element) {
+        return target;
+    }
+    return target != null && target.parentElement instanceof Element
+        ? target.parentElement
+        : null;
+}
+
+function isNestedTargetEvent(state, element, event) {
+    let target = resolveEventElementTarget(event);
+    if (!(target instanceof Element) || target === element || !element.contains(target)) {
+        return false;
+    }
+
+    let current = target;
+    while (current instanceof Element && current !== element) {
+        if (state.targetEntries.has(current)) {
+            return true;
+        }
+        current = current.parentElement;
+    }
+
+    return false;
 }
 
 function getHoveredTargetEntries(state) {
@@ -693,7 +715,7 @@ export default class DnDDomBridge {
             depth: 0,
             decision: null,
             onDragEnter(event) {
-                if (isNestedEvent(element, event)) {
+                if (isNestedTargetEvent(bridge.visualState, element, event)) {
                     return;
                 }
                 updatePointerFromEvent(bridge.visualState, event);
@@ -707,7 +729,7 @@ export default class DnDDomBridge {
                 syncBodyFeedbackFromState(bridge.visualState);
             },
             onDragOver(event) {
-                if (isNestedEvent(element, event)) {
+                if (isNestedTargetEvent(bridge.visualState, element, event)) {
                     return;
                 }
                 updatePointerFromEvent(bridge.visualState, event);
@@ -720,7 +742,7 @@ export default class DnDDomBridge {
                 syncBodyFeedbackFromState(bridge.visualState);
             },
             onDragLeave(event) {
-                if (isNestedEvent(element, event)) {
+                if (isNestedTargetEvent(bridge.visualState, element, event)) {
                     return;
                 }
                 updatePointerFromEvent(bridge.visualState, event);
@@ -743,7 +765,7 @@ export default class DnDDomBridge {
                 syncBodyFeedbackFromState(bridge.visualState);
             },
             onDrop(event) {
-                if (isNestedEvent(element, event)) {
+                if (isNestedTargetEvent(bridge.visualState, element, event)) {
                     return null;
                 }
                 updatePointerFromEvent(bridge.visualState, event);

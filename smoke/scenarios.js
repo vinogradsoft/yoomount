@@ -2083,6 +2083,117 @@
         return report;
     }
 
+    async function t10TabReorderDescendantHitArea() {
+        let dream = await getDream();
+        let rootId = 't10-tab-reorder-descendant-hit-area-root';
+        let host = await createStandaloneFrameRoot(dream, rootId);
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+
+        tabbedPane.setSender({
+            sendMessage() {
+                return true;
+            }
+        });
+
+        root.style.position = 'fixed';
+        root.style.left = '24px';
+        root.style.top = '24px';
+        root.style.width = '720px';
+        root.style.height = '240px';
+        root.style.padding = '24px';
+        root.style.background = '#f4f1e8';
+        root.style.zIndex = '1000';
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
+        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
+        let thirdId = tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+
+        await waitFor(function () {
+            return tabbedPane.getTabs().length === 3;
+        }, {
+            timeoutMs: 2000,
+            label: 'tab reorder descendant fixture tabs'
+        });
+
+        let tabs = tabbedPane.getTabs();
+        let firstTab = tabs[0];
+        let thirdTab = tabs[2];
+        let firstText = document.querySelector('#' + firstTab.getID() + ' .cmln-tab-text');
+        let thirdElement = document.getElementById(thirdTab.getID());
+
+        if (!(firstText instanceof Element) || !(thirdElement instanceof Element)) {
+            throw new Error('Tab reorder descendant elements not found');
+        }
+
+        let dataTransfer = {
+            effectAllowed: 'move',
+            dropEffect: 'move',
+            setData() {
+                return true;
+            },
+            getData() {
+                return '';
+            }
+        };
+
+        dispatchDrag(thirdElement, 'dragstart', dataTransfer, {
+            clientX: 12,
+            clientY: 12
+        });
+        dispatchDrag(firstText, 'dragenter', dataTransfer, {
+            clientX: 18,
+            clientY: 8
+        });
+        dispatchDrag(firstText, 'dragover', dataTransfer, {
+            clientX: 18,
+            clientY: 8
+        });
+
+        let beforeDropBody = readDndBodyState();
+        let beforeDropOverlay = readDndOverlay();
+
+        dispatchDrag(firstText, 'drop', dataTransfer, {
+            clientX: 18,
+            clientY: 8
+        });
+        dispatchDrag(thirdElement, 'dragend', dataTransfer, {
+            clientX: 12,
+            clientY: 12
+        });
+
+        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let report = {
+            beforeDropBody: beforeDropBody,
+            beforeDropOverlay: beforeDropOverlay,
+            labels: labels,
+            activeContextId: activeContextId,
+            ok: false
+        };
+
+        report.ok =
+            report.beforeDropBody.accept === true &&
+            report.beforeDropBody.effect === dream.dnd.DND_EFFECTS.MOVE &&
+            typeof report.beforeDropBody.target === 'string' &&
+            report.beforeDropOverlay.accept === true &&
+            report.beforeDropOverlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
+            report.labels.length === 3 &&
+            report.labels[0] === 'Tab 3' &&
+            report.labels[1] === 'Tab 1' &&
+            report.labels[2] === 'Tab 2' &&
+            report.activeContextId === thirdId;
+
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     let scenarios = {
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
@@ -2099,6 +2210,7 @@
         't10-palette-workspace': t10PaletteWorkspace,
         't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
         't10-tab-reorder': t10TabReorder,
+        't10-tab-reorder-descendant-hit-area': t10TabReorderDescendantHitArea,
         't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
         't10-dnd-nested-target-arbitration': t10DndNestedTargetArbitration
     };
@@ -2121,6 +2233,7 @@
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
+            't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'
         ]
