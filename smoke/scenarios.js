@@ -491,6 +491,8 @@
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
+            hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
+            hasPlanningExecutor: typeof (dream && dream.planning && dream.planning.PlanExecutor) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
                 ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
@@ -501,8 +503,13 @@
             debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
             debugDndMirrorsDream: dream && debug && dream.dnd.DnDService === debug.dnd.DnDService,
             debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
+            debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
+            debugPlanningExecutorMirrorsDream: dream && debug && dream.planning.PlanExecutor === debug.planning.PlanExecutor,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
+                : null,
+            planningActiveAlias: dream && dream.planning
+                ? dream.planning.ACTIVE_CONTEXT_ALIAS
                 : null,
             dndPluginSlotType: dream && dream.dnd && dream.dnd.DND_CONTENT_TYPES
                 ? dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
@@ -519,6 +526,8 @@
             report.hasComponentsNamespace === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
+            report.hasPlanningValidator === true &&
+            report.hasPlanningExecutor === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
@@ -527,7 +536,10 @@
             report.debugComponentsMirrorsDream === true &&
             report.debugDndMirrorsDream === true &&
             report.debugPlanningMirrorsDream === true &&
+            report.debugPlanningValidatorMirrorsDream === true &&
+            report.debugPlanningExecutorMirrorsDream === true &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
+            report.planningActiveAlias === '@active' &&
             report.dndPluginSlotType === 'plugin-slot';
 
         return report;
@@ -654,6 +666,165 @@
                 dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',');
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t12PlanExecution() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let resolver = new dream.planning.ExecutionContextResolver(tabbedPane);
+        let validator = new dream.planning.PlanValidator({resolver: resolver});
+        let executor = new dream.planning.PlanExecutor({
+            tabbedPane: tabbedPane,
+            resolver: resolver,
+            validator: validator
+        });
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+
+        let plan = {
+            planId: 'smoke-plan-execution',
+            steps: [
+                {
+                    type: 'intent',
+                    name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    meta: {
+                        title: 'Plan A',
+                        resourceRef: 'workspace-document:plan-a',
+                        projectData: {
+                            source: 'json-menu',
+                            menuPath: 'Debug/A'
+                        }
+                    }
+                },
+                {
+                    type: 'intent',
+                    name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                    meta: {
+                        contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                        viewId: sourceId
+                    }
+                },
+                {
+                    type: 'intent',
+                    name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    meta: {
+                        title: 'Plan B',
+                        resourceRef: 'workspace-document:plan-b',
+                        projectData: {
+                            source: 'json-menu',
+                            menuPath: 'Debug/B'
+                        }
+                    }
+                },
+                {
+                    type: 'intent',
+                    name: dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                    meta: {
+                        contextRef: dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1'
+                    }
+                },
+                {
+                    type: 'intent',
+                    name: dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
+                    meta: {}
+                }
+            ]
+        };
+
+        let validation = validator.validatePlan(plan);
+        let execution = executor.execute(plan);
+        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
+            ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
+            : null;
+        let executedNames = execution.executed.map(function (step) {
+            return step.name;
+        });
+
+        let report = {
+            validationOk: validation.ok,
+            validationErrors: validation.errors,
+            executionOk: execution.ok,
+            executedNames: executedNames,
+            executedCount: execution.executed.length,
+            executedAliases: execution.executed
+                .filter(function (step) {
+                    return typeof step.contextAlias === 'string' && step.contextAlias.length > 0;
+                })
+                .map(function (step) {
+                    return step.contextAlias;
+                }),
+            labels: labels,
+            activeLabel: activeContext != null ? activeContext.label : null,
+            activeViewId: activeContext != null ? activeContext.activeViewId : null,
+            ok: false
+        };
+
+        report.ok =
+            report.validationOk === true &&
+            report.validationErrors.length === 0 &&
+            report.executionOk === true &&
+            report.executedCount === 5 &&
+            report.executedNames.join(',') === [
+                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
+            ].join(',') &&
+            report.executedAliases.join(',') === [
+                dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1',
+                dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '2'
+            ].join(',') &&
+            report.labels.length === 1 &&
+            report.labels[0] === 'Plan B' &&
+            report.activeLabel === 'Plan B' &&
+            report.activeViewId === visualId;
 
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
@@ -3910,6 +4081,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't12-plan-request-builder': t12PlanRequestBuilder,
+        't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
         't7-loader-script-error': t7LoaderScriptError,
@@ -3946,6 +4118,7 @@
         core: [
             't11-public-api',
             't12-plan-request-builder',
+            't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
             't7-loader-script-error',
