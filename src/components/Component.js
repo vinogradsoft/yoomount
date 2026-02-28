@@ -137,15 +137,23 @@ export default class Component {
         return this.contextSupport;
     }
 
-    getID() {
+    getId() {
         return this.id;
     }
 
-    setID(id) {
+    getID() {
+        return this.getId();
+    }
+
+    setId(id) {
         let oldValue = this.id;
         this.id = id;
         let event = new PropertyEvent(this, this.contextSupport.ID_CHANGED, oldValue, id);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setID(id) {
+        return this.setId(id);
     }
 
     setLocation(x, y) {
@@ -234,7 +242,7 @@ export default class Component {
         }
     }
 
-    setUI(ui) {
+    setView(ui) {
         let oldValue = this.ui;
         this.ui = ui;
         if (oldValue != null) {
@@ -246,8 +254,16 @@ export default class Component {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getUI() {
+    setUI(ui) {
+        return this.setView(ui);
+    }
+
+    getView() {
         return this.ui;
+    }
+
+    getUI() {
+        return this.getView();
     }
 
     installUI(ui) {
