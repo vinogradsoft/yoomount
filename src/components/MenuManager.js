@@ -50,6 +50,9 @@ export default class MenuManager {
     }
 
     addMenuItem(menuItem) {
+        if (this.menuItems.indexOf(menuItem) !== -1) {
+            return;
+        }
         menuItem.setMenuManager(this);
         menuItem.addPropertyChangeListener(this, 'POPUP_MENU_CHANGED');
         menuItem.addDocumentChangedListener(this);
@@ -74,6 +77,9 @@ export default class MenuManager {
     }
 
     addPopupMenu(popupMenu) {
+        if (this.popupMenus.indexOf(popupMenu) !== -1) {
+            return;
+        }
         popupMenu.setMenuManager(this);
         popupMenu.addPropertyChangeListener(this, 'COMPONENT_ADDED');
         popupMenu.addPropertyChangeListener(this, 'COMPONENT_REMOVED');
@@ -117,11 +123,13 @@ export default class MenuManager {
             }
         } else if (name === 'MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (typeof oldModel !== "undefined" && oldModel != null) {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
+            if (newModel != null) {
+                newModel.addStateChangedListener(this);
+            }
         }
     }
 
@@ -155,13 +163,19 @@ export default class MenuManager {
     }
 
     stateChanged(event) {
-        if (!this.component.isDocumentInserted()) {
+        if (this.component == null || !this.component.isDocumentInserted()) {
             return;
         }
 
         let model = event.getSource();
         let popupMenu = this.component.getMenu();
+        if (popupMenu == null) {
+            return;
+        }
         let htmlElement = document.getElementById(this.component.getID());
+        if (htmlElement == null) {
+            return;
+        }
         let rect = htmlElement.getBoundingClientRect();
 
         popupMenu.setLocation(rect.left, rect.bottom);
@@ -219,7 +233,11 @@ export default class MenuManager {
             return true;
         }
 
-        domEvent.data.component.setSelected(false);
+        let rootComponent = domEvent.data.component;
+        if (rootComponent != null && typeof rootComponent.setSelected === 'function') {
+            rootComponent.setSelected(false);
+        }
+        return true;
     }
 
     insertMenuItem(component, domEvent) {

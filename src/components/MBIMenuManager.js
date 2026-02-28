@@ -79,8 +79,14 @@ export default class MBIMenuManager extends MenuManager {
         if (component.getMenu() != null) {
             return true;
         }
-        let model = domEvent.data.menuBar.getSelectedModel();
-        model.clearSelection();
+        let menuBar = domEvent.data.menuBar;
+        if (menuBar != null && typeof menuBar.getSelectedModel === 'function') {
+            let model = menuBar.getSelectedModel();
+            if (model != null && typeof model.clearSelection === 'function') {
+                model.clearSelection();
+            }
+        }
+        return true;
     }
 
     deleteComponent(component, domEvent) {
