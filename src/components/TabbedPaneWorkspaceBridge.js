@@ -31,11 +31,13 @@ export default class TabbedPaneWorkspaceBridge {
         let title = typeof data.title === 'string' ? data.title : null;
         let icon = Object.prototype.hasOwnProperty.call(data, 'icon') ? data.icon : null;
         let tooltip = typeof data.tooltip === 'string' ? data.tooltip : null;
+        let editorType = this.resolveOpenEditorType(data);
         return this.tabbedPane.openWorkspaceContext({
             projectData: projectData,
             title: title,
             icon: icon,
-            tooltip: tooltip
+            tooltip: tooltip,
+            editorType: editorType
         });
     }
 
@@ -138,6 +140,22 @@ export default class TabbedPaneWorkspaceBridge {
         }
         if (typeof data.type === 'string' && data.type.length > 0) {
             return data.type;
+        }
+        return null;
+    }
+
+    resolveOpenEditorType(data) {
+        if (!data || typeof data !== 'object') {
+            return null;
+        }
+        if (typeof data.editorType === 'string' && data.editorType.length > 0) {
+            return data.editorType;
+        }
+        if (typeof data.activeViewId === 'string' && data.activeViewId.length > 0) {
+            return data.activeViewId;
+        }
+        if (typeof data.viewId === 'string' && data.viewId.length > 0) {
+            return data.viewId;
         }
         return null;
     }

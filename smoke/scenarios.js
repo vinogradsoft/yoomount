@@ -1015,10 +1015,22 @@
             return view.viewId;
         });
 
-        let contextId = tabbedPane.openWorkspaceContext({
-            title: 'Editor View Doc',
-            editorType: visualId
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Editor View Doc',
+                    editorType: visualId
+                },
+                priority: 1
+            }
         });
+
+        let contextId = runtime.getActiveContextId();
+        if (contextId == null) {
+            throw new Error('Workspace context was not opened');
+        }
 
         let runtimeViewAfterOpen = runtime.getContext(contextId)
             ? runtime.getContext(contextId).activeViewId
