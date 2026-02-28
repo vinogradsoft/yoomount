@@ -24,12 +24,31 @@ export default class Container extends Component {
         return this.slotSchema;
     }
 
+    getSlotHostName() {
+        if (typeof this.getName === 'function') {
+            let name = this.getName();
+            if (typeof name === 'string' && name.length > 0) {
+                return name;
+            }
+        }
+
+        if (typeof this.constructor.componentName === 'string' && this.constructor.componentName.length > 0) {
+            return this.constructor.componentName;
+        }
+
+        if (typeof this.constructor.name === 'string' && this.constructor.name.length > 0) {
+            return this.constructor.name;
+        }
+
+        return 'Container';
+    }
+
     getSlotSelector(slotName) {
         return this.resolveSlot(slotName).selector;
     }
 
     setSlotSelector(slotName, selector) {
-        throw new Error(this.constructor.name + ' does not support slot overrides');
+        throw new Error(this.getSlotHostName() + ' does not support slot overrides');
     }
 
     setSpaceSelector(spaceSelector) {
@@ -52,7 +71,7 @@ export default class Container extends Component {
             return;
         }
 
-        let normalizedName = slotSchema.assertSupported(slotName, this.constructor.name);
+        let normalizedName = slotSchema.assertSupported(slotName, this.getSlotHostName());
         if (typeof selector === 'string' && selector.length > 0) {
             this.slotOverrides.set(normalizedName, selector);
             return;
@@ -132,7 +151,7 @@ export default class Container extends Component {
     resolveSlot(space) {
         let slotSchema = this.getSlotSchema();
         if (slotSchema != null) {
-            return slotSchema.resolve(space, this, this.constructor.name);
+            return slotSchema.resolve(space, this, this.getSlotHostName());
         }
 
         return {
@@ -163,12 +182,12 @@ export default class Container extends Component {
         }
 
         if (typeof slots !== 'object') {
-            throw new Error(this.constructor.name + ' slot overrides must be an object');
+            throw new Error(this.getSlotHostName() + ' slot overrides must be an object');
         }
 
         let slotSchema = this.getSlotSchema();
         if (slotSchema == null) {
-            throw new Error(this.constructor.name + ' does not support slot overrides');
+            throw new Error(this.getSlotHostName() + ' does not support slot overrides');
         }
 
         let entries = Object.entries(slots);

@@ -999,8 +999,52 @@
             report.menuItemConfigSlots.icon === '.probe-menu-icon' &&
             report.menuItemConfigSlots.label === '.probe-menu-label' &&
             report.menuItemConfigSlots.info === '.probe-menu-info' &&
-            typeof report.topBarError === 'string' &&
-            report.topBarError.includes('does not support slot overrides');
+            report.topBarError === 'TopBar does not support slot overrides';
+
+        return report;
+    }
+
+    async function t8PlainHostSlotPolicy() {
+        let dream = await getDream();
+        let debug = await getDebugApi();
+
+        function getSlotOverrideError(componentType, instance, slots) {
+            let errorText = null;
+
+            try {
+                let environment = createComponentEnvironment(dream, {
+                    component: componentType,
+                    slots: slots
+                });
+                instance.buildFromEnvironment(environment);
+            } catch (error) {
+                errorText = String(error.message || error);
+            }
+
+            return errorText;
+        }
+
+        let topBarError = getSlotOverrideError('TopBar', new dream.components.TopBar(), {
+            default: '.probe-topbar'
+        });
+        let menuBarError = getSlotOverrideError('MenuBar', new debug.MenuBar(), {
+            default: '.probe-menubar'
+        });
+        let popupMenuError = getSlotOverrideError('PopUpMenu', new debug.PopUpMenu(), {
+            default: '.probe-popup'
+        });
+
+        let report = {
+            topBarError: topBarError,
+            menuBarError: menuBarError,
+            popupMenuError: popupMenuError,
+            ok: false
+        };
+
+        report.ok =
+            report.topBarError === 'TopBar does not support slot overrides' &&
+            report.menuBarError === 'MenuBar does not support slot overrides' &&
+            report.popupMenuError === 'PopUpMenu does not support slot overrides';
 
         return report;
     }
@@ -3061,6 +3105,7 @@
         't4-workspace-runtime': t4WorkspaceRuntime,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
+        't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
@@ -3090,6 +3135,7 @@
             't4-workspace-runtime',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
+            't8-plain-host-slot-policy',
             't9-bus-classifier',
             't9-workspace-session-macro',
             't9-workspace-close-active-alias',

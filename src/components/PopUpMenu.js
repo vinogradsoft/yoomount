@@ -66,6 +66,8 @@ export default class PopUpMenu extends Container {
 
 }
 
+PopUpMenu.componentName = 'PopUpMenu';
+
 class Handler {
 
     constructor(component) {

@@ -40,3 +40,5 @@ export default class TopBar extends Container {
         return selfEnv;
     }
 }
+
+TopBar.componentName = 'TopBar';
