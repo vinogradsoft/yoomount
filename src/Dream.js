@@ -12,6 +12,7 @@ import * as bootstrapApi from "./public/bootstrap";
 import * as busApi from "./public/bus";
 import * as componentsApi from "./public/components";
 import * as dndApi from "./public/dnd";
+import * as planningApi from "./public/planning";
 
 let appApi = {
     createBootstrapDebugApi,
@@ -35,6 +36,7 @@ export {
     createDreamApp,
     dndApi as dnd,
     exposeBootstrapDebugApi,
+    planningApi as planning,
     startDreamApp,
     startDreamWithArgs,
     startDefaultDreamApp

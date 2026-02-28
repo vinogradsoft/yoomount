@@ -17,6 +17,7 @@ import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
 import * as dndApi from "../public/dnd";
+import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import {createBusReplayPreflight, replayBusRecords, WORKSPACE_REPLAY_CONTEXT_ALIASES} from "../bus/BusReplay";
 import {
@@ -63,6 +64,7 @@ export function createBootstrapDebugApi() {
         bootstrap: bootstrapApi,
         bus: busApi,
         components: componentsApi,
+        planning: planningApi,
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
         RuntimeConfig: RuntimeConfig,
@@ -90,6 +92,9 @@ export function createBootstrapDebugApi() {
         classifyBusMessage: classifyBusMessage,
         createBusReplayPreflight: createBusReplayPreflight,
         replayBusRecords: replayBusRecords,
+        PlanRequestBuilder: planningApi.PlanRequestBuilder,
+        ExecutionContextResolver: planningApi.ExecutionContextResolver,
+        DEFAULT_PLANNING_INTENTS: planningApi.DEFAULT_PLANNING_INTENTS,
         BUS_RECORDER_MODES: BUS_RECORDER_MODES,
         DEFAULT_MACRO_RECORD_ALLOWLIST: DEFAULT_MACRO_RECORD_ALLOWLIST,
         WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST: WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,

@@ -490,6 +490,7 @@
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
+            hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
                 ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
@@ -499,6 +500,7 @@
             debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
             debugDndMirrorsDream: dream && debug && dream.dnd.DnDService === debug.dnd.DnDService,
+            debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
                 : null,
@@ -516,6 +518,7 @@
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
             report.hasDndNamespace === true &&
+            report.hasPlanningNamespace === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
@@ -523,9 +526,140 @@
             report.debugBusMirrorsDream === true &&
             report.debugComponentsMirrorsDream === true &&
             report.debugDndMirrorsDream === true &&
+            report.debugPlanningMirrorsDream === true &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.dndPluginSlotType === 'plugin-slot';
 
+        return report;
+    }
+
+    async function t12PlanRequestBuilder() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+
+        let contextId = tabbedPane.openWorkspaceContext({
+            title: 'Planning Document',
+            resourceRef: 'workspace-document:json-menu',
+            projectData: {
+                source: 'json-menu',
+                menuPath: 'Debug/Open Demo Document',
+                resourceRef: 'workspace-document:json-menu'
+            }
+        });
+
+        tabbedPane.captureWorkspaceSnapshot({
+            kind: 'json-menu-resource',
+            title: 'Planning Document',
+            resourceRef: 'workspace-document:json-menu',
+            content: 'Planning content',
+            notes: 'Planning notes',
+            meta: {
+                source: 'json-menu',
+                menuPath: 'Debug/Open Demo Document'
+            }
+        }, 'document:init');
+
+        tabbedPane.setActiveWorkspaceView(contextId, sourceId);
+
+        let resolver = new dream.planning.ExecutionContextResolver(tabbedPane);
+        let planningContext = resolver.resolvePlanningContext({contextId: contextId});
+        let builder = new dream.planning.PlanRequestBuilder({resolver: resolver});
+        let request = builder.build({
+            sessionId: 'smoke-session',
+            goal: 'Inspect the active menu document',
+            contextId: contextId,
+            history: [
+                {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT},
+                {name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW}
+            ]
+        });
+
+        let report = {
+            contextId: planningContext != null ? planningContext.contextId : null,
+            snapshotId: request.refs.snapshotId,
+            resourceRef: request.refs.resourceRef,
+            activeContextId: request.scope.workspace.activeContextId,
+            activeViewId: request.scope.workspace.activeViewId,
+            openContextIds: request.scope.workspace.openContextIds,
+            digestKind: request.stateDigest.kind,
+            digestTitle: request.stateDigest.title,
+            digestSource: request.stateDigest.source,
+            digestMenuPath: request.stateDigest.menuPath,
+            digestSnapshotMessageKey: request.stateDigest.snapshotMessageKey,
+            capabilityIntents: request.capabilities.intents,
+            capabilityViews: request.capabilities.views.map(function (view) {
+                return view.viewId;
+            }),
+            historyNames: request.history.map(function (entry) {
+                return entry.name;
+            }),
+            ok: false
+        };
+
+        report.ok =
+            report.contextId === contextId &&
+            typeof report.snapshotId === 'string' &&
+            report.snapshotId.length > 0 &&
+            report.resourceRef === 'workspace-document:json-menu' &&
+            report.activeContextId === contextId &&
+            report.activeViewId === sourceId &&
+            Array.isArray(report.openContextIds) &&
+            report.openContextIds.length === 1 &&
+            report.openContextIds[0] === contextId &&
+            report.digestKind === 'json-menu-resource' &&
+            report.digestTitle === 'Planning Document' &&
+            report.digestSource === 'json-menu' &&
+            report.digestMenuPath === 'Debug/Open Demo Document' &&
+            report.digestSnapshotMessageKey === 'document:init' &&
+            report.capabilityIntents.join(',') === dream.planning.DEFAULT_PLANNING_INTENTS.join(',') &&
+            report.capabilityViews.join(',') === [visualId, sourceId].join(',') &&
+            report.historyNames.join(',') === [
+                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+            ].join(',');
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
         return report;
     }
 
@@ -3775,6 +3909,7 @@
 
     let scenarios = {
         't11-public-api': t11PublicApi,
+        't12-plan-request-builder': t12PlanRequestBuilder,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
         't7-loader-script-error': t7LoaderScriptError,
@@ -3810,6 +3945,7 @@
     let suites = {
         core: [
             't11-public-api',
+            't12-plan-request-builder',
             't5-platform-bootstrap',
             't7-loader-error',
             't7-loader-script-error',
