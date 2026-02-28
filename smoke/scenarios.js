@@ -175,6 +175,45 @@
         }
     }
 
+    function createStandaloneWorkspaceBus(dream, tabbedPane) {
+        let dispatcherContext = new dream.bus.DispatcherContext();
+        let sender = {
+            sendMessage(envelope) {
+                dream.bus.recordBusSend(envelope);
+                let body = envelope && envelope.body ? envelope.body : null;
+                if (body == null || typeof body.name !== 'string') {
+                    return false;
+                }
+                dispatcherContext.getSupport(body.name).accept(body);
+                return true;
+            }
+        };
+
+        let pluginStorage = {
+            getPluginByName(name) {
+                if (name === 'TabbedPane') {
+                    return tabbedPane;
+                }
+                return null;
+            }
+        };
+
+        dispatcherContext.setSender(sender);
+        dispatcherContext.registerPlugin(tabbedPane);
+
+        return {
+            getSender() {
+                return sender;
+            },
+            getDispatcherContext() {
+                return dispatcherContext;
+            },
+            getPluginStorage() {
+                return pluginStorage;
+            }
+        };
+    }
+
     async function t11PublicApi() {
         let dream = await getDream();
         let debug = await getDebugApi();
@@ -679,6 +718,184 @@
         return report;
     }
 
+    async function t9WorkspaceSessionMacro() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let sender = bus.getSender();
+
+        clearTabbedPane(tabbedPane);
+
+        window.__CH_BUS_RECORDER_LOG__ = [];
+        window.__CH_BUS_RECORDER__ = {
+            enabled: true,
+            mode: dream.bus.BUS_RECORDER_MODES.MACRO_RECORD,
+            store: true,
+            console: false,
+            max: 100,
+            phases: ['send'],
+            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+        };
+
+        let beforeCount = tabbedPane.getTabDescriptors().length;
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Session A',
+                    projectData: {probe: 'T9-session-A'}
+                },
+                priority: 1
+            }
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Session B',
+                    projectData: {probe: 'T9-session-B'}
+                },
+                priority: 1
+            }
+        });
+
+        let descriptors = tabbedPane.getTabDescriptors();
+        let selectedDescriptor = descriptors.find(function (descriptor) {
+            return descriptor.label === 'Session A';
+        });
+        if (!selectedDescriptor) {
+            throw new Error('Session A tab not found');
+        }
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                meta: {
+                    contextId: selectedDescriptor.contextId
+                },
+                priority: 1
+            }
+        });
+
+        let recorded = Array.isArray(window.__CH_BUS_RECORDER_LOG__)
+            ? window.__CH_BUS_RECORDER_LOG__.slice()
+            : [];
+        let preflight = dream.bus.createBusReplayPreflight(bus, recorded, {
+            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+        });
+        let selectedBeforeReplay = tabbedPane.getSelectedTabContextId();
+        let replayResult = await dream.bus.replayBusRecords(bus, recorded, {
+            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+        });
+
+        let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
+        let selectedAfterReplay = tabbedPane.getSelectedTabContextId();
+        let report = {
+            recordedNames: recorded.map(function (item) {
+                return item.normalizedName;
+            }),
+            beforeCount: beforeCount,
+            countAfterRecord: descriptors.length,
+            countAfterReplay: descriptorsAfterReplay.length,
+            selectedBeforeReplay: selectedBeforeReplay,
+            selectedAfterReplay: selectedAfterReplay,
+            preflightOk: preflight.ok,
+            replayOk: replayResult.ok,
+            validationErrors: preflight.validationErrors,
+            ok: false
+        };
+
+        report.ok =
+            report.recordedNames.length === 3 &&
+            report.recordedNames[0] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[1] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[2] === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
+            report.preflightOk === true &&
+            report.replayOk === true &&
+            report.countAfterRecord === report.beforeCount + 2 &&
+            report.countAfterReplay === report.countAfterRecord + 2 &&
+            report.selectedBeforeReplay === selectedDescriptor.contextId &&
+            report.selectedAfterReplay === selectedDescriptor.contextId &&
+            Array.isArray(report.validationErrors) &&
+            report.validationErrors.length === 0;
+
+        window.__CH_BUS_RECORDER__.enabled = false;
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t10PaletteWorkspace() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        tabbedPane.setSender({
+            sendMessage(envelope) {
+                let body = envelope && envelope.body ? envelope.body : {};
+                let meta = body.meta || {};
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                    tabbedPane.openWorkspaceContext(meta);
+                    return true;
+                }
+
+                return false;
+            }
+        });
+
+        let slot = new dream.components.Slot();
+        slot.setPluginName('ProbePalettePlugin');
+        slot.setLabel('Probe Palette Item');
+        slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill="#ffffff"/></svg>');
+
+        let service = new dream.dnd.DnDService();
+        service.registerSource(slot);
+        service.registerTarget(tabbedPane);
+
+        let beforeCount = tabbedPane.getTabDescriptors().length;
+        let sourceSpec = slot.getDnDSourceSpec();
+        let targetSpec = tabbedPane.getDnDTargetSpec();
+
+        let started = service.beginDrag({sourceId: sourceSpec.id});
+        let accepted = service.enterTarget(targetSpec.id);
+        let dropped = service.drop(targetSpec.id);
+
+        let descriptors = tabbedPane.getTabDescriptors();
+        let openedDescriptor = descriptors[descriptors.length - 1] || null;
+        let openedContext = openedDescriptor
+            ? tabbedPane.getWorkspaceRuntime().getContext(openedDescriptor.contextId)
+            : null;
+        let report = {
+            sourceType: started.payload.type,
+            accepted: accepted.accepted,
+            effect: accepted.effect,
+            droppedOpened: dropped.result ? dropped.result.opened : null,
+            beforeCount: beforeCount,
+            afterCount: descriptors.length,
+            openedLabel: openedDescriptor ? openedDescriptor.label : null,
+            openedResourceRef: openedContext ? openedContext.resourceRef : null,
+            ok: false
+        };
+
+        report.ok =
+            report.sourceType === dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
+            report.accepted === true &&
+            report.effect === dream.dnd.DND_EFFECTS.COPY &&
+            report.droppedOpened === true &&
+            report.afterCount === report.beforeCount + 1 &&
+            typeof report.openedLabel === 'string' &&
+            report.openedLabel.length > 0 &&
+            typeof report.openedResourceRef === 'string' &&
+            report.openedResourceRef.length > 0;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
     async function t9SnapshotHistory() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -799,7 +1016,9 @@
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't6-tab-list-popup': t6TabListPopup,
+        't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-snapshot-history': t9SnapshotHistory,
+        't10-palette-workspace': t10PaletteWorkspace,
         't10-tab-reorder': t10TabReorder
     };
 
@@ -811,7 +1030,9 @@
         't7-dom-module-update',
         't4-workspace-runtime',
         't6-tab-list-popup',
+        't9-workspace-session-macro',
         't9-snapshot-history',
+        't10-palette-workspace',
         't10-tab-reorder'
     ];
 })();
