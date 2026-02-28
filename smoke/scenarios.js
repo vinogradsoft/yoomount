@@ -100,6 +100,26 @@
         return ensureSmokeBootstrap();
     }
 
+    async function getTabbedPanePlugin() {
+        let bus = await getDebugBus();
+        let storage = typeof bus.getPluginStorage === 'function'
+            ? bus.getPluginStorage()
+            : null;
+        let tabbedPane = storage && typeof storage.getPluginByName === 'function'
+            ? storage.getPluginByName('TabbedPane')
+            : null;
+
+        if (!tabbedPane) {
+            throw new Error('TabbedPane plugin not found');
+        }
+
+        return {
+            bus: bus,
+            storage: storage,
+            tabbedPane: tabbedPane
+        };
+    }
+
     function normalizeTrace(names) {
         window.__CH_BUS_TRACE_LOG__ = [];
         window.__CH_BUS_TRACE__ = {
@@ -138,6 +158,21 @@
     function getTraceMetaName(entry) {
         let body = getTraceBody(entry);
         return body && body.meta ? body.meta.name : null;
+    }
+
+    function dispatchMouse(target, type) {
+        target.dispatchEvent(new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            view: window
+        }));
+    }
+
+    function clearTabbedPane(tabbedPane) {
+        let tabs = tabbedPane.getTabs().slice();
+        for (let i = 0; i < tabs.length; i++) {
+            tabbedPane.closeWorkspaceContext(tabs[i].getID());
+        }
     }
 
     async function t11PublicApi() {
@@ -426,6 +461,224 @@
         return report;
     }
 
+    async function t4WorkspaceRuntime() {
+        let ref = await getTabbedPanePlugin();
+        let tabbedPane = ref.tabbedPane;
+        let runtime = tabbedPane.getWorkspaceRuntime();
+
+        clearTabbedPane(tabbedPane);
+
+        let a = tabbedPane.openWorkspaceContext({title: 'A'});
+        let b = tabbedPane.openWorkspaceContext({title: 'B'});
+        let c = tabbedPane.openWorkspaceContext({title: 'C'});
+
+        let getActiveLabel = function () {
+            let id = runtime.getActiveContextId();
+            let context = id ? runtime.getContext(id) : null;
+            return context ? context.label : null;
+        };
+
+        let report = {
+            afterOpenLabels: runtime.getContexts().map(function (context) {
+                return context.label;
+            }),
+            afterOpenActiveLabel: getActiveLabel(),
+            afterOpenSelectedIndex: tabbedPane.getSelectedTabIndex(),
+            afterSelectFirstActiveLabel: null,
+            afterCloseFirstActiveLabel: null,
+            afterCloseFirstSelectedIndex: null,
+            afterCloseSecondActiveLabel: null,
+            afterCloseSecondSelectedIndex: null,
+            finalLabels: [],
+            ok: false
+        };
+
+        tabbedPane.selectWorkspaceContext(a);
+        report.afterSelectFirstActiveLabel = getActiveLabel();
+
+        tabbedPane.closeActiveWorkspaceContext();
+        report.afterCloseFirstActiveLabel = getActiveLabel();
+        report.afterCloseFirstSelectedIndex = tabbedPane.getSelectedTabIndex();
+
+        tabbedPane.closeWorkspaceContext(b);
+        report.afterCloseSecondActiveLabel = getActiveLabel();
+        report.afterCloseSecondSelectedIndex = tabbedPane.getSelectedTabIndex();
+        report.finalLabels = runtime.getContexts().map(function (context) {
+            return context.label;
+        });
+
+        report.ok =
+            report.afterOpenLabels.join(',') === 'A,B,C' &&
+            report.afterOpenActiveLabel === 'C' &&
+            report.afterOpenSelectedIndex === 2 &&
+            report.afterSelectFirstActiveLabel === 'A' &&
+            report.afterCloseFirstActiveLabel === 'B' &&
+            report.afterCloseFirstSelectedIndex === 0 &&
+            report.afterCloseSecondActiveLabel === 'C' &&
+            report.afterCloseSecondSelectedIndex === 0 &&
+            report.finalLabels.join(',') === 'C' &&
+            tabbedPane.getSelectedTabContextId() === c;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t6TabListPopup() {
+        let dream = await getDream();
+        let rootId = 't6-tab-list-popup-smoke-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        document.body.append(root);
+
+        let frame = new dream.components.Frame();
+        frame.setInsertSpaceSelector('#' + rootId);
+
+        let tabbedPane = new dream.components.TabbedPane();
+        tabbedPane.setSender({
+            sendMessage(envelope) {
+                let body = envelope && envelope.body ? envelope.body : {};
+                let meta = body.meta || {};
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
+                    tabbedPane.selectWorkspaceContext(meta.contextId);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
+                    tabbedPane.closeWorkspaceContext(meta.contextId);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
+                    tabbedPane.closeActiveWorkspaceContext();
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                    tabbedPane.openWorkspaceContext(meta);
+                    return true;
+                }
+
+                return false;
+            }
+        });
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            return document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace());
+        }, {
+            timeoutMs: 4000,
+            label: 'standalone tabbed pane button'
+        });
+
+        let ui = tabbedPane.getView();
+        let buttonSelector = '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace();
+
+        clearTabbedPane(tabbedPane);
+        ui.closeListPopup(tabbedPane);
+
+        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
+        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
+        tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+
+        let button = document.querySelector(buttonSelector);
+        if (!button) {
+            throw new Error('Tab list button not found');
+        }
+
+        dispatchMouse(button, 'mousedown');
+
+        let firstState = await waitFor(function () {
+            return ui.listPopupState.get(tabbedPane) || null;
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup open'
+        });
+
+        let firstPopupId = firstState.popup.getID();
+        let firstPopupElement = document.getElementById(firstPopupId);
+        let firstVisibleCount = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let firstCloseButtons = firstPopupElement
+            ? firstPopupElement.querySelectorAll('.cmln-icon-button').length
+            : 0;
+        let firstItemCount = firstPopupElement
+            ? firstPopupElement.querySelectorAll('.cmln-popup-menu-item').length
+            : 0;
+
+        dispatchMouse(document.body, 'mousedown');
+
+        await waitFor(function () {
+            return !ui.listPopupState.get(tabbedPane);
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup outside close'
+        });
+
+        let visibleAfterOutsideClose = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+
+        dispatchMouse(button, 'mousedown');
+
+        let secondState = await waitFor(function () {
+            return ui.listPopupState.get(tabbedPane) || null;
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup reopen'
+        });
+
+        let secondPopupId = secondState.popup.getID();
+        let secondPopupElement = document.getElementById(secondPopupId);
+        let secondVisibleCount = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let secondCloseButton = secondPopupElement
+            ? secondPopupElement.querySelector('.cmln-icon-button')
+            : null;
+
+        if (!secondCloseButton) {
+            throw new Error('Popup close button not found');
+        }
+
+        dispatchMouse(secondCloseButton, 'click');
+
+        await waitFor(function () {
+            return tabbedPane.getTabs().length === 2 && !ui.listPopupState.get(tabbedPane);
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup close action'
+        });
+
+        let report = {
+            firstVisibleCount: firstVisibleCount,
+            firstItemCount: firstItemCount,
+            firstCloseButtons: firstCloseButtons,
+            visibleAfterOutsideClose: visibleAfterOutsideClose,
+            secondVisibleCount: secondVisibleCount,
+            remainingLabels: tabbedPane.getTabDescriptors().map(function (descriptor) {
+                return descriptor.label;
+            }),
+            ok: false
+        };
+
+        report.ok =
+            report.firstVisibleCount === 1 &&
+            report.firstItemCount === 3 &&
+            report.firstCloseButtons === 3 &&
+            report.visibleAfterOutsideClose === 0 &&
+            report.secondVisibleCount === 1 &&
+            report.remainingLabels.join(',') === 'Tab 2,Tab 3';
+
+        ui.closeListPopup(tabbedPane);
+        clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t9SnapshotHistory() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -544,6 +797,8 @@
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
         't7-dom-module-update': t7DomModuleUpdate,
+        't4-workspace-runtime': t4WorkspaceRuntime,
+        't6-tab-list-popup': t6TabListPopup,
         't9-snapshot-history': t9SnapshotHistory,
         't10-tab-reorder': t10TabReorder
     };
@@ -554,6 +809,8 @@
         't5-platform-bootstrap',
         't7-loader-error',
         't7-dom-module-update',
+        't4-workspace-runtime',
+        't6-tab-list-popup',
         't9-snapshot-history',
         't10-tab-reorder'
     ];
