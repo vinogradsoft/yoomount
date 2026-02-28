@@ -1,5 +1,9 @@
 import Frame from "../components/Frame";
 import MenuItem from "../components/MenuItem";
+import DataManager from "../components/DataManager";
+import MemoryDataManager from "../components/MemoryDataManager";
+import Snapshot from "../components/Snapshot";
+import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
@@ -35,6 +39,10 @@ export function createBootstrapDebugApi() {
         TabbedPane: TabbedPane,
         Slot: Slot,
         MenuItem: MenuItem,
+        DataManager: DataManager,
+        MemoryDataManager: MemoryDataManager,
+        Snapshot: Snapshot,
+        SnapshotHistoryRuntime: SnapshotHistoryRuntime,
         classifyBusEnvelope: classifyBusEnvelope,
         classifyBusMessage: classifyBusMessage,
         createBusReplayPreflight: createBusReplayPreflight,

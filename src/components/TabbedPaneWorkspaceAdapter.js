@@ -37,6 +37,7 @@ export default class TabbedPaneWorkspaceAdapter {
             activate: true
         });
 
+        this.syncSnapshotHistoryContext(contextId);
         this.syncEditorHostContext(contextId);
         this.syncSelectionModel();
         return contextId;
@@ -49,8 +50,10 @@ export default class TabbedPaneWorkspaceAdapter {
         }
 
         this.runtime.closeContext(contextId);
+        this.detachSnapshotHistoryContext(contextId);
         this.detachEditorHostContext(contextId);
         this.clearDisabledContext(contextId);
+        this.syncSnapshotHistorySelection();
         this.syncEditorHostSelection();
         this.syncSelectionModel();
         return removed;
@@ -68,6 +71,7 @@ export default class TabbedPaneWorkspaceAdapter {
         if (!this.runtime.selectContext(contextId)) {
             return false;
         }
+        this.syncSnapshotHistorySelection();
         this.syncEditorHostSelection();
         this.syncSelectionModel();
         return true;
@@ -186,6 +190,36 @@ export default class TabbedPaneWorkspaceAdapter {
         }
         this.editorHostRuntime.attachContext(context);
         this.syncEditorHostSelection();
+    }
+
+    syncSnapshotHistoryContext(contextId) {
+        let historyRuntime = this.tabbedPane.getSnapshotHistoryRuntime();
+        if (historyRuntime == null) {
+            return;
+        }
+        historyRuntime.openContext(contextId);
+    }
+
+    detachSnapshotHistoryContext(contextId) {
+        let historyRuntime = this.tabbedPane.getSnapshotHistoryRuntime();
+        if (historyRuntime == null) {
+            return;
+        }
+        historyRuntime.closeContext(contextId);
+    }
+
+    syncSnapshotHistorySelection() {
+        let historyRuntime = this.tabbedPane.getSnapshotHistoryRuntime();
+        if (historyRuntime == null) {
+            return;
+        }
+
+        let activeContextId = this.runtime.getActiveContextId();
+        if (activeContextId == null) {
+            return;
+        }
+
+        historyRuntime.selectContext(activeContextId);
     }
 
     detachEditorHostContext(contextId) {

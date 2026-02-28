@@ -4,6 +4,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
+import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 import SlotSchema from "./SlotSchema";
@@ -22,6 +23,7 @@ export default class TabbedPane extends Container {
         this.sender;
         this.workspaceRuntime = new WorkspaceRuntime();
         this.editorHostRuntime = new EditorHostRuntime(this);
+        this.snapshotHistoryRuntime = new SnapshotHistoryRuntime();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.slotSchema = this.createSlotSchema();
@@ -205,12 +207,41 @@ export default class TabbedPane extends Container {
     setDataManager(manager) {
         let oldValue = this.dataManager;
         this.dataManager = manager;
+        this.snapshotHistoryRuntime.setDataManager(manager);
         let event = new PropertyEvent(this, 'DATA_MANAGER_CHANGED', oldValue, manager);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getDataManager() {
         return this.dataManager;
+    }
+
+    getSnapshotHistoryRuntime() {
+        return this.snapshotHistoryRuntime;
+    }
+
+    captureWorkspaceSnapshot(state, messageKey = null) {
+        return this.snapshotHistoryRuntime.capture(state, messageKey);
+    }
+
+    getCurrentWorkspaceSnapshot() {
+        return this.snapshotHistoryRuntime.getCurrentSnapshot();
+    }
+
+    canUndoWorkspaceSnapshot() {
+        return this.snapshotHistoryRuntime.canUndo();
+    }
+
+    canRedoWorkspaceSnapshot() {
+        return this.snapshotHistoryRuntime.canRedo();
+    }
+
+    undoWorkspaceSnapshot() {
+        return this.snapshotHistoryRuntime.undo();
+    }
+
+    redoWorkspaceSnapshot() {
+        return this.snapshotHistoryRuntime.redo();
     }
 
     addTo(space, component) {
