@@ -389,6 +389,10 @@ function isPaletteWorkspaceScenario(scenario) {
     return scenario === 't10-real-drag-palette-workspace-fixture';
 }
 
+function isRejectScenario(scenario) {
+    return scenario === 't10-real-drag-reject-fixture';
+}
+
 function isTabReorderScenario(scenario) {
     return scenario === 't10-real-drag-tab-reorder-fixture' ||
         scenario === 't10-real-drag-tab-reorder-hit-area-fixture';
@@ -403,6 +407,15 @@ function isFinalReportReady(scenario, report) {
         return report.tabCount === 1;
     }
 
+    if (isRejectScenario(scenario)) {
+        return report.body != null &&
+            report.body.active === false &&
+            report.overlay != null &&
+            report.overlay.visible === false &&
+            report.lastCompletedSession != null &&
+            report.lastCompletedSession.state === 'cancelled';
+    }
+
     if (isTabReorderScenario(scenario)) {
         return Array.isArray(report.labels) &&
             report.labels[0] === 'Tab 3' &&
@@ -415,26 +428,26 @@ function isFinalReportReady(scenario, report) {
 
 function isSuccessfulResult(scenario, result) {
     let report = result.report;
-    let commonOk =
+    let commonStartOk =
         report.mouseStarted === true &&
         report.start.tabCount >= 0 &&
         report.start.body.active === true &&
         report.start.overlay.visible === true &&
         (report.start.overlay.positionMode === 'cursor' || report.start.overlay.positionMode === 'source') &&
-        report.hover.body.accept === true &&
-        report.hover.body.target != null &&
-        report.hover.overlay.visible === true &&
-        report.hover.overlay.accept === true &&
-        report.hover.overlay.positionMode === 'cursor' &&
         report.afterDrop.body.active === false &&
         report.afterDrop.overlay.visible === false;
 
-    if (!commonOk) {
+    if (!commonStartOk) {
         return false;
     }
 
     if (isPaletteWorkspaceScenario(scenario)) {
-        return report.start.tabCount === 0 &&
+        return report.hover.body.accept === true &&
+            report.hover.body.target != null &&
+            report.hover.overlay.visible === true &&
+            report.hover.overlay.accept === true &&
+            report.hover.overlay.positionMode === 'cursor' &&
+            report.start.tabCount === 0 &&
             report.hover.tabCount === 0 &&
             report.afterDrop.tabCount === 1 &&
             Array.isArray(report.afterDrop.labels) &&
@@ -443,8 +456,34 @@ function isSuccessfulResult(scenario, result) {
             report.afterDrop.openedResourceRef === 'ProbePalettePlugin';
     }
 
+    if (isRejectScenario(scenario)) {
+        return report.hover.body.reject === true &&
+            report.hover.body.accept === false &&
+            report.hover.body.target != null &&
+            report.hover.overlay.visible === true &&
+            report.hover.overlay.reject === true &&
+            report.hover.overlay.accept === false &&
+            report.hover.overlay.positionMode === 'cursor' &&
+            report.start.tabCount === 0 &&
+            report.hover.tabCount === 0 &&
+            report.hover.overlay.effectText === 'blocked-target' &&
+            report.hover.targetReject === true &&
+            report.hover.targetAccept === false &&
+            report.afterDrop.dropCalls === 0 &&
+            report.afterDrop.lastCompletedSession != null &&
+            report.afterDrop.lastCompletedSession.state === 'cancelled' &&
+            report.afterDrop.lastCompletedSession.activeTargetId === null &&
+            report.afterDrop.body.active === false &&
+            report.afterDrop.overlay.visible === false;
+    }
+
     if (isTabReorderScenario(scenario)) {
-        return report.start.tabCount === 3 &&
+        return report.hover.body.accept === true &&
+            report.hover.body.target != null &&
+            report.hover.overlay.visible === true &&
+            report.hover.overlay.accept === true &&
+            report.hover.overlay.positionMode === 'cursor' &&
+            report.start.tabCount === 3 &&
             report.hover.tabCount === 3 &&
             report.hover.body.effect === 'move' &&
             report.hover.overlay.effectValue === 'move' &&
@@ -531,6 +570,13 @@ async function runRealDrag(client, scenario, geometry) {
         buttons: 0,
         clickCount: 1
     });
+
+    if (isRejectScenario(scenario)) {
+        await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.finalizeReject()'
+        );
+    }
 
     let finalReport = await waitFor(async function () {
         let report = await evaluateValue(
@@ -620,7 +666,11 @@ async function main() {
                 hover: {
                     tabCount: hoverReport.tabCount,
                     body: hoverReport.body,
-                    overlay: hoverReport.overlay
+                    overlay: hoverReport.overlay,
+                    targetReject: hoverReport.targetReject,
+                    targetAccept: hoverReport.targetAccept,
+                    dropCalls: hoverReport.dropCalls,
+                    lastCompletedSession: hoverReport.lastCompletedSession
                 },
                 afterDrop: {
                     tabCount: finalReport.tabCount,
@@ -630,7 +680,11 @@ async function main() {
                     activeLabel: finalReport.activeLabel,
                     activeContextId: finalReport.activeContextId,
                     body: finalReport.body,
-                    overlay: finalReport.overlay
+                    overlay: finalReport.overlay,
+                    targetReject: finalReport.targetReject,
+                    targetAccept: finalReport.targetAccept,
+                    dropCalls: finalReport.dropCalls,
+                    lastCompletedSession: finalReport.lastCompletedSession
                 }
             }
         };

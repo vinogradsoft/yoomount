@@ -2209,6 +2209,186 @@
         };
     }
 
+    async function t10RealDragRejectFixture() {
+        let dream = await getDream();
+        let rootId = 't10-real-drag-reject-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        root.style.position = 'fixed';
+        root.style.left = '24px';
+        root.style.top = '24px';
+        root.style.width = '720px';
+        root.style.height = '260px';
+        root.style.padding = '24px';
+        root.style.zIndex = '1000';
+        root.style.background = '#f4f1e8';
+        root.style.display = 'flex';
+        root.style.alignItems = 'center';
+        root.style.gap = '24px';
+        document.body.append(root);
+
+        let source = document.createElement('div');
+        let target = document.createElement('div');
+        source.id = rootId + '-source';
+        target.id = rootId + '-target';
+        source.textContent = 'Reject Source';
+        target.textContent = 'Reject Target';
+        source.style.width = '220px';
+        source.style.height = '72px';
+        source.style.display = 'flex';
+        source.style.alignItems = 'center';
+        source.style.justifyContent = 'center';
+        source.style.background = '#111111';
+        source.style.color = '#ffffff';
+        source.style.userSelect = 'none';
+        target.style.width = '320px';
+        target.style.height = '120px';
+        target.style.display = 'flex';
+        target.style.alignItems = 'center';
+        target.style.justifyContent = 'center';
+        target.style.border = '2px dashed #333333';
+        target.style.background = '#f8f6ef';
+        target.style.userSelect = 'none';
+        root.append(source, target);
+
+        let service = new dream.dnd.DnDService();
+        let bridge = new dream.dnd.DnDDomBridge(service);
+        let dropCalls = 0;
+
+        bridge.attachSource(source, {
+            id: 'real-drag-reject-source',
+            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [dream.dnd.DND_EFFECTS.COPY],
+            createPayload() {
+                return {
+                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    data: {
+                        label: 'Reject Source'
+                    }
+                };
+            }
+        });
+
+        bridge.attachTarget(target, {
+            id: 'real-drag-reject-target',
+            accept() {
+                return {
+                    accepted: false,
+                    reason: 'blocked-target'
+                };
+            },
+            drop() {
+                dropCalls += 1;
+                return {
+                    inserted: false
+                };
+            }
+        });
+
+        let getElements = function () {
+            return {
+                source: document.getElementById(source.id),
+                target: document.getElementById(target.id)
+            };
+        };
+
+        window.__CH_REAL_DRAG_FIXTURE__ = {
+            ready: true,
+            type: 't10-real-drag-reject',
+            getGeometry() {
+                let elements = getElements();
+                return {
+                    sourceId: elements.source ? elements.source.id : null,
+                    targetSelector: '#' + target.id,
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            getReport() {
+                let elements = getElements();
+                return {
+                    tabCount: 0,
+                    body: readDndBodyState(),
+                    overlay: readDndOverlay(),
+                    targetReject: elements.target ? elements.target.classList.contains('cmln-dnd-target-reject') : false,
+                    targetAccept: elements.target ? elements.target.classList.contains('cmln-dnd-target-accept') : false,
+                    dropCalls: dropCalls,
+                    lastCompletedSession: service.getLastCompletedSession(),
+                    source: getRectSnapshot(elements.source),
+                    target: getRectSnapshot(elements.target)
+                };
+            },
+            completeDrop() {
+                let elements = getElements();
+                let targetElement = elements.target;
+                if (targetElement == null) {
+                    throw new Error('Real drag reject target element not found');
+                }
+
+                let targetRect = getRectSnapshot(targetElement);
+                let dataTransfer = {
+                    effectAllowed: 'copy',
+                    dropEffect: 'none',
+                    types: ['text/plain'],
+                    setData() {
+                        return true;
+                    },
+                    getData() {
+                        return '';
+                    }
+                };
+
+                dispatchDrag(targetElement, 'dragenter', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+                dispatchDrag(targetElement, 'dragover', dataTransfer, {
+                    clientX: targetRect.centerX,
+                    clientY: targetRect.centerY
+                });
+
+                return {
+                    hover: this.getReport()
+                };
+            },
+            finalizeReject() {
+                let elements = getElements();
+                if (elements.source != null) {
+                    dispatchDrag(elements.source, 'dragend', {
+                        effectAllowed: 'copy',
+                        dropEffect: 'none'
+                    }, {
+                        clientX: 0,
+                        clientY: 0
+                    });
+                }
+                return this.getReport();
+            },
+            cleanup() {
+                bridge.detachSource(source);
+                bridge.detachTarget(target);
+                root.remove();
+                delete window.__CH_REAL_DRAG_FIXTURE__;
+                return true;
+            }
+        };
+
+        let geometry = window.__CH_REAL_DRAG_FIXTURE__.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            ok: geometry.source != null && geometry.target != null
+        };
+    }
+
     async function createRealDragTabReorderFixture(dream, {
         rootId,
         type,
@@ -2629,6 +2809,7 @@
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
         't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
+        't10-real-drag-reject-fixture': t10RealDragRejectFixture,
         't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
         't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
         't10-tab-reorder': t10TabReorder,
