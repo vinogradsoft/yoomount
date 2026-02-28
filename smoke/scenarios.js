@@ -1966,6 +1966,167 @@
         return report;
     }
 
+    async function t9WorkspaceDirectCloseAlias() {
+        let dream = await getDream();
+        let ref = await getTabbedPanePlugin();
+        let bus = ref.bus;
+        let tabbedPane = ref.tabbedPane;
+        let sender = bus.getSender();
+
+        clearTabbedPane(tabbedPane);
+
+        await waitFor(function () {
+            return tabbedPane.getTabDescriptors().length === 0;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace clear before direct close macro'
+        });
+
+        window.__CH_BUS_RECORDER_LOG__ = [];
+        window.__CH_BUS_RECORDER__ = {
+            enabled: true,
+            mode: dream.bus.BUS_RECORDER_MODES.MACRO_RECORD,
+            store: true,
+            console: false,
+            max: 100,
+            phases: ['send'],
+            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
+            getBus() {
+                return bus;
+            }
+        };
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Direct Alias A',
+                    projectData: {probe: 'T9-direct-alias-A'}
+                },
+                priority: 1
+            }
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Direct Alias B',
+                    projectData: {probe: 'T9-direct-alias-B'}
+                },
+                priority: 1
+            }
+        });
+
+        await waitFor(function () {
+            return tabbedPane.getTabDescriptors().length === 2;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace direct close opens'
+        });
+
+        let descriptors = tabbedPane.getTabDescriptors();
+        let aliasA = descriptors.find(function (descriptor) {
+            return descriptor.label === 'Direct Alias A';
+        });
+        if (!aliasA) {
+            throw new Error('Direct Alias A tab not found');
+        }
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT,
+                meta: {
+                    contextId: aliasA.contextId
+                },
+                priority: 1
+            }
+        });
+
+        await waitFor(function () {
+            return tabbedPane.getTabDescriptors().length === 1;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace direct close count'
+        });
+
+        let recorded = Array.isArray(window.__CH_BUS_RECORDER_LOG__)
+            ? window.__CH_BUS_RECORDER_LOG__.slice()
+            : [];
+        let recordedAliases = recorded.map(function (item) {
+            let raw = item && item.raw ? item.raw : null;
+            let body = raw && raw.body ? raw.body : null;
+            let meta = body && body.meta ? body.meta : null;
+            return meta ? meta.contextAlias || null : null;
+        });
+
+        window.__CH_BUS_RECORDER__.enabled = false;
+
+        clearTabbedPane(tabbedPane);
+
+        await waitFor(function () {
+            return tabbedPane.getTabDescriptors().length === 0;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace direct close clear before replay'
+        });
+
+        let preflight = dream.bus.createBusReplayPreflight(bus, recorded, {
+            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
+        });
+        let replayResult = await dream.bus.replayBusRecords(bus, recorded, {
+            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
+        });
+
+        await waitFor(function () {
+            return tabbedPane.getTabDescriptors().length === 1;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace direct close replay count'
+        });
+
+        let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
+        let report = {
+            recordedNames: recorded.map(function (item) {
+                return item.normalizedName;
+            }),
+            recordedAliases: recordedAliases,
+            preflightOk: preflight.ok,
+            replayOk: replayResult.ok,
+            replayedCount: replayResult.replayedCount,
+            finalLabels: descriptorsAfterReplay.map(function (descriptor) {
+                return descriptor.label;
+            }),
+            finalSelectedLabel: (descriptorsAfterReplay.find(function (descriptor) {
+                return descriptor.active;
+            }) || {}).label || null,
+            validationErrors: preflight.validationErrors,
+            ok: false
+        };
+
+        report.ok =
+            report.recordedNames.length === 3 &&
+            report.recordedNames[0] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[1] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[2] === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT &&
+            report.recordedAliases[0] === '@open:1' &&
+            report.recordedAliases[1] === '@open:2' &&
+            report.recordedAliases[2] === '@open:1' &&
+            report.preflightOk === true &&
+            report.replayOk === true &&
+            report.replayedCount === 3 &&
+            report.finalLabels.join(',') === 'Direct Alias B' &&
+            report.finalSelectedLabel === 'Direct Alias B' &&
+            Array.isArray(report.validationErrors) &&
+            report.validationErrors.length === 0;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
     async function t10PaletteWorkspace() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -2806,6 +2967,7 @@
         't9-bus-classifier': t9BusClassifier,
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-workspace-close-active-alias': t9WorkspaceCloseActiveAlias,
+        't9-workspace-direct-close-alias': t9WorkspaceDirectCloseAlias,
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
         't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
@@ -2830,6 +2992,7 @@
             't9-bus-classifier',
             't9-workspace-session-macro',
             't9-workspace-close-active-alias',
+            't9-workspace-direct-close-alias',
             't9-snapshot-history',
             't10-palette-workspace',
             't10-tab-reorder'

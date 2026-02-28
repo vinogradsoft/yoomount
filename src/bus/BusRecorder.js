@@ -33,6 +33,13 @@ export const WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST = Object.freeze([
     WORKSPACE_CLOSE_ACTIVE_CONTEXT
 ]);
 
+export const WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST = Object.freeze([
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_CLOSE_ACTIVE_CONTEXT,
+    WORKSPACE_CLOSE_CONTEXT
+]);
+
 function getConfig() {
     if (typeof globalThis === 'undefined') {
         return null;
