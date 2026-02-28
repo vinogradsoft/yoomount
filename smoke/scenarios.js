@@ -1444,6 +1444,108 @@
         return report;
     }
 
+    async function t4JsonMenuResourceWorkflow() {
+        let dream = await getDream();
+        let host = await createStandaloneFrameRoot(dream, 't4-json-menu-resource-workflow-root');
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+
+        tabbedPane.setSender(sender);
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+        }, {
+            timeoutMs: 4000,
+            label: 'json menu resource editor views inserted'
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Menu Document',
+                    tooltip: 'Created from JSON menu',
+                    projectData: {
+                        source: 'json-menu',
+                        label: 'Menu Document',
+                        menuPath: 'Debug/Open Demo Document',
+                        resourceRef: 'demo-document:json-menu'
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let visualRoot = await waitFor(function () {
+            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            return element != null && element.querySelector('.cmln-workspace-demo-visual-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'json menu resource visual editor visible'
+        });
+
+        let titleText = visualRoot.querySelector('.cmln-workspace-demo-title');
+        let resourceText = visualRoot.querySelector('.cmln-workspace-demo-resource');
+        let notesText = visualRoot.querySelector('.cmln-workspace-demo-preview-notes');
+        let sourceMeta = Array.from(visualRoot.querySelectorAll('.cmln-workspace-demo-meta-row')).find(function (row) {
+            let key = row.querySelector('.cmln-workspace-demo-meta-key');
+            return key != null && key.textContent === 'Source';
+        });
+        let menuPathMeta = Array.from(visualRoot.querySelectorAll('.cmln-workspace-demo-meta-row')).find(function (row) {
+            let key = row.querySelector('.cmln-workspace-demo-meta-key');
+            return key != null && key.textContent === 'Menu path';
+        });
+        let sourceSwitchButton = visualRoot.querySelector('[data-action="switch-view"][data-view-id="source"]');
+
+        dispatchMouse(sourceSwitchButton, 'click');
+
+        let sourceRoot = await waitFor(function () {
+            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            return element != null && element.querySelector('.cmln-workspace-demo-source-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'json menu resource source editor visible'
+        });
+
+        let sourceInput = sourceRoot.querySelector('.cmln-workspace-demo-source-input');
+        let report = {
+            title: titleText != null ? titleText.textContent : null,
+            resourceRef: resourceText != null ? resourceText.textContent : null,
+            notes: notesText != null ? notesText.textContent : null,
+            sourceMeta: sourceMeta != null ? sourceMeta.querySelector('.cmln-workspace-demo-meta-value').textContent : null,
+            menuPathMeta: menuPathMeta != null ? menuPathMeta.querySelector('.cmln-workspace-demo-meta-value').textContent : null,
+            sourceContainsMenuPath: sourceInput != null && sourceInput.value.indexOf('"menuPath": "Debug/Open Demo Document"') !== -1,
+            sourceContainsOrigin: sourceInput != null && sourceInput.value.indexOf('"origin": "json-menu"') !== -1,
+            kindIsJsonMenuResource: sourceInput != null && sourceInput.value.indexOf('"kind": "json-menu-resource"') !== -1,
+            ok: false
+        };
+
+        report.ok =
+            report.title === 'Menu Document' &&
+            report.resourceRef === 'demo-document:json-menu' &&
+            report.notes === 'Config resource from JSON menu.' &&
+            report.sourceMeta === 'json-menu' &&
+            report.menuPathMeta === 'Debug/Open Demo Document' &&
+            report.sourceContainsMenuPath === true &&
+            report.sourceContainsOrigin === true &&
+            report.kindIsJsonMenuResource === true;
+
+        clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t8ContainerSlotSchema() {
         let dream = await getDream();
         let frame = new dream.components.Frame();
@@ -3676,6 +3778,7 @@
         't4-editor-view-bus': t4EditorViewBus,
         't4-demo-editor-workflow': t4DemoEditorWorkflow,
         't4-palette-resource-workflow': t4PaletteResourceWorkflow,
+        't4-json-menu-resource-workflow': t4JsonMenuResourceWorkflow,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
         't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
@@ -3710,6 +3813,7 @@
             't4-editor-view-bus',
             't4-demo-editor-workflow',
             't4-palette-resource-workflow',
+            't4-json-menu-resource-workflow',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',

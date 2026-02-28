@@ -287,16 +287,18 @@ export default class WorkspaceDemoEditor extends Container {
             };
         }
 
-        if (projectData != null && projectData.source === 'json-menu') {
+        let jsonMenuResource = this.getJsonMenuResource(projectData, context);
+        if (jsonMenuResource != null) {
             return {
-                kind: 'demo-document',
-                title: this.resolveText(context != null ? context.label : null, 'Untitled'),
-                resourceRef: context != null ? this.resolveNullable(context.resourceRef) : null,
-                content: 'Menu-created document ready for editing.',
-                notes: 'Opened through JSON menu configuration.',
+                kind: 'json-menu-resource',
+                title: jsonMenuResource.title,
+                resourceRef: jsonMenuResource.resourceRef,
+                content: 'JSON menu document "' + jsonMenuResource.title + '" is open in the workspace.',
+                notes: 'Config resource from JSON menu.',
                 meta: {
                     origin: 'json-menu',
-                    source: 'json-menu'
+                    source: 'json-menu',
+                    menuPath: jsonMenuResource.menuPath
                 }
             };
         }
@@ -435,7 +437,8 @@ export default class WorkspaceDemoEditor extends Container {
             pluginName: this.resolveNullableString(input.pluginName),
             label: this.resolveNullableString(input.label),
             contentType: this.resolveNullableString(input.contentType),
-            source: this.resolveNullableString(input.source)
+            source: this.resolveNullableString(input.source),
+            menuPath: this.resolveNullableString(input.menuPath)
         };
 
         if (normalized.contentType == null && projectData != null && typeof projectData.dndContentType === 'string') {
@@ -461,6 +464,26 @@ export default class WorkspaceDemoEditor extends Container {
         }
 
         return normalized;
+    }
+
+    getJsonMenuResource(projectData, context = null) {
+        if (projectData == null || typeof projectData !== 'object') {
+            return null;
+        }
+
+        if (projectData.source !== 'json-menu') {
+            return null;
+        }
+
+        let label = this.resolveText(projectData.label, '');
+        let resourceRef = this.resolveNullable(projectData.resourceRef);
+        return {
+            title: label.length > 0
+                ? label
+                : this.resolveText(context != null ? context.label : null, 'Menu Document'),
+            resourceRef: resourceRef,
+            menuPath: this.resolveNullableString(projectData.menuPath)
+        };
     }
 
     resolveText(value, fallback) {
