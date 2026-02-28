@@ -97,6 +97,53 @@ export default class MenuItemUI extends ToolUI {
         if (el) el.html(this.normalizeHtmlContent(value));
     }
 
+    resolveSlotElement(html, space) {
+        if (space === 'label') {
+            return $(html).find('.cmln-item-text');
+        }
+        if (space === 'info') {
+            return $(html).find('.cmln-item-info');
+        }
+        if (space === 'icon') {
+            return $(html).find('.cmln-item-icon');
+        }
+        return null;
+    }
+
+    isChildAlreadyInserted(slotElement, child) {
+        if (slotElement == null || child == null || typeof child.getHtml !== 'function') {
+            return false;
+        }
+
+        let childHtml = child.getHtml();
+        if (childHtml == null || typeof childHtml.get !== 'function') {
+            return false;
+        }
+
+        let slotNode = slotElement.get();
+        let childNode = childHtml.get();
+        if (slotNode == null || childNode == null) {
+            return false;
+        }
+
+        return childNode.parentElement === slotNode;
+    }
+
+    clearSlotForChild(parent, child) {
+        let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
+        let html = parent.getHtml();
+        let slotElement = this.resolveSlotElement(html, space);
+        if (slotElement == null) {
+            return;
+        }
+
+        if (this.isChildAlreadyInserted(slotElement, child)) {
+            return;
+        }
+
+        slotElement.html('');
+    }
+
     htmlInserted(component) {
         $("#" + component.getID()).on('click', {component: component}, this.actionPerformed);
     }
@@ -188,19 +235,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'COMPONENT_ADDED') {
             let parent = propertyEvent.getSource();
             let child = propertyEvent.getNewValue();
-            let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
-            let html = parent.getHtml();
-
-            if (space === 'label') {
-                let el = $(html).find('.cmln-item-text');
-                if (el) el.html('');
-            } else if (space === 'info') {
-                let el = $(html).find('.cmln-item-info');
-                if (el) el.html('');
-            } else if (space === 'icon') {
-                let el = $(html).find('.cmln-item-icon');
-                if (el) el.html('');
-            }
+            this.clearSlotForChild(parent, child);
 
         } else if (name === 'COMPONENT_REMOVED') {
             let parent = propertyEvent.getSource();
