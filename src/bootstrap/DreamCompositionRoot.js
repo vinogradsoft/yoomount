@@ -4,6 +4,8 @@ import DataManager from "../components/DataManager";
 import MemoryDataManager from "../components/MemoryDataManager";
 import Snapshot from "../components/Snapshot";
 import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
+import DnDService from "../dnd/DnDService";
+import {DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
@@ -43,6 +45,10 @@ export function createBootstrapDebugApi() {
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,
+        DnDService: DnDService,
+        DND_EFFECTS: DND_EFFECTS,
+        DND_EVENT_TYPES: DND_EVENT_TYPES,
+        DND_SESSION_STATES: DND_SESSION_STATES,
         classifyBusEnvelope: classifyBusEnvelope,
         classifyBusMessage: classifyBusMessage,
         createBusReplayPreflight: createBusReplayPreflight,
