@@ -13,6 +13,7 @@ export default class Container extends Component {
         this.parent = null;
         this.spaceSelector = null;
         this.slotSchema = this.createSlotSchema();
+        this.slotOverrides = new Map();
     }
 
     createSlotSchema() {
@@ -27,6 +28,10 @@ export default class Container extends Component {
         return this.resolveSlot(slotName).selector;
     }
 
+    setSlotSelector(slotName, selector) {
+        throw new Error(this.constructor.name + ' does not support slot overrides');
+    }
+
     setSpaceSelector(spaceSelector) {
         let oldValue = this.spaceSelector;
         this.spaceSelector = spaceSelector;
@@ -39,6 +44,21 @@ export default class Container extends Component {
             return this.ui.getDefaultSpaceSelector(this);
         }
         return this.spaceSelector;
+    }
+
+    syncSlotOverride(slotName, selector) {
+        let slotSchema = this.getSlotSchema();
+        if (slotSchema == null) {
+            return;
+        }
+
+        let normalizedName = slotSchema.assertSupported(slotName, this.constructor.name);
+        if (typeof selector === 'string' && selector.length > 0) {
+            this.slotOverrides.set(normalizedName, selector);
+            return;
+        }
+
+        this.slotOverrides.delete(normalizedName);
     }
 
     transformAll(initiator) {
@@ -135,6 +155,43 @@ export default class Container extends Component {
         }
 
         return selector;
+    }
+
+    applySlotOverrides(slots) {
+        if (slots == null) {
+            return;
+        }
+
+        if (typeof slots !== 'object') {
+            throw new Error(this.constructor.name + ' slot overrides must be an object');
+        }
+
+        let slotSchema = this.getSlotSchema();
+        if (slotSchema == null) {
+            throw new Error(this.constructor.name + ' does not support slot overrides');
+        }
+
+        let entries = Object.entries(slots);
+        let max = entries.length;
+        for (let i = 0; i < max; i++) {
+            let entry = entries[i];
+            this.setSlotSelector(entry[0], entry[1]);
+        }
+    }
+
+    getSlotOverridesEnvironment() {
+        if (this.slotOverrides.size === 0) {
+            return null;
+        }
+
+        let slots = {};
+        for (let [name, selector] of this.slotOverrides.entries()) {
+            if (typeof selector === 'string' && selector.length > 0) {
+                slots[name] = selector;
+            }
+        }
+
+        return Object.keys(slots).length > 0 ? slots : null;
     }
 
     attachComponent(component, insertSpaceSelector, insertSpaceName = null) {
@@ -251,6 +308,7 @@ export default class Container extends Component {
 
     buildFromEnvironment(environment) {
         let object = environment.getEnvironment();
+        this.applySlotOverrides(object.slots);
         let childConfigs = this.getChildConfigs(object);
 
         if (childConfigs != null) {
@@ -282,6 +340,10 @@ export default class Container extends Component {
         let childKey = legacy ? 'childs' : 'children';
         env.component = this.constructor.name;
         env.space = this.serializeSlotSpace(this.getInsertSpaceName(), this.getInsertSpaceSelector());
+        let slots = this.getSlotOverridesEnvironment();
+        if (slots != null) {
+            env.slots = slots;
+        }
         let max = this.components.length;
         if (max > 0) {
             env[childKey] = [];

@@ -19,6 +19,19 @@ export default class Slot extends Container {
             .register('control', (component) => component.getSpaceSelector(), ['default']);
     }
 
+    setSlotSelector(slotName, selector) {
+        let normalizedName = this.slotSchema.assertSupported(slotName, 'Slot');
+        if (typeof selector !== 'string' || selector.length < 1) {
+            throw new Error('Slot slot "' + normalizedName + '" selector must be a non-empty string');
+        }
+
+        if (normalizedName === 'head') {
+            this.setHeadSpaceSelector(selector);
+        } else if (normalizedName === 'control') {
+            this.setSpaceSelector(selector);
+        }
+    }
+
     setPlugin(plugin) {
         let oldValue = this.plugin;
         this.plugin = plugin;
@@ -71,8 +84,14 @@ export default class Slot extends Container {
     setHeadSpaceSelector(selector) {
         let oldValue = this.headSpaceSelector;
         this.headSpaceSelector = selector;
+        this.syncSlotOverride('head', selector);
         let event = new PropertyEvent(this, 'HEAD_SPACE_SELECTOR_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setSpaceSelector(selector) {
+        super.setSpaceSelector(selector);
+        this.syncSlotOverride('control', selector);
     }
 
     setModel(model) {

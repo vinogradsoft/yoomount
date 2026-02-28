@@ -53,19 +53,6 @@ export default class Frame extends Container {
         }
     }
 
-    applySlotOverrides(slots) {
-        if (slots == null || typeof slots !== 'object') {
-            return;
-        }
-
-        let entries = Object.entries(slots);
-        let max = entries.length;
-        for (let i = 0; i < max; i++) {
-            let entry = entries[i];
-            this.setSlotSelector(entry[0], entry[1]);
-        }
-    }
-
     setName(name) {
         this.name = name;
     }
@@ -119,6 +106,7 @@ export default class Frame extends Container {
     setLeftSpaceSelector(selector) {
         let oldValue = this.childsIndicateLeft;
         this.childsIndicateLeft = selector;
+        this.syncSlotOverride('left', selector);
         let event = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -133,6 +121,7 @@ export default class Frame extends Container {
     setRightSpaceSelector(selector) {
         let oldValue = this.childsIndicateRight;
         this.childsIndicateRight = selector;
+        this.syncSlotOverride('right', selector);
         let event = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -147,6 +136,7 @@ export default class Frame extends Container {
     setTopSpaceSelector(selector) {
         let oldValue = this.childsIndicateTop;
         this.childsIndicateTop = selector;
+        this.syncSlotOverride('top', selector);
         let event = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -161,8 +151,14 @@ export default class Frame extends Container {
     setBottomSpaceSelector(indicate) {
         let oldValue = this.childsIndicateBottom;
         this.childsIndicateBottom = indicate;
+        this.syncSlotOverride('bottom', indicate);
         let event = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setSpaceSelector(selector) {
+        super.setSpaceSelector(selector);
+        this.syncSlotOverride('center', selector);
     }
 
     getBottomSpaceSelector() {
@@ -180,7 +176,6 @@ export default class Frame extends Container {
         if (typeof object.space === 'string' && object.space.length > 0) {
             this.setInsertSpaceSelector(object.space);
         }
-        this.applySlotOverrides(object.slots);
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
         environment.fireCreatedStart(eventStartCreated);
         super.buildFromEnvironment(environment);
@@ -195,7 +190,7 @@ export default class Frame extends Container {
         selfEnv.title = this.title;
         selfEnv.description = this.description;
         selfEnv.space = this.getInsertSpaceSelector();
-        let slots = this.getSlotOverridesEnvironment();
+        let slots = super.getSlotOverridesEnvironment();
         if (slots != null) {
             selfEnv.slots = slots;
         }
@@ -211,28 +206,6 @@ export default class Frame extends Container {
             }
         }
         return selfEnv;
-    }
-
-    getSlotOverridesEnvironment() {
-        let slots = {};
-
-        if (typeof this.childsIndicateTop === 'string' && this.childsIndicateTop.length > 0) {
-            slots.top = this.childsIndicateTop;
-        }
-        if (typeof this.childsIndicateLeft === 'string' && this.childsIndicateLeft.length > 0) {
-            slots.left = this.childsIndicateLeft;
-        }
-        if (typeof this.spaceSelector === 'string' && this.spaceSelector.length > 0) {
-            slots.center = this.spaceSelector;
-        }
-        if (typeof this.childsIndicateRight === 'string' && this.childsIndicateRight.length > 0) {
-            slots.right = this.childsIndicateRight;
-        }
-        if (typeof this.childsIndicateBottom === 'string' && this.childsIndicateBottom.length > 0) {
-            slots.bottom = this.childsIndicateBottom;
-        }
-
-        return Object.keys(slots).length > 0 ? slots : null;
     }
 
 }

@@ -120,6 +120,34 @@
         };
     }
 
+    function createComponentEnvironment(dream, environmentObject) {
+        let current = environmentObject;
+        return {
+            getEnvironment() {
+                return current;
+            },
+            setEnvironment(environment) {
+                current = environment;
+            },
+            create(componentType) {
+                let ComponentClass = dream.components[componentType];
+                if (typeof ComponentClass !== 'function') {
+                    throw new Error('Component type "' + componentType + '" is not available in smoke environment');
+                }
+                return new ComponentClass();
+            },
+            fireCreatedStart() {
+                return true;
+            },
+            fireCreate() {
+                return true;
+            },
+            fireCreatedComplete() {
+                return true;
+            }
+        };
+    }
+
     function normalizeTrace(names) {
         window.__CH_BUS_TRACE_LOG__ = [];
         window.__CH_BUS_TRACE__ = {
@@ -902,6 +930,77 @@
             report.slotSerializedSpace === 'control' &&
             report.menuItemSerializedSpace === 'label' &&
             report.plainSerializedSpace === 'custom-space';
+
+        return report;
+    }
+
+    async function t8GenericSlotOverrides() {
+        let dream = await getDream();
+
+        let slot = new dream.components.Slot();
+        let slotEnvironment = createComponentEnvironment(dream, {
+            component: 'Slot',
+            slots: {
+                head: '.probe-slot-head',
+                control: '.probe-slot-control'
+            }
+        });
+        slot.buildFromEnvironment(slotEnvironment);
+
+        let menuItem = new dream.components.MenuItem();
+        let menuItemEnvironment = createComponentEnvironment(dream, {
+            component: 'MenuItem',
+            slots: {
+                icon: '.probe-menu-icon',
+                label: '.probe-menu-label',
+                info: '.probe-menu-info'
+            }
+        });
+        menuItem.buildFromEnvironment(menuItemEnvironment);
+
+        let topBarError = null;
+        try {
+            let topBar = new dream.components.TopBar();
+            let topBarEnvironment = createComponentEnvironment(dream, {
+                component: 'TopBar',
+                slots: {
+                    default: '.probe-topbar'
+                }
+            });
+            topBar.buildFromEnvironment(topBarEnvironment);
+        } catch (error) {
+            topBarError = String(error.message || error);
+        }
+
+        let slotConfig = slot.toConfig();
+        let menuItemConfig = menuItem.toConfig();
+        let report = {
+            slotHeadSelector: slot.getHeadSpaceSelector(),
+            slotControlSelector: slot.getSpaceSelector(),
+            slotConfigSlots: slotConfig.slots || null,
+            menuItemIconSelector: menuItem.getSelectorOfIconSpace(),
+            menuItemLabelSelector: menuItem.getSelectorOfLabelSpace(),
+            menuItemInfoSelector: menuItem.getSelectorOfInfoSpace(),
+            menuItemConfigSlots: menuItemConfig.slots || null,
+            topBarError: topBarError,
+            ok: false
+        };
+
+        report.ok =
+            report.slotHeadSelector === '.probe-slot-head' &&
+            report.slotControlSelector === '.probe-slot-control' &&
+            report.slotConfigSlots != null &&
+            report.slotConfigSlots.head === '.probe-slot-head' &&
+            report.slotConfigSlots.control === '.probe-slot-control' &&
+            report.menuItemIconSelector === '.probe-menu-icon' &&
+            report.menuItemLabelSelector === '.probe-menu-label' &&
+            report.menuItemInfoSelector === '.probe-menu-info' &&
+            report.menuItemConfigSlots != null &&
+            report.menuItemConfigSlots.icon === '.probe-menu-icon' &&
+            report.menuItemConfigSlots.label === '.probe-menu-label' &&
+            report.menuItemConfigSlots.info === '.probe-menu-info' &&
+            typeof report.topBarError === 'string' &&
+            report.topBarError.includes('does not support slot overrides');
 
         return report;
     }
@@ -2961,6 +3060,7 @@
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't8-container-slot-schema': t8ContainerSlotSchema,
+        't8-generic-slot-overrides': t8GenericSlotOverrides,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
@@ -2989,6 +3089,7 @@
             't7-dom-module-update',
             't4-workspace-runtime',
             't8-container-slot-schema',
+            't8-generic-slot-overrides',
             't9-bus-classifier',
             't9-workspace-session-macro',
             't9-workspace-close-active-alias',
