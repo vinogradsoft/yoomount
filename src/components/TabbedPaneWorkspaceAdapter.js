@@ -13,6 +13,7 @@ export default class TabbedPaneWorkspaceAdapter {
         let label = this.resolveLabel(input.title);
         let tooltip = this.resolveTooltip(input.tooltip, label);
         let icon = this.resolveIcon(input.icon);
+        let activeViewId = this.resolveInitialViewId(input.editorType);
 
         let tab = new Tab();
         tab.setLabel(label);
@@ -31,7 +32,7 @@ export default class TabbedPaneWorkspaceAdapter {
             tooltip: tooltip,
             resourceRef: this.resolveNullable(projectData.resourceRef),
             stateRef: contextId,
-            activeViewId: this.resolveNullable(input.editorType),
+            activeViewId: activeViewId,
             disabled: false,
             dirty: false,
             activate: true
@@ -173,8 +174,13 @@ export default class TabbedPaneWorkspaceAdapter {
         }
 
         let manager = this.tabbedPane.getEditorManager();
+        let removedEditor = null;
         if (manager && typeof manager.unregisterEditor === 'function') {
-            manager.unregisterEditor(viewId);
+            removedEditor = manager.unregisterEditor(viewId);
+        }
+
+        if (removedEditor != null && typeof removedEditor.dispose === 'function') {
+            removedEditor.dispose();
         }
 
         return this.editorHostRuntime.unregisterView(viewId);
@@ -326,6 +332,33 @@ export default class TabbedPaneWorkspaceAdapter {
 
     resolveIcon(icon) {
         return this.resolveNullable(icon);
+    }
+
+    resolveInitialViewId(editorType) {
+        let explicitViewId = this.resolveNullable(editorType);
+        if (explicitViewId != null) {
+            return explicitViewId;
+        }
+
+        if (this.editorHostRuntime == null) {
+            return null;
+        }
+
+        if (typeof this.editorHostRuntime.hasView === 'function' && this.editorHostRuntime.hasView('visual')) {
+            return 'visual';
+        }
+
+        if (typeof this.editorHostRuntime.getViews === 'function') {
+            let views = this.editorHostRuntime.getViews();
+            if (Array.isArray(views) && views.length > 0) {
+                let firstView = views[0];
+                if (firstView != null && typeof firstView.viewId === 'string' && firstView.viewId.length > 0) {
+                    return firstView.viewId;
+                }
+            }
+        }
+
+        return null;
     }
 
     resolveNullable(value) {

@@ -196,6 +196,14 @@
         }));
     }
 
+    function dispatchInput(target, value) {
+        target.value = value;
+        target.dispatchEvent(new Event('input', {
+            bubbles: true,
+            cancelable: true
+        }));
+    }
+
     function dispatchDrag(target, type, dataTransfer, options) {
         let event = new Event(type, {
             bubbles: true,
@@ -286,6 +294,11 @@
         }
     }
 
+    function disableBuiltinDemoEditors(tabbedPane) {
+        tabbedPane.unregisterEditorView('visual');
+        tabbedPane.unregisterEditorView('source');
+    }
+
     function createStandaloneWorkspaceBus(dream, tabbedPane) {
         let dispatcherContext = new dream.bus.DispatcherContext();
         let sender = {
@@ -321,6 +334,52 @@
             },
             getPluginStorage() {
                 return pluginStorage;
+            }
+        };
+    }
+
+    function createDirectWorkspaceSender(dream, tabbedPane) {
+        return {
+            sendMessage(envelope) {
+                let body = envelope && envelope.body ? envelope.body : {};
+                let meta = body.meta || {};
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                    tabbedPane.openWorkspaceContext(meta);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
+                    tabbedPane.selectWorkspaceContext(meta.contextId);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
+                    tabbedPane.closeWorkspaceContext(meta.contextId);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
+                    tabbedPane.closeActiveWorkspaceContext();
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW) {
+                    tabbedPane.setActiveWorkspaceView(meta.contextId, meta.viewId);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW) {
+                    tabbedPane.registerEditorView(meta);
+                    return true;
+                }
+
+                if (body.name === dream.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW) {
+                    tabbedPane.unregisterEditorView(meta.viewId);
+                    return true;
+                }
+
+                return false;
             }
         };
     }
@@ -980,8 +1039,19 @@
         let suffix = String(Date.now());
         let visualId = 'smoke-visual-' + suffix;
         let sourceId = 'smoke-source-' + suffix;
+        let visualEditor = new dream.components.WorkspaceDemoEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDemoEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
 
         clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
 
@@ -992,7 +1062,8 @@
                 meta: {
                     viewId: visualId,
                     type: 'visual',
-                    providerName: 'smoke'
+                    providerName: 'smoke',
+                    editor: visualEditor
                 },
                 priority: 1
             }
@@ -1005,7 +1076,8 @@
                 meta: {
                     viewId: sourceId,
                     type: 'source',
-                    providerName: 'smoke'
+                    providerName: 'smoke',
+                    editor: sourceEditor
                 },
                 priority: 1
             }
@@ -1092,6 +1164,182 @@
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
+        return report;
+    }
+
+    async function t4DemoEditorWorkflow() {
+        let dream = await getDream();
+        let host = await createStandaloneFrameRoot(dream, 't4-demo-editor-workflow-root');
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+
+        tabbedPane.setSender(sender);
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        await waitFor(function () {
+            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+        }, {
+            timeoutMs: 4000,
+            label: 'demo editor views inserted'
+        });
+
+        sender.sendMessage({
+            head: 'job',
+            body: {
+                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                meta: {
+                    title: 'Demo Document',
+                    projectData: {
+                        resourceRef: 'demo:document'
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let resolveVisibleEditor = function () {
+            return Array.from(document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor')).find(function (element) {
+                return window.getComputedStyle(element).display !== 'none';
+            }) || null;
+        };
+
+        let visualRoot = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            return element != null && element.querySelector('.cmln-workspace-demo-visual-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'visual demo editor visible'
+        });
+
+        let visualInput = visualRoot.querySelector('.cmln-workspace-demo-visual-input');
+        let saveButton = visualRoot.querySelector('[data-action="apply"]');
+
+        dispatchInput(visualInput, 'Changed from visual');
+        dispatchMouse(saveButton, 'click');
+
+        let visualAfterSave = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            let input = element != null ? element.querySelector('.cmln-workspace-demo-visual-input') : null;
+            return input != null && input.value === 'Changed from visual'
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'visual demo editor saved'
+        });
+
+        let sourceSwitchButton = visualAfterSave.querySelector('[data-action="switch-view"][data-view-id="source"]');
+        dispatchMouse(sourceSwitchButton, 'click');
+
+        let sourceRoot = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            return element != null && element.querySelector('.cmln-workspace-demo-source-input') != null
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'source demo editor visible'
+        });
+
+        let sourceInput = sourceRoot.querySelector('.cmln-workspace-demo-source-input');
+        let sourceReflectsVisual = sourceInput.value.indexOf('Changed from visual') !== -1;
+        let sourceDraft = JSON.parse(sourceInput.value);
+        sourceDraft.content = 'Changed from source';
+        sourceDraft.notes = 'Updated from source';
+
+        let applySourceButton = sourceRoot.querySelector('[data-action="apply"]');
+
+        dispatchInput(sourceInput, JSON.stringify(sourceDraft, null, 2));
+        dispatchMouse(applySourceButton, 'click');
+
+        let sourceAfterApply = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            let input = element != null ? element.querySelector('.cmln-workspace-demo-source-input') : null;
+            return input != null && input.value.indexOf('Changed from source') !== -1
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'source demo editor applied'
+        });
+
+        let visualSwitchButton = sourceAfterApply.querySelector('[data-action="switch-view"][data-view-id="visual"]');
+        dispatchMouse(visualSwitchButton, 'click');
+
+        let visualAfterSource = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            let input = element != null ? element.querySelector('.cmln-workspace-demo-visual-input') : null;
+            return input != null && input.value === 'Changed from source'
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'visual demo editor refreshed from source'
+        });
+
+        let visualInputAfterSource = visualAfterSource.querySelector('.cmln-workspace-demo-visual-input');
+        let undoButton = visualAfterSource.querySelector('[data-action="undo"]');
+
+        dispatchMouse(undoButton, 'click');
+
+        let visualAfterUndo = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            let input = element != null ? element.querySelector('.cmln-workspace-demo-visual-input') : null;
+            return input != null && input.value === 'Changed from visual'
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'demo editor undo'
+        });
+
+        let valueAfterUndo = visualAfterUndo.querySelector('.cmln-workspace-demo-visual-input').value;
+        let redoButton = visualAfterUndo.querySelector('[data-action="redo"]');
+
+        dispatchMouse(redoButton, 'click');
+
+        let visualAfterRedo = await waitFor(function () {
+            let element = resolveVisibleEditor();
+            let input = element != null ? element.querySelector('.cmln-workspace-demo-visual-input') : null;
+            return input != null && input.value === 'Changed from source'
+                ? element
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'demo editor redo'
+        });
+
+        let snapshot = tabbedPane.getCurrentWorkspaceSnapshot();
+        let snapshotState = snapshot != null && typeof snapshot.getState === 'function'
+            ? snapshot.getState()
+            : null;
+        let report = {
+            defaultViewIsVisual: visualRoot.querySelector('.cmln-workspace-demo-visual-input') != null,
+            sourceReflectsVisual: sourceReflectsVisual,
+            visualReflectsSource: visualAfterRedo.querySelector('.cmln-workspace-demo-visual-input').value === 'Changed from source',
+            valueAfterUndo: valueAfterUndo,
+            snapshotContent: snapshotState != null ? snapshotState.content : null,
+            snapshotCount: tabbedPane.getSnapshotHistoryRuntime().size(),
+            ok: false
+        };
+
+        report.ok =
+            report.defaultViewIsVisual === true &&
+            report.sourceReflectsVisual === true &&
+            report.visualReflectsSource === true &&
+            report.valueAfterUndo === 'Changed from visual' &&
+            report.snapshotContent === 'Changed from source' &&
+            report.snapshotCount >= 3;
+
+        clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
         return report;
     }
 
@@ -1278,34 +1526,7 @@
         let frame = host.frame;
 
         let tabbedPane = new dream.components.TabbedPane();
-        tabbedPane.setSender({
-            sendMessage(envelope) {
-                let body = envelope && envelope.body ? envelope.body : {};
-                let meta = body.meta || {};
-
-                if (body.name === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
-                    tabbedPane.selectWorkspaceContext(meta.contextId);
-                    return true;
-                }
-
-                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
-                    tabbedPane.closeWorkspaceContext(meta.contextId);
-                    return true;
-                }
-
-                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
-                    tabbedPane.closeActiveWorkspaceContext();
-                    return true;
-                }
-
-                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
-                    tabbedPane.openWorkspaceContext(meta);
-                    return true;
-                }
-
-                return false;
-            }
-        });
+        tabbedPane.setSender(createDirectWorkspaceSender(dream, tabbedPane));
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
@@ -3118,6 +3339,8 @@
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
 
+        disableBuiltinDemoEditors(tabbedPane);
+
         let contextA = tabbedPane.openWorkspaceContext({title: 'A'});
         tabbedPane.captureWorkspaceSnapshot({step: 'A1'}, 'A1');
         tabbedPane.captureWorkspaceSnapshot({step: 'A2'}, 'A2');
@@ -3350,6 +3573,7 @@
         't4-workspace-runtime': t4WorkspaceRuntime,
         't4-editor-host-runtime': t4EditorHostRuntime,
         't4-editor-view-bus': t4EditorViewBus,
+        't4-demo-editor-workflow': t4DemoEditorWorkflow,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
         't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
@@ -3382,6 +3606,7 @@
             't4-workspace-runtime',
             't4-editor-host-runtime',
             't4-editor-view-bus',
+            't4-demo-editor-workflow',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',

@@ -41,10 +41,11 @@ export default class EditorManager {
     }
 
     unregisterEditor(type) {
+        let editor = this.editors.get(type) || null;
         if (this.tabbedPane != null) {
             this.tabbedPane.removeEditor(type);
         }
         this.editors.delete(type);
+        return editor;
     }
 }
-

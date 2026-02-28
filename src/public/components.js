@@ -2,6 +2,7 @@ export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
 export {default as EditorHostRuntime} from "../components/EditorHostRuntime";
+export {default as EditorManager} from "../components/EditorManager";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuItem} from "../components/MenuItem";
@@ -12,6 +13,7 @@ export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRu
 export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {default as TopBar} from "../components/TopBar";
+export {default as WorkspaceDemoEditor} from "../components/WorkspaceDemoEditor";
 export {default as WorkspaceRuntime} from "../components/WorkspaceRuntime";
 export {
     TABBED_UI_WORKSPACE_INTENT_DROPPED,

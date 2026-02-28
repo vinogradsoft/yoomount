@@ -331,11 +331,14 @@ export default class TabbedPane extends Container {
             return null;
         }
         let idx = this.components.findIndex(function (editor) {
-            if (editor instanceof Tab) {
+            if (!(editor instanceof Tab) && typeof editor.getType === 'function') {
                 return editor.getType() === type;
             }
             return false;
         });
+        if (idx === -1) {
+            return null;
+        }
         return this.removeComponentAt(idx);
     }
 

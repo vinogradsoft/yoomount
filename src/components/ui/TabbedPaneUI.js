@@ -3,10 +3,12 @@ import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from '../html/tabbed-pane-container.html';
 import DataManager from "../DataManager";
 import MemoryDataManager from "../MemoryDataManager";
+import EditorManager from "../EditorManager";
 import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
+import WorkspaceDemoEditor from "../WorkspaceDemoEditor";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
@@ -21,6 +23,7 @@ export default class TabbedPaneUI extends ComponentUI {
         this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
         this.listPopupState = new WeakMap();
+        this.defaultEditors = new WeakMap();
         this.dndBridge = new DnDDomBridge();
     }
 
@@ -303,13 +306,51 @@ export default class TabbedPaneUI extends ComponentUI {
     installManagers(component) {
         let manager = new DataManager(this);
         component.setDataManager(manager);
+
+        if (component.getEditorManager() == null) {
+            let editorManager = new EditorManager(component);
+            component.setEditorManager(editorManager);
+
+            let editors = this.createDefaultEditors(component);
+            this.defaultEditors.set(component, editors);
+
+            for (let i = 0; i < editors.length; i++) {
+                let editor = editors[i];
+                component.registerEditorView({
+                    viewId: editor.getType(),
+                    type: editor.getType(),
+                    providerName: 'builtin-demo',
+                    editor: editor
+                });
+            }
+            return;
+        }
+
+        this.defaultEditors.set(component, []);
     }
 
     createManager(component) {
         return new MemoryDataManager();
     }
 
+    createDefaultEditors(component) {
+        return [
+            new WorkspaceDemoEditor({viewId: 'visual', mode: 'visual', tabbedPane: component}),
+            new WorkspaceDemoEditor({viewId: 'source', mode: 'source', tabbedPane: component})
+        ];
+    }
+
     uninstallManagers(component) {
+        let editors = this.defaultEditors.get(component) || [];
+        for (let i = 0; i < editors.length; i++) {
+            let editor = editors[i];
+            component.unregisterEditorView(editor.getType());
+            editor.dispose();
+        }
+        this.defaultEditors.delete(component);
+        if (editors.length > 0) {
+            component.setEditorManager(null);
+        }
         component.setDataManager(null);
     }
 
