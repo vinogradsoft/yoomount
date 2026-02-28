@@ -114,7 +114,6 @@ export default class TabContainerUI extends ComponentUI {
             let close = new IconButton();
 
             menuItem.setIcon(tabItem.icon);
-            menuItem.addTo('info', close);
             let command = tabItem.id;
 
             close.setActionCommand('close#' + command);
@@ -140,6 +139,7 @@ export default class TabContainerUI extends ComponentUI {
         let popupElement = document.getElementById(popup.getID());
         let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
+        ui.attachPopupItemControls(popupItems);
         let popupHtml = popup.getHtml();
         if (popupHtml) {
             $(popupHtml).focus();
@@ -218,6 +218,24 @@ export default class TabContainerUI extends ComponentUI {
 
         this.listPopupState.delete(component);
         return true;
+    }
+
+    attachPopupItemControls(items) {
+        if (!Array.isArray(items)) {
+            return;
+        }
+
+        let max = items.length;
+        for (let i = 0; i < max; i++) {
+            let item = items[i];
+            if (item == null || item.close == null) {
+                continue;
+            }
+            if (item.close.getParent() === item.menuItem) {
+                continue;
+            }
+            item.menuItem.addTo('info', item.close);
+        }
     }
 
     transform(component) {

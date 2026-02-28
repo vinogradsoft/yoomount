@@ -106,6 +106,24 @@ export default class TabbedPaneUI extends ComponentUI {
         return true;
     }
 
+    attachPopupItemControls(items) {
+        if (!Array.isArray(items)) {
+            return;
+        }
+
+        let max = items.length;
+        for (let i = 0; i < max; i++) {
+            let item = items[i];
+            if (item == null || item.close == null) {
+                continue;
+            }
+            if (item.close.getParent() === item.menuItem) {
+                continue;
+            }
+            item.menuItem.addTo('info', item.close);
+        }
+    }
+
     handleActionListTab(e) {
         if (e && typeof e.preventDefault === 'function') {
             e.preventDefault();
@@ -181,7 +199,6 @@ export default class TabbedPaneUI extends ComponentUI {
             let close = null;
             if (descriptor.closable !== false) {
                 close = new IconButton();
-                menuItem.addTo('info', close);
                 close.setActionCommand('close#' + command);
                 close.addActionListener(handle);
             }
@@ -210,6 +227,7 @@ export default class TabbedPaneUI extends ComponentUI {
         let popupElement = document.getElementById(popup.getID());
         let rect = popupElement.getBoundingClientRect();
         popup.setLocation(rectTarget.right - rect.width, rectTarget.bottom);
+        ui.attachPopupItemControls(popupItems);
         let popupHtml = popup.getHtml();
         if (popupHtml) {
             $(popupHtml).focus();
