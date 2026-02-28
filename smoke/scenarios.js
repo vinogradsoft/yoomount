@@ -1315,6 +1315,156 @@
         return report;
     }
 
+    async function t10DndNestedTargetArbitration() {
+        let dream = await getDream();
+        let rootId = 't10-dnd-nested-target-smoke-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        let source = document.createElement('div');
+        source.id = rootId + '-source';
+        let parentTarget = document.createElement('div');
+        parentTarget.id = rootId + '-parent';
+        let childTarget = document.createElement('div');
+        childTarget.id = rootId + '-child';
+        parentTarget.append(childTarget);
+        root.append(source, parentTarget);
+        document.body.append(root);
+
+        let service = new dream.dnd.DnDService();
+        let bridge = new dream.dnd.DnDDomBridge(service);
+
+        bridge.attachSource(source, {
+            id: 'nested-source',
+            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [dream.dnd.DND_EFFECTS.COPY, dream.dnd.DND_EFFECTS.MOVE],
+            createPayload() {
+                return {
+                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    data: {label: 'Nested Probe'}
+                };
+            }
+        });
+
+        bridge.attachTarget(parentTarget, {
+            id: 'nested-parent-target',
+            accept() {
+                return {
+                    accepted: true,
+                    effect: dream.dnd.DND_EFFECTS.COPY
+                };
+            },
+            drop() {
+                return {
+                    target: 'parent'
+                };
+            }
+        });
+
+        bridge.attachTarget(childTarget, {
+            id: 'nested-child-target',
+            accept() {
+                return {
+                    accepted: true,
+                    effect: dream.dnd.DND_EFFECTS.MOVE
+                };
+            },
+            drop() {
+                return {
+                    target: 'child'
+                };
+            }
+        });
+
+        let dataTransfer = {
+            effectAllowed: null,
+            dropEffect: null,
+            setData() {
+                return true;
+            }
+        };
+
+        dispatchDrag(source, 'dragstart', dataTransfer);
+        dispatchDrag(parentTarget, 'dragenter', dataTransfer);
+
+        let parentAfterEnter = {
+            accept: parentTarget.classList.contains('cmln-dnd-target-accept'),
+            over: parentTarget.classList.contains('cmln-dnd-target-over'),
+            reject: parentTarget.classList.contains('cmln-dnd-target-reject'),
+            bodyTarget: document.body.dataset.cmlnDndTarget || null,
+            bodyEffect: document.body.dataset.cmlnDndEffect || null
+        };
+
+        dispatchDrag(childTarget, 'dragenter', dataTransfer);
+
+        let nestedAfterChildEnter = {
+            parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
+            parentOver: parentTarget.classList.contains('cmln-dnd-target-over'),
+            childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
+            childOver: childTarget.classList.contains('cmln-dnd-target-over'),
+            bodyTarget: document.body.dataset.cmlnDndTarget || null,
+            bodyEffect: document.body.dataset.cmlnDndEffect || null
+        };
+
+        dispatchDrag(childTarget, 'dragleave', dataTransfer);
+
+        let nestedAfterChildLeave = {
+            parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
+            parentOver: parentTarget.classList.contains('cmln-dnd-target-over'),
+            childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
+            childOver: childTarget.classList.contains('cmln-dnd-target-over'),
+            bodyTarget: document.body.dataset.cmlnDndTarget || null,
+            bodyEffect: document.body.dataset.cmlnDndEffect || null
+        };
+
+        dispatchDrag(parentTarget, 'drop', dataTransfer);
+        dispatchDrag(source, 'dragend', dataTransfer);
+
+        let report = {
+            parentAfterEnter: parentAfterEnter,
+            nestedAfterChildEnter: nestedAfterChildEnter,
+            nestedAfterChildLeave: nestedAfterChildLeave,
+            bodyAfterDrop: {
+                active: document.body.classList.contains('cmln-dnd-feedback-active'),
+                target: document.body.dataset.cmlnDndTarget || null,
+                effect: document.body.dataset.cmlnDndEffect || null
+            },
+            ok: false
+        };
+
+        report.ok =
+            report.parentAfterEnter.accept === true &&
+            report.parentAfterEnter.over === true &&
+            report.parentAfterEnter.reject === false &&
+            report.parentAfterEnter.bodyTarget === 'nested-parent-target' &&
+            report.parentAfterEnter.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.nestedAfterChildEnter.parentAccept === false &&
+            report.nestedAfterChildEnter.parentOver === false &&
+            report.nestedAfterChildEnter.childAccept === true &&
+            report.nestedAfterChildEnter.childOver === true &&
+            report.nestedAfterChildEnter.bodyTarget === 'nested-child-target' &&
+            report.nestedAfterChildEnter.bodyEffect === dream.dnd.DND_EFFECTS.MOVE &&
+            report.nestedAfterChildLeave.parentAccept === true &&
+            report.nestedAfterChildLeave.parentOver === true &&
+            report.nestedAfterChildLeave.childAccept === false &&
+            report.nestedAfterChildLeave.childOver === false &&
+            report.nestedAfterChildLeave.bodyTarget === 'nested-parent-target' &&
+            report.nestedAfterChildLeave.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.bodyAfterDrop.active === false &&
+            report.bodyAfterDrop.target === null &&
+            report.bodyAfterDrop.effect === null;
+
+        bridge.detachSource(source);
+        bridge.detachTarget(childTarget);
+        bridge.detachTarget(parentTarget);
+        root.remove();
+        return report;
+    }
+
     async function t9WorkspaceSessionMacro() {
         let dream = await getDream();
         let tabbedPane = new dream.components.TabbedPane();
@@ -1621,7 +1771,8 @@
         't9-snapshot-history': t9SnapshotHistory,
         't10-palette-workspace': t10PaletteWorkspace,
         't10-tab-reorder': t10TabReorder,
-        't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses
+        't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
+        't10-dnd-nested-target-arbitration': t10DndNestedTargetArbitration
     };
 
     let suites = {
@@ -1642,7 +1793,8 @@
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
-            't10-dnd-dom-bridge-classes'
+            't10-dnd-dom-bridge-classes',
+            't10-dnd-nested-target-arbitration'
         ]
     };
 

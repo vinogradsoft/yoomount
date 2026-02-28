@@ -169,40 +169,112 @@ function clearRegisteredDraggingSources(state) {
     });
 }
 
-function handleServiceEvent(state, event) {
-    let body = getDocumentBody();
+function isNestedEvent(element, event) {
+    let target = event != null ? event.target : null;
+    return target instanceof Element && target !== element && element.contains(target);
+}
 
+function getHoveredTargetEntries(state) {
+    let items = [];
+
+    state.targetEntries.forEach(function (entry) {
+        if (entry.depth > 0) {
+            items.push(entry);
+        }
+    });
+
+    return items;
+}
+
+function getDeepestEntry(entries) {
+    let active = null;
+
+    for (let i = 0; i < entries.length; i++) {
+        let entry = entries[i];
+        if (active == null) {
+            active = entry;
+            continue;
+        }
+
+        if (active.element.contains(entry.element)) {
+            active = entry;
+        }
+    }
+
+    return active;
+}
+
+function getPreferredHoveredEntry(state) {
+    let hovered = getHoveredTargetEntries(state);
+    if (hovered.length < 1) {
+        return null;
+    }
+
+    let accepted = hovered.filter(function (entry) {
+        return entry.decision != null && entry.decision.accepted === true;
+    });
+
+    if (accepted.length > 0) {
+        return getDeepestEntry(accepted);
+    }
+
+    return getDeepestEntry(hovered);
+}
+
+function syncTargetClasses(state) {
+    let activeEntry = getPreferredHoveredEntry(state);
+
+    state.targetEntries.forEach(function (entry) {
+        clearTargetClasses(entry.element);
+        if (entry !== activeEntry || entry.decision == null) {
+            return;
+        }
+
+        if (entry.decision.accepted) {
+            entry.element.classList.add(CSS.TARGET_ACCEPT, CSS.TARGET_OVER);
+            return;
+        }
+
+        entry.element.classList.add(CSS.TARGET_REJECT);
+    });
+
+    return activeEntry;
+}
+
+function syncBodyFeedbackFromState(state) {
+    let body = getDocumentBody();
+    let session = state.service.getSession();
+    let activeEntry = syncTargetClasses(state);
+
+    if (session == null) {
+        clearBodyFeedback(body);
+        return;
+    }
+
+    if (activeEntry == null || activeEntry.decision == null) {
+        syncBodyFeedback(body, {
+            active: true,
+            sessionState: session.state
+        });
+        return;
+    }
+
+    syncBodyFeedback(body, {
+        active: true,
+        accepted: activeEntry.decision.accepted === true,
+        rejected: activeEntry.decision.accepted !== true,
+        effect: activeEntry.decision.accepted === true ? activeEntry.decision.effect : null,
+        sessionState: session.state,
+        targetId: activeEntry.id
+    });
+}
+
+function handleServiceEvent(state, event) {
     if (event.type === DND_EVENT_TYPES.SESSION_STARTED) {
         clearRegisteredTargets(state);
-        syncBodyFeedback(body, {
+        syncBodyFeedback(getDocumentBody(), {
             active: true,
             sessionState: DND_SESSION_STATES.DRAGGING
-        });
-        return;
-    }
-
-    if (event.type === DND_EVENT_TYPES.TARGET_ENTERED) {
-        let accepted = !!(event.decision && event.decision.accepted === true);
-        syncBodyFeedback(body, {
-            active: true,
-            accepted: accepted,
-            rejected: !accepted,
-            effect: accepted && event.decision ? event.decision.effect : null,
-            sessionState: event.session ? event.session.state : DND_SESSION_STATES.DRAGGING,
-            targetId: event.targetId
-        });
-        return;
-    }
-
-    if (event.type === DND_EVENT_TYPES.TARGET_LEFT) {
-        let activeDecision = event.session ? event.session.activeDecision : null;
-        let accepted = !!(activeDecision && activeDecision.accepted === true);
-        syncBodyFeedback(body, {
-            active: true,
-            accepted: accepted,
-            effect: accepted ? activeDecision.effect : null,
-            sessionState: event.session ? event.session.state : DND_SESSION_STATES.DRAGGING,
-            targetId: event.session ? event.session.activeTargetId : null
         });
         return;
     }
@@ -210,7 +282,7 @@ function handleServiceEvent(state, event) {
     if (event.type === DND_EVENT_TYPES.DROP_COMPLETED || event.type === DND_EVENT_TYPES.SESSION_CANCELLED) {
         clearRegisteredTargets(state);
         clearRegisteredDraggingSources(state);
-        clearBodyFeedback(body);
+        clearBodyFeedback(getDocumentBody());
     }
 }
 
@@ -221,8 +293,10 @@ function getServiceVisualState(service) {
     }
 
     state = {
+        service: service,
         sourceElements: new Map(),
-        targetElements: new Map()
+        targetElements: new Map(),
+        targetEntries: new Map()
     };
 
     state.listener = function (event) {
@@ -325,47 +399,65 @@ export default class DnDDomBridge {
         let bridge = this;
         let state = {
             id: spec.id,
+            element: element,
             depth: 0,
+            decision: null,
             onDragEnter(event) {
+                if (isNestedEvent(element, event)) {
+                    return;
+                }
                 state.depth += 1;
                 let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
-                clearTargetClasses(element);
-                if (decision.accepted) {
-                    element.classList.add(CSS.TARGET_ACCEPT, CSS.TARGET_OVER);
-                    if (event.dataTransfer != null) {
-                        event.dataTransfer.dropEffect = decision.effect;
-                    }
+                state.decision = decision;
+                if (decision.accepted && event.dataTransfer != null) {
+                    event.dataTransfer.dropEffect = decision.effect;
                     event.preventDefault();
-                } else {
-                    element.classList.add(CSS.TARGET_REJECT);
                 }
+                syncBodyFeedbackFromState(bridge.visualState);
             },
             onDragOver(event) {
-                let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
-                clearTargetClasses(element);
-                if (decision.accepted) {
-                    element.classList.add(CSS.TARGET_ACCEPT, CSS.TARGET_OVER);
-                    if (event.dataTransfer != null) {
-                        event.dataTransfer.dropEffect = decision.effect;
-                    }
-                    event.preventDefault();
-                } else {
-                    element.classList.add(CSS.TARGET_REJECT);
+                if (isNestedEvent(element, event)) {
+                    return;
                 }
+                let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
+                state.decision = decision;
+                if (decision.accepted && event.dataTransfer != null) {
+                    event.dataTransfer.dropEffect = decision.effect;
+                    event.preventDefault();
+                }
+                syncBodyFeedbackFromState(bridge.visualState);
             },
-            onDragLeave() {
+            onDragLeave(event) {
+                if (isNestedEvent(element, event)) {
+                    return;
+                }
                 state.depth = Math.max(0, state.depth - 1);
                 if (state.depth > 0) {
                     return;
                 }
                 bridge.service.leaveTarget(spec.id);
-                clearTargetClasses(element);
+                state.decision = null;
+
+                let nextActive = getPreferredHoveredEntry(bridge.visualState);
+                if (nextActive != null) {
+                    let nextDecision = bridge.service.enterTarget(nextActive.id, {
+                        domEvent: event,
+                        rebalance: true
+                    });
+                    nextActive.decision = nextDecision;
+                }
+
+                syncBodyFeedbackFromState(bridge.visualState);
             },
             onDrop(event) {
+                if (isNestedEvent(element, event)) {
+                    return null;
+                }
                 event.preventDefault();
                 state.depth = 0;
                 let result = bridge.service.drop(spec.id, {domEvent: event});
-                clearTargetClasses(element);
+                state.decision = null;
+                syncBodyFeedbackFromState(bridge.visualState);
                 return result;
             }
         };
@@ -375,6 +467,7 @@ export default class DnDDomBridge {
         element.addEventListener('dragleave', state.onDragLeave);
         element.addEventListener('drop', state.onDrop);
         registerElement(this.visualState.targetElements, spec.id, element);
+        this.visualState.targetEntries.set(element, state);
         this.targetStates.set(element, state);
         return spec.id;
     }
@@ -391,6 +484,7 @@ export default class DnDDomBridge {
         element.removeEventListener('drop', state.onDrop);
         clearTargetClasses(element);
         unregisterElement(this.visualState.targetElements, state.id, element);
+        this.visualState.targetEntries.delete(element);
         this.service.unregisterTarget(state.id);
         this.targetStates.delete(element);
         return true;
