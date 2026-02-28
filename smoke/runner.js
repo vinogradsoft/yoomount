@@ -1,0 +1,82 @@
+(function () {
+    function parseQuery() {
+        let params = new URLSearchParams(window.location.search);
+        let scenario = params.get('scenario');
+        let names = scenario
+            ? [scenario]
+            : (Array.isArray(window.__CH_SMOKE_DEFAULT_SUITE__) ? window.__CH_SMOKE_DEFAULT_SUITE__.slice() : []);
+        return {
+            scenario: scenario,
+            names: names
+        };
+    }
+
+    async function runScenario(name) {
+        let scenarios = window.__CH_SMOKE_SCENARIOS__ || {};
+        let fn = scenarios[name];
+        if (typeof fn !== 'function') {
+            throw new Error('Unknown scenario "' + name + '"');
+        }
+
+        let startedAt = Date.now();
+        let report = await fn();
+        return {
+            name: name,
+            ok: !!(report && report.ok),
+            durationMs: Date.now() - startedAt,
+            report: report
+        };
+    }
+
+    function writeResult(result) {
+        let body = document.body;
+        let statusNode = document.getElementById('smoke-status');
+        let reportNode = document.getElementById('smoke-report');
+        let status = result.ok ? 'ok' : 'fail';
+
+        body.setAttribute('data-smoke-status', status);
+        if (statusNode) {
+            statusNode.textContent = status;
+        }
+        if (reportNode) {
+            reportNode.textContent = JSON.stringify(result, null, 2);
+        }
+
+        window.__CH_SMOKE_RESULT__ = result;
+    }
+
+    async function main() {
+        let query = parseQuery();
+        let results = [];
+
+        for (let i = 0; i < query.names.length; i++) {
+            let name = query.names[i];
+            try {
+                let item = await runScenario(name);
+                results.push(item);
+            } catch (error) {
+                results.push({
+                    name: name,
+                    ok: false,
+                    error: String(error && error.stack ? error.stack : error)
+                });
+            }
+        }
+
+        let result = {
+            scenario: query.scenario,
+            ok: results.every(function (item) {
+                return item.ok === true;
+            }),
+            results: results
+        };
+
+        writeResult(result);
+    }
+
+    window.addEventListener('load', function () {
+        setTimeout(function () {
+            main();
+        }, 0);
+    });
+})();
