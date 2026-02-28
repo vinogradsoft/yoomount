@@ -1,6 +1,6 @@
 
 import {traceBusDispatch} from "./BusTrace";
-import {recordBusDispatch} from "./BusRecorder";
+import {recordBusDispatch, syncBusDispatchState} from "./BusRecorder";
 
 export default class Dispatcher {
 
@@ -33,5 +33,6 @@ export default class Dispatcher {
 
      //   console.log(message);
         this.dispatcherContext.getSupport(name).accept(message);
+        syncBusDispatchState(message);
     }
 }

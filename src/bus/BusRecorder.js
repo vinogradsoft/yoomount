@@ -1,4 +1,14 @@
-import {WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT} from "../components/WorkspaceIntentNames";
+import {
+    WORKSPACE_CLOSE_CONTEXT,
+    WORKSPACE_CLOSE_ACTIVE_CONTEXT,
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT
+} from "../components/WorkspaceIntentNames";
+import {
+    ACTIVE_CONTEXT_ALIAS,
+    LAST_OPENED_CONTEXT_ALIAS,
+    OPEN_CONTEXT_ALIAS_PREFIX
+} from "./WorkspaceReplayAliases";
 import {classifyBusEnvelope, classifyBusMessage, isPlatformUiToggle} from "./BusMessageClassifier";
 
 export const BUS_RECORDER_MODES = Object.freeze({
@@ -15,6 +25,12 @@ export const DEFAULT_MACRO_RECORD_ALLOWLIST = Object.freeze([
 export const WORKSPACE_SESSION_MACRO_ALLOWLIST = Object.freeze([
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT
+]);
+
+export const WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST = Object.freeze([
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_CLOSE_ACTIVE_CONTEXT
 ]);
 
 function getConfig() {
@@ -77,11 +93,239 @@ function getAllowlist(cfg) {
 }
 
 function getLog(cfg) {
-    let key = typeof cfg.logKey === 'string' && cfg.logKey.length > 0 ? cfg.logKey : '__CH_BUS_RECORDER_LOG__';
+    let key = getLogKey(cfg);
     if (!Array.isArray(globalThis[key])) {
         globalThis[key] = [];
     }
     return globalThis[key];
+}
+
+function getLogKey(cfg) {
+    return typeof cfg.logKey === 'string' && cfg.logKey.length > 0 ? cfg.logKey : '__CH_BUS_RECORDER_LOG__';
+}
+
+function createMacroState(cfg) {
+    return {
+        mode: getMode(cfg),
+        logKey: getLogKey(cfg),
+        nextOpenIndex: 0,
+        pendingOpenAliases: [],
+        aliasByContextId: new Map(),
+        contextIdByAlias: new Map(),
+        activeContextId: null,
+        lastOpenedAlias: null,
+        storedCount: 0
+    };
+}
+
+function getMacroState(cfg) {
+    let key = typeof cfg.stateKey === 'string' && cfg.stateKey.length > 0
+        ? cfg.stateKey
+        : '__CH_BUS_RECORDER_STATE__';
+    let state = globalThis[key];
+    let log = getLog(cfg);
+
+    if (state == null ||
+        typeof state !== 'object' ||
+        state.mode !== getMode(cfg) ||
+        state.logKey !== getLogKey(cfg) ||
+        (log.length === 0 && state.storedCount > 0)) {
+        state = createMacroState(cfg);
+        globalThis[key] = state;
+    }
+
+    state.storedCount = log.length;
+    return state;
+}
+
+function resolveRecorderBus(cfg) {
+    if (typeof cfg.getBus === 'function') {
+        return cfg.getBus() || null;
+    }
+    if (cfg.bus != null) {
+        return cfg.bus;
+    }
+    if (typeof globalThis !== 'undefined' && globalThis.__CH_DEBUG_BUS__) {
+        return globalThis.__CH_DEBUG_BUS__;
+    }
+    return null;
+}
+
+function getTabbedPane(bus) {
+    if (bus == null || typeof bus.getPluginStorage !== 'function') {
+        return null;
+    }
+    let storage = bus.getPluginStorage();
+    if (storage == null || typeof storage.getPluginByName !== 'function') {
+        return null;
+    }
+    return storage.getPluginByName('TabbedPane');
+}
+
+function getWorkspaceRuntime(tabbedPane) {
+    return tabbedPane != null && typeof tabbedPane.getWorkspaceRuntime === 'function'
+        ? tabbedPane.getWorkspaceRuntime()
+        : null;
+}
+
+function getSelectedContextId(tabbedPane) {
+    if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
+        return tabbedPane.getSelectedTabContextId();
+    }
+    let runtime = getWorkspaceRuntime(tabbedPane);
+    return runtime != null && typeof runtime.getActiveContextId === 'function'
+        ? runtime.getActiveContextId()
+        : null;
+}
+
+function pruneMacroAliases(state, runtime) {
+    if (runtime == null || typeof runtime.getContext !== 'function') {
+        return;
+    }
+
+    Array.from(state.contextIdByAlias.entries()).forEach(function ([alias, contextId]) {
+        if (runtime.getContext(contextId) != null) {
+            return;
+        }
+        state.contextIdByAlias.delete(alias);
+        state.aliasByContextId.delete(contextId);
+        if (state.lastOpenedAlias === alias) {
+            state.lastOpenedAlias = null;
+        }
+    });
+}
+
+function bindContextAlias(state, alias, contextId) {
+    if (typeof alias !== 'string' || alias.length < 1) {
+        return;
+    }
+    if (typeof contextId !== 'string' || contextId.length < 1) {
+        return;
+    }
+
+    state.contextIdByAlias.set(alias, contextId);
+    state.aliasByContextId.set(contextId, alias);
+    state.lastOpenedAlias = alias;
+}
+
+function getOpenContextAlias(state) {
+    state.nextOpenIndex += 1;
+    return OPEN_CONTEXT_ALIAS_PREFIX + state.nextOpenIndex;
+}
+
+function getRawBody(record) {
+    return record != null && record.raw != null ? record.raw.body : null;
+}
+
+function getPayloadBody(record) {
+    return record != null ? record.payload : null;
+}
+
+function ensureRecordMeta(record) {
+    let rawBody = getRawBody(record);
+    let payloadBody = getPayloadBody(record);
+    if (rawBody == null || payloadBody == null) {
+        return null;
+    }
+    if (rawBody.meta == null || typeof rawBody.meta !== 'object') {
+        rawBody.meta = {};
+    }
+    if (payloadBody.meta == null || typeof payloadBody.meta !== 'object') {
+        payloadBody.meta = {};
+    }
+    return {
+        rawMeta: rawBody.meta,
+        payloadMeta: payloadBody.meta
+    };
+}
+
+function resolveContextIdFromMessage(message) {
+    let meta = message != null ? message.meta : null;
+    if (meta == null || typeof meta !== 'object') {
+        return null;
+    }
+    if (typeof meta.contextId === 'string' && meta.contextId.length > 0) {
+        return meta.contextId;
+    }
+    if (typeof meta.id === 'string' && meta.id.length > 0) {
+        return meta.id;
+    }
+    if (typeof meta.tabId === 'string' && meta.tabId.length > 0) {
+        return meta.tabId;
+    }
+    return null;
+}
+
+function annotateMacroRecord(cfg, record) {
+    if (getMode(cfg) !== BUS_RECORDER_MODES.MACRO_RECORD || record.phase !== 'send') {
+        return;
+    }
+
+    let state = getMacroState(cfg);
+    let meta = ensureRecordMeta(record);
+    if (meta == null) {
+        return;
+    }
+
+    if (record.normalizedName === WORKSPACE_OPEN_CONTEXT) {
+        let alias = typeof meta.rawMeta.contextAlias === 'string' && meta.rawMeta.contextAlias.length > 0
+            ? meta.rawMeta.contextAlias
+            : getOpenContextAlias(state);
+        meta.rawMeta.contextAlias = alias;
+        meta.payloadMeta.contextAlias = alias;
+        state.pendingOpenAliases.push(alias);
+        return;
+    }
+
+    if (record.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
+        meta.rawMeta.contextAlias = ACTIVE_CONTEXT_ALIAS;
+        meta.payloadMeta.contextAlias = ACTIVE_CONTEXT_ALIAS;
+        return;
+    }
+
+    if (record.normalizedName !== WORKSPACE_SELECT_CONTEXT && record.normalizedName !== WORKSPACE_CLOSE_CONTEXT) {
+        return;
+    }
+
+    let contextId = resolveContextIdFromMessage(getRawBody(record));
+    if (contextId == null) {
+        return;
+    }
+
+    let alias = state.aliasByContextId.get(contextId);
+    if (typeof alias === 'string' && alias.length > 0) {
+        meta.rawMeta.contextAlias = alias;
+        meta.payloadMeta.contextAlias = alias;
+    }
+}
+
+function syncMacroRecorderState(cfg, message) {
+    if (getMode(cfg) !== BUS_RECORDER_MODES.MACRO_RECORD) {
+        return;
+    }
+
+    let state = getMacroState(cfg);
+    let tabbedPane = getTabbedPane(resolveRecorderBus(cfg));
+    if (tabbedPane == null) {
+        return;
+    }
+
+    let runtime = getWorkspaceRuntime(tabbedPane);
+    pruneMacroAliases(state, runtime);
+
+    if (message != null && message.name === WORKSPACE_OPEN_CONTEXT) {
+        let alias = state.pendingOpenAliases.shift() || getOpenContextAlias(state);
+        bindContextAlias(state, alias, getSelectedContextId(tabbedPane));
+    }
+
+    pruneMacroAliases(state, runtime);
+    state.activeContextId = getSelectedContextId(tabbedPane);
+    if (state.lastOpenedAlias == null && state.activeContextId != null) {
+        let alias = state.aliasByContextId.get(state.activeContextId);
+        if (typeof alias === 'string' && alias.length > 0) {
+            state.lastOpenedAlias = alias;
+        }
+    }
 }
 
 function trimLog(cfg, log) {
@@ -138,7 +382,7 @@ function buildRecord(cfg, phase, payload) {
         ? classifyBusEnvelope(payload)
         : classifyBusMessage(payload);
 
-    return {
+    let record = {
         ts: Date.now(),
         mode: getMode(cfg),
         phase: phase,
@@ -153,6 +397,9 @@ function buildRecord(cfg, phase, payload) {
         raw: phase === 'send' ? cloneValue(payload) : undefined,
         payload: cloneValue(payload)
     };
+
+    annotateMacroRecord(cfg, record);
+    return record;
 }
 
 function emit(phase, payload) {
@@ -192,3 +439,17 @@ export function recordBusSend(event) {
 export function recordBusDispatch(message) {
     emit('dispatch', message);
 }
+
+export function syncBusDispatchState(message) {
+    let cfg = getConfig();
+    if (cfg == null) {
+        return;
+    }
+    syncMacroRecorderState(cfg, message);
+}
+
+export {
+    ACTIVE_CONTEXT_ALIAS,
+    LAST_OPENED_CONTEXT_ALIAS,
+    OPEN_CONTEXT_ALIAS_PREFIX
+} from "./WorkspaceReplayAliases";
