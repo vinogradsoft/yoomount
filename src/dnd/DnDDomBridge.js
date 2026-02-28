@@ -33,6 +33,8 @@ const FEEDBACK_OVERLAY = {
     target: null,
     effect: null
 };
+const OVERLAY_MARGIN = 16;
+const OVERLAY_OFFSET = 18;
 
 function resolveEffectAllowed(effects) {
     if (!Array.isArray(effects) || effects.length === 0) {
@@ -84,6 +86,19 @@ function unregisterElement(map, id, element) {
     if (items.size < 1) {
         map.delete(id);
     }
+}
+
+function getRegisteredElement(map, id) {
+    let items = map.get(id);
+    if (items == null) {
+        return null;
+    }
+
+    for (let element of items) {
+        return element;
+    }
+
+    return null;
 }
 
 function forEachRegisteredElement(map, handler) {
@@ -204,10 +219,111 @@ function clearFeedbackOverlay(owner = null) {
     setDataValue(overlay.root, 'cmlnDndEffect', null);
     setDataValue(overlay.root, 'cmlnDndTarget', null);
     setDataValue(overlay.root, 'cmlnDndSourceType', null);
+    setDataValue(overlay.root, 'cmlnDndPosition', null);
+    overlay.root.style.left = '';
+    overlay.root.style.top = '';
     overlay.status.textContent = '';
     overlay.source.textContent = '';
     overlay.target.textContent = '';
     overlay.effect.textContent = '';
+}
+
+function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+}
+
+function getOverlaySize(root) {
+    return {
+        width: Math.max(root.offsetWidth || 0, 180),
+        height: Math.max(root.offsetHeight || 0, 80)
+    };
+}
+
+function setOverlayPosition(root, left, top) {
+    root.style.left = Math.round(left) + 'px';
+    root.style.top = Math.round(top) + 'px';
+}
+
+function getOverlayBounds(size) {
+    let width = size.width + OVERLAY_MARGIN * 2;
+    let height = size.height + OVERLAY_MARGIN * 2;
+
+    if (typeof window !== 'undefined') {
+        width = Math.max(
+            width,
+            Number(window.innerWidth) || 0,
+            document.documentElement ? Number(document.documentElement.clientWidth) || 0 : 0
+        );
+        height = Math.max(
+            height,
+            Number(window.innerHeight) || 0,
+            document.documentElement ? Number(document.documentElement.clientHeight) || 0 : 0
+        );
+    }
+
+    return {
+        minLeft: OVERLAY_MARGIN,
+        minTop: OVERLAY_MARGIN,
+        maxLeft: Math.max(OVERLAY_MARGIN, width - size.width - OVERLAY_MARGIN),
+        maxTop: Math.max(OVERLAY_MARGIN, height - size.height - OVERLAY_MARGIN)
+    };
+}
+
+function positionOverlayDocked(root) {
+    let size = getOverlaySize(root);
+    let bounds = getOverlayBounds(size);
+    setOverlayPosition(root, bounds.maxLeft, bounds.maxTop);
+    return 'dock';
+}
+
+function positionOverlayAtPoint(root, point) {
+    if (point == null) {
+        return positionOverlayDocked(root);
+    }
+
+    let size = getOverlaySize(root);
+    let bounds = getOverlayBounds(size);
+    let left = clamp(point.x + OVERLAY_OFFSET, bounds.minLeft, bounds.maxLeft);
+    let top = clamp(point.y + OVERLAY_OFFSET, bounds.minTop, bounds.maxTop);
+    setOverlayPosition(root, left, top);
+    return 'cursor';
+}
+
+function positionOverlayAtElement(root, element, mode) {
+    if (!(element instanceof Element)) {
+        return positionOverlayDocked(root);
+    }
+
+    let rect = element.getBoundingClientRect();
+    let size = getOverlaySize(root);
+    let bounds = getOverlayBounds(size);
+    let left = rect.right + OVERLAY_OFFSET;
+    let top = rect.top;
+
+    if (left > bounds.maxLeft) {
+        left = rect.left - size.width - OVERLAY_OFFSET;
+    }
+    if (left < bounds.minLeft) {
+        left = rect.left + (rect.width / 2) - (size.width / 2);
+    }
+
+    left = clamp(left, bounds.minLeft, bounds.maxLeft);
+    top = clamp(top, bounds.minTop, bounds.maxTop);
+    setOverlayPosition(root, left, top);
+    return mode;
+}
+
+function updatePointerFromEvent(state, event) {
+    if (event == null) {
+        return;
+    }
+
+    let x = Number(event.clientX);
+    let y = Number(event.clientY);
+
+    if (Number.isFinite(x) && Number.isFinite(y)) {
+        state.lastPointer = {x: x, y: y};
+    }
 }
 
 function applyBodyEffectClass(body, effect) {
@@ -425,6 +541,20 @@ function syncFeedbackOverlay(state, session, activeEntry) {
         : rejected
             ? decision.reason || 'Not allowed'
             : getAllowedEffectsLabel(session);
+
+    let positionMode = null;
+    if (state.lastPointer != null) {
+        positionMode = positionOverlayAtPoint(overlay.root, state.lastPointer);
+    } else if (activeEntry != null) {
+        positionMode = positionOverlayAtElement(overlay.root, activeEntry.element, 'target');
+    } else {
+        let sourceElement = getRegisteredElement(state.sourceElements, session.sourceId);
+        positionMode = sourceElement != null
+            ? positionOverlayAtElement(overlay.root, sourceElement, 'source')
+            : positionOverlayDocked(overlay.root);
+    }
+
+    setDataValue(overlay.root, 'cmlnDndPosition', positionMode);
 }
 
 function handleServiceEvent(state, event) {
@@ -437,6 +567,7 @@ function handleServiceEvent(state, event) {
     if (event.type === DND_EVENT_TYPES.DROP_COMPLETED || event.type === DND_EVENT_TYPES.SESSION_CANCELLED) {
         clearRegisteredTargets(state);
         clearRegisteredDraggingSources(state);
+        state.lastPointer = null;
         clearBodyFeedback(getDocumentBody());
         clearFeedbackOverlay(state);
     }
@@ -452,7 +583,8 @@ function getServiceVisualState(service) {
         service: service,
         sourceElements: new Map(),
         targetElements: new Map(),
-        targetEntries: new Map()
+        targetEntries: new Map(),
+        lastPointer: null
     };
 
     state.listener = function (event) {
@@ -493,6 +625,7 @@ export default class DnDDomBridge {
         let state = {
             id: spec.id,
             onDragStart(event) {
+                updatePointerFromEvent(bridge.visualState, event);
                 let session = bridge.service.beginDrag({sourceId: spec.id});
                 element.classList.add(CSS.DRAGGING);
                 if (event.dataTransfer != null) {
@@ -504,6 +637,7 @@ export default class DnDDomBridge {
                 }
             },
             onDragEnd() {
+                bridge.visualState.lastPointer = null;
                 element.classList.remove(CSS.DRAGGING);
                 if (bridge.service.getSession() != null) {
                     bridge.service.cancel('drag-end');
@@ -562,6 +696,7 @@ export default class DnDDomBridge {
                 if (isNestedEvent(element, event)) {
                     return;
                 }
+                updatePointerFromEvent(bridge.visualState, event);
                 state.depth += 1;
                 let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
                 state.decision = decision;
@@ -575,6 +710,7 @@ export default class DnDDomBridge {
                 if (isNestedEvent(element, event)) {
                     return;
                 }
+                updatePointerFromEvent(bridge.visualState, event);
                 let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
                 state.decision = decision;
                 if (decision.accepted && event.dataTransfer != null) {
@@ -587,6 +723,7 @@ export default class DnDDomBridge {
                 if (isNestedEvent(element, event)) {
                     return;
                 }
+                updatePointerFromEvent(bridge.visualState, event);
                 state.depth = Math.max(0, state.depth - 1);
                 if (state.depth > 0) {
                     return;
@@ -609,6 +746,7 @@ export default class DnDDomBridge {
                 if (isNestedEvent(element, event)) {
                     return null;
                 }
+                updatePointerFromEvent(bridge.visualState, event);
                 event.preventDefault();
                 state.depth = 0;
                 let result = bridge.service.drop(spec.id, {domEvent: event});

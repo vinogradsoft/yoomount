@@ -237,8 +237,8 @@ body.cmln-dnd-feedback-reject{
 
 .cmln-dnd-feedback-overlay{
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    left: 16px;
+    top: 16px;
     z-index: 2147483647;
     min-width: 180px;
     max-width: 280px;
@@ -252,6 +252,7 @@ body.cmln-dnd-feedback-reject{
     opacity: 0;
     transform: translateY(10px);
     pointer-events: none;
+    will-change: left, top, opacity, transform;
     transition: opacity 120ms linear, transform 120ms ease, border-color 120ms ease;
 }
 

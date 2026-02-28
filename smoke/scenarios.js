@@ -168,14 +168,23 @@
         }));
     }
 
-    function dispatchDrag(target, type, dataTransfer) {
+    function dispatchDrag(target, type, dataTransfer, options) {
         let event = new Event(type, {
             bubbles: true,
             cancelable: true
         });
+        let settings = options || {};
 
         Object.defineProperty(event, 'dataTransfer', {
             value: dataTransfer,
+            configurable: true
+        });
+        Object.defineProperty(event, 'clientX', {
+            value: typeof settings.clientX === 'number' ? settings.clientX : 0,
+            configurable: true
+        });
+        Object.defineProperty(event, 'clientY', {
+            value: typeof settings.clientY === 'number' ? settings.clientY : 0,
             configurable: true
         });
 
@@ -199,11 +208,18 @@
             sourceType: overlay ? overlay.dataset.cmlnDndSourceType || null : null,
             targetId: overlay ? overlay.dataset.cmlnDndTarget || null : null,
             effectValue: overlay ? overlay.dataset.cmlnDndEffect || null : null,
+            positionMode: overlay ? overlay.dataset.cmlnDndPosition || null : null,
+            left: overlay ? overlay.style.left || null : null,
+            top: overlay ? overlay.style.top || null : null,
             statusText: status ? status.textContent : null,
             sourceText: source ? source.textContent : null,
             targetText: target ? target.textContent : null,
             effectText: effect ? effect.textContent : null
         };
+    }
+
+    function isPixelValue(value) {
+        return typeof value === 'string' && /px$/.test(value);
     }
 
     function clearTabbedPane(tabbedPane) {
@@ -1194,7 +1210,7 @@
             }
         };
 
-        dispatchDrag(source, 'dragstart', dataTransfer);
+        dispatchDrag(source, 'dragstart', dataTransfer, {clientX: 32, clientY: 48});
         let draggingAfterStart = source.classList.contains('cmln-dnd-dragging');
         let bodyAfterStart = {
             active: document.body.classList.contains('cmln-dnd-feedback-active'),
@@ -1206,7 +1222,7 @@
         };
         let overlayAfterStart = readDndOverlay();
 
-        dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
+        dispatchDrag(acceptTarget, 'dragenter', dataTransfer, {clientX: 220, clientY: 120});
         let acceptClassesAfterEnter = {
             accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
             over: acceptTarget.classList.contains('cmln-dnd-target-over'),
@@ -1224,7 +1240,7 @@
         };
         let overlayAfterAcceptEnter = readDndOverlay();
 
-        dispatchDrag(acceptTarget, 'dragleave', dataTransfer);
+        dispatchDrag(acceptTarget, 'dragleave', dataTransfer, {clientX: 220, clientY: 120});
         let acceptClassesAfterLeave = {
             accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
             over: acceptTarget.classList.contains('cmln-dnd-target-over'),
@@ -1240,7 +1256,7 @@
         };
         let overlayAfterAcceptLeave = readDndOverlay();
 
-        dispatchDrag(rejectTarget, 'dragenter', dataTransfer);
+        dispatchDrag(rejectTarget, 'dragenter', dataTransfer, {clientX: 360, clientY: 210});
         let rejectClassesAfterEnter = {
             accept: rejectTarget.classList.contains('cmln-dnd-target-accept'),
             over: rejectTarget.classList.contains('cmln-dnd-target-over'),
@@ -1256,8 +1272,8 @@
         };
         let overlayAfterRejectEnter = readDndOverlay();
 
-        dispatchDrag(acceptTarget, 'dragenter', dataTransfer);
-        dispatchDrag(acceptTarget, 'drop', dataTransfer);
+        dispatchDrag(acceptTarget, 'dragenter', dataTransfer, {clientX: 240, clientY: 160});
+        dispatchDrag(acceptTarget, 'drop', dataTransfer, {clientX: 240, clientY: 160});
         dispatchDrag(source, 'dragend', dataTransfer);
 
         let bodyAfterDrop = {
@@ -1310,6 +1326,9 @@
             report.overlayAfterStart.sourceType === dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
             report.overlayAfterStart.targetId === null &&
             report.overlayAfterStart.effectValue === null &&
+            (report.overlayAfterStart.positionMode === 'source' || report.overlayAfterStart.positionMode === 'cursor') &&
+            isPixelValue(report.overlayAfterStart.left) &&
+            isPixelValue(report.overlayAfterStart.top) &&
             report.overlayAfterStart.statusText === 'Dragging' &&
             report.overlayAfterStart.effectText === 'Copy' &&
             report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
@@ -1330,6 +1349,9 @@
             report.overlayAfterAcceptEnter.state === 'over' &&
             report.overlayAfterAcceptEnter.targetId === 'smoke-target-accept' &&
             report.overlayAfterAcceptEnter.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.overlayAfterAcceptEnter.positionMode === 'cursor' &&
+            isPixelValue(report.overlayAfterAcceptEnter.left) &&
+            report.overlayAfterAcceptEnter.top === '138px' &&
             report.overlayAfterAcceptEnter.statusText === 'Ready to drop' &&
             report.overlayAfterAcceptEnter.effectText === 'Copy' &&
             report.acceptClassesAfterLeave.accept === false &&
@@ -1346,6 +1368,9 @@
             report.overlayAfterAcceptLeave.state === 'dragging' &&
             report.overlayAfterAcceptLeave.targetId === null &&
             report.overlayAfterAcceptLeave.effectValue === null &&
+            report.overlayAfterAcceptLeave.positionMode === 'cursor' &&
+            isPixelValue(report.overlayAfterAcceptLeave.left) &&
+            report.overlayAfterAcceptLeave.top === '138px' &&
             report.overlayAfterAcceptLeave.statusText === 'Dragging' &&
             report.rejectClassesAfterEnter.accept === false &&
             report.rejectClassesAfterEnter.over === false &&
@@ -1362,6 +1387,9 @@
             report.overlayAfterRejectEnter.state === 'dragging' &&
             report.overlayAfterRejectEnter.targetId === 'smoke-target-reject' &&
             report.overlayAfterRejectEnter.effectValue === null &&
+            report.overlayAfterRejectEnter.positionMode === 'cursor' &&
+            isPixelValue(report.overlayAfterRejectEnter.left) &&
+            report.overlayAfterRejectEnter.top === '228px' &&
             report.overlayAfterRejectEnter.statusText === 'Drop blocked' &&
             report.overlayAfterRejectEnter.effectText === 'unsupported-target' &&
             report.sourceDraggingAfterEnd === false &&
@@ -1375,6 +1403,7 @@
             report.overlayAfterDrop.visible === false &&
             report.overlayAfterDrop.targetId === null &&
             report.overlayAfterDrop.effectValue === null &&
+            report.overlayAfterDrop.positionMode === null &&
             report.dropInserted === true;
 
         bridge.detachSource(source);
@@ -1457,8 +1486,8 @@
             }
         };
 
-        dispatchDrag(source, 'dragstart', dataTransfer);
-        dispatchDrag(parentTarget, 'dragenter', dataTransfer);
+        dispatchDrag(source, 'dragstart', dataTransfer, {clientX: 40, clientY: 56});
+        dispatchDrag(parentTarget, 'dragenter', dataTransfer, {clientX: 180, clientY: 120});
 
         let parentAfterEnter = {
             accept: parentTarget.classList.contains('cmln-dnd-target-accept'),
@@ -1469,7 +1498,7 @@
             overlay: readDndOverlay()
         };
 
-        dispatchDrag(childTarget, 'dragenter', dataTransfer);
+        dispatchDrag(childTarget, 'dragenter', dataTransfer, {clientX: 260, clientY: 170});
 
         let nestedAfterChildEnter = {
             parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
@@ -1481,7 +1510,7 @@
             overlay: readDndOverlay()
         };
 
-        dispatchDrag(childTarget, 'dragleave', dataTransfer);
+        dispatchDrag(childTarget, 'dragleave', dataTransfer, {clientX: 260, clientY: 170});
 
         let nestedAfterChildLeave = {
             parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
@@ -1493,7 +1522,7 @@
             overlay: readDndOverlay()
         };
 
-        dispatchDrag(parentTarget, 'drop', dataTransfer);
+        dispatchDrag(parentTarget, 'drop', dataTransfer, {clientX: 180, clientY: 120});
         dispatchDrag(source, 'dragend', dataTransfer);
 
         let report = {
@@ -1518,6 +1547,9 @@
             report.parentAfterEnter.overlay.accept === true &&
             report.parentAfterEnter.overlay.targetId === 'nested-parent-target' &&
             report.parentAfterEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.parentAfterEnter.overlay.positionMode === 'cursor' &&
+            isPixelValue(report.parentAfterEnter.overlay.left) &&
+            report.parentAfterEnter.overlay.top === '138px' &&
             report.nestedAfterChildEnter.parentAccept === false &&
             report.nestedAfterChildEnter.parentOver === false &&
             report.nestedAfterChildEnter.childAccept === true &&
@@ -1528,6 +1560,9 @@
             report.nestedAfterChildEnter.overlay.accept === true &&
             report.nestedAfterChildEnter.overlay.targetId === 'nested-child-target' &&
             report.nestedAfterChildEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
+            report.nestedAfterChildEnter.overlay.positionMode === 'cursor' &&
+            isPixelValue(report.nestedAfterChildEnter.overlay.left) &&
+            report.nestedAfterChildEnter.overlay.top === '188px' &&
             report.nestedAfterChildLeave.parentAccept === true &&
             report.nestedAfterChildLeave.parentOver === true &&
             report.nestedAfterChildLeave.childAccept === false &&
@@ -1538,6 +1573,9 @@
             report.nestedAfterChildLeave.overlay.accept === true &&
             report.nestedAfterChildLeave.overlay.targetId === 'nested-parent-target' &&
             report.nestedAfterChildLeave.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.nestedAfterChildLeave.overlay.positionMode === 'cursor' &&
+            isPixelValue(report.nestedAfterChildLeave.overlay.left) &&
+            report.nestedAfterChildLeave.overlay.top === '188px' &&
             report.bodyAfterDrop.active === false &&
             report.bodyAfterDrop.target === null &&
             report.bodyAfterDrop.effect === null;
