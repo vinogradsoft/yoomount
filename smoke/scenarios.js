@@ -494,6 +494,7 @@
             hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
             hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
             hasEditorCommandRuntime: typeof (dream && dream.components && dream.components.EditorCommandRuntime) === 'function',
+            hasEditorEventLogRuntime: typeof (dream && dream.components && dream.components.EditorEventLogRuntime) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
@@ -534,6 +535,7 @@
             report.hasDocumentSessionManager === true &&
             report.hasEditorCommandRegistry === true &&
             report.hasEditorCommandRuntime === true &&
+            report.hasEditorEventLogRuntime === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
@@ -1050,6 +1052,110 @@
             report.listenerLog[3] === 'error:explode' &&
             report.homepageRuntimeRemovedAfterClose === true &&
             report.profileRuntimeStillPresent === true;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13EditorEventLogRuntime() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Canvas',
+            sessionId: 'docsess-homepage',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:homepage'
+        });
+
+        let commandRuntime = tabbedPane.getEditorCommandRuntime('docsess-homepage');
+        let eventLogRuntime = tabbedPane.getEditorEventLogRuntime('docsess-homepage');
+
+        commandRuntime.registerCommand('compile', function ({command, route}) {
+            return {
+                value: command.payload != null ? command.payload.value : null,
+                activeViewId: route != null ? route.activeViewId : null
+            };
+        });
+        commandRuntime.registerCommand('explode', function () {
+            throw new Error('explode-homepage');
+        });
+
+        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        let firstCompile = tabbedPane.executeActiveDocumentCommand({
+            type: 'compile',
+            payload: {value: 'first'}
+        });
+        let failedCompile = tabbedPane.executeActiveDocumentCommand({
+            type: 'explode',
+            payload: {value: 'boom'}
+        });
+        let cursorAfterFirstPass = eventLogRuntime.getCursor();
+        let entryCountAfterFirstPass = eventLogRuntime.size();
+        let currentAfterFirstPass = eventLogRuntime.getCurrentEntry();
+
+        eventLogRuntime.moveCursorTo(0);
+
+        let secondCompile = tabbedPane.executeActiveDocumentCommand({
+            type: 'compile',
+            payload: {value: 'second'}
+        });
+
+        let entries = eventLogRuntime.getEntries();
+
+        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
+        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+
+        let report = {
+            hasSharedLogRuntime: commandRuntime.getEventLogRuntime() === eventLogRuntime,
+            firstCompileOk: firstCompile != null ? firstCompile.ok : false,
+            failedCompileOk: failedCompile != null ? failedCompile.ok : null,
+            secondCompileOk: secondCompile != null ? secondCompile.ok : false,
+            cursorAfterFirstPass: cursorAfterFirstPass,
+            entryCountAfterFirstPass: entryCountAfterFirstPass,
+            currentAfterFirstPassType: currentAfterFirstPass != null && currentAfterFirstPass.command != null ? currentAfterFirstPass.command.type : null,
+            currentAfterFirstPassOk: currentAfterFirstPass != null ? currentAfterFirstPass.ok : null,
+            cursorAfterBranch: eventLogRuntime.getCursor(),
+            entryCountAfterBranch: eventLogRuntime.size(),
+            finalTypes: entries.map((entry) => entry.command.type),
+            finalOkFlags: entries.map((entry) => entry.ok),
+            finalValues: entries.map((entry) => entry.output != null ? entry.output.value : null),
+            logRuntimeRemovedAfterClose: tabbedPane.getEditorEventLogRuntime('docsess-homepage') == null,
+            commandRuntimeRemovedAfterClose: tabbedPane.getEditorCommandRuntime('docsess-homepage') == null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasSharedLogRuntime === true &&
+            report.firstCompileOk === true &&
+            report.failedCompileOk === false &&
+            report.secondCompileOk === true &&
+            report.cursorAfterFirstPass === 1 &&
+            report.entryCountAfterFirstPass === 2 &&
+            report.currentAfterFirstPassType === 'explode' &&
+            report.currentAfterFirstPassOk === false &&
+            report.cursorAfterBranch === 1 &&
+            report.entryCountAfterBranch === 2 &&
+            report.finalTypes.length === 2 &&
+            report.finalTypes[0] === 'compile' &&
+            report.finalTypes[1] === 'compile' &&
+            report.finalOkFlags[0] === true &&
+            report.finalOkFlags[1] === true &&
+            report.finalValues[0] === 'first' &&
+            report.finalValues[1] === 'second' &&
+            report.logRuntimeRemovedAfterClose === true &&
+            report.commandRuntimeRemovedAfterClose === true;
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -4464,6 +4570,7 @@
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
+        't13-editor-event-log-runtime': t13EditorEventLogRuntime,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4504,6 +4611,7 @@
             't13-document-sessions',
             't13-active-document-router',
             't13-editor-command-runtime',
+            't13-editor-event-log-runtime',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

@@ -5,6 +5,7 @@ import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
 import EditorCommandRuntime from "./EditorCommandRuntime";
+import EditorEventLogRuntime from "./EditorEventLogRuntime";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import DocumentSessionManager from "./DocumentSessionManager";
 import ActiveDocumentRouter from "./ActiveDocumentRouter";
@@ -32,6 +33,7 @@ export default class TabbedPane extends Container {
         this.documentSessionManager = new DocumentSessionManager();
         this.activeDocumentRouter = new ActiveDocumentRouter(this.documentSessionManager);
         this.editorCommandRuntimes = new Map();
+        this.editorEventLogRuntimes = new Map();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
@@ -218,15 +220,46 @@ export default class TabbedPane extends Container {
             return null;
         }
 
+        let eventLogRuntime = this.ensureEditorEventLogRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
         let runtime = this.editorCommandRuntimes.get(sessionId) || null;
         if (runtime == null) {
             runtime = new EditorCommandRuntime({
                 sessionId: sessionId,
                 documentType: documentType,
-                resourceRef: resourceRef
+                resourceRef: resourceRef,
+                eventLogRuntime: eventLogRuntime
             });
             this.editorCommandRuntimes.set(sessionId, runtime);
             this.registerDocumentSessionTarget(sessionId, 'command', runtime);
+        } else {
+            runtime.updateSession({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef
+            });
+            runtime.setEventLogRuntime(eventLogRuntime);
+        }
+
+        return runtime;
+    }
+
+    ensureEditorEventLogRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return null;
+        }
+
+        let runtime = this.editorEventLogRuntimes.get(sessionId) || null;
+        if (runtime == null) {
+            runtime = new EditorEventLogRuntime({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef
+            });
+            this.editorEventLogRuntimes.set(sessionId, runtime);
+            this.registerDocumentSessionTarget(sessionId, 'eventLog', runtime);
         } else {
             runtime.updateSession({
                 sessionId: sessionId,
@@ -248,6 +281,16 @@ export default class TabbedPane extends Container {
         return this.editorCommandRuntimes.get(resolvedSessionId) || null;
     }
 
+    getEditorEventLogRuntime(sessionId = null) {
+        let resolvedSessionId = typeof sessionId === 'string' && sessionId.length > 0
+            ? sessionId
+            : this.documentSessionManager.getActiveSessionId();
+        if (resolvedSessionId == null) {
+            return null;
+        }
+        return this.editorEventLogRuntimes.get(resolvedSessionId) || null;
+    }
+
     removeEditorCommandRuntime(sessionId) {
         if (typeof sessionId !== 'string' || sessionId.length < 1) {
             return false;
@@ -255,6 +298,15 @@ export default class TabbedPane extends Container {
 
         this.unregisterDocumentSessionTarget(sessionId, 'command');
         return this.editorCommandRuntimes.delete(sessionId);
+    }
+
+    removeEditorEventLogRuntime(sessionId) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return false;
+        }
+
+        this.unregisterDocumentSessionTarget(sessionId, 'eventLog');
+        return this.editorEventLogRuntimes.delete(sessionId);
     }
 
     registerDocumentSessionTarget(sessionId, channel, target) {

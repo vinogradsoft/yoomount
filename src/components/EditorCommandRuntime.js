@@ -1,4 +1,5 @@
 import EditorCommandRegistry from "./EditorCommandRegistry";
+import EditorEventLogRuntime from "./EditorEventLogRuntime";
 
 function cloneValue(value) {
     if (typeof value === 'undefined') {
@@ -25,13 +26,17 @@ function normalizeNullableString(value) {
 
 export default class EditorCommandRuntime {
 
-    constructor({sessionId = null, documentType = null, resourceRef = null, registry = null} = {}) {
+    constructor({sessionId = null, documentType = null, resourceRef = null, registry = null, eventLogRuntime = null} = {}) {
         this.sessionId = null;
         this.documentType = null;
         this.resourceRef = null;
         this.registry = registry || new EditorCommandRegistry();
         this.listeners = [];
-        this.entries = [];
+        this.eventLogRuntime = eventLogRuntime || new EditorEventLogRuntime({
+            sessionId: sessionId,
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
         this.updateSession({sessionId: sessionId, documentType: documentType, resourceRef: resourceRef});
     }
 
@@ -44,6 +49,13 @@ export default class EditorCommandRuntime {
         }
         if (typeof resourceRef !== 'undefined') {
             this.resourceRef = normalizeNullableString(resourceRef);
+        }
+        if (this.eventLogRuntime != null && typeof this.eventLogRuntime.updateSession === 'function') {
+            this.eventLogRuntime.updateSession({
+                sessionId: this.sessionId,
+                documentType: this.documentType,
+                resourceRef: this.resourceRef
+            });
         }
     }
 
@@ -61,6 +73,21 @@ export default class EditorCommandRuntime {
 
     getRegistry() {
         return this.registry;
+    }
+
+    setEventLogRuntime(eventLogRuntime) {
+        this.eventLogRuntime = eventLogRuntime;
+        if (this.eventLogRuntime != null && typeof this.eventLogRuntime.updateSession === 'function') {
+            this.eventLogRuntime.updateSession({
+                sessionId: this.sessionId,
+                documentType: this.documentType,
+                resourceRef: this.resourceRef
+            });
+        }
+    }
+
+    getEventLogRuntime() {
+        return this.eventLogRuntime;
     }
 
     registerCommand(commandType, handler) {
@@ -101,15 +128,16 @@ export default class EditorCommandRuntime {
     }
 
     getEntries() {
-        let entries = [];
-        for (let i = 0; i < this.entries.length; i++) {
-            entries.push(cloneValue(this.entries[i]));
+        if (this.eventLogRuntime != null && typeof this.eventLogRuntime.getEntries === 'function') {
+            return this.eventLogRuntime.getEntries();
         }
-        return entries;
+        return [];
     }
 
     clearEntries() {
-        this.entries = [];
+        if (this.eventLogRuntime != null && typeof this.eventLogRuntime.clear === 'function') {
+            this.eventLogRuntime.clear();
+        }
     }
 
     dispatch(actionName, payload, route) {
@@ -279,7 +307,9 @@ export default class EditorCommandRuntime {
     }
 
     pushEntry(entry) {
-        this.entries.push(cloneValue(entry));
+        if (this.eventLogRuntime != null && typeof this.eventLogRuntime.append === 'function') {
+            this.eventLogRuntime.append(entry);
+        }
     }
 
     emit(methodName, payload) {

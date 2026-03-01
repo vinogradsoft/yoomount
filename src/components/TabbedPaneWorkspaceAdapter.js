@@ -302,6 +302,7 @@ export default class TabbedPaneWorkspaceAdapter {
         this.documentSessionManager.detachContext(contextId);
         if (sessionId != null && this.documentSessionManager.getSession(sessionId) == null) {
             this.tabbedPane.removeEditorCommandRuntime(sessionId);
+            this.tabbedPane.removeEditorEventLogRuntime(sessionId);
         }
     }
 
