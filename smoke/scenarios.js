@@ -2662,6 +2662,24 @@
             return false;
         }
 
+        function getVisibleEditorPreviewContent() {
+            let editors = Array.from(root.querySelectorAll(".cmln-workspace-demo-editor"));
+            for (let i = 0; i < editors.length; i++) {
+                let editor = editors[i];
+                let style = window.getComputedStyle(editor);
+                if (style.display === "none" || style.visibility === "hidden") {
+                    continue;
+                }
+
+                let content = editor.querySelector(".cmln-workspace-demo-preview-content");
+                if (content != null) {
+                    return content.textContent.replace(/\s+/g, " ").trim();
+                }
+            }
+
+            return null;
+        }
+
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
 
@@ -2695,12 +2713,14 @@
 
         tabbedPane.captureActiveDocumentSnapshot({
             state: {
-                step: "T1"
+                step: "T1",
+                content: "Template undo T1"
             }
         });
         tabbedPane.captureActiveDocumentSnapshot({
             state: {
-                step: "T2"
+                step: "T2",
+                content: "Template undo T2"
             }
         });
 
@@ -2725,6 +2745,14 @@
         }, {
             timeoutMs: 4000,
             label: "template undo from menu"
+        });
+
+        let templateUndoVisibleContent = await waitFor(function () {
+            let content = getVisibleEditorPreviewContent();
+            return content === "Template undo T1" ? content : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template editor refresh after menu undo"
         });
 
         clickRoot(menuHost, "View");
@@ -2833,6 +2861,7 @@
             templateViewLabels: templateViewLabels,
             templateRunLabels: templateRunLabels,
             templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
+            templateUndoVisibleContent: templateUndoVisibleContent,
             activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
             workspaceViewLabels: workspaceViewLabels,
             workspaceRunLabels: workspaceRunLabels,
@@ -2851,6 +2880,7 @@
             report.templateViewLabels.join(",") === "Switch to Canvas,Switch to Source" &&
             report.templateRunLabels.join(",") === "Compile Template" &&
             report.templateUndoStep === "T1" &&
+            report.templateUndoVisibleContent === "Template undo T1" &&
             report.activeViewAfterTemplateSwitch === viewIds.source &&
             report.workspaceViewLabels.join(",") === "Switch to Visual,Switch to Source" &&
             report.workspaceRunLabels.join(",") === "Compile Preview" &&
@@ -3048,6 +3078,24 @@
             });
         }
 
+        function getVisibleEditorPreviewContent() {
+            let editors = Array.from(root.querySelectorAll(".cmln-workspace-demo-editor"));
+            for (let i = 0; i < editors.length; i++) {
+                let editor = editors[i];
+                let style = window.getComputedStyle(editor);
+                if (style.display === "none" || style.visibility === "hidden") {
+                    continue;
+                }
+
+                let content = editor.querySelector(".cmln-workspace-demo-preview-content");
+                if (content != null) {
+                    return content.textContent.replace(/\s+/g, " ").trim();
+                }
+            }
+
+            return null;
+        }
+
         function clickRoot(menuBar, label) {
             let rootItem = menuBar != null && typeof menuBar.getComponents === "function"
                 ? menuBar.getComponents().find(function (item) {
@@ -3165,12 +3213,14 @@
 
         tabbedPane.captureActiveDocumentSnapshot({
             state: {
-                step: "T1"
+                step: "T1",
+                content: "Bootstrap undo T1"
             }
         });
         tabbedPane.captureActiveDocumentSnapshot({
             state: {
-                step: "T2"
+                step: "T2",
+                content: "Bootstrap undo T2"
             }
         });
 
@@ -3195,6 +3245,14 @@
         }, {
             timeoutMs: 4000,
             label: "bootstrap template undo from menu"
+        });
+
+        let templateUndoVisibleContent = await waitFor(function () {
+            let content = getVisibleEditorPreviewContent();
+            return content === "Bootstrap undo T1" ? content : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap editor refresh after menu undo"
         });
 
         clickRoot(menuBar, "View");
@@ -3305,6 +3363,7 @@
             templateViewLabels: templateViewLabels,
             templateRunLabels: templateRunLabels,
             templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
+            templateUndoVisibleContent: templateUndoVisibleContent,
             activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
             workspaceViewLabels: workspaceViewLabels,
             workspaceRunLabels: workspaceRunLabels,
@@ -3325,6 +3384,7 @@
             report.templateViewLabels.join(",") === ["Switch to Canvas", "Switch to Source"].join(",") &&
             report.templateRunLabels.join(",") === ["Compile Template"].join(",") &&
             report.templateUndoStep === "T1" &&
+            report.templateUndoVisibleContent === "Bootstrap undo T1" &&
             report.activeViewAfterTemplateSwitch === "source" &&
             report.workspaceViewLabels.join(",") === ["Switch to Visual", "Switch to Source"].join(",") &&
             report.workspaceRunLabels.join(",") === ["Compile Preview"].join(",") &&

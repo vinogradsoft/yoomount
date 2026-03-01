@@ -21,6 +21,7 @@ export default class EditorUndoRuntime {
         this.historyRuntime = historyRuntime;
         this.sessionManager = sessionManager;
         this.eventLogRuntime = eventLogRuntime;
+        this.changeListeners = new Map();
         this.updateSession({
             sessionId: sessionId,
             documentType: documentType,
@@ -76,6 +77,18 @@ export default class EditorUndoRuntime {
         return this.eventLogRuntime;
     }
 
+    addChangeListener(listener) {
+        if (listener == null) {
+            return false;
+        }
+        this.changeListeners.set(listener, listener);
+        return true;
+    }
+
+    removeChangeListener(listener) {
+        return this.changeListeners.delete(listener);
+    }
+
     dispatch(actionName, payload, route) {
         let normalizedActionName = normalizeNullableString(actionName);
         if (normalizedActionName === 'capture') {
@@ -123,6 +136,7 @@ export default class EditorUndoRuntime {
 
         if (snapshot != null) {
             this.appendEntry(EDITOR_UNDO_ENTRY_TYPES.CAPTURE, contextId, snapshot);
+            this.fireChanged(EDITOR_UNDO_ENTRY_TYPES.CAPTURE, contextId, snapshot);
         }
 
         return snapshot;
@@ -165,6 +179,7 @@ export default class EditorUndoRuntime {
         let snapshot = historyRuntime.undoOf(contextId);
         if (snapshot != null) {
             this.appendEntry(EDITOR_UNDO_ENTRY_TYPES.UNDO, contextId, snapshot);
+            this.fireChanged(EDITOR_UNDO_ENTRY_TYPES.UNDO, contextId, snapshot);
         }
         return snapshot;
     }
@@ -179,6 +194,7 @@ export default class EditorUndoRuntime {
         let snapshot = historyRuntime.redoOf(contextId);
         if (snapshot != null) {
             this.appendEntry(EDITOR_UNDO_ENTRY_TYPES.REDO, contextId, snapshot);
+            this.fireChanged(EDITOR_UNDO_ENTRY_TYPES.REDO, contextId, snapshot);
         }
         return snapshot;
     }
@@ -234,5 +250,26 @@ export default class EditorUndoRuntime {
                 : null,
             timestamp: new Date().toISOString()
         });
+    }
+
+    fireChanged(entryType, contextId, snapshot) {
+        if (this.changeListeners.size === 0) {
+            return;
+        }
+
+        let event = {
+            type: entryType,
+            sessionId: this.getSessionId(),
+            documentType: this.getDocumentType(),
+            resourceRef: this.getResourceRef(),
+            contextId: contextId,
+            snapshot: snapshot
+        };
+
+        for (let listener of this.changeListeners.values()) {
+            if (listener != null && typeof listener.stateChanged === 'function') {
+                listener.stateChanged(event);
+            }
+        }
     }
 }

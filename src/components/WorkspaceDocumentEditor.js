@@ -20,6 +20,8 @@ export default class WorkspaceDocumentEditor extends Container {
         this.draftContextId = null;
         this.draftSnapshotTime = null;
         this.selectionListener = new SelectionListener(this);
+        this.undoRuntimeListener = new UndoRuntimeListener(this);
+        this.boundUndoRuntime = null;
         this.setUI(WorkspaceDocumentEditorUI.createUi(this));
         this.setTabbedPane(tabbedPane || null);
     }
@@ -42,8 +44,10 @@ export default class WorkspaceDocumentEditor extends Container {
         }
 
         this.detachSelectionListener();
+        this.bindUndoRuntime(null);
         this.tabbedPane = tabbedPane;
         this.attachSelectionListener();
+        this.rebindUndoRuntime();
         this.resetDraftState();
         this.refresh();
     }
@@ -63,6 +67,7 @@ export default class WorkspaceDocumentEditor extends Container {
     }
 
     refresh() {
+        this.rebindUndoRuntime();
         this.transform(this);
     }
 
@@ -409,6 +414,44 @@ export default class WorkspaceDocumentEditor extends Container {
         }
     }
 
+    rebindUndoRuntime() {
+        let tabbedPane = this.getTabbedPane();
+        let runtime = tabbedPane != null && typeof tabbedPane.getEditorUndoRuntime === 'function'
+            ? tabbedPane.getEditorUndoRuntime()
+            : null;
+        this.bindUndoRuntime(runtime);
+    }
+
+    bindUndoRuntime(runtime) {
+        if (this.boundUndoRuntime === runtime) {
+            return;
+        }
+
+        if (this.boundUndoRuntime != null && typeof this.boundUndoRuntime.removeChangeListener === 'function') {
+            this.boundUndoRuntime.removeChangeListener(this.undoRuntimeListener);
+        }
+
+        this.boundUndoRuntime = runtime || null;
+
+        if (this.boundUndoRuntime != null && typeof this.boundUndoRuntime.addChangeListener === 'function') {
+            this.boundUndoRuntime.addChangeListener(this.undoRuntimeListener);
+        }
+    }
+
+    handleUndoRuntimeChanged(event) {
+        let contextId = event != null && typeof event.contextId === 'string'
+            ? event.contextId
+            : null;
+        let currentContextId = this.getCurrentContextId();
+        if (contextId != null && currentContextId != null && contextId !== currentContextId) {
+            return;
+        }
+
+        this.errorText = '';
+        this.draftDirty = false;
+        this.refresh();
+    }
+
     getSelectedModel() {
         let tabbedPane = this.getTabbedPane();
         return tabbedPane != null && typeof tabbedPane.getSelectedModel === 'function'
@@ -544,7 +587,20 @@ class SelectionListener {
     }
 
     stateChanged() {
+        this.editor.rebindUndoRuntime();
         this.editor.refresh();
+    }
+
+}
+
+class UndoRuntimeListener {
+
+    constructor(editor) {
+        this.editor = editor;
+    }
+
+    stateChanged(event) {
+        this.editor.handleUndoRuntimeChanged(event);
     }
 
 }
