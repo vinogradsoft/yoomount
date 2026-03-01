@@ -26,6 +26,12 @@ export {
     default as WorkspaceDocumentPlanningPlugin,
     WORKSPACE_DOCUMENT_PLANNING_GOALS
 } from "../components/WorkspaceDocumentPlanningPlugin";
+export {
+    default as WorkspaceDocumentSessionModule,
+    WORKSPACE_DOCUMENT_COMMANDS,
+    WORKSPACE_DOCUMENT_MODULE_TYPE,
+    WORKSPACE_DOCUMENT_TASKS
+} from "../components/WorkspaceDocumentSessionModule";
 export {default as WorkspaceDemoEditor} from "../components/WorkspaceDemoEditor";
 export {default as WorkspaceRuntime} from "../components/WorkspaceRuntime";
 export {

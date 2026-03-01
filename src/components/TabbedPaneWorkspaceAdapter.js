@@ -259,6 +259,7 @@ export default class TabbedPaneWorkspaceAdapter {
             documentType: this.resolveNullable(context.documentType),
             resourceRef: this.resolveNullable(context.resourceRef)
         });
+        this.tabbedPane.attachDocumentTypeModuleSession(context.documentSessionId, this.resolveNullable(context.documentType));
     }
 
     syncSnapshotHistoryContext(contextId) {
@@ -303,8 +304,13 @@ export default class TabbedPaneWorkspaceAdapter {
             return;
         }
         let sessionId = this.documentSessionManager.getSessionIdByContextId(contextId);
+        let session = sessionId != null ? this.documentSessionManager.getSession(sessionId) : null;
+        let documentType = session != null && typeof session.getDocumentType === 'function'
+            ? session.getDocumentType()
+            : null;
         this.documentSessionManager.detachContext(contextId);
         if (sessionId != null && this.documentSessionManager.getSession(sessionId) == null) {
+            this.tabbedPane.detachDocumentTypeModuleSession(sessionId, documentType);
             this.tabbedPane.removeEditorCommandRuntime(sessionId);
             this.tabbedPane.removeEditorEventLogRuntime(sessionId);
             this.tabbedPane.removeTaskRuntime(sessionId);
@@ -520,7 +526,26 @@ export default class TabbedPaneWorkspaceAdapter {
         if (explicit != null) {
             return explicit;
         }
-        return this.resolveNullable(projectData.documentType);
+
+        let projectDocumentType = this.resolveNullable(projectData.documentType);
+        if (projectDocumentType != null) {
+            return projectDocumentType;
+        }
+
+        let resourceRef = this.resolveResourceRef(input, projectData);
+        if (typeof resourceRef === 'string' && resourceRef.indexOf('workspace-document:') === 0) {
+            return 'workspace-document';
+        }
+
+        if (typeof projectData.source === 'string' && projectData.source.length > 0) {
+            return 'workspace-document';
+        }
+
+        if (typeof projectData.dndContentType === 'string' && projectData.dndContentType.length > 0) {
+            return 'workspace-document';
+        }
+
+        return null;
     }
 
     resolveSessionTitle(input, fallbackLabel, allowFallback) {

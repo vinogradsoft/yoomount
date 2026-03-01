@@ -22,6 +22,11 @@ import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} fro
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import WorkspaceDocumentPlanningPlugin, {WORKSPACE_DOCUMENT_PLANNING_GOALS} from "../components/WorkspaceDocumentPlanningPlugin";
+import WorkspaceDocumentSessionModule, {
+    WORKSPACE_DOCUMENT_COMMANDS,
+    WORKSPACE_DOCUMENT_MODULE_TYPE,
+    WORKSPACE_DOCUMENT_TASKS
+} from "../components/WorkspaceDocumentSessionModule";
 import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
@@ -84,6 +89,10 @@ export function createBootstrapDebugApi() {
         TabbedPane: TabbedPane,
         WorkspaceDocumentPlanningPlugin: WorkspaceDocumentPlanningPlugin,
         WORKSPACE_DOCUMENT_PLANNING_GOALS: WORKSPACE_DOCUMENT_PLANNING_GOALS,
+        WorkspaceDocumentSessionModule: WorkspaceDocumentSessionModule,
+        WORKSPACE_DOCUMENT_MODULE_TYPE: WORKSPACE_DOCUMENT_MODULE_TYPE,
+        WORKSPACE_DOCUMENT_COMMANDS: WORKSPACE_DOCUMENT_COMMANDS,
+        WORKSPACE_DOCUMENT_TASKS: WORKSPACE_DOCUMENT_TASKS,
         Slot: Slot,
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,

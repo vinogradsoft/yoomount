@@ -507,6 +507,7 @@
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             hasWorkspaceDocumentPlanningPlugin: typeof (dream && dream.components && dream.components.WorkspaceDocumentPlanningPlugin) === 'function',
+            hasWorkspaceDocumentSessionModule: typeof (dream && dream.components && dream.components.WorkspaceDocumentSessionModule) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
                 ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
                 : false,
@@ -524,6 +525,15 @@
             debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
             hasWorkspaceDocumentPlanningGoalReview: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
                 ? dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
+                : null,
+            hasWorkspaceDocumentModuleType: dream && dream.components
+                ? dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE
+                : null,
+            hasWorkspaceDocumentDescribeCommand: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_COMMANDS
+                ? dream.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
+                : null,
+            hasWorkspaceDocumentCompileTask: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_TASKS
+                ? dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
                 : null,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
@@ -571,6 +581,7 @@
             report.hasPlanningPlugin === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.hasWorkspaceDocumentPlanningPlugin === true &&
+            report.hasWorkspaceDocumentSessionModule === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
             report.debugBootstrapMirrorsDream === true &&
@@ -585,6 +596,9 @@
             report.debugWorkerPlanningRemoteAdapterMirrorsDream === true &&
             report.debugPlanningPluginMirrorsDream === true &&
             report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
+            report.hasWorkspaceDocumentModuleType === 'workspace-document' &&
+            report.hasWorkspaceDocumentDescribeCommand === 'workspace-document:describe-session' &&
+            report.hasWorkspaceDocumentCompileTask === 'workspace-document:compile-preview' &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
@@ -1528,6 +1542,181 @@
             report.homepageRightLabelsAfterRemove[0] === 'Template Inspector';
 
         clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13WorkspaceDocumentSessionModule() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let module = new dream.components.WorkspaceDocumentSessionModule({
+            tabbedPane: tabbedPane
+        });
+        let goals = dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        disableBuiltinDemoEditors(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, module);
+
+        let contextId = tabbedPane.openWorkspaceContext({
+            title: 'Module Document',
+            sessionId: 'docsess-workspace-document',
+            editorType: visualId,
+            resourceRef: 'workspace-document:module-document',
+            projectData: {
+                source: 'json-menu',
+                menuPath: 'Debug/Workspace Module'
+            }
+        });
+
+        let session = tabbedPane.getDocumentSessionManager().getActiveSession();
+        let commandRuntime = tabbedPane.getEditorCommandRuntime('docsess-workspace-document');
+        let taskRuntime = tabbedPane.getTaskRuntime('docsess-workspace-document');
+        let panels = tabbedPane.getActiveDocumentContributions({
+            category: 'panel'
+        });
+        let tools = tabbedPane.getActiveDocumentContributions({
+            category: 'tool'
+        });
+        let description = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
+        });
+        let setDirty = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_DIRTY,
+            payload: {
+                dirty: true
+            }
+        });
+        let setLifecycle = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_LIFECYCLE_STATE,
+            payload: {
+                lifecycleState: 'compiled'
+            }
+        });
+        let setTitle = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_TITLE,
+            payload: {
+                title: 'Module Document Renamed'
+            }
+        });
+        let compileTask = await tabbedPane.runActiveDocumentTask({
+            taskType: dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
+            input: {
+                mode: 'fast'
+            }
+        });
+        let planningRequest = tabbedPane.buildActiveDocumentPlanRequest({
+            goal: {
+                type: goals.REVIEW_ACTIVE_DOCUMENT,
+                text: 'Review the active workspace document'
+            }
+        });
+        let planningResult = await tabbedPane.runActiveDocumentLocalPlanning({
+            goal: {
+                type: goals.REVIEW_ACTIVE_DOCUMENT,
+                text: 'Review the active workspace document'
+            }
+        });
+        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            moduleRegistered: tabbedPane.getDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE) === module,
+            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE),
+            sessionDocumentType: session != null ? session.getDocumentType() : null,
+            commandRuntimeExists: commandRuntime instanceof dream.components.EditorCommandRuntime,
+            taskRuntimeExists: taskRuntime instanceof dream.components.TaskRuntime,
+            panelLabels: panels.map(function (item) {
+                return item.label;
+            }),
+            toolLabels: tools.map(function (item) {
+                return item.label;
+            }),
+            descriptionOutput: description != null ? description.output : null,
+            setDirtyOutput: setDirty != null ? setDirty.output : null,
+            setLifecycleOutput: setLifecycle != null ? setLifecycle.output : null,
+            setTitleOutput: setTitle != null ? setTitle.output : null,
+            compileTaskStatus: compileTask != null ? compileTask.status : null,
+            compileTaskOutput: compileTask != null ? compileTask.output : null,
+            planningRequestKind: planningRequest != null && planningRequest.stateDigest != null ? planningRequest.stateDigest.kind : null,
+            planningRequestContextId: planningRequest != null && planningRequest.refs != null ? planningRequest.refs.contextId : null,
+            planningExecutionOk: planningResult != null && planningResult.execution != null ? planningResult.execution.ok : null,
+            planningExecutedNames: planningResult != null && planningResult.execution != null && Array.isArray(planningResult.execution.executed)
+                ? planningResult.execution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            activeViewId: activeViewId,
+            ok: false
+        };
+
+        report.ok =
+            report.moduleRegistered === true &&
+            report.moduleSessions.length === 1 &&
+            report.moduleSessions[0] === 'docsess-workspace-document' &&
+            report.sessionDocumentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.commandRuntimeExists === true &&
+            report.taskRuntimeExists === true &&
+            report.panelLabels.join(',') === 'Document Inspector,Snapshot History' &&
+            report.toolLabels.join(',') === 'Switch to Visual,Switch to Source,Compile Preview' &&
+            report.descriptionOutput != null &&
+            report.descriptionOutput.sessionId === 'docsess-workspace-document' &&
+            report.descriptionOutput.documentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.descriptionOutput.activeContextId === contextId &&
+            report.setDirtyOutput != null &&
+            report.setDirtyOutput.dirty === true &&
+            report.setLifecycleOutput != null &&
+            report.setLifecycleOutput.lifecycleState === 'compiled' &&
+            report.setTitleOutput != null &&
+            report.setTitleOutput.title === 'Module Document Renamed' &&
+            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskOutput != null &&
+            report.compileTaskOutput.documentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.compileTaskOutput.activeContextId === contextId &&
+            report.planningRequestKind === 'json-menu-resource' &&
+            report.planningRequestContextId === contextId &&
+            report.planningExecutionOk === true &&
+            report.planningExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.activeViewId === sourceId;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
         return report;
     }
 
@@ -6004,6 +6193,7 @@
         't13-editor-event-log-runtime': t13EditorEventLogRuntime,
         't13-task-runtime': t13TaskRuntime,
         't13-contribution-registry': t13ContributionRegistry,
+        't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -6052,6 +6242,7 @@
             't13-editor-event-log-runtime',
             't13-task-runtime',
             't13-contribution-registry',
+            't13-workspace-document-session-module',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

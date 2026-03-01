@@ -38,6 +38,8 @@ export default class TabbedPane extends Container {
         this.editorEventLogRuntimes = new Map();
         this.taskRuntimes = new Map();
         this.contributionRegistry = new ContributionRegistry(this.documentSessionManager);
+        this.documentTypeModules = new Map();
+        this.documentTypeModuleSessions = new Map();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.activeDocumentRouter.registerDefaultTarget('contribution', this.contributionRegistry);
@@ -224,6 +226,169 @@ export default class TabbedPane extends Container {
         return this.contributionRegistry;
     }
 
+    registerDocumentTypeModule(documentType, module) {
+        if (typeof documentType !== 'string' || documentType.length < 1 || module == null) {
+            return false;
+        }
+
+        let current = this.documentTypeModules.get(documentType) || null;
+        if (current === module) {
+            return true;
+        }
+
+        if (current != null) {
+            this.unregisterDocumentTypeModule(documentType);
+        }
+
+        this.documentTypeModules.set(documentType, module);
+
+        if (typeof module.setTabbedPane === 'function') {
+            module.setTabbedPane(this);
+        }
+
+        if (typeof module.install === 'function') {
+            module.install({
+                tabbedPane: this,
+                documentType: documentType
+            });
+        }
+
+        let sessions = this.documentSessionManager.getSessions();
+        for (let i = 0; i < sessions.length; i++) {
+            let session = sessions[i];
+            if (session != null && typeof session.getDocumentType === 'function' && session.getDocumentType() === documentType) {
+                this.attachDocumentTypeModuleSession(session.getSessionId(), documentType);
+            }
+        }
+
+        return true;
+    }
+
+    unregisterDocumentTypeModule(documentType) {
+        if (typeof documentType !== 'string' || documentType.length < 1) {
+            return false;
+        }
+
+        let module = this.documentTypeModules.get(documentType) || null;
+        if (module == null) {
+            return false;
+        }
+
+        let attachedSessionIds = this.getAttachedDocumentTypeModuleSessions(documentType);
+        for (let i = 0; i < attachedSessionIds.length; i++) {
+            this.detachDocumentTypeModuleSession(attachedSessionIds[i], documentType);
+        }
+
+        if (typeof module.uninstall === 'function') {
+            module.uninstall({
+                tabbedPane: this,
+                documentType: documentType
+            });
+        }
+
+        this.documentTypeModules.delete(documentType);
+        return true;
+    }
+
+    getDocumentTypeModule(documentType) {
+        if (typeof documentType !== 'string' || documentType.length < 1) {
+            return null;
+        }
+        return this.documentTypeModules.get(documentType) || null;
+    }
+
+    listDocumentTypeModules() {
+        return Array.from(this.documentTypeModules.keys());
+    }
+
+    attachDocumentTypeModuleSession(sessionId, documentType) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1 || typeof documentType !== 'string' || documentType.length < 1) {
+            return false;
+        }
+
+        let module = this.getDocumentTypeModule(documentType);
+        let session = this.documentSessionManager.getSession(sessionId);
+        if (module == null || session == null) {
+            return false;
+        }
+
+        let attachedSessionIds = this.documentTypeModuleSessions.get(documentType);
+        if (attachedSessionIds == null) {
+            attachedSessionIds = new Set();
+            this.documentTypeModuleSessions.set(documentType, attachedSessionIds);
+        }
+
+        if (attachedSessionIds.has(sessionId)) {
+            return true;
+        }
+
+        let resourceRef = typeof session.getResourceRef === 'function' ? session.getResourceRef() : null;
+        let commandRuntime = this.ensureEditorCommandRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+        let eventLogRuntime = this.ensureEditorEventLogRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+        let taskRuntime = this.ensureTaskRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+
+        if (typeof module.attachSession === 'function') {
+            module.attachSession({
+                tabbedPane: this,
+                documentType: documentType,
+                session: session,
+                commandRuntime: commandRuntime,
+                eventLogRuntime: eventLogRuntime,
+                taskRuntime: taskRuntime,
+                contributionRegistry: this.contributionRegistry,
+                activeDocumentRouter: this.activeDocumentRouter
+            });
+        }
+
+        attachedSessionIds.add(sessionId);
+        return true;
+    }
+
+    detachDocumentTypeModuleSession(sessionId, documentType) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1 || typeof documentType !== 'string' || documentType.length < 1) {
+            return false;
+        }
+
+        let module = this.getDocumentTypeModule(documentType);
+        let attachedSessionIds = this.documentTypeModuleSessions.get(documentType) || null;
+        if (attachedSessionIds == null || !attachedSessionIds.has(sessionId)) {
+            return false;
+        }
+
+        attachedSessionIds.delete(sessionId);
+        if (attachedSessionIds.size === 0) {
+            this.documentTypeModuleSessions.delete(documentType);
+        }
+
+        if (module != null && typeof module.detachSession === 'function') {
+            module.detachSession({
+                tabbedPane: this,
+                documentType: documentType,
+                sessionId: sessionId
+            });
+        }
+
+        return true;
+    }
+
+    getAttachedDocumentTypeModuleSessions(documentType) {
+        if (typeof documentType !== 'string' || documentType.length < 1) {
+            return [];
+        }
+
+        let attachedSessionIds = this.documentTypeModuleSessions.get(documentType) || null;
+        return attachedSessionIds != null ? Array.from(attachedSessionIds.values()) : [];
+    }
+
     ensureEditorCommandRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
         if (typeof sessionId !== 'string' || sessionId.length < 1) {
             return null;
@@ -388,6 +553,26 @@ export default class TabbedPane extends Container {
 
     routeActiveDocument(channel, actionName, payload = null) {
         return this.activeDocumentRouter.route(channel, actionName, payload);
+    }
+
+    buildActiveDocumentPlanRequest(input = null) {
+        return this.routeActiveDocument('planning', 'buildRequest', input);
+    }
+
+    validateActiveDocumentPlan(input = null) {
+        return this.routeActiveDocument('planning', 'validatePlan', input);
+    }
+
+    executeActiveDocumentPlan(input = null) {
+        return this.routeActiveDocument('planning', 'executePlan', input);
+    }
+
+    runActiveDocumentLocalPlanning(input = null) {
+        return this.routeActiveDocument('planning', 'runLocal', input);
+    }
+
+    runActiveDocumentRemotePlanning(input = null) {
+        return this.routeActiveDocument('planning', 'runRemote', input);
     }
 
     registerContribution(descriptor) {
