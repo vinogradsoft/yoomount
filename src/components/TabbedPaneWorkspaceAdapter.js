@@ -251,6 +251,10 @@ export default class TabbedPaneWorkspaceAdapter {
             activeViewId: this.resolveNullable(context.activeViewId),
             dirty: !!context.dirty
         });
+        this.tabbedPane.ensureEditorCommandRuntime(context.documentSessionId, {
+            documentType: this.resolveNullable(context.documentType),
+            resourceRef: this.resolveNullable(context.resourceRef)
+        });
     }
 
     syncSnapshotHistoryContext(contextId) {
@@ -294,7 +298,11 @@ export default class TabbedPaneWorkspaceAdapter {
         if (this.documentSessionManager == null) {
             return;
         }
+        let sessionId = this.documentSessionManager.getSessionIdByContextId(contextId);
         this.documentSessionManager.detachContext(contextId);
+        if (sessionId != null && this.documentSessionManager.getSession(sessionId) == null) {
+            this.tabbedPane.removeEditorCommandRuntime(sessionId);
+        }
     }
 
     syncEditorHostSelection() {
@@ -432,7 +440,7 @@ export default class TabbedPaneWorkspaceAdapter {
             : null;
         let sessionTitle = this.resolveSessionTitle(input, label, existingSession == null);
 
-        return this.documentSessionManager.openSession({
+        let sessionId = this.documentSessionManager.openSession({
             sessionId: requestedSessionId,
             documentType: documentType,
             resourceRef: resourceRef,
@@ -446,6 +454,13 @@ export default class TabbedPaneWorkspaceAdapter {
             meta: this.resolveSessionMeta(input.sessionMeta),
             activate: true
         });
+
+        this.tabbedPane.ensureEditorCommandRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+
+        return sessionId;
     }
 
     resolveInitialViewId(editorType) {

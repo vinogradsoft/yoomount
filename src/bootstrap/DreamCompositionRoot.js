@@ -6,6 +6,8 @@ import DataManager from "../components/DataManager";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
+import EditorCommandRegistry from "../components/EditorCommandRegistry";
+import EditorCommandRuntime from "../components/EditorCommandRuntime";
 import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
 import Snapshot from "../components/Snapshot";
@@ -83,6 +85,8 @@ export function createBootstrapDebugApi() {
         ActiveDocumentRouter: ActiveDocumentRouter,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
+        EditorCommandRegistry: EditorCommandRegistry,
+        EditorCommandRuntime: EditorCommandRuntime,
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,

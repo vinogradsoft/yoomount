@@ -4,6 +4,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
+import EditorCommandRuntime from "./EditorCommandRuntime";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import DocumentSessionManager from "./DocumentSessionManager";
 import ActiveDocumentRouter from "./ActiveDocumentRouter";
@@ -30,6 +31,7 @@ export default class TabbedPane extends Container {
         this.snapshotHistoryRuntime = new SnapshotHistoryRuntime();
         this.documentSessionManager = new DocumentSessionManager();
         this.activeDocumentRouter = new ActiveDocumentRouter(this.documentSessionManager);
+        this.editorCommandRuntimes = new Map();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
@@ -211,6 +213,50 @@ export default class TabbedPane extends Container {
         return this.activeDocumentRouter;
     }
 
+    ensureEditorCommandRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return null;
+        }
+
+        let runtime = this.editorCommandRuntimes.get(sessionId) || null;
+        if (runtime == null) {
+            runtime = new EditorCommandRuntime({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef
+            });
+            this.editorCommandRuntimes.set(sessionId, runtime);
+            this.registerDocumentSessionTarget(sessionId, 'command', runtime);
+        } else {
+            runtime.updateSession({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef
+            });
+        }
+
+        return runtime;
+    }
+
+    getEditorCommandRuntime(sessionId = null) {
+        let resolvedSessionId = typeof sessionId === 'string' && sessionId.length > 0
+            ? sessionId
+            : this.documentSessionManager.getActiveSessionId();
+        if (resolvedSessionId == null) {
+            return null;
+        }
+        return this.editorCommandRuntimes.get(resolvedSessionId) || null;
+    }
+
+    removeEditorCommandRuntime(sessionId) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return false;
+        }
+
+        this.unregisterDocumentSessionTarget(sessionId, 'command');
+        return this.editorCommandRuntimes.delete(sessionId);
+    }
+
     registerDocumentSessionTarget(sessionId, channel, target) {
         return this.activeDocumentRouter.registerSessionTarget(sessionId, channel, target);
     }
@@ -237,6 +283,14 @@ export default class TabbedPane extends Container {
 
     routeActiveDocument(channel, actionName, payload = null) {
         return this.activeDocumentRouter.route(channel, actionName, payload);
+    }
+
+    executeActiveDocumentCommand(command) {
+        return this.routeActiveDocument('command', 'execute', command);
+    }
+
+    executeActiveDocumentCommands(commands) {
+        return this.routeActiveDocument('command', 'executeBatch', commands);
     }
 
     captureWorkspaceSnapshot(state, messageKey = null) {

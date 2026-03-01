@@ -492,6 +492,8 @@
             hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
             hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
+            hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
+            hasEditorCommandRuntime: typeof (dream && dream.components && dream.components.EditorCommandRuntime) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
@@ -530,6 +532,8 @@
             report.hasActiveDocumentRouter === true &&
             report.hasDocumentSession === true &&
             report.hasDocumentSessionManager === true &&
+            report.hasEditorCommandRegistry === true &&
+            report.hasEditorCommandRuntime === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
@@ -798,7 +802,7 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        tabbedPane.openWorkspaceContext({
+        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
             title: 'Homepage Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
@@ -904,6 +908,148 @@
             report.callSources[0] === 'session' &&
             report.callSources[1] === 'documentType' &&
             report.callSources[2] === 'default';
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13EditorCommandRuntime() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Canvas',
+            sessionId: 'docsess-homepage',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let profileContextId = tabbedPane.openWorkspaceContext({
+            title: 'Profile Document',
+            sessionId: 'docsess-profile',
+            sessionTitle: 'Profile Document',
+            documentType: 'profile-json',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:profile'
+        });
+
+        let homepageRuntime = tabbedPane.getEditorCommandRuntime('docsess-homepage');
+        let profileRuntime = tabbedPane.getEditorCommandRuntime('docsess-profile');
+        let listenerLog = [];
+
+        homepageRuntime.addListener({
+            beforeExecute(entry) {
+                listenerLog.push('before:' + entry.type);
+            },
+            afterExecute(entry) {
+                listenerLog.push('after:' + entry.command.type);
+            },
+            executeError(entry) {
+                listenerLog.push('error:' + entry.command.type);
+            }
+        });
+
+        homepageRuntime.registerCommand('compile', function ({command, route}) {
+            return {
+                target: 'homepage',
+                value: command.payload != null ? command.payload.value : null,
+                activeViewId: route != null ? route.activeViewId : null
+            };
+        });
+        homepageRuntime.registerCommand('explode', function () {
+            throw new Error('explode-homepage');
+        });
+        profileRuntime.registerCommand('compile', function ({command, route}) {
+            return {
+                target: 'profile',
+                value: command.payload != null ? command.payload.value : null,
+                activeViewId: route != null ? route.activeViewId : null
+            };
+        });
+
+        let profileCompile = tabbedPane.executeActiveDocumentCommand({
+            type: 'compile',
+            payload: {value: 'profile-pass'},
+            meta: {source: 'menu'}
+        });
+
+        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+
+        let homepageCompile = tabbedPane.executeActiveDocumentCommand({
+            type: 'compile',
+            payload: {value: 'homepage-pass'},
+            meta: {source: 'menu'}
+        });
+        let homepageExplode = tabbedPane.executeActiveDocumentCommand({
+            type: 'explode',
+            payload: {value: 'boom'},
+            meta: {source: 'menu'}
+        });
+
+        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
+        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+
+        let report = {
+            homepageRuntimeExists: homepageRuntime instanceof dream.components.EditorCommandRuntime,
+            profileRuntimeExists: profileRuntime instanceof dream.components.EditorCommandRuntime,
+            profileCompileOk: profileCompile != null ? profileCompile.ok : false,
+            profileCompileSessionId: profileCompile != null ? profileCompile.sessionId : null,
+            profileCompileDocumentType: profileCompile != null ? profileCompile.documentType : null,
+            profileCompileOutput: profileCompile != null ? profileCompile.output : null,
+            homepageCompileOk: homepageCompile != null ? homepageCompile.ok : false,
+            homepageCompileSessionId: homepageCompile != null ? homepageCompile.sessionId : null,
+            homepageCompileDocumentType: homepageCompile != null ? homepageCompile.documentType : null,
+            homepageCompileContextId: homepageCompile != null ? homepageCompile.activeContextId : null,
+            homepageCompileViewId: homepageCompile != null ? homepageCompile.activeViewId : null,
+            homepageCompileOutput: homepageCompile != null ? homepageCompile.output : null,
+            homepageExplodeOk: homepageExplode != null ? homepageExplode.ok : null,
+            homepageExplodeError: homepageExplode != null && homepageExplode.error != null ? homepageExplode.error.message : null,
+            homepageEntryCount: homepageRuntime != null ? homepageRuntime.getEntries().length : 0,
+            profileEntryCount: profileRuntime != null ? profileRuntime.getEntries().length : 0,
+            listenerLog: listenerLog,
+            homepageRuntimeRemovedAfterClose: tabbedPane.getEditorCommandRuntime('docsess-homepage') == null,
+            profileRuntimeStillPresent: tabbedPane.getEditorCommandRuntime('docsess-profile') === profileRuntime,
+            ok: false
+        };
+
+        report.ok =
+            report.homepageRuntimeExists === true &&
+            report.profileRuntimeExists === true &&
+            report.profileCompileOk === true &&
+            report.profileCompileSessionId === 'docsess-profile' &&
+            report.profileCompileDocumentType === 'profile-json' &&
+            report.profileCompileOutput != null &&
+            report.profileCompileOutput.target === 'profile' &&
+            report.profileCompileOutput.activeViewId === 'visual' &&
+            report.homepageCompileOk === true &&
+            report.homepageCompileSessionId === 'docsess-homepage' &&
+            report.homepageCompileDocumentType === 'template-html' &&
+            report.homepageCompileContextId === homepageSourceContextId &&
+            report.homepageCompileViewId === 'source' &&
+            report.homepageCompileOutput != null &&
+            report.homepageCompileOutput.target === 'homepage' &&
+            report.homepageCompileOutput.activeViewId === 'source' &&
+            report.homepageExplodeOk === false &&
+            report.homepageExplodeError === 'explode-homepage' &&
+            report.homepageEntryCount === 2 &&
+            report.profileEntryCount === 1 &&
+            report.listenerLog.length === 4 &&
+            report.listenerLog[0] === 'before:compile' &&
+            report.listenerLog[1] === 'after:compile' &&
+            report.listenerLog[2] === 'before:explode' &&
+            report.listenerLog[3] === 'error:explode' &&
+            report.homepageRuntimeRemovedAfterClose === true &&
+            report.profileRuntimeStillPresent === true;
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -4317,6 +4463,7 @@
         't12-plan-request-builder': t12PlanRequestBuilder,
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
+        't13-editor-command-runtime': t13EditorCommandRuntime,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4356,6 +4503,7 @@
             't12-plan-request-builder',
             't13-document-sessions',
             't13-active-document-router',
+            't13-editor-command-runtime',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
