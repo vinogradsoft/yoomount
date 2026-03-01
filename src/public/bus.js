@@ -15,7 +15,8 @@ export {
     WORKSPACE_SESSION_MACRO_ALLOWLIST,
     WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
     recordBusDispatch,
-    recordBusSend
+    recordBusSend,
+    syncBusDispatchState
 } from "../bus/BusRecorder";
 export {
     createBusReplayPreflight,

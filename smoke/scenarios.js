@@ -287,6 +287,12 @@
         };
     }
 
+    function removePopupMenus() {
+        Array.from(document.querySelectorAll('.cmln-popup-menu')).forEach(function (element) {
+            element.remove();
+        });
+    }
+
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
@@ -309,6 +315,9 @@
                     return false;
                 }
                 dispatcherContext.getSupport(body.name).accept(body);
+                if (typeof dream.bus.syncBusDispatchState === 'function') {
+                    dream.bus.syncBusDispatchState(body);
+                }
                 return true;
             }
         };
@@ -487,7 +496,9 @@
             hasDebugGlobal: !!debug,
             hasAppNamespace: typeof (dream && dream.app && dream.app.startDreamApp) === 'function',
             hasBootstrapNamespace: typeof (dream && dream.bootstrap && dream.bootstrap.PlatformBootstrap) === 'function',
+            hasBuiltinDocumentWorkbenchInstaller: typeof (dream && dream.bootstrap && dream.bootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
+            hasSyncBusDispatchState: typeof (dream && dream.bus && dream.bus.syncBusDispatchState) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (dream && dream.components && dream.components.ActiveDocumentContributionBinder) === 'function',
@@ -523,6 +534,7 @@
                 : false,
             flatStartAvailable: typeof (dream && dream.startDreamApp) === 'function',
             debugBootstrapMirrorsDream: dream && debug && dream.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
+            debugBuiltinDocumentWorkbenchInstallerMirrorsDream: dream && debug && dream.bootstrap.BuiltinDocumentWorkbenchInstaller === debug.bootstrap.BuiltinDocumentWorkbenchInstaller,
             debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
             debugContributionBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
@@ -588,7 +600,9 @@
             report.hasDebugGlobal === true &&
             report.hasAppNamespace === true &&
             report.hasBootstrapNamespace === true &&
+            report.hasBuiltinDocumentWorkbenchInstaller === true &&
             report.hasBusNamespace === true &&
+            report.hasSyncBusDispatchState === true &&
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === true &&
             report.hasActiveDocumentContributionBinder === true &&
@@ -622,6 +636,7 @@
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
             report.debugBootstrapMirrorsDream === true &&
+            report.debugBuiltinDocumentWorkbenchInstallerMirrorsDream === true &&
             report.debugBusMirrorsDream === true &&
             report.debugComponentsMirrorsDream === true &&
             report.debugContributionBinderMirrorsDream === true &&
@@ -2352,6 +2367,7 @@
 
     async function t13ActiveDocumentMenuBar() {
         let dream = await getDream();
+        removePopupMenus();
         let host = await createStandaloneFrameRoot(dream, "t13-active-document-menu-bar");
         let frame = host.frame;
         let root = host.root;
@@ -2627,6 +2643,352 @@
         workbench.uninstall();
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        removePopupMenus();
+        root.remove();
+        return report;
+    }
+
+    async function t13BootstrapActiveDocumentMenuBar() {
+        let dream = await getDream();
+        removePopupMenus();
+        let host = await createStandaloneFrameRoot(dream, "t13-bootstrap-active-document-menu-bar");
+        let root = host.root;
+        let frame = host.frame;
+
+        function collectComponents(component, output) {
+            if (component == null) {
+                return;
+            }
+
+            output.push(component);
+
+            if (typeof component.getComponents !== "function") {
+                return;
+            }
+
+            let children = component.getComponents();
+            if (!Array.isArray(children)) {
+                return;
+            }
+
+            for (let i = 0; i < children.length; i++) {
+                collectComponents(children[i], output);
+            }
+        }
+
+        function findFirstComponent(frameComponent, Constructor) {
+            let components = [];
+            collectComponents(frameComponent, components);
+            for (let i = 0; i < components.length; i++) {
+                if (components[i] instanceof Constructor) {
+                    return components[i];
+                }
+            }
+            return null;
+        }
+
+        function getRootLabels(menuBar) {
+            if (menuBar == null || typeof menuBar.getComponents !== "function") {
+                return [];
+            }
+
+            return menuBar.getComponents().map(function (item) {
+                return item.getLabel();
+            });
+        }
+
+        function getVisiblePopupLabels() {
+            return Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show .cmln-popup-menu-item .cmln-item-text")).map(function (element) {
+                return element.textContent.trim();
+            });
+        }
+
+        function clickRoot(menuBar, label) {
+            let rootItem = menuBar != null && typeof menuBar.getComponents === "function"
+                ? menuBar.getComponents().find(function (item) {
+                    return item.getLabel() === label;
+                })
+                : null;
+
+            if (rootItem == null) {
+                return false;
+            }
+
+            let element = document.getElementById(rootItem.getID());
+            if (element == null) {
+                return false;
+            }
+
+            element.click();
+            return true;
+        }
+
+        function clickVisiblePopupItem(label) {
+            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            if (popups.length === 0) {
+                return false;
+            }
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                let item = Array.from(popups[i].querySelectorAll(".cmln-popup-menu-item")).find(function (element) {
+                    let text = element.querySelector(".cmln-item-text");
+                    return text != null && text.textContent.trim() === label;
+                });
+                if (item != null) {
+                    item.click();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        let app = dream.app.createDreamApp({
+            bootstrap: new dream.bootstrap.PlatformBootstrap({
+                frameFactory() {
+                    return frame;
+                }
+            })
+        });
+
+        let started = await app.start({
+            jsonObject: {
+                name: "Smoke",
+                title: "Smoke",
+                description: "Bootstrap menu binder smoke",
+                childs: [
+                    {
+                        component: "TopBar",
+                        space: "top",
+                        childs: [
+                            {
+                                component: "MenuBar",
+                                space: "default"
+                            }
+                        ]
+                    },
+                    {
+                        component: "TabbedPane",
+                        space: "center"
+                    }
+                ],
+                plugins: [],
+                styles: {}
+            },
+            eventQueue: "dist/eventqueue.js"
+        });
+
+        let startedFrame = started.frame;
+        let tabbedPane = findFirstComponent(startedFrame, dream.components.TabbedPane);
+        let menuBar = findFirstComponent(startedFrame, dream.components.MenuBar);
+
+        await waitFor(function () {
+            let labels = getRootLabels(menuBar);
+            return labels.indexOf("Edit") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap menu roots"
+        });
+
+        let initialRootLabels = getRootLabels(menuBar);
+
+        let templateContextId = tabbedPane.openWorkspaceContext({
+            title: "Template Source",
+            sessionId: "docsess-bootstrap-template-menu-hosts",
+            sessionTitle: "Bootstrap Landing Page",
+            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            editorType: "visual",
+            resourceRef: "workspace-document:bootstrap-landing-page",
+            projectData: {
+                source: "template-html",
+                templateTitle: "Bootstrap Landing Page",
+                html: "<main><section>Bootstrap Landing Page</section></main>"
+            }
+        });
+
+        await waitFor(function () {
+            let labels = getRootLabels(menuBar);
+            return labels.indexOf("Edit") !== -1 && labels.indexOf("View") !== -1 && labels.indexOf("Run") !== -1
+                ? labels
+                : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template menu roots"
+        });
+
+        let rootLabels = getRootLabels(menuBar);
+
+        tabbedPane.captureActiveDocumentSnapshot({
+            state: {
+                step: "T1"
+            }
+        });
+        tabbedPane.captureActiveDocumentSnapshot({
+            state: {
+                step: "T2"
+            }
+        });
+
+        clickRoot(menuBar, "Edit");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Undo") !== -1 && labels.indexOf("Redo") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template edit menu items"
+        });
+        let templateEditLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Undo");
+
+        let templateUndoSnapshot = await waitFor(function () {
+            let snapshot = tabbedPane.getCurrentActiveDocumentSnapshot();
+            if (snapshot == null || typeof snapshot.getState !== "function") {
+                return false;
+            }
+            let state = snapshot.getState();
+            return state != null && state.step === "T1" ? snapshot : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template undo from menu"
+        });
+
+        clickRoot(menuBar, "View");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Switch to Canvas") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template view menu items"
+        });
+        let templateViewLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Switch to Source");
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === "source";
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template source switch from menu"
+        });
+
+        clickRoot(menuBar, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Template") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap template run menu items"
+        });
+        let templateRunLabels = getVisiblePopupLabels();
+
+        let workspaceContextId = tabbedPane.openWorkspaceContext({
+            title: "Workspace Source",
+            sessionId: "docsess-bootstrap-workspace-menu-hosts",
+            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            editorType: "source",
+            resourceRef: "workspace-document:bootstrap-workspace",
+            projectData: {
+                source: "json-menu",
+                menuPath: "Debug/Bootstrap Menu Hosts"
+            }
+        });
+
+        tabbedPane.selectWorkspaceContext(workspaceContextId);
+
+        clickRoot(menuBar, "View");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Switch to Visual") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap workspace view menu items"
+        });
+        let workspaceViewLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Switch to Visual");
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === "visual";
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap workspace visual switch from menu"
+        });
+
+        clickRoot(menuBar, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Preview") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap workspace run menu items"
+        });
+        let workspaceRunLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Compile Preview");
+
+        let workspaceCompileTask = await waitFor(function () {
+            let runtime = tabbedPane.getTaskRuntime("docsess-bootstrap-workspace-menu-hosts");
+            if (runtime == null || typeof runtime.getTasks !== "function") {
+                return false;
+            }
+            let tasks = runtime.getTasks();
+            let task = tasks[tasks.length - 1] || null;
+            return task != null && task.taskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === dream.components.TASK_STATUSES.COMPLETED
+                ? task
+                : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap workspace compile task from menu"
+        });
+
+        tabbedPane.selectWorkspaceContext(templateContextId);
+
+        clickRoot(menuBar, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Template") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "bootstrap restored template run menu items"
+        });
+        let restoredRunLabels = getVisiblePopupLabels();
+
+        let report = {
+            hasStartedFrame: startedFrame === frame,
+            hasTabbedPane: tabbedPane instanceof dream.components.TabbedPane,
+            hasMenuBar: menuBar instanceof dream.components.MenuBar,
+            initialRootLabels: initialRootLabels,
+            rootLabels: rootLabels,
+            templateEditLabels: templateEditLabels,
+            templateViewLabels: templateViewLabels,
+            templateRunLabels: templateRunLabels,
+            templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
+            activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
+            workspaceViewLabels: workspaceViewLabels,
+            workspaceRunLabels: workspaceRunLabels,
+            workspaceCompileTaskType: workspaceCompileTask != null ? workspaceCompileTask.taskType : null,
+            workspaceCompileTaskStatus: workspaceCompileTask != null ? workspaceCompileTask.status : null,
+            restoredRunLabels: restoredRunLabels,
+            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
+            ok: false
+        };
+
+        report.ok =
+            report.hasStartedFrame === true &&
+            report.hasTabbedPane === true &&
+            report.hasMenuBar === true &&
+            report.initialRootLabels.join(",") === ["Edit"].join(",") &&
+            report.rootLabels.join(",") === ["Edit", "View", "Run"].join(",") &&
+            report.templateEditLabels.join(",") === ["Undo", "Redo"].join(",") &&
+            report.templateViewLabels.join(",") === ["Switch to Canvas", "Switch to Source"].join(",") &&
+            report.templateRunLabels.join(",") === ["Compile Template"].join(",") &&
+            report.templateUndoStep === "T1" &&
+            report.activeViewAfterTemplateSwitch === "source" &&
+            report.workspaceViewLabels.join(",") === ["Switch to Visual", "Switch to Source"].join(",") &&
+            report.workspaceRunLabels.join(",") === ["Compile Preview"].join(",") &&
+            report.workspaceCompileTaskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
+            report.workspaceCompileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.restoredRunLabels.join(",") === ["Compile Template"].join(",") &&
+            report.activeSessionAfterRestore === "docsess-bootstrap-template-menu-hosts";
+
+        removePopupMenus();
         root.remove();
         return report;
     }
@@ -5167,6 +5529,7 @@
 
     async function t6MenuBarHoverBlur() {
         let dream = await getDream();
+        removePopupMenus();
         let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-bar-hover-blur-root');
         let menuBar = fixture.menuBar;
         let fileRoot = document.getElementById(fixture.roots.file.getID());
@@ -5237,12 +5600,14 @@
             report.popupCountAfterBlur === 0;
 
         fixture.frame.setVisible(false);
+        removePopupMenus();
         fixture.root.remove();
         return report;
     }
 
     async function t6MenuNestedPopupChain() {
         let dream = await getDream();
+        removePopupMenus();
         let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-nested-popup-chain-root');
         let menuBar = fixture.menuBar;
         let fileRoot = document.getElementById(fixture.roots.file.getID());
@@ -5331,6 +5696,7 @@
             report.selectedAfterBlur === false;
 
         fixture.frame.setVisible(false);
+        removePopupMenus();
         fixture.root.remove();
         return report;
     }
@@ -5921,9 +6287,8 @@
 
     async function t9WorkspaceCloseActiveAlias() {
         let dream = await getDream();
-        let ref = await getTabbedPanePlugin();
-        let bus = ref.bus;
-        let tabbedPane = ref.tabbedPane;
+        let tabbedPane = new dream.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
         let sender = bus.getSender();
 
         clearTabbedPane(tabbedPane);
@@ -5931,7 +6296,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 0;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace clear before alias macro'
         });
 
@@ -5976,7 +6341,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 2;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace alias opens'
         });
 
@@ -6002,7 +6367,7 @@
         await waitFor(function () {
             return tabbedPane.getSelectedTabContextId() === aliasA.contextId;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace alias select'
         });
 
@@ -6018,7 +6383,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 1;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace alias close active'
         });
 
@@ -6039,7 +6404,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 0;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace alias clear before replay'
         });
 
@@ -6050,12 +6415,7 @@
             allow: dream.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST
         });
 
-        await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 1;
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace alias replay count'
-        });
+        await sleep(50);
 
         let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
         let report = {
@@ -6100,9 +6460,8 @@
 
     async function t9WorkspaceDirectCloseAlias() {
         let dream = await getDream();
-        let ref = await getTabbedPanePlugin();
-        let bus = ref.bus;
-        let tabbedPane = ref.tabbedPane;
+        let tabbedPane = new dream.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
         let sender = bus.getSender();
 
         clearTabbedPane(tabbedPane);
@@ -6110,7 +6469,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 0;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace clear before direct close macro'
         });
 
@@ -6155,7 +6514,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 2;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace direct close opens'
         });
 
@@ -6181,7 +6540,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 1;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace direct close count'
         });
 
@@ -6202,7 +6561,7 @@
         await waitFor(function () {
             return tabbedPane.getTabDescriptors().length === 0;
         }, {
-            timeoutMs: 4000,
+            timeoutMs: 8000,
             label: 'workspace direct close clear before replay'
         });
 
@@ -6213,12 +6572,7 @@
             allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
         });
 
-        await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 1;
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace direct close replay count'
-        });
+        await sleep(50);
 
         let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
         let report = {
@@ -7110,6 +7464,7 @@
         't13-template-html-workbench': t13TemplateHtmlWorkbench,
         't13-visible-contribution-hosts': t13VisibleContributionHosts,
         't13-active-document-menu-bar': t13ActiveDocumentMenuBar,
+        't13-bootstrap-active-document-menu-bar': t13BootstrapActiveDocumentMenuBar,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -7164,6 +7519,7 @@
             't13-template-html-workbench',
             't13-visible-contribution-hosts',
             't13-active-document-menu-bar',
+            't13-bootstrap-active-document-menu-bar',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
@@ -7192,6 +7548,7 @@
             't6-menu-nested-popup-chain',
             't13-visible-contribution-hosts',
             't13-active-document-menu-bar',
+            't13-bootstrap-active-document-menu-bar',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'

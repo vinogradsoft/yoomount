@@ -65,6 +65,7 @@ import JsonUrlConfigProvider from "./JsonUrlConfigProvider";
 import PlatformBootstrap from "./PlatformBootstrap";
 import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
+import BuiltinDocumentWorkbenchInstaller from "./BuiltinDocumentWorkbenchInstaller";
 
 export function createDefaultDreamArgs() {
     let args = new Map();
@@ -96,6 +97,7 @@ export function createBootstrapDebugApi() {
     return {
         app: appApi,
         bootstrap: bootstrapApi,
+        BuiltinDocumentWorkbenchInstaller: BuiltinDocumentWorkbenchInstaller,
         bus: busApi,
         components: componentsApi,
         planning: planningApi,
