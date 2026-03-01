@@ -9,10 +9,12 @@ export {
     PLANNING_EXECUTE_PLAN,
     PLANNING_LOCAL_COMPLETE,
     PLANNING_MESSAGE_NAMES,
+    PLANNING_REMOTE_COMPLETE,
     PLANNING_PLAN_EXECUTED,
     PLANNING_PLAN_VALIDATED,
     PLANNING_REQUEST_BUILT,
     PLANNING_RUN_LOCAL,
+    PLANNING_RUN_REMOTE,
     PLANNING_VALIDATE_PLAN
 } from "../planning/PlanningMessageNames";
 export {
@@ -23,4 +25,5 @@ export {
 } from "../planning/PlanAliases";
 export {default as PlanValidator} from "../planning/PlanValidator";
 export {default as PlanExecutor} from "../planning/PlanExecutor";
+export {default as PlanningRemoteAdapter} from "../planning/PlanningRemoteAdapter";
 export {default as PlanningPlugin} from "../components/PlanningPlugin";

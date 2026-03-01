@@ -2,15 +2,18 @@ import ExecutionContextResolver from "../planning/ExecutionContextResolver";
 import PlanRequestBuilder from "../planning/PlanRequestBuilder";
 import PlanValidator from "../planning/PlanValidator";
 import PlanExecutor from "../planning/PlanExecutor";
+import PlanningRemoteAdapter from "../planning/PlanningRemoteAdapter";
 import {
     PLANNING_BUILD_REQUEST,
     PLANNING_ERROR,
     PLANNING_EXECUTE_PLAN,
     PLANNING_LOCAL_COMPLETE,
+    PLANNING_REMOTE_COMPLETE,
     PLANNING_PLAN_EXECUTED,
     PLANNING_PLAN_VALIDATED,
     PLANNING_REQUEST_BUILT,
     PLANNING_RUN_LOCAL,
+    PLANNING_RUN_REMOTE,
     PLANNING_VALIDATE_PLAN
 } from "../planning/PlanningMessageNames";
 
@@ -52,6 +55,23 @@ function normalizePlannerOutput(result) {
     throw new Error("Planner must return a plan object, a steps array, or {plan}");
 }
 
+function normalizePlanningResult(result) {
+    let normalized = normalizePlannerOutput(result);
+    let diagnostics = result != null && typeof result === "object" && Array.isArray(result.diagnostics)
+        ? result.diagnostics
+        : [];
+    let status = result != null && typeof result === "object"
+        ? normalizeNullableString(result.status)
+        : null;
+
+    return {
+        plan: normalized.plan,
+        explanation: normalized.explanation,
+        diagnostics: diagnostics,
+        status: status
+    };
+}
+
 function createErrorPayload(error, fallbackCode = "PLANNING_ERROR") {
     if (error instanceof Error) {
         return {
@@ -75,11 +95,13 @@ export default class PlanningPlugin {
         requestBuilder = null,
         validator = null,
         executor = null,
-        planner = null
+        planner = null,
+        remoteAdapter = null
     } = {}) {
         this.name = name;
         this.sender = null;
         this.planner = null;
+        this.remoteAdapter = null;
         this.tabbedPane = null;
         this.resolver = resolver || new ExecutionContextResolver(tabbedPane);
         this.requestBuilder = requestBuilder || new PlanRequestBuilder({
@@ -95,6 +117,7 @@ export default class PlanningPlugin {
         });
         this.setTabbedPane(tabbedPane);
         this.setPlanner(planner);
+        this.setRemoteAdapter(remoteAdapter);
     }
 
     getName() {
@@ -199,12 +222,57 @@ export default class PlanningPlugin {
         return this.planner;
     }
 
+    setLocalPlanner(planner) {
+        this.setPlanner(planner);
+    }
+
+    getLocalPlanner() {
+        return this.getPlanner();
+    }
+
+    setRemoteAdapter(remoteAdapter) {
+        if (remoteAdapter == null) {
+            this.remoteAdapter = null;
+            return;
+        }
+
+        if (typeof remoteAdapter === "function") {
+            this.remoteAdapter = new PlanningRemoteAdapter({
+                requestPlan: remoteAdapter
+            });
+            return;
+        }
+
+        if (typeof remoteAdapter.requestPlan === "function") {
+            this.remoteAdapter = remoteAdapter;
+            return;
+        }
+
+        this.remoteAdapter = null;
+    }
+
+    getRemoteAdapter() {
+        return this.remoteAdapter;
+    }
+
+    setRemotePlanner(remotePlanner) {
+        this.setRemoteAdapter(remotePlanner);
+    }
+
+    getRemotePlanner() {
+        let remoteAdapter = this.getRemoteAdapter();
+        return remoteAdapter != null && typeof remoteAdapter.requestPlan === "function"
+            ? remoteAdapter.requestPlan.bind(remoteAdapter)
+            : null;
+    }
+
     getAcceptMessageMap() {
         return {
             [PLANNING_BUILD_REQUEST]: this.buildRequestMessage,
             [PLANNING_VALIDATE_PLAN]: this.validatePlanMessage,
             [PLANNING_EXECUTE_PLAN]: this.executePlanMessage,
-            [PLANNING_RUN_LOCAL]: this.runLocalPlanningMessage
+            [PLANNING_RUN_LOCAL]: this.runLocalPlanningMessage,
+            [PLANNING_RUN_REMOTE]: this.runRemotePlanningMessage
         };
     }
 
@@ -214,6 +282,7 @@ export default class PlanningPlugin {
             PLANNING_PLAN_VALIDATED,
             PLANNING_PLAN_EXECUTED,
             PLANNING_LOCAL_COMPLETE,
+            PLANNING_REMOTE_COMPLETE,
             PLANNING_ERROR
         ];
     }
@@ -244,7 +313,7 @@ export default class PlanningPlugin {
                 plan: input.plan,
                 explanation: normalizeNullableString(input.explanation)
             }
-            : normalizePlannerOutput(await this.resolvePlanner()(request, input, this));
+            : normalizePlanningResult(await this.resolvePlanner()(request, input, this));
         let plan = plannerResult.plan;
         let validation = this.validatePlan({
             plan: plan,
@@ -268,6 +337,44 @@ export default class PlanningPlugin {
             validation: validation,
             execution: execution,
             explanation: plannerResult.explanation
+        };
+    }
+
+    async runRemotePlanning(input = {}) {
+        let request = input.request != null ? input.request : this.buildRequest(input);
+        let plannerResult = input.plan != null
+            ? {
+                plan: input.plan,
+                explanation: normalizeNullableString(input.explanation),
+                diagnostics: Array.isArray(input.diagnostics) ? input.diagnostics : [],
+                status: normalizeNullableString(input.status)
+            }
+            : normalizePlanningResult(await this.resolveRemoteAdapter().requestPlan(request, input, this));
+        let plan = plannerResult.plan;
+        let validation = this.validatePlan({
+            plan: plan,
+            contextId: request != null && request.refs != null ? request.refs.contextId : null,
+            allow: input.allow
+        });
+        let execution = null;
+
+        if (validation.ok && input.execute !== false) {
+            execution = this.executePlan({
+                plan: plan,
+                contextId: request != null && request.refs != null ? request.refs.contextId : null,
+                allow: input.allow,
+                validate: false
+            });
+        }
+
+        return {
+            request: request,
+            plan: plan,
+            validation: validation,
+            execution: execution,
+            explanation: plannerResult.explanation,
+            diagnostics: plannerResult.diagnostics,
+            status: plannerResult.status || "ok"
         };
     }
 
@@ -327,6 +434,15 @@ export default class PlanningPlugin {
         });
     }
 
+    runRemotePlanningMessage(message) {
+        this.runPlanningStage({
+            phase: "run-remote",
+            input: normalizeMeta(message),
+            successMessageName: PLANNING_REMOTE_COMPLETE,
+            handler: (input) => this.runRemotePlanning(input)
+        });
+    }
+
     runPlanningStage({phase, input, successMessageName, handler}) {
         Promise.resolve()
             .then(() => handler(input))
@@ -344,6 +460,14 @@ export default class PlanningPlugin {
             throw new Error("PlanningPlugin planner is not configured");
         }
         return planner;
+    }
+
+    resolveRemoteAdapter() {
+        let remoteAdapter = this.getRemoteAdapter();
+        if (remoteAdapter == null || typeof remoteAdapter.requestPlan !== "function") {
+            throw new Error("PlanningPlugin remote adapter is not configured");
+        }
+        return remoteAdapter;
     }
 
     emit(name, meta) {

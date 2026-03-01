@@ -501,6 +501,7 @@
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
             hasPlanningExecutor: typeof (dream && dream.planning && dream.planning.PlanExecutor) === 'function',
+            hasPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.PlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
@@ -514,6 +515,7 @@
             debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
             debugPlanningExecutorMirrorsDream: dream && debug && dream.planning.PlanExecutor === debug.planning.PlanExecutor,
+            debugPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.PlanningRemoteAdapter === debug.planning.PlanningRemoteAdapter,
             debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
@@ -523,6 +525,9 @@
                 : null,
             planningRunLocalMessage: dream && dream.planning && dream.planning.PLANNING_MESSAGE_NAMES
                 ? dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL
+                : null,
+            planningRunRemoteMessage: dream && dream.planning && dream.planning.PLANNING_MESSAGE_NAMES
+                ? dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE
                 : null,
             taskQueuedStatus: dream && dream.components && dream.components.TASK_STATUSES
                 ? dream.components.TASK_STATUSES.QUEUED
@@ -552,6 +557,7 @@
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
             report.hasPlanningExecutor === true &&
+            report.hasPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
@@ -563,10 +569,12 @@
             report.debugPlanningMirrorsDream === true &&
             report.debugPlanningValidatorMirrorsDream === true &&
             report.debugPlanningExecutorMirrorsDream === true &&
+            report.debugPlanningRemoteAdapterMirrorsDream === true &&
             report.debugPlanningPluginMirrorsDream === true &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
+            report.planningRunRemoteMessage === 'PLANNING_RUN_REMOTE' &&
             report.taskQueuedStatus === 'queued' &&
             report.dndPluginSlotType === 'plugin-slot';
 
@@ -1871,6 +1879,231 @@
             report.labels.length === 1 &&
             report.labels[0] === 'Planned Menu Document' &&
             report.activeLabel === 'Planned Menu Document' &&
+            report.activeViewId === sourceId &&
+            report.hasErrorEnvelope === false;
+
+        dispatcherContext.unregisterPlugin(plugin);
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t12PlanningPluginRemote() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let dispatcherContext = new dream.bus.DispatcherContext();
+        let sentEnvelopes = [];
+        let capturedRequest = null;
+        let sender = {
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                dream.bus.recordBusSend(envelope);
+
+                let body = envelope && envelope.body ? envelope.body : null;
+                if (body == null || typeof body.name !== 'string') {
+                    return false;
+                }
+
+                try {
+                    dispatcherContext.getSupport(body.name).accept(body);
+                } catch (error) {
+                }
+
+                return true;
+            }
+        };
+        let remoteAdapter = new dream.planning.PlanningRemoteAdapter({
+            requestPlan(request) {
+                capturedRequest = request;
+                return new Promise(function (resolve) {
+                    setTimeout(function () {
+                        resolve({
+                            status: 'ok',
+                            explanation: 'Remote planner opened the document and switched to source view.',
+                            diagnostics: [
+                                {
+                                    level: 'info',
+                                    code: 'REMOTE_SIMULATED'
+                                }
+                            ],
+                            plan: {
+                                planId: 'smoke-planning-plugin-remote',
+                                steps: [
+                                    {
+                                        type: 'intent',
+                                        name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                                        meta: {
+                                            title: 'Remote Planned Document',
+                                            editorType: visualId,
+                                            resourceRef: 'workspace-document:remote-planned',
+                                            projectData: {
+                                                source: 'json-menu',
+                                                menuPath: 'Debug/Remote Planned Document',
+                                                resourceRef: 'workspace-document:remote-planned'
+                                            }
+                                        }
+                                    },
+                                    {
+                                        type: 'intent',
+                                        name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                                        meta: {
+                                            contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                                            viewId: sourceId
+                                        }
+                                    }
+                                ]
+                            }
+                        });
+                    }, 0);
+                });
+            }
+        });
+        let plugin = new dream.planning.PlanningPlugin({
+            tabbedPane: tabbedPane,
+            remoteAdapter: remoteAdapter
+        });
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+
+        dispatcherContext.setSender(sender);
+        dispatcherContext.registerPlugin(plugin);
+
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
+            meta: {
+                sessionId: 'smoke-remote-planning-session',
+                goal: 'Open the remote menu document and switch to source view'
+            }
+        });
+
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
+            meta: {
+                sessionId: 'smoke-remote-planning-session',
+                goal: 'Open the remote menu document and switch to source view',
+                history: [
+                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                ]
+            }
+        });
+
+        await waitFor(function () {
+            return sentEnvelopes.some(function (envelope) {
+                return envelope != null
+                    && envelope.body != null
+                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+            });
+        }, {
+            timeoutMs: 4000,
+            label: 'planning remote complete'
+        });
+
+        let sentNames = sentEnvelopes.map(function (envelope) {
+            return envelope && envelope.body ? envelope.body.name : null;
+        });
+        let remoteEnvelope = sentEnvelopes.find(function (envelope) {
+            return envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+        });
+        let errorEnvelope = sentEnvelopes.find(function (envelope) {
+            return envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+        });
+        let remoteMeta = remoteEnvelope != null && remoteEnvelope.body != null ? remoteEnvelope.body.meta : null;
+        let execution = remoteMeta != null ? remoteMeta.execution : null;
+        let validation = remoteMeta != null ? remoteMeta.validation : null;
+        let diagnostics = remoteMeta != null && Array.isArray(remoteMeta.diagnostics) ? remoteMeta.diagnostics : [];
+        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
+            ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
+            : null;
+        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            sentNames: sentNames,
+            capturedRequestGoal: capturedRequest != null && capturedRequest.goal != null ? capturedRequest.goal.text : null,
+            capturedRequestViews: capturedRequest != null && capturedRequest.capabilities != null && Array.isArray(capturedRequest.capabilities.views)
+                ? capturedRequest.capabilities.views.map(function (view) {
+                    return view.viewId;
+                })
+                : [],
+            remoteStatus: remoteMeta != null ? remoteMeta.status : null,
+            remoteExplanation: remoteMeta != null ? remoteMeta.explanation : null,
+            validationOk: validation != null ? validation.ok : null,
+            executionOk: execution != null ? execution.ok : null,
+            executedNames: execution != null && Array.isArray(execution.executed)
+                ? execution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            diagnostics: diagnostics,
+            labels: labels,
+            activeLabel: activeContext != null ? activeContext.label : null,
+            activeViewId: activeViewId,
+            hasErrorEnvelope: errorEnvelope != null,
+            ok: false
+        };
+
+        report.ok =
+            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
+            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
+            report.capturedRequestGoal === 'Open the remote menu document and switch to source view' &&
+            report.capturedRequestViews.join(',') === [visualId, sourceId].join(',') &&
+            report.remoteStatus === 'ok' &&
+            report.remoteExplanation === 'Remote planner opened the document and switched to source view.' &&
+            report.validationOk === true &&
+            report.executionOk === true &&
+            report.executedNames.join(',') === [
+                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+            ].join(',') &&
+            report.diagnostics.length === 1 &&
+            report.diagnostics[0].code === 'REMOTE_SIMULATED' &&
+            report.labels.length === 1 &&
+            report.labels[0] === 'Remote Planned Document' &&
+            report.activeLabel === 'Remote Planned Document' &&
             report.activeViewId === sourceId &&
             report.hasErrorEnvelope === false;
 
@@ -5131,6 +5364,7 @@
         't11-public-api': t11PublicApi,
         't12-plan-request-builder': t12PlanRequestBuilder,
         't12-planning-plugin-local': t12PlanningPluginLocal,
+        't12-planning-plugin-remote': t12PlanningPluginRemote,
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
@@ -5175,6 +5409,7 @@
             't11-public-api',
             't12-plan-request-builder',
             't12-planning-plugin-local',
+            't12-planning-plugin-remote',
             't13-document-sessions',
             't13-active-document-router',
             't13-editor-command-runtime',
