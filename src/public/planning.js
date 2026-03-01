@@ -27,4 +27,5 @@ export {default as PlanValidator} from "../planning/PlanValidator";
 export {default as PlanExecutor} from "../planning/PlanExecutor";
 export {default as PlanningRemoteAdapter} from "../planning/PlanningRemoteAdapter";
 export {default as FetchPlanningRemoteAdapter} from "../planning/FetchPlanningRemoteAdapter";
+export {default as WorkerPlanningRemoteAdapter} from "../planning/WorkerPlanningRemoteAdapter";
 export {default as PlanningPlugin} from "../components/PlanningPlugin";

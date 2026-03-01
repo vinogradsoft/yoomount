@@ -115,6 +115,7 @@ export function createBootstrapDebugApi() {
         PlanExecutor: planningApi.PlanExecutor,
         PlanningRemoteAdapter: planningApi.PlanningRemoteAdapter,
         FetchPlanningRemoteAdapter: planningApi.FetchPlanningRemoteAdapter,
+        WorkerPlanningRemoteAdapter: planningApi.WorkerPlanningRemoteAdapter,
         PlanningPlugin: planningApi.PlanningPlugin,
         DEFAULT_PLANNING_INTENTS: planningApi.DEFAULT_PLANNING_INTENTS,
         PLANNING_MESSAGE_NAMES: planningApi.PLANNING_MESSAGE_NAMES,
