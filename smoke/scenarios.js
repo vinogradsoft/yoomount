@@ -505,6 +505,8 @@
             hasFetchPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.FetchPlanningRemoteAdapter) === 'function',
             hasWorkerPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
+            hasTemplateHtmlPlanningPlugin: typeof (dream && dream.components && dream.components.TemplateHtmlPlanningPlugin) === 'function',
+            hasTemplateHtmlSessionModule: typeof (dream && dream.components && dream.components.TemplateHtmlSessionModule) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             hasWorkspaceDocumentPlanningPlugin: typeof (dream && dream.components && dream.components.WorkspaceDocumentPlanningPlugin) === 'function',
             hasWorkspaceDocumentSessionModule: typeof (dream && dream.components && dream.components.WorkspaceDocumentSessionModule) === 'function',
@@ -525,6 +527,18 @@
             debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
             hasWorkspaceDocumentPlanningGoalReview: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
                 ? dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
+                : null,
+            hasTemplateHtmlPlanningGoalReview: dream && dream.components && dream.components.TEMPLATE_HTML_PLANNING_GOALS
+                ? dream.components.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+                : null,
+            hasTemplateHtmlModuleType: dream && dream.components
+                ? dream.components.TEMPLATE_HTML_MODULE_TYPE
+                : null,
+            hasTemplateHtmlDescribeCommand: dream && dream.components && dream.components.TEMPLATE_HTML_COMMANDS
+                ? dream.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
+                : null,
+            hasTemplateHtmlCompileTask: dream && dream.components && dream.components.TEMPLATE_HTML_TASKS
+                ? dream.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
                 : null,
             hasWorkspaceDocumentModuleType: dream && dream.components
                 ? dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE
@@ -579,6 +593,8 @@
             report.hasFetchPlanningRemoteAdapter === true &&
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
+            report.hasTemplateHtmlPlanningPlugin === true &&
+            report.hasTemplateHtmlSessionModule === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.hasWorkspaceDocumentPlanningPlugin === true &&
             report.hasWorkspaceDocumentSessionModule === true &&
@@ -595,6 +611,10 @@
             report.debugFetchPlanningRemoteAdapterMirrorsDream === true &&
             report.debugWorkerPlanningRemoteAdapterMirrorsDream === true &&
             report.debugPlanningPluginMirrorsDream === true &&
+            report.hasTemplateHtmlPlanningGoalReview === 'template-html:review-active-template' &&
+            report.hasTemplateHtmlModuleType === 'template-html' &&
+            report.hasTemplateHtmlDescribeCommand === 'template-html:describe-template' &&
+            report.hasTemplateHtmlCompileTask === 'template-html:compile-template' &&
             report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
             report.hasWorkspaceDocumentModuleType === 'workspace-document' &&
             report.hasWorkspaceDocumentDescribeCommand === 'workspace-document:describe-session' &&
@@ -1713,6 +1733,181 @@
 
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t13TemplateHtmlSessionModule() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let module = new dream.components.TemplateHtmlSessionModule({
+            tabbedPane: tabbedPane
+        });
+        let goals = dream.components.TEMPLATE_HTML_PLANNING_GOALS;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        disableBuiltinDemoEditors(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+        tabbedPane.registerDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE, module);
+
+        let sourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Landing Source',
+            sessionId: 'docsess-template-html',
+            sessionTitle: 'Landing Template',
+            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            editorType: sourceId,
+            resourceRef: 'workspace-document:landing-template'
+        });
+        let visualContextId = tabbedPane.openWorkspaceContext({
+            title: 'Landing Canvas',
+            sessionId: 'docsess-template-html',
+            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            editorType: visualId,
+            resourceRef: 'workspace-document:landing-template'
+        });
+
+        tabbedPane.selectWorkspaceContext(sourceContextId);
+
+        let session = tabbedPane.getDocumentSessionManager().getActiveSession();
+        let commandRuntime = tabbedPane.getEditorCommandRuntime('docsess-template-html');
+        let taskRuntime = tabbedPane.getTaskRuntime('docsess-template-html');
+        let panels = tabbedPane.getActiveDocumentContributions({
+            category: 'panel'
+        });
+        let tools = tabbedPane.getActiveDocumentContributions({
+            category: 'tool'
+        });
+        let description = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
+        });
+        let setCompileProfile = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.TEMPLATE_HTML_COMMANDS.SET_COMPILE_PROFILE,
+            payload: {
+                compileProfile: 'server-side'
+            }
+        });
+        let setCanvasMode = tabbedPane.executeActiveDocumentCommand({
+            type: dream.components.TEMPLATE_HTML_COMMANDS.SET_CANVAS_MODE,
+            payload: {
+                canvasMode: 'annotate'
+            }
+        });
+        let compileTask = await tabbedPane.runActiveDocumentTask({
+            taskType: dream.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
+            input: {
+                mode: 'strict'
+            }
+        });
+        let planningRequest = tabbedPane.buildActiveDocumentPlanRequest({
+            goal: {
+                type: goals.SWITCH_TO_CANVAS,
+                text: 'Switch the active template to canvas'
+            }
+        });
+        let planningResult = await tabbedPane.runActiveDocumentLocalPlanning({
+            goal: {
+                type: goals.SWITCH_TO_CANVAS,
+                text: 'Switch the active template to canvas'
+            }
+        });
+        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            moduleRegistered: tabbedPane.getDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE) === module,
+            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(dream.components.TEMPLATE_HTML_MODULE_TYPE),
+            sessionDocumentType: session != null ? session.getDocumentType() : null,
+            commandRuntimeExists: commandRuntime instanceof dream.components.EditorCommandRuntime,
+            taskRuntimeExists: taskRuntime instanceof dream.components.TaskRuntime,
+            panelLabels: panels.map(function (item) {
+                return item.label;
+            }),
+            toolLabels: tools.map(function (item) {
+                return item.label;
+            }),
+            descriptionOutput: description != null ? description.output : null,
+            setCompileProfileOutput: setCompileProfile != null ? setCompileProfile.output : null,
+            setCanvasModeOutput: setCanvasMode != null ? setCanvasMode.output : null,
+            compileTaskStatus: compileTask != null ? compileTask.status : null,
+            compileTaskOutput: compileTask != null ? compileTask.output : null,
+            planningRequestContextId: planningRequest != null && planningRequest.refs != null ? planningRequest.refs.contextId : null,
+            planningExecutionOk: planningResult != null && planningResult.execution != null ? planningResult.execution.ok : null,
+            planningExecutedNames: planningResult != null && planningResult.execution != null && Array.isArray(planningResult.execution.executed)
+                ? planningResult.execution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            activeViewId: activeViewId,
+            ok: false
+        };
+
+        report.ok =
+            report.moduleRegistered === true &&
+            report.moduleSessions.length === 1 &&
+            report.moduleSessions[0] === 'docsess-template-html' &&
+            report.sessionDocumentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.commandRuntimeExists === true &&
+            report.taskRuntimeExists === true &&
+            report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
+            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
+            report.descriptionOutput != null &&
+            report.descriptionOutput.sessionId === 'docsess-template-html' &&
+            report.descriptionOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.descriptionOutput.activeContextId === sourceContextId &&
+            report.descriptionOutput.compileProfile === 'default' &&
+            report.descriptionOutput.canvasMode === 'preview' &&
+            report.setCompileProfileOutput != null &&
+            report.setCompileProfileOutput.compileProfile === 'server-side' &&
+            report.setCanvasModeOutput != null &&
+            report.setCanvasModeOutput.canvasMode === 'annotate' &&
+            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskOutput != null &&
+            report.compileTaskOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.compileTaskOutput.activeContextId === sourceContextId &&
+            report.compileTaskOutput.compileProfile === 'server-side' &&
+            report.compileTaskOutput.canvasMode === 'annotate' &&
+            report.planningRequestContextId === sourceContextId &&
+            report.planningExecutionOk === true &&
+            report.planningExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.activeViewId === visualId;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
         tabbedPane.setEditorManager(null);
@@ -6194,6 +6389,7 @@
         't13-task-runtime': t13TaskRuntime,
         't13-contribution-registry': t13ContributionRegistry,
         't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
+        't13-template-html-session-module': t13TemplateHtmlSessionModule,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -6243,6 +6439,7 @@
             't13-task-runtime',
             't13-contribution-registry',
             't13-workspace-document-session-module',
+            't13-template-html-session-module',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

@@ -20,6 +20,16 @@ export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";
 export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
+export {
+    default as TemplateHtmlPlanningPlugin,
+    TEMPLATE_HTML_PLANNING_GOALS
+} from "../components/TemplateHtmlPlanningPlugin";
+export {
+    default as TemplateHtmlSessionModule,
+    TEMPLATE_HTML_COMMANDS,
+    TEMPLATE_HTML_MODULE_TYPE,
+    TEMPLATE_HTML_TASKS
+} from "../components/TemplateHtmlSessionModule";
 export {default as TopBar} from "../components/TopBar";
 export {default as WorkspaceDocumentEditor} from "../components/WorkspaceDocumentEditor";
 export {

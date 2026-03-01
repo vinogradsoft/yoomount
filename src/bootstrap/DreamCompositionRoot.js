@@ -21,6 +21,12 @@ import {getGlobalDnDService} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
+import TemplateHtmlPlanningPlugin, {TEMPLATE_HTML_PLANNING_GOALS} from "../components/TemplateHtmlPlanningPlugin";
+import TemplateHtmlSessionModule, {
+    TEMPLATE_HTML_COMMANDS,
+    TEMPLATE_HTML_MODULE_TYPE,
+    TEMPLATE_HTML_TASKS
+} from "../components/TemplateHtmlSessionModule";
 import WorkspaceDocumentPlanningPlugin, {WORKSPACE_DOCUMENT_PLANNING_GOALS} from "../components/WorkspaceDocumentPlanningPlugin";
 import WorkspaceDocumentSessionModule, {
     WORKSPACE_DOCUMENT_COMMANDS,
@@ -87,6 +93,12 @@ export function createBootstrapDebugApi() {
         MenuBar: MenuBar,
         MenuBarItem: MenuBarItem,
         TabbedPane: TabbedPane,
+        TemplateHtmlPlanningPlugin: TemplateHtmlPlanningPlugin,
+        TEMPLATE_HTML_PLANNING_GOALS: TEMPLATE_HTML_PLANNING_GOALS,
+        TemplateHtmlSessionModule: TemplateHtmlSessionModule,
+        TEMPLATE_HTML_MODULE_TYPE: TEMPLATE_HTML_MODULE_TYPE,
+        TEMPLATE_HTML_COMMANDS: TEMPLATE_HTML_COMMANDS,
+        TEMPLATE_HTML_TASKS: TEMPLATE_HTML_TASKS,
         WorkspaceDocumentPlanningPlugin: WorkspaceDocumentPlanningPlugin,
         WORKSPACE_DOCUMENT_PLANNING_GOALS: WORKSPACE_DOCUMENT_PLANNING_GOALS,
         WorkspaceDocumentSessionModule: WorkspaceDocumentSessionModule,
