@@ -4,6 +4,18 @@ export {
     DEFAULT_PLANNING_INTENTS
 } from "../planning/PlanRequestBuilder";
 export {
+    PLANNING_BUILD_REQUEST,
+    PLANNING_ERROR,
+    PLANNING_EXECUTE_PLAN,
+    PLANNING_LOCAL_COMPLETE,
+    PLANNING_MESSAGE_NAMES,
+    PLANNING_PLAN_EXECUTED,
+    PLANNING_PLAN_VALIDATED,
+    PLANNING_REQUEST_BUILT,
+    PLANNING_RUN_LOCAL,
+    PLANNING_VALIDATE_PLAN
+} from "../planning/PlanningMessageNames";
+export {
     ACTIVE_CONTEXT_ALIAS,
     LAST_OPENED_CONTEXT_ALIAS,
     OPEN_CONTEXT_ALIAS_PREFIX,
@@ -11,3 +23,4 @@ export {
 } from "../planning/PlanAliases";
 export {default as PlanValidator} from "../planning/PlanValidator";
 export {default as PlanExecutor} from "../planning/PlanExecutor";
+export {default as PlanningPlugin} from "../components/PlanningPlugin";

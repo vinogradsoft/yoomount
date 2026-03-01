@@ -501,6 +501,7 @@
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
             hasPlanningExecutor: typeof (dream && dream.planning && dream.planning.PlanExecutor) === 'function',
+            hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
                 ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
@@ -513,11 +514,15 @@
             debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
             debugPlanningExecutorMirrorsDream: dream && debug && dream.planning.PlanExecutor === debug.planning.PlanExecutor,
+            debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
                 : null,
             planningActiveAlias: dream && dream.planning
                 ? dream.planning.ACTIVE_CONTEXT_ALIAS
+                : null,
+            planningRunLocalMessage: dream && dream.planning && dream.planning.PLANNING_MESSAGE_NAMES
+                ? dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL
                 : null,
             taskQueuedStatus: dream && dream.components && dream.components.TASK_STATUSES
                 ? dream.components.TASK_STATUSES.QUEUED
@@ -547,6 +552,7 @@
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
             report.hasPlanningExecutor === true &&
+            report.hasPlanningPlugin === true &&
             report.hasWorkspaceDocumentEditor === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
@@ -557,8 +563,10 @@
             report.debugPlanningMirrorsDream === true &&
             report.debugPlanningValidatorMirrorsDream === true &&
             report.debugPlanningExecutorMirrorsDream === true &&
+            report.debugPlanningPluginMirrorsDream === true &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
+            report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
             report.taskQueuedStatus === 'queued' &&
             report.dndPluginSlotType === 'plugin-slot';
 
@@ -1652,6 +1660,221 @@
             report.activeLabel === 'Plan B' &&
             report.activeViewId === visualId;
 
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t12PlanningPluginLocal() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let dispatcherContext = new dream.bus.DispatcherContext();
+        let sentEnvelopes = [];
+        let sender = {
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                dream.bus.recordBusSend(envelope);
+
+                let body = envelope && envelope.body ? envelope.body : null;
+                if (body == null || typeof body.name !== 'string') {
+                    return false;
+                }
+
+                try {
+                    dispatcherContext.getSupport(body.name).accept(body);
+                } catch (error) {
+                }
+
+                return true;
+            }
+        };
+        let plugin = new dream.planning.PlanningPlugin({
+            tabbedPane: tabbedPane
+        });
+
+        plugin.setPlanner(function (request) {
+            return {
+                explanation: 'Open the menu document and switch to source view.',
+                plan: {
+                    planId: 'smoke-planning-plugin-local',
+                    steps: [
+                        {
+                            type: 'intent',
+                            name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                            meta: {
+                                title: 'Planned Menu Document',
+                                editorType: visualId,
+                                resourceRef: 'workspace-document:planned-menu',
+                                projectData: {
+                                    source: 'json-menu',
+                                    menuPath: 'Debug/Planned Document',
+                                    resourceRef: 'workspace-document:planned-menu'
+                                }
+                            }
+                        },
+                        {
+                            type: 'intent',
+                            name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                            meta: {
+                                contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                                viewId: sourceId
+                            }
+                        }
+                    ]
+                }
+            };
+        });
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+
+        dispatcherContext.setSender(sender);
+        dispatcherContext.registerPlugin(plugin);
+
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
+            meta: {
+                sessionId: 'smoke-planning-session',
+                goal: 'Open the menu document and switch to source view'
+            }
+        });
+
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+            meta: {
+                sessionId: 'smoke-planning-session',
+                goal: 'Open the menu document and switch to source view',
+                history: [
+                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                ]
+            }
+        });
+
+        await waitFor(function () {
+            return sentEnvelopes.some(function (envelope) {
+                return envelope != null
+                    && envelope.body != null
+                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+            });
+        }, {
+            timeoutMs: 4000,
+            label: 'planning local complete'
+        });
+
+        let sentNames = sentEnvelopes.map(function (envelope) {
+            return envelope && envelope.body ? envelope.body.name : null;
+        });
+        let builtEnvelope = sentEnvelopes.find(function (envelope) {
+            return envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT;
+        });
+        let localEnvelope = sentEnvelopes.find(function (envelope) {
+            return envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+        });
+        let errorEnvelope = sentEnvelopes.find(function (envelope) {
+            return envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+        });
+        let builtMeta = builtEnvelope != null && builtEnvelope.body != null ? builtEnvelope.body.meta : null;
+        let localMeta = localEnvelope != null && localEnvelope.body != null ? localEnvelope.body.meta : null;
+        let request = builtMeta != null ? builtMeta.request : null;
+        let execution = localMeta != null ? localMeta.execution : null;
+        let validation = localMeta != null ? localMeta.validation : null;
+        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
+            ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
+            : null;
+        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            sentNames: sentNames,
+            requestGoal: request != null && request.goal != null ? request.goal.text : null,
+            requestActiveViewId: request != null && request.scope != null && request.scope.workspace != null
+                ? request.scope.workspace.activeViewId
+                : null,
+            requestCapabilityViews: request != null && request.capabilities != null && Array.isArray(request.capabilities.views)
+                ? request.capabilities.views.map(function (view) {
+                    return view.viewId;
+                })
+                : [],
+            localExplanation: localMeta != null ? localMeta.explanation : null,
+            validationOk: validation != null ? validation.ok : null,
+            executionOk: execution != null ? execution.ok : null,
+            executedNames: execution != null && Array.isArray(execution.executed)
+                ? execution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            labels: labels,
+            activeLabel: activeContext != null ? activeContext.label : null,
+            activeViewId: activeViewId,
+            hasErrorEnvelope: errorEnvelope != null,
+            ok: false
+        };
+
+        report.ok =
+            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
+            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE) !== -1 &&
+            report.requestGoal === 'Open the menu document and switch to source view' &&
+            report.requestActiveViewId == null &&
+            report.requestCapabilityViews.join(',') === [visualId, sourceId].join(',') &&
+            report.localExplanation === 'Open the menu document and switch to source view.' &&
+            report.validationOk === true &&
+            report.executionOk === true &&
+            report.executedNames.join(',') === [
+                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+            ].join(',') &&
+            report.labels.length === 1 &&
+            report.labels[0] === 'Planned Menu Document' &&
+            report.activeLabel === 'Planned Menu Document' &&
+            report.activeViewId === sourceId &&
+            report.hasErrorEnvelope === false;
+
+        dispatcherContext.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -4907,6 +5130,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't12-plan-request-builder': t12PlanRequestBuilder,
+        't12-planning-plugin-local': t12PlanningPluginLocal,
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
@@ -4950,6 +5174,7 @@
         core: [
             't11-public-api',
             't12-plan-request-builder',
+            't12-planning-plugin-local',
             't13-document-sessions',
             't13-active-document-router',
             't13-editor-command-runtime',
