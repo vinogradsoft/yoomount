@@ -21,6 +21,7 @@ import {getGlobalDnDService} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
+import WorkspaceDocumentPlanningPlugin, {WORKSPACE_DOCUMENT_PLANNING_GOALS} from "../components/WorkspaceDocumentPlanningPlugin";
 import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
@@ -81,6 +82,8 @@ export function createBootstrapDebugApi() {
         MenuBar: MenuBar,
         MenuBarItem: MenuBarItem,
         TabbedPane: TabbedPane,
+        WorkspaceDocumentPlanningPlugin: WorkspaceDocumentPlanningPlugin,
+        WORKSPACE_DOCUMENT_PLANNING_GOALS: WORKSPACE_DOCUMENT_PLANNING_GOALS,
         Slot: Slot,
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,

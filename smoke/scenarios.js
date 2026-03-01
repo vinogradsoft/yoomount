@@ -506,6 +506,7 @@
             hasWorkerPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
+            hasWorkspaceDocumentPlanningPlugin: typeof (dream && dream.components && dream.components.WorkspaceDocumentPlanningPlugin) === 'function',
             legacyWorkspaceDemoEditorAlias: dream && dream.components
                 ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
                 : false,
@@ -521,6 +522,9 @@
             debugFetchPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.FetchPlanningRemoteAdapter === debug.planning.FetchPlanningRemoteAdapter,
             debugWorkerPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.WorkerPlanningRemoteAdapter === debug.planning.WorkerPlanningRemoteAdapter,
             debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
+            hasWorkspaceDocumentPlanningGoalReview: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
+                ? dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
+                : null,
             workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
                 ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
                 : null,
@@ -566,6 +570,7 @@
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
             report.hasWorkspaceDocumentEditor === true &&
+            report.hasWorkspaceDocumentPlanningPlugin === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
             report.debugBootstrapMirrorsDream === true &&
@@ -579,6 +584,7 @@
             report.debugFetchPlanningRemoteAdapterMirrorsDream === true &&
             report.debugWorkerPlanningRemoteAdapterMirrorsDream === true &&
             report.debugPlanningPluginMirrorsDream === true &&
+            report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
@@ -2518,6 +2524,220 @@
         dispatcherContext.unregisterPlugin(plugin);
         remoteAdapter.dispose();
         URL.revokeObjectURL(workerUrl);
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.setEditorManager(null);
+        tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t12WorkspaceDocumentPlanningPlugin() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new dream.components.EditorManager(tabbedPane);
+        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: visualId,
+            mode: 'visual',
+            tabbedPane: tabbedPane
+        });
+        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+            viewId: sourceId,
+            mode: 'source',
+            tabbedPane: tabbedPane
+        });
+        let dispatcherContext = new dream.bus.DispatcherContext();
+        let sentEnvelopes = [];
+        let sender = {
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                dream.bus.recordBusSend(envelope);
+
+                let body = envelope && envelope.body ? envelope.body : null;
+                if (body == null || typeof body.name !== 'string') {
+                    return false;
+                }
+
+                try {
+                    dispatcherContext.getSupport(body.name).accept(body);
+                } catch (error) {
+                }
+
+                return true;
+            }
+        };
+        let plugin = new dream.components.WorkspaceDocumentPlanningPlugin({
+            tabbedPane: tabbedPane
+        });
+        let goals = dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: 'visual',
+            providerName: 'smoke',
+            editor: visualEditor
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: 'source',
+            providerName: 'smoke',
+            editor: sourceEditor
+        });
+
+        dispatcherContext.setSender(sender);
+        dispatcherContext.registerPlugin(plugin);
+
+        let reviewBeforeCount = sentEnvelopes.length;
+        tabbedPane.openWorkspaceContext({
+            title: 'Planning Menu Document',
+            editorType: visualId,
+            resourceRef: 'workspace-document:planning-menu',
+            projectData: {
+                source: 'json-menu',
+                menuPath: 'Debug/Planning Menu Document',
+                resourceRef: 'workspace-document:planning-menu'
+            }
+        });
+
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+            meta: {
+                goal: {
+                    type: goals.REVIEW_ACTIVE_DOCUMENT,
+                    text: 'Review the active workspace document'
+                }
+            }
+        });
+
+        await waitFor(function () {
+            return sentEnvelopes.length > reviewBeforeCount
+                && sentEnvelopes.some(function (envelope, index) {
+                    return index >= reviewBeforeCount
+                        && envelope != null
+                        && envelope.body != null
+                        && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                });
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace document planning review complete'
+        });
+
+        let reviewEnvelope = sentEnvelopes.filter(function (envelope, index) {
+            return index >= reviewBeforeCount
+                && envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+        }).pop();
+        let reviewMeta = reviewEnvelope != null && reviewEnvelope.body != null ? reviewEnvelope.body.meta : null;
+        let reviewExecution = reviewMeta != null ? reviewMeta.execution : null;
+        let reviewValidation = reviewMeta != null ? reviewMeta.validation : null;
+        let reviewActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let openBeforeCount = sentEnvelopes.length;
+        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+            meta: {
+                goal: {
+                    type: goals.OPEN_RESOURCE,
+                    text: 'Open a planned palette resource'
+                },
+                title: 'Planned Palette Resource',
+                resourceRef: 'workspace-document:planned-palette',
+                preferredViewId: sourceId,
+                projectData: {
+                    dndContentType: 'plugin-slot',
+                    dndPayload: {
+                        pluginName: 'PlannedPalettePlugin',
+                        title: 'Planned Palette Resource'
+                    },
+                    resourceRef: 'workspace-document:planned-palette'
+                }
+            }
+        });
+
+        await waitFor(function () {
+            return sentEnvelopes.length > openBeforeCount
+                && sentEnvelopes.some(function (envelope, index) {
+                    return index >= openBeforeCount
+                        && envelope != null
+                        && envelope.body != null
+                        && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                });
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace document planning open complete'
+        });
+
+        let openEnvelope = sentEnvelopes.filter(function (envelope, index) {
+            return index >= openBeforeCount
+                && envelope != null
+                && envelope.body != null
+                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+        }).pop();
+        let openMeta = openEnvelope != null && openEnvelope.body != null ? openEnvelope.body.meta : null;
+        let openExecution = openMeta != null ? openMeta.execution : null;
+        let openValidation = openMeta != null ? openMeta.validation : null;
+        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
+            ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
+            : null;
+        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            reviewValidationOk: reviewValidation != null ? reviewValidation.ok : null,
+            reviewExecutionOk: reviewExecution != null ? reviewExecution.ok : null,
+            reviewExecutedNames: reviewExecution != null && Array.isArray(reviewExecution.executed)
+                ? reviewExecution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            reviewExplanation: reviewMeta != null ? reviewMeta.explanation : null,
+            reviewActiveViewId: reviewActiveViewId,
+            openValidationOk: openValidation != null ? openValidation.ok : null,
+            openExecutionOk: openExecution != null ? openExecution.ok : null,
+            openExecutedNames: openExecution != null && Array.isArray(openExecution.executed)
+                ? openExecution.executed.map(function (step) {
+                    return step.name;
+                })
+                : [],
+            openExplanation: openMeta != null ? openMeta.explanation : null,
+            labels: labels,
+            activeLabel: activeContext != null ? activeContext.label : null,
+            activeViewId: activeViewId,
+            ok: false
+        };
+
+        report.ok =
+            report.reviewValidationOk === true &&
+            report.reviewExecutionOk === true &&
+            report.reviewExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.reviewExplanation === 'Review the active workspace document in the preferred editor view.' &&
+            report.reviewActiveViewId === sourceId &&
+            report.openValidationOk === true &&
+            report.openExecutionOk === true &&
+            report.openExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT].join(',') &&
+            report.openExplanation === 'Open the requested workspace document resource.' &&
+            report.labels.length === 2 &&
+            report.labels[1] === 'Planned Palette Resource' &&
+            report.activeLabel === 'Planned Palette Resource' &&
+            report.activeViewId === sourceId;
+
+        dispatcherContext.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -5777,6 +5997,7 @@
         't12-planning-plugin-remote': t12PlanningPluginRemote,
         't12-planning-plugin-fetch-remote': t12PlanningPluginFetchRemote,
         't12-planning-plugin-worker-remote': t12PlanningPluginWorkerRemote,
+        't12-workspace-document-planning-plugin': t12WorkspaceDocumentPlanningPlugin,
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
@@ -5824,6 +6045,7 @@
             't12-planning-plugin-remote',
             't12-planning-plugin-fetch-remote',
             't12-planning-plugin-worker-remote',
+            't12-workspace-document-planning-plugin',
             't13-document-sessions',
             't13-active-document-router',
             't13-editor-command-runtime',

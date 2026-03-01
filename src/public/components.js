@@ -22,6 +22,10 @@ export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {default as TopBar} from "../components/TopBar";
 export {default as WorkspaceDocumentEditor} from "../components/WorkspaceDocumentEditor";
+export {
+    default as WorkspaceDocumentPlanningPlugin,
+    WORKSPACE_DOCUMENT_PLANNING_GOALS
+} from "../components/WorkspaceDocumentPlanningPlugin";
 export {default as WorkspaceDemoEditor} from "../components/WorkspaceDemoEditor";
 export {default as WorkspaceRuntime} from "../components/WorkspaceRuntime";
 export {
