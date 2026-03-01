@@ -44,6 +44,7 @@ export default class DocumentSession {
         this.resourceRef = null;
         this.title = '';
         this.lifecycleState = 'editing';
+        this.activeContextId = null;
         this.activeViewId = null;
         this.version = null;
         this.readOnly = false;
@@ -69,6 +70,9 @@ export default class DocumentSession {
         }
         if (Object.prototype.hasOwnProperty.call(input, 'lifecycleState')) {
             this.lifecycleState = normalizeNullableString(input.lifecycleState) || 'editing';
+        }
+        if (Object.prototype.hasOwnProperty.call(input, 'activeContextId')) {
+            this.activeContextId = normalizeNullableString(input.activeContextId);
         }
         if (Object.prototype.hasOwnProperty.call(input, 'activeViewId')) {
             this.activeViewId = normalizeNullableString(input.activeViewId);
@@ -113,6 +117,10 @@ export default class DocumentSession {
         return this.lifecycleState;
     }
 
+    getActiveContextId() {
+        return this.activeContextId;
+    }
+
     getActiveViewId() {
         return this.activeViewId;
     }
@@ -151,6 +159,9 @@ export default class DocumentSession {
             return false;
         }
         this.contextIds.push(normalized);
+        if (this.activeContextId == null) {
+            this.activeContextId = normalized;
+        }
         return true;
     }
 
@@ -164,6 +175,9 @@ export default class DocumentSession {
             return false;
         }
         this.contextIds.splice(index, 1);
+        if (this.activeContextId === normalized) {
+            this.activeContextId = this.contextIds.length > 0 ? this.contextIds[0] : null;
+        }
         return true;
     }
 
@@ -174,6 +188,7 @@ export default class DocumentSession {
             resourceRef: this.resourceRef,
             title: this.title,
             lifecycleState: this.lifecycleState,
+            activeContextId: this.activeContextId,
             activeViewId: this.activeViewId,
             version: this.version,
             readOnly: this.readOnly,

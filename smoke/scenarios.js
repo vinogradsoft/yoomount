@@ -489,6 +489,7 @@
             hasBootstrapNamespace: typeof (dream && dream.bootstrap && dream.bootstrap.PlatformBootstrap) === 'function',
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
+            hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
             hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
@@ -526,6 +527,7 @@
             report.hasBootstrapNamespace === true &&
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
+            report.hasActiveDocumentRouter === true &&
             report.hasDocumentSession === true &&
             report.hasDocumentSessionManager === true &&
             report.hasDndNamespace === true &&
@@ -777,6 +779,131 @@
             report.homepageRemovedAfterSecondClose === true &&
             report.remainingSessionId === report.otherSessionId &&
             report.remainingSessionTitle === 'Other Template';
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13ActiveDocumentRouter() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        tabbedPane.openWorkspaceContext({
+            title: 'Homepage Canvas',
+            sessionId: 'docsess-homepage',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let profileContextId = tabbedPane.openWorkspaceContext({
+            title: 'Profile Document',
+            sessionId: 'docsess-profile',
+            sessionTitle: 'Profile Document',
+            documentType: 'profile-json',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:profile'
+        });
+
+        let router = tabbedPane.getActiveDocumentRouter();
+        let callLog = [];
+        router.registerDefaultTarget('status', {
+            dispatch(actionName, payload, route) {
+                callLog.push({
+                    source: 'default',
+                    actionName: actionName,
+                    payload: payload,
+                    route: route
+                });
+                return 'default';
+            }
+        });
+        router.registerDocumentTypeTarget('template-html', 'planner', {
+            dispatch(actionName, payload, route) {
+                callLog.push({
+                    source: 'documentType',
+                    actionName: actionName,
+                    payload: payload,
+                    route: route
+                });
+                return 'documentType';
+            }
+        });
+        router.registerSessionTarget('docsess-profile', 'planner', {
+            dispatch(actionName, payload, route) {
+                callLog.push({
+                    source: 'session',
+                    actionName: actionName,
+                    payload: payload,
+                    route: route
+                });
+                return 'session';
+            }
+        });
+
+        let routeForProfile = router.getActiveRoute('planner');
+        let resultForProfile = router.route('planner', 'compile', {source: 'menu-profile'});
+
+        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+
+        let routeForHomepage = router.getActiveRoute('planner');
+        let resultForHomepage = router.route('planner', 'compile', {source: 'menu-homepage'});
+        let routeForDefault = router.getActiveRoute('status');
+        let resultForDefault = router.route('status', 'refresh', {source: 'status-bar'});
+
+        let report = {
+            hasRouter: router instanceof dream.components.ActiveDocumentRouter,
+            canRoutePlannerForProfile: routeForProfile != null && router.canRoute('planner', 'compile'),
+            routeLevelForProfile: routeForProfile != null ? routeForProfile.level : null,
+            routeSessionForProfile: routeForProfile != null ? routeForProfile.sessionId : null,
+            routeDocumentTypeForProfile: routeForProfile != null ? routeForProfile.documentType : null,
+            routeActiveContextForProfile: routeForProfile != null ? routeForProfile.activeContextId : null,
+            resultForProfile: resultForProfile,
+            routeLevelForHomepage: routeForHomepage != null ? routeForHomepage.level : null,
+            routeSessionForHomepage: routeForHomepage != null ? routeForHomepage.sessionId : null,
+            routeDocumentTypeForHomepage: routeForHomepage != null ? routeForHomepage.documentType : null,
+            routeActiveContextForHomepage: routeForHomepage != null ? routeForHomepage.activeContextId : null,
+            routeActiveViewForHomepage: routeForHomepage != null ? routeForHomepage.activeViewId : null,
+            resultForHomepage: resultForHomepage,
+            routeLevelForDefault: routeForDefault != null ? routeForDefault.level : null,
+            routeSessionForDefault: routeForDefault != null ? routeForDefault.sessionId : null,
+            resultForDefault: resultForDefault,
+            missingChannelCanRoute: router.canRoute('missing', 'noop'),
+            callSources: callLog.map(item => item.source),
+            ok: false
+        };
+
+        report.ok =
+            report.hasRouter === true &&
+            report.canRoutePlannerForProfile === true &&
+            report.routeLevelForProfile === 'session' &&
+            report.routeSessionForProfile === 'docsess-profile' &&
+            report.routeDocumentTypeForProfile === 'profile-json' &&
+            report.routeActiveContextForProfile === profileContextId &&
+            report.resultForProfile === 'session' &&
+            report.routeLevelForHomepage === 'documentType' &&
+            report.routeSessionForHomepage === 'docsess-homepage' &&
+            report.routeDocumentTypeForHomepage === 'template-html' &&
+            report.routeActiveContextForHomepage === homepageSourceContextId &&
+            report.routeActiveViewForHomepage === 'source' &&
+            report.resultForHomepage === 'documentType' &&
+            report.routeLevelForDefault === 'default' &&
+            report.routeSessionForDefault === 'docsess-homepage' &&
+            report.resultForDefault === 'default' &&
+            report.missingChannelCanRoute === false &&
+            report.callSources.length === 3 &&
+            report.callSources[0] === 'session' &&
+            report.callSources[1] === 'documentType' &&
+            report.callSources[2] === 'default';
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -4189,6 +4316,7 @@
         't11-public-api': t11PublicApi,
         't12-plan-request-builder': t12PlanRequestBuilder,
         't13-document-sessions': t13DocumentSessions,
+        't13-active-document-router': t13ActiveDocumentRouter,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4227,6 +4355,7 @@
             't11-public-api',
             't12-plan-request-builder',
             't13-document-sessions',
+            't13-active-document-router',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

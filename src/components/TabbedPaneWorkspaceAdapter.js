@@ -247,6 +247,7 @@ export default class TabbedPaneWorkspaceAdapter {
             sessionId: context.documentSessionId,
             documentType: this.resolveNullable(context.documentType),
             resourceRef: this.resolveNullable(context.resourceRef),
+            activeContextId: contextId === this.runtime.getActiveContextId() ? contextId : null,
             activeViewId: this.resolveNullable(context.activeViewId),
             dirty: !!context.dirty
         });
@@ -332,6 +333,7 @@ export default class TabbedPaneWorkspaceAdapter {
         }
 
         this.documentSessionManager.selectSession(context.documentSessionId);
+        this.documentSessionManager.setSessionActiveContext(context.documentSessionId, activeContextId);
         this.documentSessionManager.setSessionActiveView(context.documentSessionId, context.activeViewId);
         this.documentSessionManager.setSessionDirty(context.documentSessionId, !!context.dirty);
     }
@@ -349,6 +351,7 @@ export default class TabbedPaneWorkspaceAdapter {
         this.documentSessionManager.setSessionActiveView(context.documentSessionId, context.activeViewId);
         if (contextId === this.runtime.getActiveContextId()) {
             this.documentSessionManager.selectSession(context.documentSessionId);
+            this.documentSessionManager.setSessionActiveContext(context.documentSessionId, contextId);
         }
     }
 

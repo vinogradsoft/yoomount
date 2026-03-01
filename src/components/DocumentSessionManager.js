@@ -107,6 +107,9 @@ export default class DocumentSessionManager {
 
         if (activate) {
             this.activeSessionId = normalizedSessionId;
+            session.update({
+                activeContextId: normalizedContextId
+            });
         }
 
         return true;
@@ -162,7 +165,15 @@ export default class DocumentSessionManager {
             return false;
         }
 
+        this.setSessionActiveContext(sessionId, normalizedContextId);
         return this.selectSession(sessionId);
+    }
+
+    setSessionActiveContext(sessionId, contextId) {
+        return this.updateSession({
+            sessionId: sessionId,
+            activeContextId: contextId
+        });
     }
 
     setSessionActiveView(sessionId, viewId) {

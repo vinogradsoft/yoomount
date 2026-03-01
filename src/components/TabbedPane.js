@@ -6,6 +6,7 @@ import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import DocumentSessionManager from "./DocumentSessionManager";
+import ActiveDocumentRouter from "./ActiveDocumentRouter";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 import SlotSchema from "./SlotSchema";
@@ -28,6 +29,7 @@ export default class TabbedPane extends Container {
         this.editorHostRuntime = new EditorHostRuntime(this);
         this.snapshotHistoryRuntime = new SnapshotHistoryRuntime();
         this.documentSessionManager = new DocumentSessionManager();
+        this.activeDocumentRouter = new ActiveDocumentRouter(this.documentSessionManager);
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
@@ -203,6 +205,38 @@ export default class TabbedPane extends Container {
 
     getDocumentSessionManager() {
         return this.documentSessionManager;
+    }
+
+    getActiveDocumentRouter() {
+        return this.activeDocumentRouter;
+    }
+
+    registerDocumentSessionTarget(sessionId, channel, target) {
+        return this.activeDocumentRouter.registerSessionTarget(sessionId, channel, target);
+    }
+
+    unregisterDocumentSessionTarget(sessionId, channel) {
+        return this.activeDocumentRouter.unregisterSessionTarget(sessionId, channel);
+    }
+
+    registerDocumentTypeTarget(documentType, channel, target) {
+        return this.activeDocumentRouter.registerDocumentTypeTarget(documentType, channel, target);
+    }
+
+    unregisterDocumentTypeTarget(documentType, channel) {
+        return this.activeDocumentRouter.unregisterDocumentTypeTarget(documentType, channel);
+    }
+
+    registerDefaultDocumentTarget(channel, target) {
+        return this.activeDocumentRouter.registerDefaultTarget(channel, target);
+    }
+
+    unregisterDefaultDocumentTarget(channel) {
+        return this.activeDocumentRouter.unregisterDefaultTarget(channel);
+    }
+
+    routeActiveDocument(channel, actionName, payload = null) {
+        return this.activeDocumentRouter.route(channel, actionName, payload);
     }
 
     captureWorkspaceSnapshot(state, messageKey = null) {
