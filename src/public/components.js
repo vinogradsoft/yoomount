@@ -1,6 +1,8 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
+export {default as DocumentSession} from "../components/DocumentSession";
+export {default as DocumentSessionManager} from "../components/DocumentSessionManager";
 export {default as EditorHostRuntime} from "../components/EditorHostRuntime";
 export {default as EditorManager} from "../components/EditorManager";
 export {default as Frame} from "../components/Frame";

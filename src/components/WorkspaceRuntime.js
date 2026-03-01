@@ -157,6 +157,8 @@ export default class WorkspaceRuntime {
             resourceRef: this.resolveNullable(input.resourceRef),
             projectData: this.resolveNullable(input.projectData),
             stateRef: this.resolveNullable(input.stateRef),
+            documentSessionId: this.resolveNullable(input.documentSessionId),
+            documentType: this.resolveNullable(input.documentType),
             activeViewId: this.resolveNullable(input.activeViewId),
             disabled: !!input.disabled,
             dirty: !!input.dirty

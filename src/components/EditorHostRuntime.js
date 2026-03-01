@@ -184,6 +184,8 @@ export default class EditorHostRuntime {
             resourceRef: this.normalizeNullable(context.resourceRef),
             projectData: this.normalizeNullable(context.projectData),
             stateRef: this.normalizeNullable(context.stateRef),
+            documentSessionId: this.normalizeNullableString(context.documentSessionId),
+            documentType: this.normalizeNullable(context.documentType),
             activeViewId: this.normalizeNullableString(context.activeViewId),
             disabled: !!context.disabled,
             dirty: !!context.dirty

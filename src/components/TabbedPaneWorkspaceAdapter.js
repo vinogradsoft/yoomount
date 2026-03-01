@@ -2,10 +2,11 @@ import Tab from "./Tab";
 
 export default class TabbedPaneWorkspaceAdapter {
 
-    constructor(tabbedPane, runtime, editorHostRuntime = null) {
+    constructor(tabbedPane, runtime, editorHostRuntime = null, documentSessionManager = null) {
         this.tabbedPane = tabbedPane;
         this.runtime = runtime;
         this.editorHostRuntime = editorHostRuntime;
+        this.documentSessionManager = documentSessionManager;
     }
 
     openTab(input = {}) {
@@ -14,6 +15,14 @@ export default class TabbedPaneWorkspaceAdapter {
         let tooltip = this.resolveTooltip(input.tooltip, label);
         let icon = this.resolveIcon(input.icon);
         let activeViewId = this.resolveInitialViewId(input.editorType);
+        let resourceRef = this.resolveResourceRef(input, projectData);
+        let documentType = this.resolveDocumentType(input, projectData);
+        let sessionId = this.openDocumentSession(input, {
+            label: label,
+            resourceRef: resourceRef,
+            documentType: documentType,
+            activeViewId: activeViewId
+        });
 
         let tab = new Tab();
         tab.setLabel(label);
@@ -30,17 +39,20 @@ export default class TabbedPaneWorkspaceAdapter {
             label: label,
             icon: icon,
             tooltip: tooltip,
-            resourceRef: this.resolveNullable(projectData.resourceRef),
+            resourceRef: resourceRef,
             projectData: projectData,
             stateRef: contextId,
+            documentSessionId: sessionId,
+            documentType: documentType,
             activeViewId: activeViewId,
             disabled: false,
-            dirty: false,
+            dirty: !!input.dirty,
             activate: true
         });
 
         this.syncSnapshotHistoryContext(contextId);
         this.syncEditorHostContext(contextId);
+        this.syncDocumentSessionContext(contextId);
         this.syncSelectionModel();
         return contextId;
     }
@@ -54,9 +66,11 @@ export default class TabbedPaneWorkspaceAdapter {
         this.runtime.closeContext(contextId);
         this.detachSnapshotHistoryContext(contextId);
         this.detachEditorHostContext(contextId);
+        this.detachDocumentSessionContext(contextId);
         this.clearDisabledContext(contextId);
         this.syncSnapshotHistorySelection();
         this.syncEditorHostSelection();
+        this.syncDocumentSessionSelection();
         this.syncSelectionModel();
         return removed;
     }
@@ -88,6 +102,7 @@ export default class TabbedPaneWorkspaceAdapter {
         }
         this.syncSnapshotHistorySelection();
         this.syncEditorHostSelection();
+        this.syncDocumentSessionSelection();
         this.syncSelectionModel();
         return true;
     }
@@ -96,6 +111,7 @@ export default class TabbedPaneWorkspaceAdapter {
         if (index === -1) {
             this.runtime.clearActiveContext();
             this.syncEditorHostSelection();
+            this.syncDocumentSessionSelection();
             this.syncSelectionModel();
             return true;
         }
@@ -197,6 +213,8 @@ export default class TabbedPaneWorkspaceAdapter {
             this.syncEditorHostSelection();
         }
 
+        this.syncDocumentSessionView(contextId);
+
         return true;
     }
 
@@ -210,6 +228,28 @@ export default class TabbedPaneWorkspaceAdapter {
         }
         this.editorHostRuntime.attachContext(context);
         this.syncEditorHostSelection();
+    }
+
+    syncDocumentSessionContext(contextId) {
+        if (this.documentSessionManager == null) {
+            return;
+        }
+
+        let context = this.runtime.getContext(contextId);
+        if (context == null || this.resolveNullable(context.documentSessionId) == null) {
+            return;
+        }
+
+        this.documentSessionManager.attachContext(context.documentSessionId, contextId, {
+            activate: contextId === this.runtime.getActiveContextId()
+        });
+        this.documentSessionManager.updateSession({
+            sessionId: context.documentSessionId,
+            documentType: this.resolveNullable(context.documentType),
+            resourceRef: this.resolveNullable(context.resourceRef),
+            activeViewId: this.resolveNullable(context.activeViewId),
+            dirty: !!context.dirty
+        });
     }
 
     syncSnapshotHistoryContext(contextId) {
@@ -249,6 +289,13 @@ export default class TabbedPaneWorkspaceAdapter {
         this.editorHostRuntime.detachContext(contextId);
     }
 
+    detachDocumentSessionContext(contextId) {
+        if (this.documentSessionManager == null) {
+            return;
+        }
+        this.documentSessionManager.detachContext(contextId);
+    }
+
     syncEditorHostSelection() {
         if (this.editorHostRuntime == null) {
             return;
@@ -267,6 +314,42 @@ export default class TabbedPaneWorkspaceAdapter {
             return;
         }
         this.editorHostRuntime.activate(context);
+    }
+
+    syncDocumentSessionSelection() {
+        if (this.documentSessionManager == null) {
+            return;
+        }
+
+        let activeContextId = this.runtime.getActiveContextId();
+        if (activeContextId == null) {
+            return;
+        }
+
+        let context = this.runtime.getContext(activeContextId);
+        if (context == null || this.resolveNullable(context.documentSessionId) == null) {
+            return;
+        }
+
+        this.documentSessionManager.selectSession(context.documentSessionId);
+        this.documentSessionManager.setSessionActiveView(context.documentSessionId, context.activeViewId);
+        this.documentSessionManager.setSessionDirty(context.documentSessionId, !!context.dirty);
+    }
+
+    syncDocumentSessionView(contextId) {
+        if (this.documentSessionManager == null) {
+            return;
+        }
+
+        let context = this.runtime.getContext(contextId);
+        if (context == null || this.resolveNullable(context.documentSessionId) == null) {
+            return;
+        }
+
+        this.documentSessionManager.setSessionActiveView(context.documentSessionId, context.activeViewId);
+        if (contextId === this.runtime.getActiveContextId()) {
+            this.documentSessionManager.selectSession(context.documentSessionId);
+        }
     }
 
     syncSelectionModel() {
@@ -335,6 +418,33 @@ export default class TabbedPaneWorkspaceAdapter {
         return this.resolveNullable(icon);
     }
 
+    openDocumentSession(input, {label, resourceRef, documentType, activeViewId}) {
+        if (this.documentSessionManager == null) {
+            return null;
+        }
+
+        let requestedSessionId = this.resolveNullable(input.sessionId);
+        let existingSession = requestedSessionId != null
+            ? this.documentSessionManager.getSession(requestedSessionId)
+            : null;
+        let sessionTitle = this.resolveSessionTitle(input, label, existingSession == null);
+
+        return this.documentSessionManager.openSession({
+            sessionId: requestedSessionId,
+            documentType: documentType,
+            resourceRef: resourceRef,
+            title: sessionTitle,
+            lifecycleState: this.resolveLifecycleState(input.lifecycleState),
+            activeViewId: activeViewId,
+            version: this.resolveVersion(input.version),
+            readOnly: !!input.readOnly,
+            dirty: !!input.dirty,
+            documentData: this.resolveDocumentData(input.documentData),
+            meta: this.resolveSessionMeta(input.sessionMeta),
+            activate: true
+        });
+    }
+
     resolveInitialViewId(editorType) {
         let explicitViewId = this.resolveNullable(editorType);
         if (explicitViewId != null) {
@@ -367,6 +477,47 @@ export default class TabbedPaneWorkspaceAdapter {
             return null;
         }
         return value;
+    }
+
+    resolveResourceRef(input, projectData) {
+        let explicit = this.resolveNullable(input.resourceRef);
+        if (explicit != null) {
+            return explicit;
+        }
+        return this.resolveNullable(projectData.resourceRef);
+    }
+
+    resolveDocumentType(input, projectData) {
+        let explicit = this.resolveNullable(input.documentType);
+        if (explicit != null) {
+            return explicit;
+        }
+        return this.resolveNullable(projectData.documentType);
+    }
+
+    resolveSessionTitle(input, fallbackLabel, allowFallback) {
+        let explicit = this.resolveNullable(input.sessionTitle);
+        if (explicit != null) {
+            return explicit;
+        }
+        return allowFallback ? fallbackLabel : null;
+    }
+
+    resolveLifecycleState(lifecycleState) {
+        let normalized = this.resolveNullable(lifecycleState);
+        return normalized != null ? normalized : 'editing';
+    }
+
+    resolveVersion(version) {
+        return Number.isInteger(version) ? version : null;
+    }
+
+    resolveDocumentData(documentData) {
+        return this.resolveNullable(documentData);
+    }
+
+    resolveSessionMeta(sessionMeta) {
+        return this.resolveNullable(sessionMeta);
     }
 
     resolveEditorViewDescriptor(view) {

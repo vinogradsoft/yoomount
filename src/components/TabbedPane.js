@@ -5,6 +5,7 @@ import Tab from "./Tab";
 import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
+import DocumentSessionManager from "./DocumentSessionManager";
 import TabbedPaneWorkspaceAdapter from "./TabbedPaneWorkspaceAdapter";
 import TabbedPaneWorkspaceBridge from "./TabbedPaneWorkspaceBridge";
 import SlotSchema from "./SlotSchema";
@@ -26,7 +27,8 @@ export default class TabbedPane extends Container {
         this.workspaceRuntime = new WorkspaceRuntime();
         this.editorHostRuntime = new EditorHostRuntime(this);
         this.snapshotHistoryRuntime = new SnapshotHistoryRuntime();
-        this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime);
+        this.documentSessionManager = new DocumentSessionManager();
+        this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
         this.init();
     }
@@ -197,6 +199,10 @@ export default class TabbedPane extends Container {
 
     getSnapshotHistoryRuntime() {
         return this.snapshotHistoryRuntime;
+    }
+
+    getDocumentSessionManager() {
+        return this.documentSessionManager;
     }
 
     captureWorkspaceSnapshot(state, messageKey = null) {

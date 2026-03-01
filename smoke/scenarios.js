@@ -489,6 +489,8 @@
             hasBootstrapNamespace: typeof (dream && dream.bootstrap && dream.bootstrap.PlatformBootstrap) === 'function',
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
+            hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
+            hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
@@ -524,6 +526,8 @@
             report.hasBootstrapNamespace === true &&
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
+            report.hasDocumentSession === true &&
+            report.hasDocumentSessionManager === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
@@ -672,6 +676,109 @@
         tabbedPane.unregisterEditorView(sourceId);
         tabbedPane.setEditorManager(null);
         tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t13DocumentSessions() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let sourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Source HTML',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let canvasContextId = tabbedPane.openWorkspaceContext({
+            title: 'Source Canvas',
+            sessionId: 'docsess-homepage',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let otherContextId = tabbedPane.openWorkspaceContext({
+            title: 'Other Template',
+            sessionTitle: 'Other Template',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:other'
+        });
+
+        let manager = tabbedPane.getDocumentSessionManager();
+        let homepageSession = manager.getSession('docsess-homepage');
+        let otherSession = manager.getSessionByContextId(otherContextId);
+        let sessionCountAfterOpen = manager.size();
+        let homepageContextIds = homepageSession != null ? homepageSession.getContextIds() : [];
+        let homepageDocumentType = homepageSession != null ? homepageSession.getDocumentType() : null;
+        let homepageTitle = homepageSession != null ? homepageSession.getTitle() : null;
+        let homepageResourceRef = homepageSession != null ? homepageSession.getResourceRef() : null;
+        let activeSessionAfterOpen = manager.getActiveSessionId();
+
+        tabbedPane.selectWorkspaceContext(sourceContextId);
+
+        let activeSessionAfterSelect = manager.getActiveSessionId();
+        let homepageSessionAfterSelect = manager.getSession('docsess-homepage');
+        let homepageActiveViewAfterSelect = homepageSessionAfterSelect != null ? homepageSessionAfterSelect.getActiveViewId() : null;
+        let selectedContext = tabbedPane.getWorkspaceRuntime().getContext(sourceContextId);
+
+        tabbedPane.closeWorkspaceContext(sourceContextId);
+
+        let homepageAfterFirstClose = manager.getSession('docsess-homepage');
+        let sessionCountAfterFirstClose = manager.size();
+        let homepageContextCountAfterFirstClose = homepageAfterFirstClose != null ? homepageAfterFirstClose.getContextIds().length : null;
+
+        tabbedPane.closeWorkspaceContext(canvasContextId);
+
+        let homepageAfterSecondClose = manager.getSession('docsess-homepage');
+        let sessionCountAfterSecondClose = manager.size();
+        let remainingSession = manager.getActiveSession();
+
+        let report = {
+            sessionCountAfterOpen: sessionCountAfterOpen,
+            homepageContextIds: homepageContextIds,
+            homepageDocumentType: homepageDocumentType,
+            homepageTitle: homepageTitle,
+            homepageResourceRef: homepageResourceRef,
+            activeSessionAfterOpen: activeSessionAfterOpen,
+            activeSessionAfterSelect: activeSessionAfterSelect,
+            homepageActiveViewAfterSelect: homepageActiveViewAfterSelect,
+            sourceContextSessionId: selectedContext != null ? selectedContext.documentSessionId : null,
+            sourceContextDocumentType: selectedContext != null ? selectedContext.documentType : null,
+            otherSessionId: otherSession != null ? otherSession.getSessionId() : null,
+            sessionCountAfterFirstClose: sessionCountAfterFirstClose,
+            homepageContextCountAfterFirstClose: homepageContextCountAfterFirstClose,
+            sessionCountAfterSecondClose: sessionCountAfterSecondClose,
+            homepageRemovedAfterSecondClose: homepageAfterSecondClose == null,
+            remainingSessionId: remainingSession != null ? remainingSession.getSessionId() : null,
+            remainingSessionTitle: remainingSession != null ? remainingSession.getTitle() : null,
+            ok: false
+        };
+
+        report.ok =
+            report.sessionCountAfterOpen === 2 &&
+            report.homepageContextIds.length === 2 &&
+            report.homepageContextIds[0] === sourceContextId &&
+            report.homepageContextIds[1] === canvasContextId &&
+            report.homepageDocumentType === 'template-html' &&
+            report.homepageTitle === 'Homepage Template' &&
+            report.homepageResourceRef === 'workspace-document:homepage' &&
+            report.activeSessionAfterOpen === report.otherSessionId &&
+            report.activeSessionAfterSelect === 'docsess-homepage' &&
+            report.homepageActiveViewAfterSelect === 'source' &&
+            report.sourceContextSessionId === 'docsess-homepage' &&
+            report.sourceContextDocumentType === 'template-html' &&
+            report.sessionCountAfterFirstClose === 2 &&
+            report.homepageContextCountAfterFirstClose === 1 &&
+            report.sessionCountAfterSecondClose === 1 &&
+            report.homepageRemovedAfterSecondClose === true &&
+            report.remainingSessionId === report.otherSessionId &&
+            report.remainingSessionTitle === 'Other Template';
+
+        clearTabbedPane(tabbedPane);
         return report;
     }
 
@@ -4081,6 +4188,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't12-plan-request-builder': t12PlanRequestBuilder,
+        't13-document-sessions': t13DocumentSessions,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4118,6 +4226,7 @@
         core: [
             't11-public-api',
             't12-plan-request-builder',
+            't13-document-sessions',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

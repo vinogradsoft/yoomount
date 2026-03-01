@@ -3,6 +3,8 @@ import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
+import DocumentSession from "../components/DocumentSession";
+import DocumentSessionManager from "../components/DocumentSessionManager";
 import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
 import Snapshot from "../components/Snapshot";
@@ -77,6 +79,8 @@ export function createBootstrapDebugApi() {
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
+        DocumentSession: DocumentSession,
+        DocumentSessionManager: DocumentSessionManager,
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,

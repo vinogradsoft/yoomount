@@ -35,6 +35,16 @@ export default class TabbedPaneWorkspaceBridge {
         return this.tabbedPane.openWorkspaceContext({
             projectData: projectData,
             title: title,
+            sessionTitle: typeof data.sessionTitle === 'string' ? data.sessionTitle : null,
+            sessionId: this.resolveNullable(data.sessionId),
+            documentType: this.resolveNullable(data.documentType),
+            resourceRef: this.resolveNullable(data.resourceRef),
+            documentData: data.documentData && typeof data.documentData === 'object' ? data.documentData : null,
+            sessionMeta: data.sessionMeta && typeof data.sessionMeta === 'object' ? data.sessionMeta : null,
+            lifecycleState: typeof data.lifecycleState === 'string' ? data.lifecycleState : null,
+            version: Number.isInteger(data.version) ? data.version : null,
+            readOnly: data.readOnly === true,
+            dirty: data.dirty === true,
             icon: icon,
             tooltip: tooltip,
             editorType: editorType
@@ -158,5 +168,12 @@ export default class TabbedPaneWorkspaceBridge {
             return data.viewId;
         }
         return null;
+    }
+
+    resolveNullable(value) {
+        if (typeof value === 'undefined') {
+            return null;
+        }
+        return value;
     }
 }
