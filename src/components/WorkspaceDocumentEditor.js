@@ -103,16 +103,15 @@ export default class WorkspaceDocumentEditor extends Container {
 
     getHistoryInfo() {
         let tabbedPane = this.getTabbedPane();
-        let history = tabbedPane != null && typeof tabbedPane.getSnapshotHistoryRuntime === 'function'
-            ? tabbedPane.getSnapshotHistoryRuntime()
-            : null;
         return {
-            size: history != null && typeof history.size === 'function' ? history.size() : 0,
-            canUndo: tabbedPane != null && typeof tabbedPane.canUndoWorkspaceSnapshot === 'function'
-                ? tabbedPane.canUndoWorkspaceSnapshot()
+            size: tabbedPane != null && typeof tabbedPane.routeActiveDocument === 'function'
+                ? (tabbedPane.routeActiveDocument('undo', 'size') || 0)
+                : 0,
+            canUndo: tabbedPane != null && typeof tabbedPane.canUndoActiveDocument === 'function'
+                ? tabbedPane.canUndoActiveDocument()
                 : false,
-            canRedo: tabbedPane != null && typeof tabbedPane.canRedoWorkspaceSnapshot === 'function'
-                ? tabbedPane.canRedoWorkspaceSnapshot()
+            canRedo: tabbedPane != null && typeof tabbedPane.canRedoActiveDocument === 'function'
+                ? tabbedPane.canRedoActiveDocument()
                 : false
         };
     }
@@ -186,10 +185,10 @@ export default class WorkspaceDocumentEditor extends Container {
 
     undo() {
         let tabbedPane = this.getTabbedPane();
-        if (tabbedPane == null || typeof tabbedPane.undoWorkspaceSnapshot !== 'function') {
+        if (tabbedPane == null || typeof tabbedPane.undoActiveDocument !== 'function') {
             return null;
         }
-        let snapshot = tabbedPane.undoWorkspaceSnapshot();
+        let snapshot = tabbedPane.undoActiveDocument();
         this.errorText = '';
         this.draftDirty = false;
         this.refresh();
@@ -198,10 +197,10 @@ export default class WorkspaceDocumentEditor extends Container {
 
     redo() {
         let tabbedPane = this.getTabbedPane();
-        if (tabbedPane == null || typeof tabbedPane.redoWorkspaceSnapshot !== 'function') {
+        if (tabbedPane == null || typeof tabbedPane.redoActiveDocument !== 'function') {
             return null;
         }
-        let snapshot = tabbedPane.redoWorkspaceSnapshot();
+        let snapshot = tabbedPane.redoActiveDocument();
         this.errorText = '';
         this.draftDirty = false;
         this.refresh();
@@ -250,12 +249,15 @@ export default class WorkspaceDocumentEditor extends Container {
 
     captureState(state, messageKey) {
         let tabbedPane = this.getTabbedPane();
-        if (tabbedPane == null || typeof tabbedPane.captureWorkspaceSnapshot !== 'function') {
+        if (tabbedPane == null || typeof tabbedPane.captureActiveDocumentSnapshot !== 'function') {
             return false;
         }
 
         let normalized = this.normalizeState(state, this.getCurrentContext());
-        let snapshot = tabbedPane.captureWorkspaceSnapshot(cloneState(normalized), messageKey);
+        let snapshot = tabbedPane.captureActiveDocumentSnapshot({
+            state: cloneState(normalized),
+            messageKey: messageKey
+        });
         if (snapshot == null) {
             return false;
         }

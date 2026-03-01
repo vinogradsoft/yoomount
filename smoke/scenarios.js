@@ -496,6 +496,7 @@
             hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
             hasEditorCommandRuntime: typeof (dream && dream.components && dream.components.EditorCommandRuntime) === 'function',
             hasEditorEventLogRuntime: typeof (dream && dream.components && dream.components.EditorEventLogRuntime) === 'function',
+            hasEditorUndoRuntime: typeof (dream && dream.components && dream.components.EditorUndoRuntime) === 'function',
             hasTaskRuntime: typeof (dream && dream.components && dream.components.TaskRuntime) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
@@ -565,6 +566,9 @@
             taskQueuedStatus: dream && dream.components && dream.components.TASK_STATUSES
                 ? dream.components.TASK_STATUSES.QUEUED
                 : null,
+            undoCaptureEntryType: dream && dream.components && dream.components.EDITOR_UNDO_ENTRY_TYPES
+                ? dream.components.EDITOR_UNDO_ENTRY_TYPES.CAPTURE
+                : null,
             dndPluginSlotType: dream && dream.dnd && dream.dnd.DND_CONTENT_TYPES
                 ? dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
                 : null,
@@ -585,6 +589,7 @@
             report.hasEditorCommandRegistry === true &&
             report.hasEditorCommandRuntime === true &&
             report.hasEditorEventLogRuntime === true &&
+            report.hasEditorUndoRuntime === true &&
             report.hasTaskRuntime === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
@@ -626,6 +631,7 @@
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
             report.planningRunRemoteMessage === 'PLANNING_RUN_REMOTE' &&
             report.taskQueuedStatus === 'queued' &&
+            report.undoCaptureEntryType === 'undo:capture' &&
             report.dndPluginSlotType === 'plugin-slot';
 
         return report;
@@ -994,6 +1000,7 @@
         let tabbedPane = new dream.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
 
         let homepageSourceContextId = tabbedPane.openWorkspaceContext({
             title: 'Homepage Source',
@@ -1136,6 +1143,7 @@
         let tabbedPane = new dream.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
 
         let homepageSourceContextId = tabbedPane.openWorkspaceContext({
             title: 'Homepage Source',
@@ -1424,6 +1432,125 @@
             report.listenerLog[8] === 'queued:wait-preview' &&
             report.listenerLog[9] === 'started:wait-preview' &&
             report.listenerLog[10] === 'cancelled:wait-preview' &&
+            report.homepageRuntimeRemovedAfterClose === true &&
+            report.profileRuntimeStillPresent === true;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13EditorUndoRuntime() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let dataManager = new dream.components.DataManager({
+            createManager() {
+                return new dream.components.MemoryDataManager();
+            }
+        });
+
+        clearTabbedPane(tabbedPane);
+        tabbedPane.setDataManager(dataManager);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        let homepageContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let profileContextId = tabbedPane.openWorkspaceContext({
+            title: 'Profile Document',
+            sessionId: 'docsess-profile',
+            sessionTitle: 'Profile Document',
+            documentType: 'profile-json',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:profile'
+        });
+
+        let homepageRuntime = tabbedPane.getEditorUndoRuntime('docsess-homepage');
+        let profileRuntime = tabbedPane.getEditorUndoRuntime('docsess-profile');
+        let profileLogRuntime = tabbedPane.getEditorEventLogRuntime('docsess-profile');
+
+        let profileCaptureOne = tabbedPane.captureActiveDocumentSnapshot({
+            state: {step: 'P1'},
+            messageKey: 'profile:one'
+        });
+        let profileCaptureTwo = tabbedPane.captureActiveDocumentSnapshot({
+            state: {step: 'P2'},
+            messageKey: 'profile:two'
+        });
+        let profileUndo = tabbedPane.undoActiveDocument();
+        let profileRedo = tabbedPane.redoActiveDocument();
+
+        tabbedPane.selectWorkspaceContext(homepageContextId);
+
+        let homepageCaptureOne = tabbedPane.captureActiveDocumentSnapshot({
+            state: {step: 'H1'},
+            messageKey: 'homepage:one'
+        });
+        let homepageCaptureTwo = tabbedPane.captureActiveDocumentSnapshot({
+            state: {step: 'H2'},
+            messageKey: 'homepage:two'
+        });
+        let homepageCanUndo = tabbedPane.canUndoActiveDocument();
+        let homepageUndo = tabbedPane.undoActiveDocument();
+        let homepageCanRedo = tabbedPane.canRedoActiveDocument();
+        let homepageRedo = tabbedPane.redoActiveDocument();
+        let homepageSnapshot = tabbedPane.getCurrentActiveDocumentSnapshot();
+
+        let profileSnapshotAfterHomepage = profileRuntime != null
+            ? profileRuntime.getCurrentSnapshot({contextId: profileContextId})
+            : null;
+        let homepageLogTypes = tabbedPane.getEditorEventLogRuntime('docsess-homepage').getEntries().map(function (entry) {
+            return entry.type;
+        });
+        let profileLogTypes = profileLogRuntime.getEntries().map(function (entry) {
+            return entry.type;
+        });
+
+        tabbedPane.closeWorkspaceContext(homepageContextId);
+
+        let report = {
+            homepageRuntimeExists: homepageRuntime instanceof dream.components.EditorUndoRuntime,
+            profileRuntimeExists: profileRuntime instanceof dream.components.EditorUndoRuntime,
+            homepageCaptureOneStep: homepageCaptureOne != null ? homepageCaptureOne.getState().step : null,
+            homepageCaptureTwoStep: homepageCaptureTwo != null ? homepageCaptureTwo.getState().step : null,
+            homepageCanUndo: homepageCanUndo,
+            homepageUndoStep: homepageUndo != null ? homepageUndo.getState().step : null,
+            homepageCanRedo: homepageCanRedo,
+            homepageRedoStep: homepageRedo != null ? homepageRedo.getState().step : null,
+            homepageCurrentStep: homepageSnapshot != null ? homepageSnapshot.getState().step : null,
+            profileCaptureOneStep: profileCaptureOne != null ? profileCaptureOne.getState().step : null,
+            profileCaptureTwoStep: profileCaptureTwo != null ? profileCaptureTwo.getState().step : null,
+            profileUndoStep: profileUndo != null ? profileUndo.getState().step : null,
+            profileRedoStep: profileRedo != null ? profileRedo.getState().step : null,
+            profileCurrentStepAfterHomepage: profileSnapshotAfterHomepage != null ? profileSnapshotAfterHomepage.getState().step : null,
+            homepageLogTypes: homepageLogTypes,
+            profileLogTypes: profileLogTypes,
+            homepageRuntimeRemovedAfterClose: tabbedPane.getEditorUndoRuntime('docsess-homepage') == null,
+            profileRuntimeStillPresent: tabbedPane.getEditorUndoRuntime('docsess-profile') === profileRuntime,
+            ok: false
+        };
+
+        report.ok =
+            report.homepageRuntimeExists === true &&
+            report.profileRuntimeExists === true &&
+            report.homepageCaptureOneStep === 'H1' &&
+            report.homepageCaptureTwoStep === 'H2' &&
+            report.homepageCanUndo === true &&
+            report.homepageUndoStep === 'H1' &&
+            report.homepageCanRedo === true &&
+            report.homepageRedoStep === 'H2' &&
+            report.homepageCurrentStep === 'H2' &&
+            report.profileCaptureOneStep === 'P1' &&
+            report.profileCaptureTwoStep === 'P2' &&
+            report.profileUndoStep === 'P1' &&
+            report.profileRedoStep === 'P2' &&
+            report.profileCurrentStepAfterHomepage === 'P2' &&
+            report.homepageLogTypes.join(',') === 'undo:capture,undo:capture,undo:undo,undo:redo' &&
+            report.profileLogTypes.join(',') === 'undo:capture,undo:capture,undo:undo,undo:redo' &&
             report.homepageRuntimeRemovedAfterClose === true &&
             report.profileRuntimeStillPresent === true;
 
@@ -6491,6 +6618,7 @@
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
         't13-editor-event-log-runtime': t13EditorEventLogRuntime,
+        't13-editor-undo-runtime': t13EditorUndoRuntime,
         't13-task-runtime': t13TaskRuntime,
         't13-contribution-registry': t13ContributionRegistry,
         't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
@@ -6542,6 +6670,7 @@
             't13-active-document-router',
             't13-editor-command-runtime',
             't13-editor-event-log-runtime',
+            't13-editor-undo-runtime',
             't13-task-runtime',
             't13-contribution-registry',
             't13-workspace-document-session-module',

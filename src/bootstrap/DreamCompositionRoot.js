@@ -10,6 +10,7 @@ import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
 import EditorCommandRuntime from "../components/EditorCommandRuntime";
 import EditorEventLogRuntime from "../components/EditorEventLogRuntime";
+import EditorUndoRuntime, {EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 import TaskRuntime, {TASK_STATUSES} from "../components/TaskRuntime";
 import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
@@ -123,6 +124,8 @@ export function createBootstrapDebugApi() {
         EditorCommandRegistry: EditorCommandRegistry,
         EditorCommandRuntime: EditorCommandRuntime,
         EditorEventLogRuntime: EditorEventLogRuntime,
+        EditorUndoRuntime: EditorUndoRuntime,
+        EDITOR_UNDO_ENTRY_TYPES: EDITOR_UNDO_ENTRY_TYPES,
         TaskRuntime: TaskRuntime,
         TASK_STATUSES: TASK_STATUSES,
         MemoryDataManager: MemoryDataManager,

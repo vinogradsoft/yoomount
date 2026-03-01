@@ -56,11 +56,19 @@ export default class SnapshotHistoryRuntime {
         return snapshot;
     }
 
+    captureOf(contextId, state, messageKey = null, time = Date.now()) {
+        return this.withContext(contextId, () => this.capture(state, messageKey, time));
+    }
+
     getCurrentSnapshot() {
         if (!this.hasCurrentManager()) {
             return null;
         }
         return this.dataManager.getCurrentSnapshot();
+    }
+
+    getCurrentSnapshotOf(contextId) {
+        return this.withContext(contextId, () => this.getCurrentSnapshot());
     }
 
     canUndo() {
@@ -70,11 +78,19 @@ export default class SnapshotHistoryRuntime {
         return this.dataManager.canUndo();
     }
 
+    canUndoOf(contextId) {
+        return this.withContext(contextId, () => this.canUndo());
+    }
+
     canRedo() {
         if (!this.hasCurrentManager()) {
             return false;
         }
         return this.dataManager.canRedo();
+    }
+
+    canRedoOf(contextId) {
+        return this.withContext(contextId, () => this.canRedo());
     }
 
     undo() {
@@ -84,11 +100,19 @@ export default class SnapshotHistoryRuntime {
         return this.dataManager.undo();
     }
 
+    undoOf(contextId) {
+        return this.withContext(contextId, () => this.undo());
+    }
+
     redo() {
         if (!this.hasCurrentManager()) {
             return null;
         }
         return this.dataManager.redo();
+    }
+
+    redoOf(contextId) {
+        return this.withContext(contextId, () => this.redo());
     }
 
     size() {
@@ -98,11 +122,32 @@ export default class SnapshotHistoryRuntime {
         return this.dataManager.size();
     }
 
+    sizeOf(contextId) {
+        return this.withContext(contextId, () => this.size());
+    }
+
     isReady() {
         return this.dataManager != null;
     }
 
     hasCurrentManager() {
         return this.isReady() && this.dataManager.getCurrentManager() != null;
+    }
+
+    withContext(contextId, handler) {
+        if (!this.isReady() || typeof handler !== 'function' || typeof contextId !== 'string' || contextId.length < 1) {
+            return null;
+        }
+
+        let previousContextId = this.getCurrentContextId();
+        this.dataManager.switchManager(contextId);
+
+        try {
+            return handler();
+        } finally {
+            if (typeof previousContextId === 'string' && previousContextId.length > 0 && previousContextId !== contextId) {
+                this.dataManager.switchManager(previousContextId);
+            }
+        }
     }
 }

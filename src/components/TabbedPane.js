@@ -6,6 +6,7 @@ import WorkspaceRuntime from "./WorkspaceRuntime";
 import EditorHostRuntime from "./EditorHostRuntime";
 import EditorCommandRuntime from "./EditorCommandRuntime";
 import EditorEventLogRuntime from "./EditorEventLogRuntime";
+import EditorUndoRuntime from "./EditorUndoRuntime";
 import TaskRuntime from "./TaskRuntime";
 import ContributionRegistry from "./ContributionRegistry";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
@@ -36,6 +37,7 @@ export default class TabbedPane extends Container {
         this.activeDocumentRouter = new ActiveDocumentRouter(this.documentSessionManager);
         this.editorCommandRuntimes = new Map();
         this.editorEventLogRuntimes = new Map();
+        this.editorUndoRuntimes = new Map();
         this.taskRuntimes = new Map();
         this.contributionRegistry = new ContributionRegistry(this.documentSessionManager);
         this.documentTypeModules = new Map();
@@ -331,6 +333,10 @@ export default class TabbedPane extends Container {
             documentType: documentType,
             resourceRef: resourceRef
         });
+        let undoRuntime = this.ensureEditorUndoRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
         let taskRuntime = this.ensureTaskRuntime(sessionId, {
             documentType: documentType,
             resourceRef: resourceRef
@@ -343,6 +349,7 @@ export default class TabbedPane extends Container {
                 session: session,
                 commandRuntime: commandRuntime,
                 eventLogRuntime: eventLogRuntime,
+                undoRuntime: undoRuntime,
                 taskRuntime: taskRuntime,
                 contributionRegistry: this.contributionRegistry,
                 activeDocumentRouter: this.activeDocumentRouter
@@ -445,6 +452,41 @@ export default class TabbedPane extends Container {
         return runtime;
     }
 
+    ensureEditorUndoRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return null;
+        }
+
+        let eventLogRuntime = this.ensureEditorEventLogRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+        let runtime = this.editorUndoRuntimes.get(sessionId) || null;
+        if (runtime == null) {
+            runtime = new EditorUndoRuntime({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef,
+                historyRuntime: this.snapshotHistoryRuntime,
+                sessionManager: this.documentSessionManager,
+                eventLogRuntime: eventLogRuntime
+            });
+            this.editorUndoRuntimes.set(sessionId, runtime);
+            this.registerDocumentSessionTarget(sessionId, 'undo', runtime);
+        } else {
+            runtime.updateSession({
+                sessionId: sessionId,
+                documentType: documentType,
+                resourceRef: resourceRef
+            });
+            runtime.setHistoryRuntime(this.snapshotHistoryRuntime);
+            runtime.setSessionManager(this.documentSessionManager);
+            runtime.setEventLogRuntime(eventLogRuntime);
+        }
+
+        return runtime;
+    }
+
     ensureTaskRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
         if (typeof sessionId !== 'string' || sessionId.length < 1) {
             return null;
@@ -490,6 +532,16 @@ export default class TabbedPane extends Container {
         return this.editorEventLogRuntimes.get(resolvedSessionId) || null;
     }
 
+    getEditorUndoRuntime(sessionId = null) {
+        let resolvedSessionId = typeof sessionId === 'string' && sessionId.length > 0
+            ? sessionId
+            : this.documentSessionManager.getActiveSessionId();
+        if (resolvedSessionId == null) {
+            return null;
+        }
+        return this.editorUndoRuntimes.get(resolvedSessionId) || null;
+    }
+
     getTaskRuntime(sessionId = null) {
         let resolvedSessionId = typeof sessionId === 'string' && sessionId.length > 0
             ? sessionId
@@ -516,6 +568,15 @@ export default class TabbedPane extends Container {
 
         this.unregisterDocumentSessionTarget(sessionId, 'eventLog');
         return this.editorEventLogRuntimes.delete(sessionId);
+    }
+
+    removeEditorUndoRuntime(sessionId) {
+        if (typeof sessionId !== 'string' || sessionId.length < 1) {
+            return false;
+        }
+
+        this.unregisterDocumentSessionTarget(sessionId, 'undo');
+        return this.editorUndoRuntimes.delete(sessionId);
     }
 
     removeTaskRuntime(sessionId) {
@@ -616,6 +677,30 @@ export default class TabbedPane extends Container {
         return this.routeActiveDocument('command', 'executeBatch', commands);
     }
 
+    captureActiveDocumentSnapshot(input) {
+        return this.routeActiveDocument('undo', 'capture', input);
+    }
+
+    getCurrentActiveDocumentSnapshot(input = null) {
+        return this.routeActiveDocument('undo', 'getCurrentSnapshot', input);
+    }
+
+    canUndoActiveDocument(input = null) {
+        return this.routeActiveDocument('undo', 'canUndo', input) === true;
+    }
+
+    canRedoActiveDocument(input = null) {
+        return this.routeActiveDocument('undo', 'canRedo', input) === true;
+    }
+
+    undoActiveDocument(input = null) {
+        return this.routeActiveDocument('undo', 'undo', input);
+    }
+
+    redoActiveDocument(input = null) {
+        return this.routeActiveDocument('undo', 'redo', input);
+    }
+
     runActiveDocumentTask(taskInput) {
         return this.routeActiveDocument('task', 'run', taskInput);
     }
@@ -628,27 +713,30 @@ export default class TabbedPane extends Container {
     }
 
     captureWorkspaceSnapshot(state, messageKey = null) {
-        return this.snapshotHistoryRuntime.capture(state, messageKey);
+        return this.captureActiveDocumentSnapshot({
+            state: state,
+            messageKey: messageKey
+        });
     }
 
     getCurrentWorkspaceSnapshot() {
-        return this.snapshotHistoryRuntime.getCurrentSnapshot();
+        return this.getCurrentActiveDocumentSnapshot();
     }
 
     canUndoWorkspaceSnapshot() {
-        return this.snapshotHistoryRuntime.canUndo();
+        return this.canUndoActiveDocument();
     }
 
     canRedoWorkspaceSnapshot() {
-        return this.snapshotHistoryRuntime.canRedo();
+        return this.canRedoActiveDocument();
     }
 
     undoWorkspaceSnapshot() {
-        return this.snapshotHistoryRuntime.undo();
+        return this.undoActiveDocument();
     }
 
     redoWorkspaceSnapshot() {
-        return this.snapshotHistoryRuntime.redo();
+        return this.redoActiveDocument();
     }
 
     getSelectorOfTabListSpace() {

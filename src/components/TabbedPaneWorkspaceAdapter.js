@@ -255,6 +255,10 @@ export default class TabbedPaneWorkspaceAdapter {
             documentType: this.resolveNullable(context.documentType),
             resourceRef: this.resolveNullable(context.resourceRef)
         });
+        this.tabbedPane.ensureEditorUndoRuntime(context.documentSessionId, {
+            documentType: this.resolveNullable(context.documentType),
+            resourceRef: this.resolveNullable(context.resourceRef)
+        });
         this.tabbedPane.ensureTaskRuntime(context.documentSessionId, {
             documentType: this.resolveNullable(context.documentType),
             resourceRef: this.resolveNullable(context.resourceRef)
@@ -313,6 +317,7 @@ export default class TabbedPaneWorkspaceAdapter {
             this.tabbedPane.detachDocumentTypeModuleSession(sessionId, documentType);
             this.tabbedPane.removeEditorCommandRuntime(sessionId);
             this.tabbedPane.removeEditorEventLogRuntime(sessionId);
+            this.tabbedPane.removeEditorUndoRuntime(sessionId);
             this.tabbedPane.removeTaskRuntime(sessionId);
         }
     }
