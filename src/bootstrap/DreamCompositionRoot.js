@@ -21,6 +21,10 @@ import {getGlobalDnDService} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
+import TemplateHtmlWorkbench, {
+    TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
+    TEMPLATE_HTML_WORKBENCH_VIEW_IDS
+} from "../components/TemplateHtmlWorkbench";
 import TemplateHtmlPlanningPlugin, {TEMPLATE_HTML_PLANNING_GOALS} from "../components/TemplateHtmlPlanningPlugin";
 import TemplateHtmlSessionModule, {
     TEMPLATE_HTML_COMMANDS,
@@ -93,6 +97,9 @@ export function createBootstrapDebugApi() {
         MenuBar: MenuBar,
         MenuBarItem: MenuBarItem,
         TabbedPane: TabbedPane,
+        TemplateHtmlWorkbench: TemplateHtmlWorkbench,
+        TEMPLATE_HTML_WORKBENCH_TAB_LABELS: TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
+        TEMPLATE_HTML_WORKBENCH_VIEW_IDS: TEMPLATE_HTML_WORKBENCH_VIEW_IDS,
         TemplateHtmlPlanningPlugin: TemplateHtmlPlanningPlugin,
         TEMPLATE_HTML_PLANNING_GOALS: TEMPLATE_HTML_PLANNING_GOALS,
         TemplateHtmlSessionModule: TemplateHtmlSessionModule,

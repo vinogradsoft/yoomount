@@ -505,6 +505,7 @@
             hasFetchPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.FetchPlanningRemoteAdapter) === 'function',
             hasWorkerPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
+            hasTemplateHtmlWorkbench: typeof (dream && dream.components && dream.components.TemplateHtmlWorkbench) === 'function',
             hasTemplateHtmlPlanningPlugin: typeof (dream && dream.components && dream.components.TemplateHtmlPlanningPlugin) === 'function',
             hasTemplateHtmlSessionModule: typeof (dream && dream.components && dream.components.TemplateHtmlSessionModule) === 'function',
             hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
@@ -593,6 +594,7 @@
             report.hasFetchPlanningRemoteAdapter === true &&
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
+            report.hasTemplateHtmlWorkbench === true &&
             report.hasTemplateHtmlPlanningPlugin === true &&
             report.hasTemplateHtmlSessionModule === true &&
             report.hasWorkspaceDocumentEditor === true &&
@@ -1912,6 +1914,109 @@
         tabbedPane.unregisterEditorView(sourceId);
         tabbedPane.setEditorManager(null);
         tabbedPane.setDataManager(null);
+        return report;
+    }
+
+    async function t13TemplateHtmlWorkbench() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let workbench = new dream.components.TemplateHtmlWorkbench({
+            tabbedPane: tabbedPane
+        });
+
+        clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        let installOk = workbench.install();
+        let opened = workbench.openTemplateDocument({
+            sessionId: 'docsess-template-workbench',
+            title: 'Landing Page',
+            resourceRef: 'workspace-document:landing-page',
+            projectData: {
+                html: '<main>\n  <section>Landing Page</section>\n</main>'
+            }
+        });
+        let session = tabbedPane.getDocumentSessionManager().getSession('docsess-template-workbench');
+        let initialActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let panels = workbench.getActivePanels();
+        let tools = workbench.getActiveTools();
+        let description = workbench.describeActiveTemplate();
+        let switchToSource = await workbench.switchActiveToSource();
+        let activeViewAfterSource = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let compileProfile = workbench.setActiveCompileProfile('edge');
+        let canvasMode = workbench.setActiveCanvasMode('annotate');
+        let compileTask = await workbench.compileActiveTemplate({
+            mode: 'preview'
+        });
+        let switchToCanvas = await workbench.switchActiveToCanvas();
+        let activeViewAfterCanvas = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let snapshot = tabbedPane.getCurrentWorkspaceSnapshot();
+        let snapshotState = snapshot != null && typeof snapshot.getState === 'function'
+            ? snapshot.getState()
+            : null;
+        let viewIds = workbench.getViewIds();
+
+        let report = {
+            installOk: installOk,
+            openedSessionId: opened != null ? opened.sessionId : null,
+            sourceContextId: opened != null ? opened.sourceContextId : null,
+            canvasContextId: opened != null ? opened.canvasContextId : null,
+            sessionContextCount: session != null ? session.getContextIds().length : null,
+            sessionDocumentType: session != null ? session.getDocumentType() : null,
+            initialActiveViewId: initialActiveViewId,
+            panelLabels: panels.map(function (item) {
+                return item.label;
+            }),
+            toolLabels: tools.map(function (item) {
+                return item.label;
+            }),
+            descriptionOutput: description != null ? description.output : null,
+            switchToSourceOk: switchToSource != null && switchToSource.execution != null ? switchToSource.execution.ok : null,
+            activeViewAfterSource: activeViewAfterSource,
+            compileProfileOutput: compileProfile != null ? compileProfile.output : null,
+            canvasModeOutput: canvasMode != null ? canvasMode.output : null,
+            compileTaskStatus: compileTask != null ? compileTask.status : null,
+            compileTaskOutput: compileTask != null ? compileTask.output : null,
+            switchToCanvasOk: switchToCanvas != null && switchToCanvas.execution != null ? switchToCanvas.execution.ok : null,
+            activeViewAfterCanvas: activeViewAfterCanvas,
+            snapshotKind: snapshotState != null ? snapshotState.kind : null,
+            snapshotTitle: snapshotState != null ? snapshotState.title : null,
+            snapshotSource: snapshotState != null && snapshotState.meta != null ? snapshotState.meta.source : null,
+            ok: false
+        };
+
+        report.ok =
+            report.installOk === true &&
+            report.openedSessionId === 'docsess-template-workbench' &&
+            typeof report.sourceContextId === 'string' &&
+            typeof report.canvasContextId === 'string' &&
+            report.sourceContextId !== report.canvasContextId &&
+            report.sessionContextCount === 2 &&
+            report.sessionDocumentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.initialActiveViewId === viewIds.canvas &&
+            report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
+            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
+            report.descriptionOutput != null &&
+            report.descriptionOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.switchToSourceOk === true &&
+            report.activeViewAfterSource === viewIds.source &&
+            report.compileProfileOutput != null &&
+            report.compileProfileOutput.compileProfile === 'edge' &&
+            report.canvasModeOutput != null &&
+            report.canvasModeOutput.canvasMode === 'annotate' &&
+            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskOutput != null &&
+            report.compileTaskOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.compileTaskOutput.compileProfile === 'edge' &&
+            report.compileTaskOutput.canvasMode === 'annotate' &&
+            report.switchToCanvasOk === true &&
+            report.activeViewAfterCanvas === viewIds.canvas &&
+            report.snapshotKind === 'template-html-document' &&
+            report.snapshotTitle === 'Landing Page' &&
+            report.snapshotSource === 'template-html';
+
+        clearTabbedPane(tabbedPane);
+        workbench.uninstall();
         return report;
     }
 
@@ -6390,6 +6495,7 @@
         't13-contribution-registry': t13ContributionRegistry,
         't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
         't13-template-html-session-module': t13TemplateHtmlSessionModule,
+        't13-template-html-workbench': t13TemplateHtmlWorkbench,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -6440,6 +6546,7 @@
             't13-contribution-registry',
             't13-workspace-document-session-module',
             't13-template-html-session-module',
+            't13-template-html-workbench',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',

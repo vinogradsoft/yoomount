@@ -21,6 +21,11 @@ export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRu
 export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {
+    default as TemplateHtmlWorkbench,
+    TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
+    TEMPLATE_HTML_WORKBENCH_VIEW_IDS
+} from "../components/TemplateHtmlWorkbench";
+export {
     default as TemplateHtmlPlanningPlugin,
     TEMPLATE_HTML_PLANNING_GOALS
 } from "../components/TemplateHtmlPlanningPlugin";

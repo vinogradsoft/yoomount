@@ -55,6 +55,10 @@ function renderMetaRows(meta) {
         rows.push({label: 'Menu path', value: meta.menuPath});
     }
 
+    if (typeof meta.templateTitle === 'string' && meta.templateTitle.length > 0) {
+        rows.push({label: 'Template', value: meta.templateTitle});
+    }
+
     if (rows.length === 0) {
         return '';
     }

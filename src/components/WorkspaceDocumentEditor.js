@@ -303,6 +303,22 @@ export default class WorkspaceDocumentEditor extends Container {
             };
         }
 
+        let templateHtmlResource = this.getTemplateHtmlResource(projectData, context);
+        if (templateHtmlResource != null) {
+            return {
+                kind: 'template-html-document',
+                title: templateHtmlResource.title,
+                resourceRef: templateHtmlResource.resourceRef,
+                content: templateHtmlResource.content,
+                notes: 'Template HTML workbench document.',
+                meta: {
+                    origin: 'template-html-workbench',
+                    source: 'template-html',
+                    templateTitle: templateHtmlResource.title
+                }
+            };
+        }
+
         return {
             kind: 'workspace-document',
             title: this.resolveText(context != null ? context.label : null, 'Untitled'),
@@ -483,6 +499,25 @@ export default class WorkspaceDocumentEditor extends Container {
                 : this.resolveText(context != null ? context.label : null, 'Menu Document'),
             resourceRef: resourceRef,
             menuPath: this.resolveNullableString(projectData.menuPath)
+        };
+    }
+
+    getTemplateHtmlResource(projectData, context = null) {
+        if (projectData == null || typeof projectData !== 'object') {
+            return null;
+        }
+
+        let documentType = this.resolveText(projectData.documentType, context != null ? context.documentType : null);
+        let source = this.resolveText(projectData.source, null);
+        if (documentType !== 'template-html' && source !== 'template-html') {
+            return null;
+        }
+
+        let title = this.resolveText(projectData.templateTitle, this.resolveText(context != null ? context.label : null, 'Template Document'));
+        return {
+            title: title,
+            resourceRef: context != null ? this.resolveNullable(context.resourceRef) : null,
+            content: this.resolveText(projectData.html, '<main>\n  <h1>' + title + '</h1>\n</main>')
         };
     }
 
