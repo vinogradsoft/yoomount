@@ -560,6 +560,127 @@ body.cmln-dnd-feedback-reject{
     z-index:9999999999;
 }
 
+.cmln-top-bar .cmln-contribution-tool-button + .cmln-contribution-tool-button{
+    margin-left: 8px;
+}
+
+.cmln-contribution-tool-button{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    min-height:22px;
+    padding:6px 10px;
+    border:1px solid #626262;
+    background:linear-gradient(180deg, #4f4f4f, #434343);
+    color:#f0f0f0;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:inherit;
+}
+
+.cmln-contribution-tool-button:hover{
+    background:linear-gradient(180deg, #5a5a5a, #4a4a4a);
+}
+
+.cmln-contribution-tool-button:disabled{
+    cursor:default;
+    opacity:0.55;
+}
+
+.cmln-contribution-tool-button-label{
+    font-size:1.2rem;
+    font-weight:600;
+    line-height:1.2;
+}
+
+.cmln-contribution-tool-button-description{
+    font-size:1rem;
+    line-height:1.2;
+    color:#c6c6c6;
+    margin-top:2px;
+}
+
+.cmln-contribution-panel-host{
+    display:flex;
+    flex-direction:column;
+    min-width:220px;
+    max-width:260px;
+    height:100%;
+    border:1px solid #242424;
+    background:linear-gradient(180deg, #424242, #373737);
+}
+
+.cmln-contribution-panel-host.cmln-left{
+    border-right:1px solid #242424;
+}
+
+.cmln-contribution-panel-host.cmln-right{
+    border-left:1px solid #242424;
+}
+
+.cmln-contribution-panel-host-body{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:10px;
+    width:100%;
+    min-height:0;
+    overflow:auto;
+}
+
+.cmln-contribution-panel-card{
+    display:block;
+}
+
+.cmln-contribution-panel-card-shell{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:12px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.08);
+    color:#f3f3f3;
+}
+
+.cmln-contribution-panel-card-title{
+    font-size:1.4rem;
+    font-weight:700;
+    line-height:1.2;
+}
+
+.cmln-contribution-panel-card-subtitle{
+    font-size:1.1rem;
+    color:#c8c8c8;
+    line-height:1.2;
+}
+
+.cmln-contribution-panel-card-rows{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+}
+
+.cmln-contribution-panel-card-row{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+}
+
+.cmln-contribution-panel-card-key{
+    font-size:1rem;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:#a8a8a8;
+}
+
+.cmln-contribution-panel-card-value{
+    font-size:1.2rem;
+    color:#ffffff;
+    word-break:break-word;
+}
+
 .cmln-menu{
     list-style-type: disc;
     margin-block-start: 0em;

@@ -3,8 +3,12 @@ import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
+import ActiveDocumentContributionBinder from "../components/ActiveDocumentContributionBinder";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
+import ContributionPanelCard from "../components/ContributionPanelCard";
+import ContributionPanelHost from "../components/ContributionPanelHost";
 import ContributionRegistry from "../components/ContributionRegistry";
+import ContributionToolButton from "../components/ContributionToolButton";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
@@ -117,8 +121,12 @@ export function createBootstrapDebugApi() {
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
+        ActiveDocumentContributionBinder: ActiveDocumentContributionBinder,
         ActiveDocumentRouter: ActiveDocumentRouter,
+        ContributionPanelCard: ContributionPanelCard,
+        ContributionPanelHost: ContributionPanelHost,
         ContributionRegistry: ContributionRegistry,
+        ContributionToolButton: ContributionToolButton,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
         EditorCommandRegistry: EditorCommandRegistry,

@@ -66,6 +66,7 @@ export default class ContributionRegistry {
     constructor(sessionManager = null) {
         this.sessionManager = sessionManager;
         this.records = new Map();
+        this.changeListeners = new Map();
     }
 
     setSessionManager(sessionManager) {
@@ -83,6 +84,11 @@ export default class ContributionRegistry {
         }
 
         this.records.set(normalizedDescriptor.registrationKey, normalizedDescriptor);
+        this.fireChanged({
+            type: 'register',
+            registrationKey: normalizedDescriptor.registrationKey,
+            descriptor: this.createDescriptorOutput(normalizedDescriptor)
+        });
         return normalizedDescriptor.registrationKey;
     }
 
@@ -111,7 +117,14 @@ export default class ContributionRegistry {
         if (registrationKey == null) {
             return false;
         }
-        return this.records.delete(registrationKey);
+        let removed = this.records.delete(registrationKey);
+        if (removed) {
+            this.fireChanged({
+                type: 'unregister',
+                registrationKey: registrationKey
+            });
+        }
+        return removed;
     }
 
     getContribution(idOrKey, scope = null) {
@@ -160,6 +173,21 @@ export default class ContributionRegistry {
 
     clear() {
         this.records = new Map();
+        this.fireChanged({
+            type: 'clear'
+        });
+    }
+
+    addChangeListener(listener) {
+        if (listener == null) {
+            return false;
+        }
+        this.changeListeners.set(listener, listener);
+        return true;
+    }
+
+    removeChangeListener(listener) {
+        return this.changeListeners.delete(listener);
     }
 
     dispatch(actionName, payload, route) {
@@ -396,5 +424,18 @@ export default class ContributionRegistry {
             factory: record.factory,
             meta: cloneValue(record.meta)
         };
+    }
+
+    fireChanged(change) {
+        for (let listener of this.changeListeners.values()) {
+            if (listener != null && typeof listener.stateChanged === 'function') {
+                listener.stateChanged(change);
+                continue;
+            }
+
+            if (typeof listener === 'function') {
+                listener(change);
+            }
+        }
     }
 }

@@ -1,4 +1,4 @@
-import WorkspaceDocumentPlanningPlugin from "./WorkspaceDocumentPlanningPlugin";
+import WorkspaceDocumentPlanningPlugin, {WORKSPACE_DOCUMENT_PLANNING_GOALS} from "./WorkspaceDocumentPlanningPlugin";
 
 export const WORKSPACE_DOCUMENT_MODULE_TYPE = "workspace-document";
 
@@ -172,7 +172,17 @@ export default class WorkspaceDocumentSessionModule {
                 label: "Switch to Visual",
                 order: 10,
                 meta: {
-                    action: "switch-visual"
+                    action: "switch-visual",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: WORKSPACE_DOCUMENT_PLANNING_GOALS.SWITCH_TO_VISUAL,
+                                text: "Switch the active workspace document to visual"
+                            }
+                        }
+                    }
                 }
             },
             {
@@ -181,7 +191,17 @@ export default class WorkspaceDocumentSessionModule {
                 label: "Switch to Source",
                 order: 20,
                 meta: {
-                    action: "switch-source"
+                    action: "switch-source",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: WORKSPACE_DOCUMENT_PLANNING_GOALS.SWITCH_TO_SOURCE,
+                                text: "Switch the active workspace document to source"
+                            }
+                        }
+                    }
                 }
             },
             {
@@ -190,7 +210,17 @@ export default class WorkspaceDocumentSessionModule {
                 label: "Compile Preview",
                 order: 30,
                 meta: {
-                    action: "compile-preview"
+                    action: "compile-preview",
+                    execute: {
+                        channel: "task",
+                        actionName: "run",
+                        payload: {
+                            taskType: WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
+                            input: {
+                                mode: "preview"
+                            }
+                        }
+                    }
                 }
             }
         ];

@@ -92,12 +92,12 @@ export default class PluginUI extends ComponentUI {
                 let accept = this.checkAcceptBehavior(oldPlugin, visible, inserted, false);
                 let subscribe = this.checkSubscribeBehavior(oldPlugin, visible, inserted, false);
 
-                if (comp.getStateAccept() !== accept) {
+                if (sender != null && typeof sender.sendMessage === 'function' && comp.getStateAccept() !== accept) {
                     let jobAccept = this.buildJobAccept(oldPlugin.getName(), accept);
                     sender.sendMessage(jobAccept);
                 }
 
-                if (comp.getStateSubscribe() !== subscribe) {
+                if (sender != null && typeof sender.sendMessage === 'function' && comp.getStateSubscribe() !== subscribe) {
                     let jobSubscribe = this.buildJobSubscribe(oldPlugin.getName(), subscribe);
                     sender.sendMessage(jobSubscribe);
                 }
@@ -171,6 +171,9 @@ export default class PluginUI extends ComponentUI {
         component.setStateAccept(state);
 
         let sender = component.getSender();
+        if (sender == null || typeof sender.sendMessage !== 'function') {
+            return;
+        }
         let plugin = component.getPlugin();
         let job = this.buildJobAccept(plugin.getName(), state);
 
@@ -184,6 +187,9 @@ export default class PluginUI extends ComponentUI {
         component.setStateSubscribe(state);
 
         let sender = component.getSender();
+        if (sender == null || typeof sender.sendMessage !== 'function') {
+            return;
+        }
         let plugin = component.getPlugin();
         let job = this.buildJobSubscribe(plugin.getName(), state);
         sender.sendMessage(job);

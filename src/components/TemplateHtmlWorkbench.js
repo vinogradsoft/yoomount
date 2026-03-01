@@ -1,3 +1,5 @@
+import ActiveDocumentContributionBinder from "./ActiveDocumentContributionBinder";
+import ContributionPanelHost from "./ContributionPanelHost";
 import DataManager from "./DataManager";
 import EditorManager from "./EditorManager";
 import MemoryDataManager from "./MemoryDataManager";
@@ -7,6 +9,7 @@ import TemplateHtmlSessionModule, {
     TEMPLATE_HTML_MODULE_TYPE,
     TEMPLATE_HTML_TASKS
 } from "./TemplateHtmlSessionModule";
+import TopBar from "./TopBar";
 import WorkspaceDocumentEditor from "./WorkspaceDocumentEditor";
 
 export const TEMPLATE_HTML_WORKBENCH_VIEW_IDS = Object.freeze({
@@ -46,12 +49,17 @@ export default class TemplateHtmlWorkbench {
 
     constructor({
         tabbedPane = null,
+        frame = null,
         module = null,
         planningPlugin = null,
+        toolHost = null,
+        leftPanelHost = null,
+        rightPanelHost = null,
         canvasViewId = TEMPLATE_HTML_WORKBENCH_VIEW_IDS.CANVAS,
         sourceViewId = TEMPLATE_HTML_WORKBENCH_VIEW_IDS.SOURCE
     } = {}) {
         this.tabbedPane = null;
+        this.frame = null;
         this.canvasViewId = normalizeNullableString(canvasViewId) || TEMPLATE_HTML_WORKBENCH_VIEW_IDS.CANVAS;
         this.sourceViewId = normalizeNullableString(sourceViewId) || TEMPLATE_HTML_WORKBENCH_VIEW_IDS.SOURCE;
         this.module = module || new TemplateHtmlSessionModule({
@@ -60,14 +68,30 @@ export default class TemplateHtmlWorkbench {
                 tabbedPane: tabbedPane
             })
         });
+        this.toolHost = toolHost || null;
+        this.leftPanelHost = leftPanelHost || null;
+        this.rightPanelHost = rightPanelHost || null;
+        this.createdToolHost = null;
+        this.createdLeftPanelHost = null;
+        this.createdRightPanelHost = null;
         this.createdDataManager = false;
         this.createdEditorManager = false;
         this.createdViewIds = new Set();
+        this.contributionBinder = new ActiveDocumentContributionBinder({
+            tabbedPane: tabbedPane,
+            toolHost: this.toolHost,
+            panelHosts: {
+                left: this.leftPanelHost,
+                right: this.rightPanelHost
+            }
+        });
+        this.setFrame(frame);
         this.setTabbedPane(tabbedPane);
     }
 
     setTabbedPane(tabbedPane) {
         this.tabbedPane = tabbedPane;
+        this.contributionBinder.setTabbedPane(tabbedPane);
         if (this.module != null && typeof this.module.setTabbedPane === "function") {
             this.module.setTabbedPane(tabbedPane);
         }
@@ -77,8 +101,32 @@ export default class TemplateHtmlWorkbench {
         return this.tabbedPane;
     }
 
+    setFrame(frame) {
+        this.frame = frame || null;
+    }
+
+    getFrame() {
+        return this.frame;
+    }
+
     getModule() {
         return this.module;
+    }
+
+    getContributionBinder() {
+        return this.contributionBinder;
+    }
+
+    getToolHost() {
+        return this.toolHost;
+    }
+
+    getLeftPanelHost() {
+        return this.leftPanelHost;
+    }
+
+    getRightPanelHost() {
+        return this.rightPanelHost;
     }
 
     getDocumentType() {
@@ -92,17 +140,33 @@ export default class TemplateHtmlWorkbench {
         };
     }
 
-    install({tabbedPane = null} = {}) {
+    install({
+        tabbedPane = null,
+        frame = null,
+        toolHost = null,
+        leftPanelHost = null,
+        rightPanelHost = null
+    } = {}) {
         let host = tabbedPane || this.getTabbedPane();
         if (host == null) {
             return false;
         }
 
         this.setTabbedPane(host);
+        if (frame != null) {
+            this.setFrame(frame);
+        }
         this.ensureDataManager(host);
         this.ensureEditorManager(host);
         this.ensureEditorViews(host);
+        this.ensureContributionHosts({
+            frame: this.getFrame(),
+            toolHost: toolHost,
+            leftPanelHost: leftPanelHost,
+            rightPanelHost: rightPanelHost
+        });
         host.registerDocumentTypeModule(TEMPLATE_HTML_MODULE_TYPE, this.module);
+        this.contributionBinder.install();
         return true;
     }
 
@@ -112,8 +176,10 @@ export default class TemplateHtmlWorkbench {
             return false;
         }
 
+        this.contributionBinder.uninstall();
         host.unregisterDocumentTypeModule(TEMPLATE_HTML_MODULE_TYPE);
         this.unregisterCreatedEditorViews(host);
+        this.detachCreatedContributionHosts();
 
         if (this.createdEditorManager && host.getEditorManager() != null) {
             host.setEditorManager(null);
@@ -323,5 +389,102 @@ export default class TemplateHtmlWorkbench {
             host.unregisterEditorView(viewIds[i]);
         }
         this.createdViewIds = new Set();
+    }
+
+    ensureContributionHosts({
+        frame = null,
+        toolHost = null,
+        leftPanelHost = null,
+        rightPanelHost = null
+    } = {}) {
+        let resolvedFrame = frame || this.getFrame();
+        this.setToolHost(toolHost || this.toolHost);
+        this.setLeftPanelHost(leftPanelHost || this.leftPanelHost);
+        this.setRightPanelHost(rightPanelHost || this.rightPanelHost);
+
+        if (resolvedFrame == null) {
+            this.syncContributionBinderHosts();
+            return;
+        }
+
+        if (this.toolHost == null) {
+            this.createdToolHost = new TopBar();
+            this.toolHost = this.createdToolHost;
+            resolvedFrame.addTo("top", this.toolHost);
+        }
+
+        if (this.leftPanelHost == null) {
+            this.createdLeftPanelHost = new ContributionPanelHost({
+                position: "left"
+            });
+            this.leftPanelHost = this.createdLeftPanelHost;
+            resolvedFrame.addTo("left", this.leftPanelHost);
+        }
+
+        if (this.rightPanelHost == null) {
+            this.createdRightPanelHost = new ContributionPanelHost({
+                position: "right"
+            });
+            this.rightPanelHost = this.createdRightPanelHost;
+            resolvedFrame.addTo("right", this.rightPanelHost);
+        }
+
+        this.syncContributionBinderHosts();
+    }
+
+    setToolHost(toolHost) {
+        this.toolHost = toolHost || null;
+        this.contributionBinder.setToolHost(this.toolHost);
+    }
+
+    setLeftPanelHost(panelHost) {
+        this.leftPanelHost = panelHost || null;
+        this.syncContributionBinderHosts();
+    }
+
+    setRightPanelHost(panelHost) {
+        this.rightPanelHost = panelHost || null;
+        this.syncContributionBinderHosts();
+    }
+
+    syncContributionBinderHosts() {
+        this.contributionBinder.setPanelHosts({
+            left: this.leftPanelHost,
+            right: this.rightPanelHost
+        });
+        this.contributionBinder.setToolHost(this.toolHost);
+    }
+
+    detachCreatedContributionHosts() {
+        let createdHosts = [
+            this.createdToolHost,
+            this.createdLeftPanelHost,
+            this.createdRightPanelHost
+        ];
+
+        for (let i = 0; i < createdHosts.length; i++) {
+            let host = createdHosts[i];
+            if (host != null && typeof host.getParent === "function") {
+                let parent = host.getParent();
+                if (parent != null && typeof parent.removeComponent === "function") {
+                    parent.removeComponent(host);
+                }
+            }
+        }
+
+        if (this.toolHost === this.createdToolHost) {
+            this.toolHost = null;
+        }
+        if (this.leftPanelHost === this.createdLeftPanelHost) {
+            this.leftPanelHost = null;
+        }
+        if (this.rightPanelHost === this.createdRightPanelHost) {
+            this.rightPanelHost = null;
+        }
+
+        this.createdToolHost = null;
+        this.createdLeftPanelHost = null;
+        this.createdRightPanelHost = null;
+        this.syncContributionBinderHosts();
     }
 }

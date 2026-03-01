@@ -490,7 +490,11 @@
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
+            hasActiveDocumentContributionBinder: typeof (dream && dream.components && dream.components.ActiveDocumentContributionBinder) === 'function',
+            hasContributionPanelCard: typeof (dream && dream.components && dream.components.ContributionPanelCard) === 'function',
+            hasContributionPanelHost: typeof (dream && dream.components && dream.components.ContributionPanelHost) === 'function',
             hasContributionRegistry: typeof (dream && dream.components && dream.components.ContributionRegistry) === 'function',
+            hasContributionToolButton: typeof (dream && dream.components && dream.components.ContributionToolButton) === 'function',
             hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
             hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
@@ -519,6 +523,7 @@
             debugBootstrapMirrorsDream: dream && debug && dream.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
             debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
+            debugContributionBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
             debugDndMirrorsDream: dream && debug && dream.dnd.DnDService === debug.dnd.DnDService,
             debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
@@ -583,7 +588,11 @@
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === true &&
+            report.hasActiveDocumentContributionBinder === true &&
+            report.hasContributionPanelCard === true &&
+            report.hasContributionPanelHost === true &&
             report.hasContributionRegistry === true &&
+            report.hasContributionToolButton === true &&
             report.hasDocumentSession === true &&
             report.hasDocumentSessionManager === true &&
             report.hasEditorCommandRegistry === true &&
@@ -610,6 +619,7 @@
             report.debugBootstrapMirrorsDream === true &&
             report.debugBusMirrorsDream === true &&
             report.debugComponentsMirrorsDream === true &&
+            report.debugContributionBinderMirrorsDream === true &&
             report.debugDndMirrorsDream === true &&
             report.debugPlanningMirrorsDream === true &&
             report.debugPlanningValidatorMirrorsDream === true &&
@@ -2144,6 +2154,193 @@
 
         clearTabbedPane(tabbedPane);
         workbench.uninstall();
+        return report;
+    }
+
+    async function t13VisibleContributionHosts() {
+        let dream = await getDream();
+        let host = await createStandaloneFrameRoot(dream, 't13-visible-contribution-hosts');
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let workbench = new dream.components.TemplateHtmlWorkbench({
+            tabbedPane: tabbedPane,
+            frame: frame
+        });
+        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+            tabbedPane: tabbedPane
+        });
+
+        clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+
+        workbench.install({
+            frame: frame
+        });
+        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+
+        let opened = workbench.openTemplateDocument({
+            sessionId: 'docsess-template-visible-hosts',
+            title: 'Landing Page',
+            resourceRef: 'workspace-document:landing-page',
+            projectData: {
+                html: '<main><section>Landing Page</section></main>'
+            }
+        });
+
+        let toolHost = workbench.getToolHost();
+        let leftPanelHost = workbench.getLeftPanelHost();
+        let rightPanelHost = workbench.getRightPanelHost();
+        let viewIds = workbench.getViewIds();
+
+        function getToolLabels() {
+            let rootElement = toolHost != null ? document.getElementById(toolHost.getID()) : null;
+            if (rootElement == null) {
+                return [];
+            }
+
+            return Array.from(rootElement.querySelectorAll('.cmln-contribution-tool-button-label'))
+                .map(function (element) {
+                    return element.textContent.trim();
+                })
+                .filter(Boolean);
+        }
+
+        function getPanelTitles(panelHost) {
+            let rootElement = panelHost != null ? document.getElementById(panelHost.getID()) : null;
+            if (rootElement == null) {
+                return [];
+            }
+
+            return Array.from(rootElement.querySelectorAll('.cmln-contribution-panel-card-title'))
+                .map(function (element) {
+                    return element.textContent.trim();
+                })
+                .filter(Boolean);
+        }
+
+        await waitFor(function () {
+            let labels = getToolLabels();
+            return labels.length === 3 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: 'template visible contribution tools'
+        });
+
+        let templateToolLabels = getToolLabels();
+        let templateLeftPanels = getPanelTitles(leftPanelHost);
+        let templateRightPanels = getPanelTitles(rightPanelHost);
+        let switchSourceButton = Array.from(document.querySelectorAll('#' + toolHost.getID() + ' .cmln-contribution-tool-button')).find(function (element) {
+            let label = element.querySelector('.cmln-contribution-tool-button-label');
+            return label != null && label.textContent.trim() === 'Switch to Source';
+        });
+        if (switchSourceButton != null) {
+            switchSourceButton.click();
+        }
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.source;
+        }, {
+            timeoutMs: 4000,
+            label: 'template switch to source via visible tool'
+        });
+
+        let activeViewAfterTemplateClick = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let workspaceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Workspace Source',
+            sessionId: 'docsess-workspace-visible-hosts',
+            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            editorType: viewIds.source,
+            resourceRef: 'workspace-document:visible-workspace',
+            projectData: {
+                source: 'json-menu',
+                menuPath: 'Debug/Visible Contribution Hosts'
+            }
+        });
+
+        tabbedPane.selectWorkspaceContext(workspaceContextId);
+
+        await waitFor(function () {
+            let labels = getToolLabels();
+            return labels.indexOf('Switch to Visual') !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace visible contribution tools'
+        });
+
+        let workspaceToolLabels = getToolLabels();
+        let workspaceLeftPanels = getPanelTitles(leftPanelHost);
+        let workspaceRightPanels = getPanelTitles(rightPanelHost);
+        let switchVisualButton = Array.from(document.querySelectorAll('#' + toolHost.getID() + ' .cmln-contribution-tool-button')).find(function (element) {
+            let label = element.querySelector('.cmln-contribution-tool-button-label');
+            return label != null && label.textContent.trim() === 'Switch to Visual';
+        });
+        if (switchVisualButton != null) {
+            switchVisualButton.click();
+        }
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.canvas;
+        }, {
+            timeoutMs: 4000,
+            label: 'workspace switch to visual via visible tool'
+        });
+
+        let activeViewAfterWorkspaceClick = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
+
+        await waitFor(function () {
+            let labels = getToolLabels();
+            return labels.indexOf('Switch to Canvas') !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: 'template visible contribution tools restored'
+        });
+
+        let restoredToolLabels = getToolLabels();
+        let report = {
+            hasBinder: workbench.getContributionBinder() instanceof dream.components.ActiveDocumentContributionBinder,
+            hasToolHost: toolHost instanceof dream.components.TopBar,
+            hasLeftPanelHost: leftPanelHost instanceof dream.components.ContributionPanelHost,
+            hasRightPanelHost: rightPanelHost instanceof dream.components.ContributionPanelHost,
+            templateToolLabels: templateToolLabels,
+            templateLeftPanels: templateLeftPanels,
+            templateRightPanels: templateRightPanels,
+            workspaceToolLabels: workspaceToolLabels,
+            workspaceLeftPanels: workspaceLeftPanels,
+            workspaceRightPanels: workspaceRightPanels,
+            restoredToolLabels: restoredToolLabels,
+            activeViewAfterTemplateClick: activeViewAfterTemplateClick,
+            activeViewAfterWorkspaceClick: activeViewAfterWorkspaceClick,
+            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
+            ok: false
+        };
+
+        report.ok =
+            report.hasBinder === true &&
+            report.hasToolHost === true &&
+            report.hasLeftPanelHost === true &&
+            report.hasRightPanelHost === true &&
+            report.templateToolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
+            report.templateLeftPanels.join(',') === 'Preview Data' &&
+            report.templateRightPanels.join(',') === 'Template Inspector' &&
+            report.workspaceToolLabels.join(',') === 'Switch to Visual,Switch to Source,Compile Preview' &&
+            report.workspaceLeftPanels.join(',') === 'Snapshot History' &&
+            report.workspaceRightPanels.join(',') === 'Document Inspector' &&
+            report.restoredToolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
+            report.activeViewAfterTemplateClick === viewIds.source &&
+            report.activeViewAfterWorkspaceClick === viewIds.canvas &&
+            report.activeSessionAfterRestore === 'docsess-template-visible-hosts';
+
+        workbench.uninstall();
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        root.remove();
         return report;
     }
 
@@ -6624,6 +6821,7 @@
         't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
         't13-template-html-session-module': t13TemplateHtmlSessionModule,
         't13-template-html-workbench': t13TemplateHtmlWorkbench,
+        't13-visible-contribution-hosts': t13VisibleContributionHosts,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -6676,6 +6874,7 @@
             't13-workspace-document-session-module',
             't13-template-html-session-module',
             't13-template-html-workbench',
+            't13-visible-contribution-hosts',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
@@ -6702,6 +6901,7 @@
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
+            't13-visible-contribution-hosts',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'

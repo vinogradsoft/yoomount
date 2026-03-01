@@ -1,4 +1,4 @@
-import TemplateHtmlPlanningPlugin from "./TemplateHtmlPlanningPlugin";
+import TemplateHtmlPlanningPlugin, {TEMPLATE_HTML_PLANNING_GOALS} from "./TemplateHtmlPlanningPlugin";
 
 export const TEMPLATE_HTML_MODULE_TYPE = "template-html";
 
@@ -167,7 +167,17 @@ export default class TemplateHtmlSessionModule {
                 label: "Switch to Canvas",
                 order: 10,
                 meta: {
-                    action: "switch-canvas"
+                    action: "switch-canvas",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: TEMPLATE_HTML_PLANNING_GOALS.SWITCH_TO_CANVAS,
+                                text: "Switch the active template to canvas"
+                            }
+                        }
+                    }
                 }
             },
             {
@@ -176,7 +186,17 @@ export default class TemplateHtmlSessionModule {
                 label: "Switch to Source",
                 order: 20,
                 meta: {
-                    action: "switch-source"
+                    action: "switch-source",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: TEMPLATE_HTML_PLANNING_GOALS.SWITCH_TO_SOURCE,
+                                text: "Switch the active template to source"
+                            }
+                        }
+                    }
                 }
             },
             {
@@ -185,7 +205,17 @@ export default class TemplateHtmlSessionModule {
                 label: "Compile Template",
                 order: 30,
                 meta: {
-                    action: "compile-template"
+                    action: "compile-template",
+                    execute: {
+                        channel: "task",
+                        actionName: "run",
+                        payload: {
+                            taskType: TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
+                            input: {
+                                mode: "preview"
+                            }
+                        }
+                    }
                 }
             }
         ];
