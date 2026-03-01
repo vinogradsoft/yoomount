@@ -8,6 +8,7 @@ export {default as EditorHostRuntime} from "../components/EditorHostRuntime";
 export {default as EditorCommandRegistry} from "../components/EditorCommandRegistry";
 export {default as EditorCommandRuntime} from "../components/EditorCommandRuntime";
 export {default as EditorEventLogRuntime} from "../components/EditorEventLogRuntime";
+export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {default as EditorManager} from "../components/EditorManager";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";

@@ -9,6 +9,7 @@ import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
 import EditorCommandRuntime from "../components/EditorCommandRuntime";
 import EditorEventLogRuntime from "../components/EditorEventLogRuntime";
+import TaskRuntime, {TASK_STATUSES} from "../components/TaskRuntime";
 import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
 import Snapshot from "../components/Snapshot";
@@ -89,6 +90,8 @@ export function createBootstrapDebugApi() {
         EditorCommandRegistry: EditorCommandRegistry,
         EditorCommandRuntime: EditorCommandRuntime,
         EditorEventLogRuntime: EditorEventLogRuntime,
+        TaskRuntime: TaskRuntime,
+        TASK_STATUSES: TASK_STATUSES,
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,

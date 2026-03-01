@@ -255,6 +255,10 @@ export default class TabbedPaneWorkspaceAdapter {
             documentType: this.resolveNullable(context.documentType),
             resourceRef: this.resolveNullable(context.resourceRef)
         });
+        this.tabbedPane.ensureTaskRuntime(context.documentSessionId, {
+            documentType: this.resolveNullable(context.documentType),
+            resourceRef: this.resolveNullable(context.resourceRef)
+        });
     }
 
     syncSnapshotHistoryContext(contextId) {
@@ -303,6 +307,7 @@ export default class TabbedPaneWorkspaceAdapter {
         if (sessionId != null && this.documentSessionManager.getSession(sessionId) == null) {
             this.tabbedPane.removeEditorCommandRuntime(sessionId);
             this.tabbedPane.removeEditorEventLogRuntime(sessionId);
+            this.tabbedPane.removeTaskRuntime(sessionId);
         }
     }
 
@@ -457,6 +462,10 @@ export default class TabbedPaneWorkspaceAdapter {
         });
 
         this.tabbedPane.ensureEditorCommandRuntime(sessionId, {
+            documentType: documentType,
+            resourceRef: resourceRef
+        });
+        this.tabbedPane.ensureTaskRuntime(sessionId, {
             documentType: documentType,
             resourceRef: resourceRef
         });

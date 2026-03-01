@@ -495,6 +495,7 @@
             hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
             hasEditorCommandRuntime: typeof (dream && dream.components && dream.components.EditorCommandRuntime) === 'function',
             hasEditorEventLogRuntime: typeof (dream && dream.components && dream.components.EditorEventLogRuntime) === 'function',
+            hasTaskRuntime: typeof (dream && dream.components && dream.components.TaskRuntime) === 'function',
             hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
             hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
@@ -517,6 +518,9 @@
             planningActiveAlias: dream && dream.planning
                 ? dream.planning.ACTIVE_CONTEXT_ALIAS
                 : null,
+            taskQueuedStatus: dream && dream.components && dream.components.TASK_STATUSES
+                ? dream.components.TASK_STATUSES.QUEUED
+                : null,
             dndPluginSlotType: dream && dream.dnd && dream.dnd.DND_CONTENT_TYPES
                 ? dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
                 : null,
@@ -536,6 +540,7 @@
             report.hasEditorCommandRegistry === true &&
             report.hasEditorCommandRuntime === true &&
             report.hasEditorEventLogRuntime === true &&
+            report.hasTaskRuntime === true &&
             report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
@@ -552,6 +557,7 @@
             report.debugPlanningExecutorMirrorsDream === true &&
             report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
+            report.taskQueuedStatus === 'queued' &&
             report.dndPluginSlotType === 'plugin-slot';
 
         return report;
@@ -1156,6 +1162,202 @@
             report.finalValues[1] === 'second' &&
             report.logRuntimeRemovedAfterClose === true &&
             report.commandRuntimeRemovedAfterClose === true;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13TaskRuntime() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Canvas',
+            sessionId: 'docsess-homepage',
+            documentType: 'template-html',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let profileContextId = tabbedPane.openWorkspaceContext({
+            title: 'Profile Document',
+            sessionId: 'docsess-profile',
+            sessionTitle: 'Profile Document',
+            documentType: 'profile-json',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:profile'
+        });
+
+        let homepageRuntime = tabbedPane.getTaskRuntime('docsess-homepage');
+        let profileRuntime = tabbedPane.getTaskRuntime('docsess-profile');
+        let listenerLog = [];
+        let deferredController = null;
+
+        homepageRuntime.addListener({
+            taskQueued(task) {
+                listenerLog.push('queued:' + task.taskType);
+            },
+            taskStarted(task) {
+                listenerLog.push('started:' + task.taskType);
+            },
+            taskProgress(task) {
+                listenerLog.push('progress:' + task.taskType + ':' + task.progress);
+            },
+            taskCompleted(task) {
+                listenerLog.push('completed:' + task.taskType);
+            },
+            taskFailed(task) {
+                listenerLog.push('failed:' + task.taskType);
+            },
+            taskCancelled(task) {
+                listenerLog.push('cancelled:' + task.taskType);
+            }
+        });
+
+        profileRuntime.registerHandler('compile-preview', function ({task, route}) {
+            return {
+                target: 'profile',
+                inputValue: task.input != null ? task.input.value : null,
+                activeViewId: route != null ? route.activeViewId : null
+            };
+        });
+
+        homepageRuntime.registerHandler('compile-preview', function ({task, route, controller}) {
+            controller.progress(25, {step: 'prepare'});
+            return new Promise(function (resolve) {
+                setTimeout(function () {
+                    controller.progress(75, {step: 'render'});
+                    resolve({
+                        target: 'homepage',
+                        inputValue: task.input != null ? task.input.value : null,
+                        activeContextId: route != null ? route.activeContextId : null,
+                        activeViewId: route != null ? route.activeViewId : null
+                    });
+                }, 0);
+            });
+        });
+
+        homepageRuntime.registerHandler('explode-preview', function () {
+            throw new Error('explode-homepage-task');
+        });
+
+        homepageRuntime.registerHandler('wait-preview', function ({controller}) {
+            deferredController = controller;
+            controller.defer();
+            return null;
+        });
+
+        let profileCompile = await tabbedPane.runActiveDocumentTask({
+            taskType: 'compile-preview',
+            input: {value: 'profile-pass'},
+            meta: {source: 'menu'}
+        });
+
+        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+
+        let homepageCompilePromise = tabbedPane.runActiveDocumentTask({
+            taskType: 'compile-preview',
+            input: {value: 'homepage-pass'},
+            meta: {source: 'menu'}
+        });
+        let runningTasksDuringCompile = homepageRuntime.getActiveTasks();
+        let homepageCompile = await homepageCompilePromise;
+        let homepageExplode = tabbedPane.runActiveDocumentTask({
+            taskType: 'explode-preview',
+            input: {value: 'boom'},
+            meta: {source: 'menu'}
+        });
+        let deferredTask = tabbedPane.runActiveDocumentTask({
+            taskType: 'wait-preview',
+            input: {value: 'wait'},
+            meta: {source: 'menu'}
+        });
+        let cancelledTask = tabbedPane.cancelActiveDocumentTask(deferredTask != null ? deferredTask.taskId : null, 'user-stop');
+
+        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
+        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+
+        let report = {
+            homepageRuntimeExists: homepageRuntime instanceof dream.components.TaskRuntime,
+            profileRuntimeExists: profileRuntime instanceof dream.components.TaskRuntime,
+            profileCompileOk: profileCompile != null ? profileCompile.status === dream.components.TASK_STATUSES.COMPLETED : false,
+            profileCompileSessionId: profileCompile != null ? profileCompile.sessionId : null,
+            profileCompileDocumentType: profileCompile != null ? profileCompile.documentType : null,
+            profileCompileOutput: profileCompile != null ? profileCompile.output : null,
+            homepageCompileOk: homepageCompile != null ? homepageCompile.status === dream.components.TASK_STATUSES.COMPLETED : false,
+            homepageCompileSessionId: homepageCompile != null ? homepageCompile.sessionId : null,
+            homepageCompileDocumentType: homepageCompile != null ? homepageCompile.documentType : null,
+            homepageCompileContextId: homepageCompile != null ? homepageCompile.activeContextId : null,
+            homepageCompileViewId: homepageCompile != null ? homepageCompile.activeViewId : null,
+            homepageCompileOutput: homepageCompile != null ? homepageCompile.output : null,
+            runningTaskTypeDuringCompile: runningTasksDuringCompile.length > 0 ? runningTasksDuringCompile[0].taskType : null,
+            runningTaskStatusDuringCompile: runningTasksDuringCompile.length > 0 ? runningTasksDuringCompile[0].status : null,
+            homepageExplodeStatus: homepageExplode != null ? homepageExplode.status : null,
+            homepageExplodeError: homepageExplode != null && homepageExplode.error != null ? homepageExplode.error.message : null,
+            deferredTaskStatus: deferredTask != null ? deferredTask.status : null,
+            deferredControllerDeferred: deferredController != null ? deferredController.isDeferred() : false,
+            cancelledTaskStatus: cancelledTask != null ? cancelledTask.status : null,
+            cancelledTaskError: cancelledTask != null && cancelledTask.error != null ? cancelledTask.error.message : null,
+            homepageTaskCount: homepageRuntime != null ? homepageRuntime.size() : 0,
+            profileTaskCount: profileRuntime != null ? profileRuntime.size() : 0,
+            listenerLog: listenerLog,
+            homepageRuntimeRemovedAfterClose: tabbedPane.getTaskRuntime('docsess-homepage') == null,
+            profileRuntimeStillPresent: tabbedPane.getTaskRuntime('docsess-profile') === profileRuntime,
+            ok: false
+        };
+
+        report.ok =
+            report.homepageRuntimeExists === true &&
+            report.profileRuntimeExists === true &&
+            report.profileCompileOk === true &&
+            report.profileCompileSessionId === 'docsess-profile' &&
+            report.profileCompileDocumentType === 'profile-json' &&
+            report.profileCompileOutput != null &&
+            report.profileCompileOutput.target === 'profile' &&
+            report.profileCompileOutput.inputValue === 'profile-pass' &&
+            report.profileCompileOutput.activeViewId === 'visual' &&
+            report.homepageCompileOk === true &&
+            report.homepageCompileSessionId === 'docsess-homepage' &&
+            report.homepageCompileDocumentType === 'template-html' &&
+            report.homepageCompileContextId === homepageSourceContextId &&
+            report.homepageCompileViewId === 'source' &&
+            report.homepageCompileOutput != null &&
+            report.homepageCompileOutput.target === 'homepage' &&
+            report.homepageCompileOutput.inputValue === 'homepage-pass' &&
+            report.homepageCompileOutput.activeViewId === 'source' &&
+            report.runningTaskTypeDuringCompile === 'compile-preview' &&
+            report.runningTaskStatusDuringCompile === dream.components.TASK_STATUSES.RUNNING &&
+            report.homepageExplodeStatus === dream.components.TASK_STATUSES.FAILED &&
+            report.homepageExplodeError === 'explode-homepage-task' &&
+            report.deferredTaskStatus === dream.components.TASK_STATUSES.RUNNING &&
+            report.deferredControllerDeferred === true &&
+            report.cancelledTaskStatus === dream.components.TASK_STATUSES.CANCELLED &&
+            report.cancelledTaskError === 'user-stop' &&
+            report.homepageTaskCount === 3 &&
+            report.profileTaskCount === 1 &&
+            report.listenerLog.length === 11 &&
+            report.listenerLog[0] === 'queued:compile-preview' &&
+            report.listenerLog[1] === 'started:compile-preview' &&
+            report.listenerLog[2] === 'progress:compile-preview:25' &&
+            report.listenerLog[3] === 'progress:compile-preview:75' &&
+            report.listenerLog[4] === 'completed:compile-preview' &&
+            report.listenerLog[5] === 'queued:explode-preview' &&
+            report.listenerLog[6] === 'started:explode-preview' &&
+            report.listenerLog[7] === 'failed:explode-preview' &&
+            report.listenerLog[8] === 'queued:wait-preview' &&
+            report.listenerLog[9] === 'started:wait-preview' &&
+            report.listenerLog[10] === 'cancelled:wait-preview' &&
+            report.homepageRuntimeRemovedAfterClose === true &&
+            report.profileRuntimeStillPresent === true;
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -4571,6 +4773,7 @@
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
         't13-editor-event-log-runtime': t13EditorEventLogRuntime,
+        't13-task-runtime': t13TaskRuntime,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4612,6 +4815,7 @@
             't13-active-document-router',
             't13-editor-command-runtime',
             't13-editor-event-log-runtime',
+            't13-task-runtime',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
