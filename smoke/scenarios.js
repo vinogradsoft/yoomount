@@ -2867,6 +2867,132 @@
         return report;
     }
 
+    async function t13ActiveDocumentMenuRootOrderStable() {
+        let dream = await getDream();
+        removePopupMenus();
+        let host = await createStandaloneFrameRoot(dream, "t13-active-document-menu-root-order-stable");
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let workbench = new dream.components.TemplateHtmlWorkbench({
+            tabbedPane: tabbedPane,
+            frame: frame
+        });
+        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+            tabbedPane: tabbedPane
+        });
+
+        function getRootLabels(menuHost) {
+            return menuHost != null && typeof menuHost.getComponents === "function"
+                ? menuHost.getComponents().map(function (item) {
+                    return item.getLabel();
+                }).filter(Boolean)
+                : [];
+        }
+
+        clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        frame.addTo("center", tabbedPane);
+        frame.setVisible(true);
+
+        workbench.install({
+            frame: frame
+        });
+        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+
+        let opened = workbench.openTemplateDocument({
+            sessionId: "docsess-template-menu-order-stable",
+            title: "Landing Page",
+            resourceRef: "workspace-document:landing-page",
+            projectData: {
+                html: "<main><section>Landing Page</section></main>"
+            }
+        });
+
+        let menuHost = workbench.getMenuHost();
+        await waitFor(function () {
+            let labels = getRootLabels(menuHost);
+            return labels.join(",") === "Edit,View,Run" ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "initial active document menu roots"
+        });
+
+        let initialRootLabels = getRootLabels(menuHost);
+
+        let debugRoot = new dream.components.MenuBarItem();
+        debugRoot.setLabel("Debug");
+        menuHost.add(debugRoot);
+
+        await waitFor(function () {
+            let labels = getRootLabels(menuHost);
+            return labels.join(",") === "Edit,View,Run,Debug" ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "menu roots after unmanaged debug root"
+        });
+
+        let afterDebugRootLabels = getRootLabels(menuHost);
+
+        let workspaceContextId = tabbedPane.openWorkspaceContext({
+            title: "Workspace Source",
+            sessionId: "docsess-workspace-menu-order-stable",
+            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            editorType: workbench.getViewIds().source,
+            resourceRef: "workspace-document:menu-order-stable",
+            projectData: {
+                source: "json-menu",
+                menuPath: "Debug/Menu Order Stable"
+            }
+        });
+
+        tabbedPane.selectWorkspaceContext(workspaceContextId);
+
+        await waitFor(function () {
+            let labels = getRootLabels(menuHost);
+            return labels.length >= 3 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "menu roots after workspace context open"
+        });
+
+        let afterWorkspaceOpenRootLabels = getRootLabels(menuHost);
+
+        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
+
+        await waitFor(function () {
+            let labels = getRootLabels(menuHost);
+            return labels.length >= 3 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "menu roots after template restore"
+        });
+
+        let restoredRootLabels = getRootLabels(menuHost);
+
+        let report = {
+            initialRootLabels: initialRootLabels,
+            afterDebugRootLabels: afterDebugRootLabels,
+            afterWorkspaceOpenRootLabels: afterWorkspaceOpenRootLabels,
+            restoredRootLabels: restoredRootLabels,
+            ok: false
+        };
+
+        report.ok =
+            report.initialRootLabels.join(",") === "Edit,View,Run" &&
+            report.afterDebugRootLabels.join(",") === "Edit,View,Run,Debug" &&
+            report.afterWorkspaceOpenRootLabels.join(",") === "Edit,View,Run,Debug" &&
+            report.restoredRootLabels.join(",") === "Edit,View,Run,Debug";
+
+        workbench.uninstall();
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        removePopupMenus();
+        root.remove();
+        return report;
+    }
+
     async function t13BootstrapActiveDocumentMenuBar() {
         let dream = await getDream();
         removePopupMenus();
@@ -7684,6 +7810,7 @@
         't13-template-html-workbench': t13TemplateHtmlWorkbench,
         't13-visible-contribution-hosts': t13VisibleContributionHosts,
         't13-active-document-menu-bar': t13ActiveDocumentMenuBar,
+        't13-active-document-menu-root-order-stable': t13ActiveDocumentMenuRootOrderStable,
         't13-bootstrap-active-document-menu-bar': t13BootstrapActiveDocumentMenuBar,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
@@ -7740,6 +7867,7 @@
             't13-template-html-workbench',
             't13-visible-contribution-hosts',
             't13-active-document-menu-bar',
+            't13-active-document-menu-root-order-stable',
             't13-bootstrap-active-document-menu-bar',
             't12-plan-execution',
             't5-platform-bootstrap',
@@ -7769,6 +7897,7 @@
             't6-menu-nested-popup-chain',
             't13-visible-contribution-hosts',
             't13-active-document-menu-bar',
+            't13-active-document-menu-root-order-stable',
             't13-bootstrap-active-document-menu-bar',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',

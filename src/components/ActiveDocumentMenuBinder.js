@@ -42,6 +42,17 @@ function createTreeNode(label = null) {
     };
 }
 
+const DEFAULT_MENU_ROOT_ORDERS = Object.freeze({
+    File: 10,
+    Edit: 20,
+    View: 30,
+    Run: 40,
+    Debug: 50,
+    Tools: 60,
+    Window: 70,
+    Help: 80
+});
+
 export default class ActiveDocumentMenuBinder {
 
     constructor({tabbedPane = null, menuBar = null} = {}) {
@@ -228,6 +239,7 @@ export default class ActiveDocumentMenuBinder {
         }
 
         this.renderedRootItems = rendered;
+        this.stabilizeRootOrder();
 
         if (typeof menuBar.setVisible === "function") {
             menuBar.setVisible(rendered.length > 0);
@@ -417,5 +429,125 @@ export default class ActiveDocumentMenuBinder {
         return function () {
             return tabbedPane.routeActiveDocument(channel, actionName, cloneValue(execute.payload));
         };
+    }
+
+    stabilizeRootOrder() {
+        let menuBar = this.getMenuBar();
+        if (menuBar == null || typeof menuBar.getComponents !== "function") {
+            return;
+        }
+
+        let components = menuBar.getComponents();
+        if (!Array.isArray(components) || components.length < 2) {
+            return;
+        }
+
+        let selectedModel = typeof menuBar.getSelectedModel === "function"
+            ? menuBar.getSelectedModel()
+            : null;
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        let selectedComponent = selectedIndex >= 0 && selectedIndex < components.length
+            ? components[selectedIndex]
+            : null;
+
+        let indexed = components.map((component, index) => ({
+            component: component,
+            index: index,
+            label: this.resolveRootLabel(component)
+        }));
+        let sorted = indexed.slice().sort((left, right) => this.compareRootOrder(left, right));
+
+        let changed = false;
+        for (let i = 0; i < indexed.length; i++) {
+            if (indexed[i].component !== sorted[i].component) {
+                changed = true;
+                break;
+            }
+        }
+
+        if (!changed) {
+            return;
+        }
+
+        menuBar.components = sorted.map((entry) => entry.component);
+        this.syncRootOrderDom(menuBar, menuBar.components);
+
+        if (selectedModel == null || typeof selectedModel.setSelectedIndex !== "function") {
+            return;
+        }
+
+        if (selectedComponent == null) {
+            return;
+        }
+
+        let nextSelectedIndex = menuBar.components.indexOf(selectedComponent);
+        if (nextSelectedIndex !== -1 && nextSelectedIndex !== selectedIndex) {
+            selectedModel.setSelectedIndex(nextSelectedIndex);
+        }
+    }
+
+    compareRootOrder(left, right) {
+        let leftOrder = this.resolveKnownRootOrder(left.label);
+        let rightOrder = this.resolveKnownRootOrder(right.label);
+
+        if (leftOrder != null && rightOrder != null) {
+            if (leftOrder !== rightOrder) {
+                return leftOrder - rightOrder;
+            }
+            return left.index - right.index;
+        }
+
+        if (leftOrder != null) {
+            return -1;
+        }
+
+        if (rightOrder != null) {
+            return 1;
+        }
+
+        return left.index - right.index;
+    }
+
+    resolveKnownRootOrder(label) {
+        return Object.prototype.hasOwnProperty.call(DEFAULT_MENU_ROOT_ORDERS, label)
+            ? DEFAULT_MENU_ROOT_ORDERS[label]
+            : null;
+    }
+
+    resolveRootLabel(component) {
+        if (component == null || typeof component.getLabel !== "function") {
+            return null;
+        }
+
+        return normalizeNullableString(component.getLabel());
+    }
+
+    syncRootOrderDom(menuBar, components) {
+        if (menuBar == null || typeof menuBar.getHtml !== "function") {
+            return;
+        }
+
+        let html = menuBar.getHtml();
+        let container = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (container == null) {
+            return;
+        }
+
+        for (let i = 0; i < components.length; i++) {
+            let component = components[i];
+            if (component == null || typeof component.getID !== "function") {
+                continue;
+            }
+
+            let id = component.getID();
+            let element = Array.from(container.children).find((child) => child.id === id) || null;
+            if (element != null) {
+                container.appendChild(element);
+            }
+        }
     }
 }
