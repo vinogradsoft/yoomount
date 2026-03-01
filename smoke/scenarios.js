@@ -523,6 +523,10 @@
             hasFetchPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.FetchPlanningRemoteAdapter) === 'function',
             hasWorkerPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
+            hasStudioTemplateEditor: typeof (dream && dream.components && dream.components.StudioTemplateEditor) === 'function',
+            hasStudioTemplateWorkbench: typeof (dream && dream.components && dream.components.StudioTemplateWorkbench) === 'function',
+            hasStudioTemplatePlanningPlugin: typeof (dream && dream.components && dream.components.StudioTemplatePlanningPlugin) === 'function',
+            hasStudioTemplateSessionModule: typeof (dream && dream.components && dream.components.StudioTemplateSessionModule) === 'function',
             hasTemplateHtmlWorkbench: typeof (dream && dream.components && dream.components.TemplateHtmlWorkbench) === 'function',
             hasTemplateHtmlPlanningPlugin: typeof (dream && dream.components && dream.components.TemplateHtmlPlanningPlugin) === 'function',
             hasTemplateHtmlSessionModule: typeof (dream && dream.components && dream.components.TemplateHtmlSessionModule) === 'function',
@@ -547,6 +551,18 @@
             debugFetchPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.FetchPlanningRemoteAdapter === debug.planning.FetchPlanningRemoteAdapter,
             debugWorkerPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.WorkerPlanningRemoteAdapter === debug.planning.WorkerPlanningRemoteAdapter,
             debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
+            hasStudioTemplatePlanningGoalReview: dream && dream.components && dream.components.STUDIO_TEMPLATE_PLANNING_GOALS
+                ? dream.components.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+                : null,
+            hasStudioTemplateModuleType: dream && dream.components
+                ? dream.components.STUDIO_TEMPLATE_MODULE_TYPE
+                : null,
+            hasStudioTemplateDescribeCommand: dream && dream.components && dream.components.STUDIO_TEMPLATE_COMMANDS
+                ? dream.components.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
+                : null,
+            hasStudioTemplateCompileTask: dream && dream.components && dream.components.STUDIO_TEMPLATE_TASKS
+                ? dream.components.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
+                : null,
             hasWorkspaceDocumentPlanningGoalReview: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
                 ? dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
                 : null,
@@ -627,6 +643,10 @@
             report.hasFetchPlanningRemoteAdapter === true &&
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
+            report.hasStudioTemplateEditor === true &&
+            report.hasStudioTemplateWorkbench === true &&
+            report.hasStudioTemplatePlanningPlugin === true &&
+            report.hasStudioTemplateSessionModule === true &&
             report.hasTemplateHtmlWorkbench === true &&
             report.hasTemplateHtmlPlanningPlugin === true &&
             report.hasTemplateHtmlSessionModule === true &&
@@ -649,6 +669,10 @@
             report.debugFetchPlanningRemoteAdapterMirrorsDream === true &&
             report.debugWorkerPlanningRemoteAdapterMirrorsDream === true &&
             report.debugPlanningPluginMirrorsDream === true &&
+            report.hasStudioTemplatePlanningGoalReview === 'studio-template:review-active-template' &&
+            report.hasStudioTemplateModuleType === 'studio-template' &&
+            report.hasStudioTemplateDescribeCommand === 'studio-template:describe-template' &&
+            report.hasStudioTemplateCompileTask === 'studio-template:compile-preview' &&
             report.hasTemplateHtmlPlanningGoalReview === 'template-html:review-active-template' &&
             report.hasTemplateHtmlModuleType === 'template-html' &&
             report.hasTemplateHtmlDescribeCommand === 'template-html:describe-template' &&
@@ -2172,6 +2196,201 @@
             report.snapshotKind === 'template-html-document' &&
             report.snapshotTitle === 'Landing Page' &&
             report.snapshotSource === 'template-html';
+
+        clearTabbedPane(tabbedPane);
+        workbench.uninstall();
+        return report;
+    }
+
+    async function t13StudioTemplateWorkbench() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+        let workbench = new dream.components.StudioTemplateWorkbench({
+            tabbedPane: tabbedPane
+        });
+
+        clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        let installOk = workbench.install();
+        let opened = workbench.openTemplateDocument({
+            sessionId: 'docsess-studio-workbench',
+            title: 'Blog Category Page',
+            resourceRef: 'workspace-document:blog-category-page',
+            projectData: {
+                htmlOriginal: '<main>\n  <section data-region=\"posts\">Blog Category Page</section>\n</main>',
+                compileOptions: {
+                    visibility: 'authenticated'
+                },
+                previewData: {
+                    user: {
+                        displayName: 'Ada'
+                    }
+                },
+                annotationsJson: {
+                    regions: [
+                        {
+                            id: 'posts',
+                            selector: '[data-region=\"posts\"]'
+                        }
+                    ]
+                },
+                canvasMode: 'annotate'
+            }
+        });
+        let session = tabbedPane.getDocumentSessionManager().getSession('docsess-studio-workbench');
+        let viewIds = workbench.getViewIds();
+        let initialActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let editorManager = tabbedPane.getEditorManager();
+        let canvasEditor = editorManager != null && editorManager.editors instanceof Map
+            ? editorManager.editors.get(viewIds.canvas)
+            : null;
+        let initialState = canvasEditor != null && typeof canvasEditor.getViewState === 'function'
+            ? canvasEditor.getViewState()
+            : null;
+        let panels = workbench.getActivePanels();
+        let tools = workbench.getActiveTools();
+        let description = workbench.describeActiveTemplate();
+        let setCompileOptions = workbench.setActiveCompileOptions({
+            visibility: 'guest',
+            variant: 'compact'
+        });
+        let setPreviewData = workbench.setActivePreviewData({
+            user: {
+                displayName: 'Grace'
+            }
+        });
+        let setAnnotationsJson = workbench.setActiveAnnotationsJson({
+            regions: [
+                {
+                    id: 'posts',
+                    selector: '[data-region=\"posts\"]'
+                },
+                {
+                    id: 'sidebar',
+                    selector: '[data-region=\"sidebar\"]'
+                }
+            ]
+        });
+        let setCanvasMode = workbench.setActiveCanvasMode('bind');
+        let compileTask = await workbench.compileActiveTemplate({
+            mode: 'preview'
+        });
+        let switchToSource = await workbench.switchActiveToSource();
+        let activeViewAfterSource = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let sourceEditor = editorManager != null && editorManager.editors instanceof Map
+            ? editorManager.editors.get(viewIds.source)
+            : null;
+        let sourceState = sourceEditor != null && typeof sourceEditor.getViewState === 'function'
+            ? sourceEditor.getViewState()
+            : null;
+        let switchToCanvas = await workbench.switchActiveToCanvas();
+        let activeViewAfterCanvas = tabbedPane.getEditorHostRuntime().getActiveViewId();
+        let reviewActive = await workbench.reviewActiveTemplate();
+        let activeViewAfterReview = tabbedPane.getEditorHostRuntime().getActiveViewId();
+
+        let report = {
+            installOk: installOk,
+            openedSessionId: opened != null ? opened.sessionId : null,
+            sourceContextId: opened != null ? opened.sourceContextId : null,
+            canvasContextId: opened != null ? opened.canvasContextId : null,
+            sessionContextCount: session != null ? session.getContextIds().length : null,
+            sessionDocumentType: session != null ? session.getDocumentType() : null,
+            initialActiveViewId: initialActiveViewId,
+            initialStateKind: initialState != null ? initialState.kind : null,
+            initialStateSource: initialState != null && initialState.meta != null ? initialState.meta.source : null,
+            initialCanvasMode: initialState != null && initialState.meta != null ? initialState.meta.canvasMode : null,
+            panelLabels: panels.map(function (item) {
+                return item.label;
+            }),
+            toolLabels: tools.map(function (item) {
+                return item.label;
+            }),
+            descriptionOutput: description != null ? description.output : null,
+            setCompileOptionsOutput: setCompileOptions != null ? setCompileOptions.output : null,
+            setPreviewDataOutput: setPreviewData != null ? setPreviewData.output : null,
+            setAnnotationsOutput: setAnnotationsJson != null ? setAnnotationsJson.output : null,
+            setCanvasModeOutput: setCanvasMode != null ? setCanvasMode.output : null,
+            compileTaskStatus: compileTask != null ? compileTask.status : null,
+            compileTaskOutput: compileTask != null ? compileTask.output : null,
+            switchToSourceOk: switchToSource != null && switchToSource.execution != null ? switchToSource.execution.ok : null,
+            activeViewAfterSource: activeViewAfterSource,
+            sourceStateKind: sourceState != null ? sourceState.kind : null,
+            sourceStateSource: sourceState != null && sourceState.meta != null ? sourceState.meta.source : null,
+            sourceStateCanvasMode: sourceState != null && sourceState.meta != null ? sourceState.meta.canvasMode : null,
+            sourceStateCompileVariant: sourceState != null && sourceState.meta != null && sourceState.meta.compileOptions != null
+                ? sourceState.meta.compileOptions.variant
+                : null,
+            sourceStatePreviewName: sourceState != null && sourceState.meta != null && sourceState.meta.previewData != null && sourceState.meta.previewData.user != null
+                ? sourceState.meta.previewData.user.displayName
+                : null,
+            sourceStateAnnotationCount: sourceState != null && sourceState.meta != null && sourceState.meta.annotationsJson != null && Array.isArray(sourceState.meta.annotationsJson.regions)
+                ? sourceState.meta.annotationsJson.regions.length
+                : null,
+            switchToCanvasOk: switchToCanvas != null && switchToCanvas.execution != null ? switchToCanvas.execution.ok : null,
+            activeViewAfterCanvas: activeViewAfterCanvas,
+            reviewActiveOk: reviewActive != null && reviewActive.execution != null ? reviewActive.execution.ok : null,
+            activeViewAfterReview: activeViewAfterReview,
+            ok: false
+        };
+
+        report.ok =
+            report.installOk === true &&
+            report.openedSessionId === 'docsess-studio-workbench' &&
+            typeof report.sourceContextId === 'string' &&
+            typeof report.canvasContextId === 'string' &&
+            report.sourceContextId !== report.canvasContextId &&
+            report.sessionContextCount === 2 &&
+            report.sessionDocumentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.initialActiveViewId === viewIds.canvas &&
+            report.initialStateKind === 'studio-template-document' &&
+            report.initialStateSource === 'studio-template' &&
+            report.initialCanvasMode === 'annotate' &&
+            report.panelLabels.join(',') === 'Compile Options (JSON),Preview Data (JSON),Inspector,Annotations JSON' &&
+            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Preview' &&
+            report.descriptionOutput != null &&
+            report.descriptionOutput.documentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.descriptionOutput.canvasMode === 'annotate' &&
+            report.descriptionOutput.compileOptions != null &&
+            report.descriptionOutput.compileOptions.visibility === 'authenticated' &&
+            report.descriptionOutput.previewData != null &&
+            report.descriptionOutput.previewData.user != null &&
+            report.descriptionOutput.previewData.user.displayName === 'Ada' &&
+            report.descriptionOutput.annotationsJson != null &&
+            Array.isArray(report.descriptionOutput.annotationsJson.regions) &&
+            report.descriptionOutput.annotationsJson.regions.length === 1 &&
+            report.setCompileOptionsOutput != null &&
+            report.setCompileOptionsOutput.compileOptions != null &&
+            report.setCompileOptionsOutput.compileOptions.variant === 'compact' &&
+            report.setPreviewDataOutput != null &&
+            report.setPreviewDataOutput.previewData != null &&
+            report.setPreviewDataOutput.previewData.user != null &&
+            report.setPreviewDataOutput.previewData.user.displayName === 'Grace' &&
+            report.setAnnotationsOutput != null &&
+            report.setAnnotationsOutput.annotationsJson != null &&
+            Array.isArray(report.setAnnotationsOutput.annotationsJson.regions) &&
+            report.setAnnotationsOutput.annotationsJson.regions.length === 2 &&
+            report.setCanvasModeOutput != null &&
+            report.setCanvasModeOutput.canvasMode === 'bind' &&
+            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskOutput != null &&
+            report.compileTaskOutput.documentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.compileTaskOutput.canvasMode === 'bind' &&
+            report.compileTaskOutput.compileOptions != null &&
+            report.compileTaskOutput.compileOptions.variant === 'compact' &&
+            typeof report.compileTaskOutput.compiledFragment === 'string' &&
+            report.switchToSourceOk === true &&
+            report.activeViewAfterSource === viewIds.source &&
+            report.sourceStateKind === 'studio-template-document' &&
+            report.sourceStateSource === 'studio-template' &&
+            report.sourceStateCanvasMode === 'bind' &&
+            report.sourceStateCompileVariant === 'compact' &&
+            report.sourceStatePreviewName === 'Grace' &&
+            report.sourceStateAnnotationCount === 2 &&
+            report.switchToCanvasOk === true &&
+            report.activeViewAfterCanvas === viewIds.canvas &&
+            report.reviewActiveOk === true &&
+            report.activeViewAfterReview === viewIds.canvas;
 
         clearTabbedPane(tabbedPane);
         workbench.uninstall();
@@ -7460,6 +7679,7 @@
         't13-task-runtime': t13TaskRuntime,
         't13-contribution-registry': t13ContributionRegistry,
         't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
+        't13-studio-template-workbench': t13StudioTemplateWorkbench,
         't13-template-html-session-module': t13TemplateHtmlSessionModule,
         't13-template-html-workbench': t13TemplateHtmlWorkbench,
         't13-visible-contribution-hosts': t13VisibleContributionHosts,
@@ -7515,6 +7735,7 @@
             't13-task-runtime',
             't13-contribution-registry',
             't13-workspace-document-session-module',
+            't13-studio-template-workbench',
             't13-template-html-session-module',
             't13-template-html-workbench',
             't13-visible-contribution-hosts',

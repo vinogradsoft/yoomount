@@ -59,6 +59,10 @@ function renderMetaRows(meta) {
         rows.push({label: 'Template', value: meta.templateTitle});
     }
 
+    if (typeof meta.canvasMode === 'string' && meta.canvasMode.length > 0) {
+        rows.push({label: 'Canvas mode', value: meta.canvasMode});
+    }
+
     if (rows.length === 0) {
         return '';
     }

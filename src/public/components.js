@@ -12,6 +12,22 @@ export {default as ContributionPanelCard} from "../components/ContributionPanelC
 export {default as ContributionPanelHost} from "../components/ContributionPanelHost";
 export {default as ContributionRegistry} from "../components/ContributionRegistry";
 export {default as ContributionToolButton} from "../components/ContributionToolButton";
+export {default as StudioTemplateEditor} from "../components/StudioTemplateEditor";
+export {
+    default as StudioTemplatePlanningPlugin,
+    STUDIO_TEMPLATE_PLANNING_GOALS
+} from "../components/StudioTemplatePlanningPlugin";
+export {
+    default as StudioTemplateSessionModule,
+    STUDIO_TEMPLATE_COMMANDS,
+    STUDIO_TEMPLATE_MODULE_TYPE,
+    STUDIO_TEMPLATE_TASKS
+} from "../components/StudioTemplateSessionModule";
+export {
+    default as StudioTemplateWorkbench,
+    STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS,
+    STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS
+} from "../components/StudioTemplateWorkbench";
 export {default as DocumentSession} from "../components/DocumentSession";
 export {default as DocumentSessionManager} from "../components/DocumentSessionManager";
 export {default as EditorHostRuntime} from "../components/EditorHostRuntime";

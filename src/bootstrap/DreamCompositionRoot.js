@@ -2,6 +2,19 @@ import Frame from "../components/Frame";
 import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
+import StudioTemplateEditor from "../components/StudioTemplateEditor";
+import StudioTemplatePlanningPlugin, {
+    STUDIO_TEMPLATE_PLANNING_GOALS
+} from "../components/StudioTemplatePlanningPlugin";
+import StudioTemplateSessionModule, {
+    STUDIO_TEMPLATE_COMMANDS,
+    STUDIO_TEMPLATE_MODULE_TYPE,
+    STUDIO_TEMPLATE_TASKS
+} from "../components/StudioTemplateSessionModule";
+import StudioTemplateWorkbench, {
+    STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS,
+    STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS
+} from "../components/StudioTemplateWorkbench";
 import DataManager from "../components/DataManager";
 import ActiveDocumentContributionBinder from "../components/ActiveDocumentContributionBinder";
 import ActiveDocumentMenuBinder from "../components/ActiveDocumentMenuBinder";
@@ -108,6 +121,16 @@ export function createBootstrapDebugApi() {
         Frame: Frame,
         MenuBar: MenuBar,
         MenuBarItem: MenuBarItem,
+        StudioTemplateEditor: StudioTemplateEditor,
+        StudioTemplateWorkbench: StudioTemplateWorkbench,
+        STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS: STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS,
+        STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS: STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS,
+        StudioTemplatePlanningPlugin: StudioTemplatePlanningPlugin,
+        STUDIO_TEMPLATE_PLANNING_GOALS: STUDIO_TEMPLATE_PLANNING_GOALS,
+        StudioTemplateSessionModule: StudioTemplateSessionModule,
+        STUDIO_TEMPLATE_MODULE_TYPE: STUDIO_TEMPLATE_MODULE_TYPE,
+        STUDIO_TEMPLATE_COMMANDS: STUDIO_TEMPLATE_COMMANDS,
+        STUDIO_TEMPLATE_TASKS: STUDIO_TEMPLATE_TASKS,
         TabbedPane: TabbedPane,
         TemplateHtmlWorkbench: TemplateHtmlWorkbench,
         TEMPLATE_HTML_WORKBENCH_TAB_LABELS: TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
