@@ -222,6 +222,63 @@ export default class WorkspaceDocumentSessionModule {
                         }
                     }
                 }
+            },
+            {
+                id: "workspace-document.menu.switch-visual",
+                category: "menu",
+                label: "Switch to Visual",
+                order: 10,
+                meta: {
+                    path: "View/Switch to Visual",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: WORKSPACE_DOCUMENT_PLANNING_GOALS.SWITCH_TO_VISUAL,
+                                text: "Switch the active workspace document to visual"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id: "workspace-document.menu.switch-source",
+                category: "menu",
+                label: "Switch to Source",
+                order: 20,
+                meta: {
+                    path: "View/Switch to Source",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: WORKSPACE_DOCUMENT_PLANNING_GOALS.SWITCH_TO_SOURCE,
+                                text: "Switch the active workspace document to source"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id: "workspace-document.menu.compile-preview",
+                category: "menu",
+                label: "Compile Preview",
+                order: 30,
+                meta: {
+                    path: "Run/Compile Preview",
+                    execute: {
+                        channel: "task",
+                        actionName: "run",
+                        payload: {
+                            taskType: WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
+                            input: {
+                                mode: "preview"
+                            }
+                        }
+                    }
+                }
             }
         ];
 

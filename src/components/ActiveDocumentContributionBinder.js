@@ -37,17 +37,8 @@ function toPanelHostMap(input = {}) {
     return map;
 }
 
-function removeAllComponents(host, disposeComponent) {
-    if (host == null || typeof host.getComponents !== 'function' || typeof host.removeComponentAt !== 'function') {
-        return;
-    }
-
-    while (host.getComponents().length > 0) {
-        let removed = host.removeComponentAt(host.getComponents().length - 1);
-        if (removed != null) {
-            disposeComponent(removed);
-        }
-    }
+function hasComponents(host) {
+    return host != null && typeof host.getComponentCount === 'function' && host.getComponentCount() > 0;
 }
 
 export default class ActiveDocumentContributionBinder {
@@ -62,6 +53,8 @@ export default class ActiveDocumentContributionBinder {
         this.panelHosts = toPanelHostMap(panelHosts);
         this.installed = false;
         this.boundSelectedModel = null;
+        this.renderedToolComponents = [];
+        this.renderedPanelComponents = new Map();
         this.registryListener = {
             stateChanged: () => {
                 this.refresh();
@@ -270,17 +263,21 @@ export default class ActiveDocumentContributionBinder {
             let hostKey = entry[0];
             let host = entry[1];
             let items = groups[hostKey] || [];
-            removeAllComponents(host, this.disposeComponent.bind(this));
+            let nextComponents = [];
+            this.detachManagedComponents(host, this.renderedPanelComponents.get(hostKey) || []);
 
             for (let j = 0; j < items.length; j++) {
                 let component = this.createContributionComponent(items[j], 'panel', route, session);
                 if (component != null) {
                     host.add(component);
+                    nextComponents.push(component);
                 }
             }
 
+            this.renderedPanelComponents.set(hostKey, nextComponents);
+
             if (typeof host.setVisible === 'function') {
-                host.setVisible(items.length > 0);
+                host.setVisible(hasComponents(host));
             }
         }
     }
@@ -291,34 +288,55 @@ export default class ActiveDocumentContributionBinder {
             return;
         }
 
-        removeAllComponents(host, this.disposeComponent.bind(this));
+        this.detachManagedComponents(host, this.renderedToolComponents);
+        let nextComponents = [];
 
         for (let i = 0; i < descriptors.length; i++) {
             let component = this.createContributionComponent(descriptors[i], 'tool', route, session);
             if (component != null) {
                 host.add(component);
+                nextComponents.push(component);
             }
         }
 
+        this.renderedToolComponents = nextComponents;
+
         if (typeof host.setVisible === 'function') {
-            host.setVisible(descriptors.length > 0);
+            host.setVisible(hasComponents(host));
         }
     }
 
     clearHosts() {
         let hostEntries = Object.entries(this.panelHosts);
         for (let i = 0; i < hostEntries.length; i++) {
+            let hostKey = hostEntries[i][0];
             let host = hostEntries[i][1];
-            removeAllComponents(host, this.disposeComponent.bind(this));
+            this.detachManagedComponents(host, this.renderedPanelComponents.get(hostKey) || []);
+            this.renderedPanelComponents.set(hostKey, []);
             if (host != null && typeof host.setVisible === 'function') {
-                host.setVisible(false);
+                host.setVisible(hasComponents(host));
             }
         }
 
         let toolHost = this.getToolHost();
-        removeAllComponents(toolHost, this.disposeComponent.bind(this));
+        this.detachManagedComponents(toolHost, this.renderedToolComponents);
+        this.renderedToolComponents = [];
         if (toolHost != null && typeof toolHost.setVisible === 'function') {
-            toolHost.setVisible(false);
+            toolHost.setVisible(hasComponents(toolHost));
+        }
+    }
+
+    detachManagedComponents(host, components) {
+        if (host == null || !Array.isArray(components)) {
+            return;
+        }
+
+        for (let i = 0; i < components.length; i++) {
+            let component = components[i];
+            if (component != null && typeof component.getParent === 'function' && component.getParent() === host) {
+                host.removeComponent(component);
+            }
+            this.disposeComponent(component);
         }
     }
 

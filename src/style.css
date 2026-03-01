@@ -564,6 +564,10 @@ body.cmln-dnd-feedback-reject{
     margin-left: 8px;
 }
 
+.cmln-top-bar .cmln-menu-bar{
+    margin-right: 12px;
+}
+
 .cmln-contribution-tool-button{
     display:flex;
     flex-direction:column;

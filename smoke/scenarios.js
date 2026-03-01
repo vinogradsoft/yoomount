@@ -491,6 +491,8 @@
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (dream && dream.components && dream.components.ActiveDocumentContributionBinder) === 'function',
+            hasActiveDocumentMenuBinder: typeof (dream && dream.components && dream.components.ActiveDocumentMenuBinder) === 'function',
+            hasMenuBar: typeof (dream && dream.components && dream.components.MenuBar) === 'function',
             hasContributionPanelCard: typeof (dream && dream.components && dream.components.ContributionPanelCard) === 'function',
             hasContributionPanelHost: typeof (dream && dream.components && dream.components.ContributionPanelHost) === 'function',
             hasContributionRegistry: typeof (dream && dream.components && dream.components.ContributionRegistry) === 'function',
@@ -524,6 +526,7 @@
             debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
             debugContributionBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
+            debugMenuBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
             debugDndMirrorsDream: dream && debug && dream.dnd.DnDService === debug.dnd.DnDService,
             debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
@@ -589,6 +592,8 @@
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === true &&
             report.hasActiveDocumentContributionBinder === true &&
+            report.hasActiveDocumentMenuBinder === true &&
+            report.hasMenuBar === true &&
             report.hasContributionPanelCard === true &&
             report.hasContributionPanelHost === true &&
             report.hasContributionRegistry === true &&
@@ -620,6 +625,7 @@
             report.debugBusMirrorsDream === true &&
             report.debugComponentsMirrorsDream === true &&
             report.debugContributionBinderMirrorsDream === true &&
+            report.debugMenuBinderMirrorsDream === true &&
             report.debugDndMirrorsDream === true &&
             report.debugPlanningMirrorsDream === true &&
             report.debugPlanningValidatorMirrorsDream === true &&
@@ -2336,6 +2342,287 @@
             report.activeViewAfterTemplateClick === viewIds.source &&
             report.activeViewAfterWorkspaceClick === viewIds.canvas &&
             report.activeSessionAfterRestore === 'docsess-template-visible-hosts';
+
+        workbench.uninstall();
+        clearTabbedPane(tabbedPane);
+        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        root.remove();
+        return report;
+    }
+
+    async function t13ActiveDocumentMenuBar() {
+        let dream = await getDream();
+        let host = await createStandaloneFrameRoot(dream, "t13-active-document-menu-bar");
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new dream.components.TabbedPane();
+        let workbench = new dream.components.TemplateHtmlWorkbench({
+            tabbedPane: tabbedPane,
+            frame: frame
+        });
+        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+            tabbedPane: tabbedPane
+        });
+        let viewIds = workbench.getViewIds();
+
+        function getRootLabels(menuHost) {
+            let rootElement = menuHost != null ? document.getElementById(menuHost.getID()) : null;
+            if (rootElement == null) {
+                return [];
+            }
+
+            return Array.from(rootElement.querySelectorAll(".cmln-menu-bar-item .cmln-text")).map(function (element) {
+                return element.textContent.trim();
+            }).filter(Boolean);
+        }
+
+        function getVisiblePopupLabels() {
+            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            if (popups.length === 0) {
+                return [];
+            }
+
+            let popup = popups[popups.length - 1];
+            return Array.from(popup.querySelectorAll(".cmln-popup-menu-item .cmln-item-text")).map(function (element) {
+                return element.textContent.trim();
+            }).filter(Boolean);
+        }
+
+        function clickRoot(menuHost, label) {
+            let rootElement = menuHost != null ? document.getElementById(menuHost.getID()) : null;
+            if (rootElement == null) {
+                return false;
+            }
+
+            let item = Array.from(rootElement.querySelectorAll(".cmln-menu-bar-item")).find(function (element) {
+                let text = element.querySelector(".cmln-text");
+                return text != null && text.textContent.trim() === label;
+            });
+
+            if (item == null) {
+                return false;
+            }
+
+            item.click();
+            return true;
+        }
+
+        function clickVisiblePopupItem(label) {
+            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            if (popups.length === 0) {
+                return false;
+            }
+
+            for (let i = popups.length - 1; i >= 0; i--) {
+                let item = Array.from(popups[i].querySelectorAll(".cmln-popup-menu-item")).find(function (element) {
+                    let text = element.querySelector(".cmln-item-text");
+                    return text != null && text.textContent.trim() === label;
+                });
+                if (item != null) {
+                    item.click();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        clearTabbedPane(tabbedPane);
+        disableBuiltinDemoEditors(tabbedPane);
+
+        frame.addTo("center", tabbedPane);
+        frame.setVisible(true);
+
+        workbench.install({
+            frame: frame
+        });
+        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+
+        let opened = workbench.openTemplateDocument({
+            sessionId: "docsess-template-menu-hosts",
+            title: "Landing Page",
+            resourceRef: "workspace-document:landing-page",
+            projectData: {
+                html: "<main><section>Landing Page</section></main>"
+            }
+        });
+
+        let menuHost = workbench.getMenuHost();
+        await waitFor(function () {
+            let labels = getRootLabels(menuHost);
+            return labels.length >= 3 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "visible active document menu roots"
+        });
+
+        let rootLabels = getRootLabels(menuHost);
+
+        tabbedPane.captureActiveDocumentSnapshot({
+            state: {
+                step: "T1"
+            }
+        });
+        tabbedPane.captureActiveDocumentSnapshot({
+            state: {
+                step: "T2"
+            }
+        });
+
+        clickRoot(menuHost, "Edit");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Undo") !== -1 && labels.indexOf("Redo") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template edit menu items"
+        });
+        let templateEditLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Undo");
+
+        let templateUndoSnapshot = await waitFor(function () {
+            let snapshot = tabbedPane.getCurrentActiveDocumentSnapshot();
+            if (snapshot == null || typeof snapshot.getState !== "function") {
+                return false;
+            }
+            let state = snapshot.getState();
+            return state != null && state.step === "T1" ? snapshot : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template undo from menu"
+        });
+
+        clickRoot(menuHost, "View");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Switch to Canvas") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template view menu items"
+        });
+        let templateViewLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Switch to Source");
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.source;
+        }, {
+            timeoutMs: 4000,
+            label: "template source switch from menu"
+        });
+
+        clickRoot(menuHost, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Template") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template run menu items"
+        });
+        let templateRunLabels = getVisiblePopupLabels();
+
+        let workspaceContextId = tabbedPane.openWorkspaceContext({
+            title: "Workspace Source",
+            sessionId: "docsess-workspace-menu-hosts",
+            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            editorType: viewIds.source,
+            resourceRef: "workspace-document:menu-host-workspace",
+            projectData: {
+                source: "json-menu",
+                menuPath: "Debug/Menu Hosts"
+            }
+        });
+
+        tabbedPane.selectWorkspaceContext(workspaceContextId);
+
+        clickRoot(menuHost, "View");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Switch to Visual") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "workspace view menu items"
+        });
+        let workspaceViewLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Switch to Visual");
+
+        await waitFor(function () {
+            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.canvas;
+        }, {
+            timeoutMs: 4000,
+            label: "workspace visual switch from menu"
+        });
+
+        clickRoot(menuHost, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Preview") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "workspace run menu items"
+        });
+        let workspaceRunLabels = getVisiblePopupLabels();
+        clickVisiblePopupItem("Compile Preview");
+
+        let workspaceCompileTask = await waitFor(function () {
+            let runtime = tabbedPane.getTaskRuntime("docsess-workspace-menu-hosts");
+            if (runtime == null || typeof runtime.getTasks !== "function") {
+                return false;
+            }
+            let tasks = runtime.getTasks();
+            let task = tasks[tasks.length - 1] || null;
+            return task != null && task.taskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === dream.components.TASK_STATUSES.COMPLETED
+                ? task
+                : false;
+        }, {
+            timeoutMs: 4000,
+            label: "workspace compile task from menu"
+        });
+
+        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
+
+        clickRoot(menuHost, "Run");
+        await waitFor(function () {
+            let labels = getVisiblePopupLabels();
+            return labels.indexOf("Compile Template") !== -1 ? labels : false;
+        }, {
+            timeoutMs: 4000,
+            label: "template run menu items restored"
+        });
+        let restoredRunLabels = getVisiblePopupLabels();
+
+        let report = {
+            hasMenuBinder: workbench.getMenuBinder() instanceof dream.components.ActiveDocumentMenuBinder,
+            hasMenuHost: menuHost instanceof dream.components.MenuBar,
+            rootLabels: rootLabels,
+            templateEditLabels: templateEditLabels,
+            templateViewLabels: templateViewLabels,
+            templateRunLabels: templateRunLabels,
+            templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
+            activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
+            workspaceViewLabels: workspaceViewLabels,
+            workspaceRunLabels: workspaceRunLabels,
+            workspaceCompileTaskType: workspaceCompileTask != null ? workspaceCompileTask.taskType : null,
+            workspaceCompileTaskStatus: workspaceCompileTask != null ? workspaceCompileTask.status : null,
+            restoredRunLabels: restoredRunLabels,
+            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
+            ok: false
+        };
+
+        report.ok =
+            report.hasMenuBinder === true &&
+            report.hasMenuHost === true &&
+            report.rootLabels.join(",") === "Edit,View,Run" &&
+            report.templateEditLabels.join(",") === "Undo,Redo" &&
+            report.templateViewLabels.join(",") === "Switch to Canvas,Switch to Source" &&
+            report.templateRunLabels.join(",") === "Compile Template" &&
+            report.templateUndoStep === "T1" &&
+            report.activeViewAfterTemplateSwitch === viewIds.source &&
+            report.workspaceViewLabels.join(",") === "Switch to Visual,Switch to Source" &&
+            report.workspaceRunLabels.join(",") === "Compile Preview" &&
+            report.workspaceCompileTaskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
+            report.workspaceCompileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.restoredRunLabels.join(",") === "Compile Template" &&
+            report.activeSessionAfterRestore === "docsess-template-menu-hosts";
 
         workbench.uninstall();
         clearTabbedPane(tabbedPane);
@@ -6822,6 +7109,7 @@
         't13-template-html-session-module': t13TemplateHtmlSessionModule,
         't13-template-html-workbench': t13TemplateHtmlWorkbench,
         't13-visible-contribution-hosts': t13VisibleContributionHosts,
+        't13-active-document-menu-bar': t13ActiveDocumentMenuBar,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -6875,6 +7163,7 @@
             't13-template-html-session-module',
             't13-template-html-workbench',
             't13-visible-contribution-hosts',
+            't13-active-document-menu-bar',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
@@ -6902,6 +7191,7 @@
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
             't13-visible-contribution-hosts',
+            't13-active-document-menu-bar',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'

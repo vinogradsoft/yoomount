@@ -217,6 +217,63 @@ export default class TemplateHtmlSessionModule {
                         }
                     }
                 }
+            },
+            {
+                id: "template-html.menu.switch-canvas",
+                category: "menu",
+                label: "Switch to Canvas",
+                order: 10,
+                meta: {
+                    path: "View/Switch to Canvas",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: TEMPLATE_HTML_PLANNING_GOALS.SWITCH_TO_CANVAS,
+                                text: "Switch the active template to canvas"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id: "template-html.menu.switch-source",
+                category: "menu",
+                label: "Switch to Source",
+                order: 20,
+                meta: {
+                    path: "View/Switch to Source",
+                    execute: {
+                        channel: "planning",
+                        actionName: "runLocal",
+                        payload: {
+                            goal: {
+                                type: TEMPLATE_HTML_PLANNING_GOALS.SWITCH_TO_SOURCE,
+                                text: "Switch the active template to source"
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                id: "template-html.menu.compile-template",
+                category: "menu",
+                label: "Compile Template",
+                order: 30,
+                meta: {
+                    path: "Run/Compile Template",
+                    execute: {
+                        channel: "task",
+                        actionName: "run",
+                        payload: {
+                            taskType: TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
+                            input: {
+                                mode: "preview"
+                            }
+                        }
+                    }
+                }
             }
         ];
 

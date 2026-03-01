@@ -1,8 +1,11 @@
 import ActiveDocumentContributionBinder from "./ActiveDocumentContributionBinder";
+import ActiveDocumentMenuBinder from "./ActiveDocumentMenuBinder";
+import {createActiveDocumentMenuContributions} from "./ActiveDocumentMenuDefaults";
 import ContributionPanelHost from "./ContributionPanelHost";
 import DataManager from "./DataManager";
 import EditorManager from "./EditorManager";
 import MemoryDataManager from "./MemoryDataManager";
+import MenuBar from "./MenuBar";
 import TemplateHtmlPlanningPlugin, {TEMPLATE_HTML_PLANNING_GOALS} from "./TemplateHtmlPlanningPlugin";
 import TemplateHtmlSessionModule, {
     TEMPLATE_HTML_COMMANDS,
@@ -52,6 +55,7 @@ export default class TemplateHtmlWorkbench {
         frame = null,
         module = null,
         planningPlugin = null,
+        menuHost = null,
         toolHost = null,
         leftPanelHost = null,
         rightPanelHost = null,
@@ -68,15 +72,18 @@ export default class TemplateHtmlWorkbench {
                 tabbedPane: tabbedPane
             })
         });
+        this.menuHost = menuHost || null;
         this.toolHost = toolHost || null;
         this.leftPanelHost = leftPanelHost || null;
         this.rightPanelHost = rightPanelHost || null;
+        this.createdMenuHost = null;
         this.createdToolHost = null;
         this.createdLeftPanelHost = null;
         this.createdRightPanelHost = null;
         this.createdDataManager = false;
         this.createdEditorManager = false;
         this.createdViewIds = new Set();
+        this.defaultMenuContributionKeys = [];
         this.contributionBinder = new ActiveDocumentContributionBinder({
             tabbedPane: tabbedPane,
             toolHost: this.toolHost,
@@ -85,6 +92,10 @@ export default class TemplateHtmlWorkbench {
                 right: this.rightPanelHost
             }
         });
+        this.menuBinder = new ActiveDocumentMenuBinder({
+            tabbedPane: tabbedPane,
+            menuBar: this.menuHost
+        });
         this.setFrame(frame);
         this.setTabbedPane(tabbedPane);
     }
@@ -92,6 +103,7 @@ export default class TemplateHtmlWorkbench {
     setTabbedPane(tabbedPane) {
         this.tabbedPane = tabbedPane;
         this.contributionBinder.setTabbedPane(tabbedPane);
+        this.menuBinder.setTabbedPane(tabbedPane);
         if (this.module != null && typeof this.module.setTabbedPane === "function") {
             this.module.setTabbedPane(tabbedPane);
         }
@@ -115,6 +127,14 @@ export default class TemplateHtmlWorkbench {
 
     getContributionBinder() {
         return this.contributionBinder;
+    }
+
+    getMenuBinder() {
+        return this.menuBinder;
+    }
+
+    getMenuHost() {
+        return this.menuHost;
     }
 
     getToolHost() {
@@ -143,6 +163,7 @@ export default class TemplateHtmlWorkbench {
     install({
         tabbedPane = null,
         frame = null,
+        menuHost = null,
         toolHost = null,
         leftPanelHost = null,
         rightPanelHost = null
@@ -161,11 +182,14 @@ export default class TemplateHtmlWorkbench {
         this.ensureEditorViews(host);
         this.ensureContributionHosts({
             frame: this.getFrame(),
+            menuHost: menuHost,
             toolHost: toolHost,
             leftPanelHost: leftPanelHost,
             rightPanelHost: rightPanelHost
         });
+        this.ensureDefaultMenuContributions(host);
         host.registerDocumentTypeModule(TEMPLATE_HTML_MODULE_TYPE, this.module);
+        this.menuBinder.install();
         this.contributionBinder.install();
         return true;
     }
@@ -176,7 +200,9 @@ export default class TemplateHtmlWorkbench {
             return false;
         }
 
+        this.menuBinder.uninstall();
         this.contributionBinder.uninstall();
+        this.unregisterDefaultMenuContributions(host);
         host.unregisterDocumentTypeModule(TEMPLATE_HTML_MODULE_TYPE);
         this.unregisterCreatedEditorViews(host);
         this.detachCreatedContributionHosts();
@@ -393,11 +419,13 @@ export default class TemplateHtmlWorkbench {
 
     ensureContributionHosts({
         frame = null,
+        menuHost = null,
         toolHost = null,
         leftPanelHost = null,
         rightPanelHost = null
     } = {}) {
         let resolvedFrame = frame || this.getFrame();
+        this.setMenuHost(menuHost || this.menuHost);
         this.setToolHost(toolHost || this.toolHost);
         this.setLeftPanelHost(leftPanelHost || this.leftPanelHost);
         this.setRightPanelHost(rightPanelHost || this.rightPanelHost);
@@ -411,6 +439,12 @@ export default class TemplateHtmlWorkbench {
             this.createdToolHost = new TopBar();
             this.toolHost = this.createdToolHost;
             resolvedFrame.addTo("top", this.toolHost);
+        }
+
+        if (this.menuHost == null) {
+            this.createdMenuHost = new MenuBar();
+            this.menuHost = this.createdMenuHost;
+            this.toolHost.add(this.menuHost);
         }
 
         if (this.leftPanelHost == null) {
@@ -430,6 +464,11 @@ export default class TemplateHtmlWorkbench {
         }
 
         this.syncContributionBinderHosts();
+    }
+
+    setMenuHost(menuHost) {
+        this.menuHost = menuHost || null;
+        this.menuBinder.setMenuBar(this.menuHost);
     }
 
     setToolHost(toolHost) {
@@ -453,10 +492,33 @@ export default class TemplateHtmlWorkbench {
             right: this.rightPanelHost
         });
         this.contributionBinder.setToolHost(this.toolHost);
+        this.menuBinder.setMenuBar(this.menuHost);
+    }
+
+    ensureDefaultMenuContributions(host) {
+        if (this.defaultMenuContributionKeys.length > 0) {
+            return;
+        }
+
+        let descriptors = createActiveDocumentMenuContributions();
+        for (let i = 0; i < descriptors.length; i++) {
+            let key = host.registerDefaultContribution(descriptors[i]);
+            if (key != null) {
+                this.defaultMenuContributionKeys.push(key);
+            }
+        }
+    }
+
+    unregisterDefaultMenuContributions(host) {
+        for (let i = 0; i < this.defaultMenuContributionKeys.length; i++) {
+            host.unregisterContribution(this.defaultMenuContributionKeys[i]);
+        }
+        this.defaultMenuContributionKeys = [];
     }
 
     detachCreatedContributionHosts() {
         let createdHosts = [
+            this.createdMenuHost,
             this.createdToolHost,
             this.createdLeftPanelHost,
             this.createdRightPanelHost
@@ -472,6 +534,9 @@ export default class TemplateHtmlWorkbench {
             }
         }
 
+        if (this.menuHost === this.createdMenuHost) {
+            this.menuHost = null;
+        }
         if (this.toolHost === this.createdToolHost) {
             this.toolHost = null;
         }
@@ -482,6 +547,7 @@ export default class TemplateHtmlWorkbench {
             this.rightPanelHost = null;
         }
 
+        this.createdMenuHost = null;
         this.createdToolHost = null;
         this.createdLeftPanelHost = null;
         this.createdRightPanelHost = null;

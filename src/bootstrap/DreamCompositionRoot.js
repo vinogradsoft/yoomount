@@ -4,6 +4,11 @@ import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
 import ActiveDocumentContributionBinder from "../components/ActiveDocumentContributionBinder";
+import ActiveDocumentMenuBinder from "../components/ActiveDocumentMenuBinder";
+import {
+    ACTIVE_DOCUMENT_MENU_IDS,
+    createActiveDocumentMenuContributions
+} from "../components/ActiveDocumentMenuDefaults";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
 import ContributionPanelCard from "../components/ContributionPanelCard";
 import ContributionPanelHost from "../components/ContributionPanelHost";
@@ -122,6 +127,9 @@ export function createBootstrapDebugApi() {
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
         ActiveDocumentContributionBinder: ActiveDocumentContributionBinder,
+        ActiveDocumentMenuBinder: ActiveDocumentMenuBinder,
+        ACTIVE_DOCUMENT_MENU_IDS: ACTIVE_DOCUMENT_MENU_IDS,
+        createActiveDocumentMenuContributions: createActiveDocumentMenuContributions,
         ActiveDocumentRouter: ActiveDocumentRouter,
         ContributionPanelCard: ContributionPanelCard,
         ContributionPanelHost: ContributionPanelHost,

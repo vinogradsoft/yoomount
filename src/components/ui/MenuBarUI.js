@@ -176,6 +176,9 @@ class MPluginHandler {
         }
         component.setStateAccept(state);
         let sender = component.getSender();
+        if (sender == null || typeof sender.sendMessage !== 'function') {
+            return;
+        }
         let job = this.buildJobAccept(component.getName(), state);
         sender.sendMessage(job);
     }

@@ -1,6 +1,11 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
 export {default as ActiveDocumentContributionBinder} from "../components/ActiveDocumentContributionBinder";
+export {default as ActiveDocumentMenuBinder} from "../components/ActiveDocumentMenuBinder";
+export {
+    ACTIVE_DOCUMENT_MENU_IDS,
+    createActiveDocumentMenuContributions
+} from "../components/ActiveDocumentMenuDefaults";
 export {default as DataManager} from "../components/DataManager";
 export {default as ActiveDocumentRouter} from "../components/ActiveDocumentRouter";
 export {default as ContributionPanelCard} from "../components/ContributionPanelCard";
@@ -18,7 +23,10 @@ export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {default as EditorManager} from "../components/EditorManager";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
+export {default as MenuBar} from "../components/MenuBar";
+export {default as MenuBarItem} from "../components/MenuBarItem";
 export {default as MenuItem} from "../components/MenuItem";
+export {default as PopUpMenu} from "../components/PopUpMenu";
 export {default as Slot} from "../components/Slot";
 export {default as SlotSchema} from "../components/SlotSchema";
 export {default as Snapshot} from "../components/Snapshot";
