@@ -4,6 +4,7 @@ import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
+import ContributionRegistry from "../components/ContributionRegistry";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
@@ -85,6 +86,7 @@ export function createBootstrapDebugApi() {
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
         ActiveDocumentRouter: ActiveDocumentRouter,
+        ContributionRegistry: ContributionRegistry,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
         EditorCommandRegistry: EditorCommandRegistry,

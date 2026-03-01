@@ -7,6 +7,7 @@ import EditorHostRuntime from "./EditorHostRuntime";
 import EditorCommandRuntime from "./EditorCommandRuntime";
 import EditorEventLogRuntime from "./EditorEventLogRuntime";
 import TaskRuntime from "./TaskRuntime";
+import ContributionRegistry from "./ContributionRegistry";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import DocumentSessionManager from "./DocumentSessionManager";
 import ActiveDocumentRouter from "./ActiveDocumentRouter";
@@ -36,8 +37,10 @@ export default class TabbedPane extends Container {
         this.editorCommandRuntimes = new Map();
         this.editorEventLogRuntimes = new Map();
         this.taskRuntimes = new Map();
+        this.contributionRegistry = new ContributionRegistry(this.documentSessionManager);
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);
         this.workspaceBridge = new TabbedPaneWorkspaceBridge(this);
+        this.activeDocumentRouter.registerDefaultTarget('contribution', this.contributionRegistry);
         this.init();
     }
 
@@ -217,6 +220,10 @@ export default class TabbedPane extends Container {
         return this.activeDocumentRouter;
     }
 
+    getContributionRegistry() {
+        return this.contributionRegistry;
+    }
+
     ensureEditorCommandRuntime(sessionId, {documentType = null, resourceRef = null} = {}) {
         if (typeof sessionId !== 'string' || sessionId.length < 1) {
             return null;
@@ -381,6 +388,39 @@ export default class TabbedPane extends Container {
 
     routeActiveDocument(channel, actionName, payload = null) {
         return this.activeDocumentRouter.route(channel, actionName, payload);
+    }
+
+    registerContribution(descriptor) {
+        return this.contributionRegistry.registerContribution(descriptor);
+    }
+
+    registerDefaultContribution(descriptor) {
+        return this.contributionRegistry.registerDefaultContribution(descriptor);
+    }
+
+    registerDocumentTypeContribution(documentType, descriptor) {
+        return this.contributionRegistry.registerDocumentTypeContribution(documentType, descriptor);
+    }
+
+    registerSessionContribution(sessionId, descriptor) {
+        return this.contributionRegistry.registerSessionContribution(sessionId, descriptor);
+    }
+
+    unregisterContribution(idOrKey, scope = null) {
+        return this.contributionRegistry.unregisterContribution(idOrKey, scope);
+    }
+
+    getContribution(idOrKey, scope = null) {
+        return this.contributionRegistry.getContribution(idOrKey, scope);
+    }
+
+    listContributions(filter = null) {
+        return this.contributionRegistry.listContributions(filter);
+    }
+
+    getActiveDocumentContributions(filter = null) {
+        let resolved = this.routeActiveDocument('contribution', 'resolve', filter);
+        return Array.isArray(resolved) ? resolved : [];
     }
 
     executeActiveDocumentCommand(command) {

@@ -490,6 +490,7 @@
             hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
             hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
+            hasContributionRegistry: typeof (dream && dream.components && dream.components.ContributionRegistry) === 'function',
             hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
             hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
@@ -535,6 +536,7 @@
             report.hasBusNamespace === true &&
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === true &&
+            report.hasContributionRegistry === true &&
             report.hasDocumentSession === true &&
             report.hasDocumentSessionManager === true &&
             report.hasEditorCommandRegistry === true &&
@@ -1358,6 +1360,142 @@
             report.listenerLog[10] === 'cancelled:wait-preview' &&
             report.homepageRuntimeRemovedAfterClose === true &&
             report.profileRuntimeStillPresent === true;
+
+        clearTabbedPane(tabbedPane);
+        return report;
+    }
+
+    async function t13ContributionRegistry() {
+        let dream = await getDream();
+        let tabbedPane = new dream.components.TabbedPane();
+
+        clearTabbedPane(tabbedPane);
+
+        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+            title: 'Homepage Source',
+            sessionId: 'docsess-homepage',
+            sessionTitle: 'Homepage Template',
+            documentType: 'template-html',
+            editorType: 'source',
+            resourceRef: 'workspace-document:homepage'
+        });
+        let profileContextId = tabbedPane.openWorkspaceContext({
+            title: 'Profile Document',
+            sessionId: 'docsess-profile',
+            sessionTitle: 'Profile Document',
+            documentType: 'profile-json',
+            editorType: 'visual',
+            resourceRef: 'workspace-document:profile'
+        });
+
+        let registry = tabbedPane.getContributionRegistry();
+        let defaultOutlineKey = tabbedPane.registerDefaultContribution({
+            id: 'platform.panel.outline',
+            category: 'panel',
+            label: 'Outline',
+            targetSlots: ['right'],
+            order: 50
+        });
+        tabbedPane.registerDefaultContribution({
+            id: 'platform.tool.save',
+            category: 'tool',
+            label: 'Save',
+            order: 10
+        });
+        tabbedPane.registerDocumentTypeContribution('template-html', {
+            id: 'template.panel.inspector',
+            category: 'panel',
+            label: 'Template Inspector',
+            targetSlots: ['right'],
+            order: 20
+        });
+        tabbedPane.registerDocumentTypeContribution('template-html', {
+            id: 'template.tool.compile',
+            category: 'tool',
+            label: 'Compile',
+            order: 30
+        });
+        tabbedPane.registerDocumentTypeContribution('profile-json', {
+            id: 'profile.panel.preview-data',
+            category: 'panel',
+            label: 'Preview Data',
+            targetSlots: ['right'],
+            order: 25
+        });
+        tabbedPane.registerSessionContribution('docsess-profile', {
+            id: 'profile.session.inspector',
+            category: 'panel',
+            label: 'Profile Session Inspector',
+            targetSlots: ['right'],
+            order: 5
+        });
+        tabbedPane.registerSessionContribution('docsess-profile', {
+            id: 'profile.session.audit',
+            category: 'panel',
+            label: 'Profile Audit',
+            targetSlots: ['left'],
+            order: 40
+        });
+
+        let allPanels = tabbedPane.listContributions({category: 'panel'});
+        let profileRightPanels = tabbedPane.getActiveDocumentContributions({
+            category: 'panel',
+            slot: 'right'
+        });
+        let profileLeftPanels = tabbedPane.getActiveDocumentContributions({
+            category: 'panel',
+            slot: 'left'
+        });
+
+        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+
+        let homepageRightPanels = tabbedPane.getActiveDocumentContributions({
+            category: 'panel',
+            slot: 'right'
+        });
+        let homepageTools = tabbedPane.getActiveDocumentContributions({
+            category: 'tool'
+        });
+
+        let unregisteredOutline = tabbedPane.unregisterContribution(defaultOutlineKey);
+        let homepageRightPanelsAfterRemove = tabbedPane.getActiveDocumentContributions({
+            category: 'panel',
+            slot: 'right'
+        });
+
+        let report = {
+            hasRegistry: registry instanceof dream.components.ContributionRegistry,
+            totalPanels: allPanels.length,
+            profileRightLabels: profileRightPanels.map((item) => item.label),
+            profileLeftLabels: profileLeftPanels.map((item) => item.label),
+            homepageRightLabels: homepageRightPanels.map((item) => item.label),
+            homepageToolLabels: homepageTools.map((item) => item.label),
+            unregisteredOutline: unregisteredOutline,
+            homepageRightLabelsAfterRemove: homepageRightPanelsAfterRemove.map((item) => item.label),
+            profileSessionId: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
+            homepageContextId: homepageSourceContextId,
+            profileContextId: profileContextId,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRegistry === true &&
+            report.totalPanels === 5 &&
+            report.profileRightLabels.length === 3 &&
+            report.profileRightLabels[0] === 'Profile Session Inspector' &&
+            report.profileRightLabels[1] === 'Preview Data' &&
+            report.profileRightLabels[2] === 'Outline' &&
+            report.profileLeftLabels.length === 1 &&
+            report.profileLeftLabels[0] === 'Profile Audit' &&
+            report.homepageRightLabels.length === 2 &&
+            report.homepageRightLabels[0] === 'Template Inspector' &&
+            report.homepageRightLabels[1] === 'Outline' &&
+            report.homepageToolLabels.length === 2 &&
+            report.homepageToolLabels[0] === 'Save' &&
+            report.homepageToolLabels[1] === 'Compile' &&
+            report.unregisteredOutline === true &&
+            report.homepageRightLabelsAfterRemove.length === 1 &&
+            report.homepageRightLabelsAfterRemove[0] === 'Template Inspector';
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -4774,6 +4912,7 @@
         't13-editor-command-runtime': t13EditorCommandRuntime,
         't13-editor-event-log-runtime': t13EditorEventLogRuntime,
         't13-task-runtime': t13TaskRuntime,
+        't13-contribution-registry': t13ContributionRegistry,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -4816,6 +4955,7 @@
             't13-editor-command-runtime',
             't13-editor-event-log-runtime',
             't13-task-runtime',
+            't13-contribution-registry',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
