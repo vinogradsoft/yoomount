@@ -61,7 +61,7 @@ function descriptorCompare(left, right) {
     return left.id.localeCompare(right.id);
 }
 
-export default class ContributionRegistry {
+export default class DocumentContributionRegistry {
 
     constructor(sessionManager = null) {
         this.sessionManager = sessionManager;

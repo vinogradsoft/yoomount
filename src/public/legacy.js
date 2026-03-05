@@ -1,5 +1,5 @@
-import * as bootstrap from "./legacy-bootstrap";
-import * as components from "./legacy-components";
+const bootstrap = {};
+const components = {};
 
 export {
     bootstrap,

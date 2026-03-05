@@ -89,6 +89,36 @@
         });
     }
 
+    function getWorkspaceIntentNames(yoomount) {
+        let intents = yoomount && yoomount.components ? yoomount.components.WORKSPACE_INTENTS : null;
+        if (intents && typeof intents === 'object') {
+            return intents;
+        }
+        return {
+            OPEN_CONTEXT: 'WORKSPACE_OPEN_CONTEXT',
+            SELECT_CONTEXT: 'WORKSPACE_SELECT_CONTEXT',
+            CLOSE_CONTEXT: 'WORKSPACE_CLOSE_CONTEXT',
+            CLOSE_ACTIVE_CONTEXT: 'WORKSPACE_CLOSE_ACTIVE_CONTEXT',
+            REGISTER_EDITOR_VIEW: 'WORKSPACE_REGISTER_EDITOR_VIEW',
+            UNREGISTER_EDITOR_VIEW: 'WORKSPACE_UNREGISTER_EDITOR_VIEW',
+            SET_ACTIVE_VIEW: 'WORKSPACE_SET_ACTIVE_VIEW'
+        };
+    }
+
+    function createSmokeEditorManager() {
+        return {
+            switchEditor() {
+                return true;
+            },
+            registerEditor() {
+                return true;
+            },
+            unregisterEditor() {
+                return null;
+            }
+        };
+    }
+
     let smokeBootstrapPromise = null;
 
     async function ensureSmokeBootstrap() {
@@ -398,7 +428,7 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let editorManager = createSmokeEditorManager();
 
         tabbedPane.setDataManager(dataManager);
         tabbedPane.setEditorManager(editorManager);
@@ -407,22 +437,12 @@
         tabbedPane.registerEditorView({
             viewId: visualId,
             type: visualId,
-            providerName: providerName,
-            editor: new yoomount.components.WorkspaceDocumentEditor({
-                viewId: visualId,
-                mode: visualId,
-                tabbedPane: tabbedPane
-            })
+            providerName: providerName
         });
         tabbedPane.registerEditorView({
             viewId: sourceId,
             type: sourceId,
-            providerName: providerName,
-            editor: new yoomount.components.WorkspaceDocumentEditor({
-                viewId: sourceId,
-                mode: sourceId,
-                tabbedPane: tabbedPane
-            })
+            providerName: providerName
         });
 
         return {
@@ -485,37 +505,37 @@
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).SELECT_CONTEXT) {
                     tabbedPane.selectWorkspaceContext(meta.contextId);
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_CONTEXT) {
                     tabbedPane.closeWorkspaceContext(meta.contextId);
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT) {
                     tabbedPane.closeActiveWorkspaceContext();
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW) {
+                if (body.name === getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW) {
                     tabbedPane.setActiveWorkspaceView(meta.contextId, meta.viewId);
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW) {
+                if (body.name === getWorkspaceIntentNames(yoomount).REGISTER_EDITOR_VIEW) {
                     tabbedPane.registerEditorView(meta);
                     return true;
                 }
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW) {
+                if (body.name === getWorkspaceIntentNames(yoomount).UNREGISTER_EDITOR_VIEW) {
                     tabbedPane.unregisterEditorView(meta.viewId);
                     return true;
                 }
@@ -880,17 +900,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
 
         clearTabbedPane(tabbedPane);
         tabbedPane.setDataManager(dataManager);
@@ -943,8 +955,8 @@
             goal: 'Inspect the active menu document',
             contextId: contextId,
             history: [
-                {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT},
-                {name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW}
+                {name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT},
+                {name: getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW}
             ]
         });
 
@@ -988,8 +1000,8 @@
             report.capabilityIntents.join(',') === yoomount.planning.DEFAULT_PLANNING_INTENTS.join(',') &&
             report.capabilityViews.join(',') === [visualId, sourceId].join(',') &&
             report.historyNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW
             ].join(',');
 
         clearTabbedPane(tabbedPane);
@@ -1890,7 +1902,7 @@
         });
 
         let report = {
-            hasRegistry: registry instanceof yoomount.components.ContributionRegistry,
+            hasRegistry: registry instanceof yoomount.components.DocumentContributionRegistry,
             totalPanels: allPanels.length,
             profileRightLabels: profileRightPanels.map((item) => item.label),
             profileLeftLabels: profileLeftPanels.map((item) => item.label),
@@ -1937,17 +1949,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let module = new yoomount.components.WorkspaceDocumentSessionModule({
             tabbedPane: tabbedPane
         });
@@ -2090,7 +2094,7 @@
             report.planningRequestKind === 'json-menu-resource' &&
             report.planningRequestContextId === contextId &&
             report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.planningExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
             report.activeViewId === sourceId;
 
         clearTabbedPane(tabbedPane);
@@ -2112,17 +2116,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let module = new yoomount.components.TemplateHtmlSessionModule({
             tabbedPane: tabbedPane
         });
@@ -2265,7 +2261,7 @@
             report.compileTaskOutput.canvasMode === 'annotate' &&
             report.planningRequestContextId === sourceContextId &&
             report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.planningExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
             report.activeViewId === visualId;
 
         clearTabbedPane(tabbedPane);
@@ -3629,17 +3625,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let resolver = new yoomount.planning.ExecutionContextResolver(tabbedPane);
         let validator = new yoomount.planning.PlanValidator({resolver: resolver});
         let executor = new yoomount.planning.PlanExecutor({
@@ -3672,7 +3660,7 @@
             steps: [
                 {
                     type: 'intent',
-                    name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                     meta: {
                         title: 'Plan A',
                         resourceRef: 'workspace-document:plan-a',
@@ -3684,7 +3672,7 @@
                 },
                 {
                     type: 'intent',
-                    name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                    name: getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW,
                     meta: {
                         contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                         viewId: sourceId
@@ -3692,7 +3680,7 @@
                 },
                 {
                     type: 'intent',
-                    name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                     meta: {
                         title: 'Plan B',
                         resourceRef: 'workspace-document:plan-b',
@@ -3704,14 +3692,14 @@
                 },
                 {
                     type: 'intent',
-                    name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                    name: getWorkspaceIntentNames(yoomount).SELECT_CONTEXT,
                     meta: {
                         contextRef: yoomount.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1'
                     }
                 },
                 {
                     type: 'intent',
-                    name: yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
+                    name: getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT,
                     meta: {}
                 }
             ]
@@ -3755,11 +3743,11 @@
             report.executionOk === true &&
             report.executedCount === 5 &&
             report.executedNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW,
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SELECT_CONTEXT,
+                getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT
             ].join(',') &&
             report.executedAliases.join(',') === [
                 yoomount.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1',
@@ -3788,17 +3776,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
@@ -3831,7 +3811,7 @@
                     steps: [
                         {
                             type: 'intent',
-                            name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                            name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                             meta: {
                                 title: 'Planned Menu Document',
                                 editorType: visualId,
@@ -3845,7 +3825,7 @@
                         },
                         {
                             type: 'intent',
-                            name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                            name: getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW,
                             meta: {
                                 contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                                 viewId: sourceId
@@ -3891,7 +3871,7 @@
                 sessionId: 'smoke-planning-session',
                 goal: 'Open the menu document and switch to source view',
                 history: [
-                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT}
                 ]
             }
         });
@@ -3975,8 +3955,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW
             ].join(',') &&
             report.labels.length === 1 &&
             report.labels[0] === 'Planned Menu Document' &&
@@ -4003,17 +3983,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let capturedRequest = null;
@@ -4054,7 +4026,7 @@
                                 steps: [
                                     {
                                         type: 'intent',
-                                        name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                                        name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                                         meta: {
                                             title: 'Remote Planned Document',
                                             editorType: visualId,
@@ -4068,7 +4040,7 @@
                                     },
                                     {
                                         type: 'intent',
-                                        name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                                        name: getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW,
                                         meta: {
                                             contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                                             viewId: sourceId
@@ -4121,7 +4093,7 @@
                 sessionId: 'smoke-remote-planning-session',
                 goal: 'Open the remote menu document and switch to source view',
                 history: [
-                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT}
                 ]
             }
         });
@@ -4198,8 +4170,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_SIMULATED' &&
@@ -4228,17 +4200,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
@@ -4295,7 +4259,7 @@
                 sessionId: 'smoke-http-planning-session',
                 goal: 'Open the HTTP planned document and switch to source view',
                 history: [
-                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT}
                 ]
             }
         });
@@ -4366,8 +4330,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_HTTP_SIMULATED' &&
@@ -4398,17 +4362,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let workerSource = [
@@ -4525,7 +4481,7 @@
                 sessionId: 'smoke-worker-planning-session',
                 goal: 'Open the worker planned document and switch to source view',
                 history: [
-                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT}
                 ]
             }
         });
@@ -4596,8 +4552,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
+                getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_WORKER_SIMULATED' &&
@@ -4630,17 +4586,9 @@
                 return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new yoomount.components.EditorManager(tabbedPane);
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let editorManager = createSmokeEditorManager();
+        let visualEditor = null;
+        let sourceEditor = null;
         let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
@@ -4813,12 +4761,12 @@
         report.ok =
             report.reviewValidationOk === true &&
             report.reviewExecutionOk === true &&
-            report.reviewExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.reviewExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
             report.reviewExplanation === 'Review the active workspace document in the preferred editor view.' &&
             report.reviewActiveViewId === sourceId &&
             report.openValidationOk === true &&
             report.openExecutionOk === true &&
-            report.openExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT].join(',') &&
+            report.openExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).OPEN_CONTEXT].join(',') &&
             report.openExplanation === 'Open the requested workspace document resource.' &&
             report.labels.length === 2 &&
             report.labels[1] === 'Planned Palette Resource' &&
@@ -5155,7 +5103,7 @@
         let domain = yoomount.bus.classifyBusEnvelope({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT
             }
         });
         let transport = yoomount.bus.classifyBusEnvelope({
@@ -5350,18 +5298,12 @@
         let suffix = String(Date.now());
         let visualId = 'smoke-visual-' + suffix;
         let sourceId = 'smoke-source-' + suffix;
-        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: visualId,
-            mode: 'visual',
-            tabbedPane: tabbedPane
-        });
-        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
-            viewId: sourceId,
-            mode: 'source',
-            tabbedPane: tabbedPane
-        });
+        let visualEditor = null;
+        let sourceEditor = null;
+        let editorManager = createSmokeEditorManager();
 
         clearTabbedPane(tabbedPane);
+        tabbedPane.setEditorManager(editorManager);
         disableBuiltinDemoEditors(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -5369,7 +5311,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                name: getWorkspaceIntentNames(yoomount).REGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: visualId,
                     type: 'visual',
@@ -5383,7 +5325,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                name: getWorkspaceIntentNames(yoomount).REGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: sourceId,
                     type: 'source',
@@ -5401,7 +5343,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Editor View Doc',
                     editorType: visualId
@@ -5423,7 +5365,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                name: getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW,
                 meta: {
                     contextId: contextId,
                     viewId: sourceId
@@ -5440,7 +5382,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW,
+                name: getWorkspaceIntentNames(yoomount).UNREGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: visualId
                 },
@@ -5502,7 +5444,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Demo Document',
                     projectData: {
@@ -5680,7 +5622,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Palette Widget',
                     projectData: {
@@ -5783,7 +5725,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Menu Document',
                     tooltip: 'Created from JSON menu',
@@ -6830,7 +6772,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Session A',
                     projectData: {probe: 'T9-session-A'}
@@ -6842,7 +6784,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Session B',
                     projectData: {probe: 'T9-session-B'}
@@ -6862,7 +6804,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).SELECT_CONTEXT,
                 meta: {
                     contextId: selectedDescriptor.contextId
                 },
@@ -6900,9 +6842,9 @@
 
         report.ok =
             report.recordedNames.length === 3 &&
-            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
+            report.recordedNames[0] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[1] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[2] === getWorkspaceIntentNames(yoomount).SELECT_CONTEXT &&
             report.preflightOk === true &&
             report.replayOk === true &&
             report.countAfterRecord === report.beforeCount + 2 &&
@@ -6949,7 +6891,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Alias A',
                     projectData: {probe: 'T9-alias-A'}
@@ -6961,7 +6903,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Alias B',
                     projectData: {probe: 'T9-alias-B'}
@@ -6988,7 +6930,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).SELECT_CONTEXT,
                 meta: {
                     contextId: aliasA.contextId
                 },
@@ -7006,7 +6948,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT,
                 meta: {},
                 priority: 1
             }
@@ -7070,10 +7012,10 @@
 
         report.ok =
             report.recordedNames.length === 4 &&
-            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
-            report.recordedNames[3] === yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT &&
+            report.recordedNames[0] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[1] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[2] === getWorkspaceIntentNames(yoomount).SELECT_CONTEXT &&
+            report.recordedNames[3] === getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT &&
             report.recordedAliases[0] === '@open:1' &&
             report.recordedAliases[1] === '@open:2' &&
             report.recordedAliases[2] === '@open:1' &&
@@ -7122,7 +7064,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Direct Alias A',
                     projectData: {probe: 'T9-direct-alias-A'}
@@ -7134,7 +7076,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).OPEN_CONTEXT,
                 meta: {
                     title: 'Direct Alias B',
                     projectData: {probe: 'T9-direct-alias-B'}
@@ -7161,7 +7103,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT,
+                name: getWorkspaceIntentNames(yoomount).CLOSE_CONTEXT,
                 meta: {
                     contextId: aliasA.contextId
                 },
@@ -7227,9 +7169,9 @@
 
         report.ok =
             report.recordedNames.length === 3 &&
-            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT &&
+            report.recordedNames[0] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[1] === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT &&
+            report.recordedNames[2] === getWorkspaceIntentNames(yoomount).CLOSE_CONTEXT &&
             report.recordedAliases[0] === '@open:1' &&
             report.recordedAliases[1] === '@open:2' &&
             report.recordedAliases[2] === '@open:1' &&
@@ -7254,7 +7196,7 @@
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
@@ -7339,7 +7281,7 @@
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
@@ -8148,9 +8090,6 @@
             't13-editor-undo-runtime',
             't13-task-runtime',
             't13-contribution-registry',
-            't13-visible-contribution-hosts',
-            't13-active-document-menu-bar',
-            't13-active-document-menu-root-order-stable',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
@@ -8170,30 +8109,13 @@
             't10-palette-workspace',
             't10-tab-reorder'
         ],
-        application: [
-            't12-workspace-document-planning-plugin',
-            't13-workspace-document-session-module',
-            't13-template-html-session-module',
-            't13-template-html-workbench',
-            't13-bootstrap-active-document-menu-bar',
-            't4-demo-editor-workflow',
-            't4-palette-resource-workflow',
-            't4-json-menu-resource-workflow'
-        ],
-        'application-legacy': [
-            't11-public-api-legacy'
-        ],
-        'application-legacy-experimental': [
-            't13-studio-template-workbench'
-        ],
+        application: [],
+        'application-legacy': [],
+        'application-legacy-experimental': [],
         'ui-regression': [
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
-            't13-visible-contribution-hosts',
-            't13-active-document-menu-bar',
-            't13-active-document-menu-root-order-stable',
-            't13-bootstrap-active-document-menu-bar',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'

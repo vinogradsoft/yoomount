@@ -1,6 +1,4 @@
 import Component from "./Component";
-import ContributionPanelCard from "./ContributionPanelCard";
-import ContributionToolButton from "./ContributionToolButton";
 
 function cloneValue(value) {
     if (typeof value === 'undefined') {
@@ -354,11 +352,7 @@ export default class ActiveDocumentContributionBinder {
             return descriptor.contribution;
         }
 
-        if (kind === 'tool') {
-            return this.createFallbackToolButton(descriptor, context);
-        }
-
-        return this.createFallbackPanelCard(descriptor, context);
+        return null;
     }
 
     createDescriptorContext(descriptor, route, session) {
@@ -372,53 +366,6 @@ export default class ActiveDocumentContributionBinder {
             activeViewId: route != null ? normalizeNullableString(route.activeViewId) : null,
             tabbedPane: this.getTabbedPane()
         };
-    }
-
-    createFallbackPanelCard(descriptor, context) {
-        let session = context.session;
-        let sessionTitle = session != null && typeof session.getTitle === 'function'
-            ? normalizeNullableString(session.getTitle())
-            : null;
-        let lifecycleState = session != null && typeof session.getLifecycleState === 'function'
-            ? normalizeNullableString(session.getLifecycleState())
-            : null;
-        let targetSlot = Array.isArray(descriptor.targetSlots) && descriptor.targetSlots.length > 0
-            ? descriptor.targetSlots[0]
-            : 'default';
-
-        return new ContributionPanelCard({
-            title: descriptor.label,
-            subtitle: sessionTitle || context.documentType || descriptor.scopeType,
-            rows: [
-                {
-                    label: 'Target',
-                    value: targetSlot
-                },
-                {
-                    label: 'Session',
-                    value: context.sessionId || 'none'
-                },
-                {
-                    label: 'State',
-                    value: lifecycleState || 'editing'
-                }
-            ]
-        });
-    }
-
-    createFallbackToolButton(descriptor, context) {
-        let actionHandler = this.createDefaultActionHandler(descriptor);
-        let session = context.session;
-        let description = session != null && typeof session.getTitle === 'function'
-            ? normalizeNullableString(session.getTitle())
-            : null;
-
-        return new ContributionToolButton({
-            label: descriptor.label,
-            description: description || context.documentType || '',
-            disabled: actionHandler == null,
-            actionHandler: actionHandler
-        });
     }
 
     createDefaultActionHandler(descriptor) {

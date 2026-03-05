@@ -8,7 +8,7 @@ import EditorCommandRuntime from "./EditorCommandRuntime";
 import EditorEventLogRuntime from "./EditorEventLogRuntime";
 import EditorUndoRuntime from "./EditorUndoRuntime";
 import TaskRuntime from "./TaskRuntime";
-import ContributionRegistry from "./ContributionRegistry";
+import DocumentContributionRegistry from "./DocumentContributionRegistry";
 import SnapshotHistoryRuntime from "./SnapshotHistoryRuntime";
 import DocumentSessionManager from "./DocumentSessionManager";
 import ActiveDocumentRouter from "./ActiveDocumentRouter";
@@ -39,7 +39,7 @@ export default class TabbedPane extends Container {
         this.editorEventLogRuntimes = new Map();
         this.editorUndoRuntimes = new Map();
         this.taskRuntimes = new Map();
-        this.contributionRegistry = new ContributionRegistry(this.documentSessionManager);
+        this.contributionRegistry = new DocumentContributionRegistry(this.documentSessionManager);
         this.documentTypeModules = new Map();
         this.documentTypeModuleSessions = new Map();
         this.workspaceAdapter = new TabbedPaneWorkspaceAdapter(this, this.workspaceRuntime, this.editorHostRuntime, this.documentSessionManager);

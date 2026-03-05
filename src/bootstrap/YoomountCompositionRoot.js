@@ -10,6 +10,7 @@ import {
     createActiveDocumentMenuContributions
 } from "../components/ActiveDocumentMenuDefaults";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
+import DocumentContributionRegistry from "../components/DocumentContributionRegistry";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
@@ -98,6 +99,7 @@ export function createBootstrapDebugApi() {
         ACTIVE_DOCUMENT_MENU_IDS: ACTIVE_DOCUMENT_MENU_IDS,
         createActiveDocumentMenuContributions: createActiveDocumentMenuContributions,
         ActiveDocumentRouter: ActiveDocumentRouter,
+        DocumentContributionRegistry: DocumentContributionRegistry,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
         EditorCommandRegistry: EditorCommandRegistry,
