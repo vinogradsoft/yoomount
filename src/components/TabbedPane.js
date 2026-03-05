@@ -96,10 +96,6 @@ export default class TabbedPane extends Container {
         return this.workspaceBridge.getAcceptMessageMap();
     }
 
-    openTab(event) {
-        return this.workspaceBridge.openTab(event);
-    }
-
     openContext(event) {
         return this.workspaceBridge.openContext(event);
     }
@@ -144,17 +140,8 @@ export default class TabbedPane extends Container {
         return this.stateSubscribe;
     }
 
-    addTab(projectData, title = null, icon = null, tooltip = null) {
-        return this.openWorkspaceContext({
-            projectData: projectData,
-            title: title,
-            icon: icon,
-            tooltip: tooltip
-        });
-    }
-
     openWorkspaceContext(input = {}) {
-        return this.workspaceAdapter.openTab(input);
+        return this.workspaceAdapter.openContext(input);
     }
 
     registerEditorView(view) {
@@ -822,14 +809,6 @@ export default class TabbedPane extends Container {
         return this.workspaceAdapter.closeTabByContextId(target.getID());
     }
 
-    removeTab(id) {
-        return this.closeWorkspaceContext(id);
-    }
-
-    removeActiveTab() {
-        return this.closeActiveWorkspaceContext();
-    }
-
     closeWorkspaceContext(contextId) {
         return this.workspaceAdapter.closeTabByContextId(contextId);
     }
@@ -887,10 +866,6 @@ export default class TabbedPane extends Container {
 
     setSelectedTab(index) {
         this.workspaceAdapter.setSelectedTabByIndex(index);
-    }
-
-    setSelectedTabByContextId(contextId) {
-        return this.selectWorkspaceContext(contextId);
     }
 
     selectWorkspaceContext(contextId) {

@@ -19,10 +19,6 @@ export default class TabbedPaneWorkspaceBridge {
         return this.acceptMessageMap;
     }
 
-    openTab(event) {
-        return this.openContext(event);
-    }
-
     openContext(event) {
         let data = this.resolveMessageData(event);
         let projectData = data.projectData && typeof data.projectData === 'object'

@@ -9,7 +9,7 @@ export default class TabbedPaneWorkspaceAdapter {
         this.documentSessionManager = documentSessionManager;
     }
 
-    openTab(input = {}) {
+    openContext(input = {}) {
         let projectData = this.resolveProjectData(input.projectData);
         let label = this.resolveLabel(input.title);
         let tooltip = this.resolveTooltip(input.tooltip, label);
