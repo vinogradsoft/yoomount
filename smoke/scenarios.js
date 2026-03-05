@@ -8181,7 +8181,9 @@
             't4-json-menu-resource-workflow'
         ],
         'application-legacy': [
-            't11-public-api-legacy',
+            't11-public-api-legacy'
+        ],
+        'application-legacy-experimental': [
             't13-studio-template-workbench'
         ],
         'ui-regression': [
