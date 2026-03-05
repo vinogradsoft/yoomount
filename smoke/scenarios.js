@@ -75,12 +75,16 @@
         });
     }
 
-    function getYoomount() {
+    function getRawYoomount() {
         return waitFor(function () {
             return window.Yoomount;
         }, {
             label: 'window.Yoomount'
-        }).then(function (yoomount) {
+        });
+    }
+
+    function getYoomount() {
+        return getRawYoomount().then(function (yoomount) {
             return mergeLegacyComponentsIntoCore(yoomount);
         });
     }
@@ -136,13 +140,16 @@
         return smokeBootstrapPromise;
     }
 
-    function getDebugApi() {
+    function getDebugApi({mergeLegacy = true} = {}) {
         return waitFor(function () {
             return window.__CH_BOOTSTRAP_DEBUG__;
         }, {
             label: '__CH_BOOTSTRAP_DEBUG__'
         }).then(function (debug) {
             if (!debug || typeof debug !== 'object') {
+                return debug;
+            }
+            if (mergeLegacy !== true) {
                 return debug;
             }
             let coreComponents = debug.components && typeof debug.components === 'object'
@@ -614,14 +621,13 @@
     }
 
     async function t11PublicApi() {
-        let yoomount = await getYoomount();
-        let debug = await getDebugApi();
+        let yoomount = await getRawYoomount();
+        let debug = await getDebugApi({mergeLegacy: false});
         let report = {
             hasYoomountGlobal: !!window.Yoomount,
             hasDebugGlobal: !!debug,
             hasAppNamespace: typeof (yoomount && yoomount.app && yoomount.app.startYoomountApp) === 'function',
             hasBootstrapNamespace: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.PlatformBootstrap) === 'function',
-            hasBuiltinDocumentWorkbenchInstaller: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
             hasBusNamespace: typeof (yoomount && yoomount.bus && yoomount.bus.classifyBusEnvelope) === 'function',
             hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
@@ -629,10 +635,6 @@
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
             hasActiveDocumentMenuBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentMenuBinder) === 'function',
             hasMenuBar: typeof (yoomount && yoomount.components && yoomount.components.MenuBar) === 'function',
-            hasContributionPanelCard: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelCard) === 'function',
-            hasContributionPanelHost: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelHost) === 'function',
-            hasContributionRegistry: typeof (yoomount && yoomount.components && yoomount.components.ContributionRegistry) === 'function',
-            hasContributionToolButton: typeof (yoomount && yoomount.components && yoomount.components.ContributionToolButton) === 'function',
             hasDocumentSession: typeof (yoomount && yoomount.components && yoomount.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (yoomount && yoomount.components && yoomount.components.DocumentSessionManager) === 'function',
             hasEditorCommandRegistry: typeof (yoomount && yoomount.components && yoomount.components.EditorCommandRegistry) === 'function',
@@ -648,22 +650,17 @@
             hasFetchPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.FetchPlanningRemoteAdapter) === 'function',
             hasWorkerPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (yoomount && yoomount.planning && yoomount.planning.PlanningPlugin) === 'function',
-            hasStudioTemplateEditor: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateEditor) === 'function',
-            hasStudioTemplateWorkbench: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateWorkbench) === 'function',
-            hasStudioTemplatePlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplatePlanningPlugin) === 'function',
-            hasStudioTemplateSessionModule: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateSessionModule) === 'function',
-            hasTemplateHtmlWorkbench: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlWorkbench) === 'function',
-            hasTemplateHtmlPlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlPlanningPlugin) === 'function',
-            hasTemplateHtmlSessionModule: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlSessionModule) === 'function',
-            hasWorkspaceDocumentEditor: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentEditor) === 'function',
-            hasWorkspaceDocumentPlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentPlanningPlugin) === 'function',
-            hasWorkspaceDocumentSessionModule: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentSessionModule) === 'function',
-            legacyWorkspaceDemoEditorAlias: yoomount && yoomount.components
-                ? yoomount.components.WorkspaceDocumentEditor === yoomount.components.WorkspaceDemoEditor
-                : false,
+            hasNoLegacyBuiltinDocumentWorkbenchInstaller: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller) !== 'function',
+            hasNoLegacyContributionPanelCard: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelCard) !== 'function',
+            hasNoLegacyContributionPanelHost: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelHost) !== 'function',
+            hasNoLegacyContributionRegistry: typeof (yoomount && yoomount.components && yoomount.components.ContributionRegistry) !== 'function',
+            hasNoLegacyContributionToolButton: typeof (yoomount && yoomount.components && yoomount.components.ContributionToolButton) !== 'function',
+            hasNoLegacyWorkspaceDocumentEditor: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentEditor) !== 'function',
+            hasNoLegacyTemplateHtmlWorkbench: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlWorkbench) !== 'function',
+            hasNoLegacyStudioTemplateEditor: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateEditor) !== 'function',
+            hasNoLegacyWorkspaceIntents: typeof (yoomount && yoomount.components && yoomount.components.WORKSPACE_INTENTS) === 'undefined',
             flatStartAvailable: typeof (yoomount && yoomount.startYoomountApp) === 'function',
             debugBootstrapMirrorsYoomount: yoomount && debug && yoomount.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
-            debugBuiltinDocumentWorkbenchInstallerMirrorsYoomount: yoomount && debug && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller === debug.bootstrap.BuiltinDocumentWorkbenchInstaller,
             debugBusMirrorsYoomount: yoomount && debug && yoomount.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsYoomount: yoomount && debug && yoomount.components.TabbedPane === debug.components.TabbedPane,
             debugContributionBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
@@ -676,45 +673,6 @@
             debugFetchPlanningRemoteAdapterMirrorsYoomount: yoomount && debug && yoomount.planning.FetchPlanningRemoteAdapter === debug.planning.FetchPlanningRemoteAdapter,
             debugWorkerPlanningRemoteAdapterMirrorsYoomount: yoomount && debug && yoomount.planning.WorkerPlanningRemoteAdapter === debug.planning.WorkerPlanningRemoteAdapter,
             debugPlanningPluginMirrorsYoomount: yoomount && debug && yoomount.planning.PlanningPlugin === debug.planning.PlanningPlugin,
-            hasStudioTemplatePlanningGoalReview: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_PLANNING_GOALS
-                ? yoomount.components.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
-                : null,
-            hasStudioTemplateModuleType: yoomount && yoomount.components
-                ? yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE
-                : null,
-            hasStudioTemplateDescribeCommand: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_COMMANDS
-                ? yoomount.components.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
-                : null,
-            hasStudioTemplateCompileTask: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_TASKS
-                ? yoomount.components.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
-                : null,
-            hasWorkspaceDocumentPlanningGoalReview: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
-                ? yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
-                : null,
-            hasTemplateHtmlPlanningGoalReview: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_PLANNING_GOALS
-                ? yoomount.components.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
-                : null,
-            hasTemplateHtmlModuleType: yoomount && yoomount.components
-                ? yoomount.components.TEMPLATE_HTML_MODULE_TYPE
-                : null,
-            hasTemplateHtmlDescribeCommand: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_COMMANDS
-                ? yoomount.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
-                : null,
-            hasTemplateHtmlCompileTask: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_TASKS
-                ? yoomount.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
-                : null,
-            hasWorkspaceDocumentModuleType: yoomount && yoomount.components
-                ? yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE
-                : null,
-            hasWorkspaceDocumentDescribeCommand: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_COMMANDS
-                ? yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
-                : null,
-            hasWorkspaceDocumentCompileTask: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_TASKS
-                ? yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
-                : null,
-            workspaceIntentOpen: yoomount && yoomount.components && yoomount.components.WORKSPACE_INTENTS
-                ? yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT
-                : null,
             planningActiveAlias: yoomount && yoomount.planning
                 ? yoomount.planning.ACTIVE_CONTEXT_ALIAS
                 : null,
@@ -741,7 +699,6 @@
             report.hasDebugGlobal === true &&
             report.hasAppNamespace === true &&
             report.hasBootstrapNamespace === true &&
-            report.hasBuiltinDocumentWorkbenchInstaller === true &&
             report.hasBusNamespace === true &&
             report.hasSyncBusDispatchState === true &&
             report.hasComponentsNamespace === true &&
@@ -749,10 +706,6 @@
             report.hasActiveDocumentContributionBinder === true &&
             report.hasActiveDocumentMenuBinder === true &&
             report.hasMenuBar === true &&
-            report.hasContributionPanelCard === true &&
-            report.hasContributionPanelHost === true &&
-            report.hasContributionRegistry === true &&
-            report.hasContributionToolButton === true &&
             report.hasDocumentSession === true &&
             report.hasDocumentSessionManager === true &&
             report.hasEditorCommandRegistry === true &&
@@ -768,20 +721,17 @@
             report.hasFetchPlanningRemoteAdapter === true &&
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
-            report.hasStudioTemplateEditor === true &&
-            report.hasStudioTemplateWorkbench === true &&
-            report.hasStudioTemplatePlanningPlugin === true &&
-            report.hasStudioTemplateSessionModule === true &&
-            report.hasTemplateHtmlWorkbench === true &&
-            report.hasTemplateHtmlPlanningPlugin === true &&
-            report.hasTemplateHtmlSessionModule === true &&
-            report.hasWorkspaceDocumentEditor === true &&
-            report.hasWorkspaceDocumentPlanningPlugin === true &&
-            report.hasWorkspaceDocumentSessionModule === true &&
-            report.legacyWorkspaceDemoEditorAlias === true &&
+            report.hasNoLegacyBuiltinDocumentWorkbenchInstaller === true &&
+            report.hasNoLegacyContributionPanelCard === true &&
+            report.hasNoLegacyContributionPanelHost === true &&
+            report.hasNoLegacyContributionRegistry === true &&
+            report.hasNoLegacyContributionToolButton === true &&
+            report.hasNoLegacyWorkspaceDocumentEditor === true &&
+            report.hasNoLegacyTemplateHtmlWorkbench === true &&
+            report.hasNoLegacyStudioTemplateEditor === true &&
+            report.hasNoLegacyWorkspaceIntents === true &&
             report.flatStartAvailable === true &&
             report.debugBootstrapMirrorsYoomount === true &&
-            report.debugBuiltinDocumentWorkbenchInstallerMirrorsYoomount === true &&
             report.debugBusMirrorsYoomount === true &&
             report.debugComponentsMirrorsYoomount === true &&
             report.debugContributionBinderMirrorsYoomount === true &&
@@ -794,25 +744,128 @@
             report.debugFetchPlanningRemoteAdapterMirrorsYoomount === true &&
             report.debugWorkerPlanningRemoteAdapterMirrorsYoomount === true &&
             report.debugPlanningPluginMirrorsYoomount === true &&
-            report.hasStudioTemplatePlanningGoalReview === 'studio-template:review-active-template' &&
-            report.hasStudioTemplateModuleType === 'studio-template' &&
-            report.hasStudioTemplateDescribeCommand === 'studio-template:describe-template' &&
-            report.hasStudioTemplateCompileTask === 'studio-template:compile-preview' &&
-            report.hasTemplateHtmlPlanningGoalReview === 'template-html:review-active-template' &&
-            report.hasTemplateHtmlModuleType === 'template-html' &&
-            report.hasTemplateHtmlDescribeCommand === 'template-html:describe-template' &&
-            report.hasTemplateHtmlCompileTask === 'template-html:compile-template' &&
-            report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
-            report.hasWorkspaceDocumentModuleType === 'workspace-document' &&
-            report.hasWorkspaceDocumentDescribeCommand === 'workspace-document:describe-session' &&
-            report.hasWorkspaceDocumentCompileTask === 'workspace-document:compile-preview' &&
-            report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT' &&
             report.planningActiveAlias === '@active' &&
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
             report.planningRunRemoteMessage === 'PLANNING_RUN_REMOTE' &&
             report.taskQueuedStatus === 'queued' &&
             report.undoCaptureEntryType === 'undo:capture' &&
             report.dndPluginSlotType === 'plugin-slot';
+
+        return report;
+    }
+
+    async function t11PublicApiLegacy() {
+        let yoomount = await getRawYoomount();
+        let legacy = yoomount && yoomount.legacy && typeof yoomount.legacy === 'object'
+            ? yoomount.legacy
+            : null;
+        let legacyComponents = legacy && legacy.components && typeof legacy.components === 'object'
+            ? legacy.components
+            : null;
+        let legacyBootstrap = legacy && legacy.bootstrap && typeof legacy.bootstrap === 'object'
+            ? legacy.bootstrap
+            : null;
+        let report = {
+            hasLegacyNamespace: legacy != null,
+            hasLegacyComponentsNamespace: legacyComponents != null,
+            hasLegacyBootstrapNamespace: legacyBootstrap != null,
+            hasBuiltinDocumentWorkbenchInstaller: typeof (legacyBootstrap && legacyBootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
+            hasContributionPanelCard: typeof (legacyComponents && legacyComponents.ContributionPanelCard) === 'function',
+            hasContributionPanelHost: typeof (legacyComponents && legacyComponents.ContributionPanelHost) === 'function',
+            hasContributionRegistry: typeof (legacyComponents && legacyComponents.ContributionRegistry) === 'function',
+            hasContributionToolButton: typeof (legacyComponents && legacyComponents.ContributionToolButton) === 'function',
+            hasStudioTemplateEditor: typeof (legacyComponents && legacyComponents.StudioTemplateEditor) === 'function',
+            hasStudioTemplateWorkbench: typeof (legacyComponents && legacyComponents.StudioTemplateWorkbench) === 'function',
+            hasStudioTemplatePlanningPlugin: typeof (legacyComponents && legacyComponents.StudioTemplatePlanningPlugin) === 'function',
+            hasStudioTemplateSessionModule: typeof (legacyComponents && legacyComponents.StudioTemplateSessionModule) === 'function',
+            hasTemplateHtmlWorkbench: typeof (legacyComponents && legacyComponents.TemplateHtmlWorkbench) === 'function',
+            hasTemplateHtmlPlanningPlugin: typeof (legacyComponents && legacyComponents.TemplateHtmlPlanningPlugin) === 'function',
+            hasTemplateHtmlSessionModule: typeof (legacyComponents && legacyComponents.TemplateHtmlSessionModule) === 'function',
+            hasWorkspaceDocumentEditor: typeof (legacyComponents && legacyComponents.WorkspaceDocumentEditor) === 'function',
+            hasWorkspaceDocumentPlanningPlugin: typeof (legacyComponents && legacyComponents.WorkspaceDocumentPlanningPlugin) === 'function',
+            hasWorkspaceDocumentSessionModule: typeof (legacyComponents && legacyComponents.WorkspaceDocumentSessionModule) === 'function',
+            hasTabbedPaneWorkspaceAdapter: typeof (legacyComponents && legacyComponents.TabbedPaneWorkspaceAdapter) === 'function',
+            hasTabbedPaneWorkspaceBridge: typeof (legacyComponents && legacyComponents.TabbedPaneWorkspaceBridge) === 'function',
+            workspaceDemoAlias: legacyComponents
+                ? legacyComponents.WorkspaceDocumentEditor === legacyComponents.WorkspaceDemoEditor
+                : false,
+            hasStudioTemplatePlanningGoalReview: legacyComponents && legacyComponents.STUDIO_TEMPLATE_PLANNING_GOALS
+                ? legacyComponents.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+                : null,
+            hasStudioTemplateModuleType: legacyComponents
+                ? legacyComponents.STUDIO_TEMPLATE_MODULE_TYPE
+                : null,
+            hasStudioTemplateDescribeCommand: legacyComponents && legacyComponents.STUDIO_TEMPLATE_COMMANDS
+                ? legacyComponents.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
+                : null,
+            hasStudioTemplateCompileTask: legacyComponents && legacyComponents.STUDIO_TEMPLATE_TASKS
+                ? legacyComponents.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
+                : null,
+            hasWorkspaceDocumentPlanningGoalReview: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_PLANNING_GOALS
+                ? legacyComponents.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
+                : null,
+            hasWorkspaceDocumentModuleType: legacyComponents
+                ? legacyComponents.WORKSPACE_DOCUMENT_MODULE_TYPE
+                : null,
+            hasWorkspaceDocumentDescribeCommand: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_COMMANDS
+                ? legacyComponents.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
+                : null,
+            hasWorkspaceDocumentCompileTask: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_TASKS
+                ? legacyComponents.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
+                : null,
+            hasTemplateHtmlPlanningGoalReview: legacyComponents && legacyComponents.TEMPLATE_HTML_PLANNING_GOALS
+                ? legacyComponents.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+                : null,
+            hasTemplateHtmlModuleType: legacyComponents
+                ? legacyComponents.TEMPLATE_HTML_MODULE_TYPE
+                : null,
+            hasTemplateHtmlDescribeCommand: legacyComponents && legacyComponents.TEMPLATE_HTML_COMMANDS
+                ? legacyComponents.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
+                : null,
+            hasTemplateHtmlCompileTask: legacyComponents && legacyComponents.TEMPLATE_HTML_TASKS
+                ? legacyComponents.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
+                : null,
+            workspaceIntentOpen: legacyComponents && legacyComponents.WORKSPACE_INTENTS
+                ? legacyComponents.WORKSPACE_INTENTS.OPEN_CONTEXT
+                : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasLegacyNamespace === true &&
+            report.hasLegacyComponentsNamespace === true &&
+            report.hasLegacyBootstrapNamespace === true &&
+            report.hasBuiltinDocumentWorkbenchInstaller === true &&
+            report.hasContributionPanelCard === true &&
+            report.hasContributionPanelHost === true &&
+            report.hasContributionRegistry === true &&
+            report.hasContributionToolButton === true &&
+            report.hasStudioTemplateEditor === true &&
+            report.hasStudioTemplateWorkbench === true &&
+            report.hasStudioTemplatePlanningPlugin === true &&
+            report.hasStudioTemplateSessionModule === true &&
+            report.hasTemplateHtmlWorkbench === true &&
+            report.hasTemplateHtmlPlanningPlugin === true &&
+            report.hasTemplateHtmlSessionModule === true &&
+            report.hasWorkspaceDocumentEditor === true &&
+            report.hasWorkspaceDocumentPlanningPlugin === true &&
+            report.hasWorkspaceDocumentSessionModule === true &&
+            report.hasTabbedPaneWorkspaceAdapter === true &&
+            report.hasTabbedPaneWorkspaceBridge === true &&
+            report.workspaceDemoAlias === true &&
+            report.hasStudioTemplatePlanningGoalReview === 'studio-template:review-active-template' &&
+            report.hasStudioTemplateModuleType === 'studio-template' &&
+            report.hasStudioTemplateDescribeCommand === 'studio-template:describe-template' &&
+            report.hasStudioTemplateCompileTask === 'studio-template:compile-preview' &&
+            report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
+            report.hasWorkspaceDocumentModuleType === 'workspace-document' &&
+            report.hasWorkspaceDocumentDescribeCommand === 'workspace-document:describe-session' &&
+            report.hasWorkspaceDocumentCompileTask === 'workspace-document:compile-preview' &&
+            report.hasTemplateHtmlPlanningGoalReview === 'template-html:review-active-template' &&
+            report.hasTemplateHtmlModuleType === 'template-html' &&
+            report.hasTemplateHtmlDescribeCommand === 'template-html:describe-template' &&
+            report.hasTemplateHtmlCompileTask === 'template-html:compile-template' &&
+            report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT';
 
         return report;
     }
@@ -8025,6 +8078,7 @@
 
     let scenarios = {
         't11-public-api': t11PublicApi,
+        't11-public-api-legacy': t11PublicApiLegacy,
         't12-plan-request-builder': t12PlanRequestBuilder,
         't12-planning-plugin-local': t12PlanningPluginLocal,
         't12-planning-plugin-remote': t12PlanningPluginRemote,
@@ -8127,6 +8181,7 @@
             't4-json-menu-resource-workflow'
         ],
         'application-legacy': [
+            't11-public-api-legacy',
             't13-studio-template-workbench'
         ],
         'ui-regression': [
