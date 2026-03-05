@@ -7,5 +7,7 @@
 /dist/*
 !/dist/worker.js
 !/dist/dream.js
+!/dist/yoomount.js
+!/dist/yoomount.js.LICENSE.txt
 !/dist/eventqueue.js
 !/dist/env/config.json.example

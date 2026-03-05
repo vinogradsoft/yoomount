@@ -2,19 +2,6 @@ import Frame from "../components/Frame";
 import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
-import StudioTemplateEditor from "../components/StudioTemplateEditor";
-import StudioTemplatePlanningPlugin, {
-    STUDIO_TEMPLATE_PLANNING_GOALS
-} from "../components/StudioTemplatePlanningPlugin";
-import StudioTemplateSessionModule, {
-    STUDIO_TEMPLATE_COMMANDS,
-    STUDIO_TEMPLATE_MODULE_TYPE,
-    STUDIO_TEMPLATE_TASKS
-} from "../components/StudioTemplateSessionModule";
-import StudioTemplateWorkbench, {
-    STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS,
-    STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS
-} from "../components/StudioTemplateWorkbench";
 import DataManager from "../components/DataManager";
 import ActiveDocumentContributionBinder from "../components/ActiveDocumentContributionBinder";
 import ActiveDocumentMenuBinder from "../components/ActiveDocumentMenuBinder";
@@ -23,10 +10,6 @@ import {
     createActiveDocumentMenuContributions
 } from "../components/ActiveDocumentMenuDefaults";
 import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
-import ContributionPanelCard from "../components/ContributionPanelCard";
-import ContributionPanelHost from "../components/ContributionPanelHost";
-import ContributionRegistry from "../components/ContributionRegistry";
-import ContributionToolButton from "../components/ContributionToolButton";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorCommandRegistry from "../components/EditorCommandRegistry";
@@ -44,26 +27,11 @@ import {getGlobalDnDService} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
-import TemplateHtmlWorkbench, {
-    TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
-    TEMPLATE_HTML_WORKBENCH_VIEW_IDS
-} from "../components/TemplateHtmlWorkbench";
-import TemplateHtmlPlanningPlugin, {TEMPLATE_HTML_PLANNING_GOALS} from "../components/TemplateHtmlPlanningPlugin";
-import TemplateHtmlSessionModule, {
-    TEMPLATE_HTML_COMMANDS,
-    TEMPLATE_HTML_MODULE_TYPE,
-    TEMPLATE_HTML_TASKS
-} from "../components/TemplateHtmlSessionModule";
-import WorkspaceDocumentPlanningPlugin, {WORKSPACE_DOCUMENT_PLANNING_GOALS} from "../components/WorkspaceDocumentPlanningPlugin";
-import WorkspaceDocumentSessionModule, {
-    WORKSPACE_DOCUMENT_COMMANDS,
-    WORKSPACE_DOCUMENT_MODULE_TYPE,
-    WORKSPACE_DOCUMENT_TASKS
-} from "../components/WorkspaceDocumentSessionModule";
 import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
 import * as dndApi from "../public/dnd";
+import * as legacyApi from "../public/legacy";
 import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import {createBusReplayPreflight, replayBusRecords, WORKSPACE_REPLAY_CONTEXT_ALIASES} from "../bus/BusReplay";
@@ -78,12 +46,11 @@ import JsonUrlConfigProvider from "./JsonUrlConfigProvider";
 import PlatformBootstrap from "./PlatformBootstrap";
 import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
-import BuiltinDocumentWorkbenchInstaller from "./BuiltinDocumentWorkbenchInstaller";
 
-export function createDefaultDreamArgs() {
+export function createDefaultYoomountArgs() {
     let args = new Map();
-    args.set('env', 'dist/env/studio.json');
-    args.set('eventqueue', 'dist/eventqueue.js');
+    args.set("env", "dist/env/studio.json");
+    args.set("eventqueue", "dist/eventqueue.js");
     return args;
 }
 
@@ -98,21 +65,21 @@ export function createDefaultPlatformBootstrap() {
 export function createBootstrapDebugApi() {
     let appApi = {
         createBootstrapDebugApi: createBootstrapDebugApi,
-        createDefaultDreamArgs: createDefaultDreamArgs,
+        createDefaultYoomountArgs: createDefaultYoomountArgs,
         createDefaultPlatformBootstrap: createDefaultPlatformBootstrap,
-        createDreamApp: createDreamApp,
+        createYoomountApp: createYoomountApp,
         exposeBootstrapDebugApi: exposeBootstrapDebugApi,
-        startDreamApp: startDreamApp,
-        startDreamWithArgs: startDreamWithArgs,
-        startDefaultDreamApp: startDefaultDreamApp
+        startYoomountApp: startYoomountApp,
+        startYoomountWithArgs: startYoomountWithArgs,
+        startDefaultYoomountApp: startDefaultYoomountApp
     };
 
     return {
         app: appApi,
         bootstrap: bootstrapApi,
-        BuiltinDocumentWorkbenchInstaller: BuiltinDocumentWorkbenchInstaller,
         bus: busApi,
         components: componentsApi,
+        legacy: legacyApi,
         planning: planningApi,
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
@@ -121,32 +88,7 @@ export function createBootstrapDebugApi() {
         Frame: Frame,
         MenuBar: MenuBar,
         MenuBarItem: MenuBarItem,
-        StudioTemplateEditor: StudioTemplateEditor,
-        StudioTemplateWorkbench: StudioTemplateWorkbench,
-        STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS: STUDIO_TEMPLATE_WORKBENCH_TAB_LABELS,
-        STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS: STUDIO_TEMPLATE_WORKBENCH_VIEW_IDS,
-        StudioTemplatePlanningPlugin: StudioTemplatePlanningPlugin,
-        STUDIO_TEMPLATE_PLANNING_GOALS: STUDIO_TEMPLATE_PLANNING_GOALS,
-        StudioTemplateSessionModule: StudioTemplateSessionModule,
-        STUDIO_TEMPLATE_MODULE_TYPE: STUDIO_TEMPLATE_MODULE_TYPE,
-        STUDIO_TEMPLATE_COMMANDS: STUDIO_TEMPLATE_COMMANDS,
-        STUDIO_TEMPLATE_TASKS: STUDIO_TEMPLATE_TASKS,
         TabbedPane: TabbedPane,
-        TemplateHtmlWorkbench: TemplateHtmlWorkbench,
-        TEMPLATE_HTML_WORKBENCH_TAB_LABELS: TEMPLATE_HTML_WORKBENCH_TAB_LABELS,
-        TEMPLATE_HTML_WORKBENCH_VIEW_IDS: TEMPLATE_HTML_WORKBENCH_VIEW_IDS,
-        TemplateHtmlPlanningPlugin: TemplateHtmlPlanningPlugin,
-        TEMPLATE_HTML_PLANNING_GOALS: TEMPLATE_HTML_PLANNING_GOALS,
-        TemplateHtmlSessionModule: TemplateHtmlSessionModule,
-        TEMPLATE_HTML_MODULE_TYPE: TEMPLATE_HTML_MODULE_TYPE,
-        TEMPLATE_HTML_COMMANDS: TEMPLATE_HTML_COMMANDS,
-        TEMPLATE_HTML_TASKS: TEMPLATE_HTML_TASKS,
-        WorkspaceDocumentPlanningPlugin: WorkspaceDocumentPlanningPlugin,
-        WORKSPACE_DOCUMENT_PLANNING_GOALS: WORKSPACE_DOCUMENT_PLANNING_GOALS,
-        WorkspaceDocumentSessionModule: WorkspaceDocumentSessionModule,
-        WORKSPACE_DOCUMENT_MODULE_TYPE: WORKSPACE_DOCUMENT_MODULE_TYPE,
-        WORKSPACE_DOCUMENT_COMMANDS: WORKSPACE_DOCUMENT_COMMANDS,
-        WORKSPACE_DOCUMENT_TASKS: WORKSPACE_DOCUMENT_TASKS,
         Slot: Slot,
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,
@@ -156,10 +98,6 @@ export function createBootstrapDebugApi() {
         ACTIVE_DOCUMENT_MENU_IDS: ACTIVE_DOCUMENT_MENU_IDS,
         createActiveDocumentMenuContributions: createActiveDocumentMenuContributions,
         ActiveDocumentRouter: ActiveDocumentRouter,
-        ContributionPanelCard: ContributionPanelCard,
-        ContributionPanelHost: ContributionPanelHost,
-        ContributionRegistry: ContributionRegistry,
-        ContributionToolButton: ContributionToolButton,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
         EditorCommandRegistry: EditorCommandRegistry,
@@ -207,7 +145,7 @@ export function createBootstrapDebugApi() {
 }
 
 export function exposeBootstrapDebugApi(target = globalThis) {
-    if (typeof target === 'undefined' || target == null) {
+    if (typeof target === "undefined" || target == null) {
         return null;
     }
     let api = createBootstrapDebugApi();
@@ -215,7 +153,7 @@ export function exposeBootstrapDebugApi(target = globalThis) {
     return api;
 }
 
-export function createDreamApp({
+export function createYoomountApp({
     bootstrap = null,
     debugTarget = globalThis
 } = {}) {
@@ -226,8 +164,8 @@ export function createDreamApp({
         start(source) {
             return runtimeBootstrap.start(source);
         },
-        startDefault(args = createDefaultDreamArgs()) {
-            return startDreamWithArgs(args, {
+        startDefault(args = createDefaultYoomountArgs()) {
+            return startYoomountWithArgs(args, {
                 bootstrap: runtimeBootstrap,
                 debugTarget: debugTarget
             });
@@ -244,27 +182,26 @@ export function createDreamApp({
     };
 }
 
-export function startDreamApp(source, options = {}) {
-    return createDreamApp(options).start(source);
+export function startYoomountApp(source, options = {}) {
+    return createYoomountApp(options).start(source);
 }
 
-export function startDreamWithArgs(args, {
+export function startYoomountWithArgs(args, {
     bootstrap = null,
     debugTarget = globalThis
 } = {}) {
-    let app = createDreamApp({
+    let app = createYoomountApp({
         bootstrap: bootstrap,
         debugTarget: debugTarget
     });
     let provider = app.createUrlProvider({
-        url: args.get('env'),
-        eventQueue: args.get('eventqueue'),
-        splashScreen: args.get('splashScreen')
+        url: args.get("env"),
+        eventQueue: args.get("eventqueue"),
+        splashScreen: args.get("splashScreen")
     });
-
     return app.start(provider);
 }
 
-export function startDefaultDreamApp(options = {}) {
-    return createDreamApp(options).startDefault();
+export function startDefaultYoomountApp(options = {}) {
+    return createYoomountApp(options).startDefault();
 }

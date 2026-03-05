@@ -1,12 +1,14 @@
 {
-    "name": "dream",
+    "name": "yoomount",
     "version": "0.0.1",
-    "main": "Dream.js",
+    "main": "dist/yoomount.js",
     "scripts": {
         "build": "webpack --mode production",
         "dev": "webpack serve --mode development",
         "smoke": "node scripts/run-smoke.js",
         "smoke:core": "node scripts/run-smoke.js --suite core",
+        "smoke:app": "node scripts/run-smoke.js --suite application",
+        "smoke:app:legacy": "node scripts/run-smoke.js --suite application-legacy",
         "smoke:ui": "node scripts/run-smoke.js --suite ui-regression",
         "smoke:drag": "node scripts/run-real-drag-smoke.js",
         "smoke:drag:reject": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-reject-fixture",
@@ -33,5 +35,5 @@
         "ast-types": "^0.14.2",
         "simple-html-tokenizer": "^0.5.11"
     },
-    "description": "Редактор для проекта Studio"
+    "description": "Платформа визуальных редакторов для проекта Studio"
 }

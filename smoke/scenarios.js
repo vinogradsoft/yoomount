@@ -5,6 +5,40 @@
         });
     }
 
+    function mergeLegacyComponentsIntoCore(yoomount) {
+        if (!yoomount || typeof yoomount !== 'object') {
+            return yoomount;
+        }
+
+        let coreComponents = yoomount.components && typeof yoomount.components === 'object'
+            ? yoomount.components
+            : null;
+        let legacyComponents = yoomount.legacy && yoomount.legacy.components && typeof yoomount.legacy.components === 'object'
+            ? yoomount.legacy.components
+            : null;
+        if (coreComponents && legacyComponents) {
+            let names = Object.keys(legacyComponents);
+            for (let i = 0; i < names.length; i++) {
+                let name = names[i];
+                if (!Object.prototype.hasOwnProperty.call(coreComponents, name)) {
+                    coreComponents[name] = legacyComponents[name];
+                }
+            }
+        }
+
+        let coreBootstrap = yoomount.bootstrap && typeof yoomount.bootstrap === 'object'
+            ? yoomount.bootstrap
+            : null;
+        let legacyBootstrap = yoomount.legacy && yoomount.legacy.bootstrap && typeof yoomount.legacy.bootstrap === 'object'
+            ? yoomount.legacy.bootstrap
+            : null;
+        if (coreBootstrap && legacyBootstrap && !Object.prototype.hasOwnProperty.call(coreBootstrap, 'BuiltinDocumentWorkbenchInstaller')) {
+            coreBootstrap.BuiltinDocumentWorkbenchInstaller = legacyBootstrap.BuiltinDocumentWorkbenchInstaller;
+        }
+
+        return yoomount;
+    }
+
     function waitFor(predicate, options) {
         let settings = options || {};
         let timeoutMs = Number.isInteger(settings.timeoutMs) ? settings.timeoutMs : 8000;
@@ -41,11 +75,13 @@
         });
     }
 
-    function getDream() {
+    function getYoomount() {
         return waitFor(function () {
-            return window.Dream;
+            return window.Yoomount;
         }, {
-            label: 'window.Dream'
+            label: 'window.Yoomount'
+        }).then(function (yoomount) {
+            return mergeLegacyComponentsIntoCore(yoomount);
         });
     }
 
@@ -60,8 +96,8 @@
             return smokeBootstrapPromise;
         }
 
-        smokeBootstrapPromise = getDream()
-            .then(function (dream) {
+        smokeBootstrapPromise = getYoomount()
+            .then(function (yoomount) {
                 return fetch('/dist/env/studio.json')
                     .then(function (response) {
                         if (!response.ok) {
@@ -70,8 +106,20 @@
                         return response.json();
                     })
                     .then(function (jsonObject) {
-                        return dream.startDreamApp({
-                            jsonObject: jsonObject,
+                        let config = jsonObject != null && typeof jsonObject === 'object'
+                            ? Object.assign({}, jsonObject)
+                            : {};
+                        let platform = config.platform != null && typeof config.platform === 'object'
+                            ? Object.assign({}, config.platform)
+                            : {};
+                        let builtin = platform.builtinDocumentWorkbench != null && typeof platform.builtinDocumentWorkbench === 'object'
+                            ? Object.assign({}, platform.builtinDocumentWorkbench)
+                            : {};
+                        builtin.enabled = true;
+                        platform.builtinDocumentWorkbench = builtin;
+                        config.platform = platform;
+                        return yoomount.startYoomountApp({
+                            jsonObject: config,
                             eventQueue: '/dist/eventqueue.js'
                         });
                     });
@@ -93,6 +141,36 @@
             return window.__CH_BOOTSTRAP_DEBUG__;
         }, {
             label: '__CH_BOOTSTRAP_DEBUG__'
+        }).then(function (debug) {
+            if (!debug || typeof debug !== 'object') {
+                return debug;
+            }
+            let coreComponents = debug.components && typeof debug.components === 'object'
+                ? debug.components
+                : null;
+            let legacyComponents = debug.legacy && debug.legacy.components && typeof debug.legacy.components === 'object'
+                ? debug.legacy.components
+                : null;
+            if (coreComponents && legacyComponents) {
+                let names = Object.keys(legacyComponents);
+                for (let i = 0; i < names.length; i++) {
+                    let name = names[i];
+                    if (!Object.prototype.hasOwnProperty.call(coreComponents, name)) {
+                        coreComponents[name] = legacyComponents[name];
+                    }
+                }
+            }
+
+            let coreBootstrap = debug.bootstrap && typeof debug.bootstrap === 'object'
+                ? debug.bootstrap
+                : null;
+            let legacyBootstrap = debug.legacy && debug.legacy.bootstrap && typeof debug.legacy.bootstrap === 'object'
+                ? debug.legacy.bootstrap
+                : null;
+            if (coreBootstrap && legacyBootstrap && !Object.prototype.hasOwnProperty.call(coreBootstrap, 'BuiltinDocumentWorkbenchInstaller')) {
+                coreBootstrap.BuiltinDocumentWorkbenchInstaller = legacyBootstrap.BuiltinDocumentWorkbenchInstaller;
+            }
+            return debug;
         });
     }
 
@@ -120,7 +198,7 @@
         };
     }
 
-    function createComponentEnvironment(dream, environmentObject) {
+    function createComponentEnvironment(yoomount, environmentObject) {
         let current = environmentObject;
         return {
             getEnvironment() {
@@ -130,7 +208,7 @@
                 current = environment;
             },
             create(componentType) {
-                let ComponentClass = dream.components[componentType];
+                let ComponentClass = yoomount.components[componentType];
                 if (typeof ComponentClass !== 'function') {
                     throw new Error('Component type "' + componentType + '" is not available in smoke environment');
                 }
@@ -305,18 +383,65 @@
         tabbedPane.unregisterEditorView('source');
     }
 
-    function createStandaloneWorkspaceBus(dream, tabbedPane) {
-        let dispatcherContext = new dream.bus.DispatcherContext();
+    function installStandaloneDemoEditors(yoomount, tabbedPane, providerName = 'smoke') {
+        let visualId = 'visual';
+        let sourceId = 'source';
+        let dataManager = new yoomount.components.DataManager({
+            createManager() {
+                return new yoomount.components.MemoryDataManager();
+            }
+        });
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+
+        tabbedPane.setDataManager(dataManager);
+        tabbedPane.setEditorManager(editorManager);
+        tabbedPane.unregisterEditorView(visualId);
+        tabbedPane.unregisterEditorView(sourceId);
+        tabbedPane.registerEditorView({
+            viewId: visualId,
+            type: visualId,
+            providerName: providerName,
+            editor: new yoomount.components.WorkspaceDocumentEditor({
+                viewId: visualId,
+                mode: visualId,
+                tabbedPane: tabbedPane
+            })
+        });
+        tabbedPane.registerEditorView({
+            viewId: sourceId,
+            type: sourceId,
+            providerName: providerName,
+            editor: new yoomount.components.WorkspaceDocumentEditor({
+                viewId: sourceId,
+                mode: sourceId,
+                tabbedPane: tabbedPane
+            })
+        });
+
+        return {
+            visualId: visualId,
+            sourceId: sourceId,
+            cleanup() {
+                tabbedPane.unregisterEditorView(visualId);
+                tabbedPane.unregisterEditorView(sourceId);
+                tabbedPane.setEditorManager(null);
+                tabbedPane.setDataManager(null);
+            }
+        };
+    }
+
+    function createStandaloneWorkspaceBus(yoomount, tabbedPane) {
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sender = {
             sendMessage(envelope) {
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
                     return false;
                 }
                 dispatcherContext.getSupport(body.name).accept(body);
-                if (typeof dream.bus.syncBusDispatchState === 'function') {
-                    dream.bus.syncBusDispatchState(body);
+                if (typeof yoomount.bus.syncBusDispatchState === 'function') {
+                    yoomount.bus.syncBusDispatchState(body);
                 }
                 return true;
             }
@@ -347,43 +472,43 @@
         };
     }
 
-    function createDirectWorkspaceSender(dream, tabbedPane) {
+    function createDirectWorkspaceSender(yoomount, tabbedPane) {
         return {
             sendMessage(envelope) {
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT) {
                     tabbedPane.selectWorkspaceContext(meta.contextId);
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT) {
                     tabbedPane.closeWorkspaceContext(meta.contextId);
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT) {
                     tabbedPane.closeActiveWorkspaceContext();
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW) {
                     tabbedPane.setActiveWorkspaceView(meta.contextId, meta.viewId);
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW) {
                     tabbedPane.registerEditorView(meta);
                     return true;
                 }
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW) {
                     tabbedPane.unregisterEditorView(meta.viewId);
                     return true;
                 }
@@ -393,7 +518,7 @@
         };
     }
 
-    async function createStandaloneFrameRoot(dream, rootId) {
+    async function createStandaloneFrameRoot(yoomount, rootId) {
         let existingRoot = document.getElementById(rootId);
         if (existingRoot) {
             existingRoot.remove();
@@ -403,7 +528,7 @@
         root.id = rootId;
         document.body.append(root);
 
-        let frame = new dream.components.Frame();
+        let frame = new yoomount.components.Frame();
         frame.setInsertSpaceSelector('#' + rootId);
 
         return {
@@ -412,9 +537,9 @@
         };
     }
 
-    async function createStandaloneMenuBarFixture(dream, rootId) {
+    async function createStandaloneMenuBarFixture(yoomount, rootId) {
         let debug = await getDebugApi();
-        let host = await createStandaloneFrameRoot(dream, rootId);
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
         let outsideButton = document.createElement('button');
@@ -432,12 +557,12 @@
         let file = new debug.MenuBarItem();
         file.setLabel('File');
         let fileMenu = new debug.PopUpMenu();
-        let fileOpen = new dream.components.MenuItem();
+        let fileOpen = new yoomount.components.MenuItem();
         fileOpen.setLabel('Open');
-        let fileRecent = new dream.components.MenuItem();
+        let fileRecent = new yoomount.components.MenuItem();
         fileRecent.setLabel('Recent');
         let fileRecentMenu = new debug.PopUpMenu();
-        let fileRecentProject = new dream.components.MenuItem();
+        let fileRecentProject = new yoomount.components.MenuItem();
         fileRecentProject.setLabel('Project A');
         fileRecentMenu.add(fileRecentProject);
         fileRecent.setMenu(fileRecentMenu);
@@ -448,7 +573,7 @@
         let edit = new debug.MenuBarItem();
         edit.setLabel('Edit');
         let editMenu = new debug.PopUpMenu();
-        let editCopy = new dream.components.MenuItem();
+        let editCopy = new yoomount.components.MenuItem();
         editCopy.setLabel('Copy');
         editMenu.add(editCopy);
         edit.setMenu(editMenu);
@@ -489,130 +614,130 @@
     }
 
     async function t11PublicApi() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let debug = await getDebugApi();
         let report = {
-            hasDreamGlobal: !!dream,
+            hasYoomountGlobal: !!window.Yoomount,
             hasDebugGlobal: !!debug,
-            hasAppNamespace: typeof (dream && dream.app && dream.app.startDreamApp) === 'function',
-            hasBootstrapNamespace: typeof (dream && dream.bootstrap && dream.bootstrap.PlatformBootstrap) === 'function',
-            hasBuiltinDocumentWorkbenchInstaller: typeof (dream && dream.bootstrap && dream.bootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
-            hasBusNamespace: typeof (dream && dream.bus && dream.bus.classifyBusEnvelope) === 'function',
-            hasSyncBusDispatchState: typeof (dream && dream.bus && dream.bus.syncBusDispatchState) === 'function',
-            hasComponentsNamespace: typeof (dream && dream.components && dream.components.Frame) === 'function',
-            hasActiveDocumentRouter: typeof (dream && dream.components && dream.components.ActiveDocumentRouter) === 'function',
-            hasActiveDocumentContributionBinder: typeof (dream && dream.components && dream.components.ActiveDocumentContributionBinder) === 'function',
-            hasActiveDocumentMenuBinder: typeof (dream && dream.components && dream.components.ActiveDocumentMenuBinder) === 'function',
-            hasMenuBar: typeof (dream && dream.components && dream.components.MenuBar) === 'function',
-            hasContributionPanelCard: typeof (dream && dream.components && dream.components.ContributionPanelCard) === 'function',
-            hasContributionPanelHost: typeof (dream && dream.components && dream.components.ContributionPanelHost) === 'function',
-            hasContributionRegistry: typeof (dream && dream.components && dream.components.ContributionRegistry) === 'function',
-            hasContributionToolButton: typeof (dream && dream.components && dream.components.ContributionToolButton) === 'function',
-            hasDocumentSession: typeof (dream && dream.components && dream.components.DocumentSession) === 'function',
-            hasDocumentSessionManager: typeof (dream && dream.components && dream.components.DocumentSessionManager) === 'function',
-            hasEditorCommandRegistry: typeof (dream && dream.components && dream.components.EditorCommandRegistry) === 'function',
-            hasEditorCommandRuntime: typeof (dream && dream.components && dream.components.EditorCommandRuntime) === 'function',
-            hasEditorEventLogRuntime: typeof (dream && dream.components && dream.components.EditorEventLogRuntime) === 'function',
-            hasEditorUndoRuntime: typeof (dream && dream.components && dream.components.EditorUndoRuntime) === 'function',
-            hasTaskRuntime: typeof (dream && dream.components && dream.components.TaskRuntime) === 'function',
-            hasDndNamespace: typeof (dream && dream.dnd && dream.dnd.DnDService) === 'function',
-            hasPlanningNamespace: typeof (dream && dream.planning && dream.planning.PlanRequestBuilder) === 'function',
-            hasPlanningValidator: typeof (dream && dream.planning && dream.planning.PlanValidator) === 'function',
-            hasPlanningExecutor: typeof (dream && dream.planning && dream.planning.PlanExecutor) === 'function',
-            hasPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.PlanningRemoteAdapter) === 'function',
-            hasFetchPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.FetchPlanningRemoteAdapter) === 'function',
-            hasWorkerPlanningRemoteAdapter: typeof (dream && dream.planning && dream.planning.WorkerPlanningRemoteAdapter) === 'function',
-            hasPlanningPlugin: typeof (dream && dream.planning && dream.planning.PlanningPlugin) === 'function',
-            hasStudioTemplateEditor: typeof (dream && dream.components && dream.components.StudioTemplateEditor) === 'function',
-            hasStudioTemplateWorkbench: typeof (dream && dream.components && dream.components.StudioTemplateWorkbench) === 'function',
-            hasStudioTemplatePlanningPlugin: typeof (dream && dream.components && dream.components.StudioTemplatePlanningPlugin) === 'function',
-            hasStudioTemplateSessionModule: typeof (dream && dream.components && dream.components.StudioTemplateSessionModule) === 'function',
-            hasTemplateHtmlWorkbench: typeof (dream && dream.components && dream.components.TemplateHtmlWorkbench) === 'function',
-            hasTemplateHtmlPlanningPlugin: typeof (dream && dream.components && dream.components.TemplateHtmlPlanningPlugin) === 'function',
-            hasTemplateHtmlSessionModule: typeof (dream && dream.components && dream.components.TemplateHtmlSessionModule) === 'function',
-            hasWorkspaceDocumentEditor: typeof (dream && dream.components && dream.components.WorkspaceDocumentEditor) === 'function',
-            hasWorkspaceDocumentPlanningPlugin: typeof (dream && dream.components && dream.components.WorkspaceDocumentPlanningPlugin) === 'function',
-            hasWorkspaceDocumentSessionModule: typeof (dream && dream.components && dream.components.WorkspaceDocumentSessionModule) === 'function',
-            legacyWorkspaceDemoEditorAlias: dream && dream.components
-                ? dream.components.WorkspaceDocumentEditor === dream.components.WorkspaceDemoEditor
+            hasAppNamespace: typeof (yoomount && yoomount.app && yoomount.app.startYoomountApp) === 'function',
+            hasBootstrapNamespace: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.PlatformBootstrap) === 'function',
+            hasBuiltinDocumentWorkbenchInstaller: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
+            hasBusNamespace: typeof (yoomount && yoomount.bus && yoomount.bus.classifyBusEnvelope) === 'function',
+            hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
+            hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
+            hasActiveDocumentRouter: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentRouter) === 'function',
+            hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
+            hasActiveDocumentMenuBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentMenuBinder) === 'function',
+            hasMenuBar: typeof (yoomount && yoomount.components && yoomount.components.MenuBar) === 'function',
+            hasContributionPanelCard: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelCard) === 'function',
+            hasContributionPanelHost: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelHost) === 'function',
+            hasContributionRegistry: typeof (yoomount && yoomount.components && yoomount.components.ContributionRegistry) === 'function',
+            hasContributionToolButton: typeof (yoomount && yoomount.components && yoomount.components.ContributionToolButton) === 'function',
+            hasDocumentSession: typeof (yoomount && yoomount.components && yoomount.components.DocumentSession) === 'function',
+            hasDocumentSessionManager: typeof (yoomount && yoomount.components && yoomount.components.DocumentSessionManager) === 'function',
+            hasEditorCommandRegistry: typeof (yoomount && yoomount.components && yoomount.components.EditorCommandRegistry) === 'function',
+            hasEditorCommandRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorCommandRuntime) === 'function',
+            hasEditorEventLogRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorEventLogRuntime) === 'function',
+            hasEditorUndoRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorUndoRuntime) === 'function',
+            hasTaskRuntime: typeof (yoomount && yoomount.components && yoomount.components.TaskRuntime) === 'function',
+            hasDndNamespace: typeof (yoomount && yoomount.dnd && yoomount.dnd.DnDService) === 'function',
+            hasPlanningNamespace: typeof (yoomount && yoomount.planning && yoomount.planning.PlanRequestBuilder) === 'function',
+            hasPlanningValidator: typeof (yoomount && yoomount.planning && yoomount.planning.PlanValidator) === 'function',
+            hasPlanningExecutor: typeof (yoomount && yoomount.planning && yoomount.planning.PlanExecutor) === 'function',
+            hasPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.PlanningRemoteAdapter) === 'function',
+            hasFetchPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.FetchPlanningRemoteAdapter) === 'function',
+            hasWorkerPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.WorkerPlanningRemoteAdapter) === 'function',
+            hasPlanningPlugin: typeof (yoomount && yoomount.planning && yoomount.planning.PlanningPlugin) === 'function',
+            hasStudioTemplateEditor: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateEditor) === 'function',
+            hasStudioTemplateWorkbench: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateWorkbench) === 'function',
+            hasStudioTemplatePlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplatePlanningPlugin) === 'function',
+            hasStudioTemplateSessionModule: typeof (yoomount && yoomount.components && yoomount.components.StudioTemplateSessionModule) === 'function',
+            hasTemplateHtmlWorkbench: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlWorkbench) === 'function',
+            hasTemplateHtmlPlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlPlanningPlugin) === 'function',
+            hasTemplateHtmlSessionModule: typeof (yoomount && yoomount.components && yoomount.components.TemplateHtmlSessionModule) === 'function',
+            hasWorkspaceDocumentEditor: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentEditor) === 'function',
+            hasWorkspaceDocumentPlanningPlugin: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentPlanningPlugin) === 'function',
+            hasWorkspaceDocumentSessionModule: typeof (yoomount && yoomount.components && yoomount.components.WorkspaceDocumentSessionModule) === 'function',
+            legacyWorkspaceDemoEditorAlias: yoomount && yoomount.components
+                ? yoomount.components.WorkspaceDocumentEditor === yoomount.components.WorkspaceDemoEditor
                 : false,
-            flatStartAvailable: typeof (dream && dream.startDreamApp) === 'function',
-            debugBootstrapMirrorsDream: dream && debug && dream.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
-            debugBuiltinDocumentWorkbenchInstallerMirrorsDream: dream && debug && dream.bootstrap.BuiltinDocumentWorkbenchInstaller === debug.bootstrap.BuiltinDocumentWorkbenchInstaller,
-            debugBusMirrorsDream: dream && debug && dream.bus.Bus === debug.bus.Bus,
-            debugComponentsMirrorsDream: dream && debug && dream.components.TabbedPane === debug.components.TabbedPane,
-            debugContributionBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
-            debugMenuBinderMirrorsDream: dream && debug && dream.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
-            debugDndMirrorsDream: dream && debug && dream.dnd.DnDService === debug.dnd.DnDService,
-            debugPlanningMirrorsDream: dream && debug && dream.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
-            debugPlanningValidatorMirrorsDream: dream && debug && dream.planning.PlanValidator === debug.planning.PlanValidator,
-            debugPlanningExecutorMirrorsDream: dream && debug && dream.planning.PlanExecutor === debug.planning.PlanExecutor,
-            debugPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.PlanningRemoteAdapter === debug.planning.PlanningRemoteAdapter,
-            debugFetchPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.FetchPlanningRemoteAdapter === debug.planning.FetchPlanningRemoteAdapter,
-            debugWorkerPlanningRemoteAdapterMirrorsDream: dream && debug && dream.planning.WorkerPlanningRemoteAdapter === debug.planning.WorkerPlanningRemoteAdapter,
-            debugPlanningPluginMirrorsDream: dream && debug && dream.planning.PlanningPlugin === debug.planning.PlanningPlugin,
-            hasStudioTemplatePlanningGoalReview: dream && dream.components && dream.components.STUDIO_TEMPLATE_PLANNING_GOALS
-                ? dream.components.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+            flatStartAvailable: typeof (yoomount && yoomount.startYoomountApp) === 'function',
+            debugBootstrapMirrorsYoomount: yoomount && debug && yoomount.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
+            debugBuiltinDocumentWorkbenchInstallerMirrorsYoomount: yoomount && debug && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller === debug.bootstrap.BuiltinDocumentWorkbenchInstaller,
+            debugBusMirrorsYoomount: yoomount && debug && yoomount.bus.Bus === debug.bus.Bus,
+            debugComponentsMirrorsYoomount: yoomount && debug && yoomount.components.TabbedPane === debug.components.TabbedPane,
+            debugContributionBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
+            debugMenuBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
+            debugDndMirrorsYoomount: yoomount && debug && yoomount.dnd.DnDService === debug.dnd.DnDService,
+            debugPlanningMirrorsYoomount: yoomount && debug && yoomount.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
+            debugPlanningValidatorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanValidator === debug.planning.PlanValidator,
+            debugPlanningExecutorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanExecutor === debug.planning.PlanExecutor,
+            debugPlanningRemoteAdapterMirrorsYoomount: yoomount && debug && yoomount.planning.PlanningRemoteAdapter === debug.planning.PlanningRemoteAdapter,
+            debugFetchPlanningRemoteAdapterMirrorsYoomount: yoomount && debug && yoomount.planning.FetchPlanningRemoteAdapter === debug.planning.FetchPlanningRemoteAdapter,
+            debugWorkerPlanningRemoteAdapterMirrorsYoomount: yoomount && debug && yoomount.planning.WorkerPlanningRemoteAdapter === debug.planning.WorkerPlanningRemoteAdapter,
+            debugPlanningPluginMirrorsYoomount: yoomount && debug && yoomount.planning.PlanningPlugin === debug.planning.PlanningPlugin,
+            hasStudioTemplatePlanningGoalReview: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_PLANNING_GOALS
+                ? yoomount.components.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
                 : null,
-            hasStudioTemplateModuleType: dream && dream.components
-                ? dream.components.STUDIO_TEMPLATE_MODULE_TYPE
+            hasStudioTemplateModuleType: yoomount && yoomount.components
+                ? yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE
                 : null,
-            hasStudioTemplateDescribeCommand: dream && dream.components && dream.components.STUDIO_TEMPLATE_COMMANDS
-                ? dream.components.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
+            hasStudioTemplateDescribeCommand: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_COMMANDS
+                ? yoomount.components.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
                 : null,
-            hasStudioTemplateCompileTask: dream && dream.components && dream.components.STUDIO_TEMPLATE_TASKS
-                ? dream.components.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
+            hasStudioTemplateCompileTask: yoomount && yoomount.components && yoomount.components.STUDIO_TEMPLATE_TASKS
+                ? yoomount.components.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
                 : null,
-            hasWorkspaceDocumentPlanningGoalReview: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
-                ? dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
+            hasWorkspaceDocumentPlanningGoalReview: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS
+                ? yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
                 : null,
-            hasTemplateHtmlPlanningGoalReview: dream && dream.components && dream.components.TEMPLATE_HTML_PLANNING_GOALS
-                ? dream.components.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
+            hasTemplateHtmlPlanningGoalReview: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_PLANNING_GOALS
+                ? yoomount.components.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
                 : null,
-            hasTemplateHtmlModuleType: dream && dream.components
-                ? dream.components.TEMPLATE_HTML_MODULE_TYPE
+            hasTemplateHtmlModuleType: yoomount && yoomount.components
+                ? yoomount.components.TEMPLATE_HTML_MODULE_TYPE
                 : null,
-            hasTemplateHtmlDescribeCommand: dream && dream.components && dream.components.TEMPLATE_HTML_COMMANDS
-                ? dream.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
+            hasTemplateHtmlDescribeCommand: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_COMMANDS
+                ? yoomount.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
                 : null,
-            hasTemplateHtmlCompileTask: dream && dream.components && dream.components.TEMPLATE_HTML_TASKS
-                ? dream.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
+            hasTemplateHtmlCompileTask: yoomount && yoomount.components && yoomount.components.TEMPLATE_HTML_TASKS
+                ? yoomount.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
                 : null,
-            hasWorkspaceDocumentModuleType: dream && dream.components
-                ? dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE
+            hasWorkspaceDocumentModuleType: yoomount && yoomount.components
+                ? yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE
                 : null,
-            hasWorkspaceDocumentDescribeCommand: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_COMMANDS
-                ? dream.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
+            hasWorkspaceDocumentDescribeCommand: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_COMMANDS
+                ? yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
                 : null,
-            hasWorkspaceDocumentCompileTask: dream && dream.components && dream.components.WORKSPACE_DOCUMENT_TASKS
-                ? dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
+            hasWorkspaceDocumentCompileTask: yoomount && yoomount.components && yoomount.components.WORKSPACE_DOCUMENT_TASKS
+                ? yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
                 : null,
-            workspaceIntentOpen: dream && dream.components && dream.components.WORKSPACE_INTENTS
-                ? dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
+            workspaceIntentOpen: yoomount && yoomount.components && yoomount.components.WORKSPACE_INTENTS
+                ? yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT
                 : null,
-            planningActiveAlias: dream && dream.planning
-                ? dream.planning.ACTIVE_CONTEXT_ALIAS
+            planningActiveAlias: yoomount && yoomount.planning
+                ? yoomount.planning.ACTIVE_CONTEXT_ALIAS
                 : null,
-            planningRunLocalMessage: dream && dream.planning && dream.planning.PLANNING_MESSAGE_NAMES
-                ? dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL
+            planningRunLocalMessage: yoomount && yoomount.planning && yoomount.planning.PLANNING_MESSAGE_NAMES
+                ? yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL
                 : null,
-            planningRunRemoteMessage: dream && dream.planning && dream.planning.PLANNING_MESSAGE_NAMES
-                ? dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE
+            planningRunRemoteMessage: yoomount && yoomount.planning && yoomount.planning.PLANNING_MESSAGE_NAMES
+                ? yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE
                 : null,
-            taskQueuedStatus: dream && dream.components && dream.components.TASK_STATUSES
-                ? dream.components.TASK_STATUSES.QUEUED
+            taskQueuedStatus: yoomount && yoomount.components && yoomount.components.TASK_STATUSES
+                ? yoomount.components.TASK_STATUSES.QUEUED
                 : null,
-            undoCaptureEntryType: dream && dream.components && dream.components.EDITOR_UNDO_ENTRY_TYPES
-                ? dream.components.EDITOR_UNDO_ENTRY_TYPES.CAPTURE
+            undoCaptureEntryType: yoomount && yoomount.components && yoomount.components.EDITOR_UNDO_ENTRY_TYPES
+                ? yoomount.components.EDITOR_UNDO_ENTRY_TYPES.CAPTURE
                 : null,
-            dndPluginSlotType: dream && dream.dnd && dream.dnd.DND_CONTENT_TYPES
-                ? dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
+            dndPluginSlotType: yoomount && yoomount.dnd && yoomount.dnd.DND_CONTENT_TYPES
+                ? yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
                 : null,
             ok: false
         };
 
         report.ok =
-            report.hasDreamGlobal === true &&
+            report.hasYoomountGlobal === true &&
             report.hasDebugGlobal === true &&
             report.hasAppNamespace === true &&
             report.hasBootstrapNamespace === true &&
@@ -655,20 +780,20 @@
             report.hasWorkspaceDocumentSessionModule === true &&
             report.legacyWorkspaceDemoEditorAlias === true &&
             report.flatStartAvailable === true &&
-            report.debugBootstrapMirrorsDream === true &&
-            report.debugBuiltinDocumentWorkbenchInstallerMirrorsDream === true &&
-            report.debugBusMirrorsDream === true &&
-            report.debugComponentsMirrorsDream === true &&
-            report.debugContributionBinderMirrorsDream === true &&
-            report.debugMenuBinderMirrorsDream === true &&
-            report.debugDndMirrorsDream === true &&
-            report.debugPlanningMirrorsDream === true &&
-            report.debugPlanningValidatorMirrorsDream === true &&
-            report.debugPlanningExecutorMirrorsDream === true &&
-            report.debugPlanningRemoteAdapterMirrorsDream === true &&
-            report.debugFetchPlanningRemoteAdapterMirrorsDream === true &&
-            report.debugWorkerPlanningRemoteAdapterMirrorsDream === true &&
-            report.debugPlanningPluginMirrorsDream === true &&
+            report.debugBootstrapMirrorsYoomount === true &&
+            report.debugBuiltinDocumentWorkbenchInstallerMirrorsYoomount === true &&
+            report.debugBusMirrorsYoomount === true &&
+            report.debugComponentsMirrorsYoomount === true &&
+            report.debugContributionBinderMirrorsYoomount === true &&
+            report.debugMenuBinderMirrorsYoomount === true &&
+            report.debugDndMirrorsYoomount === true &&
+            report.debugPlanningMirrorsYoomount === true &&
+            report.debugPlanningValidatorMirrorsYoomount === true &&
+            report.debugPlanningExecutorMirrorsYoomount === true &&
+            report.debugPlanningRemoteAdapterMirrorsYoomount === true &&
+            report.debugFetchPlanningRemoteAdapterMirrorsYoomount === true &&
+            report.debugWorkerPlanningRemoteAdapterMirrorsYoomount === true &&
+            report.debugPlanningPluginMirrorsYoomount === true &&
             report.hasStudioTemplatePlanningGoalReview === 'studio-template:review-active-template' &&
             report.hasStudioTemplateModuleType === 'studio-template' &&
             report.hasStudioTemplateDescribeCommand === 'studio-template:describe-template' &&
@@ -693,22 +818,22 @@
     }
 
     async function t12PlanRequestBuilder() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
@@ -757,16 +882,16 @@
 
         tabbedPane.setActiveWorkspaceView(contextId, sourceId);
 
-        let resolver = new dream.planning.ExecutionContextResolver(tabbedPane);
+        let resolver = new yoomount.planning.ExecutionContextResolver(tabbedPane);
         let planningContext = resolver.resolvePlanningContext({contextId: contextId});
-        let builder = new dream.planning.PlanRequestBuilder({resolver: resolver});
+        let builder = new yoomount.planning.PlanRequestBuilder({resolver: resolver});
         let request = builder.build({
             sessionId: 'smoke-session',
             goal: 'Inspect the active menu document',
             contextId: contextId,
             history: [
-                {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT},
-                {name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW}
+                {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT},
+                {name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW}
             ]
         });
 
@@ -807,11 +932,11 @@
             report.digestSource === 'json-menu' &&
             report.digestMenuPath === 'Debug/Open Demo Document' &&
             report.digestSnapshotMessageKey === 'document:init' &&
-            report.capabilityIntents.join(',') === dream.planning.DEFAULT_PLANNING_INTENTS.join(',') &&
+            report.capabilityIntents.join(',') === yoomount.planning.DEFAULT_PLANNING_INTENTS.join(',') &&
             report.capabilityViews.join(',') === [visualId, sourceId].join(',') &&
             report.historyNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',');
 
         clearTabbedPane(tabbedPane);
@@ -823,8 +948,8 @@
     }
 
     async function t13DocumentSessions() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
 
@@ -926,8 +1051,8 @@
     }
 
     async function t13ActiveDocumentRouter() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
 
@@ -1002,7 +1127,7 @@
         let resultForDefault = router.route('status', 'refresh', {source: 'status-bar'});
 
         let report = {
-            hasRouter: router instanceof dream.components.ActiveDocumentRouter,
+            hasRouter: router instanceof yoomount.components.ActiveDocumentRouter,
             canRoutePlannerForProfile: routeForProfile != null && router.canRoute('planner', 'compile'),
             routeLevelForProfile: routeForProfile != null ? routeForProfile.level : null,
             routeSessionForProfile: routeForProfile != null ? routeForProfile.sessionId : null,
@@ -1051,8 +1176,8 @@
     }
 
     async function t13EditorCommandRuntime() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
@@ -1138,8 +1263,8 @@
         tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
 
         let report = {
-            homepageRuntimeExists: homepageRuntime instanceof dream.components.EditorCommandRuntime,
-            profileRuntimeExists: profileRuntime instanceof dream.components.EditorCommandRuntime,
+            homepageRuntimeExists: homepageRuntime instanceof yoomount.components.EditorCommandRuntime,
+            profileRuntimeExists: profileRuntime instanceof yoomount.components.EditorCommandRuntime,
             profileCompileOk: profileCompile != null ? profileCompile.ok : false,
             profileCompileSessionId: profileCompile != null ? profileCompile.sessionId : null,
             profileCompileDocumentType: profileCompile != null ? profileCompile.documentType : null,
@@ -1194,8 +1319,8 @@
     }
 
     async function t13EditorEventLogRuntime() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
@@ -1299,8 +1424,8 @@
     }
 
     async function t13TaskRuntime() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
 
@@ -1418,13 +1543,13 @@
         tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
 
         let report = {
-            homepageRuntimeExists: homepageRuntime instanceof dream.components.TaskRuntime,
-            profileRuntimeExists: profileRuntime instanceof dream.components.TaskRuntime,
-            profileCompileOk: profileCompile != null ? profileCompile.status === dream.components.TASK_STATUSES.COMPLETED : false,
+            homepageRuntimeExists: homepageRuntime instanceof yoomount.components.TaskRuntime,
+            profileRuntimeExists: profileRuntime instanceof yoomount.components.TaskRuntime,
+            profileCompileOk: profileCompile != null ? profileCompile.status === yoomount.components.TASK_STATUSES.COMPLETED : false,
             profileCompileSessionId: profileCompile != null ? profileCompile.sessionId : null,
             profileCompileDocumentType: profileCompile != null ? profileCompile.documentType : null,
             profileCompileOutput: profileCompile != null ? profileCompile.output : null,
-            homepageCompileOk: homepageCompile != null ? homepageCompile.status === dream.components.TASK_STATUSES.COMPLETED : false,
+            homepageCompileOk: homepageCompile != null ? homepageCompile.status === yoomount.components.TASK_STATUSES.COMPLETED : false,
             homepageCompileSessionId: homepageCompile != null ? homepageCompile.sessionId : null,
             homepageCompileDocumentType: homepageCompile != null ? homepageCompile.documentType : null,
             homepageCompileContextId: homepageCompile != null ? homepageCompile.activeContextId : null,
@@ -1466,12 +1591,12 @@
             report.homepageCompileOutput.inputValue === 'homepage-pass' &&
             report.homepageCompileOutput.activeViewId === 'source' &&
             report.runningTaskTypeDuringCompile === 'compile-preview' &&
-            report.runningTaskStatusDuringCompile === dream.components.TASK_STATUSES.RUNNING &&
-            report.homepageExplodeStatus === dream.components.TASK_STATUSES.FAILED &&
+            report.runningTaskStatusDuringCompile === yoomount.components.TASK_STATUSES.RUNNING &&
+            report.homepageExplodeStatus === yoomount.components.TASK_STATUSES.FAILED &&
             report.homepageExplodeError === 'explode-homepage-task' &&
-            report.deferredTaskStatus === dream.components.TASK_STATUSES.RUNNING &&
+            report.deferredTaskStatus === yoomount.components.TASK_STATUSES.RUNNING &&
             report.deferredControllerDeferred === true &&
-            report.cancelledTaskStatus === dream.components.TASK_STATUSES.CANCELLED &&
+            report.cancelledTaskStatus === yoomount.components.TASK_STATUSES.CANCELLED &&
             report.cancelledTaskError === 'user-stop' &&
             report.homepageTaskCount === 3 &&
             report.profileTaskCount === 1 &&
@@ -1495,11 +1620,11 @@
     }
 
     async function t13EditorUndoRuntime() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let dataManager = new dream.components.DataManager({
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
 
@@ -1568,8 +1693,8 @@
         tabbedPane.closeWorkspaceContext(homepageContextId);
 
         let report = {
-            homepageRuntimeExists: homepageRuntime instanceof dream.components.EditorUndoRuntime,
-            profileRuntimeExists: profileRuntime instanceof dream.components.EditorUndoRuntime,
+            homepageRuntimeExists: homepageRuntime instanceof yoomount.components.EditorUndoRuntime,
+            profileRuntimeExists: profileRuntime instanceof yoomount.components.EditorUndoRuntime,
             homepageCaptureOneStep: homepageCaptureOne != null ? homepageCaptureOne.getState().step : null,
             homepageCaptureTwoStep: homepageCaptureTwo != null ? homepageCaptureTwo.getState().step : null,
             homepageCanUndo: homepageCanUndo,
@@ -1614,8 +1739,8 @@
     }
 
     async function t13ContributionRegistry() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         clearTabbedPane(tabbedPane);
 
@@ -1712,7 +1837,7 @@
         });
 
         let report = {
-            hasRegistry: registry instanceof dream.components.ContributionRegistry,
+            hasRegistry: registry instanceof yoomount.components.ContributionRegistry,
             totalPanels: allPanels.length,
             profileRightLabels: profileRightPanels.map((item) => item.label),
             profileLeftLabels: profileLeftPanels.map((item) => item.label),
@@ -1750,30 +1875,30 @@
     }
 
     async function t13WorkspaceDocumentSessionModule() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let module = new dream.components.WorkspaceDocumentSessionModule({
+        let module = new yoomount.components.WorkspaceDocumentSessionModule({
             tabbedPane: tabbedPane
         });
-        let goals = dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
+        let goals = yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
 
         clearTabbedPane(tabbedPane);
         tabbedPane.setDataManager(dataManager);
@@ -1793,7 +1918,7 @@
             providerName: 'smoke',
             editor: sourceEditor
         });
-        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, module);
+        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, module);
 
         let contextId = tabbedPane.openWorkspaceContext({
             title: 'Module Document',
@@ -1816,28 +1941,28 @@
             category: 'tool'
         });
         let description = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
+            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
         });
         let setDirty = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_DIRTY,
+            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_DIRTY,
             payload: {
                 dirty: true
             }
         });
         let setLifecycle = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_LIFECYCLE_STATE,
+            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_LIFECYCLE_STATE,
             payload: {
                 lifecycleState: 'compiled'
             }
         });
         let setTitle = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.WORKSPACE_DOCUMENT_COMMANDS.SET_TITLE,
+            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_TITLE,
             payload: {
                 title: 'Module Document Renamed'
             }
         });
         let compileTask = await tabbedPane.runActiveDocumentTask({
-            taskType: dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
+            taskType: yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
             input: {
                 mode: 'fast'
             }
@@ -1857,11 +1982,11 @@
         let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
 
         let report = {
-            moduleRegistered: tabbedPane.getDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE) === module,
-            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE),
+            moduleRegistered: tabbedPane.getDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE) === module,
+            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE),
             sessionDocumentType: session != null ? session.getDocumentType() : null,
-            commandRuntimeExists: commandRuntime instanceof dream.components.EditorCommandRuntime,
-            taskRuntimeExists: taskRuntime instanceof dream.components.TaskRuntime,
+            commandRuntimeExists: commandRuntime instanceof yoomount.components.EditorCommandRuntime,
+            taskRuntimeExists: taskRuntime instanceof yoomount.components.TaskRuntime,
             panelLabels: panels.map(function (item) {
                 return item.label;
             }),
@@ -1890,14 +2015,14 @@
             report.moduleRegistered === true &&
             report.moduleSessions.length === 1 &&
             report.moduleSessions[0] === 'docsess-workspace-document' &&
-            report.sessionDocumentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.sessionDocumentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
             report.commandRuntimeExists === true &&
             report.taskRuntimeExists === true &&
             report.panelLabels.join(',') === 'Document Inspector,Snapshot History' &&
             report.toolLabels.join(',') === 'Switch to Visual,Switch to Source,Compile Preview' &&
             report.descriptionOutput != null &&
             report.descriptionOutput.sessionId === 'docsess-workspace-document' &&
-            report.descriptionOutput.documentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.descriptionOutput.documentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
             report.descriptionOutput.activeContextId === contextId &&
             report.setDirtyOutput != null &&
             report.setDirtyOutput.dirty === true &&
@@ -1905,18 +2030,18 @@
             report.setLifecycleOutput.lifecycleState === 'compiled' &&
             report.setTitleOutput != null &&
             report.setTitleOutput.title === 'Module Document Renamed' &&
-            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
+            report.compileTaskOutput.documentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
             report.compileTaskOutput.activeContextId === contextId &&
             report.planningRequestKind === 'json-menu-resource' &&
             report.planningRequestContextId === contextId &&
             report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.planningExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
             report.activeViewId === sourceId;
 
         clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
         tabbedPane.setEditorManager(null);
@@ -1925,30 +2050,30 @@
     }
 
     async function t13TemplateHtmlSessionModule() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let module = new dream.components.TemplateHtmlSessionModule({
+        let module = new yoomount.components.TemplateHtmlSessionModule({
             tabbedPane: tabbedPane
         });
-        let goals = dream.components.TEMPLATE_HTML_PLANNING_GOALS;
+        let goals = yoomount.components.TEMPLATE_HTML_PLANNING_GOALS;
 
         clearTabbedPane(tabbedPane);
         tabbedPane.setDataManager(dataManager);
@@ -1968,20 +2093,20 @@
             providerName: 'smoke',
             editor: sourceEditor
         });
-        tabbedPane.registerDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE, module);
+        tabbedPane.registerDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE, module);
 
         let sourceContextId = tabbedPane.openWorkspaceContext({
             title: 'Landing Source',
             sessionId: 'docsess-template-html',
             sessionTitle: 'Landing Template',
-            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
             editorType: sourceId,
             resourceRef: 'workspace-document:landing-template'
         });
         let visualContextId = tabbedPane.openWorkspaceContext({
             title: 'Landing Canvas',
             sessionId: 'docsess-template-html',
-            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
             editorType: visualId,
             resourceRef: 'workspace-document:landing-template'
         });
@@ -1998,22 +2123,22 @@
             category: 'tool'
         });
         let description = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
+            type: yoomount.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
         });
         let setCompileProfile = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.TEMPLATE_HTML_COMMANDS.SET_COMPILE_PROFILE,
+            type: yoomount.components.TEMPLATE_HTML_COMMANDS.SET_COMPILE_PROFILE,
             payload: {
                 compileProfile: 'server-side'
             }
         });
         let setCanvasMode = tabbedPane.executeActiveDocumentCommand({
-            type: dream.components.TEMPLATE_HTML_COMMANDS.SET_CANVAS_MODE,
+            type: yoomount.components.TEMPLATE_HTML_COMMANDS.SET_CANVAS_MODE,
             payload: {
                 canvasMode: 'annotate'
             }
         });
         let compileTask = await tabbedPane.runActiveDocumentTask({
-            taskType: dream.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
+            taskType: yoomount.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
             input: {
                 mode: 'strict'
             }
@@ -2033,11 +2158,11 @@
         let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
 
         let report = {
-            moduleRegistered: tabbedPane.getDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE) === module,
-            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(dream.components.TEMPLATE_HTML_MODULE_TYPE),
+            moduleRegistered: tabbedPane.getDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE) === module,
+            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(yoomount.components.TEMPLATE_HTML_MODULE_TYPE),
             sessionDocumentType: session != null ? session.getDocumentType() : null,
-            commandRuntimeExists: commandRuntime instanceof dream.components.EditorCommandRuntime,
-            taskRuntimeExists: taskRuntime instanceof dream.components.TaskRuntime,
+            commandRuntimeExists: commandRuntime instanceof yoomount.components.EditorCommandRuntime,
+            taskRuntimeExists: taskRuntime instanceof yoomount.components.TaskRuntime,
             panelLabels: panels.map(function (item) {
                 return item.label;
             }),
@@ -2064,14 +2189,14 @@
             report.moduleRegistered === true &&
             report.moduleSessions.length === 1 &&
             report.moduleSessions[0] === 'docsess-template-html' &&
-            report.sessionDocumentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.sessionDocumentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.commandRuntimeExists === true &&
             report.taskRuntimeExists === true &&
             report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
             report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
             report.descriptionOutput != null &&
             report.descriptionOutput.sessionId === 'docsess-template-html' &&
-            report.descriptionOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.descriptionOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.descriptionOutput.activeContextId === sourceContextId &&
             report.descriptionOutput.compileProfile === 'default' &&
             report.descriptionOutput.canvasMode === 'preview' &&
@@ -2079,19 +2204,19 @@
             report.setCompileProfileOutput.compileProfile === 'server-side' &&
             report.setCanvasModeOutput != null &&
             report.setCanvasModeOutput.canvasMode === 'annotate' &&
-            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.compileTaskOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.compileTaskOutput.activeContextId === sourceContextId &&
             report.compileTaskOutput.compileProfile === 'server-side' &&
             report.compileTaskOutput.canvasMode === 'annotate' &&
             report.planningRequestContextId === sourceContextId &&
             report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.planningExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
             report.activeViewId === visualId;
 
         clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(dream.components.TEMPLATE_HTML_MODULE_TYPE);
+        tabbedPane.unregisterDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
         tabbedPane.setEditorManager(null);
@@ -2100,9 +2225,9 @@
     }
 
     async function t13TemplateHtmlWorkbench() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let workbench = new dream.components.TemplateHtmlWorkbench({
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane
         });
 
@@ -2174,21 +2299,21 @@
             typeof report.canvasContextId === 'string' &&
             report.sourceContextId !== report.canvasContextId &&
             report.sessionContextCount === 2 &&
-            report.sessionDocumentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.sessionDocumentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.initialActiveViewId === viewIds.canvas &&
             report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
             report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
             report.descriptionOutput != null &&
-            report.descriptionOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.descriptionOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.switchToSourceOk === true &&
             report.activeViewAfterSource === viewIds.source &&
             report.compileProfileOutput != null &&
             report.compileProfileOutput.compileProfile === 'edge' &&
             report.canvasModeOutput != null &&
             report.canvasModeOutput.canvasMode === 'annotate' &&
-            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === dream.components.TEMPLATE_HTML_MODULE_TYPE &&
+            report.compileTaskOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
             report.compileTaskOutput.compileProfile === 'edge' &&
             report.compileTaskOutput.canvasMode === 'annotate' &&
             report.switchToCanvasOk === true &&
@@ -2203,10 +2328,14 @@
     }
 
     async function t13StudioTemplateWorkbench() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let workbench = new dream.components.StudioTemplateWorkbench({
-            tabbedPane: tabbedPane
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, "t13-studio-template-workbench");
+        let tabbedPane = new yoomount.components.TabbedPane();
+        host.frame.addTo("center", tabbedPane);
+        host.frame.setVisible(true);
+        let workbench = new yoomount.components.StudioTemplateWorkbench({
+            tabbedPane: tabbedPane,
+            frame: host.frame
         });
 
         clearTabbedPane(tabbedPane);
@@ -2248,6 +2377,14 @@
         let initialState = canvasEditor != null && typeof canvasEditor.getViewState === 'function'
             ? canvasEditor.getViewState()
             : null;
+        let initialCanvasHost = canvasEditor != null && typeof canvasEditor.getCanvasHostState === "function"
+            ? canvasEditor.getCanvasHostState()
+            : null;
+        let canvasRoot = canvasEditor != null ? document.getElementById(canvasEditor.getID()) : null;
+        let canvasFrame = canvasRoot != null ? canvasRoot.querySelector(".cmln-studio-canvas-frame") : null;
+        let canvasHtml = canvasFrame != null && canvasFrame.contentDocument != null && canvasFrame.contentDocument.body != null
+            ? canvasFrame.contentDocument.body.textContent || ""
+            : "";
         let panels = workbench.getActivePanels();
         let tools = workbench.getActiveTools();
         let description = workbench.describeActiveTemplate();
@@ -2272,10 +2409,16 @@
                 }
             ]
         });
-        let setCanvasMode = workbench.setActiveCanvasMode('bind');
+        let setCanvasMode = workbench.setActiveCanvasMode('preview');
         let compileTask = await workbench.compileActiveTemplate({
             mode: 'preview'
         });
+        let postCompileCanvasHost = canvasEditor != null && typeof canvasEditor.getCanvasHostState === "function"
+            ? canvasEditor.getCanvasHostState()
+            : null;
+        let postCompileCanvasHtml = canvasFrame != null && canvasFrame.contentDocument != null && canvasFrame.contentDocument.body != null
+            ? canvasFrame.contentDocument.body.textContent || ""
+            : "";
         let switchToSource = await workbench.switchActiveToSource();
         let activeViewAfterSource = tabbedPane.getEditorHostRuntime().getActiveViewId();
         let sourceEditor = editorManager != null && editorManager.editors instanceof Map
@@ -2300,6 +2443,11 @@
             initialStateKind: initialState != null ? initialState.kind : null,
             initialStateSource: initialState != null && initialState.meta != null ? initialState.meta.source : null,
             initialCanvasMode: initialState != null && initialState.meta != null ? initialState.meta.canvasMode : null,
+            initialCanvasAttached: initialCanvasHost != null ? initialCanvasHost.attached : null,
+            initialCanvasAdapterAttached: initialCanvasHost != null ? initialCanvasHost.adapterAttached : null,
+            initialCanvasHasOverlay: initialCanvasHost != null ? initialCanvasHost.hasOverlay : null,
+            initialCanvasRenderedMode: initialCanvasHost != null ? initialCanvasHost.renderedMode : null,
+            initialCanvasHtmlContainsTitle: canvasHtml.indexOf("Blog Category Page") !== -1,
             panelLabels: panels.map(function (item) {
                 return item.label;
             }),
@@ -2313,6 +2461,9 @@
             setCanvasModeOutput: setCanvasMode != null ? setCanvasMode.output : null,
             compileTaskStatus: compileTask != null ? compileTask.status : null,
             compileTaskOutput: compileTask != null ? compileTask.output : null,
+            postCompileCanvasAdapterAttached: postCompileCanvasHost != null ? postCompileCanvasHost.adapterAttached : null,
+            postCompileCanvasRenderedMode: postCompileCanvasHost != null ? postCompileCanvasHost.renderedMode : null,
+            postCompileCanvasShowsPreview: postCompileCanvasHtml.indexOf("Preview (Mock)") !== -1,
             switchToSourceOk: switchToSource != null && switchToSource.execution != null ? switchToSource.execution.ok : null,
             activeViewAfterSource: activeViewAfterSource,
             sourceStateKind: sourceState != null ? sourceState.kind : null,
@@ -2324,8 +2475,8 @@
             sourceStatePreviewName: sourceState != null && sourceState.meta != null && sourceState.meta.previewData != null && sourceState.meta.previewData.user != null
                 ? sourceState.meta.previewData.user.displayName
                 : null,
-            sourceStateAnnotationCount: sourceState != null && sourceState.meta != null && sourceState.meta.annotationsJson != null && Array.isArray(sourceState.meta.annotationsJson.regions)
-                ? sourceState.meta.annotationsJson.regions.length
+            sourceStateAnnotationCount: sourceState != null && sourceState.meta != null && sourceState.meta.annotationsJson != null && Array.isArray(sourceState.meta.annotationsJson.nodes)
+                ? sourceState.meta.annotationsJson.nodes.length
                 : null,
             switchToCanvasOk: switchToCanvas != null && switchToCanvas.execution != null ? switchToCanvas.execution.ok : null,
             activeViewAfterCanvas: activeViewAfterCanvas,
@@ -2341,15 +2492,20 @@
             typeof report.canvasContextId === 'string' &&
             report.sourceContextId !== report.canvasContextId &&
             report.sessionContextCount === 2 &&
-            report.sessionDocumentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.sessionDocumentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
             report.initialActiveViewId === viewIds.canvas &&
             report.initialStateKind === 'studio-template-document' &&
             report.initialStateSource === 'studio-template' &&
             report.initialCanvasMode === 'annotate' &&
+            report.initialCanvasAttached === true &&
+            report.initialCanvasAdapterAttached === true &&
+            report.initialCanvasHasOverlay === true &&
+            report.initialCanvasRenderedMode === 'source' &&
+            report.initialCanvasHtmlContainsTitle === true &&
             report.panelLabels.join(',') === 'Compile Options (JSON),Preview Data (JSON),Inspector,Annotations JSON' &&
             report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Preview' &&
             report.descriptionOutput != null &&
-            report.descriptionOutput.documentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.descriptionOutput.documentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
             report.descriptionOutput.canvasMode === 'annotate' &&
             report.descriptionOutput.compileOptions != null &&
             report.descriptionOutput.compileOptions.visibility === 'authenticated' &&
@@ -2357,8 +2513,8 @@
             report.descriptionOutput.previewData.user != null &&
             report.descriptionOutput.previewData.user.displayName === 'Ada' &&
             report.descriptionOutput.annotationsJson != null &&
-            Array.isArray(report.descriptionOutput.annotationsJson.regions) &&
-            report.descriptionOutput.annotationsJson.regions.length === 1 &&
+            Array.isArray(report.descriptionOutput.annotationsJson.nodes) &&
+            report.descriptionOutput.annotationsJson.nodes.length === 1 &&
             report.setCompileOptionsOutput != null &&
             report.setCompileOptionsOutput.compileOptions != null &&
             report.setCompileOptionsOutput.compileOptions.variant === 'compact' &&
@@ -2368,22 +2524,28 @@
             report.setPreviewDataOutput.previewData.user.displayName === 'Grace' &&
             report.setAnnotationsOutput != null &&
             report.setAnnotationsOutput.annotationsJson != null &&
-            Array.isArray(report.setAnnotationsOutput.annotationsJson.regions) &&
-            report.setAnnotationsOutput.annotationsJson.regions.length === 2 &&
+            Array.isArray(report.setAnnotationsOutput.annotationsJson.nodes) &&
+            report.setAnnotationsOutput.annotationsJson.nodes.length === 2 &&
             report.setCanvasModeOutput != null &&
-            report.setCanvasModeOutput.canvasMode === 'bind' &&
-            report.compileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.setCanvasModeOutput.canvasMode === 'preview' &&
+            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === dream.components.STUDIO_TEMPLATE_MODULE_TYPE &&
-            report.compileTaskOutput.canvasMode === 'bind' &&
+            report.compileTaskOutput.documentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
+            report.compileTaskOutput.canvasMode === 'preview' &&
             report.compileTaskOutput.compileOptions != null &&
             report.compileTaskOutput.compileOptions.variant === 'compact' &&
-            typeof report.compileTaskOutput.compiledFragment === 'string' &&
+            report.compileTaskOutput.compileResult != null &&
+            typeof report.compileTaskOutput.compileResult.compiled_hash === 'string' &&
+            report.compileTaskOutput.previewResult != null &&
+            typeof report.compileTaskOutput.previewResult.html_rendered === 'string' &&
+            report.postCompileCanvasAdapterAttached === false &&
+            report.postCompileCanvasRenderedMode === 'preview' &&
+            report.postCompileCanvasShowsPreview === true &&
             report.switchToSourceOk === true &&
             report.activeViewAfterSource === viewIds.source &&
             report.sourceStateKind === 'studio-template-document' &&
             report.sourceStateSource === 'studio-template' &&
-            report.sourceStateCanvasMode === 'bind' &&
+            report.sourceStateCanvasMode === 'preview' &&
             report.sourceStateCompileVariant === 'compact' &&
             report.sourceStatePreviewName === 'Grace' &&
             report.sourceStateAnnotationCount === 2 &&
@@ -2394,20 +2556,21 @@
 
         clearTabbedPane(tabbedPane);
         workbench.uninstall();
+        host.root.remove();
         return report;
     }
 
     async function t13VisibleContributionHosts() {
-        let dream = await getDream();
-        let host = await createStandaloneFrameRoot(dream, 't13-visible-contribution-hosts');
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't13-visible-contribution-hosts');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let workbench = new dream.components.TemplateHtmlWorkbench({
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
         });
-        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
             tabbedPane: tabbedPane
         });
 
@@ -2420,7 +2583,7 @@
         workbench.install({
             frame: frame
         });
-        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
 
         let opened = workbench.openTemplateDocument({
             sessionId: 'docsess-template-visible-hosts',
@@ -2493,7 +2656,7 @@
         let workspaceContextId = tabbedPane.openWorkspaceContext({
             title: 'Workspace Source',
             sessionId: 'docsess-workspace-visible-hosts',
-            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
             editorType: viewIds.source,
             resourceRef: 'workspace-document:visible-workspace',
             projectData: {
@@ -2544,10 +2707,10 @@
 
         let restoredToolLabels = getToolLabels();
         let report = {
-            hasBinder: workbench.getContributionBinder() instanceof dream.components.ActiveDocumentContributionBinder,
-            hasToolHost: toolHost instanceof dream.components.TopBar,
-            hasLeftPanelHost: leftPanelHost instanceof dream.components.ContributionPanelHost,
-            hasRightPanelHost: rightPanelHost instanceof dream.components.ContributionPanelHost,
+            hasBinder: workbench.getContributionBinder() instanceof yoomount.components.ActiveDocumentContributionBinder,
+            hasToolHost: toolHost instanceof yoomount.components.TopBar,
+            hasLeftPanelHost: leftPanelHost instanceof yoomount.components.ContributionPanelHost,
+            hasRightPanelHost: rightPanelHost instanceof yoomount.components.ContributionPanelHost,
             templateToolLabels: templateToolLabels,
             templateLeftPanels: templateLeftPanels,
             templateRightPanels: templateRightPanels,
@@ -2579,23 +2742,23 @@
 
         workbench.uninstall();
         clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
         root.remove();
         return report;
     }
 
     async function t13ActiveDocumentMenuBar() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         removePopupMenus();
-        let host = await createStandaloneFrameRoot(dream, "t13-active-document-menu-bar");
+        let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-bar");
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let workbench = new dream.components.TemplateHtmlWorkbench({
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
         });
-        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
             tabbedPane: tabbedPane
         });
         let viewIds = workbench.getViewIds();
@@ -2689,7 +2852,7 @@
         workbench.install({
             frame: frame
         });
-        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
 
         let opened = workbench.openTemplateDocument({
             sessionId: "docsess-template-menu-hosts",
@@ -2786,7 +2949,7 @@
         let workspaceContextId = tabbedPane.openWorkspaceContext({
             title: "Workspace Source",
             sessionId: "docsess-workspace-menu-hosts",
-            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
             editorType: viewIds.source,
             resourceRef: "workspace-document:menu-host-workspace",
             projectData: {
@@ -2833,7 +2996,7 @@
             }
             let tasks = runtime.getTasks();
             let task = tasks[tasks.length - 1] || null;
-            return task != null && task.taskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === dream.components.TASK_STATUSES.COMPLETED
+            return task != null && task.taskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === yoomount.components.TASK_STATUSES.COMPLETED
                 ? task
                 : false;
         }, {
@@ -2854,8 +3017,8 @@
         let restoredRunLabels = getVisiblePopupLabels();
 
         let report = {
-            hasMenuBinder: workbench.getMenuBinder() instanceof dream.components.ActiveDocumentMenuBinder,
-            hasMenuHost: menuHost instanceof dream.components.MenuBar,
+            hasMenuBinder: workbench.getMenuBinder() instanceof yoomount.components.ActiveDocumentMenuBinder,
+            hasMenuHost: menuHost instanceof yoomount.components.MenuBar,
             rootLabels: rootLabels,
             templateEditLabels: templateEditLabels,
             templateViewLabels: templateViewLabels,
@@ -2884,31 +3047,31 @@
             report.activeViewAfterTemplateSwitch === viewIds.source &&
             report.workspaceViewLabels.join(",") === "Switch to Visual,Switch to Source" &&
             report.workspaceRunLabels.join(",") === "Compile Preview" &&
-            report.workspaceCompileTaskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
-            report.workspaceCompileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.workspaceCompileTaskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
+            report.workspaceCompileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.restoredRunLabels.join(",") === "Compile Template" &&
             report.activeSessionAfterRestore === "docsess-template-menu-hosts";
 
         workbench.uninstall();
         clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
         removePopupMenus();
         root.remove();
         return report;
     }
 
     async function t13ActiveDocumentMenuRootOrderStable() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         removePopupMenus();
-        let host = await createStandaloneFrameRoot(dream, "t13-active-document-menu-root-order-stable");
+        let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-root-order-stable");
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let workbench = new dream.components.TemplateHtmlWorkbench({
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
         });
-        let workspaceModule = new dream.components.WorkspaceDocumentSessionModule({
+        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
             tabbedPane: tabbedPane
         });
 
@@ -2929,7 +3092,7 @@
         workbench.install({
             frame: frame
         });
-        tabbedPane.registerDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
+        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
 
         let opened = workbench.openTemplateDocument({
             sessionId: "docsess-template-menu-order-stable",
@@ -2951,7 +3114,7 @@
 
         let initialRootLabels = getRootLabels(menuHost);
 
-        let debugRoot = new dream.components.MenuBarItem();
+        let debugRoot = new yoomount.components.MenuBarItem();
         debugRoot.setLabel("Debug");
         menuHost.add(debugRoot);
 
@@ -2968,7 +3131,7 @@
         let workspaceContextId = tabbedPane.openWorkspaceContext({
             title: "Workspace Source",
             sessionId: "docsess-workspace-menu-order-stable",
-            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
             editorType: workbench.getViewIds().source,
             resourceRef: "workspace-document:menu-order-stable",
             projectData: {
@@ -3017,16 +3180,16 @@
 
         workbench.uninstall();
         clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
+        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
         removePopupMenus();
         root.remove();
         return report;
     }
 
     async function t13BootstrapActiveDocumentMenuBar() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         removePopupMenus();
-        let host = await createStandaloneFrameRoot(dream, "t13-bootstrap-active-document-menu-bar");
+        let host = await createStandaloneFrameRoot(yoomount, "t13-bootstrap-active-document-menu-bar");
         let root = host.root;
         let frame = host.frame;
 
@@ -3136,8 +3299,8 @@
             return false;
         }
 
-        let app = dream.app.createDreamApp({
-            bootstrap: new dream.bootstrap.PlatformBootstrap({
+        let app = yoomount.app.createYoomountApp({
+            bootstrap: new yoomount.bootstrap.PlatformBootstrap({
                 frameFactory() {
                     return frame;
                 }
@@ -3149,6 +3312,11 @@
                 name: "Smoke",
                 title: "Smoke",
                 description: "Bootstrap menu binder smoke",
+                platform: {
+                    builtinDocumentWorkbench: {
+                        enabled: true
+                    }
+                },
                 childs: [
                     {
                         component: "TopBar",
@@ -3172,8 +3340,8 @@
         });
 
         let startedFrame = started.frame;
-        let tabbedPane = findFirstComponent(startedFrame, dream.components.TabbedPane);
-        let menuBar = findFirstComponent(startedFrame, dream.components.MenuBar);
+        let tabbedPane = findFirstComponent(startedFrame, yoomount.components.TabbedPane);
+        let menuBar = findFirstComponent(startedFrame, yoomount.components.MenuBar);
 
         await waitFor(function () {
             let labels = getRootLabels(menuBar);
@@ -3189,7 +3357,7 @@
             title: "Template Source",
             sessionId: "docsess-bootstrap-template-menu-hosts",
             sessionTitle: "Bootstrap Landing Page",
-            documentType: dream.components.TEMPLATE_HTML_MODULE_TYPE,
+            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
             editorType: "visual",
             resourceRef: "workspace-document:bootstrap-landing-page",
             projectData: {
@@ -3286,7 +3454,7 @@
         let workspaceContextId = tabbedPane.openWorkspaceContext({
             title: "Workspace Source",
             sessionId: "docsess-bootstrap-workspace-menu-hosts",
-            documentType: dream.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
+            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
             editorType: "source",
             resourceRef: "workspace-document:bootstrap-workspace",
             projectData: {
@@ -3333,7 +3501,7 @@
             }
             let tasks = runtime.getTasks();
             let task = tasks[tasks.length - 1] || null;
-            return task != null && task.taskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === dream.components.TASK_STATUSES.COMPLETED
+            return task != null && task.taskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === yoomount.components.TASK_STATUSES.COMPLETED
                 ? task
                 : false;
         }, {
@@ -3355,8 +3523,8 @@
 
         let report = {
             hasStartedFrame: startedFrame === frame,
-            hasTabbedPane: tabbedPane instanceof dream.components.TabbedPane,
-            hasMenuBar: menuBar instanceof dream.components.MenuBar,
+            hasTabbedPane: tabbedPane instanceof yoomount.components.TabbedPane,
+            hasMenuBar: menuBar instanceof yoomount.components.MenuBar,
             initialRootLabels: initialRootLabels,
             rootLabels: rootLabels,
             templateEditLabels: templateEditLabels,
@@ -3388,8 +3556,8 @@
             report.activeViewAfterTemplateSwitch === "source" &&
             report.workspaceViewLabels.join(",") === ["Switch to Visual", "Switch to Source"].join(",") &&
             report.workspaceRunLabels.join(",") === ["Compile Preview"].join(",") &&
-            report.workspaceCompileTaskType === dream.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
-            report.workspaceCompileTaskStatus === dream.components.TASK_STATUSES.COMPLETED &&
+            report.workspaceCompileTaskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
+            report.workspaceCompileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
             report.restoredRunLabels.join(",") === ["Compile Template"].join(",") &&
             report.activeSessionAfterRestore === "docsess-bootstrap-template-menu-hosts";
 
@@ -3399,29 +3567,29 @@
     }
 
     async function t12PlanExecution() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let resolver = new dream.planning.ExecutionContextResolver(tabbedPane);
-        let validator = new dream.planning.PlanValidator({resolver: resolver});
-        let executor = new dream.planning.PlanExecutor({
+        let resolver = new yoomount.planning.ExecutionContextResolver(tabbedPane);
+        let validator = new yoomount.planning.PlanValidator({resolver: resolver});
+        let executor = new yoomount.planning.PlanExecutor({
             tabbedPane: tabbedPane,
             resolver: resolver,
             validator: validator
@@ -3451,7 +3619,7 @@
             steps: [
                 {
                     type: 'intent',
-                    name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                     meta: {
                         title: 'Plan A',
                         resourceRef: 'workspace-document:plan-a',
@@ -3463,15 +3631,15 @@
                 },
                 {
                     type: 'intent',
-                    name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                    name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
                     meta: {
-                        contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                        contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                         viewId: sourceId
                     }
                 },
                 {
                     type: 'intent',
-                    name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                    name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                     meta: {
                         title: 'Plan B',
                         resourceRef: 'workspace-document:plan-b',
@@ -3483,14 +3651,14 @@
                 },
                 {
                     type: 'intent',
-                    name: dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                    name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
                     meta: {
-                        contextRef: dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1'
+                        contextRef: yoomount.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1'
                     }
                 },
                 {
                     type: 'intent',
-                    name: dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
+                    name: yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
                     meta: {}
                 }
             ]
@@ -3534,15 +3702,15 @@
             report.executionOk === true &&
             report.executedCount === 5 &&
             report.executedNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
             ].join(',') &&
             report.executedAliases.join(',') === [
-                dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1',
-                dream.planning.OPEN_CONTEXT_ALIAS_PREFIX + '2'
+                yoomount.planning.OPEN_CONTEXT_ALIAS_PREFIX + '1',
+                yoomount.planning.OPEN_CONTEXT_ALIAS_PREFIX + '2'
             ].join(',') &&
             report.labels.length === 1 &&
             report.labels[0] === 'Plan B' &&
@@ -3558,32 +3726,32 @@
     }
 
     async function t12PlanningPluginLocal() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let dispatcherContext = new dream.bus.DispatcherContext();
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
 
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
@@ -3598,7 +3766,7 @@
                 return true;
             }
         };
-        let plugin = new dream.planning.PlanningPlugin({
+        let plugin = new yoomount.planning.PlanningPlugin({
             tabbedPane: tabbedPane
         });
 
@@ -3610,7 +3778,7 @@
                     steps: [
                         {
                             type: 'intent',
-                            name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                            name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                             meta: {
                                 title: 'Planned Menu Document',
                                 editorType: visualId,
@@ -3624,9 +3792,9 @@
                         },
                         {
                             type: 'intent',
-                            name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                            name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
                             meta: {
-                                contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                                contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                                 viewId: sourceId
                             }
                         }
@@ -3656,21 +3824,21 @@
         dispatcherContext.setSender(sender);
         dispatcherContext.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
             meta: {
                 sessionId: 'smoke-planning-session',
                 goal: 'Open the menu document and switch to source view'
             }
         });
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 sessionId: 'smoke-planning-session',
                 goal: 'Open the menu document and switch to source view',
                 history: [
-                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
                 ]
             }
         });
@@ -3679,7 +3847,7 @@
             return sentEnvelopes.some(function (envelope) {
                 return envelope != null
                     && envelope.body != null
-                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                    && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
             });
         }, {
             timeoutMs: 4000,
@@ -3692,17 +3860,17 @@
         let builtEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT;
         });
         let localEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
         });
         let errorEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.ERROR;
         });
         let builtMeta = builtEnvelope != null && builtEnvelope.body != null ? builtEnvelope.body.meta : null;
         let localMeta = localEnvelope != null && localEnvelope.body != null ? localEnvelope.body.meta : null;
@@ -3745,8 +3913,8 @@
         };
 
         report.ok =
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE) !== -1 &&
             report.requestGoal === 'Open the menu document and switch to source view' &&
             report.requestActiveViewId == null &&
             report.requestCapabilityViews.join(',') === [visualId, sourceId].join(',') &&
@@ -3754,8 +3922,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',') &&
             report.labels.length === 1 &&
             report.labels[0] === 'Planned Menu Document' &&
@@ -3773,33 +3941,33 @@
     }
 
     async function t12PlanningPluginRemote() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let dispatcherContext = new dream.bus.DispatcherContext();
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let capturedRequest = null;
         let sender = {
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
 
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
@@ -3814,7 +3982,7 @@
                 return true;
             }
         };
-        let remoteAdapter = new dream.planning.PlanningRemoteAdapter({
+        let remoteAdapter = new yoomount.planning.PlanningRemoteAdapter({
             requestPlan(request) {
                 capturedRequest = request;
                 return new Promise(function (resolve) {
@@ -3833,7 +4001,7 @@
                                 steps: [
                                     {
                                         type: 'intent',
-                                        name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                                        name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                                         meta: {
                                             title: 'Remote Planned Document',
                                             editorType: visualId,
@@ -3847,9 +4015,9 @@
                                     },
                                     {
                                         type: 'intent',
-                                        name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                                        name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
                                         meta: {
-                                            contextRef: dream.planning.LAST_OPENED_CONTEXT_ALIAS,
+                                            contextRef: yoomount.planning.LAST_OPENED_CONTEXT_ALIAS,
                                             viewId: sourceId
                                         }
                                     }
@@ -3860,7 +4028,7 @@
                 });
             }
         });
-        let plugin = new dream.planning.PlanningPlugin({
+        let plugin = new yoomount.planning.PlanningPlugin({
             tabbedPane: tabbedPane,
             remoteAdapter: remoteAdapter
         });
@@ -3886,21 +4054,21 @@
         dispatcherContext.setSender(sender);
         dispatcherContext.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
             meta: {
                 sessionId: 'smoke-remote-planning-session',
                 goal: 'Open the remote menu document and switch to source view'
             }
         });
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-remote-planning-session',
                 goal: 'Open the remote menu document and switch to source view',
                 history: [
-                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
                 ]
             }
         });
@@ -3909,7 +4077,7 @@
             return sentEnvelopes.some(function (envelope) {
                 return envelope != null
                     && envelope.body != null
-                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                    && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
             });
         }, {
             timeoutMs: 4000,
@@ -3922,12 +4090,12 @@
         let remoteEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
         });
         let errorEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.ERROR;
         });
         let remoteMeta = remoteEnvelope != null && remoteEnvelope.body != null ? remoteEnvelope.body.meta : null;
         let execution = remoteMeta != null ? remoteMeta.execution : null;
@@ -3968,8 +4136,8 @@
         };
 
         report.ok =
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.REQUEST_BUILT) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
             report.capturedRequestGoal === 'Open the remote menu document and switch to source view' &&
             report.capturedRequestViews.join(',') === [visualId, sourceId].join(',') &&
             report.remoteStatus === 'ok' &&
@@ -3977,8 +4145,8 @@
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_SIMULATED' &&
@@ -3998,32 +4166,32 @@
     }
 
     async function t12PlanningPluginFetchRemote() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let dispatcherContext = new dream.bus.DispatcherContext();
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
 
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
@@ -4038,11 +4206,11 @@
                 return true;
             }
         };
-        let remoteAdapter = new dream.planning.FetchPlanningRemoteAdapter({
+        let remoteAdapter = new yoomount.planning.FetchPlanningRemoteAdapter({
             url: '/__smoke/planning',
             timeoutMs: 2000
         });
-        let plugin = new dream.planning.PlanningPlugin({
+        let plugin = new yoomount.planning.PlanningPlugin({
             tabbedPane: tabbedPane,
             remoteAdapter: remoteAdapter
         });
@@ -4068,13 +4236,13 @@
         dispatcherContext.setSender(sender);
         dispatcherContext.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-http-planning-session',
                 goal: 'Open the HTTP planned document and switch to source view',
                 history: [
-                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
                 ]
             }
         });
@@ -4083,7 +4251,7 @@
             return sentEnvelopes.some(function (envelope) {
                 return envelope != null
                     && envelope.body != null
-                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                    && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
             });
         }, {
             timeoutMs: 4000,
@@ -4096,12 +4264,12 @@
         let remoteEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
         });
         let errorEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.ERROR;
         });
         let remoteMeta = remoteEnvelope != null && remoteEnvelope.body != null ? remoteEnvelope.body.meta : null;
         let execution = remoteMeta != null ? remoteMeta.execution : null;
@@ -4139,14 +4307,14 @@
         };
 
         report.ok =
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
             report.remoteStatus === 'ok' &&
             report.remoteExplanation === 'Remote HTTP planner opened the document and switched to source view.' &&
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_HTTP_SIMULATED' &&
@@ -4168,32 +4336,32 @@
     }
 
     async function t12PlanningPluginWorkerRemote() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let dispatcherContext = new dream.bus.DispatcherContext();
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let workerSource = [
             "self.addEventListener('message', function (event) {",
             "  var data = event.data;",
-            "  if (data == null || data.channel !== 'dream-planning' || data.type !== 'request-plan') {",
+            "  if (data == null || data.channel !== 'yoomount-planning' || data.type !== 'request-plan') {",
             "    return;",
             "  }",
             "  var payload = data.payload || {};",
@@ -4204,7 +4372,7 @@
             "  var openViewId = views.length > 0 ? views[0] : 'visual';",
             "  var sourceViewId = views.indexOf('source') !== -1 ? 'source' : (views[views.length - 1] || 'source');",
             "  self.postMessage({",
-            "    channel: 'dream-planning',",
+            "    channel: 'yoomount-planning',",
             "    type: 'plan-result',",
             "    requestId: data.requestId,",
             "    payload: {",
@@ -4250,7 +4418,7 @@
         let sender = {
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
 
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
@@ -4265,14 +4433,14 @@
                 return true;
             }
         };
-        let remoteAdapter = new dream.planning.WorkerPlanningRemoteAdapter({
+        let remoteAdapter = new yoomount.planning.WorkerPlanningRemoteAdapter({
             workerFactory() {
                 return new Worker(workerUrl);
             },
             timeoutMs: 2000,
             terminateOnDispose: true
         });
-        let plugin = new dream.planning.PlanningPlugin({
+        let plugin = new yoomount.planning.PlanningPlugin({
             tabbedPane: tabbedPane,
             remoteAdapter: remoteAdapter
         });
@@ -4298,13 +4466,13 @@
         dispatcherContext.setSender(sender);
         dispatcherContext.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-worker-planning-session',
                 goal: 'Open the worker planned document and switch to source view',
                 history: [
-                    {name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
+                    {name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT}
                 ]
             }
         });
@@ -4313,7 +4481,7 @@
             return sentEnvelopes.some(function (envelope) {
                 return envelope != null
                     && envelope.body != null
-                    && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                    && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
             });
         }, {
             timeoutMs: 4000,
@@ -4326,12 +4494,12 @@
         let remoteEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE;
         });
         let errorEnvelope = sentEnvelopes.find(function (envelope) {
             return envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.ERROR;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.ERROR;
         });
         let remoteMeta = remoteEnvelope != null && remoteEnvelope.body != null ? remoteEnvelope.body.meta : null;
         let execution = remoteMeta != null ? remoteMeta.execution : null;
@@ -4369,14 +4537,14 @@
         };
 
         report.ok =
-            report.sentNames.indexOf(dream.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
+            report.sentNames.indexOf(yoomount.planning.PLANNING_MESSAGE_NAMES.REMOTE_COMPLETE) !== -1 &&
             report.remoteStatus === 'ok' &&
             report.remoteExplanation === 'Remote worker planner opened the document and switched to source view.' &&
             report.validationOk === true &&
             report.executionOk === true &&
             report.executedNames.join(',') === [
-                dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
-                dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
+                yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW
             ].join(',') &&
             report.diagnostics.length === 1 &&
             report.diagnostics[0].code === 'REMOTE_WORKER_SIMULATED' &&
@@ -4400,32 +4568,32 @@
     }
 
     async function t12WorkspaceDocumentPlanningPlugin() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let visualId = 'visual';
         let sourceId = 'source';
-        let dataManager = new dream.components.DataManager({
+        let dataManager = new yoomount.components.DataManager({
             createManager() {
-                return new dream.components.MemoryDataManager();
+                return new yoomount.components.MemoryDataManager();
             }
         });
-        let editorManager = new dream.components.EditorManager(tabbedPane);
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let editorManager = new yoomount.components.EditorManager(tabbedPane);
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
         });
-        let dispatcherContext = new dream.bus.DispatcherContext();
+        let dispatcherContext = new yoomount.bus.DispatcherContext();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
-                dream.bus.recordBusSend(envelope);
+                yoomount.bus.recordBusSend(envelope);
 
                 let body = envelope && envelope.body ? envelope.body : null;
                 if (body == null || typeof body.name !== 'string') {
@@ -4440,10 +4608,10 @@
                 return true;
             }
         };
-        let plugin = new dream.components.WorkspaceDocumentPlanningPlugin({
+        let plugin = new yoomount.components.WorkspaceDocumentPlanningPlugin({
             tabbedPane: tabbedPane
         });
-        let goals = dream.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
+        let goals = yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
 
         clearTabbedPane(tabbedPane);
         tabbedPane.setDataManager(dataManager);
@@ -4478,8 +4646,8 @@
             }
         });
 
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 goal: {
                     type: goals.REVIEW_ACTIVE_DOCUMENT,
@@ -4494,7 +4662,7 @@
                     return index >= reviewBeforeCount
                         && envelope != null
                         && envelope.body != null
-                        && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                        && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
                 });
         }, {
             timeoutMs: 4000,
@@ -4505,7 +4673,7 @@
             return index >= reviewBeforeCount
                 && envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
         }).pop();
         let reviewMeta = reviewEnvelope != null && reviewEnvelope.body != null ? reviewEnvelope.body.meta : null;
         let reviewExecution = reviewMeta != null ? reviewMeta.execution : null;
@@ -4513,8 +4681,8 @@
         let reviewActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
 
         let openBeforeCount = sentEnvelopes.length;
-        dispatcherContext.getSupport(dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
-            name: dream.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
+        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 goal: {
                     type: goals.OPEN_RESOURCE,
@@ -4540,7 +4708,7 @@
                     return index >= openBeforeCount
                         && envelope != null
                         && envelope.body != null
-                        && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                        && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
                 });
         }, {
             timeoutMs: 4000,
@@ -4551,7 +4719,7 @@
             return index >= openBeforeCount
                 && envelope != null
                 && envelope.body != null
-                && envelope.body.name === dream.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
+                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
         }).pop();
         let openMeta = openEnvelope != null && openEnvelope.body != null ? openEnvelope.body.meta : null;
         let openExecution = openMeta != null ? openMeta.execution : null;
@@ -4592,12 +4760,12 @@
         report.ok =
             report.reviewValidationOk === true &&
             report.reviewExecutionOk === true &&
-            report.reviewExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
+            report.reviewExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW].join(',') &&
             report.reviewExplanation === 'Review the active workspace document in the preferred editor view.' &&
             report.reviewActiveViewId === sourceId &&
             report.openValidationOk === true &&
             report.openExecutionOk === true &&
-            report.openExecutedNames.join(',') === [dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT].join(',') &&
+            report.openExecutedNames.join(',') === [yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT].join(',') &&
             report.openExplanation === 'Open the requested workspace document resource.' &&
             report.labels.length === 2 &&
             report.labels[1] === 'Planned Palette Resource' &&
@@ -4614,7 +4782,7 @@
     }
 
     async function t5PlatformBootstrap() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let previousDebugBus = window.__CH_DEBUG_BUS__;
         let rootId = 'ch-t5-bootstrap-smoke-root';
         let root = document.getElementById(rootId);
@@ -4626,9 +4794,9 @@
         root.id = rootId;
         document.body.append(root);
 
-        let bootstrap = new dream.bootstrap.PlatformBootstrap({
+        let bootstrap = new yoomount.bootstrap.PlatformBootstrap({
             frameFactory() {
-                let frame = new dream.components.Frame();
+                let frame = new yoomount.components.Frame();
                 frame.setInsertSpaceSelector('#' + rootId);
                 return frame;
             }
@@ -4918,26 +5086,26 @@
     }
 
     async function t9BusClassifier() {
-        let dream = await getDream();
-        let provisioning = dream.bus.classifyBusEnvelope({
+        let yoomount = await getYoomount();
+        let provisioning = yoomount.bus.classifyBusEnvelope({
             head: 'job',
             body: {
                 name: 'SESSION_INIT'
             }
         });
-        let lifecycle = dream.bus.classifyBusEnvelope({
+        let lifecycle = yoomount.bus.classifyBusEnvelope({
             head: 'job',
             body: {
                 name: 'CHECK_BEHAVIOR_ACCEPT'
             }
         });
-        let domain = dream.bus.classifyBusEnvelope({
+        let domain = yoomount.bus.classifyBusEnvelope({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT
             }
         });
-        let transport = dream.bus.classifyBusEnvelope({
+        let transport = yoomount.bus.classifyBusEnvelope({
             head: 'remote',
             body: {
                 cmd: 'removeFilter'
@@ -5024,8 +5192,8 @@
     }
 
     async function t4EditorHostRuntime() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
         let runtime = tabbedPane.getWorkspaceRuntime();
         let host = tabbedPane.getEditorHostRuntime();
 
@@ -5120,21 +5288,21 @@
     }
 
     async function t4EditorViewBus() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
         let runtime = tabbedPane.getWorkspaceRuntime();
         let host = tabbedPane.getEditorHostRuntime();
         let suffix = String(Date.now());
         let visualId = 'smoke-visual-' + suffix;
         let sourceId = 'smoke-source-' + suffix;
-        let visualEditor = new dream.components.WorkspaceDocumentEditor({
+        let visualEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: visualId,
             mode: 'visual',
             tabbedPane: tabbedPane
         });
-        let sourceEditor = new dream.components.WorkspaceDocumentEditor({
+        let sourceEditor = new yoomount.components.WorkspaceDocumentEditor({
             viewId: sourceId,
             mode: 'source',
             tabbedPane: tabbedPane
@@ -5148,7 +5316,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                name: yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: visualId,
                     type: 'visual',
@@ -5162,7 +5330,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
+                name: yoomount.components.WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: sourceId,
                     type: 'source',
@@ -5180,7 +5348,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Editor View Doc',
                     editorType: visualId
@@ -5202,7 +5370,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
+                name: yoomount.components.WORKSPACE_INTENTS.SET_ACTIVE_VIEW,
                 meta: {
                     contextId: contextId,
                     viewId: sourceId
@@ -5219,7 +5387,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW,
+                name: yoomount.components.WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW,
                 meta: {
                     viewId: visualId
                 },
@@ -5258,12 +5426,13 @@
     }
 
     async function t4DemoEditorWorkflow() {
-        let dream = await getDream();
-        let host = await createStandaloneFrameRoot(dream, 't4-demo-editor-workflow-root');
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't4-demo-editor-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
+        let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-demo-editor-workflow');
 
         tabbedPane.setSender(sender);
 
@@ -5280,7 +5449,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Demo Document',
                     projectData: {
@@ -5428,18 +5597,20 @@
             report.snapshotCount >= 3;
 
         clearTabbedPane(tabbedPane);
+        editors.cleanup();
         frame.setVisible(false);
         root.remove();
         return report;
     }
 
     async function t4PaletteResourceWorkflow() {
-        let dream = await getDream();
-        let host = await createStandaloneFrameRoot(dream, 't4-palette-resource-workflow-root');
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't4-palette-resource-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
+        let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-palette-resource-workflow');
 
         tabbedPane.setSender(sender);
 
@@ -5456,12 +5627,12 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Palette Widget',
                     projectData: {
                         resourceRef: 'PaletteWidgetPlugin',
-                        dndContentType: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                        dndContentType: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
                         dndPayload: {
                             pluginName: 'PaletteWidgetPlugin',
                             label: 'Palette Widget'
@@ -5529,18 +5700,20 @@
             report.sourceContainsOrigin === true;
 
         clearTabbedPane(tabbedPane);
+        editors.cleanup();
         frame.setVisible(false);
         root.remove();
         return report;
     }
 
     async function t4JsonMenuResourceWorkflow() {
-        let dream = await getDream();
-        let host = await createStandaloneFrameRoot(dream, 't4-json-menu-resource-workflow-root');
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't4-json-menu-resource-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
-        let sender = createDirectWorkspaceSender(dream, tabbedPane);
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
+        let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-json-menu-resource-workflow');
 
         tabbedPane.setSender(sender);
 
@@ -5557,7 +5730,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Menu Document',
                     tooltip: 'Created from JSON menu',
@@ -5631,23 +5804,24 @@
             report.kindIsJsonMenuResource === true;
 
         clearTabbedPane(tabbedPane);
+        editors.cleanup();
         frame.setVisible(false);
         root.remove();
         return report;
     }
 
     async function t8ContainerSlotSchema() {
-        let dream = await getDream();
-        let frame = new dream.components.Frame();
-        let tabbedPane = new dream.components.TabbedPane();
-        let slot = new dream.components.Slot();
-        let menuItem = new dream.components.MenuItem();
-        let plainContainer = new dream.components.Container();
-        let frameChild = new dream.components.Frame();
-        let tabbedChild = new dream.components.Frame();
-        let slotChild = new dream.components.Frame();
-        let menuItemChild = new dream.components.Frame();
-        let plainChild = new dream.components.Frame();
+        let yoomount = await getYoomount();
+        let frame = new yoomount.components.Frame();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let slot = new yoomount.components.Slot();
+        let menuItem = new yoomount.components.MenuItem();
+        let plainContainer = new yoomount.components.Container();
+        let frameChild = new yoomount.components.Frame();
+        let tabbedChild = new yoomount.components.Frame();
+        let slotChild = new yoomount.components.Frame();
+        let menuItemChild = new yoomount.components.Frame();
+        let plainChild = new yoomount.components.Frame();
 
         plainContainer.setSpaceSelector('.plain-space');
 
@@ -5697,10 +5871,10 @@
     }
 
     async function t8GenericSlotOverrides() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
 
-        let slot = new dream.components.Slot();
-        let slotEnvironment = createComponentEnvironment(dream, {
+        let slot = new yoomount.components.Slot();
+        let slotEnvironment = createComponentEnvironment(yoomount, {
             component: 'Slot',
             slots: {
                 head: '.probe-slot-head',
@@ -5709,8 +5883,8 @@
         });
         slot.buildFromEnvironment(slotEnvironment);
 
-        let menuItem = new dream.components.MenuItem();
-        let menuItemEnvironment = createComponentEnvironment(dream, {
+        let menuItem = new yoomount.components.MenuItem();
+        let menuItemEnvironment = createComponentEnvironment(yoomount, {
             component: 'MenuItem',
             slots: {
                 icon: '.probe-menu-icon',
@@ -5722,8 +5896,8 @@
 
         let topBarError = null;
         try {
-            let topBar = new dream.components.TopBar();
-            let topBarEnvironment = createComponentEnvironment(dream, {
+            let topBar = new yoomount.components.TopBar();
+            let topBarEnvironment = createComponentEnvironment(yoomount, {
                 component: 'TopBar',
                 slots: {
                     default: '.probe-topbar'
@@ -5767,14 +5941,14 @@
     }
 
     async function t8PlainHostSlotPolicy() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let debug = await getDebugApi();
 
         function getSlotOverrideError(componentType, instance, slots) {
             let errorText = null;
 
             try {
-                let environment = createComponentEnvironment(dream, {
+                let environment = createComponentEnvironment(yoomount, {
                     component: componentType,
                     slots: slots
                 });
@@ -5786,7 +5960,7 @@
             return errorText;
         }
 
-        let topBarError = getSlotOverrideError('TopBar', new dream.components.TopBar(), {
+        let topBarError = getSlotOverrideError('TopBar', new yoomount.components.TopBar(), {
             default: '.probe-topbar'
         });
         let menuBarError = getSlotOverrideError('MenuBar', new debug.MenuBar(), {
@@ -5812,14 +5986,14 @@
     }
 
     async function t6TabListPopup() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't6-tab-list-popup-smoke-root';
-        let host = await createStandaloneFrameRoot(dream, rootId);
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
         let root = host.root;
         let frame = host.frame;
 
-        let tabbedPane = new dream.components.TabbedPane();
-        tabbedPane.setSender(createDirectWorkspaceSender(dream, tabbedPane));
+        let tabbedPane = new yoomount.components.TabbedPane();
+        tabbedPane.setSender(createDirectWorkspaceSender(yoomount, tabbedPane));
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
@@ -5933,9 +6107,9 @@
     }
 
     async function t6MenuBarHoverBlur() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         removePopupMenus();
-        let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-bar-hover-blur-root');
+        let fixture = await createStandaloneMenuBarFixture(yoomount, 't6-menu-bar-hover-blur-root');
         let menuBar = fixture.menuBar;
         let fileRoot = document.getElementById(fixture.roots.file.getID());
         let editRoot = document.getElementById(fixture.roots.edit.getID());
@@ -6011,9 +6185,9 @@
     }
 
     async function t6MenuNestedPopupChain() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         removePopupMenus();
-        let fixture = await createStandaloneMenuBarFixture(dream, 't6-menu-nested-popup-chain-root');
+        let fixture = await createStandaloneMenuBarFixture(yoomount, 't6-menu-nested-popup-chain-root');
         let menuBar = fixture.menuBar;
         let fileRoot = document.getElementById(fixture.roots.file.getID());
         let recentItem = document.getElementById(fixture.items.fileRecent.getID());
@@ -6107,7 +6281,7 @@
     }
 
     async function t10DndDomBridgeClasses() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't10-dnd-dom-bridge-smoke-root';
         let existingRoot = document.getElementById(rootId);
         if (existingRoot) {
@@ -6126,17 +6300,17 @@
         rejectTarget.id = rootId + '-reject';
         root.append(source, acceptTarget, rejectTarget);
 
-        let service = new dream.dnd.DnDService();
-        let bridge = new dream.dnd.DnDDomBridge(service);
+        let service = new yoomount.dnd.DnDService();
+        let bridge = new yoomount.dnd.DnDDomBridge(service);
         let dropResult = null;
 
         bridge.attachSource(source, {
             id: 'smoke-source',
-            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
-            allowedEffects: [dream.dnd.DND_EFFECTS.COPY],
+            type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [yoomount.dnd.DND_EFFECTS.COPY],
             createPayload() {
                 return {
-                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
                     data: {
                         label: 'Bridge Probe'
                     }
@@ -6148,12 +6322,12 @@
             id: 'smoke-target-accept',
             feedbackLabel: 'Workspace editor',
             accept(input) {
-                if (input.session.payload.type !== dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT) {
+                if (input.session.payload.type !== yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT) {
                     return false;
                 }
                 return {
                     accepted: true,
-                    effect: dream.dnd.DND_EFFECTS.COPY
+                    effect: yoomount.dnd.DND_EFFECTS.COPY
                 };
             },
             drop(input) {
@@ -6296,7 +6470,7 @@
             report.overlayAfterStart.accept === false &&
             report.overlayAfterStart.reject === false &&
             report.overlayAfterStart.state === 'dragging' &&
-            report.overlayAfterStart.sourceType === dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
+            report.overlayAfterStart.sourceType === yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
             report.overlayAfterStart.targetId === null &&
             report.overlayAfterStart.effectValue === null &&
             (report.overlayAfterStart.positionMode === 'source' || report.overlayAfterStart.positionMode === 'cursor') &&
@@ -6306,24 +6480,24 @@
             report.overlayAfterStart.sourceText === 'Palette item: Bridge Probe' &&
             report.overlayAfterStart.targetText === 'Waiting for target' &&
             report.overlayAfterStart.effectText === 'Copy' &&
-            report.effectAllowed === dream.dnd.DND_EFFECTS.COPY &&
+            report.effectAllowed === yoomount.dnd.DND_EFFECTS.COPY &&
             report.acceptClassesAfterEnter.accept === true &&
             report.acceptClassesAfterEnter.over === true &&
             report.acceptClassesAfterEnter.reject === false &&
-            report.acceptDropEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.acceptDropEffect === yoomount.dnd.DND_EFFECTS.COPY &&
             report.bodyAfterAcceptEnter.active === true &&
             report.bodyAfterAcceptEnter.accept === true &&
             report.bodyAfterAcceptEnter.reject === false &&
             report.bodyAfterAcceptEnter.effectCopy === true &&
             report.bodyAfterAcceptEnter.state === 'over' &&
-            report.bodyAfterAcceptEnter.effect === dream.dnd.DND_EFFECTS.COPY &&
+            report.bodyAfterAcceptEnter.effect === yoomount.dnd.DND_EFFECTS.COPY &&
             report.bodyAfterAcceptEnter.target === 'smoke-target-accept' &&
             report.overlayAfterAcceptEnter.visible === true &&
             report.overlayAfterAcceptEnter.accept === true &&
             report.overlayAfterAcceptEnter.reject === false &&
             report.overlayAfterAcceptEnter.state === 'over' &&
             report.overlayAfterAcceptEnter.targetId === 'smoke-target-accept' &&
-            report.overlayAfterAcceptEnter.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.overlayAfterAcceptEnter.effectValue === yoomount.dnd.DND_EFFECTS.COPY &&
             report.overlayAfterAcceptEnter.positionMode === 'cursor' &&
             isPixelValue(report.overlayAfterAcceptEnter.left) &&
             report.overlayAfterAcceptEnter.top === '138px' &&
@@ -6395,7 +6569,7 @@
     }
 
     async function t10DndNestedTargetArbitration() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't10-dnd-nested-target-smoke-root';
         let existingRoot = document.getElementById(rootId);
         if (existingRoot) {
@@ -6414,16 +6588,16 @@
         root.append(source, parentTarget);
         document.body.append(root);
 
-        let service = new dream.dnd.DnDService();
-        let bridge = new dream.dnd.DnDDomBridge(service);
+        let service = new yoomount.dnd.DnDService();
+        let bridge = new yoomount.dnd.DnDDomBridge(service);
 
         bridge.attachSource(source, {
             id: 'nested-source',
-            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
-            allowedEffects: [dream.dnd.DND_EFFECTS.COPY, dream.dnd.DND_EFFECTS.MOVE],
+            type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [yoomount.dnd.DND_EFFECTS.COPY, yoomount.dnd.DND_EFFECTS.MOVE],
             createPayload() {
                 return {
-                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
                     data: {label: 'Nested Probe'}
                 };
             }
@@ -6435,7 +6609,7 @@
             accept() {
                 return {
                     accepted: true,
-                    effect: dream.dnd.DND_EFFECTS.COPY
+                    effect: yoomount.dnd.DND_EFFECTS.COPY
                 };
             },
             drop() {
@@ -6451,7 +6625,7 @@
             accept() {
                 return {
                     accepted: true,
-                    effect: dream.dnd.DND_EFFECTS.MOVE
+                    effect: yoomount.dnd.DND_EFFECTS.MOVE
                 };
             },
             drop() {
@@ -6525,11 +6699,11 @@
             report.parentAfterEnter.over === true &&
             report.parentAfterEnter.reject === false &&
             report.parentAfterEnter.bodyTarget === 'nested-parent-target' &&
-            report.parentAfterEnter.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.parentAfterEnter.bodyEffect === yoomount.dnd.DND_EFFECTS.COPY &&
             report.parentAfterEnter.overlay.visible === true &&
             report.parentAfterEnter.overlay.accept === true &&
             report.parentAfterEnter.overlay.targetId === 'nested-parent-target' &&
-            report.parentAfterEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.parentAfterEnter.overlay.effectValue === yoomount.dnd.DND_EFFECTS.COPY &&
             report.parentAfterEnter.overlay.positionMode === 'cursor' &&
             isPixelValue(report.parentAfterEnter.overlay.left) &&
             report.parentAfterEnter.overlay.top === '138px' &&
@@ -6541,11 +6715,11 @@
             report.nestedAfterChildEnter.childAccept === true &&
             report.nestedAfterChildEnter.childOver === true &&
             report.nestedAfterChildEnter.bodyTarget === 'nested-child-target' &&
-            report.nestedAfterChildEnter.bodyEffect === dream.dnd.DND_EFFECTS.MOVE &&
+            report.nestedAfterChildEnter.bodyEffect === yoomount.dnd.DND_EFFECTS.MOVE &&
             report.nestedAfterChildEnter.overlay.visible === true &&
             report.nestedAfterChildEnter.overlay.accept === true &&
             report.nestedAfterChildEnter.overlay.targetId === 'nested-child-target' &&
-            report.nestedAfterChildEnter.overlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
+            report.nestedAfterChildEnter.overlay.effectValue === yoomount.dnd.DND_EFFECTS.MOVE &&
             report.nestedAfterChildEnter.overlay.positionMode === 'cursor' &&
             isPixelValue(report.nestedAfterChildEnter.overlay.left) &&
             report.nestedAfterChildEnter.overlay.top === '188px' &&
@@ -6557,11 +6731,11 @@
             report.nestedAfterChildLeave.childAccept === false &&
             report.nestedAfterChildLeave.childOver === false &&
             report.nestedAfterChildLeave.bodyTarget === 'nested-parent-target' &&
-            report.nestedAfterChildLeave.bodyEffect === dream.dnd.DND_EFFECTS.COPY &&
+            report.nestedAfterChildLeave.bodyEffect === yoomount.dnd.DND_EFFECTS.COPY &&
             report.nestedAfterChildLeave.overlay.visible === true &&
             report.nestedAfterChildLeave.overlay.accept === true &&
             report.nestedAfterChildLeave.overlay.targetId === 'nested-parent-target' &&
-            report.nestedAfterChildLeave.overlay.effectValue === dream.dnd.DND_EFFECTS.COPY &&
+            report.nestedAfterChildLeave.overlay.effectValue === yoomount.dnd.DND_EFFECTS.COPY &&
             report.nestedAfterChildLeave.overlay.positionMode === 'cursor' &&
             isPixelValue(report.nestedAfterChildLeave.overlay.left) &&
             report.nestedAfterChildLeave.overlay.top === '188px' &&
@@ -6580,9 +6754,9 @@
     }
 
     async function t9WorkspaceSessionMacro() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
         clearTabbedPane(tabbedPane);
@@ -6590,12 +6764,12 @@
         window.__CH_BUS_RECORDER_LOG__ = [];
         window.__CH_BUS_RECORDER__ = {
             enabled: true,
-            mode: dream.bus.BUS_RECORDER_MODES.MACRO_RECORD,
+            mode: yoomount.bus.BUS_RECORDER_MODES.MACRO_RECORD,
             store: true,
             console: false,
             max: 100,
             phases: ['send'],
-            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+            allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         };
 
         let beforeCount = tabbedPane.getTabDescriptors().length;
@@ -6603,7 +6777,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Session A',
                     projectData: {probe: 'T9-session-A'}
@@ -6615,7 +6789,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Session B',
                     projectData: {probe: 'T9-session-B'}
@@ -6635,7 +6809,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
                 meta: {
                     contextId: selectedDescriptor.contextId
                 },
@@ -6646,12 +6820,12 @@
         let recorded = Array.isArray(window.__CH_BUS_RECORDER_LOG__)
             ? window.__CH_BUS_RECORDER_LOG__.slice()
             : [];
-        let preflight = dream.bus.createBusReplayPreflight(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+        let preflight = yoomount.bus.createBusReplayPreflight(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         });
         let selectedBeforeReplay = tabbedPane.getSelectedTabContextId();
-        let replayResult = await dream.bus.replayBusRecords(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
+        let replayResult = await yoomount.bus.replayBusRecords(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         });
 
         let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
@@ -6673,9 +6847,9 @@
 
         report.ok =
             report.recordedNames.length === 3 &&
-            report.recordedNames[0] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
+            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
             report.preflightOk === true &&
             report.replayOk === true &&
             report.countAfterRecord === report.beforeCount + 2 &&
@@ -6691,9 +6865,9 @@
     }
 
     async function t9WorkspaceCloseActiveAlias() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
         clearTabbedPane(tabbedPane);
@@ -6708,12 +6882,12 @@
         window.__CH_BUS_RECORDER_LOG__ = [];
         window.__CH_BUS_RECORDER__ = {
             enabled: true,
-            mode: dream.bus.BUS_RECORDER_MODES.MACRO_RECORD,
+            mode: yoomount.bus.BUS_RECORDER_MODES.MACRO_RECORD,
             store: true,
             console: false,
             max: 100,
             phases: ['send'],
-            allow: dream.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
+            allow: yoomount.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
             getBus() {
                 return bus;
             }
@@ -6722,7 +6896,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Alias A',
                     projectData: {probe: 'T9-alias-A'}
@@ -6734,7 +6908,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Alias B',
                     projectData: {probe: 'T9-alias-B'}
@@ -6761,7 +6935,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT,
                 meta: {
                     contextId: aliasA.contextId
                 },
@@ -6779,7 +6953,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT,
                 meta: {},
                 priority: 1
             }
@@ -6813,11 +6987,11 @@
             label: 'workspace alias clear before replay'
         });
 
-        let preflight = dream.bus.createBusReplayPreflight(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST
+        let preflight = yoomount.bus.createBusReplayPreflight(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST
         });
-        let replayResult = await dream.bus.replayBusRecords(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST
+        let replayResult = await yoomount.bus.replayBusRecords(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST
         });
 
         await sleep(50);
@@ -6843,14 +7017,14 @@
 
         report.ok =
             report.recordedNames.length === 4 &&
-            report.recordedNames[0] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === dream.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
-            report.recordedNames[3] === dream.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT &&
+            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.SELECT_CONTEXT &&
+            report.recordedNames[3] === yoomount.components.WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT &&
             report.recordedAliases[0] === '@open:1' &&
             report.recordedAliases[1] === '@open:2' &&
             report.recordedAliases[2] === '@open:1' &&
-            report.recordedAliases[3] === dream.bus.WORKSPACE_REPLAY_CONTEXT_ALIASES.ACTIVE &&
+            report.recordedAliases[3] === yoomount.bus.WORKSPACE_REPLAY_CONTEXT_ALIASES.ACTIVE &&
             report.preflightOk === true &&
             report.replayOk === true &&
             report.replayedCount === 4 &&
@@ -6864,9 +7038,9 @@
     }
 
     async function t9WorkspaceDirectCloseAlias() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
-        let bus = createStandaloneWorkspaceBus(dream, tabbedPane);
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
         clearTabbedPane(tabbedPane);
@@ -6881,12 +7055,12 @@
         window.__CH_BUS_RECORDER_LOG__ = [];
         window.__CH_BUS_RECORDER__ = {
             enabled: true,
-            mode: dream.bus.BUS_RECORDER_MODES.MACRO_RECORD,
+            mode: yoomount.bus.BUS_RECORDER_MODES.MACRO_RECORD,
             store: true,
             console: false,
             max: 100,
             phases: ['send'],
-            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
+            allow: yoomount.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
             getBus() {
                 return bus;
             }
@@ -6895,7 +7069,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Direct Alias A',
                     projectData: {probe: 'T9-direct-alias-A'}
@@ -6907,7 +7081,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT,
                 meta: {
                     title: 'Direct Alias B',
                     projectData: {probe: 'T9-direct-alias-B'}
@@ -6934,7 +7108,7 @@
         sender.sendMessage({
             head: 'job',
             body: {
-                name: dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT,
+                name: yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT,
                 meta: {
                     contextId: aliasA.contextId
                 },
@@ -6970,11 +7144,11 @@
             label: 'workspace direct close clear before replay'
         });
 
-        let preflight = dream.bus.createBusReplayPreflight(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
+        let preflight = yoomount.bus.createBusReplayPreflight(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
         });
-        let replayResult = await dream.bus.replayBusRecords(bus, recorded, {
-            allow: dream.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
+        let replayResult = await yoomount.bus.replayBusRecords(bus, recorded, {
+            allow: yoomount.bus.WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST
         });
 
         await sleep(50);
@@ -7000,9 +7174,9 @@
 
         report.ok =
             report.recordedNames.length === 3 &&
-            report.recordedNames[0] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[1] === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
-            report.recordedNames[2] === dream.components.WORKSPACE_INTENTS.CLOSE_CONTEXT &&
+            report.recordedNames[0] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[1] === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT &&
+            report.recordedNames[2] === yoomount.components.WORKSPACE_INTENTS.CLOSE_CONTEXT &&
             report.recordedAliases[0] === '@open:1' &&
             report.recordedAliases[1] === '@open:2' &&
             report.recordedAliases[2] === '@open:1' &&
@@ -7019,15 +7193,15 @@
     }
 
     async function t10PaletteWorkspace() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         tabbedPane.setSender({
             sendMessage(envelope) {
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
@@ -7036,12 +7210,12 @@
             }
         });
 
-        let slot = new dream.components.Slot();
+        let slot = new yoomount.components.Slot();
         slot.setPluginName('ProbePalettePlugin');
         slot.setLabel('Probe Palette Item');
         slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill="#ffffff"/></svg>');
 
-        let service = new dream.dnd.DnDService();
+        let service = new yoomount.dnd.DnDService();
         service.registerSource(slot);
         service.registerTarget(tabbedPane);
 
@@ -7071,9 +7245,9 @@
         };
 
         report.ok =
-            report.sourceType === dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
+            report.sourceType === yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT &&
             report.accepted === true &&
-            report.effect === dream.dnd.DND_EFFECTS.COPY &&
+            report.effect === yoomount.dnd.DND_EFFECTS.COPY &&
             report.droppedOpened === true &&
             report.afterCount === report.beforeCount + 1 &&
             typeof report.openedLabel === 'string' &&
@@ -7086,9 +7260,9 @@
     }
 
     async function t10RealDragPaletteWorkspaceFixture() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't10-real-drag-palette-workspace-root';
-        let host = await createStandaloneFrameRoot(dream, rootId);
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
 
@@ -7101,18 +7275,18 @@
         root.style.zIndex = '1000';
         root.style.background = '#f4f1e8';
 
-        let slot = new dream.components.Slot();
+        let slot = new yoomount.components.Slot();
         slot.setPluginName('ProbePalettePlugin');
         slot.setLabel('Probe Palette Item');
         slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill=\"#ffffff\"/></svg>');
 
-        let tabbedPane = new dream.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane();
         tabbedPane.setSender({
             sendMessage(envelope) {
                 let body = envelope && envelope.body ? envelope.body : {};
                 let meta = body.meta || {};
 
-                if (body.name === dream.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
+                if (body.name === yoomount.components.WORKSPACE_INTENTS.OPEN_CONTEXT) {
                     tabbedPane.openWorkspaceContext(meta);
                     return true;
                 }
@@ -7262,7 +7436,7 @@
     }
 
     async function t10RealDragRejectFixture() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't10-real-drag-reject-root';
         let existingRoot = document.getElementById(rootId);
         if (existingRoot) {
@@ -7308,17 +7482,17 @@
         target.style.userSelect = 'none';
         root.append(source, target);
 
-        let service = new dream.dnd.DnDService();
-        let bridge = new dream.dnd.DnDDomBridge(service);
+        let service = new yoomount.dnd.DnDService();
+        let bridge = new yoomount.dnd.DnDDomBridge(service);
         let dropCalls = 0;
 
         bridge.attachSource(source, {
             id: 'real-drag-reject-source',
-            type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
-            allowedEffects: [dream.dnd.DND_EFFECTS.COPY],
+            type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [yoomount.dnd.DND_EFFECTS.COPY],
             createPayload() {
                 return {
-                    type: dream.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    type: yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT,
                     data: {
                         label: 'Reject Source'
                     }
@@ -7441,17 +7615,17 @@
         };
     }
 
-    async function createRealDragTabReorderFixture(dream, {
+    async function createRealDragTabReorderFixture(yoomount, {
         rootId,
         type,
         targetSelector,
         targetSelectorLabel,
         targetPointResolver = null
     }) {
-        let host = await createStandaloneFrameRoot(dream, rootId);
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         tabbedPane.setSender({
             sendMessage() {
@@ -7595,8 +7769,8 @@
     }
 
     async function t10RealDragTabReorderFixture() {
-        let dream = await getDream();
-        return createRealDragTabReorderFixture(dream, {
+        let yoomount = await getYoomount();
+        return createRealDragTabReorderFixture(yoomount, {
             rootId: 't10-real-drag-tab-reorder-root',
             type: 't10-real-drag-tab-reorder',
             targetSelector: '.cmln-tab-text',
@@ -7605,8 +7779,8 @@
     }
 
     async function t10RealDragTabReorderHitAreaFixture() {
-        let dream = await getDream();
-        return createRealDragTabReorderFixture(dream, {
+        let yoomount = await getYoomount();
+        return createRealDragTabReorderFixture(yoomount, {
             rootId: 't10-real-drag-tab-reorder-hit-area-root',
             type: 't10-real-drag-tab-reorder-hit-area',
             targetSelector: '.cmln-tab-content',
@@ -7621,8 +7795,8 @@
     }
 
     async function t9SnapshotHistory() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         disableBuiltinDemoEditors(tabbedPane);
 
@@ -7672,8 +7846,8 @@
     }
 
     async function t10TabReorder() {
-        let dream = await getDream();
-        let tabbedPane = new dream.components.TabbedPane();
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         let firstId = tabbedPane.openWorkspaceContext({title: 'A'});
         tabbedPane.openWorkspaceContext({title: 'B'});
@@ -7687,7 +7861,7 @@
             return tab.getId() === thirdId;
         });
 
-        let service = new dream.dnd.DnDService();
+        let service = new yoomount.dnd.DnDService();
         service.registerSource(thirdTab);
         service.registerTarget(firstTab);
         service.registerTarget(thirdTab);
@@ -7723,7 +7897,7 @@
             report.rejectSelfAccepted === false &&
             report.rejectSelfReason === 'same-source' &&
             report.accepted === true &&
-            report.effect === dream.dnd.DND_EFFECTS.MOVE &&
+            report.effect === yoomount.dnd.DND_EFFECTS.MOVE &&
             report.moved === true &&
             report.labels.length === 3 &&
             report.labels[0] === 'C' &&
@@ -7736,12 +7910,12 @@
     }
 
     async function t10TabReorderDescendantHitArea() {
-        let dream = await getDream();
+        let yoomount = await getYoomount();
         let rootId = 't10-tab-reorder-descendant-hit-area-root';
-        let host = await createStandaloneFrameRoot(dream, rootId);
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new dream.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         tabbedPane.setSender({
             sendMessage() {
@@ -7831,10 +8005,10 @@
 
         report.ok =
             report.beforeDropBody.accept === true &&
-            report.beforeDropBody.effect === dream.dnd.DND_EFFECTS.MOVE &&
+            report.beforeDropBody.effect === yoomount.dnd.DND_EFFECTS.MOVE &&
             typeof report.beforeDropBody.target === 'string' &&
             report.beforeDropOverlay.accept === true &&
-            report.beforeDropOverlay.effectValue === dream.dnd.DND_EFFECTS.MOVE &&
+            report.beforeDropOverlay.effectValue === yoomount.dnd.DND_EFFECTS.MOVE &&
             report.beforeDropOverlay.sourceText === 'Tab: Tab 3' &&
             report.beforeDropOverlay.targetText === 'Insert before: Tab 1' &&
             report.beforeDropOverlay.effectText === 'Move' &&
@@ -7913,7 +8087,6 @@
             't12-planning-plugin-remote',
             't12-planning-plugin-fetch-remote',
             't12-planning-plugin-worker-remote',
-            't12-workspace-document-planning-plugin',
             't13-document-sessions',
             't13-active-document-router',
             't13-editor-command-runtime',
@@ -7921,14 +8094,9 @@
             't13-editor-undo-runtime',
             't13-task-runtime',
             't13-contribution-registry',
-            't13-workspace-document-session-module',
-            't13-studio-template-workbench',
-            't13-template-html-session-module',
-            't13-template-html-workbench',
             't13-visible-contribution-hosts',
             't13-active-document-menu-bar',
             't13-active-document-menu-root-order-stable',
-            't13-bootstrap-active-document-menu-bar',
             't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
@@ -7937,9 +8105,6 @@
             't4-workspace-runtime',
             't4-editor-host-runtime',
             't4-editor-view-bus',
-            't4-demo-editor-workflow',
-            't4-palette-resource-workflow',
-            't4-json-menu-resource-workflow',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',
@@ -7950,6 +8115,19 @@
             't9-snapshot-history',
             't10-palette-workspace',
             't10-tab-reorder'
+        ],
+        application: [
+            't12-workspace-document-planning-plugin',
+            't13-workspace-document-session-module',
+            't13-template-html-session-module',
+            't13-template-html-workbench',
+            't13-bootstrap-active-document-menu-bar',
+            't4-demo-editor-workflow',
+            't4-palette-resource-workflow',
+            't4-json-menu-resource-workflow'
+        ],
+        'application-legacy': [
+            't13-studio-template-workbench'
         ],
         'ui-regression': [
             't6-tab-list-popup',
@@ -7965,7 +8143,9 @@
         ]
     };
 
-    suites.full = suites.core.concat(suites['ui-regression']);
+    suites.full = suites.core
+        .concat(suites.application)
+        .concat(suites['ui-regression']);
 
     window.__CH_SMOKE_SCENARIOS__ = scenarios;
     window.__CH_SMOKE_SUITES__ = suites;

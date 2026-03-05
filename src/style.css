@@ -1228,6 +1228,180 @@ body.cmln-dnd-feedback-reject{
     line-height: 1.6;
 }
 
+.cmln-studio-editor{
+    height: 100%;
+}
+
+.cmln-studio-editor-shell{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 100%;
+    padding: 16px;
+    background: linear-gradient(180deg, #f8fafb 0%, #eef3f7 100%);
+    box-sizing: border-box;
+}
+
+.cmln-studio-toolbar{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cmln-studio-meta{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.cmln-studio-title{
+    font-size: 18px;
+    font-weight: 700;
+    color: #20303f;
+}
+
+.cmln-studio-subtitle,
+.cmln-studio-resource{
+    font-size: 13px;
+    color: #5f6d7c;
+}
+
+.cmln-studio-source-shell.cmln-dirty .cmln-studio-meta{
+    border-left: 4px solid #f59f00;
+    padding-left: 12px;
+}
+
+.cmln-studio-source-body{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+}
+
+.cmln-studio-source-input{
+    flex: 1;
+    min-height: 340px;
+    resize: vertical;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid #c7d4df;
+    background: #fff;
+    font: 13px/1.6 "Fira Code", "JetBrains Mono", monospace;
+    color: #20303f;
+}
+
+.cmln-studio-source-input:focus{
+    outline: 2px solid rgba(49, 122, 255, 0.18);
+    border-color: #4b86ff;
+}
+
+.cmln-studio-source-footer{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: center;
+}
+
+.cmln-studio-status{
+    font-size: 13px;
+    color: #506174;
+}
+
+.cmln-studio-status.cmln-error{
+    color: #c63535;
+}
+
+.cmln-studio-canvas-body{
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(280px, 0.9fr);
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+}
+
+.cmln-studio-canvas-frame-shell{
+    min-height: 460px;
+    border-radius: 14px;
+    border: 1px solid #c7d4df;
+    background: linear-gradient(180deg, #dde6ef 0%, #f2f6fa 100%);
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.cmln-studio-canvas-frame{
+    width: 100%;
+    height: 100%;
+    min-height: 436px;
+    border: 1px solid #cfd9e3;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.cmln-studio-canvas-side{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cmln-studio-card,
+.cmln-studio-json-preview{
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid #d7e1ea;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 10px 24px rgba(30, 43, 58, 0.06);
+}
+
+.cmln-studio-card-title{
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #607487;
+    margin-bottom: 10px;
+}
+
+.cmln-studio-card-row{
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: #405261;
+    margin-bottom: 8px;
+}
+
+.cmln-studio-card-row:last-child{
+    margin-bottom: 0;
+}
+
+.cmln-studio-card-row strong{
+    color: #20303f;
+    text-align: right;
+}
+
+.cmln-studio-json{
+    margin: 0;
+    font: 12px/1.5 "Fira Code", "JetBrains Mono", monospace;
+    color: #20303f;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.cmln-studio-empty-title{
+    font-size: 20px;
+    font-weight: 700;
+    color: #20303f;
+}
+
+.cmln-studio-empty-text{
+    font-size: 14px;
+    color: #5f6d7c;
+}
+
 @media (max-width: 900px){
     .cmln-workspace-demo-body{
         flex-direction: column;
@@ -1235,6 +1409,10 @@ body.cmln-dnd-feedback-reject{
 
     .cmln-workspace-demo-preview{
         min-height: 220px;
+    }
+
+    .cmln-studio-canvas-body{
+        grid-template-columns: 1fr;
     }
 }
 

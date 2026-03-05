@@ -8,7 +8,6 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import IconButton from "../IconButton";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
-import WorkspaceDocumentEditor from "../WorkspaceDocumentEditor";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
@@ -24,6 +23,7 @@ export default class TabbedPaneUI extends ComponentUI {
         this.panelPluginHandler = new TabbedPluginHandler();
         this.listPopupState = new WeakMap();
         this.defaultEditors = new WeakMap();
+        this.createdEditorManagers = new WeakSet();
         this.dndBridge = new DnDDomBridge();
     }
 
@@ -310,20 +310,7 @@ export default class TabbedPaneUI extends ComponentUI {
         if (component.getEditorManager() == null) {
             let editorManager = new EditorManager(component);
             component.setEditorManager(editorManager);
-
-            let editors = this.createDefaultEditors(component);
-            this.defaultEditors.set(component, editors);
-
-            for (let i = 0; i < editors.length; i++) {
-                let editor = editors[i];
-                component.registerEditorView({
-                    viewId: editor.getType(),
-                    type: editor.getType(),
-                    providerName: 'builtin-demo',
-                    editor: editor
-                });
-            }
-            return;
+            this.createdEditorManagers.add(component);
         }
 
         this.defaultEditors.set(component, []);
@@ -331,13 +318,6 @@ export default class TabbedPaneUI extends ComponentUI {
 
     createManager(component) {
         return new MemoryDataManager();
-    }
-
-    createDefaultEditors(component) {
-        return [
-            new WorkspaceDocumentEditor({viewId: 'visual', mode: 'visual', tabbedPane: component}),
-            new WorkspaceDocumentEditor({viewId: 'source', mode: 'source', tabbedPane: component})
-        ];
     }
 
     uninstallManagers(component) {
@@ -348,8 +328,9 @@ export default class TabbedPaneUI extends ComponentUI {
             editor.dispose();
         }
         this.defaultEditors.delete(component);
-        if (editors.length > 0) {
+        if (this.createdEditorManagers.has(component) && component.getEditorManager() != null) {
             component.setEditorManager(null);
+            this.createdEditorManagers.delete(component);
         }
         component.setDataManager(null);
     }

@@ -1,28 +1,29 @@
 import {
     createBootstrapDebugApi,
-    createDefaultDreamArgs,
+    createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
-    createDreamApp,
+    createYoomountApp,
     exposeBootstrapDebugApi,
-    startDreamApp,
-    startDreamWithArgs,
-    startDefaultDreamApp
-} from "./bootstrap/DreamCompositionRoot";
+    startYoomountApp,
+    startYoomountWithArgs,
+    startDefaultYoomountApp
+} from "./bootstrap/YoomountCompositionRoot";
 import * as bootstrapApi from "./public/bootstrap";
 import * as busApi from "./public/bus";
 import * as componentsApi from "./public/components";
 import * as dndApi from "./public/dnd";
+import * as legacyApi from "./public/legacy";
 import * as planningApi from "./public/planning";
 
 let appApi = {
     createBootstrapDebugApi,
-    createDefaultDreamArgs,
+    createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
-    createDreamApp,
+    createYoomountApp,
     exposeBootstrapDebugApi,
-    startDreamApp,
-    startDreamWithArgs,
-    startDefaultDreamApp
+    startYoomountApp,
+    startYoomountWithArgs,
+    startDefaultYoomountApp
 };
 
 export {
@@ -31,17 +32,18 @@ export {
     busApi as bus,
     componentsApi as components,
     createBootstrapDebugApi,
-    createDefaultDreamArgs,
+    createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
-    createDreamApp,
+    createYoomountApp,
     dndApi as dnd,
     exposeBootstrapDebugApi,
+    legacyApi as legacy,
     planningApi as planning,
-    startDreamApp,
-    startDreamWithArgs,
-    startDefaultDreamApp
+    startYoomountApp,
+    startYoomountWithArgs,
+    startDefaultYoomountApp
 };
 
-window.addEventListener('load', function () {
-    startDefaultDreamApp();
+window.addEventListener("load", function () {
+    startDefaultYoomountApp();
 });

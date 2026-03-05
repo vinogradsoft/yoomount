@@ -131,7 +131,7 @@ function parseBrowserWebSocketUrl(chunk) {
 }
 
 function launchChrome(chromePath, url) {
-    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dream-real-drag-'));
+    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'yoomount-real-drag-'));
     let args = [
         '--headless=new',
         '--disable-gpu',

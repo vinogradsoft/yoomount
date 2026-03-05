@@ -1,4 +1,5 @@
 import StudioTemplatePlanningPlugin, {STUDIO_TEMPLATE_PLANNING_GOALS} from "./StudioTemplatePlanningPlugin";
+import StudioTemplateSessionRuntime from "./StudioTemplateSessionRuntime";
 
 export const STUDIO_TEMPLATE_MODULE_TYPE = "studio-template";
 
@@ -43,14 +44,16 @@ function normalizeObject(value) {
 
 export default class StudioTemplateSessionModule {
 
-    constructor({tabbedPane = null, planningPlugin = null, documentType = STUDIO_TEMPLATE_MODULE_TYPE} = {}) {
+    constructor({tabbedPane = null, planningPlugin = null, documentType = STUDIO_TEMPLATE_MODULE_TYPE, apiFactory = null} = {}) {
         this.tabbedPane = null;
         this.documentType = normalizeNullableString(documentType) || STUDIO_TEMPLATE_MODULE_TYPE;
         this.planningPlugin = planningPlugin || new StudioTemplatePlanningPlugin({
             tabbedPane: tabbedPane
         });
+        this.apiFactory = typeof apiFactory === "function" ? apiFactory : null;
         this.contributionKeys = [];
         this.attachedSessionIds = new Set();
+        this.sessionRuntimes = new Map();
         this.setTabbedPane(tabbedPane);
     }
 
@@ -71,6 +74,31 @@ export default class StudioTemplateSessionModule {
 
     getPlanningPlugin() {
         return this.planningPlugin;
+    }
+
+    getSessionRuntime(sessionId) {
+        let normalizedSessionId = normalizeNullableString(sessionId);
+        return normalizedSessionId != null ? this.sessionRuntimes.get(normalizedSessionId) || null : null;
+    }
+
+    getSessionRuntimeByContextId(contextId) {
+        let sessionManager = this.getSessionManager();
+        let sessionId = sessionManager != null && typeof sessionManager.getSessionIdByContextId === "function"
+            ? sessionManager.getSessionIdByContextId(contextId)
+            : null;
+        return sessionId != null ? this.getSessionRuntime(sessionId) : null;
+    }
+
+    syncSessionRuntime(sessionId) {
+        let runtime = this.getSessionRuntime(sessionId);
+        let sessionManager = this.getSessionManager();
+        let session = sessionManager != null && typeof sessionManager.getSession === "function"
+            ? sessionManager.getSession(sessionId)
+            : null;
+        if (runtime == null || session == null) {
+            return null;
+        }
+        return runtime.syncFromSession(session);
     }
 
     install({tabbedPane = null, documentType = null} = {}) {
@@ -95,11 +123,12 @@ export default class StudioTemplateSessionModule {
 
         host.unregisterDocumentTypeTarget(resolvedDocumentType, "planning");
         this.unregisterContributions(host);
+        this.disposeAllSessionRuntimes();
         this.attachedSessionIds = new Set();
         return true;
     }
 
-    attachSession({session = null, commandRuntime = null, taskRuntime = null} = {}) {
+    attachSession({session = null, commandRuntime = null, eventLogRuntime = null, taskRuntime = null, tabbedPane = null} = {}) {
         let sessionId = session != null && typeof session.getSessionId === "function"
             ? normalizeNullableString(session.getSessionId())
             : null;
@@ -107,17 +136,27 @@ export default class StudioTemplateSessionModule {
             return false;
         }
 
+        let runtime = this.ensureSessionRuntime(session, eventLogRuntime);
         this.registerCommands(commandRuntime);
         this.registerTasks(taskRuntime);
+        let host = tabbedPane || this.getTabbedPane();
+        if (host != null && typeof host.registerDocumentSessionTarget === "function") {
+            host.registerDocumentSessionTarget(sessionId, "undo", runtime);
+        }
         this.attachedSessionIds.add(sessionId);
         return true;
     }
 
-    detachSession({sessionId = null} = {}) {
+    detachSession({sessionId = null, tabbedPane = null} = {}) {
         let normalizedSessionId = normalizeNullableString(sessionId);
         if (normalizedSessionId == null) {
             return false;
         }
+        let host = tabbedPane || this.getTabbedPane();
+        if (host != null && typeof host.registerDocumentSessionTarget === "function") {
+            host.registerDocumentSessionTarget(normalizedSessionId, "undo", host.getEditorUndoRuntime(normalizedSessionId));
+        }
+        this.disposeSessionRuntime(normalizedSessionId);
         return this.attachedSessionIds.delete(normalizedSessionId);
     }
 
@@ -332,36 +371,28 @@ export default class StudioTemplateSessionModule {
         if (!commandRuntime.hasCommand(STUDIO_TEMPLATE_COMMANDS.SET_COMPILE_OPTIONS)) {
             commandRuntime.registerCommand(STUDIO_TEMPLATE_COMMANDS.SET_COMPILE_OPTIONS, ({command, route}) => {
                 let compileOptions = normalizeObject(command != null && command.payload != null ? command.payload.compileOptions : null);
-                return this.updateSessionMeta(route, {
-                    compileOptions: compileOptions
-                });
+                return this.updateSessionRuntime(route, (runtime) => runtime.setCompileOptions(compileOptions));
             });
         }
 
         if (!commandRuntime.hasCommand(STUDIO_TEMPLATE_COMMANDS.SET_PREVIEW_DATA)) {
             commandRuntime.registerCommand(STUDIO_TEMPLATE_COMMANDS.SET_PREVIEW_DATA, ({command, route}) => {
                 let previewData = normalizeObject(command != null && command.payload != null ? command.payload.previewData : null);
-                return this.updateSessionMeta(route, {
-                    previewData: previewData
-                });
+                return this.updateSessionRuntime(route, (runtime) => runtime.setPreviewData(previewData));
             });
         }
 
         if (!commandRuntime.hasCommand(STUDIO_TEMPLATE_COMMANDS.SET_ANNOTATIONS_JSON)) {
             commandRuntime.registerCommand(STUDIO_TEMPLATE_COMMANDS.SET_ANNOTATIONS_JSON, ({command, route}) => {
                 let annotationsJson = normalizeObject(command != null && command.payload != null ? command.payload.annotationsJson : null);
-                return this.updateSessionMeta(route, {
-                    annotationsJson: annotationsJson
-                });
+                return this.updateSessionRuntime(route, (runtime) => runtime.setAnnotationsJson(annotationsJson));
             });
         }
 
         if (!commandRuntime.hasCommand(STUDIO_TEMPLATE_COMMANDS.SET_CANVAS_MODE)) {
             commandRuntime.registerCommand(STUDIO_TEMPLATE_COMMANDS.SET_CANVAS_MODE, ({command, route}) => {
                 let canvasMode = normalizeNullableString(command != null && command.payload != null ? command.payload.canvasMode : null) || "preview";
-                return this.updateSessionMeta(route, {
-                    canvasMode: canvasMode
-                });
+                return this.updateSessionRuntime(route, (runtime) => runtime.setCanvasMode(canvasMode));
             });
         }
     }
@@ -376,27 +407,18 @@ export default class StudioTemplateSessionModule {
                 step: "collect"
             });
 
-            return Promise.resolve().then(() => {
+            let runtime = this.resolveRuntimeByRoute(route);
+            if (runtime == null) {
+                throw new Error("Studio template runtime is not available");
+            }
+
+            return Promise.resolve().then(() => runtime.compilePreview(task != null ? task.input : null)).then((result) => {
                 controller.progress(80, {
                     step: "compile"
                 });
-
-                let description = this.describeRoute(route);
-                return {
-                    sessionId: description.sessionId,
-                    documentType: description.documentType,
-                    resourceRef: description.resourceRef,
-                    title: description.title,
-                    lifecycleState: description.lifecycleState,
-                    activeContextId: description.activeContextId,
-                    activeViewId: description.activeViewId,
-                    canvasMode: description.canvasMode,
-                    compileOptions: cloneValue(description.compileOptions),
-                    previewData: cloneValue(description.previewData),
-                    annotationsJson: cloneValue(description.annotationsJson),
-                    input: cloneValue(task != null ? task.input : null),
-                    compiledFragment: "<compiled-preview session=\"" + String(description.sessionId || "") + "\">ok</compiled-preview>"
-                };
+                return Object.assign({}, result, {
+                    input: cloneValue(task != null ? task.input : null)
+                });
             });
         });
     }
@@ -425,27 +447,28 @@ export default class StudioTemplateSessionModule {
         return input;
     }
 
-    updateSessionMeta(route, patch) {
-        let sessionManager = this.getSessionManager();
-        let sessionId = route != null && typeof route === "object"
-            ? normalizeNullableString(route.sessionId)
-            : null;
-        if (sessionManager == null || sessionId == null) {
+    updateSessionRuntime(route, callback) {
+        let runtime = this.resolveRuntimeByRoute(route);
+        if (runtime == null || typeof callback !== "function") {
             return null;
         }
-
-        let session = sessionManager.getSession(sessionId);
-        let meta = session != null && typeof session.getMeta === "function" && session.getMeta() != null
-            ? session.getMeta()
-            : {};
-        sessionManager.updateSession({
-            sessionId: sessionId,
-            meta: Object.assign({}, meta, patch)
-        });
-        return this.describeRoute(route);
+        return callback(runtime);
     }
 
     describeRoute(route) {
+        let runtime = this.resolveRuntimeByRoute(route);
+        if (runtime != null && typeof runtime.describe === "function") {
+            let description = runtime.describe();
+            return Object.assign({}, description, {
+                documentType: route != null && typeof route === "object" ? normalizeNullableString(route.documentType) : this.getDocumentType(),
+                activeContextId: route != null && typeof route === "object" ? normalizeNullableString(route.activeContextId) : null,
+                activeViewId: route != null && typeof route === "object" ? normalizeNullableString(route.activeViewId) : null,
+                lifecycleState: "editing",
+                dirty: false,
+                contextIds: this.resolveContextIds(route)
+            });
+        }
+
         let sessionManager = this.getSessionManager();
         let sessionId = route != null && typeof route === "object"
             ? normalizeNullableString(route.sessionId)
@@ -479,5 +502,67 @@ export default class StudioTemplateSessionModule {
         return tabbedPane != null && typeof tabbedPane.getDocumentSessionManager === "function"
             ? tabbedPane.getDocumentSessionManager()
             : null;
+    }
+
+    resolveContextIds(route) {
+        let sessionManager = this.getSessionManager();
+        let sessionId = route != null && typeof route === "object"
+            ? normalizeNullableString(route.sessionId)
+            : null;
+        let session = sessionManager != null && sessionId != null ? sessionManager.getSession(sessionId) : null;
+        return session != null && typeof session.getContextIds === "function" ? session.getContextIds() : [];
+    }
+
+    resolveRuntimeByRoute(route) {
+        let sessionId = route != null && typeof route === "object"
+            ? normalizeNullableString(route.sessionId)
+            : null;
+        return sessionId != null ? this.getSessionRuntime(sessionId) : null;
+    }
+
+    ensureSessionRuntime(session, eventLogRuntime) {
+        let sessionId = session != null && typeof session.getSessionId === "function"
+            ? normalizeNullableString(session.getSessionId())
+            : null;
+        if (sessionId == null) {
+            return null;
+        }
+
+        let runtime = this.getSessionRuntime(sessionId);
+        if (runtime == null) {
+            runtime = new StudioTemplateSessionRuntime({
+                session: session,
+                sessionManager: this.getSessionManager(),
+                eventLogRuntime: eventLogRuntime,
+                apiFactory: this.apiFactory
+            });
+            this.sessionRuntimes.set(sessionId, runtime);
+        } else {
+            runtime.setSessionManager(this.getSessionManager());
+            runtime.eventLogRuntime = eventLogRuntime || runtime.eventLogRuntime;
+            runtime.syncFromSession(session);
+        }
+
+        return runtime;
+    }
+
+    disposeSessionRuntime(sessionId) {
+        let normalizedSessionId = normalizeNullableString(sessionId);
+        if (normalizedSessionId == null) {
+            return false;
+        }
+
+        let runtime = this.sessionRuntimes.get(normalizedSessionId) || null;
+        if (runtime != null && typeof runtime.dispose === "function") {
+            runtime.dispose();
+        }
+        return this.sessionRuntimes.delete(normalizedSessionId);
+    }
+
+    disposeAllSessionRuntimes() {
+        let sessionIds = Array.from(this.sessionRuntimes.keys());
+        for (let i = 0; i < sessionIds.length; i++) {
+            this.disposeSessionRuntime(sessionIds[i]);
+        }
     }
 }

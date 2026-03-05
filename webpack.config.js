@@ -4,7 +4,7 @@ let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 let conf = {
     entry: {
-        dream: "./src/Dream.js",
+        yoomount: "./src/Yoomount.js",
         worker: "./src/workers/EventDispatcherWorker.js",
         eventqueue: "./src/workers/EventQueueWorker.js"
     },
@@ -12,7 +12,7 @@ let conf = {
         path: path.resolve(__dirname, "./dist"),
         filename: "[name].js",
         library: {
-            name: "Dream",
+            name: "Yoomount",
             type: "var"
         },
         publicPath: "/dist/"

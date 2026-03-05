@@ -272,6 +272,18 @@ export default class StudioTemplateWorkbench {
                 : {};
             sessionManager.updateSession({
                 sessionId: resolvedSessionId,
+                documentData: {
+                    kind: "studio-template-document",
+                    title: resolvedTitle,
+                    resourceRef: resolvedResourceRef,
+                    htmlOriginal: typeof resolvedProjectData.htmlOriginal === "string"
+                        ? resolvedProjectData.htmlOriginal
+                        : (typeof resolvedProjectData.html === "string" ? resolvedProjectData.html : "<main>\n  <section>Studio Template</section>\n</main>"),
+                    compileOptions: cloneValue(resolvedProjectData.compileOptions != null ? resolvedProjectData.compileOptions : {}),
+                    previewData: cloneValue(resolvedProjectData.previewData != null ? resolvedProjectData.previewData : {}),
+                    annotationsJson: cloneValue(resolvedProjectData.annotationsJson != null ? resolvedProjectData.annotationsJson : {}),
+                    canvasMode: normalizeNullableString(resolvedProjectData.canvasMode) || "preview"
+                },
                 meta: Object.assign({}, meta, {
                     compileOptions: cloneValue(resolvedProjectData.compileOptions != null ? resolvedProjectData.compileOptions : {}),
                     previewData: cloneValue(resolvedProjectData.previewData != null ? resolvedProjectData.previewData : {}),
@@ -279,6 +291,9 @@ export default class StudioTemplateWorkbench {
                     canvasMode: normalizeNullableString(resolvedProjectData.canvasMode) || "preview"
                 })
             });
+            if (this.module != null && typeof this.module.syncSessionRuntime === "function") {
+                this.module.syncSessionRuntime(resolvedSessionId);
+            }
         }
 
         return {
@@ -420,35 +435,69 @@ export default class StudioTemplateWorkbench {
     }
 
     ensureEditorViews(host) {
-        let runtime = host.getEditorHostRuntime();
+        this.ensureEditorView(host, {
+            viewId: this.canvasViewId,
+            type: "visual",
+            mode: "canvas"
+        });
+        this.ensureEditorView(host, {
+            viewId: this.sourceViewId,
+            type: "source",
+            mode: "source"
+        });
+    }
 
-        if (!runtime.hasView(this.canvasViewId)) {
+    ensureEditorView(host, {viewId, type, mode}) {
+        let runtime = host != null && typeof host.getEditorHostRuntime === "function"
+            ? host.getEditorHostRuntime()
+            : null;
+        let hasDescriptor = runtime != null && typeof runtime.hasView === "function"
+            ? runtime.hasView(viewId)
+            : false;
+
+        if (!hasDescriptor) {
             host.registerEditorView({
-                viewId: this.canvasViewId,
-                type: "visual",
+                viewId: viewId,
+                type: type,
                 providerName: "studio-template-workbench",
-                editor: new StudioTemplateEditor({
-                    viewId: this.canvasViewId,
-                    mode: "visual",
-                    tabbedPane: host
-                })
+                editor: this.createEditorComponent(host, viewId, mode)
             });
-            this.createdViewIds.add(this.canvasViewId);
+            this.createdViewIds.add(viewId);
+            return;
         }
 
-        if (!runtime.hasView(this.sourceViewId)) {
-            host.registerEditorView({
-                viewId: this.sourceViewId,
-                type: "source",
-                providerName: "studio-template-workbench",
-                editor: new StudioTemplateEditor({
-                    viewId: this.sourceViewId,
-                    mode: "source",
-                    tabbedPane: host
-                })
-            });
-            this.createdViewIds.add(this.sourceViewId);
+        if (this.hasRegisteredEditor(host, viewId)) {
+            return;
         }
+
+        let manager = host != null && typeof host.getEditorManager === "function"
+            ? host.getEditorManager()
+            : null;
+        if (manager == null || typeof manager.registerEditor !== "function") {
+            return;
+        }
+
+        manager.registerEditor(this.createEditorComponent(host, viewId, mode));
+    }
+
+    hasRegisteredEditor(host, viewId) {
+        let manager = host != null && typeof host.getEditorManager === "function"
+            ? host.getEditorManager()
+            : null;
+        if (manager == null || manager.editors == null || typeof manager.editors.has !== "function") {
+            return false;
+        }
+        return manager.editors.has(viewId);
+    }
+
+    createEditorComponent(host, viewId, mode) {
+        return new StudioTemplateEditor({
+            viewId: viewId,
+            mode: mode,
+            tabbedPane: host,
+            canvasViewId: this.canvasViewId,
+            sourceViewId: this.sourceViewId
+        });
     }
 
     unregisterCreatedEditorViews(host) {

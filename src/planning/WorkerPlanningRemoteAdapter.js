@@ -1,6 +1,6 @@
 import PlanningRemoteAdapter from "./PlanningRemoteAdapter";
 
-const DEFAULT_CHANNEL = "dream-planning";
+const DEFAULT_CHANNEL = "yoomount-planning";
 const DEFAULT_REQUEST_TYPE = "request-plan";
 const DEFAULT_RESULT_TYPE = "plan-result";
 const DEFAULT_ERROR_TYPE = "plan-error";

@@ -4,7 +4,6 @@ import PropertyEvent from "../components/event/PropertyEvent";
 import Bus from "../bus/Bus";
 import PluginFactory from "./PluginFactory";
 import DependencyFactory from "./DependencyFactory";
-import BuiltinDocumentWorkbenchInstaller from "./BuiltinDocumentWorkbenchInstaller";
 
 export default class Bootstrap {
 
@@ -18,9 +17,6 @@ export default class Bootstrap {
         this.envExtractor = new EnvExtractor(this);
         this.busHandler = new BusHandler(this);
         this.frameHandler = new FrameHandler(this);
-        this.builtinDocumentWorkbenchInstaller = new BuiltinDocumentWorkbenchInstaller({
-            frame: frame
-        });
         this.envPlugin;
         this.envFrame;
         this.styles;
@@ -208,12 +204,8 @@ class FrameHandler {
 
     firePropertyChange(propertyEvent) {
         let env = propertyEvent.getNewValue();
-        this.bootstrap.builtinDocumentWorkbenchInstaller.uninstall();
         this.bootstrap.frame.buildOf(env);
         this.bootstrap.frame.setVisible(true);
-        this.bootstrap.builtinDocumentWorkbenchInstaller.install({
-            frame: this.bootstrap.frame
-        });
     }
 }
 

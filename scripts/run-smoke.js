@@ -230,7 +230,7 @@ function parseSmokeDom(dom) {
 }
 
 function runChrome(url, chromePath) {
-    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dream-smoke-'));
+    let userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'yoomount-smoke-'));
     let args = [
         '--headless=new',
         '--disable-gpu',

@@ -2,6 +2,8 @@ import ActiveDocumentMenuBinder from "../components/ActiveDocumentMenuBinder";
 import {createActiveDocumentMenuContributions} from "../components/ActiveDocumentMenuDefaults";
 import MenuBar from "../components/MenuBar";
 import TabbedPane from "../components/TabbedPane";
+import WorkspaceDocumentEditor from "../components/WorkspaceDocumentEditor";
+import EditorManager from "../components/EditorManager";
 import TemplateHtmlSessionModule, {TEMPLATE_HTML_MODULE_TYPE} from "../components/TemplateHtmlSessionModule";
 import WorkspaceDocumentSessionModule, {WORKSPACE_DOCUMENT_MODULE_TYPE} from "../components/WorkspaceDocumentSessionModule";
 
@@ -20,7 +22,9 @@ export default class BuiltinDocumentWorkbenchInstaller {
         this.workspaceDocumentModule = new WorkspaceDocumentSessionModule();
         this.templateHtmlModule = new TemplateHtmlSessionModule();
         this.ownedModuleTypes = new Set();
+        this.ownedEditorViewIds = new Set();
         this.defaultMenuContributionKeys = [];
+        this.createdEditorManager = false;
         this.setFrame(frame);
     }
 
@@ -63,6 +67,7 @@ export default class BuiltinDocumentWorkbenchInstaller {
 
         this.ensureBuiltinModule(WORKSPACE_DOCUMENT_MODULE_TYPE, this.workspaceDocumentModule);
         this.ensureBuiltinModule(TEMPLATE_HTML_MODULE_TYPE, this.templateHtmlModule);
+        this.ensureBuiltinEditorViews();
 
         if (this.menuBar != null) {
             this.ensureDefaultMenuContributions();
@@ -82,6 +87,7 @@ export default class BuiltinDocumentWorkbenchInstaller {
 
         this.menuBinder.uninstall();
         this.unregisterDefaultMenuContributions();
+        this.unregisterOwnedEditorViews();
         this.unregisterOwnedModules();
         this.tabbedPane = null;
         this.menuBar = null;
@@ -117,6 +123,78 @@ export default class BuiltinDocumentWorkbenchInstaller {
             this.ownedModuleTypes.add(documentType);
         }
         return registered;
+    }
+
+    ensureBuiltinEditorViews() {
+        let tabbedPane = this.getTabbedPane();
+        if (tabbedPane == null || typeof tabbedPane.registerEditorView !== "function") {
+            return false;
+        }
+
+        this.ensureEditorManager(tabbedPane);
+        this.ensureBuiltinEditorView(tabbedPane, {
+            viewId: "visual",
+            mode: "visual",
+            type: "visual"
+        });
+        this.ensureBuiltinEditorView(tabbedPane, {
+            viewId: "source",
+            mode: "source",
+            type: "source"
+        });
+        return true;
+    }
+
+    ensureEditorManager(tabbedPane) {
+        if (typeof tabbedPane.getEditorManager === "function" && tabbedPane.getEditorManager() != null) {
+            return;
+        }
+        tabbedPane.setEditorManager(new EditorManager(tabbedPane));
+        this.createdEditorManager = true;
+    }
+
+    ensureBuiltinEditorView(tabbedPane, {viewId, mode, type}) {
+        let runtime = typeof tabbedPane.getEditorHostRuntime === "function"
+            ? tabbedPane.getEditorHostRuntime()
+            : null;
+        if (runtime != null && typeof runtime.hasView === "function" && runtime.hasView(viewId)) {
+            return false;
+        }
+
+        let registered = tabbedPane.registerEditorView({
+            viewId: viewId,
+            type: type,
+            providerName: "builtin-document-workbench",
+            editor: new WorkspaceDocumentEditor({
+                viewId: viewId,
+                mode: mode,
+                tabbedPane: tabbedPane
+            })
+        });
+
+        if (registered) {
+            this.ownedEditorViewIds.add(viewId);
+        }
+        return registered;
+    }
+
+    unregisterOwnedEditorViews() {
+        let tabbedPane = this.getTabbedPane();
+        if (tabbedPane == null || typeof tabbedPane.unregisterEditorView !== "function") {
+            this.ownedEditorViewIds.clear();
+            return;
+        }
+
+        let ownedViewIds = Array.from(this.ownedEditorViewIds.values());
+        for (let i = 0; i < ownedViewIds.length; i++) {
+            tabbedPane.unregisterEditorView(ownedViewIds[i]);
+        }
+        this.ownedEditorViewIds.clear();
+
+        if (this.createdEditorManager && typeof tabbedPane.getEditorManager === "function" && tabbedPane.getEditorManager() != null) {
+            tabbedPane.setEditorManager(null);
+        }
+        this.createdEditorManager = false;
     }
 
     unregisterOwnedModules() {
