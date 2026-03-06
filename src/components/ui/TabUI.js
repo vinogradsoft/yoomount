@@ -82,6 +82,7 @@ export default class TabUI extends ToolUI {
 
         this.renderLabel(component, html);
         this.renderIcon(component, html);
+        this.renderClosable(component, html);
     }
 
     renderLabel(component, html) {
@@ -92,6 +93,21 @@ export default class TabUI extends ToolUI {
     renderIcon(component, html) {
         let el = $(html).find('.cmln-tab-icon');
         if (el) el.html(this.normalizeHtmlContent(component.getIcon()));
+    }
+
+    renderClosable(component, html) {
+        let closable = typeof component.isClosable === 'function' ? component.isClosable() : true;
+        let closeEl = $(html).find('.cmln-tab-close');
+        if (!closeEl) {
+            return;
+        }
+        if (closable) {
+            closeEl.css('display', 'flex');
+            $(html).removeClass('cmln-tab-not-closable');
+        } else {
+            closeEl.css('display', 'none');
+            $(html).addClass('cmln-tab-not-closable');
+        }
     }
 
     htmlInserted(component) {
@@ -123,6 +139,9 @@ export default class TabUI extends ToolUI {
     actionPerformed(event) {
         let component = event.data.component;
         if (!component.isEnable()) {
+            return;
+        }
+        if (typeof component.isClosable === 'function' && !component.isClosable()) {
             return;
         }
         let actionEvent = new ActionEvent(component, component.getActionCommand());

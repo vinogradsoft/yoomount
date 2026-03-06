@@ -5192,6 +5192,117 @@
         return report;
     }
 
+    async function t4TabbedPaneCoreApi() {
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+
+        let tabA = new yoomount.components.Tab();
+        let tabB = new yoomount.components.Tab();
+        let tabC = new yoomount.components.Tab();
+
+        let addA = tabbedPane.addTab(tabA, {
+            title: 'A',
+            closable: false,
+            select: true
+        });
+        let addB = tabbedPane.addTab(tabB, {
+            title: 'B',
+            select: false
+        });
+        let insertC = tabbedPane.insertTab(1, tabC, {
+            title: 'C',
+            icon: 'icon-c',
+            closable: true,
+            select: true
+        });
+
+        let labelsAfterInsert = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+        let selectedAfterInsert = tabbedPane.getSelectedTabId();
+        let countAfterInsert = tabbedPane.countTabs();
+
+        let moved = tabbedPane.moveTabById(addB.tabId, addA.tabId, 'before');
+        let labelsAfterMove = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+
+        let indexAAfterMove = tabbedPane.getTabDescriptors().findIndex(function (descriptor) {
+            return descriptor.contextId === addA.tabId;
+        });
+        let setTitleOk = tabbedPane.setTabTitle(indexAAfterMove, 'A*');
+        let setIconOk = tabbedPane.setTabIcon(indexAAfterMove, 'icon-a');
+        let setClosableOk = tabbedPane.setTabClosable(indexAAfterMove, false);
+        let selectBOk = tabbedPane.selectTabById(addB.tabId);
+        let selectedAfterSelectB = tabbedPane.getSelectedTabId();
+        let removedB = tabbedPane.removeTabById(addB.tabId);
+
+        let descriptors = tabbedPane.getTabDescriptors();
+        let labelsFinal = descriptors.map(function (descriptor) {
+            return descriptor.label;
+        });
+        let selectedFinalId = tabbedPane.getSelectedTabId();
+        let selectedFinalLabel = descriptors.filter(function (descriptor) {
+            return descriptor.contextId === selectedFinalId;
+        }).map(function (descriptor) {
+            return descriptor.label;
+        })[0] || null;
+        let titleAtA = tabbedPane.getTabTitle(tabbedPane.getTabIndexOfTitle('A*'));
+        let iconAtA = tabbedPane.getTabIcon(tabbedPane.getTabIndexOfTitle('A*'));
+        let closableAtA = tabbedPane.isTabClosable(tabbedPane.getTabIndexOfTitle('A*'));
+
+        let report = {
+            addA: addA,
+            addB: addB,
+            insertC: insertC,
+            countAfterInsert: countAfterInsert,
+            labelsAfterInsert: labelsAfterInsert,
+            selectedAfterInsert: selectedAfterInsert,
+            moved: moved,
+            labelsAfterMove: labelsAfterMove,
+            setTitleOk: setTitleOk,
+            setIconOk: setIconOk,
+            setClosableOk: setClosableOk,
+            selectBOk: selectBOk,
+            selectedAfterSelectB: selectedAfterSelectB,
+            removedBIsTab: removedB instanceof yoomount.components.Tab,
+            countFinal: tabbedPane.countTabs(),
+            labelsFinal: labelsFinal,
+            selectedFinalId: selectedFinalId,
+            selectedFinalLabel: selectedFinalLabel,
+            indexOfATitle: tabbedPane.getTabIndexOfTitle('A*'),
+            titleAtA: titleAtA,
+            iconAtA: iconAtA,
+            closableAtA: closableAtA,
+            ok: false
+        };
+
+        report.ok =
+            report.addA.index === 0 &&
+            report.addB.index === 1 &&
+            report.insertC.index === 1 &&
+            report.countAfterInsert === 3 &&
+            report.labelsAfterInsert.join(',') === 'A,C,B' &&
+            report.selectedAfterInsert === report.insertC.tabId &&
+            report.moved === true &&
+            report.labelsAfterMove.join(',') === 'B,A,C' &&
+            report.setTitleOk === true &&
+            report.setIconOk === true &&
+            report.setClosableOk === true &&
+            report.selectBOk === true &&
+            report.selectedAfterSelectB === report.addB.tabId &&
+            report.removedBIsTab === true &&
+            report.countFinal === 2 &&
+            report.labelsFinal.join(',') === 'A*,C' &&
+            report.selectedFinalLabel === 'A*' &&
+            report.indexOfATitle === 0 &&
+            report.titleAtA === 'A*' &&
+            report.iconAtA === 'icon-a' &&
+            report.closableAtA === false;
+
+        return report;
+    }
+
     async function t4EditorHostRuntime() {
         let yoomount = await getYoomount();
         let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
@@ -8048,6 +8159,7 @@
         't7-loader-script-error': t7LoaderScriptError,
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
+        't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-editor-host-runtime': t4EditorHostRuntime,
         't4-editor-view-bus': t4EditorViewBus,
         't4-demo-editor-workflow': t4DemoEditorWorkflow,
@@ -8096,6 +8208,7 @@
             't7-loader-script-error',
             't7-dom-module-update',
             't4-workspace-runtime',
+            't4-tabbedpane-core-api',
             't4-editor-host-runtime',
             't4-editor-view-bus',
             't8-container-slot-schema',

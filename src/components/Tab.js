@@ -1,11 +1,14 @@
 import TabUI from "./ui/TabUI";
 import Tool from "./Tool";
+import PropertyEvent from "./event/PropertyEvent";
 import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Tab extends Tool {
 
     constructor() {
         super();
+        this.closable = true;
+        this.hostedComponent = null;
     }
 
     init() {
@@ -17,8 +20,31 @@ export default class Tab extends Tool {
         this.model.setTooltipText(text);
     }
 
-    getTooltipText(text) {
-        this.model.getTooltipText(text);
+    getTooltipText() {
+        return this.model.getTooltipText();
+    }
+
+    setClosable(closable) {
+        let normalized = closable !== false;
+        if (this.closable === normalized) {
+            return;
+        }
+        let oldValue = this.closable;
+        this.closable = normalized;
+        let event = new PropertyEvent(this, 'CLOSABLE_CHANGED', oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    isClosable() {
+        return this.closable !== false;
+    }
+
+    setHostedComponent(component) {
+        this.hostedComponent = component || null;
+    }
+
+    getHostedComponent() {
+        return this.hostedComponent || null;
     }
 
     getDnDSourceSpec() {
