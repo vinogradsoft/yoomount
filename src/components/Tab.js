@@ -61,7 +61,10 @@ export default class Tab extends Tool {
                 let payload = session != null ? session.payload : null;
                 let data = payload != null ? payload.data : null;
                 let parent = tab.getParent();
-                if (parent == null || typeof parent.moveWorkspaceContextBefore !== 'function') {
+                let canMove = parent != null
+                    && (typeof parent.moveWorkspaceContextBefore === 'function'
+                        || typeof parent.moveTabComponentBefore === 'function');
+                if (!canMove) {
                     return {
                         accepted: false,
                         reason: 'parent-unavailable'
@@ -87,7 +90,12 @@ export default class Tab extends Tool {
             drop({session}) {
                 let parent = tab.getParent();
                 let sourceContextId = session.payload.data.contextId;
-                let moved = parent.moveWorkspaceContextBefore(sourceContextId, tab.getID());
+                let moved = false;
+                if (parent != null && typeof parent.moveWorkspaceContextBefore === 'function') {
+                    moved = parent.moveWorkspaceContextBefore(sourceContextId, tab.getID());
+                } else if (parent != null && typeof parent.moveTabComponentBefore === 'function') {
+                    moved = parent.moveTabComponentBefore(sourceContextId, tab.getID());
+                }
                 return {
                     moved: moved,
                     sourceContextId: sourceContextId,

@@ -892,7 +892,7 @@
 
     async function t12PlanRequestBuilder() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -1014,7 +1014,7 @@
 
     async function t13DocumentSessions() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
 
@@ -1117,7 +1117,7 @@
 
     async function t13ActiveDocumentRouter() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
 
@@ -1242,7 +1242,7 @@
 
     async function t13EditorCommandRuntime() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
@@ -1385,7 +1385,7 @@
 
     async function t13EditorEventLogRuntime() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
@@ -1490,7 +1490,7 @@
 
     async function t13TaskRuntime() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
 
@@ -1686,7 +1686,7 @@
 
     async function t13EditorUndoRuntime() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let dataManager = new yoomount.components.DataManager({
             createManager() {
                 return new yoomount.components.MemoryDataManager();
@@ -1805,7 +1805,7 @@
 
     async function t13ContributionRegistry() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         clearTabbedPane(tabbedPane);
 
@@ -1941,7 +1941,7 @@
 
     async function t13WorkspaceDocumentSessionModule() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -2108,7 +2108,7 @@
 
     async function t13TemplateHtmlSessionModule() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -2275,7 +2275,7 @@
 
     async function t13TemplateHtmlWorkbench() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane
         });
@@ -2379,7 +2379,7 @@
     async function t13StudioTemplateWorkbench() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, "t13-studio-template-workbench");
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         host.frame.addTo("center", tabbedPane);
         host.frame.setVisible(true);
         let workbench = new yoomount.components.StudioTemplateWorkbench({
@@ -2614,7 +2614,7 @@
         let host = await createStandaloneFrameRoot(yoomount, 't13-visible-contribution-hosts');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
@@ -2802,7 +2802,7 @@
         let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-bar");
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
@@ -3115,7 +3115,7 @@
         let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-root-order-stable");
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let workbench = new yoomount.components.TemplateHtmlWorkbench({
             tabbedPane: tabbedPane,
             frame: frame
@@ -3617,7 +3617,7 @@
 
     async function t12PlanExecution() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -3768,7 +3768,7 @@
 
     async function t12PlanningPluginLocal() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -3975,7 +3975,7 @@
 
     async function t12PlanningPluginRemote() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -4192,7 +4192,7 @@
 
     async function t12PlanningPluginFetchRemote() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -4354,7 +4354,7 @@
 
     async function t12PlanningPluginWorkerRemote() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -4578,7 +4578,7 @@
 
     async function t12WorkspaceDocumentPlanningPlugin() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let visualId = 'visual';
         let sourceId = 'source';
         let dataManager = new yoomount.components.DataManager({
@@ -5194,7 +5194,7 @@
 
     async function t4EditorHostRuntime() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let runtime = tabbedPane.getWorkspaceRuntime();
         let host = tabbedPane.getEditorHostRuntime();
 
@@ -5290,7 +5290,7 @@
 
     async function t4EditorViewBus() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
         let runtime = tabbedPane.getWorkspaceRuntime();
@@ -5425,7 +5425,7 @@
         let host = await createStandaloneFrameRoot(yoomount, 't4-demo-editor-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
         let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-demo-editor-workflow');
 
@@ -5603,7 +5603,7 @@
         let host = await createStandaloneFrameRoot(yoomount, 't4-palette-resource-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
         let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-palette-resource-workflow');
 
@@ -5706,7 +5706,7 @@
         let host = await createStandaloneFrameRoot(yoomount, 't4-json-menu-resource-workflow-root');
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let sender = createDirectWorkspaceSender(yoomount, tabbedPane);
         let editors = installStandaloneDemoEditors(yoomount, tabbedPane, 't4-json-menu-resource-workflow');
 
@@ -5808,7 +5808,7 @@
     async function t8ContainerSlotSchema() {
         let yoomount = await getYoomount();
         let frame = new yoomount.components.Frame();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let slot = new yoomount.components.Slot();
         let menuItem = new yoomount.components.MenuItem();
         let plainContainer = new yoomount.components.Container();
@@ -5987,7 +5987,7 @@
         let root = host.root;
         let frame = host.frame;
 
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         tabbedPane.setSender(createDirectWorkspaceSender(yoomount, tabbedPane));
 
         frame.addTo('center', tabbedPane);
@@ -6750,7 +6750,7 @@
 
     async function t9WorkspaceSessionMacro() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
@@ -6861,7 +6861,7 @@
 
     async function t9WorkspaceCloseActiveAlias() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
@@ -7034,7 +7034,7 @@
 
     async function t9WorkspaceDirectCloseAlias() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         let bus = createStandaloneWorkspaceBus(yoomount, tabbedPane);
         let sender = bus.getSender();
 
@@ -7189,7 +7189,7 @@
 
     async function t10PaletteWorkspace() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         tabbedPane.setSender({
             sendMessage(envelope) {
@@ -7275,7 +7275,7 @@
         slot.setLabel('Probe Palette Item');
         slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill=\"#ffffff\"/></svg>');
 
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
         tabbedPane.setSender({
             sendMessage(envelope) {
                 let body = envelope && envelope.body ? envelope.body : {};
@@ -7620,7 +7620,7 @@
         let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         tabbedPane.setSender({
             sendMessage() {
@@ -7791,7 +7791,7 @@
 
     async function t9SnapshotHistory() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         disableBuiltinDemoEditors(tabbedPane);
 
@@ -7842,7 +7842,7 @@
 
     async function t10TabReorder() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         let firstId = tabbedPane.openWorkspaceContext({title: 'A'});
         tabbedPane.openWorkspaceContext({title: 'B'});
@@ -7910,7 +7910,7 @@
         let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane();
+        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
 
         tabbedPane.setSender({
             sendMessage() {

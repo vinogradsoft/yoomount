@@ -7,7 +7,7 @@ import SlotSchema from "./SlotSchema";
 
 export default class TabbedPane extends Container {
 
-    constructor() {
+    constructor({installLegacyRuntime = false} = {}) {
         super();
         this.selectedModel;
         this.selectorOfTabSpace = null;
@@ -17,15 +17,35 @@ export default class TabbedPane extends Container {
         this.dataManager = null;
         this.handler = new Handler(this);
         this.sender;
-        this.legacyRuntime = new TabbedPaneLegacyRuntime(this);
-        this.legacyRuntime.attachTo(this);
+        this.legacyRuntime = null;
         this.init();
+        if (installLegacyRuntime === true) {
+            this.installLegacyRuntime();
+        }
     }
 
     init() {
         this.stateSubscribe = false;
         this.stateAccept = false;
         this.setUI(TabbedPaneUI.createUi(this));
+    }
+
+    installLegacyRuntime() {
+        if (this.legacyRuntime != null) {
+            return this.legacyRuntime;
+        }
+        let runtime = new TabbedPaneLegacyRuntime(this);
+        runtime.attachTo(this);
+        this.legacyRuntime = runtime;
+        return runtime;
+    }
+
+    isLegacyRuntimeInstalled() {
+        return this.legacyRuntime != null;
+    }
+
+    getLegacyRuntime() {
+        return this.legacyRuntime;
     }
 
     createSlotSchema() {
@@ -163,11 +183,18 @@ export default class TabbedPane extends Container {
     }
 
     buildFromEnvironment(environment) {
+        let object = environment.getEnvironment();
+        if (object != null && object.legacyRuntime === true) {
+            this.installLegacyRuntime();
+        }
         super.buildFromEnvironment(environment);
     }
 
     toConfig({legacy = false} = {}) {
         let env = super.toConfig({legacy: legacy});
+        if (this.isLegacyRuntimeInstalled()) {
+            env.legacyRuntime = true;
+        }
 
         let childConfigs = env.children || env.childs || [];
         let max = childConfigs.length;
