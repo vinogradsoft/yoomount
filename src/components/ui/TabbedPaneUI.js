@@ -419,6 +419,7 @@ export default class TabbedPaneUI extends ComponentUI {
         this.installListeners(component);
         component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);
+        this.installDefaults(component);
         this.installModels(component);
         this.createHtml(component);
         component.addPropertyChangeListener(this);
@@ -497,8 +498,28 @@ export default class TabbedPaneUI extends ComponentUI {
         component.removeDocumentChangedListener(this.handler);
         this.uninstallListeners(component);
         this.uninstallManagers(component);
+        this.uninstallDefaults(component);
         component.removeComponentChangeListener(this.panelPluginHandler);
         component.removeDocumentChangedListener(this.panelPluginHandler);
+    }
+
+    installDefaults(component) {
+        if (typeof component.ensureTabContainer !== 'function') {
+            return;
+        }
+        let tabContainer = component.ensureTabContainer();
+        if (tabContainer == null || typeof tabContainer.getSelectedModel !== 'function') {
+            return;
+        }
+        if (typeof component.setSelectedModel === 'function') {
+            component.setSelectedModel(tabContainer.getSelectedModel());
+        }
+    }
+
+    uninstallDefaults(component) {
+        if (typeof component.clearTabContainer === 'function') {
+            component.clearTabContainer();
+        }
     }
 
     uninstallListeners(component) {

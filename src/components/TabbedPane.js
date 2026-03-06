@@ -36,8 +36,6 @@ export default class TabbedPane extends Container {
     init() {
         this.stateSubscribe = false;
         this.stateAccept = false;
-        this.ensureTabContainer();
-        this.selectedModel = this.tabContainer.getSelectedModel();
         this.setUI(TabbedPaneUI.createUi(this));
         this.syncTabsModelFromComponents();
     }
@@ -90,6 +88,10 @@ export default class TabbedPane extends Container {
 
     getTabContainer() {
         return this.tabContainer;
+    }
+
+    clearTabContainer() {
+        this.tabContainer = null;
     }
 
     getTabsModel() {
