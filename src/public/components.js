@@ -30,4 +30,11 @@ export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";
 export {default as Tab} from "../components/Tab";
 export {default as TabbedPane} from "../components/TabbedPane";
+export {
+    TABBED_PANE_INTENTS,
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "../components/TabbedPaneIntentNames";
 export {default as TopBar} from "../components/TopBar";

@@ -4,6 +4,13 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import TabbedPaneLegacyRuntime from "./TabbedPaneLegacyRuntime";
 import SlotSchema from "./SlotSchema";
+import {
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "./TabbedPaneIntentNames";
+import {WORKSPACE_INTENTS} from "./WorkspaceIntentNames";
 
 export default class TabbedPane extends Container {
 
@@ -96,6 +103,47 @@ export default class TabbedPane extends Container {
         this.sender = sender;
     }
 
+    getAcceptMessageMap() {
+        let map = {
+            [TABBED_PANE_SELECT_TAB]: this.acceptSelectTab.bind(this),
+            [TABBED_PANE_CLOSE_TAB]: this.acceptCloseTab.bind(this),
+            [TABBED_PANE_MOVE_TAB]: this.acceptMoveTab.bind(this),
+            [TABBED_PANE_UPDATE_TAB]: this.acceptUpdateTab.bind(this)
+        };
+
+        if (typeof this.openContext === 'function') {
+            map[WORKSPACE_INTENTS.OPEN_CONTEXT] = this.openContext.bind(this);
+        }
+        if (typeof this.selectContext === 'function') {
+            map[WORKSPACE_INTENTS.SELECT_CONTEXT] = this.selectContext.bind(this);
+        }
+        if (typeof this.closeContext === 'function') {
+            map[WORKSPACE_INTENTS.CLOSE_CONTEXT] = this.closeContext.bind(this);
+        }
+        if (typeof this.closeActiveContext === 'function') {
+            map[WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT] = this.closeActiveContext.bind(this);
+        }
+        if (typeof this.registerEditorView === 'function') {
+            map[WORKSPACE_INTENTS.REGISTER_EDITOR_VIEW] = this.registerEditorView.bind(this);
+        }
+        if (typeof this.unregisterEditorView === 'function') {
+            map[WORKSPACE_INTENTS.UNREGISTER_EDITOR_VIEW] = this.unregisterEditorView.bind(this);
+        }
+        if (typeof this.setActiveView === 'function') {
+            map[WORKSPACE_INTENTS.SET_ACTIVE_VIEW] = this.setActiveView.bind(this);
+        }
+
+        let legacyRuntime = this.getLegacyRuntime();
+        if (legacyRuntime != null && typeof legacyRuntime.getAcceptMessageMap === 'function') {
+            let legacyMap = legacyRuntime.getAcceptMessageMap();
+            if (legacyMap != null && typeof legacyMap === 'object') {
+                return Object.assign({}, map, legacyMap);
+            }
+        }
+
+        return map;
+    }
+
     getSubscribeMessageMap() {
         return {REGISTER_COMPLETE: this.dummy};
     }
@@ -106,6 +154,163 @@ export default class TabbedPane extends Container {
 
     getSendMessageMap() {
         return ['tab', 'tabj'];
+    }
+
+    requestSelectTab(payload = {}, options = {}) {
+        return this.requestIntent(TABBED_PANE_SELECT_TAB, payload, options);
+    }
+
+    requestCloseTab(payload = {}, options = {}) {
+        return this.requestIntent(TABBED_PANE_CLOSE_TAB, payload, options);
+    }
+
+    requestMoveTab(payload = {}, options = {}) {
+        return this.requestIntent(TABBED_PANE_MOVE_TAB, payload, options);
+    }
+
+    requestUpdateTab(payload = {}, options = {}) {
+        return this.requestIntent(TABBED_PANE_UPDATE_TAB, payload, options);
+    }
+
+    requestIntent(intentName, payload = {}, {priority = 1, localFallback = true} = {}) {
+        let sender = this.getSender();
+        if (sender != null && typeof sender.sendMessage === 'function') {
+            sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: intentName,
+                    meta: payload,
+                    priority: priority
+                }
+            });
+            return true;
+        }
+        if (localFallback !== true) {
+            return false;
+        }
+        return this.applyIntent(intentName, payload);
+    }
+
+    applyIntent(intentOrMessage, payload = null) {
+        let intentName;
+        let intentPayload;
+
+        if (typeof intentOrMessage === 'string') {
+            intentName = intentOrMessage;
+            intentPayload = payload != null && typeof payload === 'object' ? payload : {};
+        } else if (intentOrMessage != null && typeof intentOrMessage === 'object') {
+            intentName = typeof intentOrMessage.name === 'string'
+                ? intentOrMessage.name
+                : null;
+            let meta = intentOrMessage.meta != null && typeof intentOrMessage.meta === 'object'
+                ? intentOrMessage.meta
+                : null;
+            let messagePayload = intentOrMessage.payload != null && typeof intentOrMessage.payload === 'object'
+                ? intentOrMessage.payload
+                : null;
+            intentPayload = meta || messagePayload || {};
+        } else {
+            return false;
+        }
+
+        if (intentName === TABBED_PANE_SELECT_TAB) {
+            return this.selectByIntentPayload(intentPayload);
+        }
+        if (intentName === TABBED_PANE_CLOSE_TAB) {
+            return this.closeByIntentPayload(intentPayload);
+        }
+        if (intentName === TABBED_PANE_MOVE_TAB) {
+            return this.moveByIntentPayload(intentPayload);
+        }
+        if (intentName === TABBED_PANE_UPDATE_TAB) {
+            return this.updateByIntentPayload(intentPayload);
+        }
+        return false;
+    }
+
+    acceptSelectTab(event) {
+        return this.applyIntent(TABBED_PANE_SELECT_TAB, this.resolveIntentPayload(event));
+    }
+
+    acceptCloseTab(event) {
+        return this.applyIntent(TABBED_PANE_CLOSE_TAB, this.resolveIntentPayload(event));
+    }
+
+    acceptMoveTab(event) {
+        return this.applyIntent(TABBED_PANE_MOVE_TAB, this.resolveIntentPayload(event));
+    }
+
+    acceptUpdateTab(event) {
+        return this.applyIntent(TABBED_PANE_UPDATE_TAB, this.resolveIntentPayload(event));
+    }
+
+    resolveIntentPayload(event) {
+        if (event == null || typeof event !== 'object') {
+            return {};
+        }
+        if (event.meta != null && typeof event.meta === 'object') {
+            return event.meta;
+        }
+        if (event.payload != null && typeof event.payload === 'object') {
+            return event.payload;
+        }
+        return event;
+    }
+
+    resolveTabIndexFromPayload(payload) {
+        if (payload != null && Number.isInteger(payload.index)) {
+            return payload.index;
+        }
+        if (payload != null && typeof payload.tabId === 'string' && payload.tabId.length > 0) {
+            return this.getTabIndexById(payload.tabId);
+        }
+        return -1;
+    }
+
+    selectByIntentPayload(payload) {
+        let index = this.resolveTabIndexFromPayload(payload);
+        if (index === -1) {
+            return false;
+        }
+        return this.selectTab(index);
+    }
+
+    closeByIntentPayload(payload) {
+        let index = this.resolveTabIndexFromPayload(payload);
+        if (index === -1) {
+            return false;
+        }
+        return this.removeTab(index) != null;
+    }
+
+    moveByIntentPayload(payload) {
+        if (payload != null
+            && typeof payload.sourceTabId === 'string'
+            && typeof payload.targetTabId === 'string') {
+            return this.moveTabById(payload.sourceTabId, payload.targetTabId, payload.position);
+        }
+
+        let fromIndex = payload != null && Number.isInteger(payload.fromIndex) ? payload.fromIndex : -1;
+        let toIndex = payload != null && Number.isInteger(payload.toIndex) ? payload.toIndex : -1;
+        if (fromIndex === -1 || toIndex === -1) {
+            return false;
+        }
+        return this.moveTab(fromIndex, toIndex);
+    }
+
+    updateByIntentPayload(payload) {
+        if (payload == null || typeof payload !== 'object') {
+            return false;
+        }
+        let patch = payload.patch != null && typeof payload.patch === 'object' ? payload.patch : null;
+        if (patch == null) {
+            return false;
+        }
+        let index = this.resolveTabIndexFromPayload(payload);
+        if (index === -1) {
+            return false;
+        }
+        return this.updateTab(index, patch);
     }
 
     getName() {

@@ -5303,6 +5303,148 @@
         return report;
     }
 
+    async function t4TabbedPaneIntentApi() {
+        let yoomount = await getYoomount();
+        let tabbedPane = new yoomount.components.TabbedPane();
+        let intents = yoomount.components.TABBED_PANE_INTENTS || {
+            SELECT_TAB: yoomount.components.TABBED_PANE_SELECT_TAB || 'TABBED_PANE_SELECT_TAB',
+            CLOSE_TAB: yoomount.components.TABBED_PANE_CLOSE_TAB || 'TABBED_PANE_CLOSE_TAB',
+            MOVE_TAB: yoomount.components.TABBED_PANE_MOVE_TAB || 'TABBED_PANE_MOVE_TAB',
+            UPDATE_TAB: yoomount.components.TABBED_PANE_UPDATE_TAB || 'TABBED_PANE_UPDATE_TAB'
+        };
+
+        let addA = tabbedPane.addTab(new yoomount.components.Tab(), {
+            title: 'A',
+            select: false
+        });
+        let addB = tabbedPane.addTab(new yoomount.components.Tab(), {
+            title: 'B',
+            select: false
+        });
+        let addC = tabbedPane.addTab(new yoomount.components.Tab(), {
+            title: 'C',
+            select: true
+        });
+
+        let selectByIndexOk = tabbedPane.applyIntent(intents.SELECT_TAB, {
+            index: 0
+        });
+        let selectedAfterSelectIndex = tabbedPane.getSelectedTabId();
+
+        let selectByIdOk = tabbedPane.applyIntent({
+            name: intents.SELECT_TAB,
+            meta: {
+                tabId: addB.tabId
+            }
+        });
+        let selectedAfterSelectId = tabbedPane.getSelectedTabId();
+
+        let moveByIndexOk = tabbedPane.applyIntent(intents.MOVE_TAB, {
+            fromIndex: 2,
+            toIndex: 0
+        });
+        let labelsAfterMoveByIndex = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+
+        let moveByIdOk = tabbedPane.applyIntent(intents.MOVE_TAB, {
+            sourceTabId: addB.tabId,
+            targetTabId: addA.tabId,
+            position: 'after'
+        });
+        let labelsAfterMoveById = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+
+        let updateOk = tabbedPane.applyIntent(intents.UPDATE_TAB, {
+            tabId: addA.tabId,
+            patch: {
+                title: 'A*',
+                icon: 'icon-a*',
+                closable: false
+            }
+        });
+
+        let closeOk = tabbedPane.applyIntent(intents.CLOSE_TAB, {
+            tabId: addC.tabId
+        });
+        let labelsAfterClose = tabbedPane.getTabDescriptors().map(function (descriptor) {
+            return descriptor.label;
+        });
+
+        let sentEnvelopes = [];
+        let selectedBeforeSenderRequest = tabbedPane.getSelectedTabIndex();
+        tabbedPane.setSender({
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                return true;
+            }
+        });
+        let requestWithSender = tabbedPane.requestSelectTab({
+            index: 0
+        });
+        let selectedAfterSenderRequest = tabbedPane.getSelectedTabIndex();
+        tabbedPane.setSender(null);
+
+        let requestLocalFallback = tabbedPane.requestSelectTab({
+            index: 1
+        });
+        let selectedAfterLocalRequest = tabbedPane.getSelectedTabId();
+
+        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptorA = descriptors.find(function (descriptor) {
+            return descriptor.contextId === addA.tabId;
+        }) || null;
+
+        let report = {
+            selectByIndexOk: selectByIndexOk,
+            selectedAfterSelectIndex: selectedAfterSelectIndex,
+            selectByIdOk: selectByIdOk,
+            selectedAfterSelectId: selectedAfterSelectId,
+            moveByIndexOk: moveByIndexOk,
+            labelsAfterMoveByIndex: labelsAfterMoveByIndex,
+            moveByIdOk: moveByIdOk,
+            labelsAfterMoveById: labelsAfterMoveById,
+            updateOk: updateOk,
+            closeOk: closeOk,
+            labelsAfterClose: labelsAfterClose,
+            requestWithSender: requestWithSender,
+            sentIntentName: sentEnvelopes[0] && sentEnvelopes[0].body ? sentEnvelopes[0].body.name : null,
+            selectedBeforeSenderRequest: selectedBeforeSenderRequest,
+            selectedAfterSenderRequest: selectedAfterSenderRequest,
+            requestLocalFallback: requestLocalFallback,
+            selectedAfterLocalRequest: selectedAfterLocalRequest,
+            descriptorA: descriptorA,
+            countFinal: tabbedPane.countTabs(),
+            ok: false
+        };
+
+        report.ok =
+            report.selectByIndexOk === true &&
+            report.selectedAfterSelectIndex === addA.tabId &&
+            report.selectByIdOk === true &&
+            report.selectedAfterSelectId === addB.tabId &&
+            report.moveByIndexOk === true &&
+            report.labelsAfterMoveByIndex.join(',') === 'C,A,B' &&
+            report.moveByIdOk === true &&
+            report.labelsAfterMoveById.join(',') === 'C,A,B' &&
+            report.updateOk === true &&
+            report.closeOk === true &&
+            report.labelsAfterClose.join(',') === 'A*,B' &&
+            report.requestWithSender === true &&
+            report.sentIntentName === intents.SELECT_TAB &&
+            report.selectedAfterSenderRequest === report.selectedBeforeSenderRequest &&
+            report.requestLocalFallback === true &&
+            report.selectedAfterLocalRequest === addB.tabId &&
+            report.descriptorA != null &&
+            report.descriptorA.label === 'A*' &&
+            report.descriptorA.icon === 'icon-a*' &&
+            report.descriptorA.closable === false &&
+            report.countFinal === 2;
+
+        return report;
+    }
+
     async function t4EditorHostRuntime() {
         let yoomount = await getYoomount();
         let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
@@ -8160,6 +8302,7 @@
         't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
+        't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't4-editor-host-runtime': t4EditorHostRuntime,
         't4-editor-view-bus': t4EditorViewBus,
         't4-demo-editor-workflow': t4DemoEditorWorkflow,
@@ -8209,6 +8352,7 @@
             't7-dom-module-update',
             't4-workspace-runtime',
             't4-tabbedpane-core-api',
+            't4-tabbedpane-intent-api',
             't4-editor-host-runtime',
             't4-editor-view-bus',
             't8-container-slot-schema',
