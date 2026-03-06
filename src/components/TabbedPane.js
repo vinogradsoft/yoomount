@@ -2,6 +2,7 @@ import Container from "./Container";
 import TabbedPaneUI from "./ui/TabbedPaneUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
+import TabContainer from "./TabContainer";
 import TabbedPaneLegacyRuntime from "./TabbedPaneLegacyRuntime";
 import SlotSchema from "./SlotSchema";
 import {
@@ -25,6 +26,7 @@ export default class TabbedPane extends Container {
         this.handler = new Handler(this);
         this.sender;
         this.legacyRuntime = null;
+        this.tabContainer = null;
         this.init();
         if (installLegacyRuntime === true) {
             this.installLegacyRuntime();
@@ -34,7 +36,10 @@ export default class TabbedPane extends Container {
     init() {
         this.stateSubscribe = false;
         this.stateAccept = false;
+        this.ensureTabContainer();
+        this.selectedModel = this.tabContainer.getSelectedModel();
         this.setUI(TabbedPaneUI.createUi(this));
+        this.syncTabsModelFromComponents();
     }
 
     installLegacyRuntime() {
@@ -71,6 +76,68 @@ export default class TabbedPane extends Container {
 
         this.ui.installManagers(this);
         return true;
+    }
+
+    ensureTabContainer() {
+        if (this.tabContainer != null) {
+            return this.tabContainer;
+        }
+        let container = new TabContainer();
+        container.setRenderer(new InternalTabContainerRenderer());
+        this.tabContainer = container;
+        return this.tabContainer;
+    }
+
+    getTabContainer() {
+        return this.tabContainer;
+    }
+
+    getTabsModel() {
+        let container = this.getTabContainer();
+        if (container == null || typeof container.getModel !== 'function') {
+            return null;
+        }
+        return container.getModel();
+    }
+
+    getTabRecords() {
+        let model = this.getTabsModel();
+        if (model == null || typeof model.getCount !== 'function' || typeof model.getItemAt !== 'function') {
+            return [];
+        }
+        let records = [];
+        let max = model.getCount();
+        for (let i = 0; i < max; i++) {
+            let item = model.getItemAt(i);
+            if (item != null && item.tab instanceof Tab) {
+                records.push(item);
+            }
+        }
+        return records;
+    }
+
+    buildTabRecord(tab) {
+        return {
+            id: tab.getID(),
+            tab: tab
+        };
+    }
+
+    syncTabsModelFromComponents() {
+        let model = this.getTabsModel();
+        if (model == null) {
+            return false;
+        }
+
+        let tabs = this.components.filter((component) => component instanceof Tab);
+        let nextRecords = tabs.map((tab) => this.buildTabRecord(tab));
+
+        if (Array.isArray(model.items)) {
+            model.items = nextRecords;
+            return true;
+        }
+
+        return false;
     }
 
     createSlotSchema() {
@@ -431,10 +498,24 @@ export default class TabbedPane extends Container {
     }
 
     getTabs() {
-        return this.components.filter(comp => comp instanceof Tab);
+        let tabs = this.getTabRecords().map((record) => record.tab);
+        if (tabs.length !== 0) {
+            return tabs;
+        }
+
+        let fallbackTabs = this.components.filter((component) => component instanceof Tab);
+        if (fallbackTabs.length > 0) {
+            this.syncTabsModelFromComponents();
+            return this.getTabRecords().map((record) => record.tab);
+        }
+        return [];
     }
 
     countTabs() {
+        let model = this.getTabsModel();
+        if (model != null && typeof model.getCount === 'function') {
+            return model.getCount();
+        }
         return this.getTabs().length;
     }
 
@@ -450,12 +531,11 @@ export default class TabbedPane extends Container {
         if (typeof tabId !== 'string' || tabId.length < 1) {
             return null;
         }
-        let tabs = this.getTabs();
-        let index = tabs.findIndex((tab) => tab.getID() === tabId);
-        if (index === -1) {
+        let index = this.getTabIndexById(tabId);
+        if (index < 0) {
             return null;
         }
-        return tabs[index];
+        return this.getTab(index);
     }
 
     getTabIndexOfTitle(title) {
@@ -613,14 +693,19 @@ export default class TabbedPane extends Container {
             return true;
         }
 
-        let selectedTabId = this.getSelectedTabId();
-        let tabs = this.getTabs();
-        let movedTab = tabs.splice(normalizedFrom, 1)[0];
-        tabs.splice(normalizedTo, 0, movedTab);
+        let model = this.getTabsModel();
+        if (model == null || typeof model.remove !== 'function' || typeof model.insert !== 'function') {
+            return false;
+        }
 
+        let selectedTabId = this.getSelectedTabId();
+        let moved = model.remove(normalizedFrom);
+        model.insert(normalizedTo, moved);
+
+        let orderedTabs = this.getTabs();
         let nonTabs = this.components.filter((component) => !(component instanceof Tab));
-        this.components = tabs.concat(nonTabs);
-        this.reorderTabHtml(tabs);
+        this.components = orderedTabs.concat(nonTabs);
+        this.reorderTabHtml(orderedTabs);
         this.restoreSelectionByTabId(selectedTabId);
         return true;
     }
@@ -754,13 +839,20 @@ export default class TabbedPane extends Container {
     }
 
     setSelectedModel(selectedModel) {
-        let oldValue = this.selectedModel;
+        let oldValue = this.getSelectedModel();
+        if (this.tabContainer != null && typeof this.tabContainer.setSelectedModel === 'function') {
+            this.tabContainer.setSelectedModel(selectedModel);
+        }
         this.selectedModel = selectedModel;
-        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
+        let newValue = this.getSelectedModel();
+        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, newValue);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getSelectedModel() {
+        if (this.tabContainer != null && typeof this.tabContainer.getSelectedModel === 'function') {
+            return this.tabContainer.getSelectedModel();
+        }
         return this.selectedModel;
     }
 
@@ -818,6 +910,10 @@ export default class TabbedPane extends Container {
     getTabIndexById(tabId) {
         if (typeof tabId !== 'string' || tabId.length < 1) {
             return -1;
+        }
+        let model = this.getTabsModel();
+        if (model != null && typeof model.getIndexOf === 'function') {
+            return model.getIndexOf(tabId);
         }
         let tabs = this.getTabs();
         return tabs.findIndex((tab) => tab.getID() === tabId);
@@ -919,6 +1015,14 @@ export default class TabbedPane extends Container {
 
 }
 
+class InternalTabContainerRenderer {
+
+    getVisualizeHtml() {
+        return '';
+    }
+
+}
+
 class Handler {
 
     constructor(component) {
@@ -935,6 +1039,8 @@ class Handler {
             }
             let newModel = propertyEvent.getNewValue();
             newModel.addStateChangedListener(this);
+        } else if (name === this.component.contextSupport.COMPONENT_ADDED || name === this.component.contextSupport.COMPONENT_REMOVED) {
+            this.component.syncTabsModelFromComponents();
         }
         this.component.transform(this.component);
     }
