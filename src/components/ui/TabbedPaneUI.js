@@ -4,13 +4,14 @@ import container from '../html/tabbed-pane-container.html';
 import DataManager from "../DataManager";
 import MemoryDataManager from "../MemoryDataManager";
 import EditorManager from "../EditorManager";
-import PopUpMenu from "../PopUpMenu";
-import MenuItem from "../MenuItem";
-import IconButton from "../IconButton";
-import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 import Tab from "../Tab";
+import TabContainer from "../TabContainer";
+import PopUpMenu from "../PopUpMenu";
+import MenuItem from "../MenuItem";
+import FleetinglyMenuManager from "../FleetinglyMenuManager";
+import IconButton from "../IconButton";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
 import {TABBED_UI_WORKSPACE_INTENT_DROPPED, WORKSPACE_INTENTS} from "../WorkspaceIntentNames";
 
@@ -21,10 +22,10 @@ export default class TabbedPaneUI extends ComponentUI {
         super();
         this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
-        this.listPopupState = new WeakMap();
         this.defaultEditors = new WeakMap();
         this.createdEditorManagers = new WeakSet();
         this.dndBridge = new DnDDomBridge();
+        this.listPopupState = new WeakMap();
     }
 
     static createUi(component) {
@@ -54,28 +55,32 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     htmlInserted(component) {
-        $("#" + component.getID() + ' .cmln-tabs').on('click', '.cmln-tab', {component: component, ui: this}, this.handleActionTab);
-        $("#" + component.getID())
-            .on('mousedown', '.cmln-tabs-list-button',
-                {component: component, ui: this}, this.handleActionListTab);
         let target = this.resolveDropTargetElement(component);
         if (target != null) {
             this.dndBridge.attachTarget(target, component);
         }
+        let id = '#' + component.getID();
+        let tabSpace = component.getSelectorOfTabSpace();
+        let tabListSpace = component.getSelectorOfTabListSpace();
+        $(id + ' ' + tabSpace).on('click', '.cmln-tab', {component: component, ui: this}, this.handleActionTab);
+        $(id).on('mousedown', tabListSpace, {component: component, ui: this}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
         this.closeListPopup(component);
-        $("#" + component.getID() + ' .cmln-tabs').off('click', '.cmln-tab', this.handleActionTab);
-        $("#" + component.getID()).off('mousedown', '.cmln-tabs-list-button', this.handleActionListTab);
         let target = this.resolveDropTargetElement(component);
         if (target != null) {
             this.dndBridge.detachTarget(target);
         }
+        let id = '#' + component.getID();
+        let tabSpace = component.getSelectorOfTabSpace();
+        let tabListSpace = component.getSelectorOfTabListSpace();
+        $(id + ' ' + tabSpace).off('click', '.cmln-tab', this.handleActionTab);
+        $(id).off('mousedown', tabListSpace, this.handleActionListTab);
     }
 
-    closeListPopup(component) {
-        let state = this.listPopupState.get(component);
+    closeListPopup(tabbedPane) {
+        let state = this.listPopupState.get(tabbedPane);
         if (!state) {
             return false;
         }
@@ -86,7 +91,8 @@ export default class TabbedPaneUI extends ComponentUI {
 
         let items = state.items || [];
         let handle = state.handle;
-        for (let i = 0; i < items.length; i++) {
+        let max = items.length;
+        for (let i = 0; i < max; i++) {
             let item = items[i];
             item.menuItem.removeActionListener(handle);
             if (item.close) {
@@ -105,7 +111,34 @@ export default class TabbedPaneUI extends ComponentUI {
             }
         }
 
-        this.listPopupState.delete(component);
+        this.listPopupState.delete(tabbedPane);
+        return true;
+    }
+
+    ensureTabContainerHtml(component, tabContainer) {
+        if (component == null || tabContainer == null) {
+            return false;
+        }
+        if (typeof component.getHtml !== 'function' || typeof tabContainer.getHtml !== 'function') {
+            return false;
+        }
+        let root = component.getHtml();
+        if (root == null || typeof root.find !== 'function') {
+            return false;
+        }
+        let tabContainerId = typeof tabContainer.getID === 'function' ? tabContainer.getID() : null;
+        if (typeof tabContainerId === 'string' && tabContainerId.length > 0) {
+            let existing = root.find('#' + tabContainerId);
+            if (existing != null) {
+                return true;
+            }
+        }
+        let host = root.find('.cmln-tab-container');
+        let tabContainerHtml = tabContainer.getHtml();
+        if (host == null || tabContainerHtml == null || typeof host.append !== 'function') {
+            return false;
+        }
+        host.append(tabContainerHtml);
         return true;
     }
 
@@ -113,31 +146,28 @@ export default class TabbedPaneUI extends ComponentUI {
         if (typeof tabbedPane.getTabDescriptors === 'function') {
             let descriptors = tabbedPane.getTabDescriptors();
             if (Array.isArray(descriptors)) {
-                return descriptors;
+                return descriptors
+                    .map((item) => this.toPopupDescriptor(item))
+                    .filter((item) => item.contextId != null);
             }
         }
 
         let tabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
-        let selectedIndex = -1;
-        if (typeof tabbedPane.getSelectedModel === 'function') {
-            let selectedModel = tabbedPane.getSelectedModel();
-            if (selectedModel != null && typeof selectedModel.getSelectedIndex === 'function') {
-                selectedIndex = selectedModel.getSelectedIndex();
-            }
-        }
+        let selectedContextId = this.getSelectedContextIdForUI(tabbedPane);
 
-        return tabs.map((tab, index) => {
+        return tabs.map((tab) => {
             let contextId = typeof tab.getID === 'function' ? tab.getID() : null;
             let label = typeof tab.getLabel === 'function' ? tab.getLabel() : String(contextId);
             let icon = typeof tab.getIcon === 'function' ? tab.getIcon() : null;
             let disabled = typeof tab.isEnable === 'function' ? !tab.isEnable() : false;
+            let closable = typeof tab.isClosable === 'function' ? tab.isClosable() : true;
             return {
                 contextId: contextId,
                 label: label,
                 icon: icon,
-                active: index === selectedIndex,
+                active: contextId === selectedContextId,
                 disabled: disabled,
-                closable: true
+                closable: closable
             };
         });
     }
@@ -146,8 +176,10 @@ export default class TabbedPaneUI extends ComponentUI {
         if (typeof tabbedPane.getSelectedTabContextId === 'function') {
             return tabbedPane.getSelectedTabContextId();
         }
+        if (typeof tabbedPane.getSelectedTabId === 'function') {
+            return tabbedPane.getSelectedTabId();
+        }
 
-        let tabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
         if (typeof tabbedPane.getSelectedModel !== 'function') {
             return null;
         }
@@ -157,12 +189,14 @@ export default class TabbedPaneUI extends ComponentUI {
             return null;
         }
 
+        let tabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
         let index = selectedModel.getSelectedIndex();
-        if (index < 0 || index >= tabs.length) {
+        if (!Number.isInteger(index) || index < 0 || index >= tabs.length) {
             return null;
         }
 
-        return tabs[index].getID();
+        let tab = tabs[index];
+        return tab != null && typeof tab.getID === 'function' ? tab.getID() : null;
     }
 
     selectContextLocal(tabbedPane, contextId) {
@@ -173,9 +207,12 @@ export default class TabbedPaneUI extends ComponentUI {
         if (typeof tabbedPane.selectWorkspaceContext === 'function') {
             return tabbedPane.selectWorkspaceContext(contextId);
         }
+        if (typeof tabbedPane.selectTabById === 'function') {
+            return tabbedPane.selectTabById(contextId);
+        }
 
         let tabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
-        let index = tabs.findIndex((tab) => tab.getID() === contextId);
+        let index = tabs.findIndex((tab) => tab != null && typeof tab.getID === 'function' && tab.getID() === contextId);
         if (index === -1 || typeof tabbedPane.getSelectedModel !== 'function') {
             return false;
         }
@@ -197,37 +234,17 @@ export default class TabbedPaneUI extends ComponentUI {
         if (typeof tabbedPane.closeWorkspaceContext === 'function') {
             return tabbedPane.closeWorkspaceContext(contextId) != null;
         }
+        if (typeof tabbedPane.removeTabById === 'function') {
+            return tabbedPane.removeTabById(contextId) != null;
+        }
 
         let tabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
-        let index = tabs.findIndex((tab) => tab.getID() === contextId);
+        let index = tabs.findIndex((tab) => tab != null && typeof tab.getID === 'function' && tab.getID() === contextId);
         if (index === -1 || typeof tabbedPane.removeComponentAt !== 'function') {
             return false;
         }
 
-        let selectedModel = typeof tabbedPane.getSelectedModel === 'function' ? tabbedPane.getSelectedModel() : null;
-        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === 'function'
-            ? selectedModel.getSelectedIndex()
-            : -1;
-        let removed = tabbedPane.removeComponentAt(index);
-        if (removed == null) {
-            return false;
-        }
-
-        if (selectedModel != null) {
-            let nextTabs = typeof tabbedPane.getTabs === 'function' ? tabbedPane.getTabs() : [];
-            if (nextTabs.length === 0) {
-                if (typeof selectedModel.clearSelection === 'function') {
-                    selectedModel.clearSelection();
-                }
-            } else if (selectedIndex === index && typeof selectedModel.setSelectedIndex === 'function') {
-                let nextIndex = index >= nextTabs.length ? nextTabs.length - 1 : index;
-                selectedModel.setSelectedIndex(nextIndex);
-            } else if (selectedIndex > index && typeof selectedModel.setSelectedIndex === 'function') {
-                selectedModel.setSelectedIndex(selectedIndex - 1);
-            }
-        }
-
-        return true;
+        return tabbedPane.removeComponentAt(index) != null;
     }
 
     closeActiveContextLocal(tabbedPane) {
@@ -238,31 +255,17 @@ export default class TabbedPaneUI extends ComponentUI {
         return this.closeContextLocal(tabbedPane, activeContextId);
     }
 
-    attachPopupItemControls(items) {
-        if (!Array.isArray(items)) {
-            return;
-        }
-
-        let max = items.length;
-        for (let i = 0; i < max; i++) {
-            let item = items[i];
-            if (item == null || item.close == null) {
-                continue;
-            }
-            if (item.close.getParent() === item.menuItem) {
-                continue;
-            }
-            item.menuItem.addTo('info', item.close);
-        }
-    }
-
     handleActionListTab(e) {
         if (e && typeof e.preventDefault === 'function') {
             e.preventDefault();
         }
 
-        let ui = e.data.ui;
-        var tabbedPane = e.data.component;
+        let ui = e != null && e.data != null ? e.data.ui : null;
+        let tabbedPane = e != null && e.data != null ? e.data.component : null;
+        if (ui == null || tabbedPane == null) {
+            return true;
+        }
+
         let activePopup = ui.listPopupState.get(tabbedPane);
         if (activePopup && activePopup.popup && activePopup.popup.isVisible()) {
             ui.closeListPopup(tabbedPane);
@@ -272,14 +275,13 @@ export default class TabbedPaneUI extends ComponentUI {
         ui.closeListPopup(tabbedPane);
         let tabDescriptors = ui.getTabDescriptorsForUI(tabbedPane);
         let len = tabDescriptors.length;
-
         if (len < 1) {
             return true;
         }
 
         let handle = {
-            actionPerformed: function (e) {
-                let command = e.getActionCommand();
+            actionPerformed: (actionEvent) => {
+                let command = actionEvent.getActionCommand();
                 let paramCommand = command.split('#');
 
                 if (paramCommand[0] === 'close') {
@@ -308,30 +310,23 @@ export default class TabbedPaneUI extends ComponentUI {
         menuManager.setComponent(popup);
         let popupItems = [];
         for (let i = 0; i < len; i++) {
-            let descriptor = tabDescriptors[i];
-            if (!descriptor || descriptor.contextId == null) {
+            let descriptor = ui.toPopupDescriptor(tabDescriptors[i]);
+            if (descriptor.contextId == null) {
                 continue;
             }
 
             let menuItem = new MenuItem();
-            let label = typeof descriptor.label === 'string' && descriptor.label.length > 0
-                ? descriptor.label
-                : String(descriptor.contextId);
-            let icon = descriptor.icon == null ? '' : descriptor.icon;
-            let command = String(descriptor.contextId);
-
-            menuItem.setLabel(label);
-            menuItem.setIcon(icon);
+            menuItem.setLabel(descriptor.label);
+            menuItem.setIcon(descriptor.icon);
             menuItem.setEnable(!descriptor.disabled);
             menuItem.setSelected(!!descriptor.active);
-            menuItem.setActionCommand('select#' + command);
-
+            menuItem.setActionCommand('select#' + descriptor.contextId);
             menuItem.addActionListener(handle);
 
             let close = null;
             if (descriptor.closable !== false) {
                 close = new IconButton();
-                close.setActionCommand('close#' + command);
+                close.setActionCommand('close#' + descriptor.contextId);
                 close.addActionListener(handle);
             }
 
@@ -351,7 +346,6 @@ export default class TabbedPaneUI extends ComponentUI {
         });
 
         let target = e.currentTarget;
-
         let rectTarget = target.getBoundingClientRect();
         popup.setLocation(-99999, -99999);
         popup.setVisible(true);
@@ -365,7 +359,7 @@ export default class TabbedPaneUI extends ComponentUI {
             $(popupHtml).focus();
         }
 
-        let outsideHandler = function (domEvent) {
+        let outsideHandler = (domEvent) => {
             let target = domEvent.target instanceof Element
                 ? domEvent.target
                 : domEvent.target && domEvent.target.parentElement;
@@ -392,17 +386,20 @@ export default class TabbedPaneUI extends ComponentUI {
         if (state) {
             state.outsideHandler = outsideHandler;
         }
+        return true;
     }
 
     handleActionTab(e) {
-        let ui = e.data.ui;
-        let target = e.currentTarget;
-        let id = $(target).attr('id');
-        let tabbedPane = e.data.component;
-        ui.dispatchWorkspaceIntent(
+        let ui = e != null && e.data != null ? e.data.ui : null;
+        let tabbedPane = e != null && e.data != null ? e.data.component : null;
+        if (ui == null || tabbedPane == null) {
+            return false;
+        }
+        let contextId = $(e.currentTarget).attr('id');
+        return ui.dispatchWorkspaceIntent(
             tabbedPane,
             WORKSPACE_INTENTS.SELECT_CONTEXT,
-            {contextId: id}
+            {contextId: contextId}
         );
     }
 
@@ -419,9 +416,9 @@ export default class TabbedPaneUI extends ComponentUI {
         this.installListeners(component);
         component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);
+        this.createHtml(component);
         this.installDefaults(component);
         this.installModels(component);
-        this.createHtml(component);
         component.addPropertyChangeListener(this);
         this.installManagers(component);
         if (component.visible) {
@@ -482,11 +479,11 @@ export default class TabbedPaneUI extends ComponentUI {
 
     installModels(component) {
         let selModel = component.getSelectedModel();
-        if (typeof selModel === "undefined") {
+        if (selModel == null) {
             selModel = this.createModel(component);
-            selModel.addStateChangedListener(this);
             component.setSelectedModel(selModel);
-        } else {
+        }
+        if (selModel != null && typeof selModel.addStateChangedListener === 'function') {
             selModel.addStateChangedListener(this);
         }
     }
@@ -504,21 +501,30 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     installDefaults(component) {
-        if (typeof component.ensureTabContainer !== 'function') {
+        if (typeof component.getTabContainer !== 'function' || typeof component.setTabContainer !== 'function') {
             return;
         }
-        let tabContainer = component.ensureTabContainer();
-        if (tabContainer == null || typeof tabContainer.getSelectedModel !== 'function') {
+
+        let tabContainer = component.getTabContainer();
+        if (tabContainer == null) {
+            tabContainer = new TabContainer();
+            component.setTabContainer(tabContainer);
+            this.ensureTabContainerHtml(component, tabContainer);
             return;
         }
-        if (typeof component.setSelectedModel === 'function') {
+
+        component.setTabContainer(tabContainer);
+        this.ensureTabContainerHtml(component, tabContainer);
+        if (typeof component.getSelectedModel === 'function'
+            && component.getSelectedModel() == null
+            && typeof tabContainer.getSelectedModel === 'function') {
             component.setSelectedModel(tabContainer.getSelectedModel());
         }
     }
 
     uninstallDefaults(component) {
-        if (typeof component.clearTabContainer === 'function') {
-            component.clearTabContainer();
+        if (typeof component.setTabContainer === 'function') {
+            component.setTabContainer(null);
         }
     }
 
@@ -542,11 +548,13 @@ export default class TabbedPaneUI extends ComponentUI {
         let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (oldModel != null && typeof oldModel.removeStateChangedListener === 'function') {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
+            if (newModel != null && typeof newModel.addStateChangedListener === 'function') {
+                newModel.addStateChangedListener(this);
+            }
         } else if (name === 'COMPONENT_ADDED') {
             let comp = propertyEvent.getNewValue();
             if (comp instanceof Tab) {
@@ -568,15 +576,12 @@ export default class TabbedPaneUI extends ComponentUI {
 
     dispatchCloseIntent(tabbedPane, contextId) {
         let activeContextId = this.getSelectedContextIdForUI(tabbedPane);
-
         let intentName = activeContextId === contextId
             ? WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
             : WORKSPACE_INTENTS.CLOSE_CONTEXT;
-
         let meta = intentName === WORKSPACE_INTENTS.CLOSE_ACTIVE_CONTEXT
             ? {}
             : {contextId: contextId};
-
         return this.dispatchWorkspaceIntent(tabbedPane, intentName, meta);
     }
 
@@ -626,12 +631,53 @@ export default class TabbedPaneUI extends ComponentUI {
         return false;
     }
 
+    attachPopupItemControls(items) {
+        if (!Array.isArray(items)) {
+            return;
+        }
+
+        let max = items.length;
+        for (let i = 0; i < max; i++) {
+            let item = items[i];
+            if (item == null || item.close == null) {
+                continue;
+            }
+            if (item.close.getParent() === item.menuItem) {
+                continue;
+            }
+            item.menuItem.addTo('info', item.close);
+        }
+    }
+
+    toPopupDescriptor(item) {
+        let contextId = item != null && typeof item.contextId === 'string' && item.contextId.length > 0
+            ? item.contextId
+            : item != null && typeof item.id === 'string' && item.id.length > 0 ? item.id : null;
+        let label = item != null && typeof item.label === 'string' && item.label.length > 0
+            ? item.label
+            : contextId != null ? String(contextId) : '';
+        let icon = item != null && Object.prototype.hasOwnProperty.call(item, 'icon')
+            ? item.icon
+            : '';
+        let disabled = item != null && item.disabled === true;
+        let active = item != null && item.active === true;
+        let closable = !(item != null && Object.prototype.hasOwnProperty.call(item, 'closable') && item.closable === false);
+        if (icon == null) {
+            icon = '';
+        }
+        return {
+            contextId: contextId,
+            label: label,
+            icon: icon,
+            disabled: disabled,
+            active: active,
+            closable: closable
+        };
+    }
+
     stateChanged(event) {
-        this.tabbedPane.transform(this.comp);
-        let activeContextId = this.getSelectedContextIdForUI(this.tabbedPane);
-        let comps = this.tabbedPane.getTabs();
-        for (let i = 0; i < comps.length; i++) {
-            comps[i].setSelected(comps[i].getID() === activeContextId);
+        if (this.tabbedPane != null && typeof this.tabbedPane.transform === 'function') {
+            this.tabbedPane.transform(this.tabbedPane);
         }
     }
 }

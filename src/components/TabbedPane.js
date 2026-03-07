@@ -17,7 +17,7 @@ export default class TabbedPane extends Container {
 
     constructor({installLegacyRuntime = false} = {}) {
         super();
-        this.selectedModel;
+        this.selectedModel = null;
         this.selectorOfTabSpace = null;
         this.selectorOfEditorSpace = null;
         this.selectorOfTabListSpace = null;
@@ -76,22 +76,51 @@ export default class TabbedPane extends Container {
         return true;
     }
 
-    ensureTabContainer() {
-        if (this.tabContainer != null) {
-            return this.tabContainer;
+    setTabContainer(tabContainer) {
+        let normalized = tabContainer == null ? null : tabContainer;
+        if (normalized != null && !(normalized instanceof TabContainer)) {
+            throw new Error('TabbedPane tabContainer must be an instance of TabContainer');
         }
-        let container = new TabContainer();
-        container.setRenderer(new InternalTabContainerRenderer());
-        this.tabContainer = container;
-        return this.tabContainer;
+
+        let currentSelectedModel = this.getSelectedModel();
+        let oldValue = this.tabContainer;
+        if (oldValue === normalized) {
+            return false;
+        }
+
+        if (oldValue != null && oldValue.getParent() === this) {
+            this.removeComponent(oldValue);
+        }
+
+        this.tabContainer = normalized;
+
+        if (this.tabContainer != null && this.tabContainer.getParent() !== this) {
+            this.addTo('tabContainer', this.tabContainer);
+        }
+
+        if (this.tabContainer != null) {
+            let selectedModel = this.selectedModel != null ? this.selectedModel : currentSelectedModel;
+            if (selectedModel != null && typeof this.tabContainer.setSelectedModel === 'function') {
+                this.tabContainer.setSelectedModel(selectedModel);
+            }
+            if (selectedModel == null && typeof this.tabContainer.getSelectedModel === 'function') {
+                selectedModel = this.tabContainer.getSelectedModel();
+                if (selectedModel != null) {
+                    this.setSelectedModel(selectedModel);
+                }
+            }
+        } else if (this.selectedModel == null && currentSelectedModel != null) {
+            this.selectedModel = currentSelectedModel;
+        }
+
+        let event = new PropertyEvent(this, 'TAB_CONTAINER_CHANGED', oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        this.syncTabsModelFromComponents();
+        return true;
     }
 
     getTabContainer() {
         return this.tabContainer;
-    }
-
-    clearTabContainer() {
-        this.tabContainer = null;
     }
 
     getTabsModel() {
@@ -121,7 +150,10 @@ export default class TabbedPane extends Container {
     buildTabRecord(tab) {
         return {
             id: tab.getID(),
-            tab: tab
+            label: tab.getLabel(),
+            icon: tab.getIcon(),
+            closable: typeof tab.isClosable === 'function' ? tab.isClosable() : true,
+            tab
         };
     }
 
@@ -144,6 +176,7 @@ export default class TabbedPane extends Container {
 
     createSlotSchema() {
         return new SlotSchema({defaultSlotName: 'editor'})
+            .register('tabContainer', '.cmln-tab-container')
             .register('tab', (component) => component.getSelectorOfTabSpace())
             .register('editor', (component) => component.getSelectorOfEditorSpace(), ['default'])
             .register('tabList', (component) => component.getSelectorOfTabListSpace());
@@ -707,7 +740,7 @@ export default class TabbedPane extends Container {
         let orderedTabs = this.getTabs();
         let nonTabs = this.components.filter((component) => !(component instanceof Tab));
         this.components = orderedTabs.concat(nonTabs);
-        this.reorderTabHtml(orderedTabs);
+        this.reorderTabsInView(orderedTabs);
         this.restoreSelectionByTabId(selectedTabId);
         return true;
     }
@@ -841,42 +874,36 @@ export default class TabbedPane extends Container {
     }
 
     setSelectedModel(selectedModel) {
+        let normalized = typeof selectedModel === 'undefined' ? null : selectedModel;
         let oldValue = this.getSelectedModel();
-        if (this.tabContainer != null && typeof this.tabContainer.setSelectedModel === 'function') {
-            this.tabContainer.setSelectedModel(selectedModel);
+        if (oldValue === normalized) {
+            return false;
         }
-        this.selectedModel = selectedModel;
+        if (this.tabContainer != null && typeof this.tabContainer.setSelectedModel === 'function') {
+            this.tabContainer.setSelectedModel(normalized);
+        }
+        this.selectedModel = normalized;
         let newValue = this.getSelectedModel();
+        if (newValue === oldValue) {
+            return false;
+        }
         let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, newValue);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getSelectedModel() {
         if (this.tabContainer != null && typeof this.tabContainer.getSelectedModel === 'function') {
-            return this.tabContainer.getSelectedModel();
+            let selectedModel = this.tabContainer.getSelectedModel();
+            if (selectedModel != null) {
+                return selectedModel;
+            }
         }
         return this.selectedModel;
     }
 
     moveTabComponentBefore(sourceContextId, targetContextId) {
         return this.moveTabById(sourceContextId, targetContextId, 'before');
-    }
-
-    moveTabHtmlBefore(sourceContextId, targetContextId) {
-        if (typeof document === 'undefined') {
-            return false;
-        }
-        let sourceElement = document.getElementById(sourceContextId);
-        let targetElement = document.getElementById(targetContextId);
-        if (sourceElement == null || targetElement == null) {
-            return false;
-        }
-        let parent = targetElement.parentElement;
-        if (parent == null) {
-            return false;
-        }
-        parent.insertBefore(sourceElement, targetElement);
-        return true;
     }
 
     applyTabOptions(tab, options = {}, fallbackNumber) {
@@ -936,23 +963,16 @@ export default class TabbedPane extends Container {
         return index;
     }
 
-    reorderTabHtml(orderedTabs) {
-        if (typeof document === 'undefined') {
+    reorderTabsInView(orderedTabs) {
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.getUI !== 'function') {
             return false;
         }
-
-        let container = document.querySelector('#' + this.getID() + ' ' + this.getSelectorOfTabSpace());
-        if (container == null) {
+        let tabContainerUI = tabContainer.getUI();
+        if (tabContainerUI == null || typeof tabContainerUI.reorderTabs !== 'function') {
             return false;
         }
-
-        for (let i = 0; i < orderedTabs.length; i++) {
-            let element = document.getElementById(orderedTabs[i].getID());
-            if (element != null) {
-                container.appendChild(element);
-            }
-        }
-        return true;
+        return tabContainerUI.reorderTabs(this, orderedTabs);
     }
 
     restoreSelectionByTabId(tabId) {
@@ -1017,14 +1037,6 @@ export default class TabbedPane extends Container {
 
 }
 
-class InternalTabContainerRenderer {
-
-    getVisualizeHtml() {
-        return '';
-    }
-
-}
-
 class Handler {
 
     constructor(component) {
@@ -1036,12 +1048,16 @@ class Handler {
         let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (oldModel != null && typeof oldModel.removeStateChangedListener === 'function') {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
-        } else if (name === this.component.contextSupport.COMPONENT_ADDED || name === this.component.contextSupport.COMPONENT_REMOVED) {
+            if (newModel != null && typeof newModel.addStateChangedListener === 'function') {
+                newModel.addStateChangedListener(this);
+            }
+        } else if (name === this.component.contextSupport.COMPONENT_ADDED
+            || name === this.component.contextSupport.COMPONENT_REMOVED
+            || name === 'TAB_CONTAINER_CHANGED') {
             this.component.syncTabsModelFromComponents();
         }
         this.component.transform(this.component);
