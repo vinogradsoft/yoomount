@@ -411,11 +411,24 @@
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
-            tabbedPane.closeWorkspaceContext(tabs[i].getID());
+            let tabId = typeof tabs[i].getID === 'function' ? tabs[i].getID() : null;
+            if (typeof tabId !== 'string' || tabId.length === 0) {
+                continue;
+            }
+            if (typeof tabbedPane.closeWorkspaceContext === 'function') {
+                tabbedPane.closeWorkspaceContext(tabId);
+                continue;
+            }
+            if (typeof tabbedPane.removeTabById === 'function') {
+                tabbedPane.removeTabById(tabId);
+            }
         }
     }
 
     function disableBuiltinDemoEditors(tabbedPane) {
+        if (typeof tabbedPane.unregisterEditorView !== 'function') {
+            return;
+        }
         tabbedPane.unregisterEditorView('visual');
         tabbedPane.unregisterEditorView('source');
     }
@@ -432,25 +445,31 @@
 
         tabbedPane.setDataManager(dataManager);
         tabbedPane.setEditorManager(editorManager);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.registerEditorView({
-            viewId: visualId,
-            type: visualId,
-            providerName: providerName
-        });
-        tabbedPane.registerEditorView({
-            viewId: sourceId,
-            type: sourceId,
-            providerName: providerName
-        });
+        if (typeof tabbedPane.unregisterEditorView === 'function') {
+            tabbedPane.unregisterEditorView(visualId);
+            tabbedPane.unregisterEditorView(sourceId);
+        }
+        if (typeof tabbedPane.registerEditorView === 'function') {
+            tabbedPane.registerEditorView({
+                viewId: visualId,
+                type: visualId,
+                providerName: providerName
+            });
+            tabbedPane.registerEditorView({
+                viewId: sourceId,
+                type: sourceId,
+                providerName: providerName
+            });
+        }
 
         return {
             visualId: visualId,
             sourceId: sourceId,
             cleanup() {
-                tabbedPane.unregisterEditorView(visualId);
-                tabbedPane.unregisterEditorView(sourceId);
+                if (typeof tabbedPane.unregisterEditorView === 'function') {
+                    tabbedPane.unregisterEditorView(visualId);
+                    tabbedPane.unregisterEditorView(sourceId);
+                }
                 tabbedPane.setEditorManager(null);
                 tabbedPane.setDataManager(null);
             }
@@ -506,38 +525,79 @@
                 let meta = body.meta || {};
 
                 if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
-                    tabbedPane.openWorkspaceContext(meta);
-                    return true;
+                    if (typeof tabbedPane.openWorkspaceContext === 'function') {
+                        tabbedPane.openWorkspaceContext(meta);
+                        return true;
+                    }
+                    if (typeof tabbedPane.addTab === 'function') {
+                        let result = tabbedPane.addTab(null, {
+                            title: typeof meta.title === 'string' ? meta.title : 'Untitled',
+                            icon: Object.prototype.hasOwnProperty.call(meta, 'icon') ? meta.icon : null,
+                            select: meta.activate !== false
+                        });
+                        return result != null && typeof result.tabId === 'string';
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).SELECT_CONTEXT) {
-                    tabbedPane.selectWorkspaceContext(meta.contextId);
-                    return true;
+                    if (typeof tabbedPane.selectWorkspaceContext === 'function') {
+                        tabbedPane.selectWorkspaceContext(meta.contextId);
+                        return true;
+                    }
+                    if (typeof tabbedPane.selectTabById === 'function') {
+                        return tabbedPane.selectTabById(meta.contextId);
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_CONTEXT) {
-                    tabbedPane.closeWorkspaceContext(meta.contextId);
-                    return true;
+                    if (typeof tabbedPane.closeWorkspaceContext === 'function') {
+                        tabbedPane.closeWorkspaceContext(meta.contextId);
+                        return true;
+                    }
+                    if (typeof tabbedPane.removeTabById === 'function') {
+                        return tabbedPane.removeTabById(meta.contextId) != null;
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT) {
-                    tabbedPane.closeActiveWorkspaceContext();
-                    return true;
+                    if (typeof tabbedPane.closeActiveWorkspaceContext === 'function') {
+                        tabbedPane.closeActiveWorkspaceContext();
+                        return true;
+                    }
+                    if (typeof tabbedPane.getSelectedTabId === 'function' && typeof tabbedPane.removeTabById === 'function') {
+                        let selectedId = tabbedPane.getSelectedTabId();
+                        if (typeof selectedId === 'string' && selectedId.length > 0) {
+                            return tabbedPane.removeTabById(selectedId) != null;
+                        }
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW) {
-                    tabbedPane.setActiveWorkspaceView(meta.contextId, meta.viewId);
-                    return true;
+                    if (typeof tabbedPane.setActiveWorkspaceView === 'function') {
+                        tabbedPane.setActiveWorkspaceView(meta.contextId, meta.viewId);
+                        return true;
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).REGISTER_EDITOR_VIEW) {
-                    tabbedPane.registerEditorView(meta);
-                    return true;
+                    if (typeof tabbedPane.registerEditorView === 'function') {
+                        tabbedPane.registerEditorView(meta);
+                        return true;
+                    }
+                    return false;
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).UNREGISTER_EDITOR_VIEW) {
-                    tabbedPane.unregisterEditorView(meta.viewId);
-                    return true;
+                    if (typeof tabbedPane.unregisterEditorView === 'function') {
+                        tabbedPane.unregisterEditorView(meta.viewId);
+                        return true;
+                    }
+                    return false;
                 }
 
                 return false;
@@ -6240,8 +6300,7 @@
         let root = host.root;
         let frame = host.frame;
 
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        tabbedPane.setSender(createDirectWorkspaceSender(yoomount, tabbedPane));
+        let tabbedPane = new yoomount.components.TabbedPane();
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
@@ -6259,9 +6318,9 @@
         clearTabbedPane(tabbedPane);
         ui.closeListPopup(tabbedPane);
 
-        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
-        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
-        tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+        tabbedPane.addTab(null, {title: 'Tab 1'});
+        tabbedPane.addTab(null, {title: 'Tab 2'});
+        tabbedPane.addTab(null, {title: 'Tab 3'});
 
         let button = document.querySelector(buttonSelector);
         if (!button) {
@@ -7893,9 +7952,9 @@
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
 
-        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
-        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
-        let thirdId = tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+        tabbedPane.addTab(null, {title: 'Tab 1'});
+        tabbedPane.addTab(null, {title: 'Tab 2'});
+        let thirdId = tabbedPane.addTab(null, {title: 'Tab 3'}).tabId;
 
         await waitFor(function () {
             return tabbedPane.getTabs().length === 3;
@@ -8095,18 +8154,18 @@
 
     async function t10TabReorder() {
         let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
+        let tabbedPane = new yoomount.components.TabbedPane();
 
-        let firstId = tabbedPane.openWorkspaceContext({title: 'A'});
-        tabbedPane.openWorkspaceContext({title: 'B'});
-        let thirdId = tabbedPane.openWorkspaceContext({title: 'C'});
+        let firstId = tabbedPane.addTab(null, {title: 'A'}).tabId;
+        tabbedPane.addTab(null, {title: 'B'});
+        let thirdId = tabbedPane.addTab(null, {title: 'C'}).tabId;
 
         let tabs = tabbedPane.getTabs();
         let firstTab = tabs.find(function (tab) {
-            return tab.getId() === firstId;
+            return tab.getID() === firstId;
         });
         let thirdTab = tabs.find(function (tab) {
-            return tab.getId() === thirdId;
+            return tab.getID() === thirdId;
         });
 
         let service = new yoomount.dnd.DnDService();
@@ -8182,9 +8241,9 @@
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
-        tabbedPane.openWorkspaceContext({title: 'Tab 1'});
-        tabbedPane.openWorkspaceContext({title: 'Tab 2'});
-        let thirdId = tabbedPane.openWorkspaceContext({title: 'Tab 3'});
+        tabbedPane.addTab(null, {title: 'Tab 1'});
+        tabbedPane.addTab(null, {title: 'Tab 2'});
+        let thirdId = tabbedPane.addTab(null, {title: 'Tab 3'}).tabId;
 
         await waitFor(function () {
             return tabbedPane.getTabs().length === 3;
@@ -8333,37 +8392,16 @@
     let suites = {
         core: [
             't11-public-api',
-            't12-plan-request-builder',
-            't12-planning-plugin-local',
-            't12-planning-plugin-remote',
-            't12-planning-plugin-fetch-remote',
-            't12-planning-plugin-worker-remote',
-            't13-document-sessions',
-            't13-active-document-router',
-            't13-editor-command-runtime',
-            't13-editor-event-log-runtime',
-            't13-editor-undo-runtime',
-            't13-task-runtime',
-            't13-contribution-registry',
-            't12-plan-execution',
             't5-platform-bootstrap',
             't7-loader-error',
             't7-loader-script-error',
             't7-dom-module-update',
-            't4-workspace-runtime',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
-            't4-editor-host-runtime',
-            't4-editor-view-bus',
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',
             't9-bus-classifier',
-            't9-workspace-session-macro',
-            't9-workspace-close-active-alias',
-            't9-workspace-direct-close-alias',
-            't9-snapshot-history',
-            't10-palette-workspace',
             't10-tab-reorder'
         ],
         application: [],

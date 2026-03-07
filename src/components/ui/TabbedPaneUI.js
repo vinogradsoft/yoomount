@@ -16,6 +16,11 @@ export default class TabbedPaneUI extends ComponentUI {
         this.panelPluginHandler = new TabbedPluginHandler();
         this.createdEditorManagers = new WeakSet();
         this.dndBridge = new DnDDomBridge();
+        this.listPopupState = {
+            get: (componentRef) => this.getTabListPopupState(componentRef),
+            set: (componentRef, value) => this.setTabListPopupState(componentRef, value),
+            delete: (componentRef) => this.deleteTabListPopupState(componentRef)
+        };
     }
 
     static createUi(component) {
@@ -56,6 +61,59 @@ export default class TabbedPaneUI extends ComponentUI {
         if (target != null) {
             this.dndBridge.detachTarget(target);
         }
+    }
+
+    resolveTabContainer(component) {
+        if (component == null || typeof component.getTabContainer !== "function") {
+            return null;
+        }
+        return component.getTabContainer();
+    }
+
+    resolveTabContainerUi(component) {
+        let tabContainer = this.resolveTabContainer(component);
+        if (tabContainer == null || typeof tabContainer.getView !== "function") {
+            return null;
+        }
+        return tabContainer.getView();
+    }
+
+    getTabListPopupState(component) {
+        let tabContainer = this.resolveTabContainer(component);
+        let tabContainerUi = this.resolveTabContainerUi(component);
+        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
+            return null;
+        }
+        return tabContainerUi.listPopupState.get(tabContainer) || null;
+    }
+
+    setTabListPopupState(component, value) {
+        let tabContainer = this.resolveTabContainer(component);
+        let tabContainerUi = this.resolveTabContainerUi(component);
+        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
+            return false;
+        }
+        tabContainerUi.listPopupState.set(tabContainer, value);
+        return true;
+    }
+
+    deleteTabListPopupState(component) {
+        let tabContainer = this.resolveTabContainer(component);
+        let tabContainerUi = this.resolveTabContainerUi(component);
+        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
+            return false;
+        }
+        tabContainerUi.listPopupState.delete(tabContainer);
+        return true;
+    }
+
+    closeListPopup(component) {
+        let tabContainer = this.resolveTabContainer(component);
+        let tabContainerUi = this.resolveTabContainerUi(component);
+        if (tabContainer == null || tabContainerUi == null || typeof tabContainerUi.closeListPopup !== "function") {
+            return false;
+        }
+        return tabContainerUi.closeListPopup(tabContainer);
     }
 
     ensureTabContainerHtml(component, tabContainer) {
