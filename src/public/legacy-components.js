@@ -46,8 +46,6 @@ export {
 } from "../components/WorkspaceDocumentSessionModule";
 export {default as WorkspaceDemoEditor} from "../components/WorkspaceDemoEditor";
 export {default as WorkspaceRuntime} from "../components/WorkspaceRuntime";
-export {default as TabbedPaneWorkspaceAdapter} from "../components/TabbedPaneWorkspaceAdapter";
-export {default as TabbedPaneWorkspaceBridge} from "../components/TabbedPaneWorkspaceBridge";
 export {default as StudioTemplateEditorUI} from "../components/ui/StudioTemplateEditorUI";
 export {default as ContributionPanelCardUI} from "../components/ui/ContributionPanelCardUI";
 export {default as ContributionPanelHostUI} from "../components/ui/ContributionPanelHostUI";
