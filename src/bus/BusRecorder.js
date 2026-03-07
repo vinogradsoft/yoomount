@@ -3,7 +3,7 @@ import {
     WORKSPACE_CLOSE_ACTIVE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT
-} from "../components/WorkspaceIntentNames";
+} from "../planning/WorkspacePlanningIntentNames";
 import {
     ACTIVE_CONTEXT_ALIAS,
     LAST_OPENED_CONTEXT_ALIAS,
@@ -169,29 +169,37 @@ function getTabbedPane(bus) {
     return storage.getPluginByName('TabbedPane');
 }
 
-function getWorkspaceRuntime(tabbedPane) {
-    return tabbedPane != null && typeof tabbedPane.getWorkspaceRuntime === 'function'
-        ? tabbedPane.getWorkspaceRuntime()
-        : null;
-}
-
 function getSelectedContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
-        return tabbedPane.getSelectedTabContextId();
+    if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
+        return tabbedPane.getSelectedTabId();
     }
-    let runtime = getWorkspaceRuntime(tabbedPane);
-    return runtime != null && typeof runtime.getActiveContextId === 'function'
-        ? runtime.getActiveContextId()
-        : null;
+    return null;
 }
 
-function pruneMacroAliases(state, runtime) {
-    if (runtime == null || typeof runtime.getContext !== 'function') {
-        return;
+function hasContext(tabbedPane, contextId) {
+    if (typeof contextId !== 'string' || contextId.length < 1 || tabbedPane == null) {
+        return false;
     }
 
+    if (typeof tabbedPane.getTabById === 'function') {
+        return tabbedPane.getTabById(contextId) != null;
+    }
+
+    if (typeof tabbedPane.getTabDescriptors === 'function') {
+        let descriptors = tabbedPane.getTabDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i] != null && descriptors[i].contextId === contextId) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+function pruneMacroAliases(state, tabbedPane) {
     Array.from(state.contextIdByAlias.entries()).forEach(function ([alias, contextId]) {
-        if (runtime.getContext(contextId) != null) {
+        if (hasContext(tabbedPane, contextId)) {
             return;
         }
         state.contextIdByAlias.delete(alias);
@@ -317,15 +325,14 @@ function syncMacroRecorderState(cfg, message) {
         return;
     }
 
-    let runtime = getWorkspaceRuntime(tabbedPane);
-    pruneMacroAliases(state, runtime);
+    pruneMacroAliases(state, tabbedPane);
 
     if (message != null && message.name === WORKSPACE_OPEN_CONTEXT) {
         let alias = state.pendingOpenAliases.shift() || getOpenContextAlias(state);
         bindContextAlias(state, alias, getSelectedContextId(tabbedPane));
     }
 
-    pruneMacroAliases(state, runtime);
+    pruneMacroAliases(state, tabbedPane);
     state.activeContextId = getSelectedContextId(tabbedPane);
     if (state.lastOpenedAlias == null && state.activeContextId != null) {
         let alias = state.aliasByContextId.get(state.activeContextId);

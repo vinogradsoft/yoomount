@@ -3,7 +3,7 @@ import {
     WORKSPACE_CLOSE_ACTIVE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT
-} from "../components/WorkspaceIntentNames";
+} from "../planning/WorkspacePlanningIntentNames";
 import {DEFAULT_MACRO_RECORD_ALLOWLIST} from "./BusRecorder";
 import {
     ACTIVE_CONTEXT_ALIAS,
@@ -93,31 +93,39 @@ function getTabbedPane(bus) {
     return storage.getPluginByName('TabbedPane');
 }
 
-function getWorkspaceRuntime(tabbedPane) {
-    return tabbedPane != null && typeof tabbedPane.getWorkspaceRuntime === 'function'
-        ? tabbedPane.getWorkspaceRuntime()
-        : null;
-}
-
 function getSelectedContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
-        return tabbedPane.getSelectedTabContextId();
+    if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
+        return tabbedPane.getSelectedTabId();
     }
-    let runtime = getWorkspaceRuntime(tabbedPane);
-    return runtime != null && typeof runtime.getActiveContextId === 'function'
-        ? runtime.getActiveContextId()
-        : null;
+    return null;
 }
 
 function getContextCount(tabbedPane) {
     if (tabbedPane != null && typeof tabbedPane.getTabDescriptors === 'function') {
         return tabbedPane.getTabDescriptors().length;
     }
-    let runtime = getWorkspaceRuntime(tabbedPane);
-    if (runtime != null && typeof runtime.getContexts === 'function') {
-        return runtime.getContexts().length;
-    }
     return 0;
+}
+
+function hasContext(tabbedPane, contextId) {
+    if (typeof contextId !== 'string' || contextId.length < 1 || tabbedPane == null) {
+        return false;
+    }
+
+    if (typeof tabbedPane.getTabById === 'function') {
+        return tabbedPane.getTabById(contextId) != null;
+    }
+
+    if (typeof tabbedPane.getTabDescriptors === 'function') {
+        let descriptors = tabbedPane.getTabDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i] != null && descriptors[i].contextId === contextId) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 function getMeta(raw) {
@@ -258,13 +266,8 @@ function resolveReplayContextAlias(state, alias) {
 }
 
 function pruneReplayAliases(state) {
-    let runtime = getWorkspaceRuntime(state.tabbedPane);
-    if (runtime == null || typeof runtime.getContext !== 'function') {
-        return;
-    }
-
     Array.from(state.aliasToContextId.entries()).forEach(function ([alias, contextId]) {
-        if (runtime.getContext(contextId) != null) {
+        if (hasContext(state.tabbedPane, contextId)) {
             return;
         }
         state.aliasToContextId.delete(alias);
@@ -426,14 +429,7 @@ function validateReplayPlanItem(bus, item) {
             return 'TabbedPane plugin is required for workspace selection replay';
         }
 
-        let runtime = typeof tabbedPane.getWorkspaceRuntime === 'function'
-            ? tabbedPane.getWorkspaceRuntime()
-            : null;
-        if (runtime == null || typeof runtime.getContext !== 'function') {
-            return 'TabbedPane workspace runtime is not available';
-        }
-
-        if (runtime.getContext(contextId) == null) {
+        if (!hasContext(tabbedPane, contextId)) {
             return 'Workspace context "' + contextId + '" is not available for replay';
         }
     }
@@ -450,12 +446,7 @@ function validateReplayPlanItem(bus, item) {
                 return 'TabbedPane plugin is required for workspace close replay';
             }
 
-            let runtime = getWorkspaceRuntime(tabbedPane);
-            if (runtime == null || typeof runtime.getContext !== 'function') {
-                return 'TabbedPane workspace runtime is not available';
-            }
-
-            if (runtime.getContext(contextId) == null) {
+            if (!hasContext(tabbedPane, contextId)) {
                 return 'Workspace context "' + contextId + '" is not available for replay';
             }
         }
