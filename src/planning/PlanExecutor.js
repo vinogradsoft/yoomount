@@ -50,9 +50,6 @@ function cloneValue(value) {
 }
 
 function getActiveContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
-        return normalizeNullableString(tabbedPane.getSelectedTabContextId());
-    }
     if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
         return normalizeNullableString(tabbedPane.getSelectedTabId());
     }

@@ -512,10 +512,6 @@ export default class TabbedPane extends Container {
         return this.selectorOfTabSpace;
     }
 
-    setSelectorOfTabsSpace(selector) {
-        this.setSelectorOfTabSpace(selector);
-    }
-
     setSelectorOfTabSpace(selector) {
         let oldValue = this.selectorOfTabSpace;
         this.selectorOfTabSpace = selector;
@@ -539,14 +535,6 @@ export default class TabbedPane extends Container {
         this.syncSlotOverride("editor", selector);
         let event = new PropertyEvent(this, "SELECTOR_OF_EDITOR_SPACE_CHANGED", oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getTabsModel() {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getModel !== "function") {
-            return null;
-        }
-        return tabContainer.getModel();
     }
 
     getTabs() {
@@ -597,14 +585,6 @@ export default class TabbedPane extends Container {
         return tabContainer.getTabIndexById(tabId);
     }
 
-    getTabIndexOfTitle(title) {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getTabIndexOfTitle !== "function") {
-            return -1;
-        }
-        return tabContainer.getTabIndexOfTitle(title);
-    }
-
     getSelectedTabIndex() {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.getSelectedTabIndex !== "function") {
@@ -619,10 +599,6 @@ export default class TabbedPane extends Container {
             return null;
         }
         return tabContainer.getSelectedTabId();
-    }
-
-    getSelectedTabContextId() {
-        return this.getSelectedTabId();
     }
 
     setSelectedModel(selectedModel) {

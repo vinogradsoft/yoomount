@@ -100,9 +100,6 @@ export default class ExecutionContextResolver {
 
     getSelectedContextId() {
         let tabbedPane = this.getTabbedPane();
-        if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
-            return normalizeNullableString(tabbedPane.getSelectedTabContextId());
-        }
         if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
             return normalizeNullableString(tabbedPane.getSelectedTabId());
         }
