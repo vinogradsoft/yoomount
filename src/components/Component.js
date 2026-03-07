@@ -23,6 +23,8 @@ export default class Component {
         this.insertSpaceSelector = null;
         this.insertSpaceName = null;
         this.menuManager = null;
+        this.dndBehavior = null;
+        this.dndCoordinator = null;
     }
 
     setBus(bus) {
@@ -127,6 +129,120 @@ export default class Component {
 
     getMenu() {
         return this.menu;
+    }
+
+    setDnDBehavior(behavior = null) {
+        this.dndBehavior = behavior != null && typeof behavior === "object" ? behavior : null;
+        return this.dndBehavior;
+    }
+
+    getDnDBehavior() {
+        return this.dndBehavior;
+    }
+
+    setDnDCoordinator(coordinator = null) {
+        this.dndCoordinator = coordinator != null && typeof coordinator === "object" ? coordinator : null;
+        return this.dndCoordinator;
+    }
+
+    getDnDCoordinator() {
+        return this.dndCoordinator;
+    }
+
+    isDnDSourceEnabled() {
+        return false;
+    }
+
+    isDnDTargetEnabled() {
+        return false;
+    }
+
+    createDnDSourceSpec() {
+        return null;
+    }
+
+    createDnDTargetSpec() {
+        return null;
+    }
+
+    getDnDSurfaces() {
+        let coordinator = this.getDnDCoordinator();
+        if (coordinator != null && typeof coordinator.getSurfaces === "function") {
+            let surfaces = coordinator.getSurfaces(this);
+            return Array.isArray(surfaces) ? surfaces.filter(Boolean) : [];
+        }
+
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.getSurfaces === "function") {
+            let surfaces = behavior.getSurfaces(this);
+            return Array.isArray(surfaces) ? surfaces.filter(Boolean) : [];
+        }
+
+        return [];
+    }
+
+    getDnDSourceSpec() {
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.createSourceSpec === "function") {
+            let behaviorSpec = behavior.createSourceSpec(this, {component: this});
+            if (behaviorSpec != null) {
+                return behaviorSpec;
+            }
+        }
+
+        if (!this.isDnDSourceEnabled()) {
+            return null;
+        }
+
+        return this.createDnDSourceSpec();
+    }
+
+    getDnDTargetSpec() {
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.createTargetSpec === "function") {
+            let behaviorSpec = behavior.createTargetSpec(this, {component: this});
+            if (behaviorSpec != null) {
+                return behaviorSpec;
+            }
+        }
+
+        if (!this.isDnDTargetEnabled()) {
+            return null;
+        }
+
+        return this.createDnDTargetSpec();
+    }
+
+    canAcceptDrop(session, surface = null, context = {}) {
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.acceptDrop === "function") {
+            return behavior.acceptDrop(this, session, surface, context);
+        }
+
+        return {
+            accepted: false,
+            reason: "unsupported-target"
+        };
+    }
+
+    getDropFeedback(session, surface = null, context = {}) {
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.getFeedback === "function") {
+            return behavior.getFeedback(this, session, surface, context);
+        }
+        return null;
+    }
+
+    handleDrop(session, surface = null, context = {}) {
+        let behavior = this.getDnDBehavior();
+        if (behavior != null && typeof behavior.handleDrop === "function") {
+            return behavior.handleDrop(this, session, surface, context);
+        }
+
+        return {
+            accepted: false,
+            reason: "unsupported-target"
+        };
     }
 
     transform(initiator) {

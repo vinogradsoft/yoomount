@@ -1,15 +1,15 @@
-import DnDService from "./DnDService";
+import DnDRuntime from "./DnDRuntime";
 
-let serviceInstance = null;
+let runtimeInstance = null;
 
-export function getGlobalDnDService(target = globalThis) {
-    if (serviceInstance == null) {
-        serviceInstance = new DnDService();
+export function getGlobalDnDRuntime(target = globalThis) {
+    if (runtimeInstance == null) {
+        runtimeInstance = new DnDRuntime();
     }
 
     if (target != null && typeof target === 'object') {
-        target.__CH_DND_SERVICE__ = serviceInstance;
+        target.__CH_DND_RUNTIME__ = runtimeInstance;
     }
 
-    return serviceInstance;
+    return runtimeInstance;
 }

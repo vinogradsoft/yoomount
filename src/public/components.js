@@ -11,13 +11,9 @@ export {default as ActiveDocumentRouter} from "../components/ActiveDocumentRoute
 export {default as DocumentContributionRegistry} from "../components/DocumentContributionRegistry";
 export {default as DocumentSession} from "../components/DocumentSession";
 export {default as DocumentSessionManager} from "../components/DocumentSessionManager";
-export {default as EditorHostRuntime} from "../components/EditorHostRuntime";
-export {default as EditorCommandRegistry} from "../components/EditorCommandRegistry";
-export {default as EditorCommandRuntime} from "../components/EditorCommandRuntime";
-export {default as EditorEventLogRuntime} from "../components/EditorEventLogRuntime";
+export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
-export {default as EditorManager} from "../components/EditorManager";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuBar} from "../components/MenuBar";
@@ -29,6 +25,8 @@ export {default as SlotSchema} from "../components/SlotSchema";
 export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";
 export {default as Tab} from "../components/Tab";
+export {default as TabContainer} from "../components/TabContainer";
+export {default as TabContentHost} from "../components/TabContentHost";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {
     TABBED_PANE_INTENTS,

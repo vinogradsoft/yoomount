@@ -4,7 +4,7 @@ import {
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT,
     WORKSPACE_SET_ACTIVE_VIEW
-} from "../components/WorkspaceIntentNames";
+} from "./WorkspacePlanningIntentNames";
 import {
     createPlanAliasState,
     openContextInAliasState,
@@ -14,6 +14,7 @@ import {
     selectContextInAliasState
 } from "./PlanAliases";
 import PlanValidator from "./PlanValidator";
+import Tab from "../components/Tab";
 
 function getPlanSteps(plan) {
     if (Array.isArray(plan)) {
@@ -23,6 +24,165 @@ function getPlanSteps(plan) {
         return plan.steps;
     }
     return [];
+}
+
+function normalizeNullableString(value) {
+    return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function cloneValue(value) {
+    if (typeof value === 'undefined') {
+        return undefined;
+    }
+
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(value);
+        } catch (error) {
+        }
+    }
+
+    try {
+        return JSON.parse(JSON.stringify(value));
+    } catch (error) {
+        return value;
+    }
+}
+
+function getActiveContextId(tabbedPane) {
+    if (tabbedPane != null && typeof tabbedPane.getSelectedTabContextId === 'function') {
+        return normalizeNullableString(tabbedPane.getSelectedTabContextId());
+    }
+    if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
+        return normalizeNullableString(tabbedPane.getSelectedTabId());
+    }
+    return null;
+}
+
+function resolveContextIdFromMeta(meta) {
+    if (meta == null || typeof meta !== 'object') {
+        return null;
+    }
+    return normalizeNullableString(meta.contextId)
+        || normalizeNullableString(meta.id)
+        || normalizeNullableString(meta.tabId);
+}
+
+function resolveTitle(meta) {
+    if (meta == null || typeof meta !== 'object') {
+        return null;
+    }
+    return normalizeNullableString(meta.title) || normalizeNullableString(meta.label);
+}
+
+function resolveHostedComponent(meta) {
+    if (meta == null || typeof meta !== 'object') {
+        return null;
+    }
+
+    let component = meta.component != null ? meta.component : meta.hostedComponent;
+    if (component == null || typeof component !== 'object') {
+        return null;
+    }
+
+    if (typeof component.getParent === 'function' && typeof component.getID === 'function') {
+        return component;
+    }
+
+    return null;
+}
+
+function createContextData(meta) {
+    let source = meta != null && typeof meta === 'object' ? meta : {};
+    let result = {};
+
+    if (Object.prototype.hasOwnProperty.call(source, 'resourceRef')) {
+        result.resourceRef = source.resourceRef;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'projectData')) {
+        result.projectData = cloneValue(source.projectData);
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'stateRef')) {
+        result.stateRef = source.stateRef;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'documentSessionId')) {
+        result.documentSessionId = source.documentSessionId;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'documentType')) {
+        result.documentType = source.documentType;
+    }
+
+    let activeViewId = normalizeNullableString(source.activeViewId) || normalizeNullableString(source.viewId);
+    if (activeViewId != null) {
+        result.activeViewId = activeViewId;
+    }
+
+    return result;
+}
+
+function createTabOptions(meta) {
+    let source = meta != null && typeof meta === 'object' ? meta : {};
+    let options = {};
+    let title = resolveTitle(source);
+
+    if (title != null) {
+        options.title = title;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'icon')) {
+        options.icon = source.icon;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'tooltip')) {
+        options.tooltip = source.tooltip;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'closable')) {
+        options.closable = source.closable !== false;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'dirty')) {
+        options.dirty = source.dirty === true;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'enabled')) {
+        options.enabled = source.enabled !== false;
+    } else if (Object.prototype.hasOwnProperty.call(source, 'disabled')) {
+        options.enabled = source.disabled !== true;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'dndSourceSpec')) {
+        options.dndSourceSpec = source.dndSourceSpec;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, 'dndTargetSpec')) {
+        options.dndTargetSpec = source.dndTargetSpec;
+    }
+
+    options.select = source.activate !== false;
+    options.contextData = createContextData(source);
+    return options;
+}
+
+function syncHostedComponentActiveView(tabbedPane, contextId, viewId) {
+    if (tabbedPane == null || typeof tabbedPane.getContentComponent !== 'function') {
+        return;
+    }
+
+    let hosted = tabbedPane.getContentComponent(contextId);
+    if (hosted == null || typeof hosted !== 'object') {
+        return;
+    }
+
+    if (typeof hosted.setActiveViewId === 'function') {
+        hosted.setActiveViewId(viewId);
+        return;
+    }
+
+    if (typeof hosted.setViewId === 'function') {
+        hosted.setViewId(viewId);
+        return;
+    }
+
+    if (typeof hosted.updateContext === 'function') {
+        hosted.updateContext({activeViewId: viewId});
+        return;
+    }
+
+    hosted.activeViewId = viewId;
 }
 
 export default class PlanExecutor {
@@ -129,21 +289,43 @@ export default class PlanExecutor {
         let name = step != null ? step.name : null;
 
         if (name === WORKSPACE_OPEN_CONTEXT) {
-            let contextId = tabbedPane.openWorkspaceContext(meta);
-            let contextAlias = openContextInAliasState(aliasState, contextId, meta.contextAlias);
+            let tab = new Tab();
+            let contextId = resolveContextIdFromMeta(meta);
+            if (contextId != null) {
+                tab.setID(contextId);
+            }
+
+            let hostedComponent = resolveHostedComponent(meta);
+            let openOptions = createTabOptions(meta);
+            let created = tabbedPane.openTab({
+                tab: tab,
+                content: hostedComponent,
+                select: openOptions.select !== false,
+                options: openOptions
+            });
+            let openedContextId = created != null ? normalizeNullableString(created.tabId) : null;
+            if (openedContextId == null) {
+                return {
+                    index: index,
+                    name: name,
+                    ok: false,
+                    errors: [{index: index, code: 'EXECUTION_FAILED', message: 'Failed to open workspace context'}]
+                };
+            }
+
+            let contextAlias = openContextInAliasState(aliasState, openedContextId, normalizeNullableString(meta.contextAlias));
             return {
                 index: index,
                 name: name,
                 ok: true,
-                resolvedContextId: contextId,
+                resolvedContextId: openedContextId,
                 contextAlias: contextAlias
             };
         }
 
         if (name === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
-            let activeContextId = tabbedPane.getSelectedTabContextId();
-            let closed = tabbedPane.closeActiveWorkspaceContext();
-            if (closed === false || closed == null) {
+            let activeContextId = getActiveContextId(tabbedPane);
+            if (activeContextId == null || typeof tabbedPane.closeTab !== 'function') {
                 return {
                     index: index,
                     name: name,
@@ -151,8 +333,19 @@ export default class PlanExecutor {
                     errors: [{index: index, code: 'EXECUTION_FAILED', message: 'Failed to close active workspace context'}]
                 };
             }
+
+            let closed = tabbedPane.closeTab(activeContextId);
+            if (closed == null) {
+                return {
+                    index: index,
+                    name: name,
+                    ok: false,
+                    errors: [{index: index, code: 'EXECUTION_FAILED', message: 'Failed to close active workspace context'}]
+                };
+            }
+
             removeContextFromAliasState(aliasState, activeContextId);
-            aliasState.activeContextId = tabbedPane.getSelectedTabContextId();
+            aliasState.activeContextId = getActiveContextId(tabbedPane);
             return {
                 index: index,
                 name: name,
@@ -165,7 +358,9 @@ export default class PlanExecutor {
         let resolvedContextId = resolvePlanContextId(aliasState, reference);
 
         if (name === WORKSPACE_SELECT_CONTEXT) {
-            let selected = tabbedPane.selectWorkspaceContext(resolvedContextId);
+            let selected = resolvedContextId != null && typeof tabbedPane.selectTab === 'function'
+                ? tabbedPane.selectTab(resolvedContextId)
+                : false;
             if (!selected) {
                 return {
                     index: index,
@@ -184,8 +379,10 @@ export default class PlanExecutor {
         }
 
         if (name === WORKSPACE_CLOSE_CONTEXT) {
-            let closed = tabbedPane.closeWorkspaceContext(resolvedContextId);
-            if (!closed) {
+            let closed = resolvedContextId != null && typeof tabbedPane.closeTab === 'function'
+                ? tabbedPane.closeTab(resolvedContextId)
+                : null;
+            if (closed == null) {
                 return {
                     index: index,
                     name: name,
@@ -194,7 +391,7 @@ export default class PlanExecutor {
                 };
             }
             removeContextFromAliasState(aliasState, resolvedContextId);
-            aliasState.activeContextId = tabbedPane.getSelectedTabContextId();
+            aliasState.activeContextId = getActiveContextId(tabbedPane);
             return {
                 index: index,
                 name: name,
@@ -204,7 +401,22 @@ export default class PlanExecutor {
         }
 
         if (name === WORKSPACE_SET_ACTIVE_VIEW) {
-            let changed = tabbedPane.setActiveWorkspaceView(resolvedContextId, meta.viewId);
+            let resolvedViewId = normalizeNullableString(meta.viewId);
+            if (resolvedViewId == null || resolvedContextId == null || typeof tabbedPane.updateTab !== 'function') {
+                return {
+                    index: index,
+                    name: name,
+                    ok: false,
+                    errors: [{index: index, code: 'EXECUTION_FAILED', message: 'Failed to switch workspace view "' + meta.viewId + '"'}]
+                };
+            }
+
+            let changed = tabbedPane.updateTab(resolvedContextId, {
+                contextData: {
+                    activeViewId: resolvedViewId
+                }
+            });
+
             if (!changed) {
                 return {
                     index: index,
@@ -213,12 +425,15 @@ export default class PlanExecutor {
                     errors: [{index: index, code: 'EXECUTION_FAILED', message: 'Failed to switch workspace view "' + meta.viewId + '"'}]
                 };
             }
+
+            syncHostedComponentActiveView(tabbedPane, resolvedContextId, resolvedViewId);
+
             return {
                 index: index,
                 name: name,
                 ok: true,
                 resolvedContextId: resolvedContextId,
-                resolvedViewId: meta.viewId
+                resolvedViewId: resolvedViewId
             };
         }
 

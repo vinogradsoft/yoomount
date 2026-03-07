@@ -1,0 +1,348 @@
+const CONTENT_SWITCH_STRATEGIES = Object.freeze({
+    RETAIN_MOUNTED: "retain-mounted",
+    ACTIVE_MOUNTED: "active-mounted",
+    SHARED_EDITOR: "shared-editor"
+});
+
+function isHostedComponent(component) {
+    return component != null
+        && typeof component === "object"
+        && typeof component.getParent === "function";
+}
+
+function normalizeStrategy(strategy) {
+    if (strategy === CONTENT_SWITCH_STRATEGIES.ACTIVE_MOUNTED) {
+        return CONTENT_SWITCH_STRATEGIES.ACTIVE_MOUNTED;
+    }
+    if (strategy === CONTENT_SWITCH_STRATEGIES.SHARED_EDITOR) {
+        return CONTENT_SWITCH_STRATEGIES.SHARED_EDITOR;
+    }
+    return CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED;
+}
+
+function applySharedEditorContext(sharedEditor, context) {
+    if (!isHostedComponent(sharedEditor)) {
+        return false;
+    }
+
+    if (typeof sharedEditor.setActiveContext === "function") {
+        sharedEditor.setActiveContext(context);
+        return true;
+    }
+    if (typeof sharedEditor.setContext === "function") {
+        sharedEditor.setContext(context);
+        return true;
+    }
+    if (typeof sharedEditor.updateContext === "function") {
+        sharedEditor.updateContext(context);
+        return true;
+    }
+    if (typeof sharedEditor.onContextChanged === "function") {
+        sharedEditor.onContextChanged(context);
+        return true;
+    }
+
+    return false;
+}
+
+export {CONTENT_SWITCH_STRATEGIES};
+
+export default class TabContentHost {
+
+    constructor({owner = null} = {}) {
+        this.owner = owner;
+        this.contentByTabId = new Map();
+        this.activeTabId = null;
+        this.tabApiFactory = null;
+        this.contextFactory = null;
+        this.sharedEditorComponent = null;
+        this.tabApiBindings = new Map();
+    }
+
+    setOwner(owner) {
+        this.owner = owner || null;
+        return this.owner;
+    }
+
+    getOwner() {
+        return this.owner;
+    }
+
+    setSharedEditorComponent(component = null) {
+        this.sharedEditorComponent = isHostedComponent(component) ? component : null;
+        return this.sharedEditorComponent;
+    }
+
+    getSharedEditorComponent() {
+        return this.sharedEditorComponent;
+    }
+
+    setTabApiFactory(factory = null) {
+        this.tabApiFactory = typeof factory === "function" ? factory : null;
+        return this.tabApiFactory;
+    }
+
+    setContextFactory(factory = null) {
+        this.contextFactory = typeof factory === "function" ? factory : null;
+        return this.contextFactory;
+    }
+
+    register(tabId, component) {
+        if (typeof tabId !== "string" || tabId.length < 1 || !isHostedComponent(component)) {
+            return false;
+        }
+
+        let existing = this.contentByTabId.get(tabId) || null;
+        if (existing === component) {
+            return true;
+        }
+
+        if (existing != null) {
+            this.unbindTabApi(tabId, existing);
+            this.detachComponent(existing);
+        }
+
+        this.contentByTabId.set(tabId, component);
+        this.ensureTabApiBinding(tabId, component);
+        return true;
+    }
+
+    unregister(tabId) {
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return null;
+        }
+
+        let component = this.contentByTabId.get(tabId) || null;
+        if (component == null) {
+            return null;
+        }
+
+        this.contentByTabId.delete(tabId);
+        this.unbindTabApi(tabId, component);
+        this.detachComponent(component);
+
+        if (this.activeTabId === tabId) {
+            this.activeTabId = null;
+        }
+
+        return component;
+    }
+
+    has(tabId) {
+        return this.contentByTabId.has(tabId);
+    }
+
+    get(tabId) {
+        return this.contentByTabId.get(tabId) || null;
+    }
+
+    getTabIds() {
+        return Array.from(this.contentByTabId.keys());
+    }
+
+    activate(tabId) {
+        this.activeTabId = typeof tabId === "string" && tabId.length > 0 ? tabId : null;
+        return this.activeTabId;
+    }
+
+    deactivate(tabId = null) {
+        if (typeof tabId === "string" && tabId.length > 0) {
+            if (this.activeTabId !== tabId) {
+                return false;
+            }
+        }
+
+        this.activeTabId = null;
+        return true;
+    }
+
+    getActiveTabId() {
+        return this.activeTabId;
+    }
+
+    sync({
+             activeTabId = null,
+             strategy = CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED,
+             tabApiFactory = null,
+             contextFactory = null,
+             sharedEditorComponent
+         } = {}) {
+        if (typeof tabApiFactory === "function") {
+            this.setTabApiFactory(tabApiFactory);
+        }
+        if (typeof contextFactory === "function") {
+            this.setContextFactory(contextFactory);
+        }
+        if (typeof sharedEditorComponent !== "undefined") {
+            this.setSharedEditorComponent(sharedEditorComponent);
+        }
+
+        this.activate(activeTabId);
+
+        let entries = Array.from(this.contentByTabId.entries());
+        for (let i = 0; i < entries.length; i++) {
+            let entry = entries[i];
+            this.ensureTabApiBinding(entry[0], entry[1]);
+        }
+
+        let normalizedStrategy = normalizeStrategy(strategy);
+        if (normalizedStrategy === CONTENT_SWITCH_STRATEGIES.ACTIVE_MOUNTED) {
+            return this.syncActiveMounted();
+        }
+        if (normalizedStrategy === CONTENT_SWITCH_STRATEGIES.SHARED_EDITOR) {
+            return this.syncSharedEditor();
+        }
+
+        return this.syncRetainMounted();
+    }
+
+    syncRetainMounted() {
+        let entries = Array.from(this.contentByTabId.entries());
+        for (let i = 0; i < entries.length; i++) {
+            let tabId = entries[i][0];
+            let component = entries[i][1];
+            this.attachComponent(component);
+            if (typeof component.setVisible === "function") {
+                component.setVisible(this.activeTabId != null && tabId === this.activeTabId);
+            }
+        }
+        return true;
+    }
+
+    syncActiveMounted() {
+        let entries = Array.from(this.contentByTabId.entries());
+        for (let i = 0; i < entries.length; i++) {
+            let tabId = entries[i][0];
+            let component = entries[i][1];
+            let active = this.activeTabId != null && tabId === this.activeTabId;
+            if (active) {
+                this.attachComponent(component);
+                if (typeof component.setVisible === "function") {
+                    component.setVisible(true);
+                }
+                continue;
+            }
+
+            this.detachComponent(component);
+        }
+        return true;
+    }
+
+    syncSharedEditor() {
+        let sharedEditor = this.getSharedEditorComponent();
+        if (!isHostedComponent(sharedEditor)) {
+            return this.syncActiveMounted();
+        }
+
+        let entries = Array.from(this.contentByTabId.entries());
+        for (let i = 0; i < entries.length; i++) {
+            this.detachComponent(entries[i][1]);
+        }
+
+        this.attachComponent(sharedEditor);
+
+        let activeComponent = this.activeTabId != null ? this.get(this.activeTabId) : null;
+        if (typeof sharedEditor.setVisible === "function") {
+            sharedEditor.setVisible(activeComponent != null);
+        }
+
+        let context = null;
+        if (this.contextFactory != null && this.activeTabId != null) {
+            context = this.contextFactory(this.activeTabId, activeComponent);
+        }
+        applySharedEditorContext(sharedEditor, context);
+        return true;
+    }
+
+    clear() {
+        let entries = Array.from(this.contentByTabId.entries());
+        for (let i = 0; i < entries.length; i++) {
+            let tabId = entries[i][0];
+            let component = entries[i][1];
+            this.unbindTabApi(tabId, component);
+            this.detachComponent(component);
+        }
+
+        this.contentByTabId.clear();
+        this.tabApiBindings.clear();
+        this.activeTabId = null;
+        return true;
+    }
+
+    ensureTabApiBinding(tabId, component) {
+        if (!isHostedComponent(component)) {
+            return false;
+        }
+
+        let binding = this.tabApiBindings.get(tabId) || null;
+        if (binding != null && binding.component === component) {
+            return true;
+        }
+
+        this.unbindTabApi(tabId, binding != null ? binding.component : null);
+
+        let api = this.tabApiFactory != null ? this.tabApiFactory(tabId) : null;
+        if (api == null || typeof api !== "object") {
+            return false;
+        }
+
+        if (typeof component.setTabApi === "function") {
+            component.setTabApi(api);
+        } else if (typeof component.onTabApiAttached === "function") {
+            component.onTabApiAttached(api);
+        }
+
+        this.tabApiBindings.set(tabId, {
+            component: component,
+            api: api
+        });
+        return true;
+    }
+
+    unbindTabApi(tabId, component = null) {
+        let binding = this.tabApiBindings.get(tabId) || null;
+        let target = component || (binding != null ? binding.component : null);
+        let api = binding != null ? binding.api : null;
+
+        if (target == null || typeof target !== "object") {
+            this.tabApiBindings.delete(tabId);
+            return false;
+        }
+
+        if (typeof target.clearTabApi === "function") {
+            target.clearTabApi();
+        } else if (typeof target.setTabApi === "function") {
+            target.setTabApi(null);
+        } else if (typeof target.onTabApiDetached === "function") {
+            target.onTabApiDetached(api);
+        }
+
+        this.tabApiBindings.delete(tabId);
+        return true;
+    }
+
+    attachComponent(component) {
+        let owner = this.getOwner();
+        if (owner == null || !isHostedComponent(component)) {
+            return false;
+        }
+
+        if (component.getParent() !== owner) {
+            owner.addTo("editor", component);
+        }
+        return true;
+    }
+
+    detachComponent(component) {
+        let owner = this.getOwner();
+        if (owner == null || !isHostedComponent(component)) {
+            return false;
+        }
+
+        if (component.getParent() === owner) {
+            owner.removeComponent(component);
+        }
+        return true;
+    }
+
+}

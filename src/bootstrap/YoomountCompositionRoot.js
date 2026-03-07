@@ -13,18 +13,16 @@ import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
 import DocumentContributionRegistry from "../components/DocumentContributionRegistry";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
-import EditorCommandRegistry from "../components/EditorCommandRegistry";
-import EditorCommandRuntime from "../components/EditorCommandRuntime";
-import EditorEventLogRuntime from "../components/EditorEventLogRuntime";
+import EditorShell from "../components/EditorShell";
 import EditorUndoRuntime, {EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 import TaskRuntime, {TASK_STATUSES} from "../components/TaskRuntime";
 import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
 import Snapshot from "../components/Snapshot";
 import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
-import DnDService from "../dnd/DnDService";
+import DnDRuntime from "../dnd/DnDRuntime";
 import DnDDomBridge from "../dnd/DnDDomBridge";
-import {getGlobalDnDService} from "../dnd/DnDGlobal";
+import {getGlobalDnDRuntime} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
@@ -102,9 +100,7 @@ export function createBootstrapDebugApi() {
         DocumentContributionRegistry: DocumentContributionRegistry,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,
-        EditorCommandRegistry: EditorCommandRegistry,
-        EditorCommandRuntime: EditorCommandRuntime,
-        EditorEventLogRuntime: EditorEventLogRuntime,
+        EditorShell: EditorShell,
         EditorUndoRuntime: EditorUndoRuntime,
         EDITOR_UNDO_ENTRY_TYPES: EDITOR_UNDO_ENTRY_TYPES,
         TaskRuntime: TaskRuntime,
@@ -112,10 +108,10 @@ export function createBootstrapDebugApi() {
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,
-        DnDService: DnDService,
+        DnDRuntime: DnDRuntime,
         DnDDomBridge: DnDDomBridge,
         dnd: dndApi,
-        getGlobalDnDService: getGlobalDnDService,
+        getGlobalDnDRuntime: getGlobalDnDRuntime,
         DND_CONTENT_TYPES: DND_CONTENT_TYPES,
         DND_EFFECTS: DND_EFFECTS,
         DND_EVENT_TYPES: DND_EVENT_TYPES,

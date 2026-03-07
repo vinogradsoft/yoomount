@@ -1,27 +1,42 @@
 import {DND_EFFECTS, DND_EVENT_TYPES} from "./DnDConstants";
-import {getGlobalDnDService} from "./DnDGlobal";
+import {getGlobalDnDRuntime} from "./DnDGlobal";
+import DnDFeedbackRenderer from "./DnDFeedbackRenderer";
 
 const CSS = Object.freeze({
-    SOURCE: 'cmln-dnd-source',
-    DRAGGING: 'cmln-dnd-dragging',
-    TARGET_ACCEPT: 'cmln-dnd-target-accept',
-    TARGET_REJECT: 'cmln-dnd-target-reject',
-    TARGET_OVER: 'cmln-dnd-target-over',
-    FEEDBACK_ACTIVE: 'cmln-dnd-feedback-active',
-    FEEDBACK_ACCEPT: 'cmln-dnd-feedback-accept',
-    FEEDBACK_REJECT: 'cmln-dnd-feedback-reject',
-    EFFECT_COPY: 'cmln-dnd-effect-copy',
-    EFFECT_MOVE: 'cmln-dnd-effect-move',
-    EFFECT_LINK: 'cmln-dnd-effect-link',
     OVERLAY: 'cmln-dnd-feedback-overlay',
-    OVERLAY_SHOW: 'cmln-show',
-    OVERLAY_ACCEPT: 'cmln-dnd-overlay-accept',
-    OVERLAY_REJECT: 'cmln-dnd-overlay-reject',
     OVERLAY_STATUS: 'cmln-dnd-feedback-status',
     OVERLAY_META: 'cmln-dnd-feedback-meta',
     OVERLAY_SOURCE: 'cmln-dnd-feedback-source',
     OVERLAY_TARGET: 'cmln-dnd-feedback-target',
     OVERLAY_EFFECT: 'cmln-dnd-feedback-effect'
+});
+
+const ROLE = Object.freeze({
+    OVERLAY: 'dnd-feedback-overlay',
+    OVERLAY_STATUS: 'dnd-feedback-status',
+    OVERLAY_META: 'dnd-feedback-meta',
+    OVERLAY_SOURCE: 'dnd-feedback-source',
+    OVERLAY_TARGET: 'dnd-feedback-target',
+    OVERLAY_EFFECT: 'dnd-feedback-effect'
+});
+
+const ATTR = Object.freeze({
+    SOURCE_ATTACHED: 'data-ym-dnd-source-attached',
+    SOURCE_STATE: 'data-ym-dnd-source-state',
+    TARGET_ACCEPT: 'data-ym-dnd-target-accept',
+    TARGET_REJECT: 'data-ym-dnd-target-reject',
+    TARGET_OVER: 'data-ym-dnd-target-over',
+    FEEDBACK_ACTIVE: 'data-ym-dnd-feedback-active',
+    FEEDBACK_ACCEPT: 'data-ym-dnd-feedback-accept',
+    FEEDBACK_REJECT: 'data-ym-dnd-feedback-reject',
+    FEEDBACK_STATE: 'data-ym-dnd-state',
+    FEEDBACK_EFFECT: 'data-ym-dnd-effect',
+    FEEDBACK_TARGET: 'data-ym-dnd-target',
+    OVERLAY_OPEN: 'data-ym-state-open',
+    OVERLAY_ACCEPT: 'data-ym-dnd-overlay-accept',
+    OVERLAY_REJECT: 'data-ym-dnd-overlay-reject',
+    OVERLAY_SOURCE_TYPE: 'data-ym-dnd-source-type',
+    OVERLAY_POSITION: 'data-ym-dnd-position'
 });
 
 const SERVICE_VISUAL_STATE = new WeakMap();
@@ -57,8 +72,24 @@ function resolveEffectAllowed(effects) {
     return 'all';
 }
 
+function setAttrFlag(element, name, enabled) {
+    if (element == null) {
+        return;
+    }
+    if (enabled) {
+        element.setAttribute(name, 'true');
+    } else {
+        element.removeAttribute(name);
+    }
+}
+
 function clearTargetClasses(element) {
-    element.classList.remove(CSS.TARGET_ACCEPT, CSS.TARGET_REJECT, CSS.TARGET_OVER);
+    if (element == null) {
+        return;
+    }
+    element.removeAttribute(ATTR.TARGET_ACCEPT);
+    element.removeAttribute(ATTR.TARGET_REJECT);
+    element.removeAttribute(ATTR.TARGET_OVER);
 }
 
 function getDocumentBody() {
@@ -109,30 +140,13 @@ function forEachRegisteredElement(map, handler) {
     });
 }
 
-function clearBodyFeedbackClasses(body) {
-    body.classList.remove(
-        CSS.FEEDBACK_ACTIVE,
-        CSS.FEEDBACK_ACCEPT,
-        CSS.FEEDBACK_REJECT,
-        CSS.EFFECT_COPY,
-        CSS.EFFECT_MOVE,
-        CSS.EFFECT_LINK
-    );
-}
-
-function clearBodyFeedback(body) {
-    if (body == null) {
+function clearOverlayClasses(root) {
+    if (root == null) {
         return;
     }
-
-    clearBodyFeedbackClasses(body);
-    delete body.dataset.cmlnDndState;
-    delete body.dataset.cmlnDndEffect;
-    delete body.dataset.cmlnDndTarget;
-}
-
-function clearOverlayClasses(root) {
-    root.classList.remove(CSS.OVERLAY_SHOW, CSS.OVERLAY_ACCEPT, CSS.OVERLAY_REJECT);
+    root.removeAttribute(ATTR.OVERLAY_OPEN);
+    root.removeAttribute(ATTR.OVERLAY_ACCEPT);
+    root.removeAttribute(ATTR.OVERLAY_REJECT);
 }
 
 function setDataValue(element, key, value) {
@@ -141,11 +155,11 @@ function setDataValue(element, key, value) {
     }
 
     if (typeof value === 'string' && value.length > 0) {
-        element.dataset[key] = value;
+        element.setAttribute(key, value);
         return;
     }
 
-    delete element.dataset[key];
+    element.removeAttribute(key);
 }
 
 function getEffectLabel(effect) {
@@ -319,6 +333,12 @@ function ensureFeedbackOverlay() {
     source.className = CSS.OVERLAY_SOURCE;
     target.className = CSS.OVERLAY_TARGET;
     effect.className = CSS.OVERLAY_EFFECT;
+    root.setAttribute('data-ym-role', ROLE.OVERLAY);
+    status.setAttribute('data-ym-role', ROLE.OVERLAY_STATUS);
+    meta.setAttribute('data-ym-role', ROLE.OVERLAY_META);
+    source.setAttribute('data-ym-role', ROLE.OVERLAY_SOURCE);
+    target.setAttribute('data-ym-role', ROLE.OVERLAY_TARGET);
+    effect.setAttribute('data-ym-role', ROLE.OVERLAY_EFFECT);
     meta.append(source, target, effect);
     root.append(status, meta);
     body.append(root);
@@ -343,11 +363,11 @@ function clearFeedbackOverlay(owner = null) {
 
     overlay.owner = null;
     clearOverlayClasses(overlay.root);
-    setDataValue(overlay.root, 'cmlnDndState', null);
-    setDataValue(overlay.root, 'cmlnDndEffect', null);
-    setDataValue(overlay.root, 'cmlnDndTarget', null);
-    setDataValue(overlay.root, 'cmlnDndSourceType', null);
-    setDataValue(overlay.root, 'cmlnDndPosition', null);
+    setDataValue(overlay.root, ATTR.FEEDBACK_STATE, null);
+    setDataValue(overlay.root, ATTR.FEEDBACK_EFFECT, null);
+    setDataValue(overlay.root, ATTR.FEEDBACK_TARGET, null);
+    setDataValue(overlay.root, ATTR.OVERLAY_SOURCE_TYPE, null);
+    setDataValue(overlay.root, ATTR.OVERLAY_POSITION, null);
     overlay.root.style.left = '';
     overlay.root.style.top = '';
     overlay.status.textContent = '';
@@ -454,64 +474,6 @@ function updatePointerFromEvent(state, event) {
     }
 }
 
-function applyBodyEffectClass(body, effect) {
-    if (effect === DND_EFFECTS.COPY) {
-        body.classList.add(CSS.EFFECT_COPY);
-        return;
-    }
-    if (effect === DND_EFFECTS.MOVE) {
-        body.classList.add(CSS.EFFECT_MOVE);
-        return;
-    }
-    if (effect === DND_EFFECTS.LINK) {
-        body.classList.add(CSS.EFFECT_LINK);
-    }
-}
-
-function syncBodyFeedback(body, {
-    active = false,
-    accepted = false,
-    rejected = false,
-    effect = null,
-    sessionState = null,
-    targetId = null
-} = {}) {
-    if (body == null) {
-        return;
-    }
-
-    clearBodyFeedbackClasses(body);
-
-    if (active) {
-        body.classList.add(CSS.FEEDBACK_ACTIVE);
-    }
-
-    if (accepted) {
-        body.classList.add(CSS.FEEDBACK_ACCEPT);
-    } else if (rejected) {
-        body.classList.add(CSS.FEEDBACK_REJECT);
-    }
-
-    if (typeof sessionState === 'string' && sessionState.length > 0) {
-        body.dataset.cmlnDndState = sessionState;
-    } else {
-        delete body.dataset.cmlnDndState;
-    }
-
-    if (typeof targetId === 'string' && targetId.length > 0) {
-        body.dataset.cmlnDndTarget = targetId;
-    } else {
-        delete body.dataset.cmlnDndTarget;
-    }
-
-    if (typeof effect === 'string' && effect.length > 0 && effect !== DND_EFFECTS.NONE) {
-        body.dataset.cmlnDndEffect = effect;
-        applyBodyEffectClass(body, effect);
-    } else {
-        delete body.dataset.cmlnDndEffect;
-    }
-}
-
 function clearRegisteredTargets(state) {
     state.targetEntries.forEach(function (entry) {
         entry.depth = 0;
@@ -522,7 +484,7 @@ function clearRegisteredTargets(state) {
 
 function clearRegisteredDraggingSources(state) {
     forEachRegisteredElement(state.sourceElements, function (element) {
-        element.classList.remove(CSS.DRAGGING);
+        element.removeAttribute(ATTR.SOURCE_STATE);
     });
 }
 
@@ -602,52 +564,28 @@ function getPreferredHoveredEntry(state) {
 
 function syncTargetClasses(state) {
     let activeEntry = getPreferredHoveredEntry(state);
-
-    state.targetEntries.forEach(function (entry) {
-        clearTargetClasses(entry.element);
-        if (entry !== activeEntry || entry.decision == null) {
-            return;
-        }
-
-        if (entry.decision.accepted) {
-            entry.element.classList.add(CSS.TARGET_ACCEPT, CSS.TARGET_OVER);
-            return;
-        }
-
-        entry.element.classList.add(CSS.TARGET_REJECT);
-    });
-
     return activeEntry;
 }
 
 function syncBodyFeedbackFromState(state) {
-    let body = getDocumentBody();
-    let session = state.service.getSession();
+    let session = state.service.getCurrentSession();
     let activeEntry = syncTargetClasses(state);
+    state.feedbackRenderer.render({
+        session: session,
+        activeEntry: activeEntry,
+        targetEntries: Array.from(state.targetEntries.values())
+    });
 
     if (session == null) {
-        clearBodyFeedback(body);
         clearFeedbackOverlay(state);
         return;
     }
 
     if (activeEntry == null || activeEntry.decision == null) {
-        syncBodyFeedback(body, {
-            active: true,
-            sessionState: session.state
-        });
         syncFeedbackOverlay(state, session, null);
         return;
     }
 
-    syncBodyFeedback(body, {
-        active: true,
-        accepted: activeEntry.decision.accepted === true,
-        rejected: activeEntry.decision.accepted !== true,
-        effect: activeEntry.decision.accepted === true ? activeEntry.decision.effect : null,
-        sessionState: session.state,
-        targetId: activeEntry.id
-    });
     syncFeedbackOverlay(state, session, activeEntry);
 }
 
@@ -663,17 +601,17 @@ function syncFeedbackOverlay(state, session, activeEntry) {
 
     overlay.owner = state;
     clearOverlayClasses(overlay.root);
-    overlay.root.classList.add(CSS.OVERLAY_SHOW);
+    setAttrFlag(overlay.root, ATTR.OVERLAY_OPEN, true);
     if (accepted) {
-        overlay.root.classList.add(CSS.OVERLAY_ACCEPT);
+        setAttrFlag(overlay.root, ATTR.OVERLAY_ACCEPT, true);
     } else if (rejected) {
-        overlay.root.classList.add(CSS.OVERLAY_REJECT);
+        setAttrFlag(overlay.root, ATTR.OVERLAY_REJECT, true);
     }
 
-    setDataValue(overlay.root, 'cmlnDndState', session.state);
-    setDataValue(overlay.root, 'cmlnDndEffect', accepted ? decision.effect : null);
-    setDataValue(overlay.root, 'cmlnDndTarget', activeEntry != null ? activeEntry.id : null);
-    setDataValue(overlay.root, 'cmlnDndSourceType', session.payload != null ? session.payload.type : null);
+    setDataValue(overlay.root, ATTR.FEEDBACK_STATE, session.state);
+    setDataValue(overlay.root, ATTR.FEEDBACK_EFFECT, accepted ? decision.effect : null);
+    setDataValue(overlay.root, ATTR.FEEDBACK_TARGET, activeEntry != null ? activeEntry.id : null);
+    setDataValue(overlay.root, ATTR.OVERLAY_SOURCE_TYPE, session.payload != null ? session.payload.type : null);
 
     overlay.status.textContent = accepted
         ? 'Ready to drop'
@@ -700,7 +638,7 @@ function syncFeedbackOverlay(state, session, activeEntry) {
             : positionOverlayDocked(overlay.root);
     }
 
-    setDataValue(overlay.root, 'cmlnDndPosition', positionMode);
+    setDataValue(overlay.root, ATTR.OVERLAY_POSITION, positionMode);
 }
 
 function handleServiceEvent(state, event) {
@@ -714,7 +652,9 @@ function handleServiceEvent(state, event) {
         clearRegisteredTargets(state);
         clearRegisteredDraggingSources(state);
         state.lastPointer = null;
-        clearBodyFeedback(getDocumentBody());
+        state.feedbackRenderer.clear({
+            targetEntries: Array.from(state.targetEntries.values())
+        });
         clearFeedbackOverlay(state);
     }
 }
@@ -731,7 +671,10 @@ function getServiceVisualState(service) {
         sourceElements: new Map(),
         targetElements: new Map(),
         targetEntries: new Map(),
-        lastPointer: null
+        lastPointer: null,
+        feedbackRenderer: new DnDFeedbackRenderer({
+            resolveBody: getDocumentBody
+        })
     };
 
     state.listener = function (event) {
@@ -745,7 +688,7 @@ function getServiceVisualState(service) {
 
 export default class DnDDomBridge {
 
-    constructor(service = getGlobalDnDService()) {
+    constructor(service = getGlobalDnDRuntime()) {
         this.service = service;
         this.visualState = getServiceVisualState(service);
         this.sourceStates = new WeakMap();
@@ -774,8 +717,8 @@ export default class DnDDomBridge {
             id: spec.id,
             onDragStart(event) {
                 updatePointerFromEvent(bridge.visualState, event);
-                let session = bridge.service.beginDrag({sourceId: spec.id});
-                element.classList.add(CSS.DRAGGING);
+                let session = bridge.service.startSession({sourceId: spec.id});
+                setDataValue(element, ATTR.SOURCE_STATE, 'dragging');
                 if (event.dataTransfer != null) {
                     event.dataTransfer.effectAllowed = resolveEffectAllowed(session.allowedEffects);
                     try {
@@ -786,15 +729,15 @@ export default class DnDDomBridge {
             },
             onDragEnd() {
                 bridge.visualState.lastPointer = null;
-                element.classList.remove(CSS.DRAGGING);
-                if (bridge.service.getSession() != null) {
-                    bridge.service.cancel('drag-end');
+                element.removeAttribute(ATTR.SOURCE_STATE);
+                if (bridge.service.getCurrentSession() != null) {
+                    bridge.service.cancelSession('drag-end');
                 }
             }
         };
 
         element.setAttribute('draggable', 'true');
-        element.classList.add(CSS.SOURCE);
+        setAttrFlag(element, ATTR.SOURCE_ATTACHED, true);
         element.addEventListener('dragstart', state.onDragStart);
         element.addEventListener('dragend', state.onDragEnd);
         registerElement(this.visualState.sourceElements, spec.id, element);
@@ -811,7 +754,8 @@ export default class DnDDomBridge {
         element.removeEventListener('dragstart', state.onDragStart);
         element.removeEventListener('dragend', state.onDragEnd);
         element.removeAttribute('draggable');
-        element.classList.remove(CSS.SOURCE, CSS.DRAGGING);
+        element.removeAttribute(ATTR.SOURCE_ATTACHED);
+        element.removeAttribute(ATTR.SOURCE_STATE);
         unregisterElement(this.visualState.sourceElements, state.id, element);
         this.visualState.sourceSpecs.delete(state.id);
         this.service.unregisterSource(state.id);
@@ -826,9 +770,11 @@ export default class DnDDomBridge {
 
         this.detachTarget(element);
 
-        let spec = target != null && typeof target.getDnDTargetSpec === 'function'
-            ? target.getDnDTargetSpec()
-            : target;
+        let spec = target != null && typeof target.toTargetSpec === 'function'
+            ? target.toTargetSpec()
+            : target != null && typeof target.getDnDTargetSpec === 'function'
+                ? target.getDnDTargetSpec()
+                : target;
         if (spec == null || typeof spec !== 'object') {
             return null;
         }

@@ -1,5 +1,6 @@
 import HierarchyManager from "../HierarchyManager";
 import LayoutManager from "../LayoutManager";
+import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
 
 var documentHandler = null;
@@ -19,6 +20,8 @@ export default class ComponentUI {
         this.compHandler = componentHandler;
         this.hierarchyManager = this.createHierarchyManager();
         this.layoutManager = this.createLayoutManager();
+        this.dndBridge = new DnDDomBridge();
+        this.dndBindings = new WeakMap();
     }
 
     createHierarchyManager() {
@@ -126,6 +129,201 @@ export default class ComponentUI {
     htmlRemoved(component) {
     }
 
+    resolveElement(component) {
+        if (component == null || typeof component.getID !== "function") {
+            return null;
+        }
+        let documentElement = document.getElementById(component.getID());
+        if (documentElement != null) {
+            return documentElement;
+        }
+        let html = component.getHtml();
+        if (html != null && typeof html.get === "function") {
+            return html.get();
+        }
+        return null;
+    }
+
+    resolveDnDElement(component, attrName) {
+        let root = this.resolveElement(component);
+        if (!(root instanceof Element)) {
+            return null;
+        }
+        if (root.hasAttribute(attrName)) {
+            return root;
+        }
+        return root.querySelector("[" + attrName + "]") || null;
+    }
+
+    resolveDnDSourceElement(component) {
+        return this.resolveDnDElement(component, "data-ym-dnd-source");
+    }
+
+    resolveDnDTargetElement(component) {
+        return this.resolveDnDElement(component, "data-ym-dnd-target");
+    }
+
+    resolveDnDSourceSpec(component) {
+        if (component == null || typeof component.getDnDSourceSpec !== "function") {
+            return null;
+        }
+        let spec = component.getDnDSourceSpec();
+        if (spec == null || typeof spec !== "object") {
+            return null;
+        }
+        if (typeof spec.id !== "string" || spec.id.length < 1) {
+            return null;
+        }
+        return spec;
+    }
+
+    resolveDnDTargetSpec(component) {
+        if (component == null || typeof component.getDnDTargetSpec !== "function") {
+            return null;
+        }
+        let spec = component.getDnDTargetSpec();
+        if (spec == null || typeof spec !== "object") {
+            return null;
+        }
+        if (typeof spec.id !== "string" || spec.id.length < 1) {
+            return null;
+        }
+        return spec;
+    }
+
+    resolveDnDSurfaceSpec(surface) {
+        if (surface == null) {
+            return null;
+        }
+
+        let spec = typeof surface.toTargetSpec === "function"
+            ? surface.toTargetSpec()
+            : typeof surface.getTargetSpec === "function"
+                ? surface.getTargetSpec()
+                : surface.targetSpec;
+
+        if (spec == null || typeof spec !== "object") {
+            return null;
+        }
+        if (typeof spec.id !== "string" || spec.id.length < 1) {
+            return null;
+        }
+
+        return spec;
+    }
+
+    resolveDnDSurfaceElement(component, surface, rootElement = null) {
+        if (surface == null) {
+            return null;
+        }
+
+        if (typeof surface.resolveElement === "function") {
+            let resolved = surface.resolveElement(rootElement);
+            return resolved instanceof Element ? resolved : null;
+        }
+
+        if (surface.element instanceof Element) {
+            return surface.element;
+        }
+
+        let root = rootElement instanceof Element ? rootElement : this.resolveElement(component);
+        if (!(root instanceof Element)) {
+            return null;
+        }
+
+        let selector = typeof surface.getSelector === "function"
+            ? surface.getSelector(component)
+            : surface.selector;
+
+        if (typeof selector !== "string" || selector.length < 1) {
+            return root;
+        }
+
+        if (selector === "") {
+            return root;
+        }
+
+        if (root.matches(selector)) {
+            return root;
+        }
+
+        return root.querySelector(selector);
+    }
+
+    resolveDnDSurfaces(component) {
+        if (component == null || typeof component.getDnDSurfaces !== "function") {
+            return [];
+        }
+
+        let surfaces = component.getDnDSurfaces();
+        if (!Array.isArray(surfaces)) {
+            return [];
+        }
+
+        return surfaces.filter(Boolean);
+    }
+
+    attachDnD(component) {
+        let sourceElement = this.resolveDnDSourceElement(component);
+        let sourceSpec = this.resolveDnDSourceSpec(component);
+        let targetElements = [];
+
+        if (sourceElement != null && sourceSpec != null) {
+            this.dndBridge.attachSource(sourceElement, sourceSpec);
+        }
+
+        let surfaces = this.resolveDnDSurfaces(component);
+        if (surfaces.length > 0) {
+            let rootElement = this.resolveElement(component);
+            for (let i = 0; i < surfaces.length; i++) {
+                let surface = surfaces[i];
+                let surfaceSpec = this.resolveDnDSurfaceSpec(surface);
+                let surfaceElement = this.resolveDnDSurfaceElement(component, surface, rootElement);
+                if (!(surfaceElement instanceof Element) || surfaceSpec == null) {
+                    continue;
+                }
+                this.dndBridge.attachTarget(surfaceElement, surfaceSpec);
+                targetElements.push(surfaceElement);
+            }
+        } else {
+            let targetElement = this.resolveDnDTargetElement(component);
+            let targetSpec = this.resolveDnDTargetSpec(component);
+            if (targetElement != null && targetSpec != null) {
+                this.dndBridge.attachTarget(targetElement, targetSpec);
+                targetElements.push(targetElement);
+            }
+        }
+
+        this.dndBindings.set(component, {
+            sourceElement: sourceElement,
+            targetElements: targetElements
+        });
+    }
+
+    detachDnD(component) {
+        let binding = this.dndBindings.get(component);
+        let sourceElement = binding != null ? binding.sourceElement : this.resolveDnDSourceElement(component);
+        let targetElements = binding != null && Array.isArray(binding.targetElements)
+            ? binding.targetElements
+            : [this.resolveDnDTargetElement(component)];
+
+        if (sourceElement instanceof Element) {
+            this.dndBridge.detachSource(sourceElement);
+        }
+
+        let detached = new Set();
+        for (let i = 0; i < targetElements.length; i++) {
+            let targetElement = targetElements[i];
+            if (!(targetElement instanceof Element) || detached.has(targetElement)) {
+                continue;
+            }
+            detached.add(targetElement);
+            this.dndBridge.detachTarget(targetElement);
+        }
+
+        this.dndBindings.delete(component);
+    }
+
     bounds(component) {
         if (component.isDocumentInserted()) {
             let el = $("#" + component.getID());
@@ -224,6 +422,7 @@ class DocumentHandler {
         let component = event.getChild();
         let ui = component.getUI();
         ui.htmlInserted(component);
+        ui.attachDnD(component);
         component.html = undefined;
         component.transform(component);
     }
@@ -231,6 +430,7 @@ class DocumentHandler {
     remove(event) {
         let component = event.getChild();
         let ui = component.getUI();
+        ui.detachDnD(component);
         ui.htmlRemoved(component);
         component.transform(component);
     }

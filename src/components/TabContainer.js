@@ -2,6 +2,7 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
+import TabContainerDnDBehavior from "../dnd/TabContainerDnDBehavior";
 
 export default class TabContainer extends Container {
 
@@ -11,12 +12,18 @@ export default class TabContainer extends Container {
         this.model = null;
         this.renderer = null;
         this.modelHandler = null;
+        this.tabDnDBehavior = null;
         this.init();
     }
 
     init() {
         this.modelHandler = new ModelHandler(this);
+        this.tabDnDBehavior = new TabContainerDnDBehavior(this);
         this.setUI(TabContainerUI.createUi(this));
+    }
+
+    getTabDnDBehavior() {
+        return this.tabDnDBehavior;
     }
 
     setSelectedModel(selectedModel) {
@@ -226,6 +233,9 @@ export default class TabContainer extends Container {
             label: tab.getLabel(),
             icon: tab.getIcon(),
             closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
+            dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
+            tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
+            contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {},
             tab: tab
         };
     }
@@ -279,6 +289,10 @@ export default class TabContainer extends Container {
         return this.getTab(index);
     }
 
+    hasTab(tabId) {
+        return this.getTabIndexById(tabId) !== -1;
+    }
+
     getTabIndexById(tabId) {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return -1;
@@ -318,8 +332,43 @@ export default class TabContainer extends Container {
         return component instanceof Tab ? component : new Tab();
     }
 
+    installTabDnDBehavior(tab) {
+        if (!(tab instanceof Tab)) {
+            return false;
+        }
+
+        let tabId = tab.getID();
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return false;
+        }
+
+        let behavior = this.getTabDnDBehavior();
+        if (behavior == null || typeof behavior.createTabBehavior !== "function") {
+            return false;
+        }
+
+        tab.setDnDBehavior(behavior.createTabBehavior(tabId));
+        return true;
+    }
+
+    refreshTabDnDBindings(tab) {
+        if (!(tab instanceof Tab) || !tab.isDocumentInserted()) {
+            return false;
+        }
+
+        let ui = tab.getUI();
+        if (ui == null || typeof ui.detachDnD !== "function" || typeof ui.attachDnD !== "function") {
+            return false;
+        }
+
+        ui.detachDnD(tab);
+        ui.attachDnD(tab);
+        return true;
+    }
+
     addTab(component, options = {}) {
         let tab = this.createTab(component);
+        this.installTabDnDBehavior(tab);
         this.applyTabOptions(tab, options, this.countTabs() + 1);
 
         if (tab.getParent() !== this) {
@@ -385,6 +434,15 @@ export default class TabContainer extends Container {
         if (tab.getParent() === this) {
             this.removeComponent(tab);
         }
+
+        let tabDnDBehavior = this.getTabDnDBehavior();
+        if (tabDnDBehavior != null && typeof tabDnDBehavior.clearTab === "function") {
+            tabDnDBehavior.clearTab(tab.getID());
+        }
+        if (typeof tab.setDnDBehavior === "function") {
+            tab.setDnDBehavior(null);
+        }
+
         this.syncSelectionAfterRemoval(index, tab.getID(), previousSelectedId);
         return tab;
     }
@@ -510,6 +568,24 @@ export default class TabContainer extends Container {
         return tab.getIcon();
     }
 
+    setTabTooltip(index, tooltip) {
+        let tab = this.getTab(index);
+        if (tab == null || typeof tab.setTooltipText !== "function") {
+            return false;
+        }
+        tab.setTooltipText(tooltip);
+        this.updateRecord(index, tab);
+        return true;
+    }
+
+    getTabTooltip(index) {
+        let tab = this.getTab(index);
+        if (tab == null || typeof tab.getTooltipText !== "function") {
+            return null;
+        }
+        return tab.getTooltipText();
+    }
+
     setTabClosable(index, closable) {
         let tab = this.getTab(index);
         if (tab == null || typeof tab.setClosable !== "function") {
@@ -526,6 +602,24 @@ export default class TabContainer extends Container {
             return false;
         }
         return tab.isClosable();
+    }
+
+    setTabDirty(index, dirty) {
+        let tab = this.getTab(index);
+        if (tab == null || typeof tab.setDirty !== "function") {
+            return false;
+        }
+        tab.setDirty(dirty === true);
+        this.updateRecord(index, tab);
+        return true;
+    }
+
+    isTabDirty(index) {
+        let tab = this.getTab(index);
+        if (tab == null || typeof tab.isDirty !== "function") {
+            return false;
+        }
+        return tab.isDirty();
     }
 
     updateTab(index, patch) {
@@ -551,10 +645,42 @@ export default class TabContainer extends Container {
         if (Object.prototype.hasOwnProperty.call(patch, "tooltip") && typeof tab.setTooltipText === "function") {
             tab.setTooltipText(patch.tooltip);
         }
+        if (Object.prototype.hasOwnProperty.call(patch, "dirty") && typeof tab.setDirty === "function") {
+            tab.setDirty(patch.dirty === true);
+        }
+        let tabDnDBehavior = this.getTabDnDBehavior();
+        if (Object.prototype.hasOwnProperty.call(patch, "dndSourceSpec")
+            && tabDnDBehavior != null
+            && typeof tabDnDBehavior.setTabSourceSpec === "function") {
+            tabDnDBehavior.setTabSourceSpec(tab.getID(), patch.dndSourceSpec);
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, "dndTargetSpec")
+            && tabDnDBehavior != null
+            && typeof tabDnDBehavior.setTabTargetSpec === "function") {
+            tabDnDBehavior.setTabTargetSpec(tab.getID(), patch.dndTargetSpec);
+        }
+        if (Object.prototype.hasOwnProperty.call(patch, "contextData")) {
+            if (typeof tab.updateContextData === "function" && patch.contextData != null && typeof patch.contextData === "object") {
+                tab.updateContextData(patch.contextData);
+            } else if (typeof tab.setContextData === "function") {
+                tab.setContextData(patch.contextData);
+            } else {
+                tab.contextData = patch.contextData;
+            }
+        }
 
+        this.refreshTabDnDBindings(tab);
         this.updateRecord(index, tab);
         this.transform(this);
         return true;
+    }
+
+    updateTabById(tabId, patch) {
+        let index = this.getTabIndexById(tabId);
+        if (index === -1) {
+            return false;
+        }
+        return this.updateTab(index, patch);
     }
 
     getTabDescriptors() {
@@ -573,7 +699,10 @@ export default class TabContainer extends Container {
                 icon: tab.getIcon(),
                 active: contextId === selectedTabId,
                 disabled: disabled,
-                closable: typeof tab.isClosable === "function" ? tab.isClosable() : true
+                closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
+                dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
+                tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
+                contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
             };
         });
     }
@@ -593,6 +722,9 @@ export default class TabContainer extends Container {
         item.label = tab.getLabel();
         item.icon = tab.getIcon();
         item.closable = typeof tab.isClosable === "function" ? tab.isClosable() : true;
+        item.dirty = typeof tab.isDirty === "function" ? tab.isDirty() : false;
+        item.tooltip = typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null;
+        item.contextData = typeof tab.getContextData === "function" ? tab.getContextData() : {};
     }
 
     applyTabOptions(tab, options = {}, fallbackNumber) {
@@ -614,6 +746,10 @@ export default class TabContainer extends Container {
             tab.setClosable(options.closable !== false);
         }
 
+        if (Object.prototype.hasOwnProperty.call(options, "dirty") && typeof tab.setDirty === "function") {
+            tab.setDirty(options.dirty === true);
+        }
+
         if (Object.prototype.hasOwnProperty.call(options, "enabled")) {
             tab.setEnable(options.enabled !== false);
         }
@@ -622,6 +758,26 @@ export default class TabContainer extends Container {
             tab.setTooltipText(options.tooltip);
         } else if (typeof tab.getTooltipText === "function" && typeof tab.getTooltipText() === "undefined") {
             tab.setTooltipText(title);
+        }
+
+        let tabDnDBehavior = this.getTabDnDBehavior();
+        if (tabDnDBehavior != null) {
+            if (Object.prototype.hasOwnProperty.call(options, "dndSourceSpec")
+                && typeof tabDnDBehavior.setTabSourceSpec === "function") {
+                tabDnDBehavior.setTabSourceSpec(tab.getID(), options.dndSourceSpec);
+            }
+            if (Object.prototype.hasOwnProperty.call(options, "dndTargetSpec")
+                && typeof tabDnDBehavior.setTabTargetSpec === "function") {
+                tabDnDBehavior.setTabTargetSpec(tab.getID(), options.dndTargetSpec);
+            }
+        }
+
+        if (Object.prototype.hasOwnProperty.call(options, "contextData")) {
+            if (typeof tab.setContextData === "function") {
+                tab.setContextData(options.contextData);
+            } else {
+                tab.contextData = options.contextData;
+            }
         }
     }
 

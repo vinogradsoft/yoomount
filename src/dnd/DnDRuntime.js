@@ -1,13 +1,14 @@
 import {DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "./DnDConstants";
+import DnDSession from "./DnDSession";
 
 const VALID_EFFECTS = new Set(Object.values(DND_EFFECTS));
 
 function cloneValue(value) {
-    if (typeof value === 'undefined') {
+    if (typeof value === "undefined") {
         return undefined;
     }
 
-    if (typeof structuredClone === 'function') {
+    if (typeof structuredClone === "function") {
         try {
             return structuredClone(value);
         } catch (error) {
@@ -22,7 +23,7 @@ function cloneValue(value) {
 }
 
 function createId() {
-    return 'dnd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+    return "dnd-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
 }
 
 function normalizeEffects(effects) {
@@ -31,12 +32,12 @@ function normalizeEffects(effects) {
 
     for (let i = 0; i < items.length; i++) {
         let effect = items[i];
-        if (typeof effect === 'string' && VALID_EFFECTS.has(effect) && effect !== DND_EFFECTS.NONE && !normalized.includes(effect)) {
+        if (typeof effect === "string" && VALID_EFFECTS.has(effect) && effect !== DND_EFFECTS.NONE && !normalized.includes(effect)) {
             normalized.push(effect);
         }
     }
 
-    if (normalized.length === 0) {
+    if (normalized.length < 1) {
         normalized.push(DND_EFFECTS.MOVE);
     }
 
@@ -44,32 +45,34 @@ function normalizeEffects(effects) {
 }
 
 function normalizeSourceSpec(source) {
-    let spec = source != null && typeof source.getDnDSourceSpec === 'function'
+    let spec = source != null && typeof source.getDnDSourceSpec === "function"
         ? source.getDnDSourceSpec()
         : source;
 
-    if (spec == null || typeof spec !== 'object') {
-        throw new Error('DnD source spec must be an object');
+    if (spec == null || typeof spec !== "object") {
+        throw new Error("DnD source spec must be an object");
     }
 
-    if (typeof spec.id !== 'string' || spec.id.length < 1) {
-        throw new Error('DnD source spec requires a non-empty id');
+    if (typeof spec.id !== "string" || spec.id.length < 1) {
+        throw new Error("DnD source spec requires a non-empty id");
     }
 
     return spec;
 }
 
 function normalizeTargetSpec(target) {
-    let spec = target != null && typeof target.getDnDTargetSpec === 'function'
-        ? target.getDnDTargetSpec()
-        : target;
+    let spec = target != null && typeof target.toTargetSpec === "function"
+        ? target.toTargetSpec()
+        : target != null && typeof target.getDnDTargetSpec === "function"
+            ? target.getDnDTargetSpec()
+            : target;
 
-    if (spec == null || typeof spec !== 'object') {
-        throw new Error('DnD target spec must be an object');
+    if (spec == null || typeof spec !== "object") {
+        throw new Error("DnD target spec must be an object");
     }
 
-    if (typeof spec.id !== 'string' || spec.id.length < 1) {
-        throw new Error('DnD target spec requires a non-empty id');
+    if (typeof spec.id !== "string" || spec.id.length < 1) {
+        throw new Error("DnD target spec requires a non-empty id");
     }
 
     return spec;
@@ -77,29 +80,29 @@ function normalizeTargetSpec(target) {
 
 function normalizePayload(payload, sourceSpec) {
     let value = payload;
-    if (value == null && typeof sourceSpec.createPayload === 'function') {
+    if (value == null && typeof sourceSpec.createPayload === "function") {
         value = sourceSpec.createPayload();
     }
 
-    if (value == null || typeof value !== 'object') {
+    if (value == null || typeof value !== "object") {
         value = {
             type: sourceSpec.type,
             data: null
         };
     }
 
-    let type = typeof value.type === 'string' && value.type.length > 0
+    let type = typeof value.type === "string" && value.type.length > 0
         ? value.type
         : sourceSpec.type;
 
-    if (typeof type !== 'string' || type.length < 1) {
-        throw new Error('DnD payload requires a non-empty type');
+    if (typeof type !== "string" || type.length < 1) {
+        throw new Error("DnD payload requires a non-empty type");
     }
 
     return {
         type: type,
-        data: Object.prototype.hasOwnProperty.call(value, 'data') ? value.data : value,
-        meta: value.meta && typeof value.meta === 'object' ? cloneValue(value.meta) : null
+        data: Object.prototype.hasOwnProperty.call(value, "data") ? value.data : value,
+        meta: value.meta && typeof value.meta === "object" ? cloneValue(value.meta) : null
     };
 }
 
@@ -115,7 +118,7 @@ function normalizeDecisionResult(result, session) {
         };
     }
 
-    if (typeof result === 'string') {
+    if (typeof result === "string") {
         return {
             accepted: true,
             effect: result,
@@ -134,9 +137,9 @@ function normalizeDecisionResult(result, session) {
     }
 
     let accepted = result.accepted === true || result.canDrop === true;
-    let effect = typeof result.effect === 'string'
+    let effect = typeof result.effect === "string"
         ? result.effect
-        : typeof result.dropEffect === 'string'
+        : typeof result.dropEffect === "string"
             ? result.dropEffect
             : accepted
                 ? defaultEffect
@@ -146,7 +149,7 @@ function normalizeDecisionResult(result, session) {
         return {
             accepted: false,
             effect: DND_EFFECTS.NONE,
-            reason: 'effect-not-allowed',
+            reason: "effect-not-allowed",
             meta: cloneValue(result.meta)
         };
     }
@@ -155,7 +158,7 @@ function normalizeDecisionResult(result, session) {
         return {
             accepted: false,
             effect: DND_EFFECTS.NONE,
-            reason: 'effect-not-supported',
+            reason: "effect-not-supported",
             meta: cloneValue(result.meta)
         };
     }
@@ -163,12 +166,22 @@ function normalizeDecisionResult(result, session) {
     return {
         accepted: accepted,
         effect: accepted ? effect : DND_EFFECTS.NONE,
-        reason: typeof result.reason === 'string' ? result.reason : null,
+        reason: typeof result.reason === "string" ? result.reason : null,
         meta: cloneValue(result.meta)
     };
 }
 
-export default class DnDService {
+function cloneSession(session) {
+    if (session == null) {
+        return null;
+    }
+    if (session instanceof DnDSession) {
+        return session.toJSON();
+    }
+    return cloneValue(session);
+}
+
+export default class DnDRuntime {
 
     constructor() {
         this.sources = new Map();
@@ -214,57 +227,69 @@ export default class DnDService {
         this.listeners.delete(listener);
     }
 
-    beginDrag({sourceId, payload = null, allowedEffects = null, meta = null} = {}) {
+    startSession({sourceId, payload = null, allowedEffects = null, meta = null} = {}) {
         if (this.session != null) {
-            throw new Error('DnD session is already active');
+            throw new Error("DnD session is already active");
         }
 
         let source = this.sources.get(sourceId);
         if (source == null) {
-            throw new Error('DnD source "' + sourceId + '" is not registered');
+            throw new Error("DnD source \"" + sourceId + "\" is not registered");
         }
 
-        let session = {
+        this.session = new DnDSession({
             id: createId(),
             sourceId: sourceId,
             payload: normalizePayload(payload, source),
             allowedEffects: normalizeEffects(allowedEffects || source.allowedEffects),
-            meta: meta && typeof meta === 'object' ? cloneValue(meta) : null,
+            meta: meta && typeof meta === "object" ? cloneValue(meta) : null,
             state: DND_SESSION_STATES.DRAGGING,
             activeTargetId: null,
             activeDecision: null,
             startedAt: Date.now()
-        };
-
-        this.session = session;
-        this.emit(DND_EVENT_TYPES.SESSION_STARTED, {
-            session: session
         });
-        return this.getSession();
+
+        this.emit(DND_EVENT_TYPES.SESSION_STARTED, {
+            session: this.session
+        });
+        return this.getCurrentSession();
     }
 
     evaluateTarget(targetId, data = null) {
         let session = this.requireSession();
         let target = this.targets.get(targetId);
         if (target == null) {
-            throw new Error('DnD target "' + targetId + '" is not registered');
+            throw new Error("DnD target \"" + targetId + "\" is not registered");
         }
 
-        let decision = typeof target.accept === 'function'
+        let decision = typeof target.accept === "function"
             ? target.accept({
-                session: this.getSession(),
+                session: this.getCurrentSession(),
                 targetId: targetId,
                 data: data
             })
-            : typeof target.canDrop === 'function'
+            : typeof target.canDrop === "function"
                 ? target.canDrop({
-                    session: this.getSession(),
+                    session: this.getCurrentSession(),
                     targetId: targetId,
                     data: data
                 })
                 : false;
 
         return normalizeDecisionResult(decision, session);
+    }
+
+    updateSession({targetId = null, data = null} = {}) {
+        let session = this.requireSession();
+        let resolvedTargetId = typeof targetId === "string" && targetId.length > 0
+            ? targetId
+            : session.activeTargetId;
+
+        if (typeof resolvedTargetId !== "string" || resolvedTargetId.length < 1) {
+            return this.getCurrentSession();
+        }
+
+        return this.enterTarget(resolvedTargetId, data);
     }
 
     enterTarget(targetId, data = null) {
@@ -301,17 +326,21 @@ export default class DnDService {
             targetId: targetId
         });
 
-        return this.getSession();
+        return this.getCurrentSession();
+    }
+
+    finishSession({targetId = null, data = null} = {}) {
+        return this.drop(targetId, data);
     }
 
     drop(targetId = null, data = null) {
         let session = this.requireSession();
-        let resolvedTargetId = typeof targetId === 'string' && targetId.length > 0
+        let resolvedTargetId = typeof targetId === "string" && targetId.length > 0
             ? targetId
             : session.activeTargetId;
 
-        if (typeof resolvedTargetId !== 'string' || resolvedTargetId.length < 1) {
-            throw new Error('DnD drop requires a target id');
+        if (typeof resolvedTargetId !== "string" || resolvedTargetId.length < 1) {
+            throw new Error("DnD drop requires a target id");
         }
 
         let decision = this.evaluateTarget(resolvedTargetId, data);
@@ -327,16 +356,16 @@ export default class DnDService {
         let target = this.targets.get(resolvedTargetId);
         let result = null;
         if (target != null) {
-            if (typeof target.drop === 'function') {
+            if (typeof target.drop === "function") {
                 result = target.drop({
-                    session: this.getSession(),
+                    session: this.getCurrentSession(),
                     targetId: resolvedTargetId,
                     decision: decision,
                     data: data
                 });
-            } else if (typeof target.performDrop === 'function') {
+            } else if (typeof target.performDrop === "function") {
                 result = target.performDrop({
-                    session: this.getSession(),
+                    session: this.getCurrentSession(),
                     targetId: resolvedTargetId,
                     decision: decision,
                     data: data
@@ -366,55 +395,56 @@ export default class DnDService {
         return completed;
     }
 
-    cancel(reason = null) {
+    cancelSession(reason = null) {
         this.requireSession();
         this.session.state = DND_SESSION_STATES.CANCELLED;
         this.emit(DND_EVENT_TYPES.SESSION_CANCELLED, {
             session: this.session,
             reason: reason
         });
-        let cancelled = this.getSession();
+        let cancelled = this.getCurrentSession();
         this.completeSession();
         return cancelled;
     }
 
-    getSession() {
-        return this.session == null ? null : cloneValue(this.session);
+    getCurrentSession() {
+        return cloneSession(this.session);
     }
 
     getLastCompletedSession() {
-        return this.lastCompletedSession == null ? null : cloneValue(this.lastCompletedSession);
+        return cloneSession(this.lastCompletedSession);
     }
 
     requireSession() {
         if (this.session == null) {
-            throw new Error('DnD session is not active');
+            throw new Error("DnD session is not active");
         }
         return this.session;
     }
 
     completeSession() {
-        this.lastCompletedSession = cloneValue(this.session);
+        this.lastCompletedSession = this.session != null ? this.session.clone() : null;
         this.session = null;
     }
 
     emit(type, data = {}) {
         let event = {
             type: type,
-            service: this,
-            session: data.session != null ? cloneValue(data.session) : this.getSession(),
-            targetId: typeof data.targetId === 'string' ? data.targetId : null,
+            runtime: this,
+            session: data.session != null ? cloneSession(data.session) : this.getCurrentSession(),
+            targetId: typeof data.targetId === "string" ? data.targetId : null,
             decision: cloneValue(data.decision),
             result: cloneValue(data.result),
-            reason: typeof data.reason === 'string' ? data.reason : null
+            reason: typeof data.reason === "string" ? data.reason : null
         };
 
         for (let [key, listener] of this.listeners) {
-            if (typeof listener === 'function') {
+            if (typeof listener === "function") {
                 listener(event);
-            } else if (listener != null && typeof listener.handleDnDEvent === 'function') {
+            } else if (listener != null && typeof listener.handleDnDEvent === "function") {
                 listener.handleDnDEvent(event);
             }
         }
     }
+
 }

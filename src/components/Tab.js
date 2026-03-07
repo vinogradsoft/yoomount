@@ -8,7 +8,8 @@ export default class Tab extends Tool {
     constructor() {
         super();
         this.closable = true;
-        this.hostedComponent = null;
+        this.dirty = false;
+        this.contextData = {};
     }
 
     init() {
@@ -29,9 +30,10 @@ export default class Tab extends Tool {
         if (this.closable === normalized) {
             return;
         }
+
         let oldValue = this.closable;
         this.closable = normalized;
-        let event = new PropertyEvent(this, 'CLOSABLE_CHANGED', oldValue, normalized);
+        let event = new PropertyEvent(this, "CLOSABLE_CHANGED", oldValue, normalized);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
@@ -39,25 +41,61 @@ export default class Tab extends Tool {
         return this.closable !== false;
     }
 
-    setHostedComponent(component) {
-        this.hostedComponent = component || null;
+    setDirty(dirty) {
+        let normalized = dirty === true;
+        if (this.dirty === normalized) {
+            return false;
+        }
+
+        let oldValue = this.dirty;
+        this.dirty = normalized;
+        let event = new PropertyEvent(this, "DIRTY_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
-    getHostedComponent() {
-        return this.hostedComponent || null;
+    isDirty() {
+        return this.dirty === true;
     }
 
-    getDnDSourceSpec() {
+    setContextData(contextData) {
+        let normalized = contextData != null && typeof contextData === "object"
+            ? Object.assign({}, contextData)
+            : {};
+        this.contextData = normalized;
+        return true;
+    }
+
+    getContextData() {
+        return this.contextData != null && typeof this.contextData === "object"
+            ? Object.assign({}, this.contextData)
+            : {};
+    }
+
+    updateContextData(patch) {
+        if (patch == null || typeof patch !== "object") {
+            return false;
+        }
+
+        this.contextData = Object.assign({}, this.getContextData(), patch);
+        return true;
+    }
+
+    isDnDSourceEnabled() {
+        return true;
+    }
+
+    createDnDSourceSpec() {
         let tab = this;
         return {
-            id: 'tab:' + tab.getID(),
+            id: "tab:" + tab.getID(),
             type: DND_CONTENT_TYPES.TAB_CONTEXT,
             feedbackLabel() {
-                let label = typeof tab.getLabel === 'function' ? tab.getLabel() : null;
-                if (typeof label === 'string' && label.length > 0) {
-                    return 'Tab: ' + label;
+                let label = typeof tab.getLabel === "function" ? tab.getLabel() : null;
+                if (typeof label === "string" && label.length > 0) {
+                    return "Tab: " + label;
                 }
-                return 'Tab';
+                return "Tab";
             },
             allowedEffects: [DND_EFFECTS.MOVE],
             createPayload() {
@@ -67,68 +105,6 @@ export default class Tab extends Tool {
                         contextId: tab.getID(),
                         label: tab.getLabel()
                     }
-                };
-            }
-        };
-    }
-
-    getDnDTargetSpec() {
-        let tab = this;
-        return {
-            id: 'tab-target:' + tab.getID(),
-            feedbackLabel() {
-                let label = typeof tab.getLabel === 'function' ? tab.getLabel() : null;
-                if (typeof label === 'string' && label.length > 0) {
-                    return 'Insert before: ' + label;
-                }
-                return 'Insert before tab';
-            },
-            accept({session}) {
-                let payload = session != null ? session.payload : null;
-                let data = payload != null ? payload.data : null;
-                let parent = tab.getParent();
-                let canMove = parent != null
-                    && (typeof parent.moveTabById === 'function'
-                        || typeof parent.moveWorkspaceContextBefore === 'function'
-                        || typeof parent.moveTabComponentBefore === 'function');
-                if (!canMove) {
-                    return {
-                        accepted: false,
-                        reason: 'parent-unavailable'
-                    };
-                }
-                if (payload == null || payload.type !== DND_CONTENT_TYPES.TAB_CONTEXT) {
-                    return {
-                        accepted: false,
-                        reason: 'unsupported-type'
-                    };
-                }
-                if (data == null || data.contextId === tab.getID()) {
-                    return {
-                        accepted: false,
-                        reason: 'same-source'
-                    };
-                }
-                return {
-                    accepted: true,
-                    effect: DND_EFFECTS.MOVE
-                };
-            },
-            drop({session}) {
-                let parent = tab.getParent();
-                let sourceContextId = session.payload.data.contextId;
-                let moved = false;
-                if (parent != null && typeof parent.moveTabById === 'function') {
-                    moved = parent.moveTabById(sourceContextId, tab.getID(), 'before');
-                } else if (parent != null && typeof parent.moveWorkspaceContextBefore === 'function') {
-                    moved = parent.moveWorkspaceContextBefore(sourceContextId, tab.getID());
-                } else if (parent != null && typeof parent.moveTabComponentBefore === 'function') {
-                    moved = parent.moveTabComponentBefore(sourceContextId, tab.getID());
-                }
-                return {
-                    moved: moved,
-                    sourceContextId: sourceContextId,
-                    targetContextId: tab.getID()
                 };
             }
         };
