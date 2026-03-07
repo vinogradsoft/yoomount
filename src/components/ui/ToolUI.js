@@ -2,6 +2,8 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/tool-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
+import {assertRequiredRoles} from "./RoleContract";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -41,6 +43,10 @@ export default class ToolUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("Tool", component.html, [
+            "tool-root",
+            "tool-icon"
+        ]);
     }
 
     htmlInserted(component) {
@@ -64,21 +70,21 @@ export default class ToolUI extends ComponentUI {
         }
         let html = component.getHtml();
         
-        let iconEl = $(html).find('.cmln-icon');
+        let iconEl = $(html).find('[data-ym-role="tool-icon"]');
         if (iconEl) iconEl.html(this.normalizeHtmlContent(component.getIcon()));
         
         if (model.isEnabled()) {
-            $(html).removeClass('cmln-disabled');
+            setStateFlag(html, "disabled", false);
         } else {
-            $(html).addClass('cmln-disabled');
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "disabled", true);
+            setStateFlag(html, "selected", false);
             return;
         }
 
         if (model.isSelected()) {
-            $(html).addClass('cmln-selected');
+            setStateFlag(html, "selected", true);
         } else {
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "selected", false);
         }
         
     }

@@ -3,6 +3,8 @@ import container from '../html/menu-item-container.html';
 import arrow from '../html/menu-item-arrow.svg';
 import Model from "../MenuItemModel";
 import ActionEvent from "../event/ActionEvent";
+import {assertRequiredRoles} from "./RoleContract";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -32,6 +34,12 @@ export default class MenuItemUI extends ToolUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("MenuItem", component.html, [
+            "menu-item-root",
+            "menu-item-icon",
+            "menu-item-title",
+            "menu-item-info"
+        ]);
     }
 
     createModel(component) {
@@ -39,16 +47,16 @@ export default class MenuItemUI extends ToolUI {
     }
 
     getDefaultSelectorOfIconSpace(component) {
-        return '.cmln-item-icon';
+        return '[data-ym-role="menu-item-icon"]';
     }
 
     getDefaultSelectorOfInfoSpace(component) {
-        return '.cmln-item-info';
+        return '[data-ym-role="menu-item-info"]';
     }
 
     getDefaultSelectorOfLabelSpace(component) {
 
-        return '.cmln-item-text';
+        return '[data-ym-role="menu-item-title"]';
     }
 
     transform(component) {
@@ -60,52 +68,52 @@ export default class MenuItemUI extends ToolUI {
         let enabled = model.isEnabled();
 
         if (enabled) {
-            $(html).removeClass('cmln-disabled');
+            setStateFlag(html, "disabled", false);
         } else {
-            $(html).addClass('cmln-disabled');
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "disabled", true);
+            setStateFlag(html, "selected", false);
         }
 
         let selected = model.isSelected();
 
         if (selected && enabled) {
-            $(html).addClass('cmln-selected');
+            setStateFlag(html, "selected", true);
         } else {
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "selected", false);
         }
 
     }
 
     renderArrow(html) {
-        let el = $(html).find('.cmln-item-info');
+        let el = $(html).find('[data-ym-role="menu-item-info"]');
         if (el) el.html(arrow);
     }
 
     renderLabelInfo(component, html) {
-        let el = $(html).find('.cmln-item-info');
+        let el = $(html).find('[data-ym-role="menu-item-info"]');
         if (el) el.html(this.normalizeHtmlContent(component.getLabelInfo()));
     }
 
     renderLabel(component, html) {
-        let el = $(html).find('.cmln-item-text');
+        let el = $(html).find('[data-ym-role="menu-item-title"]');
         if (el) el.html(this.normalizeHtmlContent(component.getLabel()));
     }
 
     renderIcon(component, html, icon) {
-        let el = $(html).find('.cmln-item-icon');
+        let el = $(html).find('[data-ym-role="menu-item-icon"]');
         let value = typeof icon === 'undefined' ? component.getIcon() : icon;
         if (el) el.html(this.normalizeHtmlContent(value));
     }
 
     resolveSlotElement(html, space) {
         if (space === 'label') {
-            return $(html).find('.cmln-item-text');
+            return $(html).find('[data-ym-role="menu-item-title"]');
         }
         if (space === 'info') {
-            return $(html).find('.cmln-item-info');
+            return $(html).find('[data-ym-role="menu-item-info"]');
         }
         if (space === 'icon') {
-            return $(html).find('.cmln-item-icon');
+            return $(html).find('[data-ym-role="menu-item-icon"]');
         }
         return null;
     }

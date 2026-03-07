@@ -3,6 +3,8 @@ import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
+import {assertRequiredRoles} from "./RoleContract";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -24,13 +26,9 @@ function resolveElement(component) {
 function resolveTargetElement(component) {
     let root = resolveElement(component);
     if (root != null && typeof root.querySelector === 'function') {
-        let target = root.querySelector('.cmln-tab-content');
-        if (target != null) {
-            return target;
-        }
+        return root.querySelector('[data-ym-role="tab-drop-target"]');
     }
-
-    return root;
+    return null;
 }
 
 export default class TabUI extends ToolUI {
@@ -50,6 +48,13 @@ export default class TabUI extends ToolUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("Tab", component.html, [
+            "tab-root",
+            "tab-icon",
+            "tab-title",
+            "tab-close-trigger",
+            "tab-drop-target"
+        ]);
     }
 
     createModel(component) {
@@ -66,18 +71,18 @@ export default class TabUI extends ToolUI {
         let enabled = model.isEnabled();
 
         if (enabled) {
-            $(html).removeClass('cmln-disabled');
+            setStateFlag(html, "disabled", false);
         } else {
-            $(html).addClass('cmln-disabled');
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "disabled", true);
+            setStateFlag(html, "selected", false);
         }
 
         let selected = model.isSelected();
 
         if (selected && enabled) {
-            $(html).addClass('cmln-selected');
+            setStateFlag(html, "selected", true);
         } else {
-            $(html).removeClass('cmln-selected');
+            setStateFlag(html, "selected", false);
         }
 
         this.renderLabel(component, html);
@@ -86,27 +91,27 @@ export default class TabUI extends ToolUI {
     }
 
     renderLabel(component, html) {
-        let el = $(html).find('.cmln-tab-text');
+        let el = $(html).find('[data-ym-role="tab-title"]');
         if (el) el.html(this.normalizeHtmlContent(component.getLabel()));
     }
 
     renderIcon(component, html) {
-        let el = $(html).find('.cmln-tab-icon');
+        let el = $(html).find('[data-ym-role="tab-icon"]');
         if (el) el.html(this.normalizeHtmlContent(component.getIcon()));
     }
 
     renderClosable(component, html) {
         let closable = typeof component.isClosable === 'function' ? component.isClosable() : true;
-        let closeEl = $(html).find('.cmln-tab-close');
+        let closeEl = $(html).find('[data-ym-role="tab-close-trigger"]');
         if (!closeEl) {
             return;
         }
         if (closable) {
             closeEl.css('display', 'flex');
-            $(html).removeClass('cmln-tab-not-closable');
+            setStateFlag(html, "closable", true);
         } else {
             closeEl.css('display', 'none');
-            $(html).addClass('cmln-tab-not-closable');
+            setStateFlag(html, "closable", false);
         }
     }
 
@@ -119,7 +124,7 @@ export default class TabUI extends ToolUI {
         if (targetElement != null) {
             this.dndBridge.attachTarget(targetElement, component);
         }
-        $("#" + component.getID()).on('click', '.cmln-tab-close', {component: component}, this.actionPerformed);
+        $("#" + component.getID()).on('click', '[data-ym-role="tab-close-trigger"]', {component: component}, this.actionPerformed);
     }
 
     htmlRemoved(component) {
@@ -133,7 +138,7 @@ export default class TabUI extends ToolUI {
         if (targetElement != null) {
             this.dndBridge.detachTarget(targetElement);
         }
-        $("#" + component.getID()).off('click', '.cmln-tab-close', this.actionPerformed);
+        $("#" + component.getID()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
     }
 
     actionPerformed(event) {

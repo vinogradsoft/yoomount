@@ -408,6 +408,14 @@
         });
     }
 
+    function getVisiblePopupElements() {
+        return Array.from(document.querySelectorAll('.cmln-popup-menu[data-ym-state-open], .cmln-popup-menu.cmln-show'));
+    }
+
+    function getVisiblePopupCount() {
+        return getVisiblePopupElements().length;
+    }
+
     function clearTabbedPane(tabbedPane) {
         let tabs = tabbedPane.getTabs().slice();
         for (let i = 0; i < tabs.length; i++) {
@@ -2884,7 +2892,7 @@
         }
 
         function getVisiblePopupLabels() {
-            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            let popups = getVisiblePopupElements();
             if (popups.length === 0) {
                 return [];
             }
@@ -2915,7 +2923,7 @@
         }
 
         function clickVisiblePopupItem(label) {
-            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            let popups = getVisiblePopupElements();
             if (popups.length === 0) {
                 return false;
             }
@@ -3345,8 +3353,10 @@
         }
 
         function getVisiblePopupLabels() {
-            return Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show .cmln-popup-menu-item .cmln-item-text")).map(function (element) {
-                return element.textContent.trim();
+            return getVisiblePopupElements().flatMap(function (popupElement) {
+                return Array.from(popupElement.querySelectorAll(".cmln-popup-menu-item .cmln-item-text")).map(function (element) {
+                    return element.textContent.trim();
+                });
             });
         }
 
@@ -3389,7 +3399,7 @@
         }
 
         function clickVisiblePopupItem(label) {
-            let popups = Array.from(document.querySelectorAll(".cmln-popup-menu.cmln-show"));
+            let popups = getVisiblePopupElements();
             if (popups.length === 0) {
                 return false;
             }
@@ -6338,7 +6348,7 @@
 
         let firstPopupId = firstState.popup.getID();
         let firstPopupElement = document.getElementById(firstPopupId);
-        let firstVisibleCount = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let firstVisibleCount = getVisiblePopupCount();
         let firstCloseButtons = firstPopupElement
             ? firstPopupElement.querySelectorAll('.cmln-icon-button').length
             : 0;
@@ -6355,7 +6365,7 @@
             label: 'tab list popup outside close'
         });
 
-        let visibleAfterOutsideClose = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let visibleAfterOutsideClose = getVisiblePopupCount();
 
         dispatchMouse(button, 'mousedown');
 
@@ -6368,7 +6378,7 @@
 
         let secondPopupId = secondState.popup.getID();
         let secondPopupElement = document.getElementById(secondPopupId);
-        let secondVisibleCount = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let secondVisibleCount = getVisiblePopupCount();
         let secondCloseButton = secondPopupElement
             ? secondPopupElement.querySelector('.cmln-icon-button')
             : null;
@@ -6437,7 +6447,7 @@
         });
 
         let selectedAfterClick = menuBar.getSelectedModel().getSelectedIndex();
-        let popupCountAfterClick = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let popupCountAfterClick = getVisiblePopupCount();
 
         editRoot.dispatchEvent(new MouseEvent('mouseover', {
             bubbles: true,
@@ -6453,7 +6463,7 @@
         });
 
         let selectedAfterHover = menuBar.getSelectedModel().getSelectedIndex();
-        let popupCountAfterHover = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let popupCountAfterHover = getVisiblePopupCount();
 
         editRoot.focus();
         outsideButton.focus();
@@ -6473,7 +6483,7 @@
             selectedAfterHover: selectedAfterHover,
             popupCountAfterHover: popupCountAfterHover,
             selectedAfterBlur: menuBar.getSelectedModel().isSelected(),
-            popupCountAfterBlur: document.querySelectorAll('.cmln-popup-menu.cmln-show').length,
+            popupCountAfterBlur: getVisiblePopupCount(),
             ok: false
         };
 
@@ -6533,7 +6543,7 @@
             label: 'nested submenu open'
         });
 
-        let popupCountAfterNestedOpen = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let popupCountAfterNestedOpen = getVisiblePopupCount();
 
         recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getID());
         if (!recentProjectItem) {
@@ -6551,7 +6561,7 @@
             label: 'nested submenu chain stable'
         });
 
-        let popupCountInsideChain = document.querySelectorAll('.cmln-popup-menu.cmln-show').length;
+        let popupCountInsideChain = getVisiblePopupCount();
         let selectedIndexInsideChain = menuBar.getSelectedModel().getSelectedIndex();
 
         outsideButton.focus();
@@ -6569,7 +6579,7 @@
             popupCountAfterNestedOpen: popupCountAfterNestedOpen,
             popupCountInsideChain: popupCountInsideChain,
             selectedIndexInsideChain: selectedIndexInsideChain,
-            popupCountAfterBlur: document.querySelectorAll('.cmln-popup-menu.cmln-show').length,
+            popupCountAfterBlur: getVisiblePopupCount(),
             selectedAfterBlur: menuBar.getSelectedModel().isSelected(),
             ok: false
         };

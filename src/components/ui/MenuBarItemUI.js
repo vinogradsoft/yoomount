@@ -1,5 +1,6 @@
 import ToolUI from "./ToolUI";
 import container from '../html/menu-bar-item-container.html';
+import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -27,11 +28,15 @@ export default class MenuBarItemUI extends ToolUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("MenuBarItem", component.html, [
+            "menu-bar-item-root",
+            "menu-bar-item-title"
+        ]);
     }
 
     renderLabel(component, text) {
         let html = component.getHtml();
-        let el = $(html).find('.cmln-text');
+        let el = $(html).find('[data-ym-role="menu-bar-item-title"]');
         if (el) el.html(text);
     }
 
@@ -44,5 +49,4 @@ export default class MenuBarItemUI extends ToolUI {
         }
     }
 }
-
 

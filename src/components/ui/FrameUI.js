@@ -1,6 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/frame-container.html';
 import Bootstrap from "../../bootstrap/Bootstrap";
+import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 
 export default class FrameUI extends ComponentUI {
@@ -18,6 +19,14 @@ export default class FrameUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("Frame", component.html, [
+            "frame-root",
+            "frame-top",
+            "frame-left",
+            "frame-center",
+            "frame-right",
+            "frame-bottom"
+        ]);
     }
 
     installListeners(component) {
@@ -29,23 +38,23 @@ export default class FrameUI extends ComponentUI {
     }
 
     getDefaultSpaceSelector(component) {
-        return '.cmln-editor-space';
+        return '[data-ym-role="frame-center"]';
     }
 
     getDefaultLeftSpaceSelector(component) {
-        return '.cmln-instruments-space';
+        return '[data-ym-role="frame-left"]';
     }
 
     getDefaultRightSpaceSelector(component) {
-        return '.cmln-palette-space';
+        return '[data-ym-role="frame-right"]';
     }
 
     getDefaultTopSpaceSelector(component) {
-        return '.cmln-topbar-space';
+        return '[data-ym-role="frame-top"]';
     }
 
     getDefaultBottomSpaceSelector(component) {
-        return '.cmln-statusbar-space';
+        return '[data-ym-role="frame-bottom"]';
     }
 
     firePropertyChange(propertyEvent) {

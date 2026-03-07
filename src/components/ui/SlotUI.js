@@ -2,6 +2,8 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/slot-container.html';
 import SlotModel from "../SlotModel";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
+import {assertRequiredRoles} from "./RoleContract";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -44,11 +46,11 @@ export default class SlotUI extends ComponentUI {
     }
 
     getDefaultSpaceSelector(component) {
-        return '.cmln-slot-control';
+        return '[data-ym-role="slot-content"]';
     }
 
     getDefaultHeadSpaceSelector(component) {
-        return '.cmln-slot-title';
+        return '[data-ym-role="slot-head"]';
     }
 
     installModels(component) {
@@ -65,6 +67,13 @@ export default class SlotUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("Slot", component.html, [
+            "slot-root",
+            "slot-content",
+            "slot-head",
+            "slot-title",
+            "slot-icon"
+        ]);
     }
 
     htmlInserted(component) {
@@ -87,19 +96,19 @@ export default class SlotUI extends ComponentUI {
             return;
         }
         if (model.isSelected()) {
-            $('#' + component.getID()).addClass('cmln-selected');
+            setStateFlag(component.getHtml(), "selected", true);
         } else {
-            $('#' + component.getID()).removeClass('cmln-selected');
+            setStateFlag(component.getHtml(), "selected", false);
         }
     }
 
     renderLabel(component, html) {
-        let el = $(html).find('.cmln-slot-title-text');
+        let el = $(html).find('[data-ym-role="slot-title"]');
         if (el) el.html(component.getLabel());
     }
 
     renderIcon(component, html, icon) {
-        let el = $(html).find('.cmln-icon');
+        let el = $(html).find('[data-ym-role="slot-icon"]');
         if (el) el.html(icon);
     }
 
@@ -122,7 +131,6 @@ export default class SlotUI extends ComponentUI {
         } else if (name === 'ICON_CHANGED') {
             let icon = propertyEvent.getNewValue();
             let slot = propertyEvent.getSource();
-            // If icon is SVG string, wrap it in a div and apply CSS
             if (typeof icon === 'string' && icon.trim().startsWith('<')) {
                 let wrapper = $('<div>' + icon + '</div>');
                 if (wrapper) {

@@ -2,6 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/icon-button-container.html';
 import Model from "../BasicButtonModel";
 import ActionEvent from "../event/ActionEvent";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -54,20 +55,20 @@ export default class BasicButtonUI extends ComponentUI {
         if (!model) {
             return;
         }
-        let selector = '#' + component.getID();
+        let html = component.getHtml();
 
         if (model.isEnabled()) {
-            $(selector).removeClass('cmln-disabled');
+            setStateFlag(html, "disabled", false);
         } else {
-            $(selector).addClass('cmln-disabled');
-            $(selector).removeClass('cmln-selected');
+            setStateFlag(html, "disabled", true);
+            setStateFlag(html, "selected", false);
             return;
         }
 
         if (model.isSelected()) {
-            $(selector).addClass('cmln-selected');
+            setStateFlag(html, "selected", true);
         } else {
-            $(selector).removeClass('cmln-selected');
+            setStateFlag(html, "selected", false);
         }
     }
 

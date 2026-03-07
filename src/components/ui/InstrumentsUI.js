@@ -1,6 +1,8 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from '../html/instruments-container.html';
+import {assertRequiredRoles} from "./RoleContract";
+import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -20,6 +22,14 @@ export default class InstrumentsUI extends AbstractPanelUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("Instruments", component.html, [
+            "panel-root",
+            "panel-slots"
+        ]);
+        setUiValue(component.html, "size-mode", "normal");
+        if (typeof component.getPosition === "function") {
+            setUiValue(component.html, "position", component.getPosition());
+        }
     }
 
     createModel(component) {
@@ -45,7 +55,7 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     htmlInserted(component) {
-        $('#' + component.getID()).on('click', '.cmln-slot', {component: component}, this.executeHandle);
+        $('#' + component.getID()).on('click', '[data-ym-role="tool-root"]', {component: component}, this.executeHandle);
     }
 
     htmlRemoved(component) {
@@ -87,13 +97,14 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     getDefaultSpaceSelector(component) {
-        return '.cmln-slots';
+        return '[data-ym-role="panel-slots"]';
     }
 
     positionChanged(instruments, oldPos, newPos) {
         let html = instruments.getHtml();
-        $(html).removeClass('cmln-' + oldPos);
-        $(html).addClass('cmln-' + newPos);
+        if (newPos === 'left' || newPos === 'right' || newPos === 'top' || newPos === 'bottom') {
+            setUiValue(html, "position", newPos);
+        }
     }
 
     firePropertyChange(propertyEvent) {
@@ -105,4 +116,3 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
 }
-

@@ -6,6 +6,7 @@ import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
 import IconButton from "../IconButton";
+import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -45,6 +46,10 @@ export default class TabContainerUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr("id", component.getID());
+        assertRequiredRoles("TabContainer", component.html, [
+            "tabs-list",
+            "tabs-overflow-trigger"
+        ]);
     }
 
     createModel() {
@@ -61,15 +66,15 @@ export default class TabContainerUI extends ComponentUI {
 
     htmlInserted(component) {
         let id = "#" + component.getID();
-        $(id + " .cmln-tabs").on("click", ".cmln-tab", {component: component, ui: this}, this.executeHandle);
-        $(id).on("mousedown", ".cmln-tabs-list-button", {component: component, ui: this}, this.handleActionListTab);
+        $(id + ' [data-ym-role="tabs-list"]').on("click", '[data-ym-role="tab-root"]', {component: component, ui: this}, this.executeHandle);
+        $(id).on("mousedown", '[data-ym-role="tabs-overflow-trigger"]', {component: component, ui: this}, this.handleActionListTab);
     }
 
     htmlRemoved(component) {
         this.closeListPopup(component);
         let id = "#" + component.getID();
-        $(id + " .cmln-tabs").off("click", ".cmln-tab", this.executeHandle);
-        $(id).off("mousedown", ".cmln-tabs-list-button", this.handleActionListTab);
+        $(id + ' [data-ym-role="tabs-list"]').off("click", '[data-ym-role="tab-root"]', this.executeHandle);
+        $(id).off("mousedown", '[data-ym-role="tabs-overflow-trigger"]', this.handleActionListTab);
     }
 
     executeHandle(e) {
@@ -396,7 +401,7 @@ export default class TabContainerUI extends ComponentUI {
     }
 
     getDefaultSpaceSelector() {
-        return ".cmln-tabs";
+        return '[data-ym-role="tabs-list"]';
     }
 
 }

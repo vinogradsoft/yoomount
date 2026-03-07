@@ -5,6 +5,7 @@ import DataManager from "../DataManager";
 import EditorManager from "../EditorManager";
 import TabContainer from "../TabContainer";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
+import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
 
@@ -47,6 +48,10 @@ export default class TabbedPaneUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr("id", component.getID());
+        assertRequiredRoles("TabbedPane", component.html, [
+            "tabs-container",
+            "workspace-container"
+        ]);
     }
 
     htmlInserted(component) {
@@ -137,7 +142,7 @@ export default class TabbedPaneUI extends ComponentUI {
             }
         }
 
-        let host = root.find(".cmln-tab-container");
+        let host = root.find('[data-ym-role="tabs-container"]');
         let tabContainerHtml = tabContainer.getHtml();
         if (host == null || tabContainerHtml == null || typeof host.append !== "function") {
             return false;
@@ -237,6 +242,11 @@ export default class TabbedPaneUI extends ComponentUI {
         }
 
         this.ensureTabContainerHtml(component, tabContainer);
+        assertRequiredRoles("TabbedPane", component.getHtml(), [
+            "tabs-container",
+            "workspace-container",
+            "tabs-overflow-trigger"
+        ]);
 
         if (typeof component.getSelectedModel === "function"
             && component.getSelectedModel() == null
@@ -260,7 +270,7 @@ export default class TabbedPaneUI extends ComponentUI {
     }
 
     getDefaultSelectorOfEditorSpace() {
-        return ".cmln-pane-container";
+        return '[data-ym-role="workspace-container"]';
     }
 
     firePropertyChange(propertyEvent) {

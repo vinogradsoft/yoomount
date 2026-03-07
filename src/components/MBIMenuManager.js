@@ -53,7 +53,7 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     insertPopupMenu(component, domEvent) {
-        $("#" + component.getID()).on('click', '.cmln-popup-menu-item',
+        $("#" + component.getID()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: component, menuBar: this.menuBar},
             this.popupHandler);
     }
@@ -94,7 +94,7 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+        $("#" + component.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     isMenuBarRelatedTarget(target) {
@@ -102,6 +102,6 @@ export default class MBIMenuManager extends MenuManager {
         if (!node || typeof node.closest !== 'function') {
             return false;
         }
-        return !!node.closest('.cmln-menu-bar-item');
+        return !!node.closest('[data-ym-role="menu-bar-item-root"]');
     }
 }

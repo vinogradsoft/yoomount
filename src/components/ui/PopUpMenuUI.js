@@ -1,5 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/popup-menu-container.html';
+import {assertRequiredRoles} from "./RoleContract";
+import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -27,6 +29,9 @@ export default class PopUpMenuUI extends ComponentUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("PopUpMenu", component.html, [
+            "popup-menu-root"
+        ]);
     }
 
     location(point, menu) {
@@ -40,8 +45,7 @@ export default class PopUpMenuUI extends ComponentUI {
     htmlInserted(component) {
         let el = $('#' + component.getID());
         if (el) {
-            // Use mouseover instead of mouseenter because mouseenter doesn't bubble
-            el.on('mouseover', '.cmln-popup-menu-item', {popupMenu: component}, this.executeHandle);
+            el.on('mouseover', '[data-ym-role="menu-item-root"]', {popupMenu: component}, this.executeHandle);
         }
     }
 
@@ -87,7 +91,7 @@ export default class PopUpMenuUI extends ComponentUI {
         }
         let el = $('#' + popupMenu.getID());
         if (el) {
-            el.addClass('cmln-show');
+            setStateFlag(el, "open", true);
         }
         popupMenu.insertToDocument();
     }
@@ -97,10 +101,10 @@ export default class PopUpMenuUI extends ComponentUI {
         if (popupMenu.isDocumentInserted()) {
             let selector = '#' + popupMenu.getID();
             popupMenu.html = $(selector).clone();
+            setStateFlag(popupMenu.html, "open", false);
             $(selector).remove();
             popupMenu.removeFromDocument();
         }
     }
 
 }
-

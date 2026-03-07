@@ -34,7 +34,7 @@ export default class TabbedPane extends Container {
 
     createSlotSchema() {
         return new SlotSchema({defaultSlotName: "editor"})
-            .register("tabContainer", ".cmln-tab-container")
+            .register("tabContainer", '[data-ym-role="tabs-container"]')
             .register("editor", (component) => component.getSelectorOfEditorSpace(), ["default"]);
     }
 
@@ -321,7 +321,7 @@ export default class TabbedPane extends Container {
 
     getSelectorOfTabListSpace() {
         if (this.selectorOfTabListSpace == null) {
-            return ".cmln-tabs-list-button";
+            return '[data-ym-role="tabs-overflow-trigger"]';
         }
         return this.selectorOfTabListSpace;
     }
@@ -335,7 +335,7 @@ export default class TabbedPane extends Container {
 
     getSelectorOfTabSpace() {
         if (this.selectorOfTabSpace == null) {
-            return ".cmln-tabs";
+            return '[data-ym-role="tabs-list"]';
         }
         return this.selectorOfTabSpace;
     }

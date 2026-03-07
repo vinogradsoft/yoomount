@@ -212,7 +212,7 @@ export default class MenuManager {
     }
 
     insertPopupMenu(component, domEvent) {
-        $("#" + component.getID()).on('click', '.cmln-popup-menu-item',
+        $("#" + component.getID()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: component},
             this.popupHandler);
     }
@@ -249,7 +249,7 @@ export default class MenuManager {
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+        $("#" + component.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     deleteMenuItem(component, domEvent) {
@@ -261,7 +261,7 @@ export default class MenuManager {
         if (!node || typeof node.closest !== 'function') {
             return false;
         }
-        return !!(node.closest('.cmln-popup-menu-item') || node.closest('.cmln-popup-menu'));
+        return !!(node.closest('[data-ym-role="menu-item-root"]') || node.closest('[data-ym-role="popup-menu-root"]'));
     }
 
     isPopupMenuItemTarget(target) {
@@ -269,7 +269,7 @@ export default class MenuManager {
         if (!node || typeof node.closest !== 'function') {
             return false;
         }
-        return !!node.closest('.cmln-popup-menu-item');
+        return !!node.closest('[data-ym-role="menu-item-root"]');
     }
 
     resolveTargetElement(target) {

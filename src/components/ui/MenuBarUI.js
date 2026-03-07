@@ -3,6 +3,7 @@ import container from '../html/menu-bar-container.html';
 import SingleSelectedModel from "../SingleSelectedModel";
 import MBIMenuManager from "../MBIMenuManager";
 import MenuBarAssistant from "../../bootstrap/MenuBarAssistant";
+import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -32,6 +33,9 @@ export default class MenuBarUI extends AbstractPanelUI {
 
     createHtml(component) {
         component.html = $(container).attr('id', component.getID());
+        assertRequiredRoles("MenuBar", component.html, [
+            "menu-bar-root"
+        ]);
     }
 
     transform(component) {
@@ -65,13 +69,13 @@ export default class MenuBarUI extends AbstractPanelUI {
     htmlInserted(component) {
         let selectedModel = component.getSelectedModel();
         this.switchEventHandler(selectedModel.isSelected(), component);
-        $('#' + component.getID()).on('click', '.cmln-menu-bar-item', {menubar: component}, this.clickHandler);
+        $('#' + component.getID()).on('click', '[data-ym-role="menu-bar-item-root"]', {menubar: component}, this.clickHandler);
     }
 
     htmlRemoved(component) {
         let selector = '#' + component.getID();
-        $(selector).off('click', '.cmln-menu-bar-item', this.clickHandler);
-        $(selector).off('mouseover', '.cmln-menu-bar-item', this.executeHandle);
+        $(selector).off('click', '[data-ym-role="menu-bar-item-root"]', this.clickHandler);
+        $(selector).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
     }
 
     clickHandler(e) {
@@ -104,9 +108,9 @@ export default class MenuBarUI extends AbstractPanelUI {
         }
 
         if (boolHover) {
-            $('#' + menubar.getID()).on('mouseover', '.cmln-menu-bar-item', {menubar: menubar}, this.executeHandle);
+            $('#' + menubar.getID()).on('mouseover', '[data-ym-role="menu-bar-item-root"]', {menubar: menubar}, this.executeHandle);
         } else {
-            $('#' + menubar.getID()).off('mouseover', '.cmln-menu-bar-item', this.executeHandle);
+            $('#' + menubar.getID()).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
         }
     }
 

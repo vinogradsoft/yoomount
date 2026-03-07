@@ -204,7 +204,7 @@ export default class FleetinglyMenuManager {
     }
 
     insertPopupMenu(comp, e) {
-        $("#" + comp.getID()).on('click', '.cmln-popup-menu-item',
+        $("#" + comp.getID()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: comp, menuManager: this},
             this.popupHandler);
     }
@@ -246,7 +246,7 @@ export default class FleetinglyMenuManager {
     }
 
     deletePopupMenu(comp, e) {
-        $("#" + comp.getID()).off('click', '.cmln-popup-menu-item', this.popupHandler);
+        $("#" + comp.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     insertMenuItem(comp, e) {
@@ -283,7 +283,7 @@ export default class FleetinglyMenuManager {
         if (!node || typeof node.closest !== 'function') {
             return false;
         }
-        return !!(node.closest('.cmln-popup-menu-item') || node.closest('.cmln-popup-menu'));
+        return !!(node.closest('[data-ym-role="menu-item-root"]') || node.closest('[data-ym-role="popup-menu-root"]'));
     }
 
     resolveTargetElement(target) {
