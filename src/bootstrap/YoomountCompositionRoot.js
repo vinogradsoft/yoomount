@@ -3,9 +3,6 @@ import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
-import DocumentContributionRegistry from "../components/DocumentContributionRegistry";
-import DocumentSession from "../components/DocumentSession";
-import DocumentSessionManager from "../components/DocumentSessionManager";
 import EditorShell from "../components/EditorShell";
 import EditorUndoRuntime, {EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 import TaskRuntime, {TASK_STATUSES} from "../components/TaskRuntime";
@@ -85,9 +82,6 @@ export function createBootstrapDebugApi() {
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
-        DocumentContributionRegistry: DocumentContributionRegistry,
-        DocumentSession: DocumentSession,
-        DocumentSessionManager: DocumentSessionManager,
         EditorShell: EditorShell,
         EditorUndoRuntime: EditorUndoRuntime,
         EDITOR_UNDO_ENTRY_TYPES: EDITOR_UNDO_ENTRY_TYPES,

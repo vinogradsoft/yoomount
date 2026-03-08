@@ -1,9 +1,6 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
-export {default as DocumentContributionRegistry} from "../components/DocumentContributionRegistry";
-export {default as DocumentSession} from "../components/DocumentSession";
-export {default as DocumentSessionManager} from "../components/DocumentSessionManager";
 export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
