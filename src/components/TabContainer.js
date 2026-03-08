@@ -9,8 +9,6 @@ export default class TabContainer extends Container {
     constructor() {
         super();
         this.selectedModel = null;
-        this.model = null;
-        this.renderer = null;
         this.modelHandler = null;
         this.tabDnDBehavior = null;
         this.init();
@@ -42,114 +40,6 @@ export default class TabContainer extends Container {
         return this.selectedModel;
     }
 
-    setModel(model) {
-        let normalized = typeof model === "undefined" ? null : model;
-        let oldValue = this.model;
-        if (oldValue === normalized) {
-            return false;
-        }
-        this.model = normalized;
-        let event = new PropertyEvent(this, "MODEL_CHANGED", oldValue, normalized);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        return true;
-    }
-
-    getModel() {
-        return this.model;
-    }
-
-    setRenderer(renderer) {
-        let normalized = typeof renderer === "undefined" ? null : renderer;
-        let oldValue = this.renderer;
-        if (oldValue === normalized) {
-            return false;
-        }
-        this.renderer = normalized;
-        let event = new PropertyEvent(this, "RENDERER_CHANGED", oldValue, normalized);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        return true;
-    }
-
-    getRenderer() {
-        return this.renderer;
-    }
-
-    addItem(item) {
-        if (this.model == null || typeof this.model.addItem !== "function") {
-            return false;
-        }
-        this.model.addItem(item);
-        return true;
-    }
-
-    insertItemAt(idx, item) {
-        if (this.model == null || typeof this.model.insertItem !== "function") {
-            return false;
-        }
-        this.model.insertItem(idx, item);
-        return true;
-    }
-
-    removeItemAt(idx) {
-        if (this.model == null || typeof this.model.removeItemAt !== "function") {
-            return false;
-        }
-        this.model.removeItemAt(idx);
-        return true;
-    }
-
-    removeItemOf(value) {
-        if (this.model == null || typeof this.model.getIndexOf !== "function") {
-            return null;
-        }
-        let idx = this.model.getIndexOf(value);
-        if (idx === -1) {
-            return null;
-        }
-        if (typeof this.model.removeItemAt !== "function") {
-            return null;
-        }
-        this.model.removeItemAt(idx);
-        return idx;
-    }
-
-    getItemOf(id) {
-        if (this.model == null || typeof this.model.getIndexOf !== "function" || typeof this.model.getItemAt !== "function") {
-            return null;
-        }
-        let idx = this.model.getIndexOf(id);
-        if (idx === -1) {
-            return null;
-        }
-        return this.model.getItemAt(idx);
-    }
-
-    getSelectedItem() {
-        let idx = this.getSelected();
-        if (!Number.isInteger(idx) || idx < 0) {
-            return null;
-        }
-        if (this.model == null || typeof this.model.getItemAt !== "function") {
-            return null;
-        }
-        return this.model.getItemAt(idx);
-    }
-
-    getSelectedItemId() {
-        let item = this.getSelectedItem();
-        if (item == null) {
-            return null;
-        }
-        if (typeof item.id === "string" && item.id.length > 0) {
-            return item.id;
-        }
-        let tab = item.tab;
-        if (tab != null && typeof tab.getID === "function") {
-            return tab.getID();
-        }
-        return null;
-    }
-
     getSelected() {
         if (this.selectedModel == null || typeof this.selectedModel.getSelectedIndex !== "function") {
             return -1;
@@ -162,28 +52,6 @@ export default class TabContainer extends Container {
             return [];
         }
         return this.selectedModel.getDisabledIndexes();
-    }
-
-    setSelected(idx) {
-        if (this.selectedModel == null || typeof this.selectedModel.setSelectedIndex !== "function") {
-            return false;
-        }
-        this.selectedModel.setSelectedIndex(idx);
-        return true;
-    }
-
-    setSelectedByItemId(itemId) {
-        if (typeof itemId !== "string" || itemId.length < 1) {
-            return false;
-        }
-        if (this.model == null || typeof this.model.getIndexOf !== "function") {
-            return false;
-        }
-        let idx = this.model.getIndexOf(itemId);
-        if (idx < 0) {
-            return false;
-        }
-        return this.setSelected(idx);
     }
 
     addDisabledIndexes(idx) {
@@ -216,57 +84,11 @@ export default class TabContainer extends Container {
         return this.selectedModel.isDisabled(idx);
     }
 
-    isSelectedByItemId(itemId) {
-        if (typeof itemId !== "string" || itemId.length < 1) {
-            return false;
-        }
-        let selectedId = this.getSelectedItemId();
-        if (selectedId == null) {
-            return false;
-        }
-        return selectedId === itemId;
-    }
-
-    buildTabRecord(tab) {
-        return {
-            id: tab.getID(),
-            label: tab.getLabel(),
-            icon: tab.getIcon(),
-            closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
-            dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
-            tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
-            contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {},
-            tab: tab
-        };
-    }
-
-    getTabRecords() {
-        let model = this.getModel();
-        if (model == null || typeof model.getCount !== "function" || typeof model.getItemAt !== "function") {
-            return [];
-        }
-
-        let records = [];
-        let max = model.getCount();
-        for (let i = 0; i < max; i++) {
-            let item = model.getItemAt(i);
-            if (item != null && item.tab instanceof Tab) {
-                records.push(item);
-            }
-        }
-
-        return records;
-    }
-
     getTabs() {
-        return this.getTabRecords().map((record) => record.tab);
+        return this.components.filter((component) => component instanceof Tab);
     }
 
     countTabs() {
-        let model = this.getModel();
-        if (model != null && typeof model.getCount === "function") {
-            return model.getCount();
-        }
         return this.getTabs().length;
     }
 
@@ -282,11 +104,13 @@ export default class TabContainer extends Container {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return null;
         }
-        let index = this.getTabIndexById(tabId);
-        if (index === -1) {
-            return null;
+        let tabs = this.getTabs();
+        for (let i = 0; i < tabs.length; i++) {
+            if (tabs[i].getId() === tabId) {
+                return tabs[i];
+            }
         }
-        return this.getTab(index);
+        return null;
     }
 
     hasTab(tabId) {
@@ -297,14 +121,8 @@ export default class TabContainer extends Container {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return -1;
         }
-
-        let model = this.getModel();
-        if (model != null && typeof model.getIndexOf === "function") {
-            return model.getIndexOf(tabId);
-        }
-
         let tabs = this.getTabs();
-        return tabs.findIndex((tab) => tab.getID() === tabId);
+        return tabs.findIndex((tab) => tab.getId() === tabId);
     }
 
     getTabIndexOfTitle(title) {
@@ -325,7 +143,31 @@ export default class TabContainer extends Container {
 
     getSelectedTabId() {
         let tab = this.getTab(this.getSelectedTabIndex());
-        return tab != null ? tab.getID() : null;
+        return tab != null ? tab.getId() : null;
+    }
+
+    syncTabSelectionState() {
+        let selectedIndex = this.getSelectedTabIndex();
+        let tabs = this.getTabs();
+
+        for (let i = 0; i < tabs.length; i++) {
+            let tab = tabs[i];
+            if (tab == null || typeof tab.setSelected !== "function") {
+                continue;
+            }
+            tab.setSelected(selectedIndex === i);
+        }
+    }
+
+    isSelectedByItemId(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return false;
+        }
+        let selectedId = this.getSelectedTabId();
+        if (selectedId == null) {
+            return false;
+        }
+        return selectedId === itemId;
     }
 
     createTab(component) {
@@ -337,7 +179,7 @@ export default class TabContainer extends Container {
             return false;
         }
 
-        let tabId = tab.getID();
+        let tabId = tab.getId();
         if (typeof tabId !== "string" || tabId.length < 1) {
             return false;
         }
@@ -375,9 +217,7 @@ export default class TabContainer extends Container {
             this.add(tab);
         }
 
-        this.addItem(this.buildTabRecord(tab));
-
-        let index = this.getTabIndexById(tab.getID());
+        let index = this.getTabIndexById(tab.getId());
         if (options.select !== false) {
             this.selectTab(index);
         } else {
@@ -386,7 +226,7 @@ export default class TabContainer extends Container {
 
         return {
             index: index,
-            tabId: tab.getID(),
+            tabId: tab.getId(),
             tab: tab
         };
     }
@@ -430,20 +270,19 @@ export default class TabContainer extends Container {
         }
 
         let previousSelectedId = this.getSelectedTabId();
-        this.removeItemAt(index);
         if (tab.getParent() === this) {
             this.removeComponent(tab);
         }
 
         let tabDnDBehavior = this.getTabDnDBehavior();
         if (tabDnDBehavior != null && typeof tabDnDBehavior.clearTab === "function") {
-            tabDnDBehavior.clearTab(tab.getID());
+            tabDnDBehavior.clearTab(tab.getId());
         }
         if (typeof tab.setDnDBehavior === "function") {
             tab.setDnDBehavior(null);
         }
 
-        this.syncSelectionAfterRemoval(index, tab.getID(), previousSelectedId);
+        this.syncSelectionAfterRemoval(index, tab.getId(), previousSelectedId);
         return tab;
     }
 
@@ -471,8 +310,10 @@ export default class TabContainer extends Container {
             return false;
         }
 
-        if (typeof selectedModel.isDisabled === "function" && selectedModel.isDisabled(tab.getID())) {
-            return false;
+        if (typeof selectedModel.isDisabled === "function") {
+            if (selectedModel.isDisabled(normalizedIndex) || selectedModel.isDisabled(tab.getId())) {
+                return false;
+            }
         }
 
         selectedModel.setSelectedIndex(normalizedIndex);
@@ -497,17 +338,14 @@ export default class TabContainer extends Container {
             return true;
         }
 
-        let model = this.getModel();
-        if (model == null || typeof model.remove !== "function" || typeof model.insert !== "function") {
-            return false;
-        }
-
+        let tabs = this.getTabs();
         let selectedTabId = this.getSelectedTabId();
-        let moved = model.remove(normalizedFrom);
-        model.insert(normalizedTo, moved);
+        let moved = tabs.splice(normalizedFrom, 1)[0];
+        tabs.splice(normalizedTo, 0, moved);
 
-        let orderedTabs = this.getTabs();
-        this.reorderTabComponents(orderedTabs);
+        let nonTabs = this.components.filter((component) => !(component instanceof Tab));
+        this.components = tabs.concat(nonTabs);
+
         this.restoreSelectionByTabId(selectedTabId);
         this.transform(this);
         return true;
@@ -538,7 +376,6 @@ export default class TabContainer extends Container {
             return false;
         }
         tab.setLabel(title);
-        this.updateRecord(index, tab);
         return true;
     }
 
@@ -556,7 +393,6 @@ export default class TabContainer extends Container {
             return false;
         }
         tab.setIcon(icon);
-        this.updateRecord(index, tab);
         return true;
     }
 
@@ -574,7 +410,6 @@ export default class TabContainer extends Container {
             return false;
         }
         tab.setTooltipText(tooltip);
-        this.updateRecord(index, tab);
         return true;
     }
 
@@ -592,7 +427,6 @@ export default class TabContainer extends Container {
             return false;
         }
         tab.setClosable(closable !== false);
-        this.updateRecord(index, tab);
         return true;
     }
 
@@ -610,7 +444,6 @@ export default class TabContainer extends Container {
             return false;
         }
         tab.setDirty(dirty === true);
-        this.updateRecord(index, tab);
         return true;
     }
 
@@ -652,12 +485,12 @@ export default class TabContainer extends Container {
         if (Object.prototype.hasOwnProperty.call(patch, "dndSourceSpec")
             && tabDnDBehavior != null
             && typeof tabDnDBehavior.setTabSourceSpec === "function") {
-            tabDnDBehavior.setTabSourceSpec(tab.getID(), patch.dndSourceSpec);
+            tabDnDBehavior.setTabSourceSpec(tab.getId(), patch.dndSourceSpec);
         }
         if (Object.prototype.hasOwnProperty.call(patch, "dndTargetSpec")
             && tabDnDBehavior != null
             && typeof tabDnDBehavior.setTabTargetSpec === "function") {
-            tabDnDBehavior.setTabTargetSpec(tab.getID(), patch.dndTargetSpec);
+            tabDnDBehavior.setTabTargetSpec(tab.getId(), patch.dndTargetSpec);
         }
         if (Object.prototype.hasOwnProperty.call(patch, "contextData")) {
             if (typeof tab.updateContextData === "function" && patch.contextData != null && typeof patch.contextData === "object") {
@@ -670,7 +503,6 @@ export default class TabContainer extends Container {
         }
 
         this.refreshTabDnDBindings(tab);
-        this.updateRecord(index, tab);
         this.transform(this);
         return true;
     }
@@ -689,7 +521,7 @@ export default class TabContainer extends Container {
         let tabs = this.getTabs();
 
         return tabs.map((tab) => {
-            let contextId = tab.getID();
+            let contextId = tab.getId();
             let disabled = selectedModel != null && typeof selectedModel.isDisabled === "function"
                 ? selectedModel.isDisabled(contextId)
                 : false;
@@ -705,26 +537,6 @@ export default class TabContainer extends Container {
                 contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
             };
         });
-    }
-
-    updateRecord(index, tab) {
-        let model = this.getModel();
-        if (model == null || typeof model.getItemAt !== "function") {
-            return;
-        }
-
-        let item = model.getItemAt(index);
-        if (item == null || typeof item !== "object") {
-            return;
-        }
-
-        item.id = tab.getID();
-        item.label = tab.getLabel();
-        item.icon = tab.getIcon();
-        item.closable = typeof tab.isClosable === "function" ? tab.isClosable() : true;
-        item.dirty = typeof tab.isDirty === "function" ? tab.isDirty() : false;
-        item.tooltip = typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null;
-        item.contextData = typeof tab.getContextData === "function" ? tab.getContextData() : {};
     }
 
     applyTabOptions(tab, options = {}, fallbackNumber) {
@@ -764,11 +576,11 @@ export default class TabContainer extends Container {
         if (tabDnDBehavior != null) {
             if (Object.prototype.hasOwnProperty.call(options, "dndSourceSpec")
                 && typeof tabDnDBehavior.setTabSourceSpec === "function") {
-                tabDnDBehavior.setTabSourceSpec(tab.getID(), options.dndSourceSpec);
+                tabDnDBehavior.setTabSourceSpec(tab.getId(), options.dndSourceSpec);
             }
             if (Object.prototype.hasOwnProperty.call(options, "dndTargetSpec")
                 && typeof tabDnDBehavior.setTabTargetSpec === "function") {
-                tabDnDBehavior.setTabTargetSpec(tab.getID(), options.dndTargetSpec);
+                tabDnDBehavior.setTabTargetSpec(tab.getId(), options.dndTargetSpec);
             }
         }
 
@@ -797,16 +609,6 @@ export default class TabContainer extends Container {
         }
 
         return index;
-    }
-
-    reorderTabComponents(orderedTabs) {
-        if (!Array.isArray(orderedTabs)) {
-            return false;
-        }
-
-        let nonTabs = this.components.filter((component) => !(component instanceof Tab));
-        this.components = orderedTabs.concat(nonTabs);
-        return true;
     }
 
     restoreSelectionByTabId(tabId) {
@@ -885,16 +687,7 @@ class ModelHandler {
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
 
-        if (name === "MODEL_CHANGED") {
-            let oldModel = propertyEvent.getOldValue();
-            if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
-                oldModel.removeStateChangedListener(this);
-            }
-            let newModel = propertyEvent.getNewValue();
-            if (newModel != null && typeof newModel.addStateChangedListener === "function") {
-                newModel.addStateChangedListener(this);
-            }
-        } else if (name === "SELECTED_MODEL_CHANGED") {
+        if (name === "SELECTED_MODEL_CHANGED") {
             let oldModel = propertyEvent.getOldValue();
             if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
                 oldModel.removeStateChangedListener(this);
@@ -907,7 +700,7 @@ class ModelHandler {
             let tab = propertyEvent.getNewValue();
             if (tab instanceof Tab) {
                 tab.addActionListener(this);
-                tab.setActionCommand(tab.getID());
+                tab.setActionCommand(tab.getId());
             }
         } else if (name === this.component.contextSupport.COMPONENT_REMOVED) {
             let tab = propertyEvent.getNewValue();
@@ -916,10 +709,12 @@ class ModelHandler {
             }
         }
 
+        this.component.syncTabSelectionState();
         this.component.transform(this.component);
     }
 
     stateChanged() {
+        this.component.syncTabSelectionState();
         this.component.transform(this.component);
     }
 
