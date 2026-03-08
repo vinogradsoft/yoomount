@@ -1,4 +1,5 @@
 import Panel from "./Panel";
+import SelectedInstrumentsModel from "./SelectedInstrumentsModel";
 import InstrumentsUI from "./ui/InstrumentsUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Tool from "./Tool";
@@ -16,6 +17,7 @@ export default class Instruments extends Panel {
     init(data) {
         this.name = 'Instruments';
         this.position = data.position;
+        this.setSelectedModel(new SelectedInstrumentsModel());
         this.setUI(InstrumentsUI.createUi(this));
         this.setPosition(data.position);
         this.modelHandler = new ModelHandler(this);
@@ -140,6 +142,40 @@ export default class Instruments extends Panel {
         this.selectedModel.setSelectedIndex(index);
     }
 
+    selectItemById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return false;
+        }
+
+        let model = this.getModel();
+        let selectedModel = this.getSelectedModel();
+        if (model == null || selectedModel == null) {
+            return false;
+        }
+
+        let index = typeof model.getIndexOfId === "function"
+            ? model.getIndexOfId(itemId)
+            : -1;
+        if (index === -1) {
+            return false;
+        }
+
+        if (typeof selectedModel.isDisabled === "function" && selectedModel.isDisabled(itemId)) {
+            return false;
+        }
+
+        if (typeof selectedModel.getSelectedIndex === "function" && selectedModel.getSelectedIndex() === index) {
+            return false;
+        }
+
+        if (typeof selectedModel.setSelectedIndex !== "function") {
+            return false;
+        }
+
+        selectedModel.setSelectedIndex(index);
+        return true;
+    }
+
     addDisabledIds(ids) {
         this.selectedModel.addDisabledIds(ids);
     }
@@ -162,7 +198,7 @@ export default class Instruments extends Panel {
         }
 
         let idx = this.components.findIndex(function (currentValue) {
-            if (!currentValue instanceof Tool) {
+            if (!(currentValue instanceof Tool)) {
                 return false;
             }
             return currentValue.getActionCommand() === command;

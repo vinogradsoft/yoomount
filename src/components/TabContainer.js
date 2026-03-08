@@ -1,5 +1,5 @@
 import Container from "./Container";
-import PropertyEvent from "./event/PropertyEvent";
+import SelectedInstrumentsModel from "./SelectedInstrumentsModel";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
 import TabContainerDnDBehavior from "../dnd/TabContainerDnDBehavior";
@@ -8,7 +8,7 @@ export default class TabContainer extends Container {
 
     constructor() {
         super();
-        this.selectedModel = null;
+        this.selectedModel = new SelectedInstrumentsModel();
         this.modelHandler = null;
         this.tabDnDBehavior = null;
         this.init();
@@ -22,18 +22,6 @@ export default class TabContainer extends Container {
 
     getTabDnDBehavior() {
         return this.tabDnDBehavior;
-    }
-
-    setSelectedModel(selectedModel) {
-        let normalized = typeof selectedModel === "undefined" ? null : selectedModel;
-        let oldValue = this.selectedModel;
-        if (oldValue === normalized) {
-            return false;
-        }
-        this.selectedModel = normalized;
-        let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, normalized);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        return true;
     }
 
     getSelectedModel() {
@@ -682,21 +670,17 @@ class ModelHandler {
     constructor(component) {
         this.component = component;
         this.component.addPropertyChangeListener(this);
+
+        let selectedModel = this.component.getSelectedModel();
+        if (selectedModel != null && typeof selectedModel.addStateChangedListener === "function") {
+            selectedModel.addStateChangedListener(this);
+        }
     }
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
 
-        if (name === "SELECTED_MODEL_CHANGED") {
-            let oldModel = propertyEvent.getOldValue();
-            if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
-                oldModel.removeStateChangedListener(this);
-            }
-            let newModel = propertyEvent.getNewValue();
-            if (newModel != null && typeof newModel.addStateChangedListener === "function") {
-                newModel.addStateChangedListener(this);
-            }
-        } else if (name === this.component.contextSupport.COMPONENT_ADDED) {
+        if (name === this.component.contextSupport.COMPONENT_ADDED) {
             let tab = propertyEvent.getNewValue();
             if (tab instanceof Tab) {
                 tab.addActionListener(this);
@@ -710,12 +694,16 @@ class ModelHandler {
         }
 
         this.component.syncTabSelectionState();
-        this.component.transform(this.component);
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
     }
 
     stateChanged() {
         this.component.syncTabSelectionState();
-        this.component.transform(this.component);
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
     }
 
     actionPerformed(event) {

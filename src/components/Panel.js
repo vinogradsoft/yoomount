@@ -1,4 +1,5 @@
 import Container from "./Container";
+import ComponentRuntimePolicySupport from "./ComponentRuntimePolicySupport";
 import PropertyEvent from "./event/PropertyEvent";
 
 export default class Panel extends Container {
@@ -8,46 +9,25 @@ export default class Panel extends Container {
         this.position;
         this.selectedModel;
         this.handler = new Handler(this);
+        this.runtimePolicy = new ComponentRuntimePolicySupport(this, {
+            markerBase: "PANEL_RUNTIME"
+        });
         this.init(data);
     }
 
     init(data) {
-        
-        this.sender;
-        this.stateSubscribe = false;
-        this.stateAccept = false;
         this.setPosition(data.position);
-    }
-
-    getSender() {
-        return this.sender;
-    }
-
-    setSender(sender) {
-        this.sender = sender;
-    }
-
-    setStateAccept(state) {
-        this.stateAccept = state;
-    }
-
-    setStateSubscribe(state) {
-        this.stateSubscribe = state;
-    }
-
-    getStateAccept() {
-        return this.stateAccept;
-    }
-
-    getStateSubscribe() {
-        return this.stateSubscribe;
     }
 
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
+        if (oldValue === selectedModel) {
+            return false;
+        }
         this.selectedModel = selectedModel;
         let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getSelectedModel() {
@@ -56,13 +36,27 @@ export default class Panel extends Container {
 
     setPosition(position) {
         let oldValue = this.position;
+        if (oldValue === position) {
+            return false;
+        }
         this.position = position;
         let event = new PropertyEvent(this, 'PANEL_POSITION', oldValue, position);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getPosition() {
         return this.position;
+    }
+
+    clearSelection() {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.clearSelection !== "function") {
+            return false;
+        }
+
+        selectedModel.clearSelection();
+        return true;
     }
 }
 
@@ -77,17 +71,29 @@ class Handler {
         let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
+            if (newModel != null && typeof newModel.addStateChangedListener === "function") {
+                newModel.addStateChangedListener(this);
+            }
         }
-        this.component.transform(this.component);
+        if (typeof this.component.syncSelectionState === "function") {
+            this.component.syncSelectionState();
+        }
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
     }
 
     stateChanged(event) {
-        this.component.transform(this.component);
+        if (typeof this.component.syncSelectionState === "function") {
+            this.component.syncSelectionState();
+        }
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
     }
 
 }

@@ -1,5 +1,4 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from '../html/instruments-container.html';
 import {assertRequiredRoles} from "./RoleContract";
 import {setUiValue} from "./StateContract";
@@ -32,10 +31,6 @@ export default class InstrumentsUI extends AbstractPanelUI {
         }
     }
 
-    createModel(component) {
-        return new SelectedInstrumentsModel();
-    }
-
     executeHandle(e) {
         let id = $(e.currentTarget).attr('id');
         if (typeof id !== "string" || id.length < 1) {
@@ -43,18 +38,10 @@ export default class InstrumentsUI extends AbstractPanelUI {
         }
 
         let component = e.data.component;
-        let idx = component.getModel().getIndexOfId(id);
-        let selModel = component.getSelectedModel();
-
-        if (selModel.isDisabled(id)) {
-            return true;
+        if (typeof component.selectItemById === "function") {
+            component.selectItemById(id);
         }
-
-        if (selModel.getSelectedIndex() === idx) {
-            return true;
-        }
-
-        selModel.setSelectedIndex(idx);
+        return true;
     }
 
     htmlInserted(component) {

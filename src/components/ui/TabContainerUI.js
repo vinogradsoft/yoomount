@@ -1,6 +1,5 @@
 import ComponentUI from "./ComponentUI";
 import container from "../html/tab-container-container.html";
-import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
 import FleetinglyMenuManager from "../FleetinglyMenuManager";
@@ -29,8 +28,7 @@ export default class TabContainerUI extends ComponentUI {
     installModels(component) {
         let selModel = component.getSelectedModel();
         if (selModel == null) {
-            selModel = this.createModel(component);
-            component.setSelectedModel(selModel);
+            throw new Error("TabContainer requires selectedModel before UI install");
         }
     }
 
@@ -40,10 +38,6 @@ export default class TabContainerUI extends ComponentUI {
             "tabs-list",
             "tabs-overflow-trigger"
         ]);
-    }
-
-    createModel() {
-        return new SelectedInstrumentsModel();
     }
 
     htmlInserted(component) {

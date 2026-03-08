@@ -3,6 +3,7 @@ import Slot from "./Slot";
 import PalettesUI from "./ui/PalettesUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Plugin from "./Plugin";
+import SingleSelectedModel from "./SingleSelectedModel";
 
 export default class Palettes extends Panel {
 
@@ -12,7 +13,7 @@ export default class Palettes extends Panel {
 
     init(data) {
         this.name = 'Palettes';
-        this.position = data.position;
+        this.setSelectedModel(new SingleSelectedModel());
         this.setUI(PalettesUI.createUi(this));
         this.setSizeMode(data.sizeMode);
         this.setPosition(data.position);
@@ -90,13 +91,6 @@ export default class Palettes extends Panel {
         }
     }
 
-    setSizeMode(sizeMode) {
-        let oldValue = this.sizeMode;
-        this.sizeMode = sizeMode;
-        let event = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
     getSizeMode() {
         return this.sizeMode;
     }
@@ -105,24 +99,76 @@ export default class Palettes extends Panel {
         this.selectedModel.setSelectedIndex(idx);
     }
 
+    selectSlotById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1) {
+            return false;
+        }
+
+        let index = this.getIndexOf(slotId);
+        if (index === -1) {
+            return false;
+        }
+
+        this.setSelected(index);
+        return true;
+    }
+
     isSelected(idx) {
         return this.selectedModel.getSelectedIndex() === idx;
     }
 
+    syncSelectionState() {
+        let selectedModel = this.getSelectedModel();
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        let slots = this.getSlots();
+
+        for (let i = 0; i < slots.length; i++) {
+            slots[i].setSelected(i === selectedIndex);
+        }
+    }
+
+    getSlots() {
+        return this.components.filter((component) => component instanceof Slot);
+    }
+
     getComponentOf(pluginName) {
-        if (this.components.length === 0) {
+        let slots = this.getSlots();
+        if (slots.length === 0) {
             return null;
         }
 
-        let idx = this.components.findIndex(function (currentValue) {
-            if (!currentValue instanceof Slot) {
-                return false;
+        for (let i = 0; i < slots.length; i++) {
+            if (slots[i].getPluginName() === pluginName) {
+                return slots[i];
             }
-            return currentValue.getPluginName() === pluginName;
-        });
+        }
 
-        return this.getComponentAt(idx);
+        return null;
+    }
+
+    setPosition(position) {
+        let changed = super.setPosition(position);
+        if (!changed) {
+            return false;
+        }
+
+        this.clearSelection();
+        return true;
+    }
+
+    setSizeMode(sizeMode) {
+        let oldValue = this.sizeMode;
+        if (oldValue === sizeMode) {
+            return false;
+        }
+
+        this.sizeMode = sizeMode;
+        let event = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        this.clearSelection();
+        return true;
     }
 
 }
-

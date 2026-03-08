@@ -1,5 +1,4 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import SingleSelectedModel from "../SingleSelectedModel";
 import panelContainer from '../html/panel-container.html';
 import arrowLeft from '../html/panel-icon-left.svg';
 import arrowRight from '../html/panel-icon-right.svg';
@@ -40,10 +39,6 @@ export default class PalettesUI extends AbstractPanelUI {
         }
     }
 
-    createModel(component) {
-        return new SingleSelectedModel()
-    }
-
     executeHandle(e) {
         let parents = $(e.target).parents('[data-ym-role="slot-root"]');
         if (!parents || parents.length === 0) {
@@ -51,7 +46,10 @@ export default class PalettesUI extends AbstractPanelUI {
         }
         let id = parents[0].attr('id');
         let palettes = e.data.palettes;
-        palettes.setSelected(palettes.getIndexOf(id));
+        if (typeof palettes.selectSlotById === "function") {
+            palettes.selectSlotById(id);
+        }
+        return true;
     }
 
     htmlInserted(component) {
@@ -79,22 +77,6 @@ export default class PalettesUI extends AbstractPanelUI {
         $(id + ' [data-ym-role="panel-minimize-trigger"]').off('click');
     }
 
-    transform(component) {
-        let model = component.selectedModel;
-        if (model) {
-            let idx = component.selectedModel.getSelectedIndex();
-            let children = component.getComponents();
-            for (let i = 0; i < children.length; i++) {
-                if (i !== idx) {
-                    children[i].setSelected(false);
-                } else {
-                    let childComponent = children[i];
-                    childComponent.isSelected(i) ? childComponent.setSelected(false) : childComponent.setSelected(true);
-                }
-            }
-        }
-    }
-
     getDefaultSpaceSelector(component) {
         return '[data-ym-role="panel-slots"]';
     }
@@ -107,7 +89,6 @@ export default class PalettesUI extends AbstractPanelUI {
         if (newPos === 'min' || newPos === 'normal' || newPos === 'max') {
             setUiValue(html, "size-mode", newPos);
         }
-        palettes.getSelectedModel().clearSelection();
     }
 
     firePropertyChange(propertyEvent) {

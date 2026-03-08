@@ -1,4 +1,5 @@
 import Container from "./Container";
+import ComponentRuntimePolicySupport from "./ComponentRuntimePolicySupport";
 import MenuBarUI from "./ui/MenuBarUI";
 import PropertyEvent from "./event/PropertyEvent";
 import MenuBarItem from "./MenuBarItem";
@@ -7,6 +8,7 @@ import InsertMenuMutation from "./menu/InsertMenuMutation";
 import RemoveMenuMutation from "./menu/RemoveMenuMutation";
 import UpdateMenuMutation from "./menu/UpdateMenuMutation";
 import FreeCommandCommunicator from "./FreeCommandCommunicator";
+import SingleSelectedModel from "./SingleSelectedModel";
 import ToggleComponentCommunicator from "./ToggleComponentСommunicator";
 
 export default class MenuBar extends Container {
@@ -19,11 +21,12 @@ export default class MenuBar extends Container {
     init() {
         this.bus;
         this.menuMutationAssistant = new MenuMutationAssistant();
-        this.sender;
-        this.stateSubscribe = false;
-        this.stateAccept = false;
+        this.selectedModel = new SingleSelectedModel();
         this.handler = new Handler(this);
         this.menuHandler = new MenuHandler(this);
+        this.runtimePolicy = new ComponentRuntimePolicySupport(this, {
+            markerBase: "MENU_BAR_RUNTIME"
+        });
         this.menuMutationAssistant.addListener(this.menuHandler);
         this.setUI(MenuBarUI.createUi(this));
     }
@@ -33,12 +36,12 @@ export default class MenuBar extends Container {
     }
 
     getSender() {
-        return this.sender;
+        return super.getSender();
     }
 
     setSender(sender) {
-        let oldValue = this.sender;
-        this.sender = sender;
+        let oldValue = this.getSender();
+        super.setSender(sender);
         let event = new PropertyEvent(this, 'SENDER_CHANGED', oldValue, sender);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -65,22 +68,6 @@ export default class MenuBar extends Container {
 
     getType() {
         return 'system';
-    }
-
-    setStateAccept(state) {
-        this.stateAccept = state;
-    }
-
-    setStateSubscribe(state) {
-        this.stateSubscribe = state;
-    }
-
-    getStateAccept() {
-        return this.stateAccept;
-    }
-
-    getStateSubscribe() {
-        return this.stateSubscribe;
     }
 
     createMenuItemFromPaths(event) {
@@ -159,15 +146,82 @@ export default class MenuBar extends Container {
         this.selectedModel.setSelectedIndex(idx);
     }
 
+    clearSelection() {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.clearSelection !== "function") {
+            return false;
+        }
+
+        selectedModel.clearSelection();
+        return true;
+    }
+
     isSelected(idx) {
         return this.selectedModel.getSelectedIndex() === idx;
     }
 
+    toggleItemSelectionById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return false;
+        }
+
+        let index = this.getIndexOf(itemId);
+        if (index === -1) {
+            return false;
+        }
+
+        if (this.isSelected(index)) {
+            return this.clearSelection();
+        }
+
+        this.setSelected(index);
+        return true;
+    }
+
+    hoverItemById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return false;
+        }
+
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.isSelected !== "function" || !selectedModel.isSelected()) {
+            return false;
+        }
+
+        let index = this.getIndexOf(itemId);
+        if (index === -1 || this.isSelected(index)) {
+            return false;
+        }
+
+        this.setSelected(index);
+        return true;
+    }
+
+    getMenuBarItems() {
+        return this.components.filter((component) => component instanceof MenuBarItem);
+    }
+
+    syncSelectionState() {
+        let selectedModel = this.getSelectedModel();
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        let items = this.getMenuBarItems();
+
+        for (let i = 0; i < items.length; i++) {
+            items[i].setSelected(i === selectedIndex);
+        }
+    }
+
     setSelectedModel(selectedModel) {
         let oldValue = this.selectedModel;
+        if (oldValue === selectedModel) {
+            return false;
+        }
         this.selectedModel = selectedModel;
         let event = new PropertyEvent(this, this.contextSupport.SELECTED_MODEL_CHANGED, oldValue, selectedModel);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getSelectedModel() {
@@ -175,18 +229,18 @@ export default class MenuBar extends Container {
     }
 
     getComponentOf(label) {
-        if (this.components.length === 0) {
+        let items = this.getMenuBarItems();
+        if (items.length === 0) {
             return null;
         }
 
-        let idx = this.components.findIndex(function (currentValue) {
-            if (!currentValue instanceof MenuBarItem) {
-                return false;
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].getLabel() === label) {
+                return items[i];
             }
-            return currentValue.getLabel() === label;
-        });
+        }
 
-        return this.getComponentAt(idx);
+        return null;
     }
 }
 
@@ -194,28 +248,47 @@ class Handler {
 
     constructor(component) {
         this.component = component;
+        this.oldSelected = false;
         this.component.addPropertyChangeListener(this);
+
+        let selectedModel = this.component.getSelectedModel();
+        if (selectedModel != null && typeof selectedModel.addStateChangedListener === "function") {
+            selectedModel.addStateChangedListener(this);
+            if (typeof selectedModel.isSelected === "function") {
+                this.oldSelected = selectedModel.isSelected();
+            }
+        }
     }
 
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
         if (name === 'SELECTED_MODEL_CHANGED') {
             let oldModel = propertyEvent.getOldValue();
-            if (typeof oldModel !== "undefined") {
+            if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
                 oldModel.removeStateChangedListener(this);
             }
             let newModel = propertyEvent.getNewValue();
-            newModel.addStateChangedListener(this);
-            this.oldSelected = newModel.isSelected();
+            if (newModel != null && typeof newModel.addStateChangedListener === "function") {
+                newModel.addStateChangedListener(this);
+                this.oldSelected = typeof newModel.isSelected === "function"
+                    ? newModel.isSelected()
+                    : false;
+            }
         } else if (name === 'SENDER_CHANGED') {
             let sender = propertyEvent.getNewValue();
             this.component.menuHandler.setSender(sender);
         }
-        this.component.transform(this.component);
+        this.component.syncSelectionState();
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
     }
 
     stateChanged(event) {
-        this.component.transform(this.component);
+        this.component.syncSelectionState();
+        if (this.component.getUI() != null) {
+            this.component.transform(this.component);
+        }
 
         let selectedModel = event.getSource();
         let selected = selectedModel.isSelected();
@@ -223,7 +296,9 @@ class Handler {
             return;
         }
         this.oldSelected = selected;
-        this.component.getUI().switchEventHandler(selected, this.component);
+        if (this.component.getUI() != null) {
+            this.component.getUI().switchEventHandler(selected, this.component);
+        }
     }
 
 }

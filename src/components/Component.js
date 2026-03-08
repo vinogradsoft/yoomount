@@ -10,6 +10,7 @@ export default class Component {
         this.id;
         this.contextSupport = new ContextSupport();
         this.ui;
+        this.sender = null;
         this.x;
         this.y;
         this.width;
@@ -19,6 +20,8 @@ export default class Component {
         this.html;
         this.menu = null;
         this.visible = true;
+        this.stateAccept = false;
+        this.stateSubscribe = false;
         this.componentListeners = new Map();
         this.insertSpaceSelector = null;
         this.insertSpaceName = null;
@@ -36,6 +39,15 @@ export default class Component {
 
     getBus() {
         return this.bus;
+    }
+
+    setSender(sender) {
+        this.sender = sender || null;
+        return this.sender;
+    }
+
+    getSender() {
+        return this.sender;
     }
 
     setInsertSpaceSelector(selector) {
@@ -310,6 +322,24 @@ export default class Component {
 
     getMenuManager() {
         return this.menuManager;
+    }
+
+    setStateAccept(state) {
+        this.stateAccept = state === true;
+        return this.stateAccept;
+    }
+
+    getStateAccept() {
+        return this.stateAccept;
+    }
+
+    setStateSubscribe(state) {
+        this.stateSubscribe = state === true;
+        return this.stateSubscribe;
+    }
+
+    getStateSubscribe() {
+        return this.stateSubscribe;
     }
 
     addComponentChangeListener(listener) {
