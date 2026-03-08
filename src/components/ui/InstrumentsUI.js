@@ -21,7 +21,7 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("Instruments", component.html, [
             "panel-root",
             "panel-slots"
@@ -38,12 +38,15 @@ export default class InstrumentsUI extends AbstractPanelUI {
 
     executeHandle(e) {
         let id = $(e.currentTarget).attr('id');
+        if (typeof id !== "string" || id.length < 1) {
+            return true;
+        }
 
         let component = e.data.component;
         let idx = component.getModel().getIndexOfId(id);
         let selModel = component.getSelectedModel();
 
-        if (selModel.isDisabled(idx)) {
+        if (selModel.isDisabled(id)) {
             return true;
         }
 
@@ -55,11 +58,11 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     htmlInserted(component) {
-        $('#' + component.getID()).on('click', '[data-ym-role="tool-root"]', {component: component}, this.executeHandle);
+        $('#' + component.getId()).on('click', '[data-ym-role="tool-root"]', {component: component}, this.executeHandle);
     }
 
     htmlRemoved(component) {
-        $('#' + component.getID()).off('click', this.executeHandle);
+        $('#' + component.getId()).off('click', this.executeHandle);
     }
 
     transform(component) {

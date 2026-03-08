@@ -2,40 +2,16 @@ import container from '../html/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";
-import DnDDomBridge from "../../dnd/DnDDomBridge";
 import {assertRequiredRoles} from "./RoleContract";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 
-function resolveElement(component) {
-    let documentElement = document.getElementById(component.getID());
-    if (documentElement != null) {
-        return documentElement;
-    }
-
-    let html = component.getHtml();
-    if (html != null && typeof html.get === 'function') {
-        return html.get();
-    }
-
-    return null;
-}
-
-function resolveTargetElement(component) {
-    let root = resolveElement(component);
-    if (root != null && typeof root.querySelector === 'function') {
-        return root.querySelector('[data-ym-role="tab-drop-target"]');
-    }
-    return null;
-}
-
 export default class TabUI extends ToolUI {
 
     constructor() {
         super();
-        this.dndBridge = new DnDDomBridge();
     }
 
     static createUi(component) {
@@ -47,7 +23,7 @@ export default class TabUI extends ToolUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("Tab", component.html, [
             "tab-root",
             "tab-icon",
@@ -88,6 +64,7 @@ export default class TabUI extends ToolUI {
         this.renderLabel(component, html);
         this.renderIcon(component, html);
         this.renderClosable(component, html);
+        this.renderDirty(component, html);
     }
 
     renderLabel(component, html) {
@@ -115,30 +92,19 @@ export default class TabUI extends ToolUI {
         }
     }
 
+    renderDirty(component, html) {
+        let dirty = typeof component.isDirty === 'function' ? component.isDirty() : false;
+        setStateFlag(html, "dirty", dirty);
+    }
+
     htmlInserted(component) {
-        let sourceElement = resolveElement(component);
-        let targetElement = resolveTargetElement(component);
-        if (sourceElement != null) {
-            this.dndBridge.attachSource(sourceElement, component);
-        }
-        if (targetElement != null) {
-            this.dndBridge.attachTarget(targetElement, component);
-        }
-        $("#" + component.getID()).on('click', '[data-ym-role="tab-close-trigger"]', {component: component}, this.actionPerformed);
+        $("#" + component.getId()).on('click', '[data-ym-role="tab-close-trigger"]', {component: component}, this.actionPerformed);
     }
 
     htmlRemoved(component) {
         super.htmlRemoved(component);
         component.setSelected(false);
-        let sourceElement = resolveElement(component);
-        let targetElement = resolveTargetElement(component);
-        if (sourceElement != null) {
-            this.dndBridge.detachSource(sourceElement);
-        }
-        if (targetElement != null) {
-            this.dndBridge.detachTarget(targetElement);
-        }
-        $("#" + component.getID()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
+        $("#" + component.getId()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
     }
 
     actionPerformed(event) {

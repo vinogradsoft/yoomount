@@ -8,12 +8,11 @@ export default class Frame extends Container {
 
     constructor() {
         super();
-        this.legacyMaster = null;
         this.runtimeConfig = null;
-        this.childsIndicateTop = null;
-        this.childsIndicateLeft = null;
-        this.childsIndicateRight = null;
-        this.childsIndicateBottom = null;
+        this.topSpaceSelector = null;
+        this.leftSpaceSelector = null;
+        this.rightSpaceSelector = null;
+        this.bottomSpaceSelector = null;
         this.name;
         this.title;
         this.description;
@@ -77,21 +76,6 @@ export default class Frame extends Container {
         return this.description;
     }
 
-    setMaster(master) {
-        let oldValue = this.legacyMaster;
-        this.legacyMaster = master;
-        this.setRuntimeConfig(master);
-        let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getMaster() {
-        if (this.legacyMaster != null) {
-            return this.legacyMaster;
-        }
-        return this.runtimeConfig;
-    }
-
     setRuntimeConfig(runtimeConfig) {
         let oldValue = this.runtimeConfig;
         this.runtimeConfig = runtimeConfig;
@@ -104,55 +88,55 @@ export default class Frame extends Container {
     }
 
     setLeftSpaceSelector(selector) {
-        let oldValue = this.childsIndicateLeft;
-        this.childsIndicateLeft = selector;
+        let oldValue = this.leftSpaceSelector;
+        this.leftSpaceSelector = selector;
         this.syncSlotOverride('left', selector);
-        let event = new PropertyEvent(this, 'CHILDS_INDICATE_LEFT_CHANGED', oldValue, selector);
+        let event = new PropertyEvent(this, 'LEFT_SPACE_SELECTOR_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getLeftSpaceSelector() {
-        if (this.childsIndicateLeft === null) {
+        if (this.leftSpaceSelector === null) {
             return this.ui.getDefaultLeftSpaceSelector(this);
         }
-        return this.childsIndicateLeft;
+        return this.leftSpaceSelector;
     }
 
     setRightSpaceSelector(selector) {
-        let oldValue = this.childsIndicateRight;
-        this.childsIndicateRight = selector;
+        let oldValue = this.rightSpaceSelector;
+        this.rightSpaceSelector = selector;
         this.syncSlotOverride('right', selector);
-        let event = new PropertyEvent(this, 'CHILDS_INDICATE_RIGHT_CHANGED', oldValue, selector);
+        let event = new PropertyEvent(this, 'RIGHT_SPACE_SELECTOR_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getRightSpaceSelector() {
-        if (this.childsIndicateRight === null) {
+        if (this.rightSpaceSelector === null) {
             return this.ui.getDefaultRightSpaceSelector(this);
         }
-        return this.childsIndicateRight;
+        return this.rightSpaceSelector;
     }
 
     setTopSpaceSelector(selector) {
-        let oldValue = this.childsIndicateTop;
-        this.childsIndicateTop = selector;
+        let oldValue = this.topSpaceSelector;
+        this.topSpaceSelector = selector;
         this.syncSlotOverride('top', selector);
-        let event = new PropertyEvent(this, 'CHILDS_INDICATE_TOP_CHANGED', oldValue, selector);
+        let event = new PropertyEvent(this, 'TOP_SPACE_SELECTOR_CHANGED', oldValue, selector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getTopSpaceSelector() {
-        if (this.childsIndicateTop === null) {
+        if (this.topSpaceSelector === null) {
             return this.ui.getDefaultTopSpaceSelector(this);
         }
-        return this.childsIndicateTop;
+        return this.topSpaceSelector;
     }
 
     setBottomSpaceSelector(indicate) {
-        let oldValue = this.childsIndicateBottom;
-        this.childsIndicateBottom = indicate;
+        let oldValue = this.bottomSpaceSelector;
+        this.bottomSpaceSelector = indicate;
         this.syncSlotOverride('bottom', indicate);
-        let event = new PropertyEvent(this, 'CHILDS_INDICATE_BOTTOM_CHANGED', oldValue, indicate);
+        let event = new PropertyEvent(this, 'BOTTOM_SPACE_SELECTOR_CHANGED', oldValue, indicate);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
@@ -162,10 +146,10 @@ export default class Frame extends Container {
     }
 
     getBottomSpaceSelector() {
-        if (this.childsIndicateBottom === null) {
+        if (this.bottomSpaceSelector === null) {
             return this.ui.getDefaultBottomSpaceSelector(this);
         }
-        return this.childsIndicateBottom;
+        return this.bottomSpaceSelector;
     }
 
     buildFromEnvironment(environment) {
@@ -183,9 +167,8 @@ export default class Frame extends Container {
         environment.fireCreatedComplete(eventCreated);
     }
 
-    toConfig({legacy = false} = {}) {
+    toConfig() {
         let selfEnv = {};
-        let childKey = legacy ? 'childs' : 'children';
         selfEnv.name = this.name;
         selfEnv.title = this.title;
         selfEnv.description = this.description;
@@ -196,13 +179,13 @@ export default class Frame extends Container {
         }
         let max = this.components.length;
         if (max > 0) {
-            selfEnv[childKey] = [];
+            selfEnv.children = [];
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
-                let componentEnv = component.toConfig({legacy: legacy});
+                let componentEnv = component.toConfig();
                 let insertSpaceName = component.getInsertSpaceName();
                 componentEnv.space = this.slotSchema.serialize(insertSpaceName, componentEnv.space, this) || 'default';
-                selfEnv[childKey].push(componentEnv);
+                selfEnv.children.push(componentEnv);
             }
         }
         return selfEnv;

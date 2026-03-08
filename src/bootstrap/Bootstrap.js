@@ -9,7 +9,6 @@ export default class Bootstrap {
 
     constructor(frame) {
         this.frame = frame;
-        this.legacyMaster = null;
         this.runtimeConfig = null;
         this.contextSupport = new ContextSupport();
         this.pluginHandler = new PluginHandler(this);
@@ -21,21 +20,6 @@ export default class Bootstrap {
         this.envFrame;
         this.styles;
         this.bus;
-    }
-
-    setMaster(master) {
-        let oldValue = this.legacyMaster;
-        this.legacyMaster = master;
-        this.setRuntimeConfig(master);
-        let event = new PropertyEvent(this, 'MASTER_CHANGED', oldValue, master);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getMaster() {
-        if (this.legacyMaster != null) {
-            return this.legacyMaster;
-        }
-        return this.runtimeConfig;
     }
 
     setRuntimeConfig(runtimeConfig) {
@@ -204,7 +188,7 @@ class FrameHandler {
 
     firePropertyChange(propertyEvent) {
         let env = propertyEvent.getNewValue();
-        this.bootstrap.frame.buildOf(env);
+        this.bootstrap.frame.buildFromEnvironment(env);
         this.bootstrap.frame.setVisible(true);
     }
 }

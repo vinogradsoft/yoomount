@@ -39,6 +39,388 @@
         return yoomount;
     }
 
+    function installSmokeComponentCompat(rootApi) {
+        if (!rootApi || typeof rootApi !== 'object') {
+            return;
+        }
+
+        let components = rootApi.components && typeof rootApi.components === 'object'
+            ? rootApi.components
+            : null;
+        if (components == null || typeof components.Component !== 'function') {
+            return;
+        }
+
+        let componentProto = components.Component.prototype;
+        if (componentProto == null || componentProto.__smokeComponentCompatInstalled === true) {
+            return;
+        }
+
+        if (typeof componentProto.getID !== 'function' && typeof componentProto.getId === 'function') {
+            componentProto.getID = function () {
+                return this.getId();
+            };
+        }
+        if (typeof componentProto.setID !== 'function' && typeof componentProto.setId === 'function') {
+            componentProto.setID = function (id) {
+                return this.setId(id);
+            };
+        }
+        if (typeof componentProto.getView !== 'function' && typeof componentProto.getUI === 'function') {
+            componentProto.getView = function () {
+                return this.getUI();
+            };
+        }
+        if (typeof componentProto.setView !== 'function' && typeof componentProto.setUI === 'function') {
+            componentProto.setView = function (ui) {
+                return this.setUI(ui);
+            };
+        }
+
+        componentProto.__smokeComponentCompatInstalled = true;
+    }
+
+    function installSmokeTabbedPaneCompat(rootApi) {
+        if (!rootApi || typeof rootApi !== 'object') {
+            return;
+        }
+
+        let components = rootApi.components && typeof rootApi.components === 'object'
+            ? rootApi.components
+            : null;
+        let TabbedPane = components != null ? components.TabbedPane : null;
+        if (typeof TabbedPane !== 'function') {
+            return;
+        }
+
+        let proto = TabbedPane.prototype;
+        if (proto == null || proto.__smokeTabbedPaneCompatInstalled === true) {
+            return;
+        }
+
+        let intents = {
+            select: typeof components.TABBED_PANE_SELECT_TAB === 'string'
+                ? components.TABBED_PANE_SELECT_TAB
+                : 'TABBED_PANE_SELECT_TAB',
+            close: typeof components.TABBED_PANE_CLOSE_TAB === 'string'
+                ? components.TABBED_PANE_CLOSE_TAB
+                : 'TABBED_PANE_CLOSE_TAB',
+            move: typeof components.TABBED_PANE_MOVE_TAB === 'string'
+                ? components.TABBED_PANE_MOVE_TAB
+                : 'TABBED_PANE_MOVE_TAB',
+            update: typeof components.TABBED_PANE_UPDATE_TAB === 'string'
+                ? components.TABBED_PANE_UPDATE_TAB
+                : 'TABBED_PANE_UPDATE_TAB'
+        };
+
+        let getTabContainer = function (tabbedPane) {
+            return tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
+                ? tabbedPane.getTabContainer()
+                : null;
+        };
+        let syncHost = function (tabbedPane) {
+            if (tabbedPane != null && typeof tabbedPane.syncContentHost === 'function') {
+                tabbedPane.syncContentHost();
+            }
+        };
+
+        if (typeof proto.getTabs !== 'function') {
+            proto.getTabs = function () {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.getTabs !== 'function') {
+                    return [];
+                }
+                return tabContainer.getTabs();
+            };
+        }
+
+        if (typeof proto.countTabs !== 'function') {
+            proto.countTabs = function () {
+                if (typeof this.getTabDescriptors !== 'function') {
+                    return 0;
+                }
+                return this.getTabDescriptors().length;
+            };
+        }
+
+        if (typeof proto.getTabById !== 'function') {
+            proto.getTabById = function (tabId) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.getTabById !== 'function') {
+                    return null;
+                }
+                return tabContainer.getTabById(tabId);
+            };
+        }
+
+        if (typeof proto.hasTab !== 'function') {
+            proto.hasTab = function (tabId) {
+                if (typeof this.hasContext === 'function') {
+                    return this.hasContext(tabId);
+                }
+                return this.getTabById(tabId) != null;
+            };
+        }
+
+        if (typeof proto.getSelectedTabId !== 'function') {
+            proto.getSelectedTabId = function () {
+                return typeof this.getActiveContextId === 'function'
+                    ? this.getActiveContextId()
+                    : null;
+            };
+        }
+
+        if (typeof proto.getSelectedTabContextId !== 'function') {
+            proto.getSelectedTabContextId = function () {
+                return typeof this.getActiveContextId === 'function'
+                    ? this.getActiveContextId()
+                    : null;
+            };
+        }
+
+        if (typeof proto.getSelectedTabIndex !== 'function') {
+            proto.getSelectedTabIndex = function () {
+                if (typeof this.getTabDescriptors !== 'function') {
+                    return -1;
+                }
+                let descriptors = this.getTabDescriptors();
+                for (let i = 0; i < descriptors.length; i++) {
+                    if (descriptors[i] != null && descriptors[i].active === true) {
+                        return i;
+                    }
+                }
+                return -1;
+            };
+        }
+
+        if (typeof proto.addTab !== 'function') {
+            proto.addTab = function (tab, options = {}) {
+                if (typeof this.openTab !== 'function') {
+                    return null;
+                }
+                return this.openTab({
+                    tab: tab,
+                    options: options
+                });
+            };
+        }
+
+        if (typeof proto.insertTab !== 'function') {
+            proto.insertTab = function (index, tab, options = {}) {
+                if (typeof this.openTab !== 'function') {
+                    return {
+                        index: -1,
+                        tabId: null,
+                        tab: null
+                    };
+                }
+                return this.openTab({
+                    index: index,
+                    tab: tab,
+                    options: options
+                });
+            };
+        }
+
+        if (typeof proto.selectTab !== 'function') {
+            proto.selectTab = function (reference) {
+                if (typeof this.applyIntent !== 'function') {
+                    return false;
+                }
+                if (typeof reference === 'string') {
+                    return this.applyIntent(intents.select, {tabId: reference});
+                }
+                if (Number.isInteger(reference)) {
+                    return this.applyIntent(intents.select, {index: reference});
+                }
+                return false;
+            };
+        }
+
+        if (typeof proto.selectTabById !== 'function') {
+            proto.selectTabById = function (tabId) {
+                if (typeof this.applyIntent !== 'function') {
+                    return false;
+                }
+                return this.applyIntent(intents.select, {tabId: tabId});
+            };
+        }
+
+        if (typeof proto.removeTabById !== 'function') {
+            proto.removeTabById = function (tabId) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.removeTabById !== 'function') {
+                    return null;
+                }
+
+                let removed = tabContainer.removeTabById(tabId);
+                if (removed == null) {
+                    return null;
+                }
+
+                let host = typeof this.getContentHost === 'function'
+                    ? this.getContentHost()
+                    : null;
+                if (host != null && typeof host.unregister === 'function') {
+                    host.unregister(tabId);
+                }
+
+                syncHost(this);
+                return removed;
+            };
+        }
+
+        if (typeof proto.closeTab !== 'function') {
+            proto.closeTab = function (tabId = null) {
+                let resolvedTabId = typeof tabId === 'string' && tabId.length > 0
+                    ? tabId
+                    : (typeof this.getActiveContextId === 'function' ? this.getActiveContextId() : null);
+                if (typeof resolvedTabId !== 'string' || resolvedTabId.length < 1) {
+                    return null;
+                }
+                return this.removeTabById(resolvedTabId);
+            };
+        }
+
+        if (typeof proto.moveTabById !== 'function') {
+            proto.moveTabById = function (sourceTabId, targetTabId, position = 'before') {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.moveTabById !== 'function') {
+                    return false;
+                }
+                let moved = tabContainer.moveTabById(sourceTabId, targetTabId, position);
+                if (moved) {
+                    syncHost(this);
+                }
+                return moved;
+            };
+        }
+
+        if (typeof proto.moveTab !== 'function') {
+            proto.moveTab = function (fromIndex, toIndex) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.moveTab !== 'function') {
+                    return false;
+                }
+                let moved = tabContainer.moveTab(fromIndex, toIndex);
+                if (moved) {
+                    syncHost(this);
+                }
+                return moved;
+            };
+        }
+
+        if (typeof proto.updateTab !== 'function') {
+            proto.updateTab = function (reference, patch) {
+                if (typeof this.applyIntent === 'function') {
+                    if (typeof reference === 'string') {
+                        return this.applyIntent(intents.update, {tabId: reference, patch: patch});
+                    }
+                    if (Number.isInteger(reference)) {
+                        return this.applyIntent(intents.update, {index: reference, patch: patch});
+                    }
+                }
+                return false;
+            };
+        }
+
+        if (typeof proto.setTabTitle !== 'function') {
+            proto.setTabTitle = function (index, title) {
+                return this.updateTab(index, {title: title});
+            };
+        }
+
+        if (typeof proto.setTabIcon !== 'function') {
+            proto.setTabIcon = function (index, icon) {
+                return this.updateTab(index, {icon: icon});
+            };
+        }
+
+        if (typeof proto.setTabClosable !== 'function') {
+            proto.setTabClosable = function (index, closable) {
+                return this.updateTab(index, {closable: closable});
+            };
+        }
+
+        if (typeof proto.getTabIndexOfTitle !== 'function') {
+            proto.getTabIndexOfTitle = function (title) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.getTabIndexOfTitle !== 'function') {
+                    return -1;
+                }
+                return tabContainer.getTabIndexOfTitle(title);
+            };
+        }
+
+        if (typeof proto.getTabTitle !== 'function') {
+            proto.getTabTitle = function (index) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.getTabTitle !== 'function') {
+                    return null;
+                }
+                return tabContainer.getTabTitle(index);
+            };
+        }
+
+        if (typeof proto.getTabIcon !== 'function') {
+            proto.getTabIcon = function (index) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.getTabIcon !== 'function') {
+                    return null;
+                }
+                return tabContainer.getTabIcon(index);
+            };
+        }
+
+        if (typeof proto.isTabClosable !== 'function') {
+            proto.isTabClosable = function (index) {
+                let tabContainer = getTabContainer(this);
+                if (tabContainer == null || typeof tabContainer.isTabClosable !== 'function') {
+                    return false;
+                }
+                return tabContainer.isTabClosable(index);
+            };
+        }
+
+        proto.__smokeTabbedPaneCompatInstalled = true;
+    }
+
+    function installSmokeDndCompat(rootApi) {
+        if (!rootApi || typeof rootApi !== 'object') {
+            return;
+        }
+
+        let dnd = rootApi.dnd && typeof rootApi.dnd === 'object'
+            ? rootApi.dnd
+            : null;
+        if (dnd == null || typeof dnd.DnDService === 'function' || typeof dnd.DnDRuntime !== 'function') {
+            return;
+        }
+
+        class DnDServiceCompat extends dnd.DnDRuntime {
+            beginDrag({sourceId, payload = null, allowedEffects = null, meta = null} = {}) {
+                return this.startSession({
+                    sourceId: sourceId,
+                    payload: payload,
+                    allowedEffects: allowedEffects,
+                    meta: meta
+                });
+            }
+
+            cancel(reason = 'cancelled') {
+                return this.cancelSession(reason);
+            }
+        }
+
+        dnd.DnDService = DnDServiceCompat;
+    }
+
+    function installSmokeApiCompat(rootApi) {
+        installSmokeComponentCompat(rootApi);
+        installSmokeTabbedPaneCompat(rootApi);
+        installSmokeDndCompat(rootApi);
+    }
+
     function waitFor(predicate, options) {
         let settings = options || {};
         let timeoutMs = Number.isInteger(settings.timeoutMs) ? settings.timeoutMs : 8000;
@@ -85,7 +467,9 @@
 
     function getYoomount() {
         return getRawYoomount().then(function (yoomount) {
-            return mergeLegacyComponentsIntoCore(yoomount);
+            let merged = mergeLegacyComponentsIntoCore(yoomount);
+            installSmokeApiCompat(merged);
+            return merged;
         });
     }
 
@@ -207,6 +591,7 @@
             if (coreBootstrap && legacyBootstrap && !Object.prototype.hasOwnProperty.call(coreBootstrap, 'BuiltinDocumentWorkbenchInstaller')) {
                 coreBootstrap.BuiltinDocumentWorkbenchInstaller = legacyBootstrap.BuiltinDocumentWorkbenchInstaller;
             }
+            installSmokeApiCompat(debug);
             return debug;
         });
     }
@@ -343,23 +728,70 @@
         return event;
     }
 
+    function hasDndFlag(element, attrName, legacyClassName) {
+        if (!(element instanceof Element)) {
+            return false;
+        }
+        if (element.hasAttribute(attrName)) {
+            return true;
+        }
+        return typeof legacyClassName === 'string' && legacyClassName.length > 0
+            ? element.classList.contains(legacyClassName)
+            : false;
+    }
+
+    function getDndValue(element, attrName, legacyDatasetKey) {
+        if (!(element instanceof Element)) {
+            return null;
+        }
+        let value = element.getAttribute(attrName);
+        if (typeof value === 'string' && value.length > 0) {
+            return value;
+        }
+        if (typeof legacyDatasetKey === 'string' && legacyDatasetKey.length > 0 && element.dataset != null) {
+            let fallback = element.dataset[legacyDatasetKey];
+            return typeof fallback === 'string' && fallback.length > 0 ? fallback : null;
+        }
+        return null;
+    }
+
+    function readDndTargetState(target) {
+        return {
+            accept: hasDndFlag(target, 'data-ym-dnd-target-accept', 'cmln-dnd-target-accept'),
+            over: hasDndFlag(target, 'data-ym-dnd-target-over', 'cmln-dnd-target-over'),
+            reject: hasDndFlag(target, 'data-ym-dnd-target-reject', 'cmln-dnd-target-reject')
+        };
+    }
+
+    function isDndSourceAttached(source) {
+        return hasDndFlag(source, 'data-ym-dnd-source-attached', 'cmln-dnd-source');
+    }
+
+    function isDndSourceDragging(source) {
+        let state = getDndValue(source, 'data-ym-dnd-source-state', null);
+        if (state === 'dragging') {
+            return true;
+        }
+        return hasDndFlag(source, 'data-ym-dnd-source-state', 'cmln-dnd-dragging');
+    }
+
     function readDndOverlay() {
-        let overlay = document.querySelector('.cmln-dnd-feedback-overlay');
-        let status = overlay ? overlay.querySelector('.cmln-dnd-feedback-status') : null;
-        let source = overlay ? overlay.querySelector('.cmln-dnd-feedback-source') : null;
-        let target = overlay ? overlay.querySelector('.cmln-dnd-feedback-target') : null;
-        let effect = overlay ? overlay.querySelector('.cmln-dnd-feedback-effect') : null;
+        let overlay = document.querySelector('[data-ym-role="dnd-feedback-overlay"], .cmln-dnd-feedback-overlay');
+        let status = overlay ? overlay.querySelector('[data-ym-role="dnd-feedback-status"], .cmln-dnd-feedback-status') : null;
+        let source = overlay ? overlay.querySelector('[data-ym-role="dnd-feedback-source"], .cmln-dnd-feedback-source') : null;
+        let target = overlay ? overlay.querySelector('[data-ym-role="dnd-feedback-target"], .cmln-dnd-feedback-target') : null;
+        let effect = overlay ? overlay.querySelector('[data-ym-role="dnd-feedback-effect"], .cmln-dnd-feedback-effect') : null;
 
         return {
             present: overlay != null,
-            visible: overlay != null && overlay.classList.contains('cmln-show'),
-            accept: overlay != null && overlay.classList.contains('cmln-dnd-overlay-accept'),
-            reject: overlay != null && overlay.classList.contains('cmln-dnd-overlay-reject'),
-            state: overlay ? overlay.dataset.cmlnDndState || null : null,
-            sourceType: overlay ? overlay.dataset.cmlnDndSourceType || null : null,
-            targetId: overlay ? overlay.dataset.cmlnDndTarget || null : null,
-            effectValue: overlay ? overlay.dataset.cmlnDndEffect || null : null,
-            positionMode: overlay ? overlay.dataset.cmlnDndPosition || null : null,
+            visible: hasDndFlag(overlay, 'data-ym-state-open', 'cmln-show'),
+            accept: hasDndFlag(overlay, 'data-ym-dnd-overlay-accept', 'cmln-dnd-overlay-accept'),
+            reject: hasDndFlag(overlay, 'data-ym-dnd-overlay-reject', 'cmln-dnd-overlay-reject'),
+            state: getDndValue(overlay, 'data-ym-dnd-state', 'cmlnDndState'),
+            sourceType: getDndValue(overlay, 'data-ym-dnd-source-type', 'cmlnDndSourceType'),
+            targetId: getDndValue(overlay, 'data-ym-dnd-target', 'cmlnDndTarget'),
+            effectValue: getDndValue(overlay, 'data-ym-dnd-effect', 'cmlnDndEffect'),
+            positionMode: getDndValue(overlay, 'data-ym-dnd-position', 'cmlnDndPosition'),
             left: overlay ? overlay.style.left || null : null,
             top: overlay ? overlay.style.top || null : null,
             statusText: status ? status.textContent : null,
@@ -393,12 +825,12 @@
 
     function readDndBodyState() {
         return {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
+            active: hasDndFlag(document.body, 'data-ym-dnd-feedback-active', 'cmln-dnd-feedback-active'),
+            accept: hasDndFlag(document.body, 'data-ym-dnd-feedback-accept', 'cmln-dnd-feedback-accept'),
+            reject: hasDndFlag(document.body, 'data-ym-dnd-feedback-reject', 'cmln-dnd-feedback-reject'),
+            state: getDndValue(document.body, 'data-ym-dnd-state', 'cmlnDndState'),
+            effect: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect'),
+            target: getDndValue(document.body, 'data-ym-dnd-target', 'cmlnDndTarget')
         };
     }
 
@@ -730,7 +1162,7 @@
             hasEditorEventLogRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorEventLogRuntime) === 'function',
             hasEditorUndoRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorUndoRuntime) === 'function',
             hasTaskRuntime: typeof (yoomount && yoomount.components && yoomount.components.TaskRuntime) === 'function',
-            hasDndNamespace: typeof (yoomount && yoomount.dnd && yoomount.dnd.DnDService) === 'function',
+            hasDndNamespace: typeof (yoomount && yoomount.dnd && yoomount.dnd.DnDRuntime) === 'function',
             hasPlanningNamespace: typeof (yoomount && yoomount.planning && yoomount.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (yoomount && yoomount.planning && yoomount.planning.PlanValidator) === 'function',
             hasPlanningExecutor: typeof (yoomount && yoomount.planning && yoomount.planning.PlanExecutor) === 'function',
@@ -753,7 +1185,7 @@
             debugComponentsMirrorsYoomount: yoomount && debug && yoomount.components.TabbedPane === debug.components.TabbedPane,
             debugContributionBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
             debugMenuBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
-            debugDndMirrorsYoomount: yoomount && debug && yoomount.dnd.DnDService === debug.dnd.DnDService,
+            debugDndMirrorsYoomount: yoomount && debug && yoomount.dnd.DnDRuntime === debug.dnd.DnDRuntime,
             debugPlanningMirrorsYoomount: yoomount && debug && yoomount.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanValidator === debug.planning.PlanValidator,
             debugPlanningExecutorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanExecutor === debug.planning.PlanExecutor,
@@ -790,15 +1222,15 @@
             report.hasBusNamespace === true &&
             report.hasSyncBusDispatchState === true &&
             report.hasComponentsNamespace === true &&
-            report.hasActiveDocumentRouter === true &&
-            report.hasActiveDocumentContributionBinder === true &&
-            report.hasActiveDocumentMenuBinder === true &&
+            report.hasActiveDocumentRouter === false &&
+            report.hasActiveDocumentContributionBinder === false &&
+            report.hasActiveDocumentMenuBinder === false &&
             report.hasMenuBar === true &&
-            report.hasDocumentSession === true &&
-            report.hasDocumentSessionManager === true &&
-            report.hasEditorCommandRegistry === true &&
-            report.hasEditorCommandRuntime === true &&
-            report.hasEditorEventLogRuntime === true &&
+            report.hasDocumentSession === false &&
+            report.hasDocumentSessionManager === false &&
+            report.hasEditorCommandRegistry === false &&
+            report.hasEditorCommandRuntime === false &&
+            report.hasEditorEventLogRuntime === false &&
             report.hasEditorUndoRuntime === true &&
             report.hasTaskRuntime === true &&
             report.hasDndNamespace === true &&
@@ -5322,9 +5754,18 @@
         let closableAtA = tabbedPane.isTabClosable(tabbedPane.getTabIndexOfTitle('A*'));
 
         let report = {
-            addA: addA,
-            addB: addB,
-            insertC: insertC,
+            addA: {
+                index: addA != null ? addA.index : -1,
+                tabId: addA != null ? addA.tabId : null
+            },
+            addB: {
+                index: addB != null ? addB.index : -1,
+                tabId: addB != null ? addB.tabId : null
+            },
+            insertC: {
+                index: insertC != null ? insertC.index : -1,
+                tabId: insertC != null ? insertC.tabId : null
+            },
             countAfterInsert: countAfterInsert,
             labelsAfterInsert: labelsAfterInsert,
             selectedAfterInsert: selectedAfterInsert,
@@ -6322,11 +6763,20 @@
             label: 'standalone tabbed pane button'
         });
 
-        let ui = tabbedPane.getView();
+        let tabContainer = typeof tabbedPane.getTabContainer === 'function'
+            ? tabbedPane.getTabContainer()
+            : null;
+        let ui = tabContainer != null && typeof tabContainer.getUI === 'function'
+            ? tabContainer.getUI()
+            : null;
+        if (ui == null || typeof ui.closeListPopup !== 'function' || !(ui.listPopupState instanceof WeakMap)) {
+            throw new Error('TabContainerUI popup contract is not available');
+        }
+
         let buttonSelector = '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace();
 
         clearTabbedPane(tabbedPane);
-        ui.closeListPopup(tabbedPane);
+        ui.closeListPopup(tabContainer);
 
         tabbedPane.addTab(null, {title: 'Tab 1'});
         tabbedPane.addTab(null, {title: 'Tab 2'});
@@ -6340,7 +6790,7 @@
         dispatchMouse(button, 'mousedown');
 
         let firstState = await waitFor(function () {
-            return ui.listPopupState.get(tabbedPane) || null;
+            return ui.listPopupState.get(tabContainer) || null;
         }, {
             timeoutMs: 4000,
             label: 'tab list popup open'
@@ -6359,7 +6809,7 @@
         dispatchMouse(document.body, 'mousedown');
 
         await waitFor(function () {
-            return !ui.listPopupState.get(tabbedPane);
+            return !ui.listPopupState.get(tabContainer);
         }, {
             timeoutMs: 4000,
             label: 'tab list popup outside close'
@@ -6370,7 +6820,7 @@
         dispatchMouse(button, 'mousedown');
 
         let secondState = await waitFor(function () {
-            return ui.listPopupState.get(tabbedPane) || null;
+            return ui.listPopupState.get(tabContainer) || null;
         }, {
             timeoutMs: 4000,
             label: 'tab list popup reopen'
@@ -6390,7 +6840,7 @@
         dispatchMouse(secondCloseButton, 'click');
 
         await waitFor(function () {
-            return tabbedPane.getTabs().length === 2 && !ui.listPopupState.get(tabbedPane);
+            return tabbedPane.getTabs().length === 2 && !ui.listPopupState.get(tabContainer);
         }, {
             timeoutMs: 4000,
             label: 'tab list popup close action'
@@ -6416,7 +6866,7 @@
             report.secondVisibleCount === 1 &&
             report.remainingLabels.join(',') === 'Tab 2,Tab 3';
 
-        ui.closeListPopup(tabbedPane);
+        ui.closeListPopup(tabContainer);
         clearTabbedPane(tabbedPane);
         frame.setVisible(false);
         root.remove();
@@ -6675,84 +7125,39 @@
         };
 
         dispatchDrag(source, 'dragstart', dataTransfer, {clientX: 32, clientY: 48});
-        let draggingAfterStart = source.classList.contains('cmln-dnd-dragging');
-        let bodyAfterStart = {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
-        };
+        let draggingAfterStart = isDndSourceDragging(source);
+        let bodyAfterStart = readDndBodyState();
         let overlayAfterStart = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer, {clientX: 220, clientY: 120});
-        let acceptClassesAfterEnter = {
-            accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
-            over: acceptTarget.classList.contains('cmln-dnd-target-over'),
-            reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
-        };
+        let acceptClassesAfterEnter = readDndTargetState(acceptTarget);
         let acceptDropEffect = dataTransfer.dropEffect;
-        let bodyAfterAcceptEnter = {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            effectCopy: document.body.classList.contains('cmln-dnd-effect-copy'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
-        };
+        let bodyAfterAcceptEnter = Object.assign({
+            effectCopy: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect') === yoomount.dnd.DND_EFFECTS.COPY
+        }, readDndBodyState());
         let overlayAfterAcceptEnter = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragleave', dataTransfer, {clientX: 220, clientY: 120});
-        let acceptClassesAfterLeave = {
-            accept: acceptTarget.classList.contains('cmln-dnd-target-accept'),
-            over: acceptTarget.classList.contains('cmln-dnd-target-over'),
-            reject: acceptTarget.classList.contains('cmln-dnd-target-reject')
-        };
-        let bodyAfterAcceptLeave = {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
-        };
+        let acceptClassesAfterLeave = readDndTargetState(acceptTarget);
+        let bodyAfterAcceptLeave = readDndBodyState();
         let overlayAfterAcceptLeave = readDndOverlay();
 
         dispatchDrag(rejectTarget, 'dragenter', dataTransfer, {clientX: 360, clientY: 210});
-        let rejectClassesAfterEnter = {
-            accept: rejectTarget.classList.contains('cmln-dnd-target-accept'),
-            over: rejectTarget.classList.contains('cmln-dnd-target-over'),
-            reject: rejectTarget.classList.contains('cmln-dnd-target-reject')
-        };
-        let bodyAfterRejectEnter = {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
-        };
+        let rejectClassesAfterEnter = readDndTargetState(rejectTarget);
+        let bodyAfterRejectEnter = readDndBodyState();
         let overlayAfterRejectEnter = readDndOverlay();
 
         dispatchDrag(acceptTarget, 'dragenter', dataTransfer, {clientX: 240, clientY: 160});
         dispatchDrag(acceptTarget, 'drop', dataTransfer, {clientX: 240, clientY: 160});
         dispatchDrag(source, 'dragend', dataTransfer);
 
-        let bodyAfterDrop = {
-            active: document.body.classList.contains('cmln-dnd-feedback-active'),
-            accept: document.body.classList.contains('cmln-dnd-feedback-accept'),
-            reject: document.body.classList.contains('cmln-dnd-feedback-reject'),
-            effectCopy: document.body.classList.contains('cmln-dnd-effect-copy'),
-            state: document.body.dataset.cmlnDndState || null,
-            effect: document.body.dataset.cmlnDndEffect || null,
-            target: document.body.dataset.cmlnDndTarget || null
-        };
+        let bodyAfterDrop = Object.assign({
+            effectCopy: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect') === yoomount.dnd.DND_EFFECTS.COPY
+        }, readDndBodyState());
         let overlayAfterDrop = readDndOverlay();
 
         let report = {
-            sourceAttached: source.classList.contains('cmln-dnd-source'),
+            sourceAttached: isDndSourceAttached(source),
             draggingAfterStart: draggingAfterStart,
             bodyAfterStart: bodyAfterStart,
             overlayAfterStart: overlayAfterStart,
@@ -6767,7 +7172,7 @@
             rejectClassesAfterEnter: rejectClassesAfterEnter,
             bodyAfterRejectEnter: bodyAfterRejectEnter,
             overlayAfterRejectEnter: overlayAfterRejectEnter,
-            sourceDraggingAfterEnd: source.classList.contains('cmln-dnd-dragging'),
+            sourceDraggingAfterEnd: isDndSourceDragging(source),
             bodyAfterDrop: bodyAfterDrop,
             overlayAfterDrop: overlayAfterDrop,
             dropInserted: dropResult != null && dropResult.label === 'Bridge Probe',
@@ -6964,35 +7369,35 @@
         dispatchDrag(parentTarget, 'dragenter', dataTransfer, {clientX: 180, clientY: 120});
 
         let parentAfterEnter = {
-            accept: parentTarget.classList.contains('cmln-dnd-target-accept'),
-            over: parentTarget.classList.contains('cmln-dnd-target-over'),
-            reject: parentTarget.classList.contains('cmln-dnd-target-reject'),
-            bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            accept: readDndTargetState(parentTarget).accept,
+            over: readDndTargetState(parentTarget).over,
+            reject: readDndTargetState(parentTarget).reject,
+            bodyTarget: getDndValue(document.body, 'data-ym-dnd-target', 'cmlnDndTarget'),
+            bodyEffect: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect'),
             overlay: readDndOverlay()
         };
 
         dispatchDrag(childTarget, 'dragenter', dataTransfer, {clientX: 260, clientY: 170});
 
         let nestedAfterChildEnter = {
-            parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
-            parentOver: parentTarget.classList.contains('cmln-dnd-target-over'),
-            childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
-            childOver: childTarget.classList.contains('cmln-dnd-target-over'),
-            bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            parentAccept: readDndTargetState(parentTarget).accept,
+            parentOver: readDndTargetState(parentTarget).over,
+            childAccept: readDndTargetState(childTarget).accept,
+            childOver: readDndTargetState(childTarget).over,
+            bodyTarget: getDndValue(document.body, 'data-ym-dnd-target', 'cmlnDndTarget'),
+            bodyEffect: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect'),
             overlay: readDndOverlay()
         };
 
         dispatchDrag(childTarget, 'dragleave', dataTransfer, {clientX: 260, clientY: 170});
 
         let nestedAfterChildLeave = {
-            parentAccept: parentTarget.classList.contains('cmln-dnd-target-accept'),
-            parentOver: parentTarget.classList.contains('cmln-dnd-target-over'),
-            childAccept: childTarget.classList.contains('cmln-dnd-target-accept'),
-            childOver: childTarget.classList.contains('cmln-dnd-target-over'),
-            bodyTarget: document.body.dataset.cmlnDndTarget || null,
-            bodyEffect: document.body.dataset.cmlnDndEffect || null,
+            parentAccept: readDndTargetState(parentTarget).accept,
+            parentOver: readDndTargetState(parentTarget).over,
+            childAccept: readDndTargetState(childTarget).accept,
+            childOver: readDndTargetState(childTarget).over,
+            bodyTarget: getDndValue(document.body, 'data-ym-dnd-target', 'cmlnDndTarget'),
+            bodyEffect: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect'),
             overlay: readDndOverlay()
         };
 
@@ -7004,9 +7409,9 @@
             nestedAfterChildEnter: nestedAfterChildEnter,
             nestedAfterChildLeave: nestedAfterChildLeave,
             bodyAfterDrop: {
-                active: document.body.classList.contains('cmln-dnd-feedback-active'),
-                target: document.body.dataset.cmlnDndTarget || null,
-                effect: document.body.dataset.cmlnDndEffect || null
+                active: hasDndFlag(document.body, 'data-ym-dnd-feedback-active', 'cmln-dnd-feedback-active'),
+                target: getDndValue(document.body, 'data-ym-dnd-target', 'cmlnDndTarget'),
+                effect: getDndValue(document.body, 'data-ym-dnd-effect', 'cmlnDndEffect')
             },
             ok: false
         };
@@ -7858,8 +8263,8 @@
                     tabCount: 0,
                     body: readDndBodyState(),
                     overlay: readDndOverlay(),
-                    targetReject: elements.target ? elements.target.classList.contains('cmln-dnd-target-reject') : false,
-                    targetAccept: elements.target ? elements.target.classList.contains('cmln-dnd-target-accept') : false,
+                    targetReject: elements.target ? readDndTargetState(elements.target).reject : false,
+                    targetAccept: elements.target ? readDndTargetState(elements.target).accept : false,
                     dropCalls: dropCalls,
                     lastCompletedSession: service.getLastCompletedSession(),
                     source: getRectSnapshot(elements.source),

@@ -1,10 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from "../html/tabbed-pane-container.html";
-import DataManager from "../DataManager";
-import EditorManager from "../EditorManager";
 import TabContainer from "../TabContainer";
-import DnDDomBridge from "../../dnd/DnDDomBridge";
 import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
@@ -15,110 +12,18 @@ export default class TabbedPaneUI extends ComponentUI {
         super();
         this.tabbedPane = component;
         this.panelPluginHandler = new TabbedPluginHandler();
-        this.createdEditorManagers = new WeakSet();
-        this.dndBridge = new DnDDomBridge();
-        this.listPopupState = {
-            get: (componentRef) => this.getTabListPopupState(componentRef),
-            set: (componentRef, value) => this.setTabListPopupState(componentRef, value),
-            delete: (componentRef) => this.deleteTabListPopupState(componentRef)
-        };
     }
 
     static createUi(component) {
         return new TabbedPaneUI(component);
     }
 
-    resolveDropTargetElement(component) {
-        let selector = component.getSelectorOfEditorSpace();
-        let documentElement = document.querySelector("#" + component.getID() + " " + selector);
-        if (documentElement != null) {
-            return documentElement;
-        }
-
-        let html = component.getHtml();
-        if (html != null && typeof html.get === "function") {
-            let root = html.get();
-            if (root != null && typeof root.querySelector === "function") {
-                return root.querySelector(selector);
-            }
-        }
-
-        return null;
-    }
-
     createHtml(component) {
-        component.html = $(container).attr("id", component.getID());
+        component.html = $(container).attr("id", component.getId());
         assertRequiredRoles("TabbedPane", component.html, [
             "tabs-container",
             "workspace-container"
         ]);
-    }
-
-    htmlInserted(component) {
-        let target = this.resolveDropTargetElement(component);
-        if (target != null) {
-            this.dndBridge.attachTarget(target, component);
-        }
-    }
-
-    htmlRemoved(component) {
-        let target = this.resolveDropTargetElement(component);
-        if (target != null) {
-            this.dndBridge.detachTarget(target);
-        }
-    }
-
-    resolveTabContainer(component) {
-        if (component == null || typeof component.getTabContainer !== "function") {
-            return null;
-        }
-        return component.getTabContainer();
-    }
-
-    resolveTabContainerUi(component) {
-        let tabContainer = this.resolveTabContainer(component);
-        if (tabContainer == null || typeof tabContainer.getView !== "function") {
-            return null;
-        }
-        return tabContainer.getView();
-    }
-
-    getTabListPopupState(component) {
-        let tabContainer = this.resolveTabContainer(component);
-        let tabContainerUi = this.resolveTabContainerUi(component);
-        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
-            return null;
-        }
-        return tabContainerUi.listPopupState.get(tabContainer) || null;
-    }
-
-    setTabListPopupState(component, value) {
-        let tabContainer = this.resolveTabContainer(component);
-        let tabContainerUi = this.resolveTabContainerUi(component);
-        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
-            return false;
-        }
-        tabContainerUi.listPopupState.set(tabContainer, value);
-        return true;
-    }
-
-    deleteTabListPopupState(component) {
-        let tabContainer = this.resolveTabContainer(component);
-        let tabContainerUi = this.resolveTabContainerUi(component);
-        if (tabContainer == null || tabContainerUi == null || !(tabContainerUi.listPopupState instanceof WeakMap)) {
-            return false;
-        }
-        tabContainerUi.listPopupState.delete(tabContainer);
-        return true;
-    }
-
-    closeListPopup(component) {
-        let tabContainer = this.resolveTabContainer(component);
-        let tabContainerUi = this.resolveTabContainerUi(component);
-        if (tabContainer == null || tabContainerUi == null || typeof tabContainerUi.closeListPopup !== "function") {
-            return false;
-        }
-        return tabContainerUi.closeListPopup(tabContainer);
     }
 
     ensureTabContainerHtml(component, tabContainer) {
@@ -134,7 +39,7 @@ export default class TabbedPaneUI extends ComponentUI {
             return false;
         }
 
-        let tabContainerId = typeof tabContainer.getID === "function" ? tabContainer.getID() : null;
+        let tabContainerId = typeof tabContainer.getId === "function" ? tabContainer.getId() : null;
         if (typeof tabContainerId === "string" && tabContainerId.length > 0) {
             let existing = root.find("#" + tabContainerId);
             if (existing != null) {
@@ -150,33 +55,6 @@ export default class TabbedPaneUI extends ComponentUI {
 
         host.append(tabContainerHtml);
         return true;
-    }
-
-    installManagers(component) {
-        if (typeof component.setDataManager === "function") {
-            component.setDataManager(new DataManager(this));
-        }
-
-        if (typeof component.getEditorManager === "function"
-            && component.getEditorManager() == null
-            && typeof component.setEditorManager === "function") {
-            component.setEditorManager(new EditorManager(component));
-            this.createdEditorManagers.add(component);
-        }
-    }
-
-    uninstallManagers(component) {
-        if (this.createdEditorManagers.has(component)
-            && typeof component.getEditorManager === "function"
-            && component.getEditorManager() != null
-            && typeof component.setEditorManager === "function") {
-            component.setEditorManager(null);
-            this.createdEditorManagers.delete(component);
-        }
-
-        if (typeof component.setDataManager === "function") {
-            component.setDataManager(null);
-        }
     }
 
     createModel() {
@@ -199,7 +77,7 @@ export default class TabbedPaneUI extends ComponentUI {
         component.addComponentChangeListener(this);
         component.addPropertyChangeListener(this.compHandler);
         component.addDocumentChangedListener(this.handler);
-        component.setID("cmln-" + this.createId());
+        component.setId("cmln-" + this.createId());
         this.installListeners(component);
         component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);
@@ -207,7 +85,6 @@ export default class TabbedPaneUI extends ComponentUI {
         this.installDefaults(component);
         this.installModels(component);
         component.addPropertyChangeListener(this);
-        this.installManagers(component);
         if (component.visible) {
             component.fireComponentVisible();
         } else {
@@ -222,7 +99,6 @@ export default class TabbedPaneUI extends ComponentUI {
         component.removePropertyChangeListener(this.compHandler);
         component.removeDocumentChangedListener(this.handler);
         this.uninstallListeners(component);
-        this.uninstallManagers(component);
         this.uninstallDefaults(component);
         component.removeComponentChangeListener(this.panelPluginHandler);
         component.removeDocumentChangedListener(this.panelPluginHandler);
@@ -410,7 +286,7 @@ class TabbedPluginHandler {
     }
 
     traceLifecycle(component, markerName, visible, inserted, accept, subscribe) {
-        let componentId = typeof component.getID === "function" ? component.getID() : undefined;
+        let componentId = typeof component.getId === "function" ? component.getId() : undefined;
         let componentName = typeof component.getName === "function" ? component.getName() : undefined;
         let stateAccept = typeof component.getStateAccept === "function" ? component.getStateAccept() : undefined;
         let stateSubscribe = typeof component.getStateSubscribe === "function" ? component.getStateSubscribe() : undefined;

@@ -35,8 +35,8 @@ export default class DnDBehavior {
     }
 
     createTargetSpec(component, context = {}) {
-        let componentId = component != null && typeof component.getID === "function"
-            ? component.getID()
+        let componentId = component != null && typeof component.getId === "function"
+            ? component.getId()
             : null;
         if (typeof componentId !== "string" || componentId.length < 1) {
             return null;

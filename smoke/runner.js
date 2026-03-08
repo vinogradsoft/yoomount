@@ -1,4 +1,18 @@
 (function () {
+    function safeStringify(value) {
+        let seen = new WeakSet();
+        return JSON.stringify(value, function (key, currentValue) {
+            if (currentValue == null || typeof currentValue !== 'object') {
+                return currentValue;
+            }
+            if (seen.has(currentValue)) {
+                return '[Circular]';
+            }
+            seen.add(currentValue);
+            return currentValue;
+        }, 2);
+    }
+
     function parseQuery() {
         let params = new URLSearchParams(window.location.search);
         let scenario = params.get('scenario');
@@ -49,7 +63,7 @@
             statusNode.textContent = status;
         }
         if (reportNode) {
-            reportNode.textContent = JSON.stringify(result, null, 2);
+            reportNode.textContent = safeStringify(result);
         }
 
         window.__CH_SMOKE_RESULT__ = result;

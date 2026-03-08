@@ -42,7 +42,7 @@ export default class ToolUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("Tool", component.html, [
             "tool-root",
             "tool-icon"
@@ -50,11 +50,11 @@ export default class ToolUI extends ComponentUI {
     }
 
     htmlInserted(component) {
-        $("#" + component.getID()).on('click', {component: component}, this.handleAction);
+        $("#" + component.getId()).on('click', {component: component}, this.handleAction);
     }
 
     htmlRemoved(component) {
-        $("#" + component.getID()).off('click', this.handleAction);
+        $("#" + component.getId()).off('click', this.handleAction);
     }
 
     handleAction(e) {

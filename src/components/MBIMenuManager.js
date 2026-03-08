@@ -17,7 +17,7 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     insertComponent(component, domEvent) {
-        $("#" + component.getID()).on('blur', {component: component, menuBar: this.menuBar, menuManager: this}, this.componentHandler);
+        $("#" + component.getId()).on('blur', {component: component, menuBar: this.menuBar, menuManager: this}, this.componentHandler);
     }
 
     componentHandler(domEvent) {
@@ -53,7 +53,7 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     insertPopupMenu(component, domEvent) {
-        $("#" + component.getID()).on('click', '[data-ym-role="menu-item-root"]',
+        $("#" + component.getId()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: component, menuBar: this.menuBar},
             this.popupHandler);
     }
@@ -66,7 +66,7 @@ export default class MBIMenuManager extends MenuManager {
         let component = popupMenu.getComponent(id);
         let c = domEvent.data.component;
         if (c != null) {
-            $("#" + c.getID()).focus();
+            $("#" + c.getId()).focus();
         }
         if (component == null) {
             return true;
@@ -90,11 +90,11 @@ export default class MBIMenuManager extends MenuManager {
     }
 
     deleteComponent(component, domEvent) {
-        $("#" + component.getID()).off('blur', this.componentHandler);
+        $("#" + component.getId()).off('blur', this.componentHandler);
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
+        $("#" + component.getId()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     isMenuBarRelatedTarget(target) {

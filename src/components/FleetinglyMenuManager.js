@@ -171,7 +171,7 @@ export default class FleetinglyMenuManager {
     }
 
     insertComponent(comp, e) {
-        $("#" + comp.getID()).on('blur', {component: comp, menuManager: this}, this.componentHandler);
+        $("#" + comp.getId()).on('blur', {component: comp, menuManager: this}, this.componentHandler);
     }
 
     componentHandler(e) {
@@ -204,7 +204,7 @@ export default class FleetinglyMenuManager {
     }
 
     insertPopupMenu(comp, e) {
-        $("#" + comp.getID()).on('click', '[data-ym-role="menu-item-root"]',
+        $("#" + comp.getId()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: comp, menuManager: this},
             this.popupHandler);
     }
@@ -242,11 +242,11 @@ export default class FleetinglyMenuManager {
     }
 
     deleteComponent(comp, e) {
-        $("#" + comp.getID()).off('blur', this.componentHandler);
+        $("#" + comp.getId()).off('blur', this.componentHandler);
     }
 
     deletePopupMenu(comp, e) {
-        $("#" + comp.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
+        $("#" + comp.getId()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     insertMenuItem(comp, e) {
@@ -267,7 +267,7 @@ export default class FleetinglyMenuManager {
             return;
         }
 
-        let htmlElement = document.getElementById(this.component.getID());
+        let htmlElement = document.getElementById(this.component.getId());
         if (htmlElement == null) {
             return;
         }

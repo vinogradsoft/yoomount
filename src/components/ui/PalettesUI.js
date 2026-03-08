@@ -24,7 +24,7 @@ export default class PalettesUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(panelContainer).attr('id', component.getID());
+        component.html = $(panelContainer).attr('id', component.getId());
         assertRequiredRoles("Palettes", component.html, [
             "panel-root",
             "panel-slots",
@@ -55,7 +55,7 @@ export default class PalettesUI extends AbstractPanelUI {
     }
 
     htmlInserted(component) {
-        let id = '#' + component.getID();
+        let id = '#' + component.getId();
         $(id + ' [data-ym-role="panel-expand-trigger"]').on('click', function (e) {
             component.setSizeMode('max');
         });
@@ -72,7 +72,7 @@ export default class PalettesUI extends AbstractPanelUI {
     }
 
     htmlRemoved(component) {
-        let id = '#' + component.getID();
+        let id = '#' + component.getId();
         $(id).off('click', this.executeHandle);
         $(id + ' [data-ym-role="panel-expand-trigger"]').off('click');
         $(id + ' [data-ym-role="panel-collapse-trigger"]').off('click');
@@ -83,12 +83,12 @@ export default class PalettesUI extends AbstractPanelUI {
         let model = component.selectedModel;
         if (model) {
             let idx = component.selectedModel.getSelectedIndex();
-            let childs = component.getComponents();
-            for (let i = 0; i < childs.length; i++) {
+            let children = component.getComponents();
+            for (let i = 0; i < children.length; i++) {
                 if (i !== idx) {
-                    childs[i].setSelected(false);
+                    children[i].setSelected(false);
                 } else {
-                    let childComponent = childs[i];
+                    let childComponent = children[i];
                     childComponent.isSelected(i) ? childComponent.setSelected(false) : childComponent.setSelected(true);
                 }
             }

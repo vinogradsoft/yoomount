@@ -19,7 +19,7 @@ export default class TopBarUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("TopBar", component.html, [
             "top-bar-root"
         ]);

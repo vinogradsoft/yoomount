@@ -1,32 +1,16 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/slot-container.html';
 import SlotModel from "../SlotModel";
-import DnDDomBridge from "../../dnd/DnDDomBridge";
 import {assertRequiredRoles} from "./RoleContract";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 
-function resolveElement(component) {
-    let documentElement = document.getElementById(component.getID());
-    if (documentElement != null) {
-        return documentElement;
-    }
-
-    let html = component.getHtml();
-    if (html != null && typeof html.get === 'function') {
-        return html.get();
-    }
-
-    return null;
-}
-
 export default class SlotUI extends ComponentUI {
 
     constructor() {
         super();
-        this.dndBridge = new DnDDomBridge();
     }
 
     static createUi(component) {
@@ -66,7 +50,7 @@ export default class SlotUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("Slot", component.html, [
             "slot-root",
             "slot-content",
@@ -74,20 +58,6 @@ export default class SlotUI extends ComponentUI {
             "slot-title",
             "slot-icon"
         ]);
-    }
-
-    htmlInserted(component) {
-        let element = resolveElement(component);
-        if (element != null) {
-            this.dndBridge.attachSource(element, component);
-        }
-    }
-
-    htmlRemoved(component) {
-        let element = resolveElement(component);
-        if (element != null) {
-            this.dndBridge.detachSource(element);
-        }
     }
 
     transform(component) {

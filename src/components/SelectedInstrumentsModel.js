@@ -4,18 +4,22 @@ export default class SelectedInstrumentsModel {
 
     constructor() {
         this.selectedIndex = -1;
-        this.disabledIndexes = [];
+        this.disabledIds = [];
         this.stateChangeListeners = new Map();
     }
 
-    getDisabledIndexes() {
-        return this.disabledIndexes;
+    getDisabledIds() {
+        return this.disabledIds;
     }
 
-    addDisabledIndexes(ids) {
-        var indexes = this.disabledIndexes;
-        var newDisabled = [];
-        this.disabledIndexes = this.disabledIndexes.concat(ids.filter(function (element) {
+    addDisabledIds(ids) {
+        if (!Array.isArray(ids) || ids.length === 0) {
+            return;
+        }
+
+        let indexes = this.disabledIds;
+        let newDisabled = [];
+        this.disabledIds = this.disabledIds.concat(ids.filter(function (element) {
             if (indexes.indexOf(element) === -1) {
                 newDisabled.push(element);
                 return true;
@@ -24,41 +28,45 @@ export default class SelectedInstrumentsModel {
         }));
 
         if (newDisabled.length > 0) {
-            let event = new ModelEvent(this, {indexes: newDisabled}, 'ADDED_DISABLED');
+            let event = new ModelEvent(this, {ids: newDisabled}, 'ADDED_DISABLED');
             this.fireStateChanged(event);
         }
     }
 
-    addDisabledIndex(id) {
-        let idx = this.disabledIndexes.indexOf(id);
+    addDisabledId(id) {
+        let idx = this.disabledIds.indexOf(id);
         if (idx === -1) {
-            this.disabledIndexes.push(id);
-            let event = new ModelEvent(this, {indexes: [id]}, 'ADDED_DISABLED');
+            this.disabledIds.push(id);
+            let event = new ModelEvent(this, {ids: [id]}, 'ADDED_DISABLED');
             this.fireStateChanged(event);
         }
     }
 
-    removeDisabledIndexes(ids) {
-        var removedDisabled = [];
-        this.disabledIndexes.filter(function (el) {
-            if (ids.indexOf(el) !== -1) {
-                removedDisabled.push(el);
-                return true;
+    removeDisabledIds(ids) {
+        if (!Array.isArray(ids) || ids.length === 0) {
+            return;
+        }
+
+        let removedDisabled = [];
+        this.disabledIds = this.disabledIds.filter(function (element) {
+            if (ids.indexOf(element) !== -1) {
+                removedDisabled.push(element);
+                return false;
             }
-            return false;
+            return true;
         });
 
         if (removedDisabled.length > 0) {
-            let event = new ModelEvent(this, {indexes: removedDisabled}, 'REMOVE_DISABLED');
+            let event = new ModelEvent(this, {ids: removedDisabled}, 'REMOVE_DISABLED');
             this.fireStateChanged(event);
         }
     }
 
-    removeDisabledIndex(id) {
-        let idx = this.disabledIndexes.indexOf(id);
+    removeDisabledId(id) {
+        let idx = this.disabledIds.indexOf(id);
         if (idx !== -1) {
-            this.disabledIndexes.splice(idx, 1);
-            let event = new ModelEvent(this, {indexes: [id]}, 'REMOVE_DISABLED');
+            this.disabledIds.splice(idx, 1);
+            let event = new ModelEvent(this, {ids: [id]}, 'REMOVE_DISABLED');
             this.fireStateChanged(event);
         }
     }
@@ -77,7 +85,7 @@ export default class SelectedInstrumentsModel {
     clearSelection() {
         let oldValue = this.selectedIndex;
         this.selectedIndex = -1;
-        let event = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_SELECT');
+        let event = new ModelEvent(this, {index: oldValue}, 'REMOVE_SELECT');
         this.fireStateChanged(event);
     }
 
@@ -86,20 +94,20 @@ export default class SelectedInstrumentsModel {
     }
 
     clearDisabled() {
-        let oldValue = this.disabledIndexes;
-        this.disabledIndexes = [];
+        let oldValue = this.disabledIds;
+        this.disabledIds = [];
         if (oldValue.length > 0) {
-            let event = new ModelEvent(this, {indexes: oldValue}, 'REMOVE_DISABLED');
+            let event = new ModelEvent(this, {ids: oldValue}, 'REMOVE_DISABLED');
             this.fireStateChanged(event);
         }
     }
 
     isEmptyDisabled() {
-        return this.disabledIndexes.length === 0;
+        return this.disabledIds.length === 0;
     }
 
     isDisabled(id) {
-        return this.disabledIndexes.indexOf(id) !== -1;
+        return this.disabledIds.indexOf(id) !== -1;
     }
 
     addStateChangedListener(l) {

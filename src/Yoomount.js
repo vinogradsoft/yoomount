@@ -80,7 +80,9 @@ function seedDefaultTabbedPane(appState) {
         return appState;
     }
 
-    let tabCount = typeof tabbedPane.countTabs === "function" ? tabbedPane.countTabs() : 0;
+    let tabCount = typeof tabbedPane.getTabDescriptors === "function"
+        ? tabbedPane.getTabDescriptors().length
+        : 0;
     if (tabCount > 0) {
         return appState;
     }

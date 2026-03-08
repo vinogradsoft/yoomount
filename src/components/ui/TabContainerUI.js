@@ -67,22 +67,15 @@ export default class TabContainerUI extends ComponentUI {
             return true;
         }
 
-        let idx = typeof component.getTabIndexById === "function"
-            ? component.getTabIndexById(tabId)
-            : -1;
-        if (idx < 0) {
-            return true;
-        }
-
         let selectedModel = component.getSelectedModel();
         if (selectedModel != null && typeof selectedModel.isDisabled === "function") {
-            if (selectedModel.isDisabled(idx) || selectedModel.isDisabled(tabId)) {
+            if (selectedModel.isDisabled(tabId)) {
                 return true;
             }
         }
 
-        if (typeof component.selectTab === "function") {
-            component.selectTab(idx);
+        if (typeof component.selectTabById === "function") {
+            component.selectTabById(tabId);
         }
 
         return true;

@@ -128,7 +128,7 @@ export default class Slot extends Container {
     getDnDSourceSpec() {
         let slot = this;
         return {
-            id: 'slot:' + slot.getID(),
+            id: 'slot:' + slot.getId(),
             type: DND_CONTENT_TYPES.PLUGIN_SLOT,
             feedbackLabel() {
                 let label = typeof slot.getLabel === 'function' ? slot.getLabel() : null;
@@ -148,7 +148,7 @@ export default class Slot extends Container {
                 return {
                     type: DND_CONTENT_TYPES.PLUGIN_SLOT,
                     data: {
-                        slotId: slot.getID(),
+                        slotId: slot.getId(),
                         pluginName: slot.getPluginName(),
                         label: slot.getLabel(),
                         icon: slot.getIcon()

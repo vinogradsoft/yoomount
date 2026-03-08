@@ -33,7 +33,7 @@ export default class IconButtonUI extends BasicButtonUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("IconButton", component.html, [
             "icon-button-root"
         ]);

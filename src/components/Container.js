@@ -54,7 +54,7 @@ export default class Container extends Component {
     setSpaceSelector(spaceSelector) {
         let oldValue = this.spaceSelector;
         this.spaceSelector = spaceSelector;
-        let event = new PropertyEvent(this, 'CHILDS_INDICATE_CHANGED', oldValue, spaceSelector);
+        let event = new PropertyEvent(this, 'CHILD_SPACE_SELECTOR_CHANGED', oldValue, spaceSelector);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
@@ -219,7 +219,7 @@ export default class Container extends Component {
         }
         let parent = component.getParent();
         if (parent != null) {
-            parent.removeComponentOf(component.getID());
+            parent.removeComponentOf(component.getId());
         }
 
         if (typeof insertSpaceSelector !== 'undefined') {
@@ -254,7 +254,7 @@ export default class Container extends Component {
     removeComponent(comp) {
         let parent = comp.getParent();
         if (parent === this) {
-            this.removeComponentOf(comp.getID());
+            this.removeComponentOf(comp.getId());
         }
     }
 
@@ -262,7 +262,7 @@ export default class Container extends Component {
         if (this.components.length === 0) {
             return false;
         }
-        let idx = this.components.findIndex(i => i.getID() === id);
+        let idx = this.components.findIndex(i => i.getId() === id);
 
         return this.removeComponentAt(idx);
     }
@@ -282,7 +282,7 @@ export default class Container extends Component {
         if (this.components.length === 0) {
             return -1;
         }
-        return this.components.findIndex(i => i.getID() === id);
+        return this.components.findIndex(i => i.getId() === id);
     }
 
     getComponent(id) {
@@ -316,13 +316,7 @@ export default class Container extends Component {
     }
 
     getChildConfigs(object) {
-        if (Array.isArray(object.children)) {
-            return object.children;
-        }
-        if (Array.isArray(object.childs)) {
-            return object.childs;
-        }
-        return null;
+        return Array.isArray(object.children) ? object.children : null;
     }
 
     buildFromEnvironment(environment) {
@@ -354,9 +348,8 @@ export default class Container extends Component {
         }
     }
 
-    toConfig({legacy = false} = {}) {
+    toConfig() {
         let env = {};
-        let childKey = legacy ? 'childs' : 'children';
         env.component = this.constructor.name;
         env.space = this.serializeSlotSpace(this.getInsertSpaceName(), this.getInsertSpaceSelector());
         let slots = this.getSlotOverridesEnvironment();
@@ -365,13 +358,13 @@ export default class Container extends Component {
         }
         let max = this.components.length;
         if (max > 0) {
-            env[childKey] = [];
+            env.children = [];
         }
         for (let i = 0; i < max; i++) {
             let component = this.components[i];
-            let componentEnv = component.toConfig({legacy: legacy});
+            let componentEnv = component.toConfig();
             componentEnv.space = this.serializeSlotSpace(component.getInsertSpaceName(), componentEnv.space);
-            env[childKey].push(componentEnv);
+            env.children.push(componentEnv);
         }
         return env;
     }

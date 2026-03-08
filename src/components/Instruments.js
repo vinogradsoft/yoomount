@@ -132,20 +132,20 @@ export default class Instruments extends Panel {
         return this.selectedModel.getSelectedIndex();
     }
 
-    getDisabledIndexes() {
-        return this.selectedModel.getDisabledIndexes();
+    getDisabledIds() {
+        return this.selectedModel.getDisabledIds();
     }
 
     setSelected(index) {
         this.selectedModel.setSelectedIndex(index);
     }
 
-    addDisabledIndexes(ids) {
-        this.selectedModel.addDisabledIndexes(ids);
+    addDisabledIds(ids) {
+        this.selectedModel.addDisabledIds(ids);
     }
 
-    removeDisabledIndexes(ids) {
-        this.selectedModel.removeDisabledIndexes(ids);
+    removeDisabledIds(ids) {
+        this.selectedModel.removeDisabledIds(ids);
     }
 
     isSelected() {

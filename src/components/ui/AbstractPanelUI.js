@@ -145,7 +145,7 @@ class PanelPluginHandler {
     }
 
     traceLifecycle(component, markerName, visible, inserted, accept) {
-        let componentId = typeof component.getID === 'function' ? component.getID() : undefined;
+        let componentId = typeof component.getId === 'function' ? component.getId() : undefined;
         let componentName = typeof component.getName === 'function' ? component.getName() : undefined;
         let stateAccept = typeof component.getStateAccept === 'function' ? component.getStateAccept() : undefined;
         let stateSubscribe = typeof component.getStateSubscribe === 'function' ? component.getStateSubscribe() : undefined;

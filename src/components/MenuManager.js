@@ -172,7 +172,7 @@ export default class MenuManager {
         if (popupMenu == null) {
             return;
         }
-        let htmlElement = document.getElementById(this.component.getID());
+        let htmlElement = document.getElementById(this.component.getId());
         if (htmlElement == null) {
             return;
         }
@@ -183,7 +183,7 @@ export default class MenuManager {
     }
 
     insertComponent(component, domEvent) {
-        $("#" + component.getID()).on('blur', {component: component, menuManager: this}, this.componentHandler);
+        $("#" + component.getId()).on('blur', {component: component, menuManager: this}, this.componentHandler);
     }
 
     componentHandler(domEvent) {
@@ -212,7 +212,7 @@ export default class MenuManager {
     }
 
     insertPopupMenu(component, domEvent) {
-        $("#" + component.getID()).on('click', '[data-ym-role="menu-item-root"]',
+        $("#" + component.getId()).on('click', '[data-ym-role="menu-item-root"]',
             {component: this.component, popupMenu: component},
             this.popupHandler);
     }
@@ -245,11 +245,11 @@ export default class MenuManager {
     }
 
     deleteComponent(component, domEvent) {
-        $("#" + component.getID()).off('blur', this.componentHandler);
+        $("#" + component.getId()).off('blur', this.componentHandler);
     }
 
     deletePopupMenu(component, domEvent) {
-        $("#" + component.getID()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
+        $("#" + component.getId()).off('click', '[data-ym-role="menu-item-root"]', this.popupHandler);
     }
 
     deleteMenuItem(component, domEvent) {

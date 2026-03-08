@@ -4,7 +4,7 @@ import {
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT,
     WORKSPACE_SET_ACTIVE_VIEW
-} from "../components/WorkspaceIntentNames";
+} from "./WorkspacePlanningIntentNames";
 import {
     ACTIVE_CONTEXT_ALIAS,
     createPlanAliasState,
@@ -69,11 +69,11 @@ export default class PlanValidator {
         let planningContext = resolver != null && typeof resolver.resolvePlanningContext === 'function'
             ? resolver.resolvePlanningContext({contextId: contextId})
             : null;
-        let hostRuntime = resolver != null && typeof resolver.getEditorHostRuntime === 'function'
-            ? resolver.getEditorHostRuntime()
-            : null;
-        let registeredViews = hostRuntime != null && typeof hostRuntime.getViews === 'function'
-            ? hostRuntime.getViews().map(function (view) {
+        let resolvedViews = resolver != null && typeof resolver.resolveRegisteredViews === 'function'
+            ? resolver.resolveRegisteredViews({contextId: contextId})
+            : [];
+        let registeredViews = Array.isArray(resolvedViews)
+            ? resolvedViews.map(function (view) {
                 return view.viewId;
             })
             : [];
@@ -202,7 +202,7 @@ export default class PlanValidator {
             let viewId = normalizeNullableString(meta.viewId);
             if (viewId == null) {
                 errors.push(createError(index, 'MISSING_VIEW_ID', 'WORKSPACE_SET_ACTIVE_VIEW requires viewId'));
-            } else if (registeredViews.indexOf(viewId) === -1) {
+            } else if (registeredViews.length > 0 && registeredViews.indexOf(viewId) === -1) {
                 errors.push(createError(index, 'UNKNOWN_VIEW', 'View "' + viewId + '" is not registered'));
             }
             return {

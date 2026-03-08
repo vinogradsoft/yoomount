@@ -28,7 +28,7 @@ export default class PopUpMenuUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("PopUpMenu", component.html, [
             "popup-menu-root"
         ]);
@@ -43,14 +43,14 @@ export default class PopUpMenuUI extends ComponentUI {
     }
 
     htmlInserted(component) {
-        let el = $('#' + component.getID());
+        let el = $('#' + component.getId());
         if (el) {
             el.on('mouseover', '[data-ym-role="menu-item-root"]', {popupMenu: component}, this.executeHandle);
         }
     }
 
     htmlRemoved(component) {
-        $('#' + component.getID()).off('mouseover', this.executeHandle);
+        $('#' + component.getId()).off('mouseover', this.executeHandle);
     }
 
     executeHandle(e) {
@@ -89,7 +89,7 @@ export default class PopUpMenuUI extends ComponentUI {
         if (html) {
             $(html).appendTo('body');
         }
-        let el = $('#' + popupMenu.getID());
+        let el = $('#' + popupMenu.getId());
         if (el) {
             setStateFlag(el, "open", true);
         }
@@ -99,7 +99,7 @@ export default class PopUpMenuUI extends ComponentUI {
     componentHidden(event) {
         let popupMenu = event.getSource();
         if (popupMenu.isDocumentInserted()) {
-            let selector = '#' + popupMenu.getID();
+            let selector = '#' + popupMenu.getId();
             popupMenu.html = $(selector).clone();
             setStateFlag(popupMenu.html, "open", false);
             $(selector).remove();

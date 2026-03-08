@@ -33,15 +33,15 @@ export default class BasicButtonUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
     }
 
     htmlInserted(component) {
-        $("#" + component.getID()).on('click', {component: component}, this.handleAction);
+        $("#" + component.getId()).on('click', {component: component}, this.handleAction);
     }
 
     htmlRemoved(component) {
-        $("#" + component.getID()).off('click', this.handleAction);
+        $("#" + component.getId()).off('click', this.handleAction);
     }
 
     handleAction(e) {

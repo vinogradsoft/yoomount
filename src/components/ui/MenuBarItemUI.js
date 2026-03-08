@@ -27,7 +27,7 @@ export default class MenuBarItemUI extends ToolUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("MenuBarItem", component.html, [
             "menu-bar-item-root",
             "menu-bar-item-title"

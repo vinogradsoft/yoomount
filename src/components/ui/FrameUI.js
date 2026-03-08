@@ -18,7 +18,7 @@ export default class FrameUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("Frame", component.html, [
             "frame-root",
             "frame-top",
@@ -91,8 +91,8 @@ export default class FrameUI extends ComponentUI {
         let parent = frame.getParent();
         if (parent == null) {
             if (frame.isDocumentInserted()) {
-                let selector = '#' + frame.getID();
-                frame.html = $('#' + frame.getID()).clone();
+                let selector = '#' + frame.getId();
+                frame.html = $('#' + frame.getId()).clone();
                 $(selector).remove();
                 frame.removeFromDocument();
             }

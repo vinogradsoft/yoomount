@@ -36,7 +36,7 @@ function resolveTabIdFromReference(tabContainer, reference) {
 
     if (Number.isInteger(reference) && tabContainer != null && typeof tabContainer.getTab === "function") {
         let tab = tabContainer.getTab(reference);
-        return tab != null && typeof tab.getID === "function" ? tab.getID() : null;
+        return tab != null && typeof tab.getId === "function" ? tab.getId() : null;
     }
 
     if (reference != null && typeof reference === "object") {
@@ -47,7 +47,7 @@ function resolveTabIdFromReference(tabContainer, reference) {
 
         if (Number.isInteger(reference.index) && tabContainer != null && typeof tabContainer.getTab === "function") {
             let tab = tabContainer.getTab(reference.index);
-            return tab != null && typeof tab.getID === "function" ? tab.getID() : null;
+            return tab != null && typeof tab.getId === "function" ? tab.getId() : null;
         }
     }
 
@@ -422,7 +422,7 @@ export default class TabbedPane extends Container {
         if (tabId == null) {
             return false;
         }
-        return this.selectTab(tabId);
+        return this.applySelectTabById(tabId);
     }
 
     closeByIntentPayload(payload) {
@@ -430,14 +430,14 @@ export default class TabbedPane extends Container {
         if (tabId == null) {
             return false;
         }
-        return this.closeTab(tabId) != null;
+        return this.applyCloseTabById(tabId);
     }
 
     moveByIntentPayload(payload) {
         if (payload != null
             && typeof payload.sourceTabId === "string"
             && typeof payload.targetTabId === "string") {
-            return this.moveTabById(payload.sourceTabId, payload.targetTabId, payload.position);
+            return this.applyMoveTabById(payload.sourceTabId, payload.targetTabId, payload.position);
         }
 
         let fromIndex = payload != null && Number.isInteger(payload.fromIndex) ? payload.fromIndex : -1;
@@ -446,7 +446,7 @@ export default class TabbedPane extends Container {
             return false;
         }
 
-        return this.moveTab(fromIndex, toIndex);
+        return this.applyMoveTab(fromIndex, toIndex);
     }
 
     updateByIntentPayload(payload) {
@@ -464,7 +464,7 @@ export default class TabbedPane extends Container {
             return false;
         }
 
-        return this.updateTab(tabId, patch);
+        return this.applyUpdateTab(tabId, patch);
     }
 
     getName() {
@@ -537,68 +537,20 @@ export default class TabbedPane extends Container {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getTabs() {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getTabs !== "function") {
-            return [];
-        }
-        return tabContainer.getTabs();
-    }
-
-    countTabs() {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.countTabs !== "function") {
-            return 0;
-        }
-        return tabContainer.countTabs();
-    }
-
-    hasTab(tabId) {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.hasTab !== "function") {
-            return false;
-        }
-        return tabContainer.hasTab(tabId);
-    }
-
-    getTab(index) {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getTab !== "function") {
-            return null;
-        }
-        return tabContainer.getTab(index);
-    }
-
-    getTabById(tabId) {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getTabById !== "function") {
-            return null;
-        }
-        return tabContainer.getTabById(tabId);
-    }
-
-    getTabIndexById(tabId) {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getTabIndexById !== "function") {
-            return -1;
-        }
-        return tabContainer.getTabIndexById(tabId);
-    }
-
-    getSelectedTabIndex() {
-        let tabContainer = this.getTabContainer();
-        if (tabContainer == null || typeof tabContainer.getSelectedTabIndex !== "function") {
-            return -1;
-        }
-        return tabContainer.getSelectedTabIndex();
-    }
-
-    getSelectedTabId() {
+    getActiveContextId() {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.getSelectedTabId !== "function") {
             return null;
         }
         return tabContainer.getSelectedTabId();
+    }
+
+    hasContext(contextId) {
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.hasTab !== "function") {
+            return false;
+        }
+        return tabContainer.hasTab(contextId);
     }
 
     setSelectedModel(selectedModel) {
@@ -696,20 +648,15 @@ export default class TabbedPane extends Container {
         return result;
     }
 
-    closeTab(reference) {
+    applyCloseTabById(tabId) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.removeTabById !== "function") {
-            return null;
-        }
-
-        let tabId = resolveTabIdFromReference(tabContainer, reference);
-        if (tabId == null) {
-            return null;
+            return false;
         }
 
         let removed = tabContainer.removeTabById(tabId);
         if (removed == null) {
-            return null;
+            return false;
         }
 
         if (this.contentHost != null) {
@@ -717,17 +664,12 @@ export default class TabbedPane extends Container {
         }
 
         this.syncContentHost();
-        return removed;
+        return true;
     }
 
-    selectTab(reference) {
+    applySelectTabById(tabId) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.selectTabById !== "function") {
-            return false;
-        }
-
-        let tabId = resolveTabIdFromReference(tabContainer, reference);
-        if (tabId == null) {
             return false;
         }
 
@@ -738,7 +680,7 @@ export default class TabbedPane extends Container {
         return selected;
     }
 
-    moveTab(fromIndex, toIndex) {
+    applyMoveTab(fromIndex, toIndex) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.moveTab !== "function") {
             return false;
@@ -751,7 +693,7 @@ export default class TabbedPane extends Container {
         return moved;
     }
 
-    moveTabById(sourceTabId, targetTabId, position = "before") {
+    applyMoveTabById(sourceTabId, targetTabId, position = "before") {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.moveTabById !== "function") {
             return false;
@@ -764,7 +706,7 @@ export default class TabbedPane extends Container {
         return moved;
     }
 
-    updateTab(reference, patch) {
+    applyUpdateTab(reference, patch) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || patch == null || typeof patch !== "object") {
             return false;
@@ -820,7 +762,10 @@ export default class TabbedPane extends Container {
     }
 
     createSharedEditorContext(tabId, contentComponent) {
-        let tab = this.getTabById(tabId);
+        let tabContainer = this.getTabContainer();
+        let tab = tabContainer != null && typeof tabContainer.getTabById === "function"
+            ? tabContainer.getTabById(tabId)
+            : null;
         return {
             tabId: tabId,
             descriptor: this.getTabDescriptorById(tabId),
@@ -839,7 +784,7 @@ export default class TabbedPane extends Container {
         }
 
         contentHost.sync({
-            activeTabId: this.getSelectedTabId(),
+            activeTabId: this.getActiveContextId(),
             strategy: this.getContentSwitchStrategy(),
             tabApiFactory: (tabId) => this.createTabApi(tabId),
             contextFactory: (tabId, contentComponent) => this.createSharedEditorContext(tabId, contentComponent),
@@ -849,7 +794,7 @@ export default class TabbedPane extends Container {
     }
 
     getTabApi(tabId = null) {
-        let resolvedTabId = normalizeNonEmptyString(tabId) || this.getSelectedTabId();
+        let resolvedTabId = normalizeNonEmptyString(tabId) || this.getActiveContextId();
         if (resolvedTabId == null) {
             return null;
         }
@@ -864,52 +809,85 @@ export default class TabbedPane extends Container {
                 return tabId;
             },
             exists() {
-                return tabbedPane.hasTab(tabId);
+                return tabbedPane.hasContext(tabId);
             },
             select() {
-                return tabbedPane.selectTab(tabId);
+                return tabbedPane.applyIntent(TABBED_PANE_SELECT_TAB, {
+                    tabId: tabId
+                });
             },
             close() {
-                return tabbedPane.closeTab(tabId) != null;
+                return tabbedPane.applyIntent(TABBED_PANE_CLOSE_TAB, {
+                    tabId: tabId
+                });
             },
             moveBefore(targetTabId) {
-                return tabbedPane.moveTabById(tabId, targetTabId, "before");
+                return tabbedPane.applyIntent(TABBED_PANE_MOVE_TAB, {
+                    sourceTabId: tabId,
+                    targetTabId: targetTabId,
+                    position: "before"
+                });
             },
             moveAfter(targetTabId) {
-                return tabbedPane.moveTabById(tabId, targetTabId, "after");
+                return tabbedPane.applyIntent(TABBED_PANE_MOVE_TAB, {
+                    sourceTabId: tabId,
+                    targetTabId: targetTabId,
+                    position: "after"
+                });
             },
             setTitle(title) {
-                return tabbedPane.updateTab(tabId, {
-                    title: title
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        title: title
+                    }
                 });
             },
             setIcon(icon) {
-                return tabbedPane.updateTab(tabId, {
-                    icon: icon
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        icon: icon
+                    }
                 });
             },
             setTooltip(tooltip) {
-                return tabbedPane.updateTab(tabId, {
-                    tooltip: tooltip
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        tooltip: tooltip
+                    }
                 });
             },
             setClosable(closable) {
-                return tabbedPane.updateTab(tabId, {
-                    closable: closable
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        closable: closable
+                    }
                 });
             },
             setDirty(dirty) {
-                return tabbedPane.updateTab(tabId, {
-                    dirty: dirty
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        dirty: dirty
+                    }
                 });
             },
             setEnabled(enabled) {
-                return tabbedPane.updateTab(tabId, {
-                    enabled: enabled
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: {
+                        enabled: enabled
+                    }
                 });
             },
             update(patch) {
-                return tabbedPane.updateTab(tabId, patch);
+                return tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                    tabId: tabId,
+                    patch: patch
+                });
             },
             getDescriptor() {
                 return tabbedPane.getTabDescriptorById(tabId);

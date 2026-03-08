@@ -88,7 +88,7 @@ export default class Tab extends Tool {
     createDnDSourceSpec() {
         let tab = this;
         return {
-            id: "tab:" + tab.getID(),
+            id: "tab:" + tab.getId(),
             type: DND_CONTENT_TYPES.TAB_CONTEXT,
             feedbackLabel() {
                 let label = typeof tab.getLabel === "function" ? tab.getLabel() : null;
@@ -102,7 +102,7 @@ export default class Tab extends Tool {
                 return {
                     type: DND_CONTENT_TYPES.TAB_CONTEXT,
                     data: {
-                        contextId: tab.getID(),
+                        contextId: tab.getId(),
                         label: tab.getLabel()
                     }
                 };

@@ -33,7 +33,7 @@ export default class MenuItemUI extends ToolUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("MenuItem", component.html, [
             "menu-item-root",
             "menu-item-icon",
@@ -153,13 +153,13 @@ export default class MenuItemUI extends ToolUI {
     }
 
     htmlInserted(component) {
-        $("#" + component.getID()).on('click', {component: component}, this.actionPerformed);
+        $("#" + component.getId()).on('click', {component: component}, this.actionPerformed);
     }
 
     htmlRemoved(component) {
         super.htmlRemoved(component);
         component.setSelected(false);
-        $("#" + component.getID()).off('click', this.actionPerformed);
+        $("#" + component.getId()).off('click', this.actionPerformed);
     }
 
     actionPerformed(e) {

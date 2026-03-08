@@ -13,10 +13,8 @@ export default class PlatformBootstrap {
         let provider = this.resolveProvider(source);
         return provider.load().then((config) => {
             let frame = this.frameFactory();
-            if (frame && typeof frame.setRuntimeConfig === 'function') {
+            if (frame != null && typeof frame.setRuntimeConfig === 'function') {
                 frame.setRuntimeConfig(config);
-            } else {
-                frame.setMaster(config);
             }
             return {
                 frame: frame,

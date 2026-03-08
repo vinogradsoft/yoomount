@@ -224,49 +224,60 @@ body {
     background-color: #383838;
 }
 
-.cmln-dnd-source{
+.cmln-dnd-source,
+[data-ym-dnd-source-attached]{
     user-select: none;
 }
 
-.cmln-dnd-dragging{
+.cmln-dnd-dragging,
+[data-ym-dnd-source-state="dragging"]{
     opacity: 0.65;
 }
 
-.cmln-dnd-target-accept{
+.cmln-dnd-target-accept,
+[data-ym-dnd-target-accept]{
     outline: 2px dashed #8dcf72;
     outline-offset: -3px;
 }
 
-.cmln-dnd-target-reject{
+.cmln-dnd-target-reject,
+[data-ym-dnd-target-reject]{
     outline: 2px dashed #d26f6f;
     outline-offset: -3px;
 }
 
-.cmln-dnd-target-over{
+.cmln-dnd-target-over,
+[data-ym-dnd-target-over]{
     background: linear-gradient(180deg, rgba(141, 207, 114, 0.12), rgba(141, 207, 114, 0.04));
 }
 
-body.cmln-dnd-feedback-active{
+body.cmln-dnd-feedback-active,
+body[data-ym-dnd-feedback-active]{
     cursor: grabbing;
 }
 
-body.cmln-dnd-feedback-accept.cmln-dnd-effect-copy{
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-copy,
+body[data-ym-dnd-feedback-accept][data-ym-dnd-effect="copy"]{
     cursor: copy;
 }
 
-body.cmln-dnd-feedback-accept.cmln-dnd-effect-move{
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-move,
+body[data-ym-dnd-feedback-accept][data-ym-dnd-effect="move"]{
     cursor: move;
 }
 
-body.cmln-dnd-feedback-accept.cmln-dnd-effect-link{
+body.cmln-dnd-feedback-accept.cmln-dnd-effect-link,
+body[data-ym-dnd-feedback-accept][data-ym-dnd-effect="link"]{
     cursor: alias;
 }
 
-body.cmln-dnd-feedback-reject{
+body.cmln-dnd-feedback-reject,
+body[data-ym-dnd-feedback-reject]{
     cursor: not-allowed;
 }
 
-.cmln-dnd-feedback-overlay{
+.cmln-dnd-feedback-overlay,
+[data-ym-role="dnd-feedback-overlay"]{
     position: fixed;
     left: 16px;
     top: 16px;
@@ -292,7 +303,8 @@ body.cmln-dnd-feedback-reject{
     transition: opacity 120ms linear, transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
 }
 
-.cmln-dnd-feedback-overlay::before{
+.cmln-dnd-feedback-overlay::before,
+[data-ym-role="dnd-feedback-overlay"]::before{
     content: '';
     position: absolute;
     top: 0px;
@@ -302,7 +314,8 @@ body.cmln-dnd-feedback-reject{
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
 }
 
-.cmln-dnd-feedback-overlay::after{
+.cmln-dnd-feedback-overlay::after,
+[data-ym-role="dnd-feedback-overlay"]::after{
     content: '';
     position: absolute;
     inset: 0px;
@@ -311,12 +324,14 @@ body.cmln-dnd-feedback-reject{
     pointer-events: none;
 }
 
-.cmln-dnd-feedback-overlay.cmln-show{
+.cmln-dnd-feedback-overlay.cmln-show,
+[data-ym-role="dnd-feedback-overlay"][data-ym-state-open]{
     opacity: 1;
     transform: translateY(0px);
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-accept]{
     border-color: rgba(141, 207, 114, 0.82);
     box-shadow:
         0 18px 40px rgba(0, 0, 0, 0.32),
@@ -324,11 +339,13 @@ body.cmln-dnd-feedback-reject{
         0 0 24px rgba(141, 207, 114, 0.16);
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept::before{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept::before,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-accept]::before{
     background: linear-gradient(90deg, rgba(141, 207, 114, 0.98), rgba(209, 238, 172, 0.52));
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-reject]{
     border-color: rgba(210, 111, 111, 0.82);
     box-shadow:
         0 18px 40px rgba(0, 0, 0, 0.32),
@@ -336,11 +353,13 @@ body.cmln-dnd-feedback-reject{
         0 0 24px rgba(210, 111, 111, 0.16);
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject::before{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject::before,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-reject]::before{
     background: linear-gradient(90deg, rgba(210, 111, 111, 0.98), rgba(244, 173, 173, 0.5));
 }
 
-.cmln-dnd-feedback-status{
+.cmln-dnd-feedback-status,
+[data-ym-role="dnd-feedback-status"]{
     font-size: 1.1rem;
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -348,15 +367,18 @@ body.cmln-dnd-feedback-reject{
     color: rgba(247, 249, 252, 0.98);
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-status{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-status,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-accept] [data-ym-role="dnd-feedback-status"]{
     color: #c8ecb4;
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-status{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-status,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-reject] [data-ym-role="dnd-feedback-status"]{
     color: #f2b1b1;
 }
 
-.cmln-dnd-feedback-meta{
+.cmln-dnd-feedback-meta,
+[data-ym-role="dnd-feedback-meta"]{
     margin-top: 10px;
     display: flex;
     flex-direction: column;
@@ -365,7 +387,10 @@ body.cmln-dnd-feedback-reject{
 
 .cmln-dnd-feedback-source,
 .cmln-dnd-feedback-target,
-.cmln-dnd-feedback-effect{
+.cmln-dnd-feedback-effect,
+[data-ym-role="dnd-feedback-source"],
+[data-ym-role="dnd-feedback-target"],
+[data-ym-role="dnd-feedback-effect"]{
     min-height: 18px;
     padding: 6px 10px;
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -378,44 +403,52 @@ body.cmln-dnd-feedback-reject{
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-.cmln-dnd-feedback-source{
+.cmln-dnd-feedback-source,
+[data-ym-role="dnd-feedback-source"]{
     background: rgba(99, 174, 255, 0.12);
     color: #dbeeff;
 }
 
-.cmln-dnd-feedback-target{
+.cmln-dnd-feedback-target,
+[data-ym-role="dnd-feedback-target"]{
     background: rgba(255, 255, 255, 0.08);
     color: #f4f6f8;
 }
 
-.cmln-dnd-feedback-effect{
+.cmln-dnd-feedback-effect,
+[data-ym-role="dnd-feedback-effect"]{
     background: rgba(255, 223, 127, 0.14);
     color: #ffe7a1;
     font-weight: 700;
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-target{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-target,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-accept] [data-ym-role="dnd-feedback-target"]{
     background: rgba(141, 207, 114, 0.15);
     color: #dcf4cf;
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-effect{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-accept .cmln-dnd-feedback-effect,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-accept] [data-ym-role="dnd-feedback-effect"]{
     background: rgba(141, 207, 114, 0.18);
     color: #e4f7d9;
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-target{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-target,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-reject] [data-ym-role="dnd-feedback-target"]{
     background: rgba(210, 111, 111, 0.14);
     color: #ffd7d7;
 }
 
-.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-effect{
+.cmln-dnd-feedback-overlay.cmln-dnd-overlay-reject .cmln-dnd-feedback-effect,
+[data-ym-role="dnd-feedback-overlay"][data-ym-dnd-overlay-reject] [data-ym-role="dnd-feedback-effect"]{
     background: rgba(210, 111, 111, 0.18);
     color: #ffd4d4;
 }
 
 @media (prefers-reduced-motion: reduce){
-    .cmln-dnd-feedback-overlay{
+    .cmln-dnd-feedback-overlay,
+    [data-ym-role="dnd-feedback-overlay"]{
         transition: none;
     }
 }

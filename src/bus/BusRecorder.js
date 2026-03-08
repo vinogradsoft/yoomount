@@ -170,8 +170,8 @@ function getTabbedPane(bus) {
 }
 
 function getSelectedContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
-        return tabbedPane.getSelectedTabId();
+    if (tabbedPane != null && typeof tabbedPane.getActiveContextId === 'function') {
+        return tabbedPane.getActiveContextId();
     }
     return null;
 }
@@ -181,8 +181,8 @@ function hasContext(tabbedPane, contextId) {
         return false;
     }
 
-    if (typeof tabbedPane.getTabById === 'function') {
-        return tabbedPane.getTabById(contextId) != null;
+    if (typeof tabbedPane.hasContext === 'function') {
+        return tabbedPane.hasContext(contextId);
     }
 
     if (typeof tabbedPane.getTabDescriptors === 'function') {

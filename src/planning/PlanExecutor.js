@@ -6,6 +6,11 @@ import {
     WORKSPACE_SET_ACTIVE_VIEW
 } from "./WorkspacePlanningIntentNames";
 import {
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "../components/TabbedPaneIntentNames";
+import {
     createPlanAliasState,
     openContextInAliasState,
     removeContextFromAliasState,
@@ -50,8 +55,8 @@ function cloneValue(value) {
 }
 
 function getActiveContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getSelectedTabId === 'function') {
-        return normalizeNullableString(tabbedPane.getSelectedTabId());
+    if (tabbedPane != null && typeof tabbedPane.getActiveContextId === 'function') {
+        return normalizeNullableString(tabbedPane.getActiveContextId());
     }
     return null;
 }
@@ -82,7 +87,7 @@ function resolveHostedComponent(meta) {
         return null;
     }
 
-    if (typeof component.getParent === 'function' && typeof component.getID === 'function') {
+    if (typeof component.getParent === 'function' && typeof component.getId === 'function') {
         return component;
     }
 
@@ -289,7 +294,7 @@ export default class PlanExecutor {
             let tab = new Tab();
             let contextId = resolveContextIdFromMeta(meta);
             if (contextId != null) {
-                tab.setID(contextId);
+                tab.setId(contextId);
             }
 
             let hostedComponent = resolveHostedComponent(meta);
@@ -322,7 +327,7 @@ export default class PlanExecutor {
 
         if (name === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
             let activeContextId = getActiveContextId(tabbedPane);
-            if (activeContextId == null || typeof tabbedPane.closeTab !== 'function') {
+            if (activeContextId == null || typeof tabbedPane.applyIntent !== 'function') {
                 return {
                     index: index,
                     name: name,
@@ -331,8 +336,8 @@ export default class PlanExecutor {
                 };
             }
 
-            let closed = tabbedPane.closeTab(activeContextId);
-            if (closed == null) {
+            let closed = tabbedPane.applyIntent(TABBED_PANE_CLOSE_TAB, {tabId: activeContextId});
+            if (!closed) {
                 return {
                     index: index,
                     name: name,
@@ -355,8 +360,8 @@ export default class PlanExecutor {
         let resolvedContextId = resolvePlanContextId(aliasState, reference);
 
         if (name === WORKSPACE_SELECT_CONTEXT) {
-            let selected = resolvedContextId != null && typeof tabbedPane.selectTab === 'function'
-                ? tabbedPane.selectTab(resolvedContextId)
+            let selected = resolvedContextId != null && typeof tabbedPane.applyIntent === 'function'
+                ? tabbedPane.applyIntent(TABBED_PANE_SELECT_TAB, {tabId: resolvedContextId})
                 : false;
             if (!selected) {
                 return {
@@ -376,10 +381,10 @@ export default class PlanExecutor {
         }
 
         if (name === WORKSPACE_CLOSE_CONTEXT) {
-            let closed = resolvedContextId != null && typeof tabbedPane.closeTab === 'function'
-                ? tabbedPane.closeTab(resolvedContextId)
-                : null;
-            if (closed == null) {
+            let closed = resolvedContextId != null && typeof tabbedPane.applyIntent === 'function'
+                ? tabbedPane.applyIntent(TABBED_PANE_CLOSE_TAB, {tabId: resolvedContextId})
+                : false;
+            if (!closed) {
                 return {
                     index: index,
                     name: name,
@@ -399,7 +404,7 @@ export default class PlanExecutor {
 
         if (name === WORKSPACE_SET_ACTIVE_VIEW) {
             let resolvedViewId = normalizeNullableString(meta.viewId);
-            if (resolvedViewId == null || resolvedContextId == null || typeof tabbedPane.updateTab !== 'function') {
+            if (resolvedViewId == null || resolvedContextId == null || typeof tabbedPane.applyIntent !== 'function') {
                 return {
                     index: index,
                     name: name,
@@ -408,9 +413,12 @@ export default class PlanExecutor {
                 };
             }
 
-            let changed = tabbedPane.updateTab(resolvedContextId, {
-                contextData: {
-                    activeViewId: resolvedViewId
+            let changed = tabbedPane.applyIntent(TABBED_PANE_UPDATE_TAB, {
+                tabId: resolvedContextId,
+                patch: {
+                    contextData: {
+                        activeViewId: resolvedViewId
+                    }
                 }
             });
 

@@ -88,6 +88,10 @@ export default class DnDFeedbackRenderer {
         setValue(body, ATTR.FEEDBACK_STATE, session.state);
 
         if (activeEntry == null || activeEntry.decision == null) {
+            body.removeAttribute(ATTR.FEEDBACK_ACCEPT);
+            body.removeAttribute(ATTR.FEEDBACK_REJECT);
+            body.removeAttribute(ATTR.FEEDBACK_EFFECT);
+            body.removeAttribute(ATTR.FEEDBACK_TARGET);
             return;
         }
 

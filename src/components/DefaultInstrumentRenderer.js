@@ -10,7 +10,7 @@ export default class DefaultInstrumentRenderer {
         let pluginStorage = component.bus.getPluginStorage();
         let plugin = pluginStorage.getPluginByName(item.name);
         let icon = plugin.getIcon();
-        this.visualizeComponent.setID(item.id);
+        this.visualizeComponent.setId(item.id);
         this.visualizeComponent.setSelected(isSelected);
         this.visualizeComponent.setIcon(icon);
         let html = this.visualizeComponent.getHtml();

@@ -32,7 +32,7 @@ export default class MenuBarUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getID());
+        component.html = $(container).attr('id', component.getId());
         assertRequiredRoles("MenuBar", component.html, [
             "menu-bar-root"
         ]);
@@ -43,22 +43,22 @@ export default class MenuBarUI extends AbstractPanelUI {
         if (model) {
             let idx = model.getSelectedIndex();
             let isSelected = model.isSelected();
-            let childs = component.getComponents();
+            let children = component.getComponents();
             if (isSelected) {
-                for (let i = 0; i < childs.length; i++) {
+                for (let i = 0; i < children.length; i++) {
                     if (i !== idx) {
-                        childs[i].setSelected(false);
+                        children[i].setSelected(false);
                     } else {
-                        let components = childs[i];
+                        let components = children[i];
                         components.setSelected(true);
                     }
                 }
             } else {
-                for (let i = 0; i < childs.length; i++) {
+                for (let i = 0; i < children.length; i++) {
                     if (i !== idx) {
-                        childs[i].setSelected(false);
+                        children[i].setSelected(false);
                     } else {
-                        let components = childs[i];
+                        let components = children[i];
                         components.isSelected(i) ? components.setSelected(false) : components.setSelected(true);
                     }
                 }
@@ -69,11 +69,11 @@ export default class MenuBarUI extends AbstractPanelUI {
     htmlInserted(component) {
         let selectedModel = component.getSelectedModel();
         this.switchEventHandler(selectedModel.isSelected(), component);
-        $('#' + component.getID()).on('click', '[data-ym-role="menu-bar-item-root"]', {menubar: component}, this.clickHandler);
+        $('#' + component.getId()).on('click', '[data-ym-role="menu-bar-item-root"]', {menubar: component}, this.clickHandler);
     }
 
     htmlRemoved(component) {
-        let selector = '#' + component.getID();
+        let selector = '#' + component.getId();
         $(selector).off('click', '[data-ym-role="menu-bar-item-root"]', this.clickHandler);
         $(selector).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
     }
@@ -108,9 +108,9 @@ export default class MenuBarUI extends AbstractPanelUI {
         }
 
         if (boolHover) {
-            $('#' + menubar.getID()).on('mouseover', '[data-ym-role="menu-bar-item-root"]', {menubar: menubar}, this.executeHandle);
+            $('#' + menubar.getId()).on('mouseover', '[data-ym-role="menu-bar-item-root"]', {menubar: menubar}, this.executeHandle);
         } else {
-            $('#' + menubar.getID()).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
+            $('#' + menubar.getId()).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
         }
     }
 

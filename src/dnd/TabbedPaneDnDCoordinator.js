@@ -1,6 +1,7 @@
 import DnDCoordinator from "./DnDCoordinator";
 import DropSurface from "./DropSurface";
 import {DND_CONTENT_TYPES, DND_EFFECTS} from "./DnDConstants";
+import {TABBED_PANE_MOVE_TAB} from "../components/TabbedPaneIntentNames";
 
 function normalizeLabel(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
@@ -9,8 +10,8 @@ function normalizeLabel(value) {
 export default class TabbedPaneDnDCoordinator extends DnDCoordinator {
 
     getGroupId(component) {
-        let componentId = component != null && typeof component.getID === "function"
-            ? component.getID()
+        let componentId = component != null && typeof component.getId === "function"
+            ? component.getId()
             : null;
         if (typeof componentId === "string" && componentId.length > 0) {
             return "tabbed-pane:" + componentId;
@@ -119,8 +120,8 @@ export default class TabbedPaneDnDCoordinator extends DnDCoordinator {
                 };
             }
 
-            let selectedTabId = typeof component.getSelectedTabId === "function"
-                ? component.getSelectedTabId()
+            let selectedTabId = typeof component.getActiveContextId === "function"
+                ? component.getActiveContextId()
                 : null;
 
             if (typeof selectedTabId !== "string" || selectedTabId.length < 1 || selectedTabId === sourceTabId) {
@@ -130,8 +131,12 @@ export default class TabbedPaneDnDCoordinator extends DnDCoordinator {
                 };
             }
 
-            let moved = typeof component.moveTabById === "function"
-                ? component.moveTabById(sourceTabId, selectedTabId, "before")
+            let moved = typeof component.applyIntent === "function"
+                ? component.applyIntent(TABBED_PANE_MOVE_TAB, {
+                    sourceTabId: sourceTabId,
+                    targetTabId: selectedTabId,
+                    position: "before"
+                })
                 : false;
 
             return {

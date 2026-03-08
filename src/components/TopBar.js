@@ -22,19 +22,18 @@ export default class TopBar extends Container {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    toConfig({legacy = false} = {}) {
+    toConfig() {
         let selfEnv = {};
-        let childKey = legacy ? 'childs' : 'children';
         selfEnv.component = this.constructor.name;
         selfEnv.space = this.getInsertSpaceSelector();
         let max = this.components.length;
         if (max > 0) {
-            selfEnv[childKey] = [];
+            selfEnv.children = [];
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
-                let componentEnv = component.toConfig({legacy: legacy});
+                let componentEnv = component.toConfig();
                 componentEnv.space = 'default';
-                selfEnv[childKey].push(componentEnv);
+                selfEnv.children.push(componentEnv);
             }
         }
         return selfEnv;

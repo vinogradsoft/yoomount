@@ -68,12 +68,12 @@ function resolveGroupId(tabContainer) {
     }
 
     let parent = tabContainer.getParent();
-    let parentId = parent != null && typeof parent.getID === "function" ? parent.getID() : null;
+    let parentId = parent != null && typeof parent.getId === "function" ? parent.getId() : null;
     if (typeof parentId === "string" && parentId.length > 0) {
         return "tabbed-pane:" + parentId;
     }
 
-    let ownId = typeof tabContainer.getID === "function" ? tabContainer.getID() : null;
+    let ownId = typeof tabContainer.getId === "function" ? tabContainer.getId() : null;
     if (typeof ownId === "string" && ownId.length > 0) {
         return "tab-container:" + ownId;
     }

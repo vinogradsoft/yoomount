@@ -49,7 +49,7 @@ export default class ComponentUI {
         let childHtml = child.getHtml();
         
         if (component.isDocumentInserted()) {
-            let parentEl = $("#" + component.getID());
+            let parentEl = $("#" + component.getId());
             if (selector) {
                 parentEl = parentEl.find(selector);
             }
@@ -76,7 +76,7 @@ export default class ComponentUI {
 
         let ancestor = component.getTopAncestor();
         if (ancestor.html && childHtml) {
-            let target = $(ancestor.html).find("#" + component.getID());
+            let target = $(ancestor.html).find("#" + component.getId());
             if (selector) {
                 target = target.find(selector);
             }
@@ -91,7 +91,7 @@ export default class ComponentUI {
         
         if (component.isDocumentInserted()) {
             let hChild = childHtml ? childHtml.clone() : null;
-            let el = $("#" + child.getID());
+            let el = $("#" + child.getId());
             if (el) {
                 el.remove();
             }
@@ -103,7 +103,7 @@ export default class ComponentUI {
         if (component.getTopAncestor() === component) {
             let hChild = childHtml ? childHtml.clone() : null;
             if (component.html) {
-                let el = $(component.html).find('#' + child.getID());
+                let el = $(component.html).find('#' + child.getId());
                 if (el) {
                     el.remove();
                 }
@@ -115,7 +115,7 @@ export default class ComponentUI {
         let hChild = childHtml ? $(childHtml).clone() : null;
         let ancestor = component.getTopAncestor();
         if (ancestor.html) {
-            let el = $(ancestor.html).find('#' + child.getID());
+            let el = $(ancestor.html).find('#' + child.getId());
             if (el) {
                 el.remove();
             }
@@ -130,10 +130,10 @@ export default class ComponentUI {
     }
 
     resolveElement(component) {
-        if (component == null || typeof component.getID !== "function") {
+        if (component == null || typeof component.getId !== "function") {
             return null;
         }
-        let documentElement = document.getElementById(component.getID());
+        let documentElement = document.getElementById(component.getId());
         if (documentElement != null) {
             return documentElement;
         }
@@ -326,7 +326,7 @@ export default class ComponentUI {
 
     bounds(component) {
         if (component.isDocumentInserted()) {
-            let el = $("#" + component.getID());
+            let el = $("#" + component.getId());
             let domEl = el ? el.get() : null;
             if (domEl) {
                 let rect = domEl.getBoundingClientRect();
@@ -341,14 +341,14 @@ export default class ComponentUI {
     getHtml(component) {
         let topAncestor = component.getTopAncestor();
         if (component.isDocumentInserted()) {
-            return $("#" + component.getID());
+            return $("#" + component.getId());
         }
         if (topAncestor === component) {
             return component.html;
         }
         let html = topAncestor.getHtml();
         if (html) {
-            return $(html).find("#" + component.getID());
+            return $(html).find("#" + component.getId());
         }
         return null;
     }
@@ -358,7 +358,7 @@ export default class ComponentUI {
         component.addPropertyChangeListener(this.compHandler);
         component.addDocumentChangedListener(this.handler);
         let id = this.createId();
-        component.setID('cmln-' + id);
+        component.setId('cmln-' + id);
         this.installListeners(component);
         component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);

@@ -3,7 +3,7 @@ import {
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT,
     WORKSPACE_SET_ACTIVE_VIEW
-} from "../components/WorkspaceIntentNames";
+} from "./WorkspacePlanningIntentNames";
 import ExecutionContextResolver from "./ExecutionContextResolver";
 
 export const DEFAULT_PLANNING_INTENTS = Object.freeze([
@@ -105,18 +105,10 @@ export default class PlanRequestBuilder {
         let resolved = resolver != null && typeof resolver.resolvePlanningContext === 'function'
             ? resolver.resolvePlanningContext({contextId: contextId})
             : null;
-        let hostRuntime = resolver != null && typeof resolver.getEditorHostRuntime === 'function'
-            ? resolver.getEditorHostRuntime()
+        let views = resolver != null && typeof resolver.resolveRegisteredViews === 'function'
+            ? resolver.resolveRegisteredViews({contextId: contextId})
             : null;
-        let views = hostRuntime != null && typeof hostRuntime.getViews === 'function'
-            ? hostRuntime.getViews().map(function (view) {
-                return {
-                    viewId: view.viewId,
-                    type: normalizeNullableString(view.type),
-                    providerName: normalizeNullableString(view.providerName)
-                };
-            })
-            : [];
+        let normalizedViews = Array.isArray(views) ? views : [];
 
         return {
             requestId: normalizeNullableString(requestId) || createRequestId(),
@@ -147,7 +139,7 @@ export default class PlanRequestBuilder {
                 snapshotId: null,
                 snapshotMessageKey: null
             },
-            capabilities: normalizeCapabilities(capabilities, views),
+            capabilities: normalizeCapabilities(capabilities, normalizedViews),
             history: normalizeHistory(history)
         };
     }

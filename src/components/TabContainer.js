@@ -47,26 +47,26 @@ export default class TabContainer extends Container {
         return this.selectedModel.getSelectedIndex();
     }
 
-    getDisabled() {
-        if (this.selectedModel == null || typeof this.selectedModel.getDisabledIndexes !== "function") {
+    getDisabledTabIds() {
+        if (this.selectedModel == null || typeof this.selectedModel.getDisabledIds !== "function") {
             return [];
         }
-        return this.selectedModel.getDisabledIndexes();
+        return this.selectedModel.getDisabledIds();
     }
 
-    addDisabledIndexes(idx) {
-        if (this.selectedModel == null || typeof this.selectedModel.addDisabledIndexes !== "function") {
+    addDisabledTabIds(tabIds) {
+        if (this.selectedModel == null || typeof this.selectedModel.addDisabledIds !== "function") {
             return false;
         }
-        this.selectedModel.addDisabledIndexes(idx);
+        this.selectedModel.addDisabledIds(tabIds);
         return true;
     }
 
-    removeDisabledIndexes(idx) {
-        if (this.selectedModel == null || typeof this.selectedModel.removeDisabledIndexes !== "function") {
+    removeDisabledTabIds(tabIds) {
+        if (this.selectedModel == null || typeof this.selectedModel.removeDisabledIds !== "function") {
             return false;
         }
-        this.selectedModel.removeDisabledIndexes(idx);
+        this.selectedModel.removeDisabledIds(tabIds);
         return true;
     }
 
@@ -77,11 +77,11 @@ export default class TabContainer extends Container {
         return this.selectedModel.isSelected(idx);
     }
 
-    isDisabled(idx) {
+    isTabDisabled(tabId) {
         if (this.selectedModel == null || typeof this.selectedModel.isDisabled !== "function") {
             return false;
         }
-        return this.selectedModel.isDisabled(idx);
+        return this.selectedModel.isDisabled(tabId);
     }
 
     getTabs() {
@@ -311,7 +311,7 @@ export default class TabContainer extends Container {
         }
 
         if (typeof selectedModel.isDisabled === "function") {
-            if (selectedModel.isDisabled(normalizedIndex) || selectedModel.isDisabled(tab.getId())) {
+            if (selectedModel.isDisabled(tab.getId())) {
                 return false;
             }
         }

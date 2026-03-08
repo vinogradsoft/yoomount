@@ -257,19 +257,11 @@ export default class Component {
         return this.id;
     }
 
-    getID() {
-        return this.getId();
-    }
-
     setId(id) {
         let oldValue = this.id;
         this.id = id;
         let event = new PropertyEvent(this, this.contextSupport.ID_CHANGED, oldValue, id);
         this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    setID(id) {
-        return this.setId(id);
     }
 
     setLocation(x, y) {
@@ -358,7 +350,7 @@ export default class Component {
         }
     }
 
-    setView(ui) {
+    setUI(ui) {
         let oldValue = this.ui;
         this.ui = ui;
         if (oldValue != null) {
@@ -370,16 +362,8 @@ export default class Component {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    setUI(ui) {
-        return this.setView(ui);
-    }
-
-    getView() {
-        return this.ui;
-    }
-
     getUI() {
-        return this.getView();
+        return this.ui;
     }
 
     installUI(ui) {
@@ -401,19 +385,10 @@ export default class Component {
 
     }
 
-    buildOf(environment) {
-        return this.buildFromEnvironment(environment);
-    }
-
-    toConfig(options = {}) {
+    toConfig() {
         return {
             component: this.constructor.name,
             space: this.getInsertSpaceName() || this.getInsertSpaceSelector()
         };
-    }
-
-    toEnvironment() {
-        return this.toConfig({legacy: true});
-
     }
 }

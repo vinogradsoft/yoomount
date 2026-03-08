@@ -23,6 +23,16 @@ export {
     OPEN_CONTEXT_ALIAS_PREFIX,
     WORKSPACE_REPLAY_CONTEXT_ALIASES
 } from "../planning/PlanAliases";
+export {
+    WORKSPACE_CLOSE_ACTIVE_CONTEXT,
+    WORKSPACE_CLOSE_CONTEXT,
+    WORKSPACE_INTENTS,
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_REGISTER_EDITOR_VIEW,
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW,
+    WORKSPACE_UNREGISTER_EDITOR_VIEW
+} from "../planning/WorkspacePlanningIntentNames";
 export {default as PlanValidator} from "../planning/PlanValidator";
 export {default as PlanExecutor} from "../planning/PlanExecutor";
 export {default as PlanningRemoteAdapter} from "../planning/PlanningRemoteAdapter";
