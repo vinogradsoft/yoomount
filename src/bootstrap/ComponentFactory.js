@@ -15,8 +15,11 @@ export default class ComponentFactory {
         this.mapFactory.set('TabbedPane', TabbedPane);
     }
 
-    create(params) {
-        let componentProto = this.mapFactory.get(params);
+    create(componentName) {
+        let componentProto = this.mapFactory.get(componentName);
+        if (componentProto == null) {
+            throw new Error('ComponentFactory cannot resolve component "' + componentName + '"');
+        }
         return new componentProto();
     }
 }

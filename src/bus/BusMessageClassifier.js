@@ -1,3 +1,8 @@
+import {
+    SET_PLUGIN_ACCEPTING_MESSAGES,
+    SET_PLUGIN_SUBSCRIPTIONS_ENABLED
+} from "./PluginRuntimeMessageNames";
+
 const PROVISIONING_NAMES = new Set([
     'SESSION_INIT',
     'SESSION_FINAL',
@@ -16,28 +21,8 @@ const SESSION_LOADER_NAMES = new Set([
 ]);
 
 const LIFECYCLE_POLICY_NAMES = new Set([
-    'CHECK_BEHAVIOR_ACCEPT',
-    'CHECK_BEHAVIOR_SUBSCRIBE',
-    'DO_CHECK_ACCEPT_MESSAGES_START',
-    'DO_CHECK_ACCEPT_MESSAGES_STOP',
-    'START_SUBSCRIBE_MESSAGE',
-    'STOP_SUBSCRIBE_MESSAGE',
-    'DO_CHECK_SUBSCRIBE_MESSAGES_START',
-    'DO_CHECK_SUBSCRIBE_MESSAGES_STOP'
-]);
-
-const ROOM_COMMAND_NAMES = new Set([
-    'REGISTER_ROOM',
-    'UNREGISTER_ROOM'
-]);
-
-const ROOM_STATUS_NAMES = new Set([
-    'REGISTER_ROOM_START',
-    'REGISTER_ROOM_COMPLETE',
-    'REGISTER_ROOM_ERROR',
-    'UNREGISTER_ROOM_START',
-    'UNREGISTER_ROOM_COMPLETE',
-    'UNREGISTER_ROOM_ERROR'
+    SET_PLUGIN_ACCEPTING_MESSAGES,
+    SET_PLUGIN_SUBSCRIPTIONS_ENABLED
 ]);
 
 const PLATFORM_UI_NAMES = new Set([
@@ -111,20 +96,6 @@ function createClassification(name, head, source) {
     if (LIFECYCLE_POLICY_NAMES.has(name)) {
         classification.classCode = 'C';
         classification.className = 'lifecycle-policy';
-        classification.frameworkOwned = true;
-        return classification;
-    }
-
-    if (ROOM_COMMAND_NAMES.has(name)) {
-        classification.classCode = 'D';
-        classification.className = 'room-command';
-        classification.frameworkOwned = true;
-        return classification;
-    }
-
-    if (ROOM_STATUS_NAMES.has(name)) {
-        classification.classCode = 'E';
-        classification.className = 'room-status';
         classification.frameworkOwned = true;
         return classification;
     }

@@ -2,9 +2,10 @@ import Container from "./Container";
 import MenuBarUI from "./ui/MenuBarUI";
 import PropertyEvent from "./event/PropertyEvent";
 import MenuBarItem from "./MenuBarItem";
-import InsertStrategy from "../bootstrap/InsertStrategy";
-import DeleteStrategy from "../bootstrap/DeleteStrategy";
-import UpdateStrategy from "../bootstrap/UpdateStrategy";
+import MenuMutationAssistant from "./menu/MenuMutationAssistant";
+import InsertMenuMutation from "./menu/InsertMenuMutation";
+import RemoveMenuMutation from "./menu/RemoveMenuMutation";
+import UpdateMenuMutation from "./menu/UpdateMenuMutation";
 import FreeCommandCommunicator from "./FreeCommandCommunicator";
 import ToggleComponentCommunicator from "./ToggleComponentСommunicator";
 
@@ -17,28 +18,14 @@ export default class MenuBar extends Container {
 
     init() {
         this.bus;
-        this.menuBarAssistant;
+        this.menuMutationAssistant = new MenuMutationAssistant();
         this.sender;
         this.stateSubscribe = false;
         this.stateAccept = false;
         this.handler = new Handler(this);
         this.menuHandler = new MenuHandler(this);
+        this.menuMutationAssistant.addListener(this.menuHandler);
         this.setUI(MenuBarUI.createUi(this));
-    }
-
-    setMenuBarAssistant(assistant) {
-        let oldValue = this.menuBarAssistant;
-        this.menuBarAssistant = assistant;
-        if (oldValue != null) {
-            oldValue.removeFactoryListener(this.menuHandler);
-        }
-        this.menuBarAssistant.addFactoryListener(this.menuHandler);
-        let event = new PropertyEvent(this, 'ASSISTANT_CHANGED', oldValue, assistant);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getMenuBarAssistant() {
-        return this.menuBarAssistant;
     }
 
     getDescription() {
@@ -66,7 +53,7 @@ export default class MenuBar extends Container {
 
     getSendMessageMap() {
         return [
-            'MENU_ITEM_CRETED',//TODO: переименовать
+            'MENU_ITEM_CREATED',
             'MENU_ITEM_UPDATED',
             'MENU_ITEM_REMOVED'
         ];
@@ -102,73 +89,70 @@ export default class MenuBar extends Container {
         let initial = event.meta.initial;
         let max = meta.length;
 
-        this.menuBarAssistant.setStrategy(new InsertStrategy());
+        this.menuMutationAssistant.setStrategy(new InsertMenuMutation());
 
         for (let i = 0; i < max; i++) {
             let execParams = meta[i];
             execParams.initial = initial;
             execParams.name = name;
 
-            this.menuBarAssistant.setExecutionParams(execParams);
-            let item = this.menuBarAssistant.nextMenuItem();
+            this.menuMutationAssistant.setExecutionParams(execParams);
+            let item = this.menuMutationAssistant.nextMenuItem();
             let menubarItem = this.getComponentOf(item);
 
             if (menubarItem != null) {
-                menubarItem.visit(this.menuBarAssistant);
+                menubarItem.visit(this.menuMutationAssistant);
             } else {
                 let newMenubarItem = new MenuBarItem();
                 newMenubarItem.setLabel(item);
-               // newMenubarItem.visit(this.menuBarAssistant);
-                this.menuBarAssistant.external(newMenubarItem)
+                this.menuMutationAssistant.external(newMenubarItem);
                 this.add(newMenubarItem);
             }
         }
-        this.menuBarAssistant.setStrategy(null);
+        this.menuMutationAssistant.setStrategy(null);
     }
 
     removeMenuItemFromPaths(event) {
         let meta = event.meta.menus;
         let max = meta.length;
 
-        this.menuBarAssistant.setStrategy(new DeleteStrategy());
+        this.menuMutationAssistant.setStrategy(new RemoveMenuMutation());
 
         for (let i = 0; i < max; i++) {
             let execParams = meta[i];
-            this.menuBarAssistant.setExecutionParams(execParams);
-            let item = this.menuBarAssistant.nextMenuItem();
+            this.menuMutationAssistant.setExecutionParams(execParams);
+            let item = this.menuMutationAssistant.nextMenuItem();
             let menubarItem = this.getComponentOf(item);
 
             if (menubarItem != null) {
-             //   menubarItem.visit(this.menuBarAssistant);
-                this.menuBarAssistant.external(menubarItem)
+                this.menuMutationAssistant.external(menubarItem);
                 let menu = menubarItem.getMenu();
                 if (menu == null) {
                     this.removeComponent(menubarItem);
                 }
             }
         }
-        this.menuBarAssistant.setStrategy(null);
+        this.menuMutationAssistant.setStrategy(null);
     }
 
     updateMenuItemFromPaths(event) {
         let meta = event.meta.menus;
         let max = meta.length;
 
-        this.menuBarAssistant.setStrategy(new UpdateStrategy());
+        this.menuMutationAssistant.setStrategy(new UpdateMenuMutation());
 
         for (let i = 0; i < max; i++) {
             let execParams = meta[i];
-            this.menuBarAssistant.setExecutionParams(execParams);
-            let item = this.menuBarAssistant.nextMenuItem();
+            this.menuMutationAssistant.setExecutionParams(execParams);
+            let item = this.menuMutationAssistant.nextMenuItem();
             let menubarItem = this.getComponentOf(item);
 
             if (menubarItem != null) {
-               // menubarItem.visit(this.menuBarAssistant);
-                this.menuBarAssistant.external(menubarItem);
+                this.menuMutationAssistant.external(menubarItem);
             }
         }
 
-        this.menuBarAssistant.setStrategy(null);
+        this.menuMutationAssistant.setStrategy(null);
     }
 
     setSelected(idx) {
@@ -304,4 +288,3 @@ class MenuHandler {
         return btoa(Math.random()).substring(0, 12);
     }
 }
-

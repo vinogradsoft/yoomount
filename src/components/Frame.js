@@ -153,7 +153,7 @@ export default class Frame extends Container {
     }
 
     buildFromEnvironment(environment) {
-        let object = environment.getEnvironment();
+        let object = environment.getDefinition();
         this.name = object.name;
         this.title = object.title;
         this.description = object.description;
@@ -161,10 +161,10 @@ export default class Frame extends Container {
             this.setInsertSpaceSelector(object.space);
         }
         let eventStartCreated = new ComponentEvent(environment, {}, 'COMPONENTS_START_CREATED', this);
-        environment.fireCreatedStart(eventStartCreated);
+        environment.notifyBuildStarted(eventStartCreated);
         super.buildFromEnvironment(environment);
         let eventCreated = new ComponentEvent(environment, {}, 'COMPONENTS_CREATED', this);
-        environment.fireCreatedComplete(eventCreated);
+        environment.notifyBuildCompleted(eventCreated);
     }
 
     toConfig() {

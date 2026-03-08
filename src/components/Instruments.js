@@ -36,7 +36,7 @@ export default class Instruments extends Panel {
 
     getSendMessageMap() {
         return [
-            'TOOL_CRETED',//TODO: в константу и переименовать
+            'TOOL_CREATED',
             'TOOL_UPDATED',
             'TOOL_REMOVED'
         ];

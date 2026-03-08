@@ -3,6 +3,10 @@ import SelectedInstrumentsModel from "../SelectedInstrumentsModel";
 import container from "../html/tabbed-pane-container.html";
 import TabContainer from "../TabContainer";
 import {assertRequiredRoles} from "./RoleContract";
+import {
+    SET_PLUGIN_ACCEPTING_MESSAGES,
+    SET_PLUGIN_SUBSCRIPTIONS_ENABLED
+} from "../../bus/PluginRuntimeMessageNames";
 import $ from "../../utils/DOMUtils.js";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
 
@@ -247,7 +251,7 @@ class TabbedPluginHandler {
         return {
             head: "job",
             body: {
-                name: "CHECK_BEHAVIOR_ACCEPT",
+                name: SET_PLUGIN_ACCEPTING_MESSAGES,
                 meta: {
                     state: state,
                     name: name
@@ -261,7 +265,7 @@ class TabbedPluginHandler {
         return {
             head: "job",
             body: {
-                name: "CHECK_BEHAVIOR_SUBSCRIBE",
+                name: SET_PLUGIN_SUBSCRIPTIONS_ENABLED,
                 meta: {
                     state: state,
                     name: name

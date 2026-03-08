@@ -1,4 +1,5 @@
 import ComponentUI from "./ComponentUI";
+import {SET_PLUGIN_ACCEPTING_MESSAGES} from "../../bus/PluginRuntimeMessageNames";
 import {traceLifecycleLocal} from "../../bus/BusTrace";
 
 export default class AbstractPanelUI extends ComponentUI {
@@ -12,7 +13,6 @@ export default class AbstractPanelUI extends ComponentUI {
         super.installUI(component);
         component.addComponentChangeListener(this.panelPluginHandler);
         component.addDocumentChangedListener(this.panelPluginHandler);
-//        console.log(this.panelPluginHandler);
     }
 
     uninstallUI(component) {
@@ -92,38 +92,11 @@ class PanelPluginHandler {
         sender.sendMessage(job);
     }
 
-    sendSubscribe(component, state) {
-        if (component.getStateSubscribe() === state) {
-            return;
-        }
-        component.setStateSubscribe(state);
-        let sender = component.getSender();
-        if (sender == null || typeof sender.sendMessage !== 'function') {
-            return;
-        }
-        let job = this.buildJobSubscribe(component.getName(), state);
-        sender.sendMessage(job);
-    }
-
     buildJobAccept(name, state) {
         return {
             head: 'job',
             body: {
-                name: 'CHECK_BEHAVIOR_ACCEPT',
-                meta: {
-                    state: state,
-                    name: name
-                },
-                priority: 1
-            }
-        };
-    }
-
-    buildJobSubscribe(name, state) {
-        return {
-            head: 'job',
-            body: {
-                name: 'CHECK_BEHAVIOR_SUBSCRIBE',
+                name: SET_PLUGIN_ACCEPTING_MESSAGES,
                 meta: {
                     state: state,
                     name: name

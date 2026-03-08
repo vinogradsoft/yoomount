@@ -11,14 +11,10 @@ export default class PluginLoadStrategySelector {
         domModuleStrategy = new DomModulePluginLoadStrategy()
     ) {
         this.defaultStrategyName = LEGACY_DOM_PLUGIN_LOAD_STRATEGY;
-        this.strategies = new Map();
-        this.register(this.defaultStrategyName, defaultStrategy);
-        this.register(DOM_MODULE_PLUGIN_LOAD_STRATEGY, domModuleStrategy);
-    }
-
-    register(name, strategy) {
-        this.strategies.set(name, strategy);
-        return this;
+        this.strategies = new Map([
+            [this.defaultStrategyName, defaultStrategy],
+            [DOM_MODULE_PLUGIN_LOAD_STRATEGY, domModuleStrategy]
+        ]);
     }
 
     select(event) {

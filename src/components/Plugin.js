@@ -1,6 +1,10 @@
 import Container from "./Container";
 import PluginUI from "./ui/PluginUI";
 import PropertyEvent from "./event/PropertyEvent";
+import {
+    SET_PLUGIN_ACCEPTING_MESSAGES,
+    SET_PLUGIN_SUBSCRIPTIONS_ENABLED
+} from "../bus/PluginRuntimeMessageNames";
 import {traceLifecycleLocal} from "../bus/BusTrace";
 
 function resolvePluginName(plugin) {
@@ -251,7 +255,7 @@ export default class Plugin extends Container {
         }
 
         this.setStateAccept(state);
-        return this.sendBehaviorJob("CHECK_BEHAVIOR_ACCEPT", plugin, state);
+        return this.sendBehaviorJob(SET_PLUGIN_ACCEPTING_MESSAGES, plugin, state);
     }
 
     pushSubscribeState(plugin, state) {
@@ -260,7 +264,7 @@ export default class Plugin extends Container {
         }
 
         this.setStateSubscribe(state);
-        return this.sendBehaviorJob("CHECK_BEHAVIOR_SUBSCRIBE", plugin, state);
+        return this.sendBehaviorJob(SET_PLUGIN_SUBSCRIPTIONS_ENABLED, plugin, state);
     }
 
     sendBehaviorJob(messageName, plugin, state) {

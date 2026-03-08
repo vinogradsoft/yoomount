@@ -623,26 +623,26 @@
     function createComponentEnvironment(yoomount, environmentObject) {
         let current = environmentObject;
         return {
-            getEnvironment() {
+            getDefinition() {
                 return current;
             },
-            setEnvironment(environment) {
+            setDefinition(environment) {
                 current = environment;
             },
-            create(componentType) {
+            createComponent(componentType) {
                 let ComponentClass = yoomount.components[componentType];
                 if (typeof ComponentClass !== 'function') {
                     throw new Error('Component type "' + componentType + '" is not available in smoke environment');
                 }
                 return new ComponentClass();
             },
-            fireCreatedStart() {
+            notifyBuildStarted() {
                 return true;
             },
-            fireCreate() {
+            notifyComponentCreated() {
                 return true;
             },
-            fireCreatedComplete() {
+            notifyBuildCompleted() {
                 return true;
             }
         };
@@ -662,13 +662,13 @@
     }
 
     function dispatchBusMessage(bus, message) {
-        let context = bus && typeof bus.getDispatcherContext === 'function'
-            ? bus.getDispatcherContext()
+        let context = bus && typeof bus.getMessageRouter === 'function'
+            ? bus.getMessageRouter()
             : null;
-        if (!context || typeof context.getSupport !== 'function') {
-            throw new Error('Bus dispatcher context not found');
+        if (!context || typeof context.dispatch !== 'function') {
+            throw new Error('Bus message router not found');
         }
-        context.getSupport(message.name).accept(message);
+        context.dispatch(message);
     }
 
     function getTraceBody(entry) {
@@ -917,7 +917,7 @@
     }
 
     function createStandaloneWorkspaceBus(yoomount, tabbedPane) {
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sender = {
             sendMessage(envelope) {
                 yoomount.bus.recordBusSend(envelope);
@@ -925,7 +925,7 @@
                 if (body == null || typeof body.name !== 'string') {
                     return false;
                 }
-                dispatcherContext.getSupport(body.name).accept(body);
+                messageRouter.dispatch(body);
                 if (typeof yoomount.bus.syncBusDispatchState === 'function') {
                     yoomount.bus.syncBusDispatchState(body);
                 }
@@ -942,15 +942,15 @@
             }
         };
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(tabbedPane);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(tabbedPane);
 
         return {
             getSender() {
                 return sender;
             },
-            getDispatcherContext() {
-                return dispatcherContext;
+            getMessageRouter() {
+                return messageRouter;
             },
             getPluginStorage() {
                 return pluginStorage;
@@ -4281,7 +4281,7 @@
         let editorManager = createSmokeEditorManager();
         let visualEditor = null;
         let sourceEditor = null;
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
@@ -4294,7 +4294,7 @@
                 }
 
                 try {
-                    dispatcherContext.getSupport(body.name).accept(body);
+                    messageRouter.dispatch(body);
                 } catch (error) {
                 }
 
@@ -4356,10 +4356,10 @@
             editor: sourceEditor
         });
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(plugin);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
             meta: {
                 sessionId: 'smoke-planning-session',
@@ -4367,7 +4367,7 @@
             }
         });
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 sessionId: 'smoke-planning-session',
@@ -4466,7 +4466,7 @@
             report.activeViewId === sourceId &&
             report.hasErrorEnvelope === false;
 
-        dispatcherContext.unregisterPlugin(plugin);
+        messageRouter.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -4488,7 +4488,7 @@
         let editorManager = createSmokeEditorManager();
         let visualEditor = null;
         let sourceEditor = null;
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sentEnvelopes = [];
         let capturedRequest = null;
         let sender = {
@@ -4502,7 +4502,7 @@
                 }
 
                 try {
-                    dispatcherContext.getSupport(body.name).accept(body);
+                    messageRouter.dispatch(body);
                 } catch (error) {
                 }
 
@@ -4578,10 +4578,10 @@
             editor: sourceEditor
         });
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(plugin);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.BUILD_REQUEST,
             meta: {
                 sessionId: 'smoke-remote-planning-session',
@@ -4589,7 +4589,7 @@
             }
         });
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-remote-planning-session',
@@ -4683,7 +4683,7 @@
             report.activeViewId === sourceId &&
             report.hasErrorEnvelope === false;
 
-        dispatcherContext.unregisterPlugin(plugin);
+        messageRouter.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -4705,7 +4705,7 @@
         let editorManager = createSmokeEditorManager();
         let visualEditor = null;
         let sourceEditor = null;
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
@@ -4718,7 +4718,7 @@
                 }
 
                 try {
-                    dispatcherContext.getSupport(body.name).accept(body);
+                    messageRouter.dispatch(body);
                 } catch (error) {
                 }
 
@@ -4752,10 +4752,10 @@
             editor: sourceEditor
         });
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(plugin);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-http-planning-session',
@@ -4845,7 +4845,7 @@
             report.activeViewId === sourceId &&
             report.hasErrorEnvelope === false;
 
-        dispatcherContext.unregisterPlugin(plugin);
+        messageRouter.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -4867,7 +4867,7 @@
         let editorManager = createSmokeEditorManager();
         let visualEditor = null;
         let sourceEditor = null;
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sentEnvelopes = [];
         let workerSource = [
             "self.addEventListener('message', function (event) {",
@@ -4937,7 +4937,7 @@
                 }
 
                 try {
-                    dispatcherContext.getSupport(body.name).accept(body);
+                    messageRouter.dispatch(body);
                 } catch (error) {
                 }
 
@@ -4974,10 +4974,10 @@
             editor: sourceEditor
         });
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(plugin);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(plugin);
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE,
             meta: {
                 sessionId: 'smoke-worker-planning-session',
@@ -5067,7 +5067,7 @@
             report.activeViewId === sourceId &&
             report.hasErrorEnvelope === false;
 
-        dispatcherContext.unregisterPlugin(plugin);
+        messageRouter.unregisterPlugin(plugin);
         remoteAdapter.dispose();
         URL.revokeObjectURL(workerUrl);
         clearTabbedPane(tabbedPane);
@@ -5091,7 +5091,7 @@
         let editorManager = createSmokeEditorManager();
         let visualEditor = null;
         let sourceEditor = null;
-        let dispatcherContext = new yoomount.bus.DispatcherContext();
+        let messageRouter = new yoomount.bus.BusRouter();
         let sentEnvelopes = [];
         let sender = {
             sendMessage(envelope) {
@@ -5104,7 +5104,7 @@
                 }
 
                 try {
-                    dispatcherContext.getSupport(body.name).accept(body);
+                    messageRouter.dispatch(body);
                 } catch (error) {
                 }
 
@@ -5134,8 +5134,8 @@
             editor: sourceEditor
         });
 
-        dispatcherContext.setSender(sender);
-        dispatcherContext.registerPlugin(plugin);
+        messageRouter.setSender(sender);
+        messageRouter.registerPlugin(plugin);
 
         let reviewBeforeCount = sentEnvelopes.length;
         tabbedPane.openWorkspaceContext({
@@ -5149,7 +5149,7 @@
             }
         });
 
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 goal: {
@@ -5184,7 +5184,7 @@
         let reviewActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
 
         let openBeforeCount = sentEnvelopes.length;
-        dispatcherContext.getSupport(yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL).accept({
+        messageRouter.dispatch({
             name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
             meta: {
                 goal: {
@@ -5275,7 +5275,7 @@
             report.activeLabel === 'Planned Palette Resource' &&
             report.activeViewId === sourceId;
 
-        dispatcherContext.unregisterPlugin(plugin);
+        messageRouter.unregisterPlugin(plugin);
         clearTabbedPane(tabbedPane);
         tabbedPane.unregisterEditorView(visualId);
         tabbedPane.unregisterEditorView(sourceId);
@@ -5578,7 +5578,7 @@
             report.resolvedVersion === 2 &&
             report.replacedInstance === true;
 
-        storage.unregisterPlugin(pluginName);
+        bus.unregisterPlugin(pluginName);
         if (typeof window.__CH_UNREGISTER_MODULE_PLUGIN__ === 'function') {
             window.__CH_UNREGISTER_MODULE_PLUGIN__(pluginName);
         }
@@ -5599,7 +5599,7 @@
         let lifecycle = yoomount.bus.classifyBusEnvelope({
             head: 'job',
             body: {
-                name: 'CHECK_BEHAVIOR_ACCEPT'
+                name: yoomount.bus.SET_PLUGIN_ACCEPTING_MESSAGES
             }
         });
         let domain = yoomount.bus.classifyBusEnvelope({

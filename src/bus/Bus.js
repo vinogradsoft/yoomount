@@ -1,46 +1,58 @@
 import Sender from "./Sender";
 import PluginStorage from "./PluginStorage";
-import Dispatcher from "./Dispatcher";
-import DispatcherContext from "./DispatcherContext";
+import BusDispatcher from "./BusDispatcher";
+import BusRouter from "./BusRouter";
 import PluginLoader from "./PluginLoader";
-import RoomRegistrar from "./RoomRegistrar";
-import MessageManager from "./MessageManager";
+import BusPluginRegistry from "./BusPluginRegistry";
+import PluginRuntimeCoordinator from "./PluginRuntimeCoordinator";
 
 export default class Bus {
 
-    constructor(eventQueueUrl) {
+    constructor(eventQueueUrl, {queueFactory = null} = {}) {
         this.pluginStorage = new PluginStorage();
-        this.dispatcher = new Dispatcher();
+        this.dispatcher = new BusDispatcher();
+        this.messageRouter = new BusRouter();
+        this.dispatcher.setRouter(this.messageRouter);
 
-        this.dispatcherContext = new DispatcherContext();
-        this.dispatcher.setContext(this.dispatcherContext);
-
-        this.queue = new Worker(eventQueueUrl);
-
+        let factory = typeof queueFactory === "function"
+            ? queueFactory
+            : (workerUrl) => new Worker(workerUrl);
+        this.queue = factory(eventQueueUrl);
         this.dispatcher.setQueue(this.queue);
-        let psListener = new PluginStorageListener();
-        psListener.setDispatcherContext(this.dispatcherContext);
-        this.pluginStorage.addStorageListener(psListener);
 
         this.sender = new Sender(this.queue);
-        this.messageManager = new MessageManager(this.pluginStorage);
-        this.dispatcherContext.setSender(this.sender);
-        let pluginLoader = new PluginLoader(this.pluginStorage);
-        this.pluginStorage.registerPlugin(pluginLoader);
-        this.roomRegistrar = new RoomRegistrar(this.pluginStorage, this.dispatcherContext);
+        this.messageRouter.setSender(this.sender);
+        this.pluginRegistry = new BusPluginRegistry(this.pluginStorage, this.messageRouter);
 
-        this.pluginStorage.registerPlugin(this.roomRegistrar);
-        this.dispatcherContext.subscribeAllMessages(this.roomRegistrar);
-        
-        this.pluginStorage.registerPlugin(this.messageManager);
-        this.dispatcherContext.subscribeAllMessages(this.messageManager);
+        this.pluginLoader = new PluginLoader(this.pluginRegistry);
+        this.pluginRuntimeCoordinator = new PluginRuntimeCoordinator(this.pluginStorage, this.messageRouter);
 
+        this.registerPlugin(this.pluginLoader);
+        this.registerPlugin(this.pluginRuntimeCoordinator);
+        this.messageRouter.subscribeDeclaredMessages(this.pluginRuntimeCoordinator);
+
+        this.initializeTransport();
+    }
+
+    registerPlugin(plugin) {
+        return this.pluginRegistry.register(plugin);
+    }
+
+    unregisterPlugin(plugin) {
+        return this.pluginRegistry.unregister(plugin);
+    }
+
+    updatePlugin(plugin) {
+        return this.pluginRegistry.update(plugin);
+    }
+
+    initializeTransport() {
         this.sender.sendMessage({
-            head: 'remote',
+            head: "remote",
             body: {
-                cmd: 'manager',
+                cmd: "manager",
                 params: {
-                    name: 'FilterQueueManager'
+                    name: "FilterQueueManager"
                 }
             }
         });
@@ -50,50 +62,11 @@ export default class Bus {
         return this.sender;
     }
 
-    getMessageManager() {
-        return this.messageManager;
-    }
-
-    getRoomRegistrar() {
-        return this.roomRegistrar;
-    }
-
-    getDispatcherContext() {
-        return this.dispatcherContext;
-    }
-
-    getDispatcher() {
-        return this.dispatcher;
+    getMessageRouter() {
+        return this.messageRouter;
     }
 
     getPluginStorage() {
         return this.pluginStorage;
-    }
-
-}
-
-class PluginStorageListener {
-
-    constructor() {
-
-    }
-
-    setDispatcherContext(dispatcherContext) {
-        this.dispatcherContext = dispatcherContext;
-    }
-
-    register(event) {
-        let data = event.getData();
-        this.dispatcherContext.registerPlugin(data.plugin);
-    }
-
-    unregister(event) {
-        let data = event.getData();
-        this.dispatcherContext.unregisterPlugin(data.plugin);
-    }
-
-    update(event) {
-        let data = event.getData();
-        this.dispatcherContext.updatePlugin(data.removed, data.plugin);
     }
 }

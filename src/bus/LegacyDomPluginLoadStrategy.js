@@ -1,10 +1,10 @@
-import DependencyFactory from "../bootstrap/DependencyFactory";
+import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import GlobalPluginResolver from "./GlobalPluginResolver";
 
 export default class LegacyDomPluginLoadStrategy {
 
-    constructor(dependencyFactory = new DependencyFactory(), pluginResolver = new GlobalPluginResolver()) {
-        this.dependencyFactory = dependencyFactory;
+    constructor(assetLoader = new DocumentHeadAssetLoader(), pluginResolver = new GlobalPluginResolver()) {
+        this.assetLoader = assetLoader;
         this.pluginResolver = pluginResolver;
     }
 
@@ -38,16 +38,16 @@ export default class LegacyDomPluginLoadStrategy {
         let dependency = meta.dependency;
 
         if (dependency.hasOwnProperty('js')) {
-            this.dependencyFactory.create(dependency.js, 'script');
+            this.assetLoader.appendAll(dependency.js, 'script');
         }
 
         if (dependency.hasOwnProperty('css')) {
-            this.dependencyFactory.create(dependency.css, 'link');
+            this.assetLoader.appendAll(dependency.css, 'link');
         }
     }
 
     createScript(selfDescriptor, onLoad, onError, event) {
-        let scriptElement = this.dependencyFactory.createOne(selfDescriptor, 'script');
+        let scriptElement = this.assetLoader.append(selfDescriptor, 'script');
         scriptElement.onload = function (domEvent) {
             onLoad(domEvent, event, scriptElement);
         };
@@ -61,14 +61,14 @@ export default class LegacyDomPluginLoadStrategy {
         if (meta.hasOwnProperty('dependency')) {
             let dependency = meta.dependency;
             if (dependency.hasOwnProperty('js')) {
-                this.dependencyFactory.remove(dependency.js, 'script');
+                this.assetLoader.removeAll(dependency.js, 'script');
             }
 
             if (dependency.hasOwnProperty('css')) {
-                this.dependencyFactory.remove(dependency.css, 'link');
+                this.assetLoader.removeAll(dependency.css, 'link');
             }
         }
 
-        this.dependencyFactory.removeOne(meta.self, 'script');
+        this.assetLoader.remove(meta.self, 'script');
     }
 }

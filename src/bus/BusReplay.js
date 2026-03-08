@@ -461,17 +461,17 @@ function validateReplayPlanItem(bus, item) {
 
 export function createBusReplayPreflight(bus, records, options = {}) {
     let sender = bus != null && typeof bus.getSender === 'function' ? bus.getSender() : null;
-    let dispatcherContext = bus != null && typeof bus.getDispatcherContext === 'function'
-        ? bus.getDispatcherContext()
+    let messageRouter = bus != null && typeof bus.getMessageRouter === 'function'
+        ? bus.getMessageRouter()
         : null;
     let normalized = normalizeReplayRecords(records, options);
     let missingHandlers = [];
 
-    if (dispatcherContext != null) {
+    if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
             let item = normalized.plan[i];
             try {
-                dispatcherContext.getSupport(item.normalizedName);
+                messageRouter.assertRoute(item.normalizedName);
             } catch (error) {
                 missingHandlers.push({
                     index: item.index,
@@ -499,13 +499,13 @@ export function createBusReplayPreflight(bus, records, options = {}) {
 
     return {
         senderAvailable: sender != null,
-        dispatcherContextAvailable: dispatcherContext != null,
+        messageRouterAvailable: messageRouter != null,
         replayableCount: normalized.plan.length,
         skipped: normalized.skipped,
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
         ok: sender != null &&
-            dispatcherContext != null &&
+            messageRouter != null &&
             normalized.plan.length > 0 &&
             missingHandlers.length === 0 &&
             validationErrors.length === 0

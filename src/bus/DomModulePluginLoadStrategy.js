@@ -1,10 +1,10 @@
-import DependencyFactory from "../bootstrap/DependencyFactory";
+import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import {getModulePluginRegistry} from "./ModulePluginRegistry";
 
 export default class DomModulePluginLoadStrategy {
 
-    constructor(dependencyFactory = new DependencyFactory(), modulePluginRegistry = getModulePluginRegistry()) {
-        this.dependencyFactory = dependencyFactory;
+    constructor(assetLoader = new DocumentHeadAssetLoader(), modulePluginRegistry = getModulePluginRegistry()) {
+        this.assetLoader = assetLoader;
         this.modulePluginRegistry = modulePluginRegistry;
         this.loadedScripts = new Map();
     }
@@ -42,11 +42,11 @@ export default class DomModulePluginLoadStrategy {
         let dependency = meta.dependency;
 
         if (dependency.hasOwnProperty('js')) {
-            this.dependencyFactory.create(dependency.js, 'script');
+            this.assetLoader.appendAll(dependency.js, 'script');
         }
 
         if (dependency.hasOwnProperty('css')) {
-            this.dependencyFactory.create(dependency.css, 'link');
+            this.assetLoader.appendAll(dependency.css, 'link');
         }
     }
 
@@ -65,7 +65,7 @@ export default class DomModulePluginLoadStrategy {
     }
 
     createScript(descriptor, onLoad, onError, event) {
-        let scriptElement = this.dependencyFactory.createOne(descriptor, 'script');
+        let scriptElement = this.assetLoader.append(descriptor, 'script');
         scriptElement.onload = function (domEvent) {
             onLoad(domEvent, event, scriptElement);
         };
@@ -108,18 +108,18 @@ export default class DomModulePluginLoadStrategy {
         if (meta.hasOwnProperty('dependency')) {
             let dependency = meta.dependency;
             if (dependency.hasOwnProperty('js')) {
-                this.dependencyFactory.remove(dependency.js, 'script');
+                this.assetLoader.removeAll(dependency.js, 'script');
             }
 
             if (dependency.hasOwnProperty('css')) {
-                this.dependencyFactory.remove(dependency.css, 'link');
+                this.assetLoader.removeAll(dependency.css, 'link');
             }
         }
 
         this.modulePluginRegistry.clear(meta.name);
         let record = this.loadedScripts.get(meta.name);
         let descriptor = record != null ? record.descriptor : meta.self;
-        this.dependencyFactory.removeOne(descriptor, 'script');
+        this.assetLoader.remove(descriptor, 'script');
         if (record != null && typeof record.revokeUrl === 'string' && record.revokeUrl.length > 0) {
             URL.revokeObjectURL(record.revokeUrl);
         }

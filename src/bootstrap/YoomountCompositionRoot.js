@@ -176,8 +176,7 @@ export function startYoomountWithArgs(args, {
     });
     let provider = app.createUrlProvider({
         url: args.get("env"),
-        eventQueue: args.get("eventqueue"),
-        splashScreen: args.get("splashScreen")
+        eventQueue: args.get("eventqueue")
     });
     return app.start(provider);
 }

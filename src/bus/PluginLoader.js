@@ -3,9 +3,9 @@ import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 
 export default class PluginLoader {
 
-    constructor(pluginStorage, strategySelector = new PluginLoadStrategySelector()) {
+    constructor(pluginRegistry, strategySelector = new PluginLoadStrategySelector()) {
         this.sender;
-        this.pluginStorage = pluginStorage;
+        this.pluginRegistry = pluginRegistry;
         this.sessionManager;
         this.strategySelector = strategySelector;
     }
@@ -127,7 +127,7 @@ export default class PluginLoader {
         if (plugin == null) {
             return;
         }
-        this.pluginStorage.registerPlugin(plugin);
+        this.pluginRegistry.register(plugin);
 
         this.sender.sendMessage({
             head: 'job',
@@ -175,7 +175,7 @@ export default class PluginLoader {
         if (value == null) {
             return;
         }
-        this.pluginStorage.updatePlugin(value);
+        this.pluginRegistry.update(value);
 
         this.sender.sendMessage({
             head: 'job',

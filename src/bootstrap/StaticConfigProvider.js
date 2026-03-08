@@ -16,8 +16,7 @@ export default class StaticConfigProvider extends ConfigProvider {
 
         return Promise.resolve(new RuntimeConfig({
             jsonObject: this.resolveJsonObject(),
-            eventQueue: this.resolveOption('eventQueue'),
-            splashScreen: this.resolveOption('splashScreen')
+            eventQueue: this.resolveOption('eventQueue')
         }));
     }
 

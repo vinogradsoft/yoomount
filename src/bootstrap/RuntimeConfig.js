@@ -2,12 +2,10 @@ export default class RuntimeConfig {
 
     constructor({
         jsonObject = {},
-        eventQueue = null,
-        splashScreen = null
+        eventQueue = null
     } = {}) {
         this.jsonObject = this.resolveJsonObject(jsonObject);
         this.eventQueue = this.resolveNullableString(eventQueue);
-        this.splashScreen = this.resolveNullableString(splashScreen);
     }
 
     getJsonObject() {
@@ -16,10 +14,6 @@ export default class RuntimeConfig {
 
     getEventQueue() {
         return this.eventQueue;
-    }
-
-    getSplashScreen() {
-        return this.splashScreen;
     }
 
     resolveJsonObject(jsonObject) {

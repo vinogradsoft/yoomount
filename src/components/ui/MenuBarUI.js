@@ -2,8 +2,8 @@ import AbstractPanelUI from "./AbstractPanelUI";
 import container from '../html/menu-bar-container.html';
 import SingleSelectedModel from "../SingleSelectedModel";
 import MBIMenuManager from "../MBIMenuManager";
-import MenuBarAssistant from "../../bootstrap/MenuBarAssistant";
 import {assertRequiredRoles} from "./RoleContract";
+import {SET_PLUGIN_ACCEPTING_MESSAGES} from "../../bus/PluginRuntimeMessageNames";
 import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
@@ -20,11 +20,6 @@ export default class MenuBarUI extends AbstractPanelUI {
             return ui;
         }
         return ui;
-    }
-
-    installUI(component) {
-        component.setMenuBarAssistant(new MenuBarAssistant());
-        super.installUI(component);
     }
 
     createModel(component) {
@@ -191,7 +186,7 @@ class MPluginHandler {
         return {
             head: 'job',
             body: {
-                name: 'CHECK_BEHAVIOR_ACCEPT',
+                name: SET_PLUGIN_ACCEPTING_MESSAGES,
                 meta: {
                     state: state,
                     name: name

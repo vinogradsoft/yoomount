@@ -320,7 +320,7 @@ export default class Container extends Component {
     }
 
     buildFromEnvironment(environment) {
-        let object = environment.getEnvironment();
+        let object = environment.getDefinition();
         this.applySlotOverrides(object.slots);
         let childConfigs = this.getChildConfigs(object);
 
@@ -335,15 +335,15 @@ export default class Container extends Component {
                 let componentConfig = Object.assign({}, childConfig);
                 delete componentConfig.component;
                 delete componentConfig.space;
-                let component = environment.create(componentType);
+                let component = environment.createComponent(componentType);
 
-                environment.setEnvironment(componentConfig);
+                environment.setDefinition(componentConfig);
                 component.buildFromEnvironment(environment);
 
                 this.addTo(space, component);
 
                 let event = new ComponentEvent(environment, {parent: this}, 'COMPONENT_CREATE', component);
-                environment.fireCreate(event);
+                environment.notifyComponentCreated(event);
             }
         }
     }
