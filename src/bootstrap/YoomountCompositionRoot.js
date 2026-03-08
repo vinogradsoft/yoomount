@@ -3,13 +3,6 @@ import MenuItem from "../components/MenuItem";
 import MenuBar from "../components/MenuBar";
 import MenuBarItem from "../components/MenuBarItem";
 import DataManager from "../components/DataManager";
-import ActiveDocumentContributionBinder from "../components/ActiveDocumentContributionBinder";
-import ActiveDocumentMenuBinder from "../components/ActiveDocumentMenuBinder";
-import {
-    ACTIVE_DOCUMENT_MENU_IDS,
-    createActiveDocumentMenuContributions
-} from "../components/ActiveDocumentMenuDefaults";
-import ActiveDocumentRouter from "../components/ActiveDocumentRouter";
 import DocumentContributionRegistry from "../components/DocumentContributionRegistry";
 import DocumentSession from "../components/DocumentSession";
 import DocumentSessionManager from "../components/DocumentSessionManager";
@@ -92,11 +85,6 @@ export function createBootstrapDebugApi() {
         MenuItem: MenuItem,
         PopUpMenu: PopUpMenu,
         DataManager: DataManager,
-        ActiveDocumentContributionBinder: ActiveDocumentContributionBinder,
-        ActiveDocumentMenuBinder: ActiveDocumentMenuBinder,
-        ACTIVE_DOCUMENT_MENU_IDS: ACTIVE_DOCUMENT_MENU_IDS,
-        createActiveDocumentMenuContributions: createActiveDocumentMenuContributions,
-        ActiveDocumentRouter: ActiveDocumentRouter,
         DocumentContributionRegistry: DocumentContributionRegistry,
         DocumentSession: DocumentSession,
         DocumentSessionManager: DocumentSessionManager,

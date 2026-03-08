@@ -1,13 +1,6 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
-export {default as ActiveDocumentContributionBinder} from "../components/ActiveDocumentContributionBinder";
-export {default as ActiveDocumentMenuBinder} from "../components/ActiveDocumentMenuBinder";
-export {
-    ACTIVE_DOCUMENT_MENU_IDS,
-    createActiveDocumentMenuContributions
-} from "../components/ActiveDocumentMenuDefaults";
 export {default as DataManager} from "../components/DataManager";
-export {default as ActiveDocumentRouter} from "../components/ActiveDocumentRouter";
 export {default as DocumentContributionRegistry} from "../components/DocumentContributionRegistry";
 export {default as DocumentSession} from "../components/DocumentSession";
 export {default as DocumentSessionManager} from "../components/DocumentSessionManager";
