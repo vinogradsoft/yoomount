@@ -1,0 +1,166 @@
+import {createPluginRuntimeDescriptor} from "../bus/PluginRuntimeDescriptor";
+
+function resolveRuntime(getRuntime = null) {
+    if (typeof getRuntime !== "function") {
+        return null;
+    }
+
+    let runtime = getRuntime();
+    return runtime != null && typeof runtime === "object" ? runtime : null;
+}
+
+function resolveBus(getRuntime = null) {
+    let runtime = resolveRuntime(getRuntime);
+    return runtime != null && runtime.bus != null ? runtime.bus : null;
+}
+
+function resolvePluginReferenceResolver(getRuntime = null) {
+    let bus = resolveBus(getRuntime);
+    return bus != null && typeof bus.getPluginReferenceResolver === "function"
+        ? bus.getPluginReferenceResolver()
+        : null;
+}
+
+function resolvePluginInstanceResolver(getRuntime = null) {
+    let bus = resolveBus(getRuntime);
+    return bus != null && typeof bus.getPluginInstanceResolver === "function"
+        ? bus.getPluginInstanceResolver()
+        : null;
+}
+
+export function createPluginRuntimeDebugApi(getRuntime = null) {
+    function describePlugin(plugin, runtimeCoordinator = null) {
+        let definitionRegistry = api.getPluginDefinitionRegistry();
+        let definition = plugin != null
+            && typeof plugin.getName === "function"
+            && definitionRegistry != null
+            && typeof definitionRegistry.getDefinition === "function"
+            ? definitionRegistry.getDefinition(plugin.getName())
+            : null;
+        return createPluginRuntimeDescriptor(plugin, {
+            definition: definition,
+            acceptingMessages: runtimeCoordinator != null && typeof runtimeCoordinator.isAcceptingMessages === "function"
+                ? runtimeCoordinator.isAcceptingMessages(plugin)
+                : null,
+            subscriptionsEnabled: runtimeCoordinator != null && typeof runtimeCoordinator.areSubscriptionsEnabled === "function"
+                ? runtimeCoordinator.areSubscriptionsEnabled(plugin)
+                : null
+        });
+    }
+
+    let api = {
+        getRuntime() {
+            return resolveRuntime(getRuntime);
+        },
+        getBus() {
+            return resolveBus(getRuntime);
+        },
+        getPluginDefinitionRegistry() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginDefinitionRegistry === "function"
+                ? bus.getPluginDefinitionRegistry()
+                : null;
+        },
+        getPluginAssemblyRegistry() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginAssemblyRegistry === "function"
+                ? bus.getPluginAssemblyRegistry()
+                : null;
+        },
+        getPluginInstanceRegistry() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginInstanceRegistry === "function"
+                ? bus.getPluginInstanceRegistry()
+                : null;
+        },
+        getPluginInstanceResolver() {
+            return resolvePluginInstanceResolver(getRuntime);
+        },
+        getCapabilityResolver() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getCapabilityResolver === "function"
+                ? bus.getCapabilityResolver()
+                : null;
+        },
+        getPluginReferenceResolver() {
+            return resolvePluginReferenceResolver(getRuntime);
+        },
+        getPluginRegistry() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginRegistry === "function"
+                ? bus.getPluginRegistry()
+                : null;
+        },
+        getPluginLoader() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginLoader === "function"
+                ? bus.getPluginLoader()
+                : null;
+        },
+        getRuntimeCoordinator() {
+            let bus = resolveBus(getRuntime);
+            return bus != null && typeof bus.getPluginRuntimeCoordinator === "function"
+                ? bus.getPluginRuntimeCoordinator()
+                : null;
+        },
+        getPluginDefinition(pluginId) {
+            let registry = this.getPluginDefinitionRegistry();
+            return registry != null && typeof registry.getDefinition === "function"
+                ? registry.getDefinition(pluginId)
+                : null;
+        },
+        getPluginAssembly(pluginId) {
+            let registry = this.getPluginAssemblyRegistry();
+            return registry != null && typeof registry.getEntry === "function"
+                ? registry.getEntry(pluginId)
+                : null;
+        },
+        describePluginReference(pluginId) {
+            let resolver = this.getPluginReferenceResolver();
+            return resolver != null && typeof resolver.describe === "function"
+                ? resolver.describe(pluginId)
+                : null;
+        },
+        resolvePluginInstance(ref) {
+            let resolver = this.getPluginInstanceResolver();
+            return resolver != null && typeof resolver.resolve === "function"
+                ? resolver.resolve(ref)
+                : null;
+        },
+        describePlugin(ref) {
+            let plugin = this.resolvePluginInstance(ref);
+            return describePlugin(plugin, this.getRuntimeCoordinator());
+        },
+        listPlugins() {
+            let registry = this.getPluginInstanceRegistry();
+            let plugins = registry != null && typeof registry.getInstances === "function"
+                ? registry.getInstances()
+                : [];
+            let runtimeCoordinator = this.getRuntimeCoordinator();
+            return plugins.map((plugin) => describePlugin(plugin, runtimeCoordinator)).filter(Boolean);
+        }
+    };
+
+    return api;
+}
+
+export function syncPluginRuntimeDebugApi(target = globalThis, getRuntime = null) {
+    if (typeof target === "undefined" || target == null) {
+        return null;
+    }
+
+    let root = target.__CH_BOOTSTRAP_DEBUG__;
+    if (root == null || typeof root !== "object") {
+        return null;
+    }
+
+    let bus = resolveBus(getRuntime);
+    if (bus == null) {
+        delete root.plugins;
+        return null;
+    }
+
+    let api = createPluginRuntimeDebugApi(getRuntime);
+    root.plugins = api;
+    return api;
+}

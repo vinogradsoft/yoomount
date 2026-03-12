@@ -118,11 +118,57 @@
                 ? tabbedPane.getTabContainer()
                 : null;
         };
+        let getTabDescriptors = function (tabbedPane) {
+            return tabbedPane != null && typeof tabbedPane.getContextDescriptors === 'function'
+                ? tabbedPane.getContextDescriptors()
+                : [];
+        };
+        let getDescriptorByIndex = function (tabbedPane, index) {
+            let descriptors = getTabDescriptors(tabbedPane);
+            return Number.isInteger(index) && index >= 0 && index < descriptors.length
+                ? descriptors[index]
+                : null;
+        };
+        let resolveTabIdFromReference = function (tabbedPane, reference) {
+            if (typeof reference === 'string' && reference.length > 0) {
+                return reference;
+            }
+
+            if (Number.isInteger(reference)) {
+                let descriptor = getDescriptorByIndex(tabbedPane, reference);
+                return descriptor != null && typeof descriptor.contextId === 'string'
+                    ? descriptor.contextId
+                    : null;
+            }
+
+            if (reference != null && typeof reference === 'object') {
+                if (typeof reference.tabId === 'string' && reference.tabId.length > 0) {
+                    return reference.tabId;
+                }
+                if (typeof reference.contextId === 'string' && reference.contextId.length > 0) {
+                    return reference.contextId;
+                }
+                if (Number.isInteger(reference.index)) {
+                    let descriptor = getDescriptorByIndex(tabbedPane, reference.index);
+                    return descriptor != null && typeof descriptor.contextId === 'string'
+                        ? descriptor.contextId
+                        : null;
+                }
+            }
+
+            return null;
+        };
         let syncHost = function (tabbedPane) {
             if (tabbedPane != null && typeof tabbedPane.syncContentHost === 'function') {
                 tabbedPane.syncContentHost();
             }
         };
+
+        if (typeof proto.getTabDescriptors !== 'function') {
+            proto.getTabDescriptors = function () {
+                return getTabDescriptors(this);
+            };
+        }
 
         if (typeof proto.getTabs !== 'function') {
             proto.getTabs = function () {
@@ -136,10 +182,7 @@
 
         if (typeof proto.countTabs !== 'function') {
             proto.countTabs = function () {
-                if (typeof this.getTabDescriptors !== 'function') {
-                    return 0;
-                }
-                return this.getTabDescriptors().length;
+                return getTabDescriptors(this).length;
             };
         }
 
@@ -180,10 +223,7 @@
 
         if (typeof proto.getSelectedTabIndex !== 'function') {
             proto.getSelectedTabIndex = function () {
-                if (typeof this.getTabDescriptors !== 'function') {
-                    return -1;
-                }
-                let descriptors = this.getTabDescriptors();
+                let descriptors = getTabDescriptors(this);
                 for (let i = 0; i < descriptors.length; i++) {
                     if (descriptors[i] != null && descriptors[i].active === true) {
                         return i;
@@ -193,56 +233,85 @@
             };
         }
 
+        if (typeof proto.getSelectorOfTabListSpace !== 'function') {
+            proto.getSelectorOfTabListSpace = function () {
+                return '[data-ym-role="tabs-overflow-trigger"]';
+            };
+        }
+
         if (typeof proto.addTab !== 'function') {
             proto.addTab = function (tab, options = {}) {
-                if (typeof this.openTab !== 'function') {
+                if (typeof this.openContext !== 'function') {
                     return null;
                 }
-                return this.openTab({
-                    tab: tab,
-                    options: options
-                });
+
+                let openInput = {
+                    ...options
+                };
+                let tabId = tab != null && typeof tab.getID === 'function'
+                    ? tab.getID()
+                    : (tab != null && typeof tab.getId === 'function' ? tab.getId() : null);
+                if (typeof tabId === 'string' && tabId.length > 0) {
+                    openInput.contextId = tabId;
+                }
+
+                let opened = this.openContext(openInput);
+                let contextId = opened != null ? opened.contextId : null;
+                return {
+                    index: opened != null ? opened.index : -1,
+                    tabId: contextId,
+                    tab: typeof this.getTabById === 'function' ? this.getTabById(contextId) : null
+                };
             };
         }
 
         if (typeof proto.insertTab !== 'function') {
             proto.insertTab = function (index, tab, options = {}) {
-                if (typeof this.openTab !== 'function') {
+                if (typeof this.openContext !== 'function') {
                     return {
                         index: -1,
                         tabId: null,
                         tab: null
                     };
                 }
-                return this.openTab({
-                    index: index,
-                    tab: tab,
-                    options: options
-                });
+
+                let openInput = {
+                    ...options,
+                    index: index
+                };
+                let tabId = tab != null && typeof tab.getID === 'function'
+                    ? tab.getID()
+                    : (tab != null && typeof tab.getId === 'function' ? tab.getId() : null);
+                if (typeof tabId === 'string' && tabId.length > 0) {
+                    openInput.contextId = tabId;
+                }
+
+                let opened = this.openContext(openInput);
+                let contextId = opened != null ? opened.contextId : null;
+                return {
+                    index: opened != null ? opened.index : -1,
+                    tabId: contextId,
+                    tab: typeof this.getTabById === 'function' ? this.getTabById(contextId) : null
+                };
             };
         }
 
         if (typeof proto.selectTab !== 'function') {
             proto.selectTab = function (reference) {
-                if (typeof this.applyIntent !== 'function') {
+                if (typeof this.selectContext !== 'function') {
                     return false;
                 }
-                if (typeof reference === 'string') {
-                    return this.applyIntent(intents.select, {tabId: reference});
-                }
-                if (Number.isInteger(reference)) {
-                    return this.applyIntent(intents.select, {index: reference});
-                }
-                return false;
+                let tabId = resolveTabIdFromReference(this, reference);
+                return tabId != null ? this.selectContext(tabId) : false;
             };
         }
 
         if (typeof proto.selectTabById !== 'function') {
             proto.selectTabById = function (tabId) {
-                if (typeof this.applyIntent !== 'function') {
+                if (typeof this.selectContext !== 'function') {
                     return false;
                 }
-                return this.applyIntent(intents.select, {tabId: tabId});
+                return this.selectContext(tabId);
             };
         }
 
@@ -298,11 +367,15 @@
 
         if (typeof proto.moveTab !== 'function') {
             proto.moveTab = function (fromIndex, toIndex) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.moveTab !== 'function') {
+                if (typeof this.moveContext !== 'function') {
                     return false;
                 }
-                let moved = tabContainer.moveTab(fromIndex, toIndex);
+                let sourceTabId = resolveTabIdFromReference(this, {index: fromIndex});
+                let targetTabId = resolveTabIdFromReference(this, {index: toIndex});
+                if (sourceTabId == null || targetTabId == null) {
+                    return false;
+                }
+                let moved = this.moveContext(sourceTabId, targetTabId, 'before');
                 if (moved) {
                     syncHost(this);
                 }
@@ -312,15 +385,11 @@
 
         if (typeof proto.updateTab !== 'function') {
             proto.updateTab = function (reference, patch) {
-                if (typeof this.applyIntent === 'function') {
-                    if (typeof reference === 'string') {
-                        return this.applyIntent(intents.update, {tabId: reference, patch: patch});
-                    }
-                    if (Number.isInteger(reference)) {
-                        return this.applyIntent(intents.update, {index: reference, patch: patch});
-                    }
+                if (typeof this.updateContext !== 'function') {
+                    return false;
                 }
-                return false;
+                let tabId = resolveTabIdFromReference(this, reference);
+                return tabId != null ? this.updateContext(tabId, patch) : false;
             };
         }
 
@@ -344,41 +413,142 @@
 
         if (typeof proto.getTabIndexOfTitle !== 'function') {
             proto.getTabIndexOfTitle = function (title) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.getTabIndexOfTitle !== 'function') {
-                    return -1;
-                }
-                return tabContainer.getTabIndexOfTitle(title);
+                return getTabDescriptors(this).findIndex(function (descriptor) {
+                    return descriptor != null && descriptor.label === title;
+                });
             };
         }
 
         if (typeof proto.getTabTitle !== 'function') {
             proto.getTabTitle = function (index) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.getTabTitle !== 'function') {
-                    return null;
-                }
-                return tabContainer.getTabTitle(index);
+                let descriptor = getDescriptorByIndex(this, index);
+                return descriptor != null ? descriptor.label : null;
             };
         }
 
         if (typeof proto.getTabIcon !== 'function') {
             proto.getTabIcon = function (index) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.getTabIcon !== 'function') {
-                    return null;
-                }
-                return tabContainer.getTabIcon(index);
+                let descriptor = getDescriptorByIndex(this, index);
+                return descriptor != null ? descriptor.icon : null;
             };
         }
 
         if (typeof proto.isTabClosable !== 'function') {
             proto.isTabClosable = function (index) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.isTabClosable !== 'function') {
-                    return false;
+                let descriptor = getDescriptorByIndex(this, index);
+                return descriptor != null ? descriptor.closable === true : false;
+            };
+        }
+
+        if (typeof proto.applyIntent !== 'function') {
+            proto.applyIntent = function (intent, payload = {}) {
+                let intentName = typeof intent === 'string'
+                    ? intent
+                    : (intent != null && typeof intent === 'object' && typeof intent.name === 'string'
+                        ? intent.name
+                        : null);
+                let meta = intent != null && typeof intent === 'object' && intent.meta != null && typeof intent.meta === 'object'
+                    ? intent.meta
+                    : payload;
+
+                if (intentName === intents.select) {
+                    let tabId = resolveTabIdFromReference(this, meta);
+                    return tabId != null && typeof this.selectContext === 'function'
+                        ? this.selectContext(tabId)
+                        : false;
                 }
-                return tabContainer.isTabClosable(index);
+
+                if (intentName === intents.close) {
+                    let tabId = resolveTabIdFromReference(this, meta);
+                    return tabId != null && typeof this.closeContext === 'function'
+                        ? this.closeContext(tabId)
+                        : false;
+                }
+
+                if (intentName === intents.move) {
+                    let sourceTabId = typeof meta.sourceTabId === 'string'
+                        ? meta.sourceTabId
+                        : resolveTabIdFromReference(this, {index: meta.fromIndex});
+                    let targetTabId = typeof meta.targetTabId === 'string'
+                        ? meta.targetTabId
+                        : resolveTabIdFromReference(this, {index: meta.toIndex});
+                    return sourceTabId != null
+                        && targetTabId != null
+                        && typeof this.moveContext === 'function'
+                        ? this.moveContext(sourceTabId, targetTabId, meta.position || 'before')
+                        : false;
+                }
+
+                if (intentName === intents.update) {
+                    let tabId = resolveTabIdFromReference(this, meta);
+                    return tabId != null
+                        && meta != null
+                        && typeof meta.patch === 'object'
+                        && typeof this.updateContext === 'function'
+                        ? this.updateContext(tabId, meta.patch)
+                        : false;
+                }
+
+                return false;
+            };
+        }
+
+        if (typeof proto.requestSelectTab !== 'function') {
+            proto.requestSelectTab = function (payload = {}) {
+                let sender = typeof this.getSender === 'function' ? this.getSender() : null;
+                if (sender != null && typeof sender.sendMessage === 'function') {
+                    return sender.sendMessage({
+                        head: 'job',
+                        body: {
+                            name: intents.select,
+                            family: 'command',
+                            room: 'workspace.host',
+                            meta: payload,
+                            priority: 1
+                        }
+                    });
+                }
+                let resolvedTabId = resolveTabIdFromReference(this, payload);
+                if (resolvedTabId != null && typeof this.getActiveContextId === 'function' && this.getActiveContextId() === resolvedTabId) {
+                    return true;
+                }
+                return this.applyIntent(intents.select, payload);
+            };
+        }
+
+        if (typeof proto.openWorkspaceContext !== 'function') {
+            proto.openWorkspaceContext = function (input = {}) {
+                let opened = typeof this.openContext === 'function'
+                    ? this.openContext(input)
+                    : null;
+                return opened != null ? opened.contextId : null;
+            };
+        }
+
+        if (typeof proto.selectWorkspaceContext !== 'function') {
+            proto.selectWorkspaceContext = function (contextId) {
+                return typeof this.selectContext === 'function'
+                    ? this.selectContext(contextId)
+                    : false;
+            };
+        }
+
+        if (typeof proto.closeWorkspaceContext !== 'function') {
+            proto.closeWorkspaceContext = function (contextId) {
+                return typeof this.closeContext === 'function'
+                    ? this.closeContext(contextId)
+                    : false;
+            };
+        }
+
+        if (typeof proto.closeActiveWorkspaceContext !== 'function') {
+            proto.closeActiveWorkspaceContext = function () {
+                let contextId = typeof this.getActiveContextId === 'function'
+                    ? this.getActiveContextId()
+                    : null;
+                return typeof contextId === 'string' && contextId.length > 0
+                    ? this.closeWorkspaceContext(contextId)
+                    : false;
             };
         }
 
@@ -505,7 +675,20 @@
 
     let smokeBootstrapPromise = null;
 
+    function resolveRuntimeDebugBus() {
+        let root = window.__CH_BOOTSTRAP_DEBUG__;
+        let runtime = root && typeof root === 'object' ? root.runtime : null;
+        return runtime && typeof runtime.getBus === 'function'
+            ? runtime.getBus()
+            : null;
+    }
+
     async function ensureSmokeBootstrap() {
+        let existingBus = resolveRuntimeDebugBus();
+        if (existingBus) {
+            return existingBus;
+        }
+
         if (window.__CH_DEBUG_BUS__) {
             return window.__CH_DEBUG_BUS__;
         }
@@ -538,16 +721,16 @@
                         config.platform = platform;
                         return yoomount.startYoomountApp({
                             jsonObject: config,
-                            eventQueue: '/dist/eventqueue.js'
+                            queueTransport: '/dist/queue-worker.js'
                         });
                     });
             })
             .then(function () {
                 return waitFor(function () {
-                    return window.__CH_DEBUG_BUS__;
+                    return resolveRuntimeDebugBus() || window.__CH_DEBUG_BUS__;
                 }, {
                     timeoutMs: 12000,
-                    label: '__CH_DEBUG_BUS__'
+                    label: '__CH_BOOTSTRAP_DEBUG__.runtime.getBus()'
                 });
             });
 
@@ -600,14 +783,26 @@
         return ensureSmokeBootstrap();
     }
 
+    async function getPluginRuntimeDebugApi() {
+        let debug = await getDebugApi();
+        let plugins = debug && typeof debug === 'object' ? debug.plugins : null;
+
+        if (!plugins || typeof plugins.resolvePluginInstance !== 'function') {
+            throw new Error('__CH_BOOTSTRAP_DEBUG__.plugins not found');
+        }
+
+        return plugins;
+    }
+
     async function getTabbedPanePlugin() {
+        let plugins = await getPluginRuntimeDebugApi();
         let bus = await getDebugBus();
-        let storage = typeof bus.getPluginStorage === 'function'
-            ? bus.getPluginStorage()
+        let instanceRegistry = typeof plugins.getPluginInstanceRegistry === 'function'
+            ? plugins.getPluginInstanceRegistry()
             : null;
-        let tabbedPane = storage && typeof storage.getPluginByName === 'function'
-            ? storage.getPluginByName('TabbedPane')
-            : null;
+        let tabbedPane = plugins.resolvePluginInstance({
+            pluginId: 'TabbedPane'
+        });
 
         if (!tabbedPane) {
             throw new Error('TabbedPane plugin not found');
@@ -615,7 +810,7 @@
 
         return {
             bus: bus,
-            storage: storage,
+            instanceRegistry: instanceRegistry,
             tabbedPane: tabbedPane
         };
     }
@@ -662,13 +857,37 @@
     }
 
     function dispatchBusMessage(bus, message) {
+        let yoomount = window.Yoomount;
+        let name = message != null && typeof message === 'object'
+            ? message.name
+            : null;
+        let descriptor = yoomount && yoomount.bus && typeof yoomount.bus.resolveRuntimeMessageDescriptor === 'function'
+            ? yoomount.bus.resolveRuntimeMessageDescriptor(name)
+            : null;
+        if (descriptor == null && yoomount && yoomount.bus && typeof yoomount.bus.resolvePlatformUiMessageDescriptor === 'function') {
+            descriptor = yoomount.bus.resolvePlatformUiMessageDescriptor(name);
+        }
+        if (descriptor == null && yoomount && yoomount.planning && typeof yoomount.planning.resolveWorkspaceIntentDescriptor === 'function') {
+            descriptor = yoomount.planning.resolveWorkspaceIntentDescriptor(name);
+        }
+        if (descriptor == null && yoomount && yoomount.components && typeof yoomount.components.resolveTabbedPaneIntentDescriptor === 'function') {
+            descriptor = yoomount.components.resolveTabbedPaneIntentDescriptor(name);
+        }
+
+        let enrichedMessage = descriptor != null && message != null && typeof message === 'object'
+            ? {
+                ...message,
+                family: typeof message.family === 'string' ? message.family : descriptor.family,
+                room: typeof message.room === 'string' ? message.room : descriptor.room
+            }
+            : message;
         let context = bus && typeof bus.getMessageRouter === 'function'
             ? bus.getMessageRouter()
             : null;
         if (!context || typeof context.dispatch !== 'function') {
             throw new Error('Bus message router not found');
         }
-        context.dispatch(message);
+        context.dispatch(enrichedMessage);
     }
 
     function getTraceBody(entry) {
@@ -685,7 +904,9 @@
 
     function getTraceMetaName(entry) {
         let body = getTraceBody(entry);
-        return body && body.meta ? body.meta.name : null;
+        return body && body.meta
+            ? (body.meta.pluginId || body.meta.name || null)
+            : null;
     }
 
     function dispatchMouse(target, type) {
@@ -933,8 +1154,8 @@
             }
         };
 
-        let pluginStorage = {
-            getPluginByName(name) {
+        let pluginInstanceRegistry = {
+            getInstanceByPluginId(name) {
                 if (name === 'TabbedPane') {
                     return tabbedPane;
                 }
@@ -952,8 +1173,8 @@
             getMessageRouter() {
                 return messageRouter;
             },
-            getPluginStorage() {
-                return pluginStorage;
+            getPluginInstanceRegistry() {
+                return pluginInstanceRegistry;
             }
         };
     }
@@ -3887,7 +4108,7 @@
                 plugins: [],
                 styles: {}
             },
-            eventQueue: "dist/eventqueue.js"
+            queueTransport: "/dist/queue-worker.js"
         });
 
         let startedFrame = started.frame;
@@ -5314,16 +5535,19 @@
                 plugins: [],
                 styles: {}
             },
-            eventQueue: 'dist/eventqueue.js'
+            queueTransport: '/dist/queue-worker.js'
         });
 
         let frame = result.frame;
         let runtimeConfig = frame.getRuntimeConfig();
+        let pluginAssemblyConfig = runtimeConfig != null && typeof runtimeConfig.getPluginAssemblyConfig === 'function'
+            ? runtimeConfig.getPluginAssemblyConfig()
+            : null;
         let report = {
             hasRuntimeConfig: !!runtimeConfig,
-            eventQueue: runtimeConfig ? runtimeConfig.getEventQueue() : null,
-            pluginsCount: Array.isArray(runtimeConfig && runtimeConfig.getJsonObject && runtimeConfig.getJsonObject().plugins)
-                ? runtimeConfig.getJsonObject().plugins.length
+            queueTransport: runtimeConfig ? runtimeConfig.getQueueTransportConfig() : null,
+            pluginsCount: Array.isArray(pluginAssemblyConfig != null ? pluginAssemblyConfig.assembly : null)
+                ? pluginAssemblyConfig.assembly.length
                 : null,
             rootRendered: root.querySelector('.cmln-frame') != null,
             busAvailable: !!(frame.getView() && frame.getView().bus),
@@ -5332,7 +5556,9 @@
 
         report.ok =
             report.hasRuntimeConfig === true &&
-            report.eventQueue === 'dist/eventqueue.js' &&
+            report.queueTransport != null &&
+            report.queueTransport.type === 'worker' &&
+            report.queueTransport.url === '/dist/queue-worker.js' &&
             report.pluginsCount === 0 &&
             report.rootRendered === true &&
             report.busAvailable === true;
@@ -5354,7 +5580,7 @@
         dispatchBusMessage(bus, {
             name: 'REGISTER_PLUGIN',
             meta: {
-                name: pluginName,
+                pluginId: pluginName,
                 self: {
                     src: scriptUrl,
                     type: 'text/javascript'
@@ -5399,7 +5625,7 @@
             loadError &&
             loadError.code === 'PLUGIN_GLOBAL_NOT_FOUND' &&
             loadError.phase === 'register' &&
-            loadError.pluginName === pluginName &&
+            loadError.pluginId === pluginName &&
             loadError.assetSrc === scriptUrl &&
             loadError.assetTag === 'script';
 
@@ -5417,7 +5643,7 @@
         dispatchBusMessage(bus, {
             name: 'REGISTER_PLUGIN',
             meta: {
-                name: pluginName,
+                pluginId: pluginName,
                 self: {
                     src: scriptUrl,
                     type: 'text/javascript'
@@ -5462,7 +5688,7 @@
             loadError &&
             loadError.code === 'SCRIPT_LOAD_ERROR' &&
             loadError.phase === 'register' &&
-            loadError.pluginName === pluginName &&
+            loadError.pluginId === pluginName &&
             loadError.assetSrc === scriptUrl &&
             loadError.assetTag === 'script';
 
@@ -5471,9 +5697,11 @@
 
     async function t7DomModuleUpdate() {
         let bus = await getDebugBus();
-        let storage = bus.getPluginStorage();
-        if (!storage) {
-            throw new Error('Bus storage not found');
+        let instanceRegistry = typeof bus.getPluginInstanceRegistry === 'function'
+            ? bus.getPluginInstanceRegistry()
+            : null;
+        if (!instanceRegistry) {
+            throw new Error('Bus plugin instance registry not found');
         }
 
         normalizeTrace(['REGISTER_START', 'REGISTER_COMPLETE', 'UPDATE_START', 'UPDATE_COMPLETE', 'LOAD_ERROR']);
@@ -5484,15 +5712,20 @@
             'globalThis[' + JSON.stringify(counterKey) + '] = (globalThis[' + JSON.stringify(counterKey) + '] || 0) + 1;',
             'const version = globalThis[' + JSON.stringify(counterKey) + '];',
             'globalThis.__CH_REGISTER_MODULE_PLUGIN__(' + JSON.stringify(pluginName) + ', {',
-            'getName() { return ' + JSON.stringify(pluginName) + '; },',
+            'createPlugin(context) {',
+            'return {',
+            'getName() { return context.pluginId; },',
             'getVersion() { return version; },',
             'setSender(sender) { this.sender = sender; },',
-            'getAcceptMessageMap() { return {}; }',
+            'getTransportMessageDescriptors() { return {accept: {}, publish: {}, subscribe: {}}; },',
+            'getTransportHandlers() { return {accept: {}, subscribe: {}}; }',
+            '};',
+            '}',
             '});'
         ].join('\n')], {type: 'text/javascript'}));
 
         let meta = {
-            name: pluginName,
+            pluginId: pluginName,
             loader: {
                 mode: 'dom-module'
             },
@@ -5520,7 +5753,7 @@
             label: 't7 dom module register'
         });
 
-        let beforeUpdatePlugin = storage.getPluginByName(pluginName);
+        let beforeUpdatePlugin = instanceRegistry.getInstanceByPluginId(pluginName);
         let beforeUpdateVersion = beforeUpdatePlugin && typeof beforeUpdatePlugin.getVersion === 'function'
             ? beforeUpdatePlugin.getVersion()
             : null;
@@ -5543,16 +5776,14 @@
             label: 't7 dom module update'
         });
 
-        let afterUpdatePlugin = storage.getPluginByName(pluginName);
+        let afterUpdatePlugin = instanceRegistry.getInstanceByPluginId(pluginName);
         let afterUpdateVersion = afterUpdatePlugin && typeof afterUpdatePlugin.getVersion === 'function'
             ? afterUpdatePlugin.getVersion()
             : null;
         let resolvedModule = typeof window.__CH_RESOLVE_MODULE_PLUGIN__ === 'function'
             ? window.__CH_RESOLVE_MODULE_PLUGIN__(pluginName)
             : null;
-        let resolvedVersion = resolvedModule && typeof resolvedModule.getVersion === 'function'
-            ? resolvedModule.getVersion()
-            : null;
+        let resolvedIsEntryPoint = !!(resolvedModule && typeof resolvedModule.createPlugin === 'function');
         let records = (Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : []).filter(function (entry) {
             return getTraceMetaName(entry) === pluginName;
         });
@@ -5563,7 +5794,7 @@
             }),
             beforeUpdateVersion: beforeUpdateVersion,
             afterUpdateVersion: afterUpdateVersion,
-            resolvedVersion: resolvedVersion,
+            resolvedIsEntryPoint: resolvedIsEntryPoint,
             replacedInstance: beforeUpdatePlugin !== afterUpdatePlugin,
             ok: false
         };
@@ -5575,7 +5806,7 @@
             !report.eventNames.includes('send:LOAD_ERROR') &&
             report.beforeUpdateVersion === 1 &&
             report.afterUpdateVersion === 2 &&
-            report.resolvedVersion === 2 &&
+            report.resolvedIsEntryPoint === true &&
             report.replacedInstance === true;
 
         bus.unregisterPlugin(pluginName);
@@ -6750,6 +6981,7 @@
         let host = await createStandaloneFrameRoot(yoomount, rootId);
         let root = host.root;
         let frame = host.frame;
+        root.style.width = '320px';
 
         let tabbedPane = new yoomount.components.TabbedPane();
 
@@ -6766,50 +6998,88 @@
         let tabContainer = typeof tabbedPane.getTabContainer === 'function'
             ? tabbedPane.getTabContainer()
             : null;
-        let ui = tabContainer != null && typeof tabContainer.getUI === 'function'
-            ? tabContainer.getUI()
-            : null;
-        if (ui == null || typeof ui.closeListPopup !== 'function' || !(ui.listPopupState instanceof WeakMap)) {
-            throw new Error('TabContainerUI popup contract is not available');
-        }
-
         let buttonSelector = '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace();
+        let tabsListSelector = '#' + tabContainer.getID() + ' [data-ym-role="tabs-list"]';
+        let outsideButton = document.createElement('button');
+        outsideButton.type = 'button';
+        outsideButton.textContent = 'outside';
+        root.appendChild(outsideButton);
 
         clearTabbedPane(tabbedPane);
-        ui.closeListPopup(tabContainer);
 
-        tabbedPane.addTab(null, {title: 'Tab 1'});
-        tabbedPane.addTab(null, {title: 'Tab 2'});
-        tabbedPane.addTab(null, {title: 'Tab 3'});
+        for (let i = 1; i <= 8; i++) {
+            tabbedPane.addTab(null, {title: 'Tab ' + i + ' document workspace'});
+        }
+
+        function isVisibleElement(element) {
+            if (!(element instanceof Element)) {
+                return false;
+            }
+            let style = window.getComputedStyle(element);
+            return style.display !== 'none' && style.visibility !== 'hidden';
+        }
+
+        function getHiddenTabLabels() {
+            let tabsList = document.querySelector(tabsListSelector);
+            if (!(tabsList instanceof Element)) {
+                return [];
+            }
+
+            let listRect = tabsList.getBoundingClientRect();
+            return tabbedPane.getTabDescriptors().filter(function (descriptor) {
+                let tabId = descriptor != null ? descriptor.contextId : null;
+                let tabElement = typeof tabId === 'string'
+                    ? document.getElementById(tabId)
+                    : null;
+                if (!(tabElement instanceof Element)) {
+                    return false;
+                }
+                let rect = tabElement.getBoundingClientRect();
+                return rect.left < listRect.left - 1 || rect.right > listRect.right + 1;
+            }).map(function (descriptor) {
+                return descriptor.label;
+            });
+        }
+
+        function getOpenPopupElement() {
+            let popups = getVisiblePopupElements();
+            return popups.length > 0 ? popups[0] : null;
+        }
+
+        await waitFor(function () {
+            let button = document.querySelector(buttonSelector);
+            return isVisibleElement(button) && getHiddenTabLabels().length > 0;
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list overflow visible'
+        });
 
         let button = document.querySelector(buttonSelector);
         if (!button) {
             throw new Error('Tab list button not found');
         }
 
-        dispatchMouse(button, 'mousedown');
+        let hiddenLabelsBefore = getHiddenTabLabels();
+        dispatchMouse(button, 'click');
 
-        let firstState = await waitFor(function () {
-            return ui.listPopupState.get(tabContainer) || null;
+        let firstPopupElement = await waitFor(function () {
+            return getOpenPopupElement();
         }, {
             timeoutMs: 4000,
             label: 'tab list popup open'
         });
 
-        let firstPopupId = firstState.popup.getID();
-        let firstPopupElement = document.getElementById(firstPopupId);
         let firstVisibleCount = getVisiblePopupCount();
-        let firstCloseButtons = firstPopupElement
-            ? firstPopupElement.querySelectorAll('.cmln-icon-button').length
-            : 0;
         let firstItemCount = firstPopupElement
             ? firstPopupElement.querySelectorAll('.cmln-popup-menu-item').length
             : 0;
 
-        dispatchMouse(document.body, 'mousedown');
+        dispatchMouse(outsideButton, 'mousedown');
+        dispatchMouse(outsideButton, 'click');
+        outsideButton.focus();
 
         await waitFor(function () {
-            return !ui.listPopupState.get(tabContainer);
+            return getVisiblePopupCount() === 0;
         }, {
             timeoutMs: 4000,
             label: 'tab list popup outside close'
@@ -6817,41 +7087,48 @@
 
         let visibleAfterOutsideClose = getVisiblePopupCount();
 
-        dispatchMouse(button, 'mousedown');
+        dispatchMouse(button, 'click');
 
-        let secondState = await waitFor(function () {
-            return ui.listPopupState.get(tabContainer) || null;
+        let secondPopupElement = await waitFor(function () {
+            return getOpenPopupElement();
         }, {
             timeoutMs: 4000,
             label: 'tab list popup reopen'
         });
 
-        let secondPopupId = secondState.popup.getID();
-        let secondPopupElement = document.getElementById(secondPopupId);
         let secondVisibleCount = getVisiblePopupCount();
-        let secondCloseButton = secondPopupElement
-            ? secondPopupElement.querySelector('.cmln-icon-button')
+        let secondPopupItem = secondPopupElement
+            ? secondPopupElement.querySelector('[data-ym-role="menu-item-root"]')
             : null;
 
-        if (!secondCloseButton) {
-            throw new Error('Popup close button not found');
+        if (!secondPopupItem) {
+            throw new Error('Popup item not found');
         }
 
-        dispatchMouse(secondCloseButton, 'click');
+        let selectedLabel = hiddenLabelsBefore[0] || null;
+        dispatchMouse(secondPopupItem, 'click');
 
         await waitFor(function () {
-            return tabbedPane.getTabs().length === 2 && !ui.listPopupState.get(tabContainer);
+            let activeLabel = tabbedPane.getTabDescriptors().find(function (descriptor) {
+                return descriptor.active === true;
+            });
+            return selectedLabel != null
+                && activeLabel != null
+                && activeLabel.label === selectedLabel
+                && getVisiblePopupCount() === 0;
         }, {
             timeoutMs: 4000,
-            label: 'tab list popup close action'
+            label: 'tab list popup select action'
         });
 
         let report = {
             firstVisibleCount: firstVisibleCount,
             firstItemCount: firstItemCount,
-            firstCloseButtons: firstCloseButtons,
             visibleAfterOutsideClose: visibleAfterOutsideClose,
             secondVisibleCount: secondVisibleCount,
+            activeLabel: (tabbedPane.getTabDescriptors().find(function (descriptor) {
+                return descriptor.active === true;
+            }) || {}).label || null,
             remainingLabels: tabbedPane.getTabDescriptors().map(function (descriptor) {
                 return descriptor.label;
             }),
@@ -6860,13 +7137,13 @@
 
         report.ok =
             report.firstVisibleCount === 1 &&
-            report.firstItemCount === 3 &&
-            report.firstCloseButtons === 3 &&
+            report.firstItemCount === hiddenLabelsBefore.length &&
             report.visibleAfterOutsideClose === 0 &&
             report.secondVisibleCount === 1 &&
-            report.remainingLabels.join(',') === 'Tab 2,Tab 3';
+            selectedLabel != null &&
+            report.activeLabel === selectedLabel &&
+            report.remainingLabels.length === 8;
 
-        ui.closeListPopup(tabContainer);
         clearTabbedPane(tabbedPane);
         frame.setVisible(false);
         root.remove();

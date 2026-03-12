@@ -1,0 +1,37 @@
+import {describe, expect, it} from "vitest";
+import WORKSPACE_REPLAY_PRESET, {
+    createWorkspaceReplayContributionRegistry
+} from "../../src/bus/WorkspaceReplayPreset.js";
+import {
+    WORKSPACE_HOST_ROOM,
+    WORKSPACE_INTENT_FAMILY,
+    WORKSPACE_INTENT_MESSAGE_DESCRIPTORS,
+    WORKSPACE_OPEN_CONTEXT
+} from "../../src/planning/WorkspacePlanningIntentNames.js";
+
+describe("WorkspaceReplayPreset", () => {
+
+    it("packages workspace replay overlay as one preset object", () => {
+        let registry = createWorkspaceReplayContributionRegistry();
+
+        expect(WORKSPACE_REPLAY_PRESET.id).toBe("workspace");
+        expect(WORKSPACE_REPLAY_PRESET.aliases.openPrefix).toBe("@open:");
+        expect(WORKSPACE_REPLAY_PRESET.macroRecordAllowlists.default).toEqual(["WORKSPACE_OPEN_CONTEXT"]);
+        expect(WORKSPACE_REPLAY_PRESET.messageDescriptors).toBe(WORKSPACE_INTENT_MESSAGE_DESCRIPTORS);
+        expect(WORKSPACE_REPLAY_PRESET.messageDescriptors[WORKSPACE_OPEN_CONTEXT]).toEqual({
+            family: WORKSPACE_INTENT_FAMILY,
+            room: WORKSPACE_HOST_ROOM
+        });
+        expect(WORKSPACE_REPLAY_PRESET.recorderDefaults).toEqual({
+            allowFamilies: [WORKSPACE_INTENT_FAMILY],
+            allowRooms: [WORKSPACE_HOST_ROOM]
+        });
+        expect(WORKSPACE_REPLAY_PRESET.replayDefaults).toEqual({
+            allowFamilies: [WORKSPACE_INTENT_FAMILY],
+            allowRooms: [WORKSPACE_HOST_ROOM]
+        });
+        expect(WORKSPACE_REPLAY_PRESET.policyPack).toBeDefined();
+        expect(registry.getDefaultMacroRecordAllowlist()).toEqual(["WORKSPACE_OPEN_CONTEXT"]);
+    });
+
+});

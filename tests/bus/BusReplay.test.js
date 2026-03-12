@@ -1,0 +1,537 @@
+import {describe, expect, it, vi} from "vitest";
+import {
+    createReplayContributionRegistry
+} from "../../src/bus/ReplayContributionRegistry.js";
+import {
+    createBusReplayPreflight,
+    replayBusRecords
+} from "../../src/bus/BusReplay.js";
+
+function createEnvelope(name, meta = {}) {
+    return {
+        head: "job",
+        body: {
+            name: name,
+            meta: {
+                ...meta
+            }
+        }
+    };
+}
+
+describe("BusReplay", () => {
+
+    it("replays through injected contribution packs without workspace-specific hardcoding", async () => {
+        let prepared = [];
+        let waited = [];
+        let consumed = [];
+        let sent = [];
+        let routeChecks = [];
+        let replayName = "CUSTOM_REPLAY";
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return [replayName];
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate(item) {
+                            if (item.normalizedName !== replayName) {
+                                return "Unexpected replay name";
+                            }
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return {
+                                sentCount: sent.length
+                            };
+                        },
+                        prepareEnvelope(item, raw) {
+                            raw.body.meta.preparedBy = "custom-pack";
+                            let context = {
+                                name: item.normalizedName
+                            };
+                            prepared.push(context);
+                            return context;
+                        },
+                        async waitForEffect(item, beforeSnapshot, context) {
+                            waited.push({
+                                item: item.normalizedName,
+                                beforeSnapshot: beforeSnapshot,
+                                context: context
+                            });
+                        },
+                        consume(item, context) {
+                            consumed.push({
+                                item: item.normalizedName,
+                                context: context
+                            });
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(name) {
+                        routeChecks.push(name);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: replayName,
+            raw: createEnvelope(replayName, {
+                id: "ctx-custom"
+            })
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records, {
+            replayContributionRegistry: registry
+        });
+        let result = await replayBusRecords(bus, records, {
+            replayContributionRegistry: registry
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(routeChecks).toEqual([{
+            name: replayName,
+            family: "domain",
+            meta: {
+                id: "ctx-custom"
+            }
+        }, {
+            name: replayName,
+            family: "domain",
+            meta: {
+                id: "ctx-custom"
+            }
+        }]);
+        expect(result).toEqual({
+            preflight: preflight,
+            replayedCount: 1,
+            replayedNames: [replayName],
+            ok: true
+        });
+        expect(prepared).toEqual([{
+            name: replayName
+        }]);
+        expect(waited).toEqual([{
+            item: replayName,
+            beforeSnapshot: {
+                sentCount: 0
+            },
+            context: {
+                name: replayName
+            }
+        }]);
+        expect(consumed).toEqual([{
+            item: replayName,
+            context: {
+                name: replayName
+            }
+        }]);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.meta.preparedBy).toBe("custom-pack");
+    });
+
+    it("uses the bus-scoped replay contribution registry when options do not override it", async () => {
+        let replayName = "BUS_SCOPED_REPLAY";
+        let sent = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return [replayName];
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        prepareEnvelope(item, raw) {
+                            raw.body.meta.fromBusRegistry = true;
+                            return {
+                                item: item.normalizedName
+                            };
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: replayName,
+            raw: createEnvelope(replayName, {
+                id: "ctx-bus"
+            })
+        }];
+
+        let result = await replayBusRecords(bus, records);
+
+        expect(result.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.meta.fromBusRegistry).toBe(true);
+    });
+
+    it("uses bus-scoped replay config defaults and lets explicit options override them", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return ["IGNORED_DEFAULT"];
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        prepareEnvelope(item, raw) {
+                            raw.body.meta.replayedName = item.normalizedName;
+                            return null;
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getReplayConfig() {
+                return {
+                    allow: ["BUS_ALLOWED"],
+                    delayMs: 7
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(name) {
+                        routeChecks.push(name);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "BUS_ALLOWED",
+            raw: createEnvelope("BUS_ALLOWED", {
+                id: "ctx-bus-allow"
+            })
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records);
+        let result = await replayBusRecords(bus, records, {
+            delayMs: 0
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(routeChecks).toEqual([{
+            name: "BUS_ALLOWED",
+            family: "domain",
+            meta: {
+                id: "ctx-bus-allow"
+            }
+        }, {
+            name: "BUS_ALLOWED",
+            family: "domain",
+            meta: {
+                id: "ctx-bus-allow"
+            }
+        }]);
+        expect(result.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.meta.replayedName).toBe("BUS_ALLOWED");
+    });
+
+    it("lets explicit replay options override the bus-scoped allowlist", async () => {
+        let sent = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return ["IGNORED_DEFAULT"];
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        prepareEnvelope(item, raw) {
+                            raw.body.meta.replayedName = item.normalizedName;
+                            return null;
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getReplayConfig() {
+                return {
+                    allow: ["BUS_ONLY"]
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "EXPLICIT_ONLY",
+            raw: createEnvelope("EXPLICIT_ONLY", {
+                id: "ctx-explicit"
+            })
+        }];
+
+        let result = await replayBusRecords(bus, records, {
+            allow: ["EXPLICIT_ONLY"]
+        });
+
+        expect(result.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.meta.replayedName).toBe("EXPLICIT_ONLY");
+    });
+
+    it("treats allowRooms as hierarchical room branches during replay filtering", async () => {
+        let sent = [];
+        let bus = {
+            getReplayConfig() {
+                return {
+                    allow: ["ROOM_BRANCH_REPLAY"],
+                    allowFamilies: ["command"],
+                    allowRooms: ["workspace"],
+                    excludeNames: [],
+                    excludeFamilies: [],
+                    excludeRooms: [],
+                    delayMs: 0
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "ROOM_BRANCH_REPLAY",
+            raw: {
+                head: "job",
+                body: {
+                    name: "ROOM_BRANCH_REPLAY",
+                    family: "command",
+                    room: "workspace.document.selection",
+                    meta: {
+                        id: "ctx-room"
+                    }
+                }
+            }
+        }];
+
+        let result = await replayBusRecords(bus, records);
+
+        expect(result.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.room).toBe("workspace.document.selection");
+    });
+
+    it("does not replay workspace messages without an explicit replay registry or allowlist", async () => {
+        let routeChecks = [];
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(name) {
+                        routeChecks.push(name);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "WORKSPACE_OPEN_CONTEXT",
+            raw: createEnvelope("WORKSPACE_OPEN_CONTEXT", {
+                id: "ctx-no-overlay"
+            })
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records);
+        let result = await replayBusRecords(bus, records);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.replayableCount).toBe(0);
+        expect(preflight.skipped).toEqual([{
+            index: 0,
+            reason: "not-allowlisted",
+            normalizedName: "WORKSPACE_OPEN_CONTEXT"
+        }]);
+        expect(result.ok).toBe(false);
+        expect(routeChecks).toEqual([]);
+        expect(sent).toEqual([]);
+    });
+
+    it("uses family and room filters and validates routes against the full message descriptor", async () => {
+        let routeChecks = [];
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
+            raw: createEnvelope("DOCUMENT_SAVE", {
+                id: "ctx-save"
+            })
+        }];
+
+        let result = await replayBusRecords(bus, records, {
+            allowFamilies: ["command"],
+            allowRooms: ["workspace.document"],
+            delayMs: 0
+        });
+
+        expect(result.ok).toBe(true);
+        expect(routeChecks).toEqual([{
+            name: "DOCUMENT_SAVE",
+            meta: {
+                id: "ctx-save"
+            },
+            family: "command",
+            room: "workspace.document"
+        }]);
+        expect(sent[0].body).toEqual({
+            name: "DOCUMENT_SAVE",
+            meta: {
+                id: "ctx-save"
+            },
+            family: "command",
+            room: "workspace.document"
+        });
+    });
+
+});

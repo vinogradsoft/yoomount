@@ -55,11 +55,15 @@ export default class PopUpMenu extends Container {
         }
 
         let idx = this.components.findIndex(function (currentValue) {
-            if (!currentValue instanceof MenuItem) {
+            if (!(currentValue instanceof MenuItem)) {
                 return false;
             }
             return currentValue.getLabel() === label;
         });
+
+        if (idx === -1) {
+            return null;
+        }
 
         return this.getComponentAt(idx);
     }

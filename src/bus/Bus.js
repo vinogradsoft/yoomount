@@ -1,37 +1,83 @@
 import Sender from "./Sender";
-import PluginStorage from "./PluginStorage";
+import PluginAssemblyRegistry from "./PluginAssemblyRegistry";
+import PluginDefinitionRegistry from "./PluginDefinitionRegistry";
+import PluginInstanceRegistry from "./PluginInstanceRegistry";
+import PluginInstanceResolver from "./PluginInstanceResolver";
 import BusDispatcher from "./BusDispatcher";
 import BusRouter from "./BusRouter";
 import PluginLoader from "./PluginLoader";
 import BusPluginRegistry from "./BusPluginRegistry";
 import PluginRuntimeCoordinator from "./PluginRuntimeCoordinator";
+import DeferredPluginRuntime from "./DeferredPluginRuntime";
+import CapabilityResolver from "./CapabilityResolver";
+import PluginReferenceResolver from "./PluginReferenceResolver";
+import LocalAsyncQueueTransport from "./LocalAsyncQueueTransport";
 
 export default class Bus {
 
-    constructor(eventQueueUrl, {queueFactory = null} = {}) {
-        this.pluginStorage = new PluginStorage();
-        this.dispatcher = new BusDispatcher();
+    constructor({
+        queueTransport = null
+    } = {}) {
+        this.pluginAssemblyRegistry = new PluginAssemblyRegistry();
+        this.pluginDefinitionRegistry = new PluginDefinitionRegistry();
+        this.pluginInstanceRegistry = new PluginInstanceRegistry();
+        this.pluginInstanceResolver = new PluginInstanceResolver(this.pluginInstanceRegistry);
+        this.dispatcher = new BusDispatcher({bus: this});
         this.messageRouter = new BusRouter();
         this.dispatcher.setRouter(this.messageRouter);
+        this.replayContributionRegistry = null;
+        this.replayConfig = null;
+        this.recorderConfig = null;
+        this.recordReplayDebugConfig = null;
+        this.deferredEndpointInspector = null;
+        this.recordReplayLogs = new Map();
+        this.recorderContributionState = new Map();
+        this.queueTransport = queueTransport != null
+            ? queueTransport
+            : new LocalAsyncQueueTransport();
+        this.dispatcher.setQueueTransport(this.queueTransport);
 
-        let factory = typeof queueFactory === "function"
-            ? queueFactory
-            : (workerUrl) => new Worker(workerUrl);
-        this.queue = factory(eventQueueUrl);
-        this.dispatcher.setQueue(this.queue);
-
-        this.sender = new Sender(this.queue);
+        this.sender = new Sender(this.queueTransport, {bus: this});
         this.messageRouter.setSender(this.sender);
-        this.pluginRegistry = new BusPluginRegistry(this.pluginStorage, this.messageRouter);
+        this.messageRouter.setPluginDefinitionRegistry(this.pluginDefinitionRegistry);
+        this.pluginRegistry = new BusPluginRegistry(
+            this.pluginInstanceRegistry,
+            this.pluginInstanceResolver,
+            this.messageRouter
+        );
 
-        this.pluginLoader = new PluginLoader(this.pluginRegistry);
-        this.pluginRuntimeCoordinator = new PluginRuntimeCoordinator(this.pluginStorage, this.messageRouter);
+        this.pluginLoader = new PluginLoader(
+            this.pluginRegistry,
+            undefined,
+            this.pluginDefinitionRegistry
+        );
+        this.pluginRuntimeCoordinator = new PluginRuntimeCoordinator(this.pluginInstanceResolver, this.messageRouter);
+        this.messageRouter.setPluginRuntimeCoordinator(this.pluginRuntimeCoordinator);
+        this.deferredPluginRuntime = new DeferredPluginRuntime(
+            this.pluginRegistry,
+            this.pluginDefinitionRegistry,
+            this.pluginInstanceResolver,
+            this.pluginRuntimeCoordinator
+        );
+        this.capabilityResolver = new CapabilityResolver(
+            this.pluginDefinitionRegistry,
+            this.pluginInstanceResolver,
+            this.deferredPluginRuntime
+        );
+        this.pluginReferenceResolver = new PluginReferenceResolver(
+            this.pluginDefinitionRegistry,
+            this.pluginInstanceResolver,
+            this.deferredPluginRuntime,
+            this.pluginAssemblyRegistry
+        );
+        this.pluginReferenceResolver.setSender(this.sender);
 
         this.registerPlugin(this.pluginLoader);
+        this.registerPlugin(this.deferredPluginRuntime);
         this.registerPlugin(this.pluginRuntimeCoordinator);
+        this.setDeferredEndpointInspector(this.deferredPluginRuntime);
+        this.messageRouter.subscribeDeclaredMessages(this.deferredPluginRuntime);
         this.messageRouter.subscribeDeclaredMessages(this.pluginRuntimeCoordinator);
-
-        this.initializeTransport();
     }
 
     registerPlugin(plugin) {
@@ -46,27 +92,122 @@ export default class Bus {
         return this.pluginRegistry.update(plugin);
     }
 
-    initializeTransport() {
-        this.sender.sendMessage({
-            head: "remote",
-            body: {
-                cmd: "manager",
-                params: {
-                    name: "FilterQueueManager"
-                }
-            }
-        });
-    }
-
     getSender() {
         return this.sender;
+    }
+
+    getQueueTransport() {
+        return this.queueTransport;
     }
 
     getMessageRouter() {
         return this.messageRouter;
     }
 
-    getPluginStorage() {
-        return this.pluginStorage;
+    getPluginDefinitionRegistry() {
+        return this.pluginDefinitionRegistry;
+    }
+
+    getPluginAssemblyRegistry() {
+        return this.pluginAssemblyRegistry;
+    }
+
+    getPluginInstanceRegistry() {
+        return this.pluginInstanceRegistry;
+    }
+
+    getPluginInstanceResolver() {
+        return this.pluginInstanceResolver;
+    }
+
+    getPluginRegistry() {
+        return this.pluginRegistry;
+    }
+
+    getPluginLoader() {
+        return this.pluginLoader;
+    }
+
+    getPluginRuntimeCoordinator() {
+        return this.pluginRuntimeCoordinator;
+    }
+
+    getDeferredPluginRuntime() {
+        return this.deferredPluginRuntime;
+    }
+
+    getCapabilityResolver() {
+        return this.capabilityResolver;
+    }
+
+    getPluginReferenceResolver() {
+        return this.pluginReferenceResolver;
+    }
+
+    setReplayContributionRegistry(replayContributionRegistry) {
+        this.replayContributionRegistry = replayContributionRegistry;
+    }
+
+    getReplayContributionRegistry() {
+        return this.replayContributionRegistry;
+    }
+
+    setReplayConfig(replayConfig) {
+        this.replayConfig = replayConfig;
+    }
+
+    getReplayConfig() {
+        return this.replayConfig;
+    }
+
+    setRecorderConfig(recorderConfig) {
+        this.recorderConfig = recorderConfig;
+    }
+
+    getRecorderConfig() {
+        return this.recorderConfig;
+    }
+
+    setRecordReplayDebugConfig(recordReplayDebugConfig) {
+        this.recordReplayDebugConfig = recordReplayDebugConfig;
+    }
+
+    getRecordReplayDebugConfig() {
+        return this.recordReplayDebugConfig;
+    }
+
+    setDeferredEndpointInspector(deferredEndpointInspector) {
+        this.deferredEndpointInspector = deferredEndpointInspector;
+    }
+
+    getDeferredEndpointInspector() {
+        return this.deferredEndpointInspector;
+    }
+
+    ensureRecordReplayLog(key = "__CH_BUS_RECORDER_LOG__") {
+        if (!this.recordReplayLogs.has(key)) {
+            this.recordReplayLogs.set(key, []);
+        }
+        return this.recordReplayLogs.get(key);
+    }
+
+    getRecordReplayLog(key = "__CH_BUS_RECORDER_LOG__") {
+        return this.recordReplayLogs.get(key) || null;
+    }
+
+    getRecordReplayLogs() {
+        return new Map(this.recordReplayLogs);
+    }
+
+    getRecorderContributionState(key = "__CH_BUS_RECORDER_CONTRIBUTIONS__") {
+        return this.recorderContributionState.get(key) || null;
+    }
+
+    setRecorderContributionState(key = "__CH_BUS_RECORDER_CONTRIBUTIONS__", state = null) {
+        if (state == null) {
+            this.recorderContributionState.delete(key);
+            return;
+        }
+        this.recorderContributionState.set(key, state);
     }
 }

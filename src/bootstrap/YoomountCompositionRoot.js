@@ -23,23 +23,54 @@ import * as dndApi from "../public/dnd";
 import * as legacyApi from "../public/legacy";
 import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
-import {createBusReplayPreflight, replayBusRecords, WORKSPACE_REPLAY_CONTEXT_ALIASES} from "../bus/BusReplay";
+import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
 import {
-    BUS_RECORDER_MODES,
-    DEFAULT_MACRO_RECORD_ALLOWLIST,
-    WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
-    WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
-    WORKSPACE_SESSION_MACRO_ALLOWLIST
+    BUS_RECORDER_MODES
 } from "../bus/BusRecorder";
+import ReplayContributionRegistry, {
+    createReplayContributionRegistry,
+    resolveReplayContributionRegistry
+} from "../bus/ReplayContributionRegistry";
+import WorkspaceReplayPolicyPack, {WORKSPACE_REPLAY_POLICY_PACK} from "../bus/WorkspaceReplayPolicyPack";
+import WorkspaceReplayPreset, {
+    createWorkspaceReplayContributionRegistry,
+    WORKSPACE_REPLAY_PRESET
+} from "../bus/WorkspaceReplayPreset";
 import JsonUrlConfigProvider from "./JsonUrlConfigProvider";
 import PlatformBootstrap from "./PlatformBootstrap";
+import {
+    createDeferredDebugApi,
+    syncDeferredDebugApi
+} from "./DeferredDebugApi";
+import {
+    createPluginRuntimeDebugApi,
+    syncPluginRuntimeDebugApi
+} from "./PluginRuntimeDebugApi";
+import {
+    createRecordReplayDebugApi,
+    syncRecordReplayDebugApi
+} from "./RecordReplayDebugApi";
+import {
+    createRuntimeDebugApi,
+    syncRuntimeDebugApi
+} from "./RuntimeDebugApi";
+import ReplayPresetCatalog from "./ReplayPresetCatalog";
+import {
+    normalizeRecordReplayConfig,
+    normalizeRecordReplayDebugConfig,
+    normalizeReplayConfig,
+    normalizeRecorderConfig,
+    normalizeReplayPresetRefs,
+    RECORD_REPLAY_RECORDER_MODES,
+    RECORD_REPLAY_RECORDER_PHASES
+} from "./RecordReplayAssemblyConfig";
 import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
 
 export function createDefaultYoomountArgs() {
     let args = new Map();
     args.set("env", "dist/env/studio.json");
-    args.set("eventqueue", "dist/eventqueue.js");
+    args.set("queueTransport", "dist/queue-worker.js");
     return args;
 }
 
@@ -47,20 +78,31 @@ export function createDefaultPlatformBootstrap() {
     return new PlatformBootstrap({
         frameFactory() {
             return new Frame();
-        }
+        },
+        replayPresetCatalog: new ReplayPresetCatalog({
+            presets: [WORKSPACE_REPLAY_PRESET]
+        })
     });
 }
 
 export function createBootstrapDebugApi() {
     let appApi = {
         createBootstrapDebugApi: createBootstrapDebugApi,
+        createDeferredDebugApi: createDeferredDebugApi,
+        createPluginRuntimeDebugApi: createPluginRuntimeDebugApi,
+        createRecordReplayDebugApi: createRecordReplayDebugApi,
+        createRuntimeDebugApi: createRuntimeDebugApi,
         createDefaultYoomountArgs: createDefaultYoomountArgs,
         createDefaultPlatformBootstrap: createDefaultPlatformBootstrap,
         createYoomountApp: createYoomountApp,
         exposeBootstrapDebugApi: exposeBootstrapDebugApi,
         startYoomountApp: startYoomountApp,
         startYoomountWithArgs: startYoomountWithArgs,
-        startDefaultYoomountApp: startDefaultYoomountApp
+        startDefaultYoomountApp: startDefaultYoomountApp,
+        syncDeferredDebugApi: syncDeferredDebugApi,
+        syncPluginRuntimeDebugApi: syncPluginRuntimeDebugApi,
+        syncRecordReplayDebugApi: syncRecordReplayDebugApi,
+        syncRuntimeDebugApi: syncRuntimeDebugApi
     };
 
     return {
@@ -72,6 +114,14 @@ export function createBootstrapDebugApi() {
         planning: planningApi,
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
+        ReplayPresetCatalog: ReplayPresetCatalog,
+        normalizeRecordReplayConfig: normalizeRecordReplayConfig,
+        normalizeRecordReplayDebugConfig: normalizeRecordReplayDebugConfig,
+        normalizeReplayConfig: normalizeReplayConfig,
+        normalizeRecorderConfig: normalizeRecorderConfig,
+        normalizeReplayPresetRefs: normalizeReplayPresetRefs,
+        RECORD_REPLAY_RECORDER_MODES: RECORD_REPLAY_RECORDER_MODES,
+        RECORD_REPLAY_RECORDER_PHASES: RECORD_REPLAY_RECORDER_PHASES,
         RuntimeConfig: RuntimeConfig,
         StaticConfigProvider: StaticConfigProvider,
         Frame: Frame,
@@ -102,6 +152,14 @@ export function createBootstrapDebugApi() {
         classifyBusMessage: classifyBusMessage,
         createBusReplayPreflight: createBusReplayPreflight,
         replayBusRecords: replayBusRecords,
+        ReplayContributionRegistry: ReplayContributionRegistry,
+        createReplayContributionRegistry: createReplayContributionRegistry,
+        resolveReplayContributionRegistry: resolveReplayContributionRegistry,
+        WorkspaceReplayPolicyPack: WorkspaceReplayPolicyPack,
+        WORKSPACE_REPLAY_POLICY_PACK: WORKSPACE_REPLAY_POLICY_PACK,
+        WorkspaceReplayPreset: WorkspaceReplayPreset,
+        WORKSPACE_REPLAY_PRESET: WORKSPACE_REPLAY_PRESET,
+        createWorkspaceReplayContributionRegistry: createWorkspaceReplayContributionRegistry,
         PlanRequestBuilder: planningApi.PlanRequestBuilder,
         ExecutionContextResolver: planningApi.ExecutionContextResolver,
         PlanValidator: planningApi.PlanValidator,
@@ -116,11 +174,7 @@ export function createBootstrapDebugApi() {
         LAST_OPENED_CONTEXT_ALIAS: planningApi.LAST_OPENED_CONTEXT_ALIAS,
         OPEN_CONTEXT_ALIAS_PREFIX: planningApi.OPEN_CONTEXT_ALIAS_PREFIX,
         BUS_RECORDER_MODES: BUS_RECORDER_MODES,
-        DEFAULT_MACRO_RECORD_ALLOWLIST: DEFAULT_MACRO_RECORD_ALLOWLIST,
-        WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST: WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
-        WORKSPACE_SESSION_MACRO_ALLOWLIST: WORKSPACE_SESSION_MACRO_ALLOWLIST,
-        WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST: WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
-        WORKSPACE_REPLAY_CONTEXT_ALIASES: WORKSPACE_REPLAY_CONTEXT_ALIASES
+        WORKSPACE_REPLAY_CONTEXT_ALIASES: planningApi.WORKSPACE_REPLAY_CONTEXT_ALIASES
     };
 }
 
@@ -139,10 +193,20 @@ export function createYoomountApp({
 } = {}) {
     let runtimeBootstrap = bootstrap || createDefaultPlatformBootstrap();
     exposeBootstrapDebugApi(debugTarget);
+    let runtimeState = {
+        runtime: null
+    };
 
     return {
         start(source) {
-            return runtimeBootstrap.start(source);
+            return runtimeBootstrap.start(source).then((runtime) => {
+                runtimeState.runtime = runtime;
+                syncRuntimeDebugApi(debugTarget, () => runtimeState.runtime);
+                syncPluginRuntimeDebugApi(debugTarget, () => runtimeState.runtime);
+                syncDeferredDebugApi(debugTarget, () => runtimeState.runtime);
+                syncRecordReplayDebugApi(debugTarget, () => runtimeState.runtime);
+                return runtime;
+            });
         },
         startDefault(args = createDefaultYoomountArgs()) {
             return startYoomountWithArgs(args, {
@@ -174,9 +238,15 @@ export function startYoomountWithArgs(args, {
         bootstrap: bootstrap,
         debugTarget: debugTarget
     });
+    let queueTransportWorkerUrl = args.get("queueTransport");
     let provider = app.createUrlProvider({
         url: args.get("env"),
-        eventQueue: args.get("eventqueue")
+        queueTransport: typeof queueTransportWorkerUrl === "string" && queueTransportWorkerUrl.length > 0
+            ? {
+                type: "worker",
+                url: queueTransportWorkerUrl
+            }
+            : null
     });
     return app.start(provider);
 }

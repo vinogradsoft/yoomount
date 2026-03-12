@@ -2,12 +2,23 @@ import {
     SET_PLUGIN_ACCEPTING_MESSAGES,
     SET_PLUGIN_SUBSCRIPTIONS_ENABLED
 } from "./PluginRuntimeMessageNames";
+import {
+    ACTIVATE_DEFERRED_PLUGIN,
+    DECLARE_PLUGIN_DEFINITION
+} from "./DeferredPluginMessageNames";
+import {isPlatformUiMessageName, isPluginPlacementMessageName} from "./PlatformUiMessageNames";
+import {
+    createBusMessageDescriptor,
+    resolveBusMessageName
+} from "./BusMessageDescriptor";
 
 const PROVISIONING_NAMES = new Set([
     'SESSION_INIT',
     'SESSION_FINAL',
     'REGISTER_PLUGIN',
-    'UPDATE_PLUGIN'
+    'UPDATE_PLUGIN',
+    DECLARE_PLUGIN_DEFINITION,
+    ACTIVATE_DEFERRED_PLUGIN
 ]);
 
 const SESSION_LOADER_NAMES = new Set([
@@ -25,14 +36,6 @@ const LIFECYCLE_POLICY_NAMES = new Set([
     SET_PLUGIN_SUBSCRIPTIONS_ENABLED
 ]);
 
-const PLATFORM_UI_NAMES = new Set([
-    'CREATE_MENU_ITEMS',
-    'UPDATE_MENU_ITEMS',
-    'REMOVE_MENU_ITEMS'
-]);
-
-const TOGGLE_PLUGIN_PATTERN = /^TOGGLE_PLUGIN_IN_/;
-
 function normalizeEnvelopeHead(envelope) {
     if (envelope != null && typeof envelope.head === 'string') {
         return envelope.head;
@@ -41,8 +44,9 @@ function normalizeEnvelopeHead(envelope) {
 }
 
 function normalizeEnvelopeName(envelope) {
-    if (envelope != null && envelope.body != null && typeof envelope.body.name === 'string') {
-        return envelope.body.name;
+    let name = resolveBusMessageName(envelope);
+    if (name != null) {
+        return name;
     }
 
     let head = normalizeEnvelopeHead(envelope);
@@ -53,20 +57,45 @@ function normalizeEnvelopeName(envelope) {
     return null;
 }
 
-function normalizeMessageName(message) {
-    if (message != null && typeof message.name === 'string') {
-        return message.name;
+function resolveClassificationFamily(name, channel, explicitFamily = null) {
+    if (explicitFamily != null) {
+        return explicitFamily;
     }
-    return null;
+
+    if (channel === "transport") {
+        return "transport-debug";
+    }
+
+    if (PROVISIONING_NAMES.has(name) || SESSION_LOADER_NAMES.has(name)) {
+        return "runtime";
+    }
+
+    if (LIFECYCLE_POLICY_NAMES.has(name)) {
+        return "lifecycle-policy";
+    }
+
+    if (isPlatformUiMessageName(name)) {
+        return "platform-ui";
+    }
+
+    return "domain";
 }
 
-function createClassification(name, head, source) {
+function createClassification(name, head, source, descriptor = null) {
     let channel = head === 'remote' || name === 'remote' ? 'transport' : 'bus';
+    let explicitFamily = descriptor != null && typeof descriptor === "object" && typeof descriptor.family === "string"
+        ? descriptor.family
+        : null;
+    let room = descriptor != null && typeof descriptor === "object" && typeof descriptor.room === "string"
+        ? descriptor.room
+        : null;
     let classification = {
         source: source,
         head: head,
         normalizedName: name,
         channel: channel,
+        family: resolveClassificationFamily(name, channel, explicitFamily),
+        room: room,
         classCode: 'G',
         className: 'domain',
         frameworkOwned: false
@@ -100,7 +129,7 @@ function createClassification(name, head, source) {
         return classification;
     }
 
-    if (PLATFORM_UI_NAMES.has(name) || TOGGLE_PLUGIN_PATTERN.test(name)) {
+    if (isPlatformUiMessageName(name)) {
         classification.classCode = 'F';
         classification.className = 'platform-ui';
         classification.frameworkOwned = true;
@@ -113,15 +142,15 @@ function createClassification(name, head, source) {
 export function classifyBusEnvelope(envelope) {
     let head = normalizeEnvelopeHead(envelope);
     let name = normalizeEnvelopeName(envelope);
-    return createClassification(name, head, 'envelope');
+    return createClassification(name, head, 'envelope', createBusMessageDescriptor(envelope));
 }
 
 export function classifyBusMessage(message) {
-    let name = normalizeMessageName(message);
+    let name = resolveBusMessageName(message);
     let head = name === 'remote' ? 'remote' : 'job';
-    return createClassification(name, head, 'message');
+    return createClassification(name, head, 'message', createBusMessageDescriptor(message));
 }
 
-export function isPlatformUiToggle(name) {
-    return typeof name === 'string' && TOGGLE_PLUGIN_PATTERN.test(name);
+export function isPlatformUiPlacementMessage(name) {
+    return isPluginPlacementMessageName(name);
 }

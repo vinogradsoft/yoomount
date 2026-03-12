@@ -17,11 +17,16 @@ export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRu
 export {default as Tab} from "../components/Tab";
 export {default as TabContainer} from "../components/TabContainer";
 export {default as TabContentHost} from "../components/TabContentHost";
+export {default as TabSelectionModel} from "../components/TabSelectionModel";
 export {default as TabbedPane} from "../components/TabbedPane";
 export {
     TABBED_PANE_INTENTS,
     TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_INTENT_FAMILY,
+    TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS,
+    TABBED_PANE_INTENT_ROOM,
     TABBED_PANE_MOVE_TAB,
+    resolveTabbedPaneIntentDescriptor,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
 } from "../components/TabbedPaneIntentNames";

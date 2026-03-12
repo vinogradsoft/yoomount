@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+
+import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
+
+let TabContainer;
+
+beforeAll(async () => {
+    vi.resetModules();
+    vi.unmock("../../src/components/ui/TabUI.js");
+    vi.unmock("../../src/components/ui/TabContainerUI.js");
+    ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
+});
+
+afterEach(() => {
+    document.body.innerHTML = "";
+});
+
+function appendRoot(component) {
+    let html = component.getHtml();
+    let element = html != null && typeof html.get === "function" ? html.get() : null;
+    if (element != null && !document.body.contains(element)) {
+        document.body.appendChild(element);
+    }
+}
+
+function setElementRect(element, rect) {
+    element.getBoundingClientRect = () => ({
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height
+    });
+}
+
+function defineLayoutMetric(element, name, value) {
+    Object.defineProperty(element, name, {
+        configurable: true,
+        value
+    });
+}
+
+describe("Tab overflow UI", () => {
+
+    it("projects hidden tabs into the overflow popup, selects them from the menu, and removes the trigger on teardown", async () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab(null, {title: "One"});
+        tabContainer.addTab(null, {title: "Two", select: false});
+        let third = tabContainer.addTab(null, {title: "Three", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 100);
+        defineLayoutMetric(tabsList, "scrollWidth", 180);
+        tabsList.scrollLeft = 0;
+
+        setElementRect(tabsList, {
+            left: 0,
+            right: 100,
+            top: 0,
+            bottom: 24,
+            width: 100,
+            height: 24
+        });
+        setElementRect(document.getElementById(first.tabId), {
+            left: 0,
+            right: 40,
+            top: 0,
+            bottom: 24,
+            width: 40,
+            height: 24
+        });
+        setElementRect(document.getElementById(third.tabId), {
+            left: 110,
+            right: 170,
+            top: 0,
+            bottom: 24,
+            width: 60,
+            height: 24
+        });
+        setElementRect(document.getElementById(tabContainer.getTab(1).getId()), {
+            left: 40,
+            right: 100,
+            top: 0,
+            bottom: 24,
+            width: 60,
+            height: 24
+        });
+
+        let hiddenTabElement = document.getElementById(third.tabId);
+        hiddenTabElement.scrollIntoView = vi.fn();
+
+        tabContainer.transform(tabContainer);
+
+        let overflowTrigger = root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]");
+        expect(overflowTrigger).not.toBe(null);
+        expect(overflowTrigger.style.display).not.toBe("none");
+
+        setElementRect(overflowTrigger, {
+            left: 120,
+            right: 144,
+            top: 0,
+            bottom: 24,
+            width: 24,
+            height: 24
+        });
+
+        overflowTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        let popupRoot = document.querySelector("[data-ym-role=\"popup-menu-root\"]");
+        expect(popupRoot).not.toBe(null);
+        expect(popupRoot.getAttribute("data-ym-state-open")).toBe("true");
+        expect(Array.from(
+            popupRoot.querySelectorAll("[data-ym-role=\"menu-item-title\"]")
+        ).map((node) => node.textContent)).toEqual(["Three"]);
+
+        popupRoot
+            .querySelector("[data-ym-role=\"menu-item-root\"]")
+            .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(tabContainer.getSelectedTabId()).toBe(third.tabId);
+        expect(hiddenTabElement.scrollIntoView).toHaveBeenCalled();
+        expect(document.getElementById(popupRoot.id)).toBe(null);
+
+        tabContainer.removeFromDocument();
+        expect(root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]")).toBe(null);
+    });
+
+    it("uses vertical wheel input to scroll the tab strip when overflow is active", () => {
+        let tabContainer = new TabContainer();
+        tabContainer.addTab(null, {title: "One"});
+        tabContainer.addTab(null, {title: "Two", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 90);
+        defineLayoutMetric(tabsList, "scrollWidth", 170);
+        tabsList.scrollLeft = 12;
+
+        setElementRect(tabsList, {
+            left: 0,
+            right: 90,
+            top: 0,
+            bottom: 24,
+            width: 90,
+            height: 24
+        });
+        Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]")).forEach((element, index) => {
+            setElementRect(element, {
+                left: index * 80,
+                right: (index * 80) + 80,
+                top: 0,
+                bottom: 24,
+                width: 80,
+                height: 24
+            });
+        });
+
+        tabContainer.transform(tabContainer);
+
+        let wheelEvent = new WheelEvent("wheel", {
+            bubbles: true,
+            cancelable: true,
+            deltaY: 30,
+            deltaX: 0
+        });
+
+        tabsList.dispatchEvent(wheelEvent);
+
+        expect(wheelEvent.defaultPrevented).toBe(true);
+        expect(tabsList.scrollLeft).toBe(42);
+    });
+
+});

@@ -1,5 +1,6 @@
 import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import {getModulePluginRegistry} from "./ModulePluginRegistry";
+import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
 
 export default class DomModulePluginLoadStrategy {
 
@@ -10,20 +11,20 @@ export default class DomModulePluginLoadStrategy {
     }
 
     load(event, onLoad, onError) {
-        this.modulePluginRegistry.clear(event.meta.name);
+        this.modulePluginRegistry.clear(resolveProvisioningPluginId(event));
         this.createDependency(event.meta);
         return this.mountScript(event, false, onLoad, onError);
     }
 
     reload(event, onLoad, onError) {
         this.remove(event.meta);
-        this.modulePluginRegistry.clear(event.meta.name);
+        this.modulePluginRegistry.clear(resolveProvisioningPluginId(event));
         this.createDependency(event.meta);
         return this.mountScript(event, true, onLoad, onError);
     }
 
     resolve(event) {
-        return this.modulePluginRegistry.resolve(event.meta.name);
+        return this.modulePluginRegistry.resolve(resolveProvisioningPluginId(event));
     }
 
     clear(element) {
@@ -53,7 +54,7 @@ export default class DomModulePluginLoadStrategy {
     async mountScript(event, reload, onLoad, onError) {
         try {
             let record = await this.resolveScriptRecord(event.meta, reload);
-            this.loadedScripts.set(event.meta.name, record);
+            this.loadedScripts.set(resolveProvisioningPluginId(event), record);
             return this.createScript(record.descriptor, onLoad, onError, event);
         } catch (error) {
             onError({
@@ -105,6 +106,7 @@ export default class DomModulePluginLoadStrategy {
     }
 
     remove(meta) {
+        let pluginId = resolveProvisioningPluginId(meta);
         if (meta.hasOwnProperty('dependency')) {
             let dependency = meta.dependency;
             if (dependency.hasOwnProperty('js')) {
@@ -116,13 +118,13 @@ export default class DomModulePluginLoadStrategy {
             }
         }
 
-        this.modulePluginRegistry.clear(meta.name);
-        let record = this.loadedScripts.get(meta.name);
+        this.modulePluginRegistry.clear(pluginId);
+        let record = this.loadedScripts.get(pluginId);
         let descriptor = record != null ? record.descriptor : meta.self;
         this.assetLoader.remove(descriptor, 'script');
         if (record != null && typeof record.revokeUrl === 'string' && record.revokeUrl.length > 0) {
             URL.revokeObjectURL(record.revokeUrl);
         }
-        this.loadedScripts.delete(meta.name);
+        this.loadedScripts.delete(pluginId);
     }
 }

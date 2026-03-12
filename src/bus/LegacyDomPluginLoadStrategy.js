@@ -1,5 +1,6 @@
 import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import GlobalPluginResolver from "./GlobalPluginResolver";
+import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
 
 export default class LegacyDomPluginLoadStrategy {
 
@@ -19,7 +20,7 @@ export default class LegacyDomPluginLoadStrategy {
     }
 
     resolve(event) {
-        return this.pluginResolver.resolve(event.meta.name);
+        return this.pluginResolver.resolve(resolveProvisioningPluginId(event));
     }
 
     clear(element) {

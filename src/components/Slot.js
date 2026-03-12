@@ -2,12 +2,14 @@ import Container from "./Container";
 import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
 import SlotSchema from "./SlotSchema";
+import SlotModel from "./SlotModel";
 import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Slot extends Container {
 
     constructor() {
         super();
+        this.model = new SlotModel();
         this.handler = new Handler(this);
         this.pluginName;
         this.setUI(SlotUI.createUi(this));
@@ -34,14 +36,29 @@ export default class Slot extends Container {
 
     setPlugin(plugin) {
         let oldValue = this.plugin;
+        if (oldValue === plugin) {
+            return false;
+        }
+
+        if (oldValue != null && oldValue.getParent() === this) {
+            this.removeComponent(oldValue);
+        }
+
         this.plugin = plugin;
 
-        if (plugin != null) {
+        if (plugin != null && plugin.getParent() !== this) {
             this.addTo('control', plugin);
+            if (typeof plugin.getTitle === "function") {
+                this.setLabel(plugin.getTitle());
+            }
+            if (typeof plugin.getIcon === "function") {
+                this.setIcon(plugin.getIcon());
+            }
         }
 
         let evt = new PropertyEvent(this, this.contextSupport.COMPONENT_PLUGIN_CHANGED, oldValue, plugin);
         this.contextSupport.getSupport(this).executeEvent(evt);
+        return true;
     }
 
     getPluginName() {
@@ -165,6 +182,10 @@ class Handler {
     constructor(component) {
         this.component = component;
         this.component.addPropertyChangeListener(this);
+        let model = this.component.getModel();
+        if (model != null && typeof model.addStateChangedListener === "function") {
+            model.addStateChangedListener(this);
+        }
     }
 
     firePropertyChange(propertyEvent) {

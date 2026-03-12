@@ -1,0 +1,294 @@
+import {
+    normalizeTransportMessageDescriptors,
+    resolveTransportMessageNames
+} from "./TransportMessageDescriptor";
+import {
+    normalizeSupportedVisualRuntimeProfiles,
+    normalizeVisualRuntimeProfile
+} from "./VisualRuntimeProfile";
+
+const DEFAULT_DEFERRED_POLICY = "buffer";
+
+function cloneDescriptorValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneDescriptorValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneDescriptorValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveManifest(pluginConfig) {
+    let manifest = pluginConfig != null && pluginConfig.manifest != null && typeof pluginConfig.manifest === "object"
+        ? pluginConfig.manifest
+        : null;
+    return manifest != null ? manifest : null;
+}
+
+function resolveTransportDescriptor(pluginConfig) {
+    let manifest = resolveManifest(pluginConfig);
+    if (manifest != null && manifest.transport != null && typeof manifest.transport === "object") {
+        return manifest.transport;
+    }
+
+    let transport = pluginConfig != null && pluginConfig.transport != null && typeof pluginConfig.transport === "object"
+        ? pluginConfig.transport
+        : null;
+    return transport != null ? transport : {};
+}
+
+function normalizeAcceptTransport(pluginConfig) {
+    let transport = resolveTransportDescriptor(pluginConfig);
+    return normalizeTransportMessageDescriptors(transport.accept, {
+        applyDescriptor(descriptor) {
+            return {
+                ...descriptor,
+                deferredPolicy: resolveString(descriptor.deferredPolicy) || DEFAULT_DEFERRED_POLICY
+            };
+        }
+    });
+}
+
+function normalizePublishTransport(pluginConfig) {
+    let transport = resolveTransportDescriptor(pluginConfig);
+    return normalizeTransportMessageDescriptors(transport.publish);
+}
+
+function normalizeSubscribeTransport(pluginConfig) {
+    let transport = resolveTransportDescriptor(pluginConfig);
+    return normalizeTransportMessageDescriptors(transport.subscribe);
+}
+
+function resolveMessageDescriptors(input = null) {
+    return normalizeTransportMessageDescriptors(input);
+}
+
+function resolveMessageNames(input = null) {
+    return resolveTransportMessageNames(input);
+}
+
+function resolveAcceptDescriptors(input = null) {
+    return normalizeTransportMessageDescriptors(input, {
+        applyDescriptor(descriptor) {
+            return {
+                ...descriptor,
+                deferredPolicy: resolveString(descriptor.deferredPolicy) || DEFAULT_DEFERRED_POLICY
+            };
+        }
+    });
+}
+
+function normalizeAcceptedDefinitionTransport(definition = null) {
+    if (definition == null || definition.transport == null) {
+        return {};
+    }
+
+    return resolveAcceptDescriptors(definition.transport.accept);
+}
+
+function normalizePublishedDefinitionTransport(definition = null) {
+    if (definition == null || definition.transport == null) {
+        return {};
+    }
+
+    return resolveMessageDescriptors(definition.transport.publish);
+}
+
+function normalizeSubscribedDefinitionTransport(definition = null) {
+    if (definition == null || definition.transport == null) {
+        return {};
+    }
+
+    return resolveMessageDescriptors(definition.transport.subscribe);
+}
+
+function resolveAcceptedNames(definition = null) {
+    return resolveMessageNames(normalizeAcceptedDefinitionTransport(definition));
+}
+
+function resolvePublishedNames(definition = null) {
+    return resolveMessageNames(normalizePublishedDefinitionTransport(definition));
+}
+
+function resolveSubscribedNames(definition = null) {
+    return resolveMessageNames(normalizeSubscribedDefinitionTransport(definition));
+}
+
+function resolveLazyLoad(pluginConfig) {
+    let manifest = resolveManifest(pluginConfig);
+    if (manifest != null && manifest.runtime != null && manifest.runtime.lazyLoad === true) {
+        return true;
+    }
+
+    if (pluginConfig != null && pluginConfig.runtime != null && pluginConfig.runtime.lazyLoad === true) {
+        return true;
+    }
+
+    return false;
+}
+
+function resolveDeferredEndpointAllowed(pluginConfig, lazyLoad, acceptNames) {
+    if (pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime.deferredEndpointAllowed === "boolean") {
+        return pluginConfig.runtime.deferredEndpointAllowed;
+    }
+
+    return lazyLoad && acceptNames.length > 0;
+}
+
+function resolveSupportedRuntimeProfiles(pluginConfig) {
+    let manifest = resolveManifest(pluginConfig);
+    let runtime = manifest != null && manifest.runtime != null && typeof manifest.runtime === "object"
+        ? manifest.runtime
+        : pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime === "object"
+            ? pluginConfig.runtime
+            : null;
+    return normalizeSupportedVisualRuntimeProfiles(runtime != null ? runtime.supportedProfiles : null);
+}
+
+function resolveDefaultRuntimeProfile(pluginConfig, supportedProfiles = []) {
+    let manifest = resolveManifest(pluginConfig);
+    let runtime = manifest != null && manifest.runtime != null && typeof manifest.runtime === "object"
+        ? manifest.runtime
+        : pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime === "object"
+            ? pluginConfig.runtime
+            : null;
+    let defaultProfile = normalizeVisualRuntimeProfile(runtime != null ? runtime.defaultProfile : null);
+    if (defaultProfile != null && (supportedProfiles.length === 0 || supportedProfiles.includes(defaultProfile))) {
+        return defaultProfile;
+    }
+
+    return supportedProfiles.length > 0 ? supportedProfiles[0] : null;
+}
+
+export function createPluginDefinitionDescriptor(input = null) {
+    if (input == null || typeof input !== "object") {
+        return null;
+    }
+
+    if (input.pluginId != null && input.runtime != null && input.transport != null && input.registerMeta != null) {
+        let transport = input.transport != null && typeof input.transport === "object"
+            ? input.transport
+            : {};
+        return {
+            pluginId: resolveString(input.pluginId),
+            manifest: input.manifest != null ? cloneDescriptorValue(input.manifest) : null,
+            pluginType: resolveString(input.pluginType),
+            runtime: {
+                ...cloneDescriptorValue(input.runtime),
+                supportedProfiles: normalizeSupportedVisualRuntimeProfiles(input.runtime != null ? input.runtime.supportedProfiles : null),
+                defaultProfile: resolveDefaultRuntimeProfile(input, normalizeSupportedVisualRuntimeProfiles(input.runtime != null ? input.runtime.supportedProfiles : null))
+            },
+            transport: {
+                accept: resolveAcceptDescriptors(transport.accept),
+                publish: resolveMessageDescriptors(transport.publish),
+                subscribe: resolveMessageDescriptors(transport.subscribe)
+            },
+            registerMeta: cloneDescriptorValue(input.registerMeta)
+        };
+    }
+
+    let manifest = resolveManifest(input);
+    let pluginId = resolveString(manifest != null && manifest.identity != null ? manifest.identity.id : null)
+        || resolveString(input.pluginId);
+    if (pluginId == null) {
+        return null;
+    }
+
+    let accept = normalizeAcceptTransport(input);
+    let publish = normalizePublishTransport(input);
+    let subscribe = normalizeSubscribeTransport(input);
+    let acceptNames = Object.getOwnPropertyNames(accept);
+    let lazyLoad = resolveLazyLoad(input);
+    let deferredEndpointAllowed = resolveDeferredEndpointAllowed(input, lazyLoad, acceptNames);
+    let supportedProfiles = resolveSupportedRuntimeProfiles(input);
+    let defaultProfile = resolveDefaultRuntimeProfile(input, supportedProfiles);
+    let pluginType = resolveString(input.pluginType)
+        || (manifest != null && manifest.runtime != null && manifest.runtime.visual === true ? "visible" : null);
+    let registerMeta = {
+        pluginId: pluginId,
+        self: cloneDescriptorValue(input.self)
+    };
+
+    if (Object.prototype.hasOwnProperty.call(input, "dependency")) {
+        registerMeta.dependency = cloneDescriptorValue(input.dependency);
+    }
+
+    if (Object.prototype.hasOwnProperty.call(input, "loader")) {
+        registerMeta.loader = cloneDescriptorValue(input.loader);
+    }
+
+    return {
+        pluginId: pluginId,
+        manifest: manifest != null ? cloneDescriptorValue(manifest) : null,
+        pluginType: pluginType,
+        runtime: {
+            lazyLoad: lazyLoad,
+            deferredEndpointAllowed: deferredEndpointAllowed,
+            supportedProfiles: supportedProfiles,
+            defaultProfile: defaultProfile
+        },
+        transport: {
+            accept: accept,
+            publish: publish,
+            subscribe: subscribe
+        },
+        registerMeta: registerMeta
+    };
+}
+
+export function resolveAcceptedMessageNames(definition = null) {
+    return resolveAcceptedNames(definition);
+}
+
+export function resolveAcceptedMessageDescriptors(definition = null) {
+    return normalizeAcceptedDefinitionTransport(definition);
+}
+
+export function resolvePublishedMessageNames(definition = null) {
+    return resolvePublishedNames(definition);
+}
+
+export function resolvePublishedMessageDescriptors(definition = null) {
+    return normalizePublishedDefinitionTransport(definition);
+}
+
+export function resolveSubscribedMessageNames(definition = null) {
+    return resolveSubscribedNames(definition);
+}
+
+export function resolveSubscribedMessageDescriptors(definition = null) {
+    return normalizeSubscribedDefinitionTransport(definition);
+}
+
+export function resolveDeferredPolicy(definition = null, messageName = null) {
+    let acceptDescriptors = normalizeAcceptedDefinitionTransport(definition);
+    if (Object.getOwnPropertyNames(acceptDescriptors).length === 0) {
+        return DEFAULT_DEFERRED_POLICY;
+    }
+
+    let descriptor = acceptDescriptors[messageName];
+    return resolveString(descriptor != null ? descriptor.deferredPolicy : null) || DEFAULT_DEFERRED_POLICY;
+}
+
+export function supportsDeferredEndpoint(definition = null) {
+    if (definition == null || definition.runtime == null) {
+        return false;
+    }
+
+    return definition.runtime.lazyLoad === true
+        && definition.runtime.deferredEndpointAllowed === true
+        && resolveAcceptedNames(definition).length > 0;
+}

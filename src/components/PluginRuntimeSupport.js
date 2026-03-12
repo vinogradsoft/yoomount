@@ -3,6 +3,12 @@ import {
     SET_PLUGIN_SUBSCRIPTIONS_ENABLED
 } from "../bus/PluginRuntimeMessageNames";
 import {traceLifecycleLocal} from "../bus/BusTrace";
+import {createRuntimeJobMessage} from "../bus/RuntimeMessageNames";
+import {createPluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import {
+    createVisualRuntimeProfileDescriptor,
+    evaluateVisualRuntimeProfile
+} from "../bus/VisualRuntimeProfile";
 
 function resolvePluginName(plugin) {
     if (plugin == null || typeof plugin !== "object") {
@@ -42,11 +48,13 @@ export default class PluginRuntimeSupport {
             }
             this.invokePluginHook(oldPlugin, "terminate", [component]);
 
-            let accept = this.resolveAcceptBehavior(oldPlugin, visible, inserted, false);
-            let subscribe = this.resolveSubscribeBehavior(oldPlugin, visible, inserted, false);
-            this.traceLifecycle("PLUGIN_RUNTIME_PLUGIN_DETACHED", oldPlugin, visible, inserted, false, accept, subscribe);
-            this.pushAcceptState(oldPlugin, accept);
-            this.pushSubscribeState(oldPlugin, subscribe);
+            let lifecycle = this.resolveLifecycleState(oldPlugin, {
+                visible: visible,
+                inserted: inserted
+            });
+            this.traceLifecycle("PLUGIN_RUNTIME_PLUGIN_DETACHED", oldPlugin, visible, inserted, false, lifecycle);
+            this.pushAcceptState(oldPlugin, lifecycle.accept);
+            this.pushSubscribeState(oldPlugin, lifecycle.subscribe);
         }
 
         if (plugin != null) {
@@ -55,11 +63,13 @@ export default class PluginRuntimeSupport {
                 this.invokePluginHook(plugin, "onEventListeners");
             }
 
-            let accept = this.resolveAcceptBehavior(plugin, visible, inserted, true);
-            let subscribe = this.resolveSubscribeBehavior(plugin, visible, inserted, true);
-            this.traceLifecycle("PLUGIN_RUNTIME_PLUGIN_ATTACHED", plugin, visible, inserted, true, accept, subscribe);
-            this.pushAcceptState(plugin, accept);
-            this.pushSubscribeState(plugin, subscribe);
+            let lifecycle = this.resolveLifecycleState(plugin, {
+                visible: visible,
+                inserted: inserted
+            });
+            this.traceLifecycle("PLUGIN_RUNTIME_PLUGIN_ATTACHED", plugin, visible, inserted, true, lifecycle);
+            this.pushAcceptState(plugin, lifecycle.accept);
+            this.pushSubscribeState(plugin, lifecycle.subscribe);
         }
     }
 
@@ -72,11 +82,13 @@ export default class PluginRuntimeSupport {
         this.invokePluginHook(plugin, "onEventListeners");
 
         let visible = this.component.isVisible();
-        let accept = this.resolveAcceptBehavior(plugin, visible, true, true);
-        let subscribe = this.resolveSubscribeBehavior(plugin, visible, true, true);
-        this.traceLifecycle("PLUGIN_RUNTIME_HTML_INSERTED", plugin, visible, true, true, accept, subscribe);
-        this.pushAcceptState(plugin, accept);
-        this.pushSubscribeState(plugin, subscribe);
+        let lifecycle = this.resolveLifecycleState(plugin, {
+            visible: visible,
+            inserted: true
+        });
+        this.traceLifecycle("PLUGIN_RUNTIME_HTML_INSERTED", plugin, visible, true, true, lifecycle);
+        this.pushAcceptState(plugin, lifecycle.accept);
+        this.pushSubscribeState(plugin, lifecycle.subscribe);
     }
 
     handleHtmlRemoved() {
@@ -88,11 +100,13 @@ export default class PluginRuntimeSupport {
         this.invokePluginHook(plugin, "offEventListeners");
 
         let visible = this.component.isVisible();
-        let accept = this.resolveAcceptBehavior(plugin, visible, false, true);
-        let subscribe = this.resolveSubscribeBehavior(plugin, visible, false, true);
-        this.traceLifecycle("PLUGIN_RUNTIME_HTML_REMOVED", plugin, visible, false, true, accept, subscribe);
-        this.pushAcceptState(plugin, accept);
-        this.pushSubscribeState(plugin, subscribe);
+        let lifecycle = this.resolveLifecycleState(plugin, {
+            visible: visible,
+            inserted: false
+        });
+        this.traceLifecycle("PLUGIN_RUNTIME_HTML_REMOVED", plugin, visible, false, true, lifecycle);
+        this.pushAcceptState(plugin, lifecycle.accept);
+        this.pushSubscribeState(plugin, lifecycle.subscribe);
     }
 
     handleComponentVisible(event) {
@@ -104,15 +118,17 @@ export default class PluginRuntimeSupport {
         this.invokePluginHook(plugin, "componentVisible", [event]);
 
         let inserted = this.component.isDocumentInserted();
-        let accept = this.resolveAcceptBehavior(plugin, true, inserted, true);
-        let subscribe = this.resolveSubscribeBehavior(plugin, true, inserted, true);
-        this.traceLifecycle("PLUGIN_RUNTIME_COMPONENT_VISIBLE", plugin, true, inserted, true, accept, subscribe);
+        let lifecycle = this.resolveLifecycleState(plugin, {
+            visible: true,
+            inserted: inserted
+        });
+        this.traceLifecycle("PLUGIN_RUNTIME_COMPONENT_VISIBLE", plugin, true, inserted, true, lifecycle);
         if (!inserted) {
             return;
         }
 
-        this.pushAcceptState(plugin, accept);
-        this.pushSubscribeState(plugin, subscribe);
+        this.pushAcceptState(plugin, lifecycle.accept);
+        this.pushSubscribeState(plugin, lifecycle.subscribe);
     }
 
     handleComponentHidden(event) {
@@ -124,15 +140,34 @@ export default class PluginRuntimeSupport {
         this.invokePluginHook(plugin, "componentHidden", [event]);
 
         let inserted = this.component.isDocumentInserted();
-        let accept = this.resolveAcceptBehavior(plugin, false, inserted, true);
-        let subscribe = this.resolveSubscribeBehavior(plugin, false, inserted, true);
-        this.traceLifecycle("PLUGIN_RUNTIME_COMPONENT_HIDDEN", plugin, false, inserted, true, accept, subscribe);
+        let lifecycle = this.resolveLifecycleState(plugin, {
+            visible: false,
+            inserted: inserted
+        });
+        this.traceLifecycle("PLUGIN_RUNTIME_COMPONENT_HIDDEN", plugin, false, inserted, true, lifecycle);
         if (!inserted) {
             return;
         }
 
-        this.pushAcceptState(plugin, accept);
-        this.pushSubscribeState(plugin, subscribe);
+        this.pushAcceptState(plugin, lifecycle.accept);
+        this.pushSubscribeState(plugin, lifecycle.subscribe);
+    }
+
+    refreshRuntimeState(plugin) {
+        if (plugin == null) {
+            return false;
+        }
+
+        let inserted = this.component.isDocumentInserted();
+        let visible = this.component.isVisible();
+        let lifecycle = this.resolveLifecycleState(plugin, {
+            visible: visible,
+            inserted: inserted
+        });
+        this.traceLifecycle("PLUGIN_RUNTIME_PROFILE_REFRESH", plugin, visible, inserted, inserted, lifecycle);
+        this.pushAcceptState(plugin, lifecycle.accept);
+        this.pushSubscribeState(plugin, lifecycle.subscribe);
+        return true;
     }
 
     invokePluginHook(plugin, hookName, args = []) {
@@ -147,26 +182,39 @@ export default class PluginRuntimeSupport {
         return true;
     }
 
-    resolveAcceptBehavior(plugin, visible, inserted, inContainer) {
-        if (plugin != null && typeof plugin.getAcceptBehavior === "function") {
-            return plugin.getAcceptBehavior(visible, inserted, inContainer);
-        }
-
-        if (!inserted) {
-            return false;
-        }
-        return visible;
+    resolvePluginDefinition() {
+        let component = this.component;
+        return component != null && typeof component.getPluginDefinition === "function"
+            ? component.getPluginDefinition()
+            : null;
     }
 
-    resolveSubscribeBehavior(plugin, visible, inserted, inContainer) {
-        if (plugin != null && typeof plugin.getSubscribeBehavior === "function") {
-            return plugin.getSubscribeBehavior(visible, inserted, inContainer);
-        }
+    resolveRuntimeProfile() {
+        let component = this.component;
+        let definition = this.resolvePluginDefinition();
+        let runtimeProfile = component != null && typeof component.getRuntimeProfile === "function"
+            ? component.getRuntimeProfile()
+            : null;
+        return createVisualRuntimeProfileDescriptor(definition, {
+            runtimeProfile: runtimeProfile
+        });
+    }
 
-        if (!inserted) {
-            return false;
-        }
-        return visible;
+    resolveLifecycleState(plugin, {
+        visible = false,
+        inserted = false
+    } = {}) {
+        let profileDescriptor = this.resolveRuntimeProfile();
+        let lifecycle = evaluateVisualRuntimeProfile(profileDescriptor.profile, {
+            visible: visible,
+            inserted: inserted
+        });
+        return {
+            ...lifecycle,
+            profile: profileDescriptor.profile,
+            defaultProfile: profileDescriptor.defaultProfile,
+            supportedProfiles: profileDescriptor.supportedProfiles
+        };
     }
 
     pushAcceptState(plugin, state) {
@@ -193,35 +241,31 @@ export default class PluginRuntimeSupport {
             return false;
         }
 
-        let pluginName = resolvePluginName(plugin);
-        if (pluginName == null) {
+        let target = createPluginRuntimeTarget(plugin);
+        if (target == null) {
             return false;
         }
 
-        sender.sendMessage({
-            head: "job",
-            body: {
-                name: messageName,
-                meta: {
-                    state: state,
-                    name: pluginName
-                },
-                priority: 1
-            }
-        });
+        sender.sendMessage(createRuntimeJobMessage(messageName, {
+            state: state,
+            target: target
+        }, {
+            priority: 1
+        }));
 
         return true;
     }
 
-    traceLifecycle(markerName, plugin, visible, inserted, inContainer, accept, subscribe) {
+    traceLifecycle(markerName, plugin, visible, inserted, inContainer, lifecycle) {
         traceLifecycleLocal(markerName, {
             pluginName: resolvePluginName(plugin),
             componentId: this.component.getId(),
             visible: visible,
             inserted: inserted,
             inContainer: inContainer,
-            accept: accept,
-            subscribe: subscribe,
+            accept: lifecycle != null ? lifecycle.accept : undefined,
+            subscribe: lifecycle != null ? lifecycle.subscribe : undefined,
+            runtimeProfile: lifecycle != null ? lifecycle.profile : undefined,
             stateAccept: this.component.getStateAccept(),
             stateSubscribe: this.component.getStateSubscribe()
         });
@@ -246,11 +290,18 @@ class PluginRuntimeHandler {
     }
 
     firePropertyChange(propertyEvent) {
-        if (propertyEvent.getPropertyName() !== "PLUGIN_CHANGED") {
+        let propertyName = propertyEvent.getPropertyName();
+        if (propertyName === "PLUGIN_CHANGED") {
+            this.runtimeSupport.handlePluginChanged(propertyEvent.getOldValue(), propertyEvent.getNewValue());
             return;
         }
 
-        this.runtimeSupport.handlePluginChanged(propertyEvent.getOldValue(), propertyEvent.getNewValue());
+        if (propertyName === "RUNTIME_PROFILE_CHANGED" || propertyName === "PLUGIN_DEFINITION_CHANGED") {
+            let plugin = this.runtimeSupport.component.getPlugin();
+            if (plugin != null) {
+                this.runtimeSupport.refreshRuntimeState(plugin);
+            }
+        }
     }
 
     insert() {

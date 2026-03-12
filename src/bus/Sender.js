@@ -3,14 +3,19 @@ import {recordBusSend} from "./BusRecorder";
 
 export default class Sender {
 
-    constructor(queue) {
-        this.queue = queue;
+    constructor(queueTransport, {bus = null} = {}) {
+        this.queueTransport = queueTransport;
+        this.bus = bus;
+    }
+
+    getBus() {
+        return this.bus;
     }
 
     sendMessage(event) {
         traceBusSend(event);
-        recordBusSend(event);
-        this.queue.postMessage(event);
+        recordBusSend(event, {bus: this.bus});
+        this.queueTransport.postMessage(event);
     }
 
 }

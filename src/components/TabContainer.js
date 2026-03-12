@@ -1,22 +1,32 @@
 import Container from "./Container";
-import SelectedInstrumentsModel from "./SelectedInstrumentsModel";
+import SlotSchema from "./SlotSchema";
+import TabHeaderControlsHost from "./TabHeaderControlsHost";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
 import TabContainerDnDBehavior from "../dnd/TabContainerDnDBehavior";
+import TabSelectionModel from "./TabSelectionModel";
 
 export default class TabContainer extends Container {
 
     constructor() {
         super();
-        this.selectedModel = new SelectedInstrumentsModel();
+        this.selectedModel = new TabSelectionModel();
         this.modelHandler = null;
         this.tabDnDBehavior = null;
+        this.tabHeaderControls = null;
         this.init();
+    }
+
+    createSlotSchema() {
+        return new SlotSchema({defaultSlotName: "tabs"})
+            .register("tabs", (component) => component.getSpaceSelector(), ["default"])
+            .register("tabHeaderControls", '[data-ym-role="tabs-header-controls"]');
     }
 
     init() {
         this.modelHandler = new ModelHandler(this);
         this.tabDnDBehavior = new TabContainerDnDBehavior(this);
+        this.tabHeaderControls = new TabHeaderControlsHost(this);
         this.setUI(TabContainerUI.createUi(this));
     }
 
@@ -24,52 +34,98 @@ export default class TabContainer extends Container {
         return this.tabDnDBehavior;
     }
 
+    getTabHeaderControlsHost() {
+        return this.tabHeaderControls;
+    }
+
+    setTabHeaderControls(tabId, components = []) {
+        let host = this.getTabHeaderControlsHost();
+        if (host == null || typeof host.set !== "function") {
+            return false;
+        }
+
+        let updated = host.set(tabId, components);
+        if (updated && this.getUI() != null) {
+            this.transform(this);
+        }
+        return updated;
+    }
+
+    clearTabHeaderControls(tabId) {
+        return this.setTabHeaderControls(tabId, []);
+    }
+
+    clearAllTabHeaderControls() {
+        let host = this.getTabHeaderControlsHost();
+        if (host == null || typeof host.clearAll !== "function") {
+            return false;
+        }
+
+        let cleared = host.clearAll();
+        if (cleared && this.getUI() != null) {
+            this.transform(this);
+        }
+        return cleared;
+    }
+
+    getTabHeaderControls(tabId) {
+        let host = this.getTabHeaderControlsHost();
+        if (host == null || typeof host.get !== "function") {
+            return [];
+        }
+        return host.get(tabId);
+    }
+
+    getActiveTabHeaderControls() {
+        let host = this.getTabHeaderControlsHost();
+        if (host == null || typeof host.getActive !== "function") {
+            return [];
+        }
+        return host.getActive();
+    }
+
+    getAllTabHeaderControls() {
+        let host = this.getTabHeaderControlsHost();
+        if (host == null || typeof host.getAll !== "function") {
+            return [];
+        }
+        return host.getAll();
+    }
+
     getSelectedModel() {
         return this.selectedModel;
     }
 
-    getSelected() {
-        if (this.selectedModel == null || typeof this.selectedModel.getSelectedIndex !== "function") {
-            return -1;
-        }
-        return this.selectedModel.getSelectedIndex();
-    }
-
     getDisabledTabIds() {
-        if (this.selectedModel == null || typeof this.selectedModel.getDisabledIds !== "function") {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.getDisabledIds !== "function") {
             return [];
         }
-        return this.selectedModel.getDisabledIds();
+        return selectedModel.getDisabledIds();
     }
 
     addDisabledTabIds(tabIds) {
-        if (this.selectedModel == null || typeof this.selectedModel.addDisabledIds !== "function") {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.addDisabledIds !== "function") {
             return false;
         }
-        this.selectedModel.addDisabledIds(tabIds);
-        return true;
+        return selectedModel.addDisabledIds(tabIds);
     }
 
     removeDisabledTabIds(tabIds) {
-        if (this.selectedModel == null || typeof this.selectedModel.removeDisabledIds !== "function") {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.removeDisabledIds !== "function") {
             return false;
         }
-        this.selectedModel.removeDisabledIds(tabIds);
-        return true;
-    }
-
-    isSelected(idx) {
-        if (this.selectedModel == null || typeof this.selectedModel.isSelected !== "function") {
-            return false;
-        }
-        return this.selectedModel.isSelected(idx);
+        return selectedModel.removeDisabledIds(tabIds);
     }
 
     isTabDisabled(tabId) {
-        if (this.selectedModel == null || typeof this.selectedModel.isDisabled !== "function") {
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel == null || typeof selectedModel.isDisabled !== "function") {
             return false;
         }
-        return this.selectedModel.isDisabled(tabId);
+        return selectedModel.isDisabled(tabId);
     }
 
     getTabs() {
@@ -92,6 +148,7 @@ export default class TabContainer extends Container {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return null;
         }
+
         let tabs = this.getTabs();
         for (let i = 0; i < tabs.length; i++) {
             if (tabs[i].getId() === tabId) {
@@ -109,53 +166,21 @@ export default class TabContainer extends Container {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return -1;
         }
+
         let tabs = this.getTabs();
         return tabs.findIndex((tab) => tab.getId() === tabId);
     }
 
-    getTabIndexOfTitle(title) {
-        if (typeof title !== "string") {
-            return -1;
-        }
-        let tabs = this.getTabs();
-        return tabs.findIndex((tab) => tab.getLabel() === title);
-    }
-
     getSelectedTabIndex() {
-        let index = this.getSelected();
-        if (!Number.isInteger(index) || index < 0 || index >= this.countTabs()) {
-            return -1;
-        }
-        return index;
+        return this.getTabIndexById(this.getSelectedTabId());
     }
 
     getSelectedTabId() {
-        let tab = this.getTab(this.getSelectedTabIndex());
-        return tab != null ? tab.getId() : null;
-    }
-
-    syncTabSelectionState() {
-        let selectedIndex = this.getSelectedTabIndex();
-        let tabs = this.getTabs();
-
-        for (let i = 0; i < tabs.length; i++) {
-            let tab = tabs[i];
-            if (tab == null || typeof tab.setSelected !== "function") {
-                continue;
-            }
-            tab.setSelected(selectedIndex === i);
-        }
-    }
-
-    isSelectedByItemId(itemId) {
-        if (typeof itemId !== "string" || itemId.length < 1) {
-            return false;
-        }
-        let selectedId = this.getSelectedTabId();
-        if (selectedId == null) {
-            return false;
-        }
-        return selectedId === itemId;
+        let selectedModel = this.getSelectedModel();
+        let tabId = selectedModel != null && typeof selectedModel.getSelectedId === "function"
+            ? selectedModel.getSelectedId()
+            : null;
+        return this.hasTab(tabId) ? tabId : null;
     }
 
     createTab(component) {
@@ -199,7 +224,7 @@ export default class TabContainer extends Container {
     addTab(component, options = {}) {
         let tab = this.createTab(component);
         this.installTabDnDBehavior(tab);
-        this.applyTabOptions(tab, options, this.countTabs() + 1);
+        this._applyTabOptions(tab, options, this.countTabs() + 1);
 
         if (tab.getParent() !== this) {
             this.add(tab);
@@ -207,7 +232,7 @@ export default class TabContainer extends Container {
 
         let index = this.getTabIndexById(tab.getId());
         if (options.select !== false) {
-            this.selectTab(index);
+            this._selectTabAtIndex(index);
         } else {
             this.syncSelectionAfterMutation();
         }
@@ -240,23 +265,84 @@ export default class TabContainer extends Container {
         }
 
         if (result.index !== targetIndex) {
-            this.moveTab(result.index, targetIndex);
+            this._moveTabToIndex(result.index, targetIndex);
             result.index = targetIndex;
         }
 
         if (insertOptions.select === true) {
-            this.selectTab(targetIndex);
+            this._selectTabAtIndex(targetIndex);
         }
 
         return result;
     }
 
-    removeTab(index) {
+    removeTabById(tabId) {
+        let index = this.getTabIndexById(tabId);
+        if (index === -1) {
+            return null;
+        }
+        return this._removeTabAtIndex(index);
+    }
+
+    selectTabById(tabId) {
+        let index = this.getTabIndexById(tabId);
+        if (index === -1) {
+            return false;
+        }
+        return this._selectTabAtIndex(index);
+    }
+
+    moveTabById(sourceTabId, targetTabId, position = "before") {
+        let sourceIndex = this.getTabIndexById(sourceTabId);
+        let targetIndex = this.getTabIndexById(targetTabId);
+        if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) {
+            return false;
+        }
+
+        let normalizedPosition = position === "after" ? "after" : "before";
+        let destinationIndex = normalizedPosition === "after" ? targetIndex + 1 : targetIndex;
+        if (sourceIndex < destinationIndex) {
+            destinationIndex -= 1;
+        }
+
+        return this._moveTabToIndex(sourceIndex, destinationIndex);
+    }
+
+    updateTabById(tabId, patch) {
+        let tab = this.getTabById(tabId);
+        if (tab == null) {
+            return false;
+        }
+        return this._applyTabPatch(tab, patch);
+    }
+
+    getTabDescriptors() {
+        let selectedTabId = this.getSelectedTabId();
+        let tabs = this.getTabs();
+
+        return tabs.map((tab) => {
+            let contextId = tab.getId();
+            return {
+                contextId: contextId,
+                label: tab.getLabel(),
+                icon: tab.getIcon(),
+                active: contextId === selectedTabId,
+                disabled: this.isTabDisabled(contextId),
+                closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
+                dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
+                tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
+                contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
+            };
+        });
+    }
+
+    _removeTabAtIndex(index) {
         let tab = this.getTab(index);
         if (tab == null) {
             return null;
         }
 
+        this.clearTabHeaderControls(tab.getId());
         let previousSelectedId = this.getSelectedTabId();
         if (tab.getParent() === this) {
             this.removeComponent(tab);
@@ -274,49 +360,26 @@ export default class TabContainer extends Container {
         return tab;
     }
 
-    removeTabById(tabId) {
-        let index = this.getTabIndexById(tabId);
-        if (index === -1) {
-            return null;
-        }
-        return this.removeTab(index);
-    }
-
-    selectTab(index) {
+    _selectTabAtIndex(index) {
         let normalizedIndex = this.normalizeTabIndex(index, false);
         if (normalizedIndex !== index) {
             return false;
         }
 
         let tab = this.getTab(normalizedIndex);
-        if (tab == null) {
+        if (tab == null || this.isTabDisabled(tab.getId())) {
             return false;
         }
 
         let selectedModel = this.getSelectedModel();
-        if (selectedModel == null || typeof selectedModel.setSelectedIndex !== "function") {
+        if (selectedModel == null || typeof selectedModel.setSelectedId !== "function") {
             return false;
         }
 
-        if (typeof selectedModel.isDisabled === "function") {
-            if (selectedModel.isDisabled(tab.getId())) {
-                return false;
-            }
-        }
-
-        selectedModel.setSelectedIndex(normalizedIndex);
-        return true;
+        return selectedModel.setSelectedId(tab.getId());
     }
 
-    selectTabById(tabId) {
-        let index = this.getTabIndexById(tabId);
-        if (index === -1) {
-            return false;
-        }
-        return this.selectTab(index);
-    }
-
-    moveTab(fromIndex, toIndex) {
+    _moveTabToIndex(fromIndex, toIndex) {
         let normalizedFrom = this.normalizeTabIndex(fromIndex, false);
         let normalizedTo = this.normalizeTabIndex(toIndex, false);
         if (normalizedFrom !== fromIndex || normalizedTo !== toIndex) {
@@ -339,126 +402,22 @@ export default class TabContainer extends Container {
         return true;
     }
 
-    moveTabById(sourceTabId, targetTabId, position = "before") {
-        let sourceIndex = this.getTabIndexById(sourceTabId);
-        let targetIndex = this.getTabIndexById(targetTabId);
-        if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) {
-            return false;
-        }
-
-        let normalizedPosition = position === "after" ? "after" : "before";
-        let destinationIndex = normalizedPosition === "after" ? targetIndex + 1 : targetIndex;
-        if (sourceIndex < destinationIndex) {
-            destinationIndex -= 1;
-        }
-
-        return this.moveTab(sourceIndex, destinationIndex);
-    }
-
-    setTabTitle(index, title) {
-        if (typeof title !== "string") {
-            return false;
-        }
-        let tab = this.getTab(index);
-        if (tab == null) {
-            return false;
-        }
-        tab.setLabel(title);
-        return true;
-    }
-
-    getTabTitle(index) {
-        let tab = this.getTab(index);
-        if (tab == null) {
-            return null;
-        }
-        return tab.getLabel();
-    }
-
-    setTabIcon(index, icon) {
-        let tab = this.getTab(index);
-        if (tab == null) {
-            return false;
-        }
-        tab.setIcon(icon);
-        return true;
-    }
-
-    getTabIcon(index) {
-        let tab = this.getTab(index);
-        if (tab == null) {
-            return null;
-        }
-        return tab.getIcon();
-    }
-
-    setTabTooltip(index, tooltip) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.setTooltipText !== "function") {
-            return false;
-        }
-        tab.setTooltipText(tooltip);
-        return true;
-    }
-
-    getTabTooltip(index) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.getTooltipText !== "function") {
-            return null;
-        }
-        return tab.getTooltipText();
-    }
-
-    setTabClosable(index, closable) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.setClosable !== "function") {
-            return false;
-        }
-        tab.setClosable(closable !== false);
-        return true;
-    }
-
-    isTabClosable(index) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.isClosable !== "function") {
-            return false;
-        }
-        return tab.isClosable();
-    }
-
-    setTabDirty(index, dirty) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.setDirty !== "function") {
-            return false;
-        }
-        tab.setDirty(dirty === true);
-        return true;
-    }
-
-    isTabDirty(index) {
-        let tab = this.getTab(index);
-        if (tab == null || typeof tab.isDirty !== "function") {
-            return false;
-        }
-        return tab.isDirty();
-    }
-
-    updateTab(index, patch) {
-        let tab = this.getTab(index);
-        if (tab == null || patch == null || typeof patch !== "object") {
+    _applyTabPatch(tab, patch) {
+        if (!(tab instanceof Tab) || patch == null || typeof patch !== "object") {
             return false;
         }
 
         if (Object.prototype.hasOwnProperty.call(patch, "title")) {
-            if (!this.setTabTitle(index, patch.title)) {
+            if (typeof patch.title !== "string") {
                 return false;
             }
+            tab.setLabel(patch.title);
         }
         if (Object.prototype.hasOwnProperty.call(patch, "icon")) {
-            this.setTabIcon(index, patch.icon);
+            tab.setIcon(patch.icon);
         }
-        if (Object.prototype.hasOwnProperty.call(patch, "closable")) {
-            this.setTabClosable(index, patch.closable);
+        if (Object.prototype.hasOwnProperty.call(patch, "closable") && typeof tab.setClosable === "function") {
+            tab.setClosable(patch.closable !== false);
         }
         if (Object.prototype.hasOwnProperty.call(patch, "enabled")) {
             tab.setEnable(patch.enabled !== false);
@@ -469,6 +428,7 @@ export default class TabContainer extends Container {
         if (Object.prototype.hasOwnProperty.call(patch, "dirty") && typeof tab.setDirty === "function") {
             tab.setDirty(patch.dirty === true);
         }
+
         let tabDnDBehavior = this.getTabDnDBehavior();
         if (Object.prototype.hasOwnProperty.call(patch, "dndSourceSpec")
             && tabDnDBehavior != null
@@ -495,39 +455,7 @@ export default class TabContainer extends Container {
         return true;
     }
 
-    updateTabById(tabId, patch) {
-        let index = this.getTabIndexById(tabId);
-        if (index === -1) {
-            return false;
-        }
-        return this.updateTab(index, patch);
-    }
-
-    getTabDescriptors() {
-        let selectedTabId = this.getSelectedTabId();
-        let selectedModel = this.getSelectedModel();
-        let tabs = this.getTabs();
-
-        return tabs.map((tab) => {
-            let contextId = tab.getId();
-            let disabled = selectedModel != null && typeof selectedModel.isDisabled === "function"
-                ? selectedModel.isDisabled(contextId)
-                : false;
-            return {
-                contextId: contextId,
-                label: tab.getLabel(),
-                icon: tab.getIcon(),
-                active: contextId === selectedTabId,
-                disabled: disabled,
-                closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
-                dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
-                tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
-                contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
-            };
-        });
-    }
-
-    applyTabOptions(tab, options = {}, fallbackNumber) {
+    _applyTabOptions(tab, options = {}, fallbackNumber) {
         let fallbackTitle = "Tab " + fallbackNumber;
         let hasTitle = Object.prototype.hasOwnProperty.call(options, "title");
         let title = hasTitle ? options.title : tab.getLabel();
@@ -611,43 +539,33 @@ export default class TabContainer extends Container {
 
     syncSelectionAfterMutation() {
         let selectedModel = this.getSelectedModel();
-        if (selectedModel == null) {
+        if (selectedModel == null || typeof selectedModel.setSelectedId !== "function") {
             return;
         }
 
-        let index = this.getSelectedTabIndex();
-        if (index !== -1) {
+        if (this.getSelectedTabId() != null) {
             return;
         }
 
         let count = this.countTabs();
         if (count === 0) {
-            if (typeof selectedModel.clearSelection === "function") {
-                selectedModel.clearSelection();
-            } else if (typeof selectedModel.setSelectedIndex === "function") {
-                selectedModel.setSelectedIndex(-1);
-            }
+            selectedModel.clearSelection();
             return;
         }
 
-        if (typeof selectedModel.setSelectedIndex === "function") {
-            selectedModel.setSelectedIndex(0);
-        }
+        let firstTab = this.getTab(0);
+        selectedModel.setSelectedId(firstTab != null ? firstTab.getId() : null);
     }
 
     syncSelectionAfterRemoval(removedIndex, removedTabId, previousSelectedId) {
         let selectedModel = this.getSelectedModel();
-        if (selectedModel == null) {
+        if (selectedModel == null || typeof selectedModel.setSelectedId !== "function") {
             return;
         }
 
         let count = this.countTabs();
         if (count === 0) {
-            if (typeof selectedModel.clearSelection === "function") {
-                selectedModel.clearSelection();
-            } else if (typeof selectedModel.setSelectedIndex === "function") {
-                selectedModel.setSelectedIndex(-1);
-            }
+            selectedModel.clearSelection();
             return;
         }
 
@@ -660,7 +578,7 @@ export default class TabContainer extends Container {
         if (nextIndex < 0) {
             nextIndex = 0;
         }
-        this.selectTab(nextIndex);
+        this._selectTabAtIndex(nextIndex);
     }
 
 }
@@ -693,14 +611,12 @@ class ModelHandler {
             }
         }
 
-        this.component.syncTabSelectionState();
         if (this.component.getUI() != null) {
             this.component.transform(this.component);
         }
     }
 
     stateChanged() {
-        this.component.syncTabSelectionState();
         if (this.component.getUI() != null) {
             this.component.transform(this.component);
         }

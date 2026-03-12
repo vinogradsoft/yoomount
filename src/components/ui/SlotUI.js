@@ -1,6 +1,5 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/slot-container.html';
-import SlotModel from "../SlotModel";
 import {assertRequiredRoles} from "./RoleContract";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
@@ -40,13 +39,8 @@ export default class SlotUI extends ComponentUI {
     installModels(component) {
         let model = component.getModel();
         if (model == null) {
-            model = this.createModel(component);
-            component.setModel(model);
+            throw new Error("Slot requires model before UI install");
         }
-    }
-
-    createModel(component) {
-        return new SlotModel();
     }
 
     createHtml(component) {
@@ -87,17 +81,6 @@ export default class SlotUI extends ComponentUI {
         if (name === 'LABEL_CHANGED') {
             let slot = propertyEvent.getSource();
             this.renderLabel(slot, slot.getHtml());
-        } else if (name === 'COMPONENT_PLUGIN_CHANGED') {
-            let slot = propertyEvent.getSource();
-
-            let plugin = propertyEvent.getNewValue();
-            if (plugin == null) {
-                let oldPlugin = propertyEvent.getOldValue();
-                slot.removeComponent(oldPlugin);
-                return;
-            }
-            slot.setLabel(plugin.getTitle());
-            slot.setIcon(plugin.getIcon());
         } else if (name === 'ICON_CHANGED') {
             let icon = propertyEvent.getNewValue();
             let slot = propertyEvent.getSource();

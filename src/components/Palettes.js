@@ -2,7 +2,7 @@ import Panel from "./Panel";
 import Slot from "./Slot";
 import PalettesUI from "./ui/PalettesUI";
 import PropertyEvent from "./event/PropertyEvent";
-import Plugin from "./Plugin";
+import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
 
 export default class Palettes extends Panel {
@@ -13,24 +13,11 @@ export default class Palettes extends Panel {
 
     init(data) {
         this.name = 'Palettes';
+        this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SingleSelectedModel());
         this.setUI(PalettesUI.createUi(this));
         this.setSizeMode(data.sizeMode);
         this.setPosition(data.position);
-    }
-
-    getAcceptMessageMap() {
-        return {
-            TOGGLE_PLUGIN_IN_PALETTES: this.togglePlugin,
-            INITIAL_PLUGIN_IN_PALETTES: this.initialPlugin,
-            REMOVE_PLUGIN_IN_PALETTES: this.removePlugin,
-        };
-    }
-
-    getSendMessageMap() {
-        return [
-
-        ];
     }
 
     getName() {
@@ -45,44 +32,81 @@ export default class Palettes extends Panel {
         return 'system';
     }
 
-    togglePlugin(event) {
-        let pluginName = event.meta.name;
-        let slot = this.getComponentOf(pluginName);
+    getPluginEmbedding() {
+        return this.pluginEmbedding;
+    }
+
+    getHostedPluginRuntimeProfile() {
+        return "panel-docked";
+    }
+
+    applySlotPresentation(slot, pluginId) {
+        if (!(slot instanceof Slot)) {
+            return false;
+        }
+
+        slot.setPluginName(pluginId);
+        let pluginEmbedding = this.getPluginEmbedding();
+        let presentation = pluginEmbedding != null && typeof pluginEmbedding.getPresentation === "function"
+            ? pluginEmbedding.getPresentation(pluginId)
+            : null;
+
+        slot.setLabel(presentation != null && typeof presentation.title === "string"
+            ? presentation.title
+            : pluginId);
+        slot.setIcon(presentation != null ? presentation.icon : null);
+        return true;
+    }
+
+    bindSlotPlugin(slot, pluginId, {activateDeferred = true} = {}) {
+        if (!(slot instanceof Slot)) {
+            return false;
+        }
+
+        this.applySlotPresentation(slot, pluginId);
+
+        let pluginEmbedding = this.getPluginEmbedding();
+        let binding = pluginEmbedding != null && typeof pluginEmbedding.bindPlugin === "function"
+            ? pluginEmbedding.bindPlugin(pluginId, {
+                activateDeferred: activateDeferred,
+                currentContainer: slot.getPlugin()
+            })
+            : null;
+        if (binding == null || binding.bound !== true) {
+            slot.setPlugin(null);
+            return false;
+        }
+
+        slot.setPlugin(binding.container);
+        return true;
+    }
+
+    togglePluginById(pluginId) {
+        if (typeof pluginId !== "string" || pluginId.length < 1) {
+            return false;
+        }
+
+        let slot = this.getComponentOf(pluginId);
         if (slot != null) {
             this.removeComponent(slot);
-            let pluginContainer = slot.getPlugin();
-            pluginContainer.setVisible(false);
+            let pluginEmbedding = this.getPluginEmbedding();
+            pluginEmbedding.clearPluginContainer(slot.getPlugin());
             slot.setPlugin(null);
-            pluginContainer.setPlugin(null);
-            return;
+            return true;
         }
-        let pluginStorage = this.bus.getPluginStorage();
-        let plugin = pluginStorage.getPluginByName(pluginName);
         slot = new Slot();
-        let pluginContainer = new Plugin();
-        pluginContainer.setSender(this.bus.getSender());
-        pluginContainer.setPlugin(plugin);
-        pluginContainer.setVisible(true);
-        slot.setPlugin(pluginContainer);
-        slot.setPluginName(pluginName);
+        this.bindSlotPlugin(slot, pluginId, {activateDeferred: true});
         this.add(slot);
+        return true;
     }
 
-    initialPlugin(event) {
-        let pluginName = event.meta.name;
-        let pluginStorage = this.bus.getPluginStorage();
-        let plugin = pluginStorage.getPluginByName(pluginName);
+    handlePluginRegistered(pluginId) {
+        let slot = this.getComponentOf(pluginId);
+        if (slot == null || slot.getPlugin() != null) {
+            return false;
+        }
 
-        let slot = new Slot();
-        let pluginContainer = new Plugin();
-        pluginContainer.setPlugin(plugin);
-        slot.setPlugin(pluginContainer);
-        slot.setPluginName(pluginName);
-        this.add(slot);
-    }
-
-    removePlugin(event) {
-
+        return this.bindSlotPlugin(slot, pluginId, {activateDeferred: false});
     }
 
     add(slot) {
@@ -133,14 +157,14 @@ export default class Palettes extends Panel {
         return this.components.filter((component) => component instanceof Slot);
     }
 
-    getComponentOf(pluginName) {
+    getComponentOf(pluginId) {
         let slots = this.getSlots();
         if (slots.length === 0) {
             return null;
         }
 
         for (let i = 0; i < slots.length; i++) {
-            if (slots[i].getPluginName() === pluginName) {
+            if (slots[i].getPluginName() === pluginId) {
                 return slots[i];
             }
         }

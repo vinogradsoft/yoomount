@@ -1,0 +1,82 @@
+import {PLUGIN_RUNTIME_STATES} from "./PluginRuntimeDescriptor";
+import {
+    resolveAcceptedMessageNames,
+    resolveDeferredPolicy,
+    resolvePublishedMessageNames
+} from "./PluginDefinitionDescriptor";
+
+export default class DeferredPluginEndpoint {
+
+    constructor(pluginId, runtime) {
+        this.pluginId = pluginId;
+        this.runtime = runtime;
+        this.sender = null;
+        this.transportHandlers = null;
+    }
+
+    getName() {
+        return this.pluginId;
+    }
+
+    getType() {
+        let definition = this.getDefinitionDescriptor();
+        return definition != null && typeof definition.pluginType === "string"
+            ? definition.pluginType
+            : "hidden";
+    }
+
+    setSender(sender) {
+        this.sender = sender;
+    }
+
+    getInstanceId() {
+        return null;
+    }
+
+    isReady() {
+        return false;
+    }
+
+    getRuntimeState() {
+        return PLUGIN_RUNTIME_STATES.DEFERRED;
+    }
+
+    isDeferredEndpoint() {
+        return true;
+    }
+
+    getDefinitionDescriptor() {
+        return this.runtime != null && typeof this.runtime.getDefinition === "function"
+            ? this.runtime.getDefinition(this.pluginId)
+            : null;
+    }
+
+    getTransportHandlers() {
+        if (this.transportHandlers != null) {
+            return this.transportHandlers;
+        }
+
+        let accept = {};
+        let messageNames = resolveAcceptedMessageNames(this.getDefinitionDescriptor());
+        for (let i = 0; i < messageNames.length; i++) {
+            accept[messageNames[i]] = this.accept;
+        }
+
+        this.transportHandlers = {
+            accept: accept,
+            subscribe: {}
+        };
+        return this.transportHandlers;
+    }
+
+    getDeferredPolicy(messageName) {
+        return resolveDeferredPolicy(this.getDefinitionDescriptor(), messageName);
+    }
+
+    accept(message) {
+        if (this.runtime == null || typeof this.runtime.handleDeferredAccept !== "function") {
+            return;
+        }
+        this.runtime.handleDeferredAccept(this, message);
+    }
+}

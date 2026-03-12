@@ -55,4 +55,4 @@ self.addEventListener('message', function (e) {
     manager.execute(data);
 }, false);
 
-console.log('[EventQueueWorker] Initialized');
+console.log('[QueueTransportWorker] Initialized');

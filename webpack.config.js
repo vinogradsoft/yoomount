@@ -4,10 +4,8 @@ let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 let conf = {
     entry: {
-        browser: "./src/browser-default.js",
         yoomount: "./src/Yoomount.js",
-        worker: "./src/workers/EventDispatcherWorker.js",
-        eventqueue: "./src/workers/EventQueueWorker.js"
+        "queue-worker": "./src/workers/QueueTransportWorker.js"
     },
     output: {
         path: path.resolve(__dirname, "./dist"),

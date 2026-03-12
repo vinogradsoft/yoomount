@@ -23,8 +23,10 @@ export default class MenuBarUI extends AbstractPanelUI {
     }
 
     htmlInserted(component) {
-        let selectedModel = component.getSelectedModel();
-        this.switchEventHandler(selectedModel.isSelected(), component);
+        let hasSelection = typeof component.hasSelection === "function"
+            ? component.hasSelection()
+            : false;
+        this.switchEventHandler(hasSelection, component);
         $('#' + component.getId()).on('click', '[data-ym-role="menu-bar-item-root"]', {menubar: component}, this.clickHandler);
     }
 

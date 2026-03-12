@@ -1,0 +1,145 @@
+import {describe, expect, it, vi} from "vitest";
+import {
+    createRuntimeDebugApi,
+    syncRuntimeDebugApi
+} from "../../src/bootstrap/RuntimeDebugApi.js";
+
+describe("RuntimeDebugApi", () => {
+
+    it("exposes grouped runtime accessors for bus, sender, registries, and config", () => {
+        let definition = {
+            pluginId: "TabbedPane"
+        };
+        let instanceResolver = {
+            id: "instance-resolver"
+        };
+        let referenceResolver = {
+            describe(pluginId) {
+                return pluginId === "TabbedPane"
+                    ? {
+                        pluginId: "TabbedPane"
+                    }
+                    : null;
+            }
+        };
+        let capabilityResolver = {
+            id: "capability-resolver"
+        };
+        let sent = [];
+        let sender = {
+            sendMessage(message) {
+                sent.push(message);
+            }
+        };
+        let instanceRegistry = {};
+        let definitionRegistry = {
+            getDefinition(name) {
+                return name === "TabbedPane" ? definition : null;
+            }
+        };
+        let frame = {
+            getRuntimeConfig() {
+                return {
+                    id: "frame-config"
+                };
+            }
+        };
+        let runtime = {
+            frame: frame,
+            config: {
+                id: "runtime-config"
+            },
+            bus: {
+                getSender() {
+                    return sender;
+                },
+                getPluginDefinitionRegistry() {
+                    return definitionRegistry;
+                },
+                getPluginInstanceRegistry() {
+                    return instanceRegistry;
+                },
+                getPluginInstanceResolver() {
+                    return instanceResolver;
+                },
+                getCapabilityResolver() {
+                    return capabilityResolver;
+                },
+                getPluginReferenceResolver() {
+                    return referenceResolver;
+                }
+            }
+        };
+        let api = createRuntimeDebugApi(() => runtime);
+
+        expect(api.getRuntime()).toBe(runtime);
+        expect(api.getFrame()).toBe(frame);
+        expect(api.getConfig()).toEqual({
+            id: "runtime-config"
+        });
+        expect(api.getBus()).toBe(runtime.bus);
+        expect(api.getSender()).toBe(sender);
+        expect(api.getPluginDefinitionRegistry()).toBe(definitionRegistry);
+        expect(api.getPluginInstanceRegistry()).toBe(instanceRegistry);
+        expect(api.getPluginInstanceResolver()).toBe(instanceResolver);
+        expect(api.getCapabilityResolver()).toBe(capabilityResolver);
+        expect(api.getPluginReferenceResolver()).toBe(referenceResolver);
+        expect(api.getPluginDefinition("TabbedPane")).toBe(definition);
+        expect(api.describePluginReference("TabbedPane")).toEqual({
+            pluginId: "TabbedPane"
+        });
+
+        api.sendMessage({
+            head: "job",
+            body: {
+                name: "TEST"
+            }
+        });
+
+        expect(sent).toEqual([{
+            head: "job",
+            body: {
+                name: "TEST"
+            }
+        }]);
+    });
+
+    it("syncs the grouped runtime namespace against the bootstrap debug root", () => {
+        let target = {
+            __CH_BOOTSTRAP_DEBUG__: {}
+        };
+        let runtime = {
+            bus: {
+                getSender() {
+                    return {
+                        sendMessage: vi.fn()
+                    };
+                },
+                getPluginDefinitionRegistry() {
+                    return null;
+                },
+                getPluginInstanceRegistry() {
+                    return null;
+                },
+                getPluginInstanceResolver() {
+                    return null;
+                },
+                getCapabilityResolver() {
+                    return null;
+                },
+                getPluginReferenceResolver() {
+                    return null;
+                }
+            }
+        };
+
+        syncRuntimeDebugApi(target, () => runtime);
+        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeTruthy();
+        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getRuntime()).toBe(runtime);
+        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getBus()).toBe(runtime.bus);
+
+        syncRuntimeDebugApi(target, () => null);
+        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeUndefined();
+    });
+
+});

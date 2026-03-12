@@ -1,0 +1,390 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it} from "vitest";
+import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
+import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
+import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModuleLoader.js";
+import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
+import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
+import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
+import TabbedPane from "../../src/components/TabbedPane.js";
+import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
+
+describe("PlatformBootstrap", () => {
+
+    it("wires record/replay presets from runtime config into the bus instance", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            replayPresetCatalog: new ReplayPresetCatalog({
+                presets: [WORKSPACE_REPLAY_PRESET]
+            })
+        });
+        let bus = {
+            replayContributionRegistry: null,
+            replayConfig: null,
+            recorderConfig: null,
+            recordReplayDebugConfig: null,
+            setReplayContributionRegistry(registry) {
+                this.replayContributionRegistry = registry;
+            },
+            getReplayContributionRegistry() {
+                return this.replayContributionRegistry;
+            },
+            setReplayConfig(config) {
+                this.replayConfig = config;
+            },
+            getReplayConfig() {
+                return this.replayConfig;
+            },
+            setRecorderConfig(config) {
+                this.recorderConfig = config;
+            },
+            getRecorderConfig() {
+                return this.recorderConfig;
+            },
+            setRecordReplayDebugConfig(config) {
+                this.recordReplayDebugConfig = config;
+            },
+            getRecordReplayDebugConfig() {
+                return this.recordReplayDebugConfig;
+            }
+        };
+        let config = new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    recordReplay: {
+                        presets: [{id: "workspace"}],
+                        replay: {
+                            allowlistProfile: "session",
+                            delayMs: 12
+                        },
+                        recorder: {
+                            enabled: true,
+                            mode: "macro-record",
+                            allowlistProfile: "session"
+                        },
+                        debug: {
+                            enabled: true
+                        }
+                    }
+                }
+            }
+        });
+
+        bootstrap.applyRecordReplayAssembly(config, bus);
+
+        expect(bus.getReplayContributionRegistry()).toBeTruthy();
+        expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist()).toEqual([
+            "WORKSPACE_OPEN_CONTEXT"
+        ]);
+        expect(bus.getReplayConfig()).toEqual({
+            allowlistProfile: "session",
+            allow: [
+                "WORKSPACE_OPEN_CONTEXT",
+                "WORKSPACE_SELECT_CONTEXT"
+            ],
+            allowFamilies: ["command"],
+            allowRooms: ["workspace.host"],
+            excludeNames: [],
+            excludeFamilies: [],
+            excludeRooms: [],
+            delayMs: 12
+        });
+        expect(bus.getRecorderConfig()).toEqual(expect.objectContaining({
+            enabled: true,
+            mode: "macro-record",
+            allowlistProfile: "session",
+            allow: [
+                "WORKSPACE_OPEN_CONTEXT",
+                "WORKSPACE_SELECT_CONTEXT"
+            ],
+            allowFamilies: ["command"],
+            allowRooms: ["workspace.host"],
+            excludeNames: [],
+            excludeFamilies: [],
+            excludeRooms: []
+        }));
+        expect(bus.getRecordReplayDebugConfig()).toEqual({
+            enabled: true
+        });
+    });
+
+    it("creates the bus from a queue transport instead of a worker url", () => {
+        let receivedTransport = null;
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            busFactory(queueTransport) {
+                receivedTransport = queueTransport;
+                return {
+                    getSender() {
+                        return {};
+                    }
+                };
+            },
+            queueTransportFactory(config) {
+                return {
+                    config: config,
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            }
+        });
+
+        let bus = bootstrap.createBus({
+            type: "worker",
+            url: "/queue.js"
+        });
+
+        expect(bus).toBeTruthy();
+        expect(receivedTransport).toEqual({
+            config: {
+                type: "worker",
+                url: "/queue.js"
+            },
+            postMessage: expect.any(Function),
+            addEventListener: expect.any(Function),
+            removeEventListener: expect.any(Function)
+        });
+    });
+
+    it("publishes normalized plugin assembly instead of raw plugin arrays", () => {
+        let published = null;
+        let storedAssembly = null;
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            pluginPublisherFactory() {
+                return {
+                    publishAll(value) {
+                        published = value;
+                        return "session-1";
+                    }
+                };
+            }
+        });
+        let config = new RuntimeConfig({
+            jsonObject: {
+                plugins: {
+                    catalog: [{
+                        pluginId: "plug.viewer",
+                        pluginType: "visible",
+                        runtime: {
+                            lazyLoad: true
+                        },
+                        self: {
+                            src: "dist/viewer.js",
+                            type: "module"
+                        },
+                        transport: {
+                            accept: {
+                                OPEN: {}
+                            },
+                            publish: [],
+                            subscribe: []
+                        }
+                    }],
+                    assembly: [{
+                        pluginId: "plug.viewer",
+                        activation: {
+                            eager: false
+                        }
+                    }]
+                }
+            }
+        });
+
+        bootstrap.publishConfiguredPlugins(config, {
+            getSender() {
+                return {};
+            },
+            getPluginAssemblyRegistry() {
+                return {
+                    replaceAll(entries) {
+                        storedAssembly = entries;
+                    }
+                };
+            }
+        });
+
+        expect(published.catalog.getDefinition("plug.viewer")).toMatchObject({
+            pluginId: "plug.viewer",
+            runtime: {
+                lazyLoad: true
+            }
+        });
+        expect(published.assembly).toEqual([{
+            pluginId: "plug.viewer",
+            activation: {
+                eager: false
+            },
+            placementArea: null,
+            menus: [],
+            overrides: {}
+        }]);
+        expect(storedAssembly).toEqual(published.assembly);
+    });
+
+    it("registers runtime component definitions before registering component plugins in the bus", () => {
+        let listener = null;
+        let publishedDefinitions = [];
+        let registeredPlugins = [];
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let environment = {
+            addCreationListener(value) {
+                listener = value;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return {
+                    upsert(definition) {
+                        publishedDefinitions.push(definition);
+                    }
+                };
+            },
+            registerPlugin(plugin) {
+                registeredPlugins.push(plugin);
+            }
+        };
+        let component = new TabbedPane();
+
+        bootstrap.bindEnvironmentToBus(environment, bus);
+        listener.componentCreated({
+            getValue() {
+                return component;
+            }
+        });
+
+        expect(component.bus).toBe(bus);
+        expect(publishedDefinitions).toHaveLength(1);
+        expect(publishedDefinitions[0]).toMatchObject({
+            pluginId: "TabbedPane",
+            manifest: {
+                capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+            }
+        });
+        expect(registeredPlugins).toHaveLength(1);
+        expect(registeredPlugins[0]).not.toBe(component);
+        expect(registeredPlugins[0].getName()).toBe("TabbedPane");
+    });
+
+    it("prepares runtime config by resolving plugin catalog manifest refs before bootstrap", async () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            pluginCatalogManifestResolver: new PluginCatalogManifestResolver({
+                manifestLoader: new PluginManifestModuleLoader({
+                    loadModule: async () => ({
+                        default: {
+                            identity: {
+                                id: "plug.viewer",
+                                version: "0.1.0",
+                                title: "Viewer"
+                            },
+                            runtime: {
+                                visual: true,
+                                lazyLoad: true,
+                                deferredEndpointAllowed: true,
+                                singleton: true
+                            },
+                            transport: {
+                                accept: {
+                                    OPEN: {
+                                        family: "command",
+                                        room: "workspace.viewer"
+                                    }
+                                },
+                                publish: {},
+                                subscribe: {}
+                            },
+                            capabilities: [],
+                            requires: {
+                                capabilities: [],
+                                optionalCapabilities: []
+                            },
+                            replay: {
+                                recordPolicy: {},
+                                replayPolicy: {}
+                            },
+                            config: {
+                                schema: {},
+                                defaults: {}
+                            }
+                        }
+                    })
+                })
+            })
+        });
+        let config = new RuntimeConfig({
+            jsonObject: {
+                plugins: {
+                    catalog: [{
+                        manifestRef: "dist/plug.viewer.manifest.js",
+                        self: {
+                            src: "dist/plug.viewer.js",
+                            type: "module"
+                        }
+                    }],
+                    assembly: [{
+                        pluginId: "plug.viewer",
+                        activation: {
+                            eager: false
+                        }
+                    }]
+                }
+            },
+            queueTransport: {
+                type: "worker",
+                url: "/queue.js"
+            }
+        });
+
+        let prepared = await bootstrap.prepareConfig(config);
+
+        expect(prepared).not.toBe(config);
+        expect(prepared.getQueueTransportConfig()).toEqual({
+            type: "worker",
+            url: "/queue.js",
+            terminateOnDispose: true
+        });
+        expect(prepared.getPluginAssemblyConfig().catalog.getDefinition("plug.viewer")).toMatchObject({
+            pluginId: "plug.viewer",
+            manifest: {
+                identity: {
+                    id: "plug.viewer"
+                }
+            },
+            transport: {
+                accept: {
+                    OPEN: {
+                        family: "command",
+                        room: "workspace.viewer",
+                        deferredPolicy: "buffer"
+                    }
+                }
+            }
+        });
+    });
+
+});

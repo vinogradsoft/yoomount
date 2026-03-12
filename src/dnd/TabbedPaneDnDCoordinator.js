@@ -1,7 +1,6 @@
 import DnDCoordinator from "./DnDCoordinator";
 import DropSurface from "./DropSurface";
 import {DND_CONTENT_TYPES, DND_EFFECTS} from "./DnDConstants";
-import {TABBED_PANE_MOVE_TAB} from "../components/TabbedPaneIntentNames";
 
 function normalizeLabel(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
@@ -75,13 +74,6 @@ export default class TabbedPaneDnDCoordinator extends DnDCoordinator {
             };
         }
 
-        if (payload.type === DND_CONTENT_TYPES.TAB_CONTEXT) {
-            return {
-                accepted: true,
-                effect: DND_EFFECTS.MOVE
-            };
-        }
-
         if (payload.type === DND_CONTENT_TYPES.PLUGIN_SLOT) {
             return {
                 accepted: true,
@@ -111,62 +103,22 @@ export default class TabbedPaneDnDCoordinator extends DnDCoordinator {
             };
         }
 
-        if (payload.type === DND_CONTENT_TYPES.TAB_CONTEXT) {
-            let sourceTabId = payload.data != null ? payload.data.contextId : null;
-            if (typeof sourceTabId !== "string" || sourceTabId.length < 1) {
-                return {
-                    accepted: false,
-                    reason: "invalid-source"
-                };
-            }
-
-            let selectedTabId = typeof component.getActiveContextId === "function"
-                ? component.getActiveContextId()
-                : null;
-
-            if (typeof selectedTabId !== "string" || selectedTabId.length < 1 || selectedTabId === sourceTabId) {
-                return {
-                    accepted: false,
-                    reason: "same-source"
-                };
-            }
-
-            let moved = typeof component.applyIntent === "function"
-                ? component.applyIntent(TABBED_PANE_MOVE_TAB, {
-                    sourceTabId: sourceTabId,
-                    targetTabId: selectedTabId,
-                    position: "before"
-                })
-                : false;
-
-            return {
-                accepted: moved,
-                moved: moved,
-                sourceTabId: sourceTabId,
-                targetTabId: selectedTabId
-            };
-        }
-
         if (payload.type === DND_CONTENT_TYPES.PLUGIN_SLOT) {
             let data = payload.data != null && typeof payload.data === "object" ? payload.data : {};
             let label = normalizeLabel(data.label) || normalizeLabel(data.pluginName) || "Tab";
-            let opened = typeof component.openTab === "function"
-                ? component.openTab({
-                    tab: null,
-                    content: null,
-                    select: true,
-                    options: {
-                        title: label,
-                        contextData: {
-                            sourceType: DND_CONTENT_TYPES.PLUGIN_SLOT,
-                            pluginName: normalizeLabel(data.pluginName)
-                        }
-                    }
+            let opened = typeof component.openContext === "function"
+                ? component.openContext({
+                    title: label,
+                    contextData: {
+                        sourceType: DND_CONTENT_TYPES.PLUGIN_SLOT,
+                        pluginName: normalizeLabel(data.pluginName)
+                    },
+                    select: true
                 })
                 : null;
 
             return {
-                accepted: opened != null && opened.tabId != null,
+                accepted: opened != null && opened.contextId != null,
                 opened: opened
             };
         }

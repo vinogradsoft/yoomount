@@ -13,6 +13,12 @@ export default class MenuManager {
     setComponent(component) {
         let current = this.component;
         if (current != null) {
+            let currentMenu = typeof current.getMenu === 'function'
+                ? current.getMenu()
+                : null;
+            if (currentMenu != null) {
+                this.removePopupMenu(currentMenu);
+            }
             current.setMenuManager(null);
             current.removePropertyChangeListener(this);
             current.removeDocumentChangedListener(this);
@@ -24,6 +30,8 @@ export default class MenuManager {
             }
             this.deleteComponent(current);
         }
+        this.menuItems = [];
+        this.popupMenus = [];
         this.component = null;
         if (component == null) {
             return;
@@ -38,8 +46,11 @@ export default class MenuManager {
         this.component.addPropertyChangeListener(this, 'MODEL_CHANGED');
         let menu = this.component.getMenu();
         if (menu != null) {
+            this.addPopupMenu(menu);
             let model = this.component.getModel();
-            model.addStateChangedListener(this);
+            if (model != null && typeof model.addStateChangedListener === 'function') {
+                model.addStateChangedListener(this);
+            }
         }
 
         this.component.addDocumentChangedListener(this);

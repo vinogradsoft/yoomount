@@ -29,11 +29,8 @@ export default class MBIMenuManager extends MenuManager {
             let popupRelated = menuManager.isPopupRelatedTarget(target);
 
             if (!popupRelated && !menuBarRelated) {
-                if (menuBar != null && typeof menuBar.getSelectedModel === 'function') {
-                    let model = menuBar.getSelectedModel();
-                    if (model != null && typeof model.clearSelection === 'function') {
-                        model.clearSelection();
-                    }
+                if (menuBar != null && typeof menuBar.clearSelection === 'function') {
+                    menuBar.clearSelection();
                 }
                 return true;
             }
@@ -80,11 +77,8 @@ export default class MBIMenuManager extends MenuManager {
             return true;
         }
         let menuBar = domEvent.data.menuBar;
-        if (menuBar != null && typeof menuBar.getSelectedModel === 'function') {
-            let model = menuBar.getSelectedModel();
-            if (model != null && typeof model.clearSelection === 'function') {
-                model.clearSelection();
-            }
+        if (menuBar != null && typeof menuBar.clearSelection === 'function') {
+            menuBar.clearSelection();
         }
         return true;
     }

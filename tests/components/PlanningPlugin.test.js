@@ -1,0 +1,128 @@
+import {describe, expect, it, vi} from "vitest";
+import PlanningPlugin from "../../src/components/PlanningPlugin.js";
+import {WORKSPACE_HOST_CAPABILITY} from "../../src/planning/WorkspaceCapabilityNames.js";
+import {
+    PLANNING_BUILD_REQUEST,
+    PLANNING_MESSAGE_ROOM,
+    PLANNING_REQUEST_BUILT,
+    PLANNING_REQUEST_FAMILY
+} from "../../src/planning/PlanningMessageNames.js";
+
+function createWorkspaceHost() {
+    return {
+        getActiveContextId() {
+            return "ctx-a";
+        },
+        getContextDescriptors() {
+            return [{
+                contextId: "ctx-a",
+                label: "Document A",
+                contextData: {
+                    activeViewId: "visual",
+                    views: ["visual", "source"]
+                }
+            }];
+        },
+        getContextApi() {
+            return {
+                getContextComponent() {
+                    return {
+                        getSelection() {
+                            return {path: ["root", "node-a"]};
+                        },
+                        getAvailableViews() {
+                            return ["visual", "preview"];
+                        }
+                    };
+                }
+            };
+        },
+        getEditorViews() {
+            return [{viewId: "visual", providerName: "global"}];
+        }
+    };
+}
+
+describe("PlanningPlugin", () => {
+
+    it("adopts capability resolver from sender bus and builds requests through workspace-host capability", () => {
+        let workspaceHost = createWorkspaceHost();
+        let capabilityResolver = {
+            resolve: vi.fn(() => ({
+                api: workspaceHost
+            }))
+        };
+        let sender = {
+            getBus() {
+                return {
+                    getCapabilityResolver() {
+                        return capabilityResolver;
+                    }
+                };
+            }
+        };
+        let plugin = new PlanningPlugin();
+
+        plugin.setSender(sender);
+
+        let request = plugin.buildRequest({
+            goal: "Inspect current document"
+        });
+
+        expect(plugin.getCapabilityResolver()).toBe(capabilityResolver);
+        expect(capabilityResolver.resolve).toHaveBeenCalledWith(WORKSPACE_HOST_CAPABILITY, {
+            scope: "global"
+        });
+        expect(request.refs.contextId).toBe("ctx-a");
+        expect(request.scope.workspace).toEqual({
+            activeContextId: "ctx-a",
+            activeViewId: "visual",
+            openContextIds: ["ctx-a"]
+        });
+        expect(request.scope.selection).toEqual({
+            path: ["root", "node-a"]
+        });
+        expect(request.capabilities.views).toEqual([
+            {viewId: "visual", type: null, providerName: "global"},
+            {viewId: "source", type: null, providerName: null},
+            {viewId: "preview", type: null, providerName: null}
+        ]);
+    });
+
+    it("declares and emits planning messages with request/fact descriptors", () => {
+        let sender = {
+            sendMessage: vi.fn(() => true)
+        };
+        let plugin = new PlanningPlugin();
+
+        plugin.setSender(sender);
+
+        expect(plugin.getTransportMessageDescriptors().accept[PLANNING_BUILD_REQUEST]).toEqual({
+            family: "request",
+            room: PLANNING_MESSAGE_ROOM
+        });
+        expect(plugin.getTransportMessageDescriptors().publish[PLANNING_REQUEST_BUILT]).toEqual({
+            family: "fact",
+            room: PLANNING_MESSAGE_ROOM
+        });
+
+        expect(plugin.emit(PLANNING_REQUEST_BUILT, {
+            requestId: "req-1"
+        })).toBe(true);
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: PLANNING_REQUEST_BUILT,
+                family: "fact",
+                room: PLANNING_MESSAGE_ROOM,
+                meta: {
+                    requestId: "req-1"
+                },
+                priority: 1
+            }
+        });
+        expect(plugin.getTransportMessageDescriptors().accept[PLANNING_BUILD_REQUEST].family).toBe(PLANNING_REQUEST_FAMILY);
+    });
+
+});

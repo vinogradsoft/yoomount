@@ -59,20 +59,18 @@ export default class InstrumentsUI extends AbstractPanelUI {
             return;
         }
 
-        let selectedModel = component.selectedModel;
         let compHtml = component.getHtml();
 
         let renderer = component.getRenderer();
+        let selectedIndex = typeof component.getSelected === "function"
+            ? component.getSelected()
+            : -1;
         let max = model.getCount();
         let html = [];
         for (let i = 0; i < max; i++) {
             let item = model.getItemAt(i);
-            let idx = selectedModel.getSelectedIndex();
 
-            let isSelected = false;
-            if (i === idx) {
-                isSelected = true;
-            }
+            let isSelected = i === selectedIndex;
 
             let h = renderer.getVisualizeHtml(component, i, item, isSelected);
             html.push(h);

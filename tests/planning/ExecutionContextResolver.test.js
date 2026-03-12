@@ -1,0 +1,257 @@
+import {describe, expect, it} from "vitest";
+import ExecutionContextResolver from "../../src/planning/ExecutionContextResolver.js";
+import Snapshot from "../../src/components/Snapshot.js";
+
+function createResolverFixture() {
+    let hostedMap = new Map();
+    let descriptors = [
+        {
+            contextId: "ctx-1",
+            label: "Document A",
+            icon: "icon-a",
+            tooltip: "Tip A",
+            disabled: false,
+            dirty: true,
+            contextData: {
+                resourceRef: "resource:a",
+                projectData: {
+                    source: "palette",
+                    menuPath: "File/A",
+                    dndContentType: "plugin-slot",
+                    dndPayload: {
+                        pluginName: "plugin-a"
+                    }
+                },
+                stateRef: {version: 1},
+                documentSessionId: "session-a",
+                documentType: "template",
+                activeViewId: "visual",
+                views: [
+                    "visual",
+                    {viewId: "source", type: "text"}
+                ]
+            }
+        },
+        {
+            contextId: "ctx-2",
+            label: "Document B",
+            tooltip: "Tip B",
+            disabled: true,
+            dirty: false,
+            contextData: {
+                resourceRef: "resource:b",
+                views: ["preview"]
+            }
+        }
+    ];
+
+    hostedMap.set("ctx-1", {
+        getAvailableViews() {
+            return [
+                {viewId: "visual", providerName: "layout"},
+                {viewId: "preview", type: "preview"}
+            ];
+        },
+        getSelection() {
+            return {path: ["root", "item-1"]};
+        },
+        isDirty() {
+            return false;
+        }
+    });
+
+    hostedMap.set("ctx-2", {
+        getResourceRef() {
+            return "resource:b-hosted";
+        },
+        getProjectData() {
+            return {source: "hosted"};
+        },
+        getSessionId() {
+            return "session-b";
+        },
+        getDocumentType() {
+            return "document-b";
+        },
+        getActiveViewId() {
+            return "source";
+        },
+        getAvailableViews() {
+            return ["source", "preview"];
+        },
+        getSelection() {
+            return {cursor: 4};
+        }
+    });
+
+    let historyRuntime = {
+        getCurrentContextId() {
+            return "ctx-1";
+        },
+        getCurrentSnapshot() {
+            return new Snapshot(1700000000000, {
+                kind: "workspace-document",
+                title: "Snapshot A",
+                resourceRef: "resource:a-snapshot",
+                meta: {
+                    source: "snapshot",
+                    menuPath: "Snapshot/A",
+                    contentType: "json",
+                    pluginName: "plugin-snapshot"
+                }
+            }, "capture-a");
+        }
+    };
+
+    let workspaceHost = {
+        getSnapshotHistoryRuntime() {
+            return historyRuntime;
+        },
+        getContextDescriptors() {
+            return descriptors;
+        },
+        getActiveContextId() {
+            return "ctx-1";
+        },
+        getContextApi(contextId) {
+            return {
+                getContextComponent() {
+                    return hostedMap.get(contextId) || null;
+                }
+            };
+        },
+        getEditorViews() {
+            return [
+                {viewId: "visual", providerName: "global"},
+                {viewId: "diff", type: "compare"}
+            ];
+        }
+    };
+
+    return new ExecutionContextResolver({
+        workspaceHost: workspaceHost
+    });
+}
+
+describe("ExecutionContextResolver", () => {
+
+    it("resolves context details from descriptors, hosted components and snapshot history", () => {
+        let resolver = createResolverFixture();
+
+        expect(resolver.resolveContext()).toEqual({
+            id: "ctx-1",
+            label: "Document A",
+            icon: "icon-a",
+            tooltip: "Tip A",
+            resourceRef: "resource:a",
+            projectData: {
+                source: "palette",
+                menuPath: "File/A",
+                dndContentType: "plugin-slot",
+                dndPayload: {
+                    pluginName: "plugin-a"
+                }
+            },
+            stateRef: {version: 1},
+            documentSessionId: "session-a",
+            documentType: "template",
+            activeViewId: "visual",
+            disabled: false,
+            dirty: true
+        });
+
+        expect(resolver.resolveSnapshotMeta()).toEqual({
+            snapshotId: "1700000000000",
+            snapshotTime: 1700000000000,
+            messageKey: "capture-a",
+            state: {
+                kind: "workspace-document",
+                title: "Snapshot A",
+                resourceRef: "resource:a-snapshot",
+                meta: {
+                    source: "snapshot",
+                    menuPath: "Snapshot/A",
+                    contentType: "json",
+                    pluginName: "plugin-snapshot"
+                }
+            }
+        });
+    });
+
+    it("resolves registered views from global, descriptor and hosted sources without duplicates", () => {
+        let resolver = createResolverFixture();
+
+        expect(resolver.resolveRegisteredViews()).toEqual([
+            {viewId: "visual", type: null, providerName: "global"},
+            {viewId: "diff", type: "compare", providerName: null},
+            {viewId: "source", type: "text", providerName: null},
+            {viewId: "preview", type: null, providerName: null}
+        ]);
+    });
+
+    it("builds a planning context from current selection, state digest and editor state", () => {
+        let resolver = createResolverFixture();
+
+        expect(resolver.resolvePlanningContext()).toEqual({
+            contextId: "ctx-1",
+            context: {
+                id: "ctx-1",
+                label: "Document A",
+                icon: "icon-a",
+                tooltip: "Tip A",
+                resourceRef: "resource:a",
+                projectData: {
+                    source: "palette",
+                    menuPath: "File/A",
+                    dndContentType: "plugin-slot",
+                    dndPayload: {
+                        pluginName: "plugin-a"
+                    }
+                },
+                stateRef: {version: 1},
+                documentSessionId: "session-a",
+                documentType: "template",
+                activeViewId: "visual",
+                disabled: false,
+                dirty: true
+            },
+            refs: {
+                contextId: "ctx-1",
+                resourceRef: "resource:a",
+                snapshotId: "1700000000000"
+            },
+            scope: {
+                workspace: {
+                    activeContextId: "ctx-1",
+                    activeViewId: "visual",
+                    openContextIds: ["ctx-1", "ctx-2"]
+                },
+                selection: {path: ["root", "item-1"]}
+            },
+            stateDigest: {
+                kind: "workspace-document",
+                title: "Snapshot A",
+                resourceRef: "resource:a-snapshot",
+                source: "snapshot",
+                menuPath: "Snapshot/A",
+                contentType: "json",
+                pluginName: "plugin-snapshot",
+                activeViewId: "visual",
+                snapshotId: "1700000000000",
+                snapshotMessageKey: "capture-a"
+            },
+            editorState: {
+                contextId: "ctx-1",
+                activeViewId: "visual",
+                selection: {path: ["root", "item-1"]},
+                draftDirty: true
+            },
+            snapshotMeta: {
+                snapshotId: "1700000000000",
+                snapshotTime: 1700000000000,
+                messageKey: "capture-a"
+            }
+        });
+    });
+
+});

@@ -3,8 +3,9 @@ import {recordBusDispatch, syncBusDispatchState} from "./BusRecorder";
 
 export default class BusDispatcher {
 
-    constructor() {
-        this.queue = null;
+    constructor({bus = null} = {}) {
+        this.bus = bus;
+        this.queueTransport = null;
         this.messageRouter = null;
         this.queueMessageHandler = this.handleQueueMessage.bind(this);
     }
@@ -13,24 +14,24 @@ export default class BusDispatcher {
         this.messageRouter = messageRouter;
     }
 
-    setQueue(queue) {
-        if (this.queue != null) {
-            this.queue.removeEventListener("message", this.queueMessageHandler, true);
+    setQueueTransport(queueTransport) {
+        if (this.queueTransport != null) {
+            this.queueTransport.removeEventListener("message", this.queueMessageHandler, true);
         }
 
-        this.queue = queue;
-        this.queue.addEventListener("message", this.queueMessageHandler, true);
+        this.queueTransport = queueTransport;
+        this.queueTransport.addEventListener("message", this.queueMessageHandler, true);
     }
 
     handleQueueMessage(event) {
         let message = event.data;
         traceBusDispatch(message);
-        recordBusDispatch(message);
+        recordBusDispatch(message, {bus: this.bus});
         if (message.name === "remote") {
             return;
         }
 
         this.messageRouter.dispatch(message);
-        syncBusDispatchState(message);
+        syncBusDispatchState(message, {bus: this.bus});
     }
 }

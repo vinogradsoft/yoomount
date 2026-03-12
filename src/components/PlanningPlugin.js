@@ -4,9 +4,11 @@ import PlanValidator from "../planning/PlanValidator";
 import PlanExecutor from "../planning/PlanExecutor";
 import PlanningRemoteAdapter from "../planning/PlanningRemoteAdapter";
 import {
+    createPlanningJobMessage,
     PLANNING_BUILD_REQUEST,
     PLANNING_ERROR,
     PLANNING_EXECUTE_PLAN,
+    PLANNING_MESSAGE_DESCRIPTORS,
     PLANNING_LOCAL_COMPLETE,
     PLANNING_REMOTE_COMPLETE,
     PLANNING_PLAN_EXECUTED,
@@ -72,6 +74,20 @@ function normalizePlanningResult(result) {
     };
 }
 
+function pickMessageDescriptors(names = []) {
+    let descriptors = {};
+
+    for (let i = 0; i < names.length; i++) {
+        let name = typeof names[i] === "string" ? names[i] : null;
+        if (name == null || !Object.prototype.hasOwnProperty.call(PLANNING_MESSAGE_DESCRIPTORS, name)) {
+            continue;
+        }
+        descriptors[name] = PLANNING_MESSAGE_DESCRIPTORS[name];
+    }
+
+    return descriptors;
+}
+
 function createErrorPayload(error, fallbackCode = "PLANNING_ERROR") {
     if (error instanceof Error) {
         return {
@@ -90,7 +106,8 @@ export default class PlanningPlugin {
 
     constructor({
         name = "PlanningPlugin",
-        tabbedPane = null,
+        workspaceHost = null,
+        capabilityResolver = null,
         resolver = null,
         requestBuilder = null,
         validator = null,
@@ -102,8 +119,10 @@ export default class PlanningPlugin {
         this.sender = null;
         this.planner = null;
         this.remoteAdapter = null;
-        this.tabbedPane = null;
-        this.resolver = resolver || new ExecutionContextResolver(tabbedPane);
+        this.resolver = resolver || new ExecutionContextResolver({
+            workspaceHost: workspaceHost,
+            capabilityResolver: capabilityResolver
+        });
         this.requestBuilder = requestBuilder || new PlanRequestBuilder({
             resolver: this.resolver
         });
@@ -111,11 +130,11 @@ export default class PlanningPlugin {
             resolver: this.resolver
         });
         this.executor = executor || new PlanExecutor({
-            tabbedPane: tabbedPane,
             resolver: this.resolver,
             validator: this.validator
         });
-        this.setTabbedPane(tabbedPane);
+        this.setWorkspaceHost(workspaceHost);
+        this.setCapabilityResolver(capabilityResolver);
         this.setPlanner(planner);
         this.setRemoteAdapter(remoteAdapter);
     }
@@ -129,31 +148,60 @@ export default class PlanningPlugin {
     }
 
     setSender(sender) {
-        this.sender = sender;
+        this.sender = sender || null;
+
+        if (this.getCapabilityResolver() == null) {
+            let bus = this.sender != null && typeof this.sender.getBus === "function"
+                ? this.sender.getBus()
+                : null;
+            let capabilityResolver = bus != null && typeof bus.getCapabilityResolver === "function"
+                ? bus.getCapabilityResolver()
+                : null;
+            if (capabilityResolver != null) {
+                this.setCapabilityResolver(capabilityResolver);
+            }
+        }
     }
 
     getSender() {
         return this.sender;
     }
 
-    setTabbedPane(tabbedPane) {
-        this.tabbedPane = tabbedPane;
-
-        if (this.resolver != null && typeof this.resolver.setTabbedPane === "function") {
-            this.resolver.setTabbedPane(tabbedPane);
-        }
-
-        if (this.executor != null && typeof this.executor.setTabbedPane === "function") {
-            this.executor.setTabbedPane(tabbedPane);
+    setWorkspaceHost(workspaceHost) {
+        if (this.resolver != null && typeof this.resolver.setWorkspaceHost === "function") {
+            this.resolver.setWorkspaceHost(workspaceHost);
         }
     }
 
-    getTabbedPane() {
-        return this.tabbedPane;
+    getWorkspaceHost() {
+        return this.resolver != null && typeof this.resolver.getWorkspaceHost === "function"
+            ? this.resolver.getWorkspaceHost()
+            : null;
+    }
+
+    setCapabilityResolver(capabilityResolver) {
+        if (this.resolver != null && typeof this.resolver.setCapabilityResolver === "function") {
+            this.resolver.setCapabilityResolver(capabilityResolver);
+        }
+    }
+
+    getCapabilityResolver() {
+        return this.resolver != null && typeof this.resolver.getCapabilityResolver === "function"
+            ? this.resolver.getCapabilityResolver()
+            : null;
     }
 
     setResolver(resolver) {
+        let workspaceHost = this.getWorkspaceHost();
+        let capabilityResolver = this.getCapabilityResolver();
         this.resolver = resolver;
+
+        if (this.resolver != null && typeof this.resolver.setWorkspaceHost === "function") {
+            this.resolver.setWorkspaceHost(workspaceHost);
+        }
+        if (this.resolver != null && typeof this.resolver.setCapabilityResolver === "function") {
+            this.resolver.setCapabilityResolver(capabilityResolver);
+        }
 
         if (this.requestBuilder != null && typeof this.requestBuilder.setResolver === "function") {
             this.requestBuilder.setResolver(resolver);
@@ -199,9 +247,6 @@ export default class PlanningPlugin {
 
     setExecutor(executor) {
         this.executor = executor;
-        if (this.executor != null && typeof this.executor.setTabbedPane === "function") {
-            this.executor.setTabbedPane(this.getTabbedPane());
-        }
         if (this.executor != null && typeof this.executor.setResolver === "function") {
             this.executor.setResolver(this.getResolver());
         }
@@ -266,25 +311,38 @@ export default class PlanningPlugin {
             : null;
     }
 
-    getAcceptMessageMap() {
+    getTransportMessageDescriptors() {
         return {
-            [PLANNING_BUILD_REQUEST]: this.buildRequestMessage,
-            [PLANNING_VALIDATE_PLAN]: this.validatePlanMessage,
-            [PLANNING_EXECUTE_PLAN]: this.executePlanMessage,
-            [PLANNING_RUN_LOCAL]: this.runLocalPlanningMessage,
-            [PLANNING_RUN_REMOTE]: this.runRemotePlanningMessage
+            accept: pickMessageDescriptors([
+                PLANNING_BUILD_REQUEST,
+                PLANNING_VALIDATE_PLAN,
+                PLANNING_EXECUTE_PLAN,
+                PLANNING_RUN_LOCAL,
+                PLANNING_RUN_REMOTE
+            ]),
+            publish: pickMessageDescriptors([
+                PLANNING_REQUEST_BUILT,
+                PLANNING_PLAN_VALIDATED,
+                PLANNING_PLAN_EXECUTED,
+                PLANNING_LOCAL_COMPLETE,
+                PLANNING_REMOTE_COMPLETE,
+                PLANNING_ERROR
+            ]),
+            subscribe: {}
         };
     }
 
-    getSendMessageMap() {
-        return [
-            PLANNING_REQUEST_BUILT,
-            PLANNING_PLAN_VALIDATED,
-            PLANNING_PLAN_EXECUTED,
-            PLANNING_LOCAL_COMPLETE,
-            PLANNING_REMOTE_COMPLETE,
-            PLANNING_ERROR
-        ];
+    getTransportHandlers() {
+        return {
+            accept: {
+                [PLANNING_BUILD_REQUEST]: this.buildRequestMessage,
+                [PLANNING_VALIDATE_PLAN]: this.validatePlanMessage,
+                [PLANNING_EXECUTE_PLAN]: this.executePlanMessage,
+                [PLANNING_RUN_LOCAL]: this.runLocalPlanningMessage,
+                [PLANNING_RUN_REMOTE]: this.runRemotePlanningMessage
+            },
+            subscribe: {}
+        };
     }
 
     buildRequest(input = {}) {
@@ -476,14 +534,9 @@ export default class PlanningPlugin {
             return false;
         }
 
-        return sender.sendMessage({
-            head: "job",
-            body: {
-                name: name,
-                meta: meta,
-                priority: 1
-            }
-        });
+        return sender.sendMessage(createPlanningJobMessage(name, meta, {
+            priority: 1
+        }));
     }
 
     emitPlanningError(phase, error, input) {

@@ -1,5 +1,4 @@
 import Container from "./Container";
-import ComponentRuntimePolicySupport from "./ComponentRuntimePolicySupport";
 import PropertyEvent from "./event/PropertyEvent";
 
 export default class Panel extends Container {
@@ -9,9 +8,6 @@ export default class Panel extends Container {
         this.position;
         this.selectedModel;
         this.handler = new Handler(this);
-        this.runtimePolicy = new ComponentRuntimePolicySupport(this, {
-            markerBase: "PANEL_RUNTIME"
-        });
         this.init(data);
     }
 

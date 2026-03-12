@@ -1,0 +1,121 @@
+import {describe, expect, it, vi} from "vitest";
+import {
+    createDeferredDebugApi,
+    syncDeferredDebugApi
+} from "../../src/bootstrap/DeferredDebugApi.js";
+
+describe("DeferredDebugApi", () => {
+
+    it("exposes a stable empty surface when no deferred inspector is installed", () => {
+        let bus = {
+            getDeferredEndpointInspector() {
+                return null;
+            }
+        };
+        let api = createDeferredDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.getBus()).toBe(bus);
+        expect(api.getInspector()).toBe(null);
+        expect(api.list()).toEqual([]);
+        expect(api.getByPluginId("plug.vis")).toBe(null);
+        expect(api.getByInstanceId("plug.vis#1")).toBe(null);
+        expect(api.getBufferedSummary("plug.vis")).toBe(null);
+        expect(api.getBufferedMessages("plug.vis")).toEqual([]);
+        expect(api.getTransitions("plug.vis")).toEqual([]);
+        expect(api.unsubscribe(() => {
+        })).toBe(false);
+    });
+
+    it("delegates to the bus-scoped deferred endpoint inspector and syncs the grouped namespace", () => {
+        let descriptor = {
+            pluginId: "plug.vis",
+            instanceId: null,
+            definitionState: "deferred",
+            endpointState: "deferred",
+            activationState: "idle",
+            ready: false,
+            activationTrigger: null,
+            bufferedCount: 1,
+            bufferedNames: ["WORKSPACE_OPEN_CONTEXT"],
+            oldestBufferedAt: 1,
+            newestBufferedAt: 1,
+            lastActivationError: null,
+            lastTransitionAt: 1
+        };
+        let inspector = {
+            list() {
+                return [descriptor];
+            },
+            getByPluginId(pluginId) {
+                return pluginId === "plug.vis" ? descriptor : null;
+            },
+            getByInstanceId(instanceId) {
+                return instanceId === "plug.vis#1" ? descriptor : null;
+            },
+            getBufferedSummary() {
+                return {
+                    bufferedCount: 1,
+                    bufferedNames: ["WORKSPACE_OPEN_CONTEXT"]
+                };
+            },
+            getBufferedMessages() {
+                return [{
+                    index: 0,
+                    name: "WORKSPACE_OPEN_CONTEXT"
+                }];
+            },
+            getTransitions() {
+                return [{
+                    from: "deferred",
+                    to: "activating"
+                }];
+            },
+            subscribe: vi.fn(() => "subscribed"),
+            unsubscribe: vi.fn(() => true)
+        };
+        let bus = {
+            getDeferredEndpointInspector() {
+                return inspector;
+            }
+        };
+        let target = {
+            __CH_BOOTSTRAP_DEBUG__: {}
+        };
+
+        let api = createDeferredDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.list()).toEqual([descriptor]);
+        expect(api.getByPluginId("plug.vis")).toBe(descriptor);
+        expect(api.getByInstanceId("plug.vis#1")).toBe(descriptor);
+        expect(api.getBufferedSummary("plug.vis")).toEqual({
+            bufferedCount: 1,
+            bufferedNames: ["WORKSPACE_OPEN_CONTEXT"]
+        });
+        expect(api.getBufferedMessages("plug.vis")).toEqual([{
+            index: 0,
+            name: "WORKSPACE_OPEN_CONTEXT"
+        }]);
+        expect(api.getTransitions("plug.vis")).toEqual([{
+            from: "deferred",
+            to: "activating"
+        }]);
+        expect(api.subscribe(() => {
+        })).toBe("subscribed");
+        expect(api.unsubscribe(() => {
+        })).toBe(true);
+
+        syncDeferredDebugApi(target, () => ({
+            bus: bus
+        }));
+        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred).toBeTruthy();
+        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred.list()).toEqual([descriptor]);
+
+        syncDeferredDebugApi(target, () => null);
+        expect(target.__CH_BOOTSTRAP_DEBUG__.deferred).toBeUndefined();
+    });
+
+});

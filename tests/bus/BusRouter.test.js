@@ -1,0 +1,360 @@
+import {describe, expect, it, vi} from "vitest";
+import BusRouter from "../../src/bus/BusRouter.js";
+
+function createDefinition({
+    accept = {},
+    publish = {},
+    subscribe = {}
+} = {}) {
+    return {
+        transport: {
+            accept,
+            publish,
+            subscribe
+        }
+    };
+}
+
+function createAcceptingPlugin(messageName, handler = vi.fn(), descriptor = null) {
+    return {
+        handler,
+        sender: null,
+        setSender(sender) {
+            this.sender = sender;
+        },
+        getDefinitionDescriptor() {
+            return createDefinition({
+                accept: {
+                    [messageName]: descriptor != null ? descriptor : {}
+                }
+            });
+        },
+        getTransportHandlers() {
+            return {
+                accept: {
+                    [messageName]: handler
+                },
+                subscribe: {}
+            };
+        }
+    };
+}
+
+function createPublishingPlugin(messageNames, descriptors = {}) {
+    return {
+        sender: null,
+        setSender(sender) {
+            this.sender = sender;
+        },
+        getDefinitionDescriptor() {
+            let publish = {};
+            for (let i = 0; i < messageNames.length; i++) {
+                let messageName = messageNames[i];
+                publish[messageName] = descriptors[messageName] || {};
+            }
+            return createDefinition({
+                publish
+            });
+        }
+    };
+}
+
+function createSubscriber(messageName, handler = vi.fn(), descriptor = null) {
+    return {
+        handler,
+        getDefinitionDescriptor() {
+            return createDefinition({
+                subscribe: {
+                    [messageName]: descriptor != null ? descriptor : {}
+                }
+            });
+        },
+        getTransportHandlers() {
+            return {
+                accept: {},
+                subscribe: {
+                    [messageName]: handler
+                }
+            };
+        }
+    };
+}
+
+describe("BusRouter", () => {
+
+    it("owns accepted message routing and injects the configured sender into plugins", () => {
+        let router = new BusRouter();
+        let sender = {sendMessage: vi.fn()};
+        let plugin = createAcceptingPlugin("PING");
+
+        router.setSender(sender);
+        router.registerPlugin(plugin);
+        router.dispatch({name: "PING", payload: {value: 1}});
+
+        expect(plugin.sender).toBe(sender);
+        expect(plugin.handler).toHaveBeenCalledTimes(1);
+        expect(plugin.handler).toHaveBeenCalledWith({name: "PING", payload: {value: 1}});
+    });
+
+    it("rejects duplicate ownership of the same accepted message name", () => {
+        let router = new BusRouter();
+        let first = createAcceptingPlugin("PING");
+        let second = createAcceptingPlugin("PING");
+
+        router.registerPlugin(first);
+
+        expect(() => router.registerPlugin(second)).toThrow("Message PING already registered!");
+    });
+
+    it("allows one accepted message owner per room and dispatches exact room matches", () => {
+        let router = new BusRouter();
+        let editor = createAcceptingPlugin("PING", vi.fn(), {
+            room: "workspace.editor"
+        });
+        let preview = createAcceptingPlugin("PING", vi.fn(), {
+            room: "workspace.preview"
+        });
+
+        router.registerPlugin(editor);
+        router.registerPlugin(preview);
+        router.dispatch({name: "PING", room: "workspace.editor"});
+        router.dispatch({name: "PING", room: "workspace.preview"});
+
+        expect(editor.handler).toHaveBeenCalledTimes(1);
+        expect(editor.handler).toHaveBeenCalledWith({name: "PING", room: "workspace.editor"});
+        expect(preview.handler).toHaveBeenCalledTimes(1);
+        expect(preview.handler).toHaveBeenCalledWith({name: "PING", room: "workspace.preview"});
+    });
+
+    it("allows one accepted message owner per family and dispatches exact family matches", () => {
+        let router = new BusRouter();
+        let commandHandler = createAcceptingPlugin("PING", vi.fn(), {
+            family: "command"
+        });
+        let factHandler = createAcceptingPlugin("PING", vi.fn(), {
+            family: "fact"
+        });
+
+        router.registerPlugin(commandHandler);
+        router.registerPlugin(factHandler);
+        router.dispatch({name: "PING", family: "command"});
+        router.dispatch({name: "PING", family: "fact"});
+
+        expect(commandHandler.handler).toHaveBeenCalledTimes(1);
+        expect(commandHandler.handler).toHaveBeenCalledWith({name: "PING", family: "command"});
+        expect(factHandler.handler).toHaveBeenCalledTimes(1);
+        expect(factHandler.handler).toHaveBeenCalledWith({name: "PING", family: "fact"});
+    });
+
+    it("falls back from room-specific dispatch to an unscoped accepted route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING");
+
+        router.registerPlugin(plugin);
+        router.dispatch({name: "PING", room: "workspace.editor"});
+
+        expect(plugin.handler).toHaveBeenCalledTimes(1);
+        expect(plugin.handler).toHaveBeenCalledWith({name: "PING", room: "workspace.editor"});
+    });
+
+    it("falls back from a descendant room to the nearest declared parent room route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING", vi.fn(), {
+            room: "workspace"
+        });
+
+        router.registerPlugin(plugin);
+        router.dispatch({name: "PING", room: "workspace.document.selection"});
+
+        expect(plugin.handler).toHaveBeenCalledTimes(1);
+        expect(plugin.handler).toHaveBeenCalledWith({
+            name: "PING",
+            room: "workspace.document.selection"
+        });
+    });
+
+    it("falls back from family-specific dispatch to an unclassified accepted route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING");
+
+        router.registerPlugin(plugin);
+        router.dispatch({name: "PING", family: "command"});
+
+        expect(plugin.handler).toHaveBeenCalledTimes(1);
+        expect(plugin.handler).toHaveBeenCalledWith({name: "PING", family: "command"});
+    });
+
+    it("fans out published messages to subscribers and removes them through unsubscribe", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let subscriber = createSubscriber("TOPIC_CHANGED");
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(subscriber);
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 1}});
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({name: "TOPIC_CHANGED", payload: {version: 1}});
+
+        router.unsubscribeMessage(subscriber, "TOPIC_CHANGED");
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 2}});
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+    });
+
+    it("injects a plugin sender that enriches raw publish messages from declared transport descriptors", () => {
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.palette"
+            }
+        });
+
+        router.setSender(sender);
+        router.registerPlugin(publisher);
+        publisher.sender.sendMessage({
+            head: "job",
+            body: {
+                name: "TOPIC_CHANGED",
+                meta: {
+                    version: 1
+                },
+                priority: 1
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "TOPIC_CHANGED",
+                meta: {
+                    version: 1
+                },
+                family: "fact",
+                room: "workspace.palette",
+                priority: 1
+            }
+        });
+    });
+
+    it("matches room-scoped subscribers exactly and still includes unscoped subscribers as fallback observers", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let roomSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace.editor"
+        });
+        let unscopedSubscriber = createSubscriber("TOPIC_CHANGED");
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(roomSubscriber);
+        router.subscribeDeclaredMessages(unscopedSubscriber);
+
+        router.dispatch({name: "TOPIC_CHANGED", room: "workspace.editor", payload: {version: 1}});
+        router.dispatch({name: "TOPIC_CHANGED", room: "workspace.preview", payload: {version: 2}});
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 3}});
+
+        expect(roomSubscriber.handler).toHaveBeenCalledTimes(1);
+        expect(roomSubscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            room: "workspace.editor",
+            payload: {version: 1}
+        });
+        expect(unscopedSubscriber.handler).toHaveBeenCalledTimes(3);
+    });
+
+    it("includes parent-room subscribers for descendant published messages", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let parentSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace"
+        });
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(parentSubscriber);
+        router.dispatch({name: "TOPIC_CHANGED", room: "workspace.document.selection", payload: {version: 1}});
+
+        expect(parentSubscriber.handler).toHaveBeenCalledTimes(1);
+        expect(parentSubscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            room: "workspace.document.selection",
+            payload: {version: 1}
+        });
+    });
+
+    it("matches family-scoped subscribers exactly and still includes unclassified subscribers", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let commandSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "command"
+        });
+        let unclassifiedSubscriber = createSubscriber("TOPIC_CHANGED");
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(commandSubscriber);
+        router.subscribeDeclaredMessages(unclassifiedSubscriber);
+
+        router.dispatch({name: "TOPIC_CHANGED", family: "command", payload: {version: 1}});
+
+        expect(commandSubscriber.handler).toHaveBeenCalledTimes(1);
+        expect(commandSubscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "command",
+            payload: {version: 1}
+        });
+        expect(unclassifiedSubscriber.handler).toHaveBeenCalledTimes(1);
+    });
+
+    it("preserves publication subscribers when replacing a publisher", () => {
+        let router = new BusRouter();
+        let sender = {sendMessage: vi.fn()};
+        let currentPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let nextPublisher = Object.assign(
+            createPublishingPlugin(["TOPIC_CHANGED"]),
+            createAcceptingPlugin("PING")
+        );
+        nextPublisher.getDefinitionDescriptor = () => createDefinition({
+            accept: {
+                PING: {}
+            },
+            publish: {
+                TOPIC_CHANGED: {}
+            }
+        });
+        let subscriber = createSubscriber("TOPIC_CHANGED");
+
+        router.setSender(sender);
+        router.registerPlugin(currentPublisher);
+        router.subscribeDeclaredMessages(subscriber);
+        router.replacePlugin(currentPublisher, nextPublisher);
+
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 2}});
+        router.dispatch({name: "PING", payload: {probe: true}});
+
+        expect(nextPublisher.sender).not.toBe(sender);
+        expect(typeof nextPublisher.sender.sendMessage).toBe("function");
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({name: "TOPIC_CHANGED", payload: {version: 2}});
+        expect(nextPublisher.handler).toHaveBeenCalledTimes(1);
+        expect(nextPublisher.handler).toHaveBeenCalledWith({name: "PING", payload: {probe: true}});
+    });
+
+    it("clears published subscriptions on unregister so a new publisher starts clean", () => {
+        let router = new BusRouter();
+        let currentPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let nextPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let subscriber = createSubscriber("TOPIC_CHANGED");
+
+        router.registerPlugin(currentPublisher);
+        router.subscribeDeclaredMessages(subscriber);
+        router.unregisterPlugin(currentPublisher);
+        router.registerPlugin(nextPublisher);
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 3}});
+
+        expect(subscriber.handler).not.toHaveBeenCalled();
+    });
+
+});

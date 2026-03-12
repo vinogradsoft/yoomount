@@ -129,7 +129,7 @@ export default class Component {
         }
 
         if (menu === this.menu) {
-            throw new Error(menu + " - This menu is now installed!");
+            return false;
         }
 
         let oldValue = this.menu;
@@ -137,6 +137,7 @@ export default class Component {
 
         let event = new PropertyEvent(this, 'POPUP_MENU_CHANGED', oldValue, menu);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getMenu() {

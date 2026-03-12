@@ -6,12 +6,12 @@ export default class JsonUrlConfigProvider extends ConfigProvider {
 
     constructor({
         url = null,
-        eventQueue = null,
+        queueTransport = null,
         loader = null
     } = {}) {
         super();
         this.url = url;
-        this.eventQueue = eventQueue;
+        this.queueTransport = queueTransport;
         this.loader = typeof loader === 'function' ? loader : $.getJSON;
     }
 
@@ -22,7 +22,7 @@ export default class JsonUrlConfigProvider extends ConfigProvider {
 
         return this.loader(this.url).then((jsonObject) => new RuntimeConfig({
             jsonObject: jsonObject,
-            eventQueue: this.eventQueue
+            queueTransport: this.queueTransport
         }));
     }
 }

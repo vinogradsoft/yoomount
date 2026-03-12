@@ -2,6 +2,7 @@ import Container from "./Container";
 import PluginUI from "./ui/PluginUI";
 import PropertyEvent from "./event/PropertyEvent";
 import PluginRuntimeSupport, {resolvePluginName} from "./PluginRuntimeSupport";
+import HostedPluginDefinitionSupport from "./HostedPluginDefinitionSupport";
 
 export default class Plugin extends Container {
 
@@ -9,6 +10,7 @@ export default class Plugin extends Container {
         super();
         this.plugin = null;
         this.visible = false;
+        this.hostedPlugin = new HostedPluginDefinitionSupport(this);
         this.runtimeSupport = new PluginRuntimeSupport(this);
     }
 
@@ -39,6 +41,38 @@ export default class Plugin extends Container {
 
     getPlugin() {
         return this.plugin;
+    }
+
+    setPluginDefinition(pluginDefinition = null) {
+        let oldValue = this.getPluginDefinition();
+        let nextValue = this.hostedPlugin.setPluginDefinition(pluginDefinition);
+        if (oldValue === nextValue) {
+            return false;
+        }
+
+        let event = new PropertyEvent(this, "PLUGIN_DEFINITION_CHANGED", oldValue, nextValue);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getPluginDefinition() {
+        return this.hostedPlugin.getPluginDefinition();
+    }
+
+    setRuntimeProfile(runtimeProfile = null) {
+        let oldValue = this.getRuntimeProfile();
+        let nextValue = this.hostedPlugin.setRuntimeProfile(runtimeProfile);
+        if (oldValue === nextValue) {
+            return false;
+        }
+
+        let event = new PropertyEvent(this, "RUNTIME_PROFILE_CHANGED", oldValue, nextValue);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getRuntimeProfile() {
+        return this.hostedPlugin.getRuntimeProfile();
     }
 
     getTitle() {

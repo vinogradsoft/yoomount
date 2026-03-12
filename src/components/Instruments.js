@@ -3,7 +3,7 @@ import SelectedInstrumentsModel from "./SelectedInstrumentsModel";
 import InstrumentsUI from "./ui/InstrumentsUI";
 import PropertyEvent from "./event/PropertyEvent";
 import Tool from "./Tool";
-import Plugin from "./Plugin";
+import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import DefaultInstrumentsModel from "./DefaultInstrumentsModel";
 import DefaultInstrumentRenderer from "./DefaultInstrumentRenderer";
 
@@ -17,6 +17,7 @@ export default class Instruments extends Panel {
     init(data) {
         this.name = 'Instruments';
         this.position = data.position;
+        this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SelectedInstrumentsModel());
         this.setUI(InstrumentsUI.createUi(this));
         this.setPosition(data.position);
@@ -26,22 +27,6 @@ export default class Instruments extends Panel {
         defModel.addStateChangedListener(this.modelHandler);
         this.setModel(defModel);
         this.setRenderer(new DefaultInstrumentRenderer());
-    }
-
-    getAcceptMessageMap() {
-        return {
-            TOGGLE_PLUGIN_IN_INSTRUMENTS: this.toggleTool,
-            INITIAL_PLUGIN_IN_INSTRUMENTS: this.createTool,
-            REMOVE_PLUGIN_IN_INSTRUMENTS: this.removeTool,
-        };
-    }
-
-    getSendMessageMap() {
-        return [
-            'TOOL_CREATED',
-            'TOOL_UPDATED',
-            'TOOL_REMOVED'
-        ];
     }
 
     getName() {
@@ -56,13 +41,22 @@ export default class Instruments extends Panel {
         return 'system';
     }
 
-    toggleTool(e) {
-        let meta = e.meta;
-        let pluginName = meta.name;
+    getPluginEmbedding() {
+        return this.pluginEmbedding;
+    }
+
+    getHostedPluginRuntimeProfile() {
+        return "panel-docked";
+    }
+
+    togglePluginById(pluginName) {
+        if (typeof pluginName !== "string" || pluginName.length < 1) {
+            return false;
+        }
         let idx = this.model.getIndexOf(pluginName);
         if (idx !== -1) {
             this.model.removeItemAt(idx);
-            return;
+            return true;
         }
         let id = 'cmln-' + this.ui.createId();
 
@@ -70,14 +64,7 @@ export default class Instruments extends Panel {
             id: id,
             name: pluginName
         });
-    }
-
-    createTool(e) {
-
-    }
-
-    removeTool(e) {
-
+        return true;
     }
 
     addItem(item) {
@@ -206,6 +193,14 @@ export default class Instruments extends Panel {
 
         return this.getComponentAt(idx);
     }
+
+    handlePluginRegistered(pluginName) {
+        if (this.modelHandler == null || typeof this.modelHandler.handlePluginRegistered !== "function") {
+            return false;
+        }
+
+        return this.modelHandler.handlePluginRegistered(pluginName);
+    }
 }
 
 class ModelHandler {
@@ -262,26 +257,7 @@ class ModelHandler {
         } else if (eventType === 'CLEAR_ITEMS') {
             selectedModel.clearSelection();
         } else if (eventType === 'SET_SELECT') {
-
-            if (this.currentContainer != null) {
-                this.currentContainer.setVisible(false);
-                this.currentContainer.setPlugin(null);
-            }
-
-            let idx = data.index;
-
-            let model = this.comp.getModel();
-
-            let item = model.getItemAt(idx);
-            let pluginName = item.name;
-            let pluginStorage = this.comp.bus.getPluginStorage();
-            let plugin = pluginStorage.getPluginByName(pluginName);
-
-            this.currentContainer = new Plugin();
-            this.currentContainer.setSender(this.comp.bus.getSender());
-            this.currentContainer.setPlugin(plugin);
-
-            this.currentContainer.setVisible(true);
+            this.bindSelectedPlugin(data.index, {activateDeferred: true});
 
         } else if (eventType === 'REMOVE_SELECT') {
 
@@ -291,5 +267,66 @@ class ModelHandler {
 
         }
 
+    }
+
+    clearCurrentContainer() {
+        if (this.currentContainer == null) {
+            return false;
+        }
+
+        this.currentContainer = this.comp.getPluginEmbedding().clearPluginContainer(this.currentContainer);
+        return true;
+    }
+
+    bindSelectedPlugin(index, {activateDeferred = true} = {}) {
+        this.clearCurrentContainer();
+
+        if (!Number.isInteger(index) || index < 0) {
+            return false;
+        }
+
+        let model = this.comp.getModel();
+        let item = model != null && typeof model.getItemAt === "function"
+            ? model.getItemAt(index)
+            : null;
+        let pluginName = item != null ? item.name : null;
+        if (typeof pluginName !== "string" || pluginName.length < 1) {
+            return false;
+        }
+
+        let binding = this.comp.getPluginEmbedding().bindPlugin(pluginName, {
+            activateDeferred: activateDeferred,
+            currentContainer: this.currentContainer
+        });
+        if (binding == null || binding.bound !== true) {
+            return false;
+        }
+
+        this.currentContainer = binding.container;
+        return true;
+    }
+
+    handlePluginRegistered(pluginName) {
+        if (typeof pluginName !== "string" || pluginName.length < 1) {
+            return false;
+        }
+
+        let selectedModel = this.comp.getSelectedModel();
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        if (selectedIndex < 0) {
+            return false;
+        }
+
+        let model = this.comp.getModel();
+        let item = model != null && typeof model.getItemAt === "function"
+            ? model.getItemAt(selectedIndex)
+            : null;
+        if (item == null || item.name !== pluginName) {
+            return false;
+        }
+
+        return this.bindSelectedPlugin(selectedIndex, {activateDeferred: false});
     }
 }

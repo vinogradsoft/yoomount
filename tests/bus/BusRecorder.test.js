@@ -1,0 +1,369 @@
+import {afterEach, describe, expect, it} from "vitest";
+import {
+    BUS_RECORDER_MODES,
+    recordBusSend,
+    syncBusDispatchState
+} from "../../src/bus/BusRecorder.js";
+import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
+import WORKSPACE_REPLAY_PRESET, {
+    createWorkspaceReplayContributionRegistry
+} from "../../src/bus/WorkspaceReplayPreset.js";
+import {
+    OPEN_CONTEXT_ALIAS_PREFIX
+} from "../../src/bus/WorkspaceReplayAliases.js";
+import {
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT
+} from "../../src/planning/WorkspacePlanningIntentNames.js";
+
+function createEnvelope(name, meta = {}) {
+    return {
+        head: "job",
+        body: {
+            name: name,
+            meta: {
+                ...meta
+            }
+        }
+    };
+}
+
+function getStoredLog(key) {
+    return Array.isArray(globalThis[key]) ? globalThis[key] : [];
+}
+
+afterEach(() => {
+    delete globalThis.__CH_BUS_RECORDER__;
+    delete globalThis.__TEST_BUS_RECORDER_LOG__;
+    delete globalThis.__TEST_BUS_RECORDER_CONTRIBUTIONS__;
+    delete globalThis.__TEST_BUS_RECORDER_LOG_CUSTOM__;
+    delete globalThis.__TEST_BUS_RECORDER_CONTRIBUTIONS_CUSTOM__;
+});
+
+describe("BusRecorder", () => {
+
+    it("annotates macro records through explicit recorder config without global recorder state", () => {
+        let customName = "CUSTOM_RECORD";
+        let records = [];
+        let config = {
+            mode: BUS_RECORDER_MODES.MACRO_RECORD,
+            logKey: "__TEST_BUS_RECORDER_LOG_CUSTOM__",
+            contributionStateKey: "__TEST_BUS_RECORDER_CONTRIBUTIONS_CUSTOM__",
+            onRecord(record) {
+                records.push(record);
+            }
+        };
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return [customName];
+                },
+                createRecorderSession() {
+                    return {
+                        annotateRecord(record) {
+                            record.raw.body.meta.annotatedBy = "custom-pack";
+                            record.payload.body.meta.annotatedBy = "custom-pack";
+                        },
+                        syncDispatchState() {
+                        }
+                    };
+                }
+            }]
+        });
+        config.replayContributionRegistry = registry;
+
+        recordBusSend(createEnvelope(customName, {
+            id: "custom-1"
+        }), {
+            config: config
+        });
+
+        expect(getStoredLog("__TEST_BUS_RECORDER_LOG_CUSTOM__")).toEqual([]);
+        expect(records).toEqual([expect.objectContaining({
+            normalizedName: customName,
+            replayable: true,
+            raw: expect.objectContaining({
+                body: expect.objectContaining({
+                    meta: expect.objectContaining({
+                        annotatedBy: "custom-pack"
+                    })
+                })
+            }),
+            payload: expect.objectContaining({
+                body: expect.objectContaining({
+                    meta: expect.objectContaining({
+                        annotatedBy: "custom-pack"
+                    })
+                })
+            })
+        })]);
+    });
+
+    it("ignores legacy global recorder config when no explicit recorder context is provided", () => {
+        globalThis.__CH_BUS_RECORDER__ = {
+            enabled: true,
+            mode: BUS_RECORDER_MODES.MACRO_RECORD,
+            allow: ["LEGACY_GLOBAL"]
+        };
+
+        recordBusSend(createEnvelope("LEGACY_GLOBAL", {
+            id: "legacy-global"
+        }));
+
+        expect(getStoredLog("__CH_BUS_RECORDER_LOG__")).toEqual([]);
+    });
+
+    it("supports bus-scoped recorder config without global recorder state", () => {
+        let customName = "CUSTOM_BUS_RECORD";
+        let logs = new Map();
+        let contributionStates = new Map();
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "custom",
+                getDefaultMacroRecordAllowlist() {
+                    return [customName];
+                },
+                createRecorderSession() {
+                    return {
+                        annotateRecord(record) {
+                            record.raw.body.meta.annotatedBy = "bus-config";
+                            record.payload.body.meta.annotatedBy = "bus-config";
+                        },
+                        syncDispatchState() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            ensureRecordReplayLog(key) {
+                if (!logs.has(key)) {
+                    logs.set(key, []);
+                }
+                return logs.get(key);
+            },
+            getRecordReplayLog(key) {
+                return logs.get(key) || null;
+            },
+            getRecorderContributionState(key) {
+                return contributionStates.get(key) || null;
+            },
+            setRecorderContributionState(key, state) {
+                contributionStates.set(key, state);
+            },
+            getRecorderConfig() {
+                return {
+                    mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                    logKey: "__TEST_BUS_RECORDER_LOG_CUSTOM__",
+                    contributionStateKey: "__TEST_BUS_RECORDER_CONTRIBUTIONS_CUSTOM__",
+                    replayContributionRegistry: registry
+                };
+            }
+        };
+
+        recordBusSend(createEnvelope(customName, {
+            id: "bus-custom-1"
+        }), {
+            bus: bus
+        });
+
+        expect(getStoredLog("__TEST_BUS_RECORDER_LOG_CUSTOM__")).toEqual([]);
+        expect(bus.getRecordReplayLog("__TEST_BUS_RECORDER_LOG_CUSTOM__")).toEqual([expect.objectContaining({
+            normalizedName: customName,
+            raw: expect.objectContaining({
+                body: expect.objectContaining({
+                    meta: expect.objectContaining({
+                        annotatedBy: "bus-config"
+                    })
+                })
+            })
+        })]);
+        expect(bus.getRecorderContributionState("__TEST_BUS_RECORDER_CONTRIBUTIONS_CUSTOM__")).toBeTruthy();
+    });
+
+    it("does not inject workspace alias metadata without an explicit workspace replay registry", () => {
+        let records = [];
+
+        recordBusSend(createEnvelope(WORKSPACE_OPEN_CONTEXT), {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: [WORKSPACE_OPEN_CONTEXT],
+                onRecord(record) {
+                    records.push(record);
+                }
+            }
+        });
+
+        expect(records).toHaveLength(1);
+        expect(records[0].raw.body.meta.contextAlias).toBeUndefined();
+    });
+
+    it("keeps workspace macro alias tracking in the default workspace policy pack", () => {
+        let activeContextId = null;
+        let contexts = [];
+        let workspaceRegistry = createWorkspaceReplayContributionRegistry();
+        let tabbedPane = {
+            getActiveContextId() {
+                return activeContextId;
+            },
+            hasContext(contextId) {
+                return contexts.includes(contextId);
+            },
+            getContextDescriptors() {
+                return contexts.map((contextId) => ({
+                    contextId: contextId
+                }));
+            }
+        };
+        let bus = {
+            getCapabilityResolver() {
+                return {
+                    resolve(name, options) {
+                        if (name !== "workspace-host" || options == null || options.scope !== "global") {
+                            return null;
+                        }
+
+                        return {
+                            capability: {
+                                name: "workspace-host",
+                                scope: "global",
+                                actions: ["inspect-contexts"]
+                            },
+                            provider: {
+                                pluginId: "TabbedPane",
+                                instanceId: null,
+                                state: "active",
+                                visual: false
+                            },
+                            ready: true,
+                            deferred: false,
+                            api: tabbedPane
+                        };
+                    }
+                };
+            }
+        };
+
+        bus.getRecorderConfig = function() {
+            return {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: WORKSPACE_REPLAY_PRESET.macroRecordAllowlists.session,
+                logKey: "__TEST_BUS_RECORDER_LOG__",
+                contributionStateKey: "__TEST_BUS_RECORDER_CONTRIBUTIONS__",
+                replayContributionRegistry: workspaceRegistry
+            };
+        };
+        bus.ensureRecordReplayLog = function(key) {
+            if (!this.logs) {
+                this.logs = new Map();
+            }
+            if (!this.logs.has(key)) {
+                this.logs.set(key, []);
+            }
+            return this.logs.get(key);
+        };
+        bus.getRecordReplayLog = function(key) {
+            return this.logs != null ? (this.logs.get(key) || null) : null;
+        };
+        bus.getRecorderContributionState = function(key) {
+            return this.contributionStates != null ? (this.contributionStates.get(key) || null) : null;
+        };
+        bus.setRecorderContributionState = function(key, state) {
+            if (!this.contributionStates) {
+                this.contributionStates = new Map();
+            }
+            this.contributionStates.set(key, state);
+        };
+
+        recordBusSend(createEnvelope(WORKSPACE_OPEN_CONTEXT), {
+            bus: bus
+        });
+        let openLog = bus.getRecordReplayLog("__TEST_BUS_RECORDER_LOG__");
+        expect(openLog).toHaveLength(1);
+        expect(openLog[0].raw.body.meta.contextAlias).toBe(OPEN_CONTEXT_ALIAS_PREFIX + "1");
+
+        activeContextId = "ctx-1";
+        contexts = ["ctx-1"];
+        syncBusDispatchState({
+            name: WORKSPACE_OPEN_CONTEXT
+        }, {
+            bus: bus
+        });
+
+        recordBusSend(createEnvelope(WORKSPACE_SELECT_CONTEXT, {
+            contextId: "ctx-1"
+        }), {
+            bus: bus
+        });
+        let selectLog = bus.getRecordReplayLog("__TEST_BUS_RECORDER_LOG__");
+        expect(selectLog).toHaveLength(2);
+        expect(selectLog[1].raw.body.meta.contextAlias).toBe(OPEN_CONTEXT_ALIAS_PREFIX + "1");
+    });
+
+    it("records family and room descriptors and can filter macro records by them", () => {
+        let records = [];
+
+        recordBusSend({
+            head: "job",
+            body: {
+                name: "DOCUMENT_SAVE",
+                family: "command",
+                room: "workspace.document",
+                meta: {
+                    id: "doc-1"
+                }
+            }
+        }, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allowFamilies: ["command"],
+                allowRooms: ["workspace.document"],
+                onRecord(record) {
+                    records.push(record);
+                }
+            }
+        });
+
+        expect(records).toEqual([expect.objectContaining({
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
+            replayable: true
+        })]);
+    });
+
+    it("treats allowRooms as hierarchical room branches during recording", () => {
+        let records = [];
+
+        recordBusSend({
+            head: "job",
+            body: {
+                name: "ROOM_BRANCH_RECORD",
+                family: "command",
+                room: "workspace.document.selection",
+                meta: {
+                    id: "room-1"
+                }
+            }
+        }, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["ROOM_BRANCH_RECORD"],
+                allowFamilies: ["command"],
+                allowRooms: ["workspace"],
+                onRecord(record) {
+                    records.push(record);
+                }
+            }
+        });
+
+        expect(records).toHaveLength(1);
+        expect(records[0]).toEqual(expect.objectContaining({
+            normalizedName: "ROOM_BRANCH_RECORD",
+            room: "workspace.document.selection",
+            replayable: true
+        }));
+    });
+
+});

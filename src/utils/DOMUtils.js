@@ -1,8 +1,6 @@
 import DomElement from './DomElement.js';
 
 /**
- * Фабричная функция для создания DomElement
- * Полная совместимость с jQuery API для базовых операций
  * @param {string|Element|DomElement|Window|Document} selector
  * @returns {DomElement}
  */
@@ -10,10 +8,7 @@ export default function $(selector) {
     return new DomElement(selector);
 }
 
-// ==================== СТАТИЧЕСКИЕ МЕТОДЫ ====================
-
 /**
- * Парсить HTML строку в DocumentFragment
  * @param {string} html
  * @returns {DocumentFragment}
  */
@@ -24,7 +19,6 @@ $.parseHTML = function(html) {
 };
 
 /**
- * Выполнить callback после загрузки DOM
  * @param {Function} callback
  */
 $.ready = function(callback) {
@@ -36,7 +30,6 @@ $.ready = function(callback) {
 };
 
 /**
- * Загрузить JSON по URL (Promise API)
  * @param {string} url
  * @returns {Promise<any>}
  */
@@ -51,7 +44,6 @@ $.getJSON = function(url) {
 };
 
 /**
- * Проверить, содержит ли parent элемент child
  * @param {Element} parent
  * @param {Element} child
  * @returns {boolean}
@@ -61,7 +53,6 @@ $.contains = function(parent, child) {
 };
 
 /**
- * Расширить объект (Object.assign аналог)
  * @param {Object} target
  * @param {...Object} sources
  * @returns {Object}
@@ -71,7 +62,6 @@ $.extend = function(target, ...sources) {
 };
 
 /**
- * Перебрать массив или объект
  * @param {Array|Object} obj
  * @param {Function} callback
  */
@@ -84,7 +74,6 @@ $.each = function(obj, callback) {
 };
 
 /**
- * Проверить, является ли значение массивом
  * @param {*} value
  * @returns {boolean}
  */
@@ -93,7 +82,6 @@ $.isArray = function(value) {
 };
 
 /**
- * Проверить, является ли значение функцией
  * @param {*} value
  * @returns {boolean}
  */
@@ -102,7 +90,6 @@ $.isFunction = function(value) {
 };
 
 /**
- * Проверить, является ли значение пустым
  * @param {*} value
  * @returns {boolean}
  */
@@ -111,7 +98,6 @@ $.isEmptyObject = function(value) {
 };
 
 /**
- * Глубокое клонирование объекта
  * @param {*} obj
  * @returns {*}
  */
@@ -120,7 +106,6 @@ $.cloneDeep = function(obj) {
 };
 
 /**
- * Утилита для создания DOM элемента
  * @param {string} tagName
  * @returns {DomElement}
  */
@@ -129,7 +114,6 @@ $.el = function(tagName) {
 };
 
 /**
- * Найти элементы по селектору (возвращает массив DomElement)
  * @param {string} selector
  * @param {Element|DomElement} [context]
  * @returns {DomElement[]}
@@ -143,7 +127,6 @@ $.findAll = function(selector, context) {
 };
 
 /**
- * Найти первый элемент по селектору
  * @param {string} selector
  * @param {Element|DomElement} [context]
  * @returns {DomElement|null}
@@ -157,5 +140,4 @@ $.find = function(selector, context) {
     return found ? new DomElement(found) : null;
 };
 
-// Экспорт DomElement для прямого использования
 export { DomElement };

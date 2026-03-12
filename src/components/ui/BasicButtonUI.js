@@ -46,7 +46,18 @@ export default class BasicButtonUI extends ComponentUI {
 
     handleAction(e) {
         let component = e.data.component;
-        let actionEvent = new ActionEvent(component, component.getActionCommand());
+        if (component != null && typeof component.isEnable === "function" && !component.isEnable()) {
+            return;
+        }
+
+        let actionCommand = component != null && typeof component.getActionCommand === "function"
+            ? component.getActionCommand()
+            : undefined;
+        if (typeof actionCommand === "undefined") {
+            return;
+        }
+
+        let actionEvent = new ActionEvent(component, actionCommand);
         component.actionPerformed(actionEvent);
     }
 

@@ -1,0 +1,127 @@
+import {describe, expect, it, vi} from "vitest";
+import PluginReferenceResolver from "../../src/bus/PluginReferenceResolver.js";
+import PluginAssemblyRegistry from "../../src/bus/PluginAssemblyRegistry.js";
+import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
+import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
+import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
+import {ACTIVATE_DEFERRED_PLUGIN} from "../../src/bus/DeferredPluginMessageNames.js";
+
+describe("PluginReferenceResolver", () => {
+
+    it("prefers live instance presentation over definition fallback", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "PlugVis",
+            pluginType: "visible"
+        }]);
+        let assemblyRegistry = new PluginAssemblyRegistry([{
+            pluginId: "PlugVis",
+            placementArea: "palettes",
+            menus: [{
+                path: "Window/Show",
+                icon: "<svg>menu</svg>"
+            }]
+        }]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        let plugin = {
+            getName() {
+                return "PlugVis";
+            },
+            getTitle() {
+                return "Live Plug";
+            },
+            getIcon() {
+                return "<svg>live</svg>";
+            }
+        };
+        instanceRegistry.register(plugin);
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(instanceRegistry),
+            null,
+            assemblyRegistry
+        );
+
+        expect(resolver.getPresentation("PlugVis")).toEqual({
+            pluginId: "PlugVis",
+            title: "Live Plug",
+            icon: "<svg>live</svg>",
+            pluginType: "visible",
+            deferred: false,
+            ready: true,
+            instanceAvailable: true
+        });
+    });
+
+    it("uses assembly menu metadata as presentation fallback when live icon is missing", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "PlugVis",
+            pluginType: "visible"
+        }]);
+        let assemblyRegistry = new PluginAssemblyRegistry([{
+            pluginId: "PlugVis",
+            placementArea: "palettes",
+            menus: [{
+                path: "Window/Show",
+                icon: "<svg>menu</svg>"
+            }]
+        }]);
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(new PluginInstanceRegistry()),
+            null,
+            assemblyRegistry
+        );
+
+        expect(resolver.getPresentation("PlugVis")).toEqual({
+            pluginId: "PlugVis",
+            title: "PlugVis",
+            icon: "<svg>menu</svg>",
+            pluginType: "visible",
+            deferred: false,
+            ready: false,
+            instanceAvailable: false
+        });
+    });
+
+    it("requests deferred activation when resolving a lazy plugin without a live instance", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {
+                    COMMAND: {}
+                },
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let resolver = new PluginReferenceResolver(definitionRegistry, new PluginInstanceResolver(instanceRegistry));
+        resolver.setSender(sender);
+
+        expect(resolver.resolve("LazyViewer", {activateDeferred: true})).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyViewer"
+                },
+                priority: 1
+            }
+        });
+    });
+
+});

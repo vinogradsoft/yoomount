@@ -108,6 +108,11 @@ function normalizePayload(payload, sourceSpec) {
 
 function normalizeDecisionResult(result, session) {
     let defaultEffect = session.allowedEffects[0];
+    let meta = result != null
+        && typeof result === "object"
+        && Object.prototype.hasOwnProperty.call(result, "meta")
+        ? cloneValue(result.meta)
+        : null;
 
     if (result === true) {
         return {
@@ -150,7 +155,7 @@ function normalizeDecisionResult(result, session) {
             accepted: false,
             effect: DND_EFFECTS.NONE,
             reason: "effect-not-allowed",
-            meta: cloneValue(result.meta)
+            meta: meta
         };
     }
 
@@ -159,7 +164,7 @@ function normalizeDecisionResult(result, session) {
             accepted: false,
             effect: DND_EFFECTS.NONE,
             reason: "effect-not-supported",
-            meta: cloneValue(result.meta)
+            meta: meta
         };
     }
 
@@ -167,7 +172,7 @@ function normalizeDecisionResult(result, session) {
         accepted: accepted,
         effect: accepted ? effect : DND_EFFECTS.NONE,
         reason: typeof result.reason === "string" ? result.reason : null,
-        meta: cloneValue(result.meta)
+        meta: meta
     };
 }
 

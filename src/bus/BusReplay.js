@@ -1,25 +1,13 @@
-import {
-    WORKSPACE_CLOSE_CONTEXT,
-    WORKSPACE_CLOSE_ACTIVE_CONTEXT,
-    WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_SELECT_CONTEXT
-} from "../planning/WorkspacePlanningIntentNames";
-import {DEFAULT_MACRO_RECORD_ALLOWLIST} from "./BusRecorder";
-import {
-    ACTIVE_CONTEXT_ALIAS,
-    LAST_OPENED_CONTEXT_ALIAS,
-    OPEN_CONTEXT_ALIAS_PREFIX,
-    WORKSPACE_REPLAY_CONTEXT_ALIASES,
-    isOpenContextAlias,
-    isWorkspaceReplayAlias
-} from "./WorkspaceReplayAliases";
+import {classifyBusEnvelope} from "./BusMessageClassifier";
+import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
+import {matchesRoomSet} from "./RoomPath";
 
 function cloneValue(value) {
-    if (typeof value === 'undefined') {
+    if (typeof value === "undefined") {
         return undefined;
     }
 
-    if (typeof structuredClone === 'function') {
+    if (typeof structuredClone === "function") {
         try {
             return structuredClone(value);
         } catch (error) {
@@ -33,37 +21,224 @@ function cloneValue(value) {
     }
 }
 
-function getAllowlist(options = {}) {
+function isPlainObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function normalizeInteger(value, fallback = 0) {
+    return Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+function getBusReplayConfig(bus = null) {
+    if (bus != null && typeof bus.getReplayConfig === "function") {
+        let config = bus.getReplayConfig();
+        return isPlainObject(config) ? config : null;
+    }
+    return null;
+}
+
+function mergeReplayOptions(bus = null, options = {}) {
+    let base = getBusReplayConfig(bus);
+    let merged = base != null
+        ? {
+            ...base
+        }
+        : {};
+
+    if (isPlainObject(options)) {
+        Object.assign(merged, options);
+    }
+
+    if (Array.isArray(options.allow) && options.allow.length > 0) {
+        merged.allow = options.allow.slice();
+    } else if (base != null && Array.isArray(base.allow) && base.allow.length > 0) {
+        merged.allow = base.allow.slice();
+    }
+
+    if (Array.isArray(options.allowFamilies)) {
+        merged.allowFamilies = options.allowFamilies.slice();
+    } else if (base != null && Array.isArray(base.allowFamilies)) {
+        merged.allowFamilies = base.allowFamilies.slice();
+    }
+
+    if (Array.isArray(options.allowRooms)) {
+        merged.allowRooms = options.allowRooms.slice();
+    } else if (base != null && Array.isArray(base.allowRooms)) {
+        merged.allowRooms = base.allowRooms.slice();
+    }
+
+    if (Array.isArray(options.excludeNames)) {
+        merged.excludeNames = options.excludeNames.slice();
+    } else if (base != null && Array.isArray(base.excludeNames)) {
+        merged.excludeNames = base.excludeNames.slice();
+    }
+
+    if (Array.isArray(options.excludeFamilies)) {
+        merged.excludeFamilies = options.excludeFamilies.slice();
+    } else if (base != null && Array.isArray(base.excludeFamilies)) {
+        merged.excludeFamilies = base.excludeFamilies.slice();
+    }
+
+    if (Array.isArray(options.excludeRooms)) {
+        merged.excludeRooms = options.excludeRooms.slice();
+    } else if (base != null && Array.isArray(base.excludeRooms)) {
+        merged.excludeRooms = base.excludeRooms.slice();
+    }
+
+    merged.delayMs = normalizeInteger(merged.delayMs, 0);
+    return merged;
+}
+
+function getReplayContributionRegistry(options = {}, bus = null) {
+    if (options != null && typeof options === "object") {
+        if (options.replayContributionRegistry != null) {
+            return resolveReplayContributionRegistry(options.replayContributionRegistry);
+        }
+        if (Array.isArray(options.replayPolicyPacks)) {
+            return resolveReplayContributionRegistry(options);
+        }
+    }
+
+    if (bus != null && typeof bus.getReplayContributionRegistry === "function") {
+        let registry = bus.getReplayContributionRegistry();
+        if (registry != null) {
+            return registry;
+        }
+    }
+
+    return resolveReplayContributionRegistry(options);
+}
+
+function getAllowlist(options = {}, registry = getReplayContributionRegistry(options)) {
     if (Array.isArray(options.allow) && options.allow.length > 0) {
         return new Set(options.allow);
     }
-    return new Set(DEFAULT_MACRO_RECORD_ALLOWLIST);
+    return new Set(registry.getDefaultMacroRecordAllowlist());
 }
 
-function normalizeReplayRecords(records, options = {}) {
-    let allowlist = getAllowlist(options);
+function getConfiguredSet(options = {}, key) {
+    let values = Array.isArray(options[key]) ? options[key] : [];
+    return new Set(values.filter((value) => typeof value === "string" && value.length > 0));
+}
+
+function passesReplayFilters(classification, {
+    allowlist = null,
+    allowFamilies = null,
+    allowRooms = null,
+    excludeNames = null,
+    excludeFamilies = null,
+    excludeRooms = null,
+    requirePositiveMatch = false
+} = {}) {
+    let matchedPositive = requirePositiveMatch !== true;
+
+    if (allowlist instanceof Set && allowlist.size > 0) {
+        if (!allowlist.has(classification.normalizedName)) {
+            return false;
+        }
+        matchedPositive = true;
+    }
+
+    if (allowFamilies instanceof Set && allowFamilies.size > 0) {
+        if (!allowFamilies.has(classification.family)) {
+            return false;
+        }
+        matchedPositive = true;
+    }
+
+    if (allowRooms instanceof Set && allowRooms.size > 0) {
+        if (!matchesRoomSet(classification.room, allowRooms)) {
+            return false;
+        }
+        matchedPositive = true;
+    }
+
+    if (excludeNames instanceof Set && excludeNames.has(classification.normalizedName)) {
+        return false;
+    }
+
+    if (excludeFamilies instanceof Set && excludeFamilies.has(classification.family)) {
+        return false;
+    }
+
+    if (matchesRoomSet(classification.room, excludeRooms)) {
+        return false;
+    }
+
+    return matchedPositive;
+}
+
+function buildReplayMessage(item) {
+    let raw = cloneValue(item.raw);
+    let body = raw != null && raw.body != null && typeof raw.body === "object"
+        ? raw.body
+        : null;
+
+    if (body != null) {
+        if (item.family != null && typeof body.family !== "string") {
+            body.family = item.family;
+        }
+        if (item.room != null && typeof body.room !== "string") {
+            body.room = item.room;
+        }
+    }
+
+    return raw;
+}
+
+function normalizeReplayRecords(records, options = {}, registry = getReplayContributionRegistry(options)) {
+    let allowlist = getAllowlist(options, registry);
+    let allowFamilies = getConfiguredSet(options, "allowFamilies");
+    let allowRooms = getConfiguredSet(options, "allowRooms");
+    let excludeNames = getConfiguredSet(options, "excludeNames");
+    let excludeFamilies = getConfiguredSet(options, "excludeFamilies");
+    let excludeRooms = getConfiguredSet(options, "excludeRooms");
     let items = Array.isArray(records) ? records : [];
     let plan = [];
     let skipped = [];
 
     for (let i = 0; i < items.length; i++) {
         let item = items[i];
-        let raw = item != null && typeof item === 'object' ? item.raw : null;
-        let normalizedName = item != null && typeof item === 'object' ? item.normalizedName : null;
+        let raw = item != null && typeof item === "object" ? item.raw : null;
+        let normalizedName = item != null && typeof item === "object" ? item.normalizedName : null;
+        let classification = item != null && typeof item === "object"
+            ? {
+                normalizedName: normalizedName,
+                family: typeof item.family === "string" ? item.family : null,
+                room: typeof item.room === "string" ? item.room : null
+            }
+            : null;
 
-        if (item == null || item.phase !== 'send' || raw == null || raw.head !== 'job') {
+        if (item == null || item.phase !== "send" || raw == null || raw.head !== "job") {
             skipped.push({
                 index: i,
-                reason: 'not-replay-envelope',
+                reason: "not-replay-envelope",
                 normalizedName: normalizedName
             });
             continue;
         }
 
-        if (!allowlist.has(normalizedName)) {
+        if (classification == null || classification.family == null) {
+            let classified = classifyBusEnvelope(raw);
+            classification = {
+                normalizedName: normalizedName != null ? normalizedName : classified.normalizedName,
+                family: classified.family,
+                room: classified.room
+            };
+        }
+
+        if (!passesReplayFilters(classification, {
+            allowlist,
+            allowFamilies,
+            allowRooms,
+            excludeNames,
+            excludeFamilies,
+            excludeRooms,
+            requirePositiveMatch: true
+        })) {
             skipped.push({
                 index: i,
-                reason: 'not-allowlisted',
+                reason: "not-allowlisted",
                 normalizedName: normalizedName
             });
             continue;
@@ -72,6 +247,8 @@ function normalizeReplayRecords(records, options = {}) {
         plan.push({
             index: i,
             normalizedName: normalizedName,
+            family: classification.family,
+            room: classification.room,
             raw: cloneValue(raw)
         });
     }
@@ -82,396 +259,26 @@ function normalizeReplayRecords(records, options = {}) {
     };
 }
 
-function getTabbedPane(bus) {
-    if (bus == null || typeof bus.getPluginStorage !== 'function') {
-        return null;
-    }
-    let storage = bus.getPluginStorage();
-    if (storage == null || typeof storage.getPluginByName !== 'function') {
-        return null;
-    }
-    return storage.getPluginByName('TabbedPane');
-}
-
-function getSelectedContextId(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getActiveContextId === 'function') {
-        return tabbedPane.getActiveContextId();
-    }
-    return null;
-}
-
-function getContextCount(tabbedPane) {
-    if (tabbedPane != null && typeof tabbedPane.getTabDescriptors === 'function') {
-        return tabbedPane.getTabDescriptors().length;
-    }
-    return 0;
-}
-
-function hasContext(tabbedPane, contextId) {
-    if (typeof contextId !== 'string' || contextId.length < 1 || tabbedPane == null) {
-        return false;
-    }
-
-    if (typeof tabbedPane.hasContext === 'function') {
-        return tabbedPane.hasContext(contextId);
-    }
-
-    if (typeof tabbedPane.getTabDescriptors === 'function') {
-        let descriptors = tabbedPane.getTabDescriptors();
-        for (let i = 0; i < descriptors.length; i++) {
-            if (descriptors[i] != null && descriptors[i].contextId === contextId) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
-function getMeta(raw) {
-    let body = raw != null ? raw.body : null;
-    if (body == null || typeof body !== 'object') {
-        return null;
-    }
-    let meta = body.meta;
-    if (meta == null || typeof meta !== 'object') {
-        return null;
-    }
-    return meta;
-}
-
-function ensureMeta(raw) {
-    let body = raw != null ? raw.body : null;
-    if (body == null || typeof body !== 'object') {
-        return null;
-    }
-    if (body.meta == null || typeof body.meta !== 'object') {
-        body.meta = {};
-    }
-    return body.meta;
-}
-
-function resolveContextAlias(raw) {
-    let meta = getMeta(raw);
-    return meta != null && typeof meta.contextAlias === 'string' && meta.contextAlias.length > 0
-        ? meta.contextAlias
-        : null;
-}
-
-function getContextReference(raw) {
-    return {
-        contextId: resolveContextId(raw),
-        contextAlias: resolveContextAlias(raw)
-    };
-}
-
-function createValidationState(bus) {
-    let tabbedPane = getTabbedPane(bus);
-    let count = getContextCount(tabbedPane);
-
-    return {
-        contextCount: count,
-        nextOpenIndex: 0,
-        knownAliases: new Set(),
-        lastOpenedAlias: null,
-        activeAvailable: count > 0
-    };
-}
-
-function createReplayState(bus) {
-    return {
-        tabbedPane: getTabbedPane(bus),
-        nextOpenIndex: 0,
-        aliasToContextId: new Map(),
-        lastOpenedAlias: null,
-        activeContextId: getSelectedContextId(getTabbedPane(bus))
-    };
-}
-
-function getReplaySnapshot(state) {
-    return {
-        count: getContextCount(state.tabbedPane),
-        activeContextId: getSelectedContextId(state.tabbedPane)
-    };
-}
-
-function createOpenAlias(state, raw) {
-    let existing = resolveContextAlias(raw);
-    if (typeof existing === 'string' && existing.length > 0) {
-        return existing;
-    }
-    state.nextOpenIndex += 1;
-    return OPEN_CONTEXT_ALIAS_PREFIX + state.nextOpenIndex;
-}
-
-function validateContextAlias(state, alias) {
-    if (alias === ACTIVE_CONTEXT_ALIAS) {
-        return state.activeAvailable ? null : 'Active workspace context is required for alias "@active"';
-    }
-    if (alias === LAST_OPENED_CONTEXT_ALIAS) {
-        return state.lastOpenedAlias != null ? null : 'Alias "@last-opened" is not available';
-    }
-    if (isOpenContextAlias(alias)) {
-        return state.knownAliases.has(alias)
-            ? null
-            : 'Workspace alias "' + alias + '" is not available for replay';
-    }
-    return isWorkspaceReplayAlias(alias)
-        ? null
-        : 'Unsupported workspace alias "' + alias + '"';
-}
-
-function updateValidationStateForItem(item, state) {
-    if (item.normalizedName === WORKSPACE_OPEN_CONTEXT) {
-        let alias = createOpenAlias(state, item.raw);
-        state.knownAliases.add(alias);
-        state.lastOpenedAlias = alias;
-        state.contextCount += 1;
-        state.activeAvailable = true;
-        return;
-    }
-
-    if (item.normalizedName === WORKSPACE_SELECT_CONTEXT) {
-        state.activeAvailable = state.contextCount > 0;
-        return;
-    }
-
-    if (item.normalizedName === WORKSPACE_CLOSE_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
-        let alias = resolveContextAlias(item.raw);
-        if (alias != null && isOpenContextAlias(alias)) {
-            state.knownAliases.delete(alias);
-            if (state.lastOpenedAlias === alias) {
-                state.lastOpenedAlias = null;
-            }
-        }
-        state.contextCount = Math.max(0, state.contextCount - 1);
-        state.activeAvailable = state.contextCount > 0;
-    }
-}
-
-function resolveReplayContextAlias(state, alias) {
-    if (alias === ACTIVE_CONTEXT_ALIAS) {
-        return state.activeContextId;
-    }
-    if (alias === LAST_OPENED_CONTEXT_ALIAS) {
-        if (state.lastOpenedAlias == null) {
-            return null;
-        }
-        return state.aliasToContextId.get(state.lastOpenedAlias) || null;
-    }
-    if (isOpenContextAlias(alias)) {
-        return state.aliasToContextId.get(alias) || null;
-    }
-    return null;
-}
-
-function pruneReplayAliases(state) {
-    Array.from(state.aliasToContextId.entries()).forEach(function ([alias, contextId]) {
-        if (hasContext(state.tabbedPane, contextId)) {
-            return;
-        }
-        state.aliasToContextId.delete(alias);
-        if (state.lastOpenedAlias === alias) {
-            state.lastOpenedAlias = null;
-        }
-    });
-}
-
-function buildReplayEnvelope(item, state) {
-    let raw = cloneValue(item.raw);
-    let meta = ensureMeta(raw);
-    let openAlias = null;
-
-    if (item.normalizedName === WORKSPACE_OPEN_CONTEXT) {
-        openAlias = createOpenAlias(state, raw);
-        meta.contextAlias = openAlias;
-    }
-
-    if (item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT) {
-        let alias = resolveContextAlias(raw);
-        if (alias != null) {
-            let contextId = resolveReplayContextAlias(state, alias);
-            if (contextId == null) {
-                throw new Error('Workspace alias "' + alias + '" could not be resolved during replay');
-            }
-            meta.contextId = contextId;
-        }
-    }
-
-    if (item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
-        meta.contextAlias = ACTIVE_CONTEXT_ALIAS;
-    }
-
-    return {
-        raw: raw,
-        openAlias: openAlias
-    };
-}
-
-function waitFor(fn, {timeoutMs = 2000, intervalMs = 20, label = 'condition'} = {}) {
-    let startedAt = Date.now();
-
-    return new Promise(function (resolve, reject) {
-        let tick = async function () {
-            try {
-                let result = await fn();
-                if (result) {
-                    resolve(result);
-                    return;
-                }
-            } catch (error) {
-                reject(error);
-                return;
-            }
-
-            if (Date.now() - startedAt >= timeoutMs) {
-                reject(new Error('Timeout while waiting for ' + label));
-                return;
-            }
-
-            setTimeout(tick, intervalMs);
-        };
-
-        tick();
-    });
-}
-
-async function waitForReplayEffect(state, item, beforeSnapshot, sentContextId = null) {
-    if (state.tabbedPane == null) {
-        if (item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
-            await Promise.resolve();
-        }
-        return;
-    }
-
-    if (item.normalizedName === WORKSPACE_OPEN_CONTEXT) {
-        await waitFor(function () {
-            return getContextCount(state.tabbedPane) > beforeSnapshot.count;
-        }, {
-            label: 'workspace open replay effect'
-        });
-        return;
-    }
-
-    if (item.normalizedName === WORKSPACE_SELECT_CONTEXT && sentContextId != null) {
-        await waitFor(function () {
-            return getSelectedContextId(state.tabbedPane) === sentContextId;
-        }, {
-            label: 'workspace select replay effect'
-        });
-        return;
-    }
-
-    if (item.normalizedName === WORKSPACE_CLOSE_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
-        await waitFor(function () {
-            return getContextCount(state.tabbedPane) < beforeSnapshot.count;
-        }, {
-            label: 'workspace close replay effect'
-        });
-    }
-}
-
-function syncReplayStateAfterItem(state, item, openAlias = null) {
-    if (state.tabbedPane == null) {
-        return;
-    }
-
-    pruneReplayAliases(state);
-    state.activeContextId = getSelectedContextId(state.tabbedPane);
-
-    if (item.normalizedName === WORKSPACE_OPEN_CONTEXT && openAlias != null && state.activeContextId != null) {
-        state.aliasToContextId.set(openAlias, state.activeContextId);
-        state.lastOpenedAlias = openAlias;
-    }
-
-    pruneReplayAliases(state);
-}
-
-function resolveContextId(raw) {
-    let meta = raw != null && raw.body != null ? raw.body.meta : null;
-    if (meta == null || typeof meta !== 'object') {
-        return null;
-    }
-    if (typeof meta.contextId === 'string' && meta.contextId.length > 0) {
-        return meta.contextId;
-    }
-    if (typeof meta.id === 'string' && meta.id.length > 0) {
-        return meta.id;
-    }
-    if (typeof meta.tabId === 'string' && meta.tabId.length > 0) {
-        return meta.tabId;
-    }
-    return null;
-}
-
-function validateReplayPlanItem(bus, item) {
-    let raw = item.raw;
-    if (raw == null || raw.body == null) {
-        return null;
-    }
-
-    let validationState = arguments.length > 2 ? arguments[2] : createValidationState(bus);
-    let reference = getContextReference(raw);
-
-    if (reference.contextAlias != null &&
-        (item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT)) {
-        return validateContextAlias(validationState, reference.contextAlias);
-    }
-
-    if (item.normalizedName === WORKSPACE_SELECT_CONTEXT) {
-        let contextId = reference.contextId;
-        if (contextId == null) {
-            return 'WORKSPACE_SELECT_CONTEXT requires meta.contextId or meta.contextAlias';
-        }
-
-        let tabbedPane = getTabbedPane(bus);
-        if (tabbedPane == null) {
-            return 'TabbedPane plugin is required for workspace selection replay';
-        }
-
-        if (!hasContext(tabbedPane, contextId)) {
-            return 'Workspace context "' + contextId + '" is not available for replay';
-        }
-    }
-
-    if (item.normalizedName === WORKSPACE_CLOSE_CONTEXT) {
-        let contextId = reference.contextId;
-        if (contextId == null && reference.contextAlias == null) {
-            return 'WORKSPACE_CLOSE_CONTEXT requires meta.contextId or meta.contextAlias';
-        }
-
-        if (reference.contextAlias == null) {
-            let tabbedPane = getTabbedPane(bus);
-            if (tabbedPane == null) {
-                return 'TabbedPane plugin is required for workspace close replay';
-            }
-
-            if (!hasContext(tabbedPane, contextId)) {
-                return 'Workspace context "' + contextId + '" is not available for replay';
-            }
-        }
-    }
-
-    if (item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT && validationState.activeAvailable !== true) {
-        return 'WORKSPACE_CLOSE_ACTIVE_CONTEXT requires an active workspace context';
-    }
-
-    return null;
-}
-
 export function createBusReplayPreflight(bus, records, options = {}) {
-    let sender = bus != null && typeof bus.getSender === 'function' ? bus.getSender() : null;
-    let messageRouter = bus != null && typeof bus.getMessageRouter === 'function'
+    let resolvedOptions = mergeReplayOptions(bus, options);
+    let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
+    let messageRouter = bus != null && typeof bus.getMessageRouter === "function"
         ? bus.getMessageRouter()
         : null;
-    let normalized = normalizeReplayRecords(records, options);
+    let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let normalized = normalizeReplayRecords(records, resolvedOptions, registry);
+    let validationSession = registry.createReplayValidationSession({
+        bus: bus,
+        options: resolvedOptions
+    });
     let missingHandlers = [];
 
     if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
             let item = normalized.plan[i];
             try {
-                messageRouter.assertRoute(item.normalizedName);
+                let raw = buildReplayMessage(item);
+                messageRouter.assertRoute(raw.body);
             } catch (error) {
                 missingHandlers.push({
                     index: item.index,
@@ -483,10 +290,9 @@ export function createBusReplayPreflight(bus, records, options = {}) {
     }
 
     let validationErrors = [];
-    let validationState = createValidationState(bus);
     for (let i = 0; i < normalized.plan.length; i++) {
         let item = normalized.plan[i];
-        let error = validateReplayPlanItem(bus, item, validationState);
+        let error = validationSession.validate(item);
         if (error != null) {
             validationErrors.push({
                 index: item.index,
@@ -494,7 +300,7 @@ export function createBusReplayPreflight(bus, records, options = {}) {
                 error: error
             });
         }
-        updateValidationStateForItem(item, validationState);
+        validationSession.consume(item);
     }
 
     return {
@@ -513,10 +319,15 @@ export function createBusReplayPreflight(bus, records, options = {}) {
 }
 
 export async function replayBusRecords(bus, records, options = {}) {
-    let sender = bus != null && typeof bus.getSender === 'function' ? bus.getSender() : null;
-    let normalized = normalizeReplayRecords(records, options);
-    let preflight = createBusReplayPreflight(bus, records, options);
-    let replayState = createReplayState(bus);
+    let resolvedOptions = mergeReplayOptions(bus, options);
+    let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
+    let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let normalized = normalizeReplayRecords(records, resolvedOptions, registry);
+    let preflight = createBusReplayPreflight(bus, records, resolvedOptions);
+    let runtimeSession = registry.createReplayRuntimeSession({
+        bus: bus,
+        options: resolvedOptions
+    });
 
     if (!preflight.ok) {
         return {
@@ -527,20 +338,18 @@ export async function replayBusRecords(bus, records, options = {}) {
         };
     }
 
-    let delayMs = Number.isInteger(options.delayMs) ? options.delayMs : 0;
+    let delayMs = resolvedOptions.delayMs;
     let replayedNames = [];
 
     for (let i = 0; i < normalized.plan.length; i++) {
         let item = normalized.plan[i];
-        let beforeSnapshot = getReplaySnapshot(replayState);
-        let envelope = buildReplayEnvelope(item, replayState);
-        let sentContextId = item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT
-            ? resolveContextId(envelope.raw)
-            : null;
+        let beforeSnapshots = runtimeSession.snapshot();
+        let raw = buildReplayMessage(item);
+        let envelopeContexts = runtimeSession.prepareEnvelope(item, raw);
 
-        sender.sendMessage(envelope.raw);
-        await waitForReplayEffect(replayState, item, beforeSnapshot, sentContextId);
-        syncReplayStateAfterItem(replayState, item, envelope.openAlias);
+        sender.sendMessage(raw);
+        await runtimeSession.waitForEffect(item, beforeSnapshots, envelopeContexts);
+        runtimeSession.consume(item, envelopeContexts);
         replayedNames.push(item.normalizedName);
 
         if (delayMs > 0) {
@@ -555,5 +364,3 @@ export async function replayBusRecords(bus, records, options = {}) {
         ok: true
     };
 }
-
-export {WORKSPACE_REPLAY_CONTEXT_ALIASES} from "./WorkspaceReplayAliases";

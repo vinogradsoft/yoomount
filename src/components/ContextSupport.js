@@ -39,7 +39,7 @@ export default class ContextSupport {
             this.supports = new WeakMap();
         }
         if (!this.supports.has(comp)) {
-            let support = new PropertySupport();//TODO: переименовать
+            let support = new PropertySupport();
             this.supports.set(comp, support);
             return support;
         }

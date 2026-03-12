@@ -1,15 +1,58 @@
 import MessageHandlerBinding from "./MessageHandlerBinding";
 import MessageSubscriptionHub from "./MessageSubscriptionHub";
+import {
+    resolveAcceptedMessageDescriptors,
+    resolvePublishedMessageDescriptors,
+    resolveSubscribedMessageDescriptors
+} from "./PluginDefinitionDescriptor";
+import PluginTransportSender from "./PluginTransportSender";
+import {
+    normalizeTransportMessageDescriptors,
+    resolveTransportMessageFamily,
+    resolveTransportMessageRoom
+} from "./TransportMessageDescriptor";
+import {
+    resolveBusMessageFamily,
+    resolveBusMessageName,
+    resolveBusMessageRoom
+} from "./BusMessageDescriptor";
+import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
+
+const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveFamilyKey(family = null) {
+    return family == null ? UNCLASSIFIED_FAMILY_KEY : family;
+}
+
+function resolveRouteKey(room = null) {
+    return room == null ? UNSCOPED_ROUTE_KEY : room;
+}
 
 export default class BusRouter {
 
     constructor() {
         this.messageRoutes = new Map();
         this.sender = null;
+        this.pluginRuntimeCoordinator = null;
+        this.pluginDefinitionRegistry = null;
     }
 
     setSender(sender) {
         this.sender = sender;
+    }
+
+    setPluginRuntimeCoordinator(pluginRuntimeCoordinator) {
+        this.pluginRuntimeCoordinator = pluginRuntimeCoordinator;
+    }
+
+    setPluginDefinitionRegistry(pluginDefinitionRegistry) {
+        this.pluginDefinitionRegistry = pluginDefinitionRegistry;
     }
 
     registerPlugin(plugin) {
@@ -32,57 +75,84 @@ export default class BusRouter {
     }
 
     subscribeDeclaredMessages(plugin) {
-        let messageNames = this.resolveSubscriptionMessageNames(plugin);
-        for (let i = 0; i < messageNames.length; i++) {
-            this.subscribeMessage(plugin, messageNames[i]);
+        let routeDescriptors = this.resolveSubscribedRouteDescriptors(plugin);
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            this.subscribeMessage(plugin, routeDescriptors[i].name, routeDescriptors[i]);
         }
     }
 
-    subscribeMessage(plugin, messageName) {
-        this.requireSubscriptionHub(messageName).subscribe(plugin, messageName);
+    subscribeMessage(plugin, messageName, descriptor = null) {
+        this.requireSubscriptionHub(messageName, descriptor).subscribe(
+            plugin,
+            this.createRouteDescriptor(messageName, descriptor)
+        );
     }
 
-    unsubscribeMessage(plugin, messageName) {
-        this.requireSubscriptionHub(messageName).unsubscribe(plugin, messageName);
+    unsubscribeMessage(plugin, messageName, descriptor = null) {
+        this.requireSubscriptionHub(messageName, descriptor).unsubscribe(
+            plugin,
+            this.createRouteDescriptor(messageName, descriptor)
+        );
     }
 
     dispatch(message) {
-        this.assertRoute(message.name).accept(message);
+        return this.assertRoute(message).accept(message);
     }
 
-    assertRoute(messageName) {
-        if (!this.messageRoutes.has(messageName)) {
-            throw new Error('Messages with the name ' + messageName + ' is not registered!');
+    assertRoute(message) {
+        let messageName = typeof message === "string" ? resolveString(message) : resolveBusMessageName(message);
+        let family = typeof message === "string" ? null : resolveBusMessageFamily(message);
+        let room = typeof message === "string" ? null : resolveBusMessageRoom(message);
+        let route = this.resolveRoute(messageName, family, room, true);
+
+        if (route == null) {
+            throw new Error(this.createUnregisteredMessageError(messageName, family, room));
         }
-        return this.messageRoutes.get(messageName);
+
+        return route;
     }
 
     attachPluginSender(plugin) {
         if (plugin != null && typeof plugin.setSender === "function") {
-            plugin.setSender(this.sender);
+            plugin.setSender(this.createPluginSender(plugin));
         }
     }
 
-    registerAcceptedMessages(plugin) {
-        let acceptMap = this.resolveAcceptMessageMap(plugin);
-        let handlerBinding = new MessageHandlerBinding(plugin);
+    createPluginSender(plugin) {
+        let definition = this.resolvePluginDefinition(plugin);
+        let publishDescriptors = definition != null
+            ? resolvePublishedMessageDescriptors(definition)
+            : normalizeTransportMessageDescriptors(this.resolvePublishedMessageMap(plugin));
 
-        for (let messageName of Object.getOwnPropertyNames(acceptMap)) {
-            this.assertRouteVacant(messageName);
-            this.messageRoutes.set(messageName, handlerBinding);
+        if (Object.getOwnPropertyNames(publishDescriptors).length === 0) {
+            return this.sender;
+        }
+
+        return new PluginTransportSender(this.sender, publishDescriptors);
+    }
+
+    registerAcceptedMessages(plugin) {
+        let routeDescriptors = this.resolveAcceptedRouteDescriptors(plugin);
+        let handlerBinding = new MessageHandlerBinding(plugin, this.pluginRuntimeCoordinator);
+
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            let descriptor = routeDescriptors[i];
+            this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+            this.setRoute(descriptor.name, descriptor.family, descriptor.room, handlerBinding);
         }
     }
 
     unregisterAcceptedMessages(plugin) {
-        let acceptMap = this.resolveAcceptMessageMap(plugin);
-        for (let messageName of Object.getOwnPropertyNames(acceptMap)) {
-            this.messageRoutes.delete(messageName);
+        let routeDescriptors = this.resolveAcceptedRouteDescriptors(plugin);
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            let descriptor = routeDescriptors[i];
+            this.deleteRoute(descriptor.name, descriptor.family, descriptor.room);
         }
     }
 
     attachPublishedMessages(plugin, publicationHub = null) {
-        let messageNames = this.resolvePublishedMessageNames(plugin);
-        if (messageNames.length === 0) {
+        let routeDescriptors = this.resolvePublishedRouteDescriptors(plugin);
+        if (routeDescriptors.length === 0) {
             return;
         }
 
@@ -90,27 +160,27 @@ export default class BusRouter {
             ? publicationHub
             : new MessageSubscriptionHub();
 
-        for (let i = 0; i < messageNames.length; i++) {
-            let messageName = messageNames[i];
-            this.assertRouteVacant(messageName);
-            this.messageRoutes.set(messageName, hub);
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            let descriptor = routeDescriptors[i];
+            this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+            this.setRoute(descriptor.name, descriptor.family, descriptor.room, hub);
         }
     }
 
     detachPublishedMessages(plugin, clearSubscribers) {
-        let messageNames = this.resolvePublishedMessageNames(plugin);
-        if (messageNames.length === 0) {
+        let routeDescriptors = this.resolvePublishedRouteDescriptors(plugin);
+        if (routeDescriptors.length === 0) {
             return null;
         }
 
         let publicationHub = null;
-        for (let i = 0; i < messageNames.length; i++) {
-            let messageName = messageNames[i];
-            let route = this.messageRoutes.get(messageName);
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            let descriptor = routeDescriptors[i];
+            let route = this.resolveExactRoute(descriptor.name, descriptor.family, descriptor.room);
             if (publicationHub == null && route instanceof MessageSubscriptionHub) {
                 publicationHub = route;
             }
-            this.messageRoutes.delete(messageName);
+            this.deleteRoute(descriptor.name, descriptor.family, descriptor.room);
         }
 
         if (clearSubscribers && publicationHub != null) {
@@ -120,52 +190,232 @@ export default class BusRouter {
         return publicationHub;
     }
 
-    requireSubscriptionHub(messageName) {
-        let route = this.assertRoute(messageName);
+    requireSubscriptionHub(messageName, descriptor = null) {
+        let route = this.resolveRoute(
+            messageName,
+            resolveTransportMessageFamily(descriptor),
+            resolveTransportMessageRoom(descriptor),
+            true
+        );
         if (!(route instanceof MessageSubscriptionHub)) {
-            throw new Error('Message ' + messageName + ' does not support subscribers');
+            throw new Error("Message " + messageName + " does not support subscribers");
         }
         return route;
     }
 
-    resolveAcceptMessageMap(plugin) {
-        if (plugin == null || typeof plugin.getAcceptMessageMap !== "function") {
-            return {};
+    getFamilyBucket(messageName, family = null, createIfMissing = false) {
+        let name = resolveString(messageName);
+        if (name == null) {
+            return null;
         }
 
-        let acceptMap = plugin.getAcceptMessageMap();
-        return acceptMap != null && typeof acceptMap === "object"
-            ? acceptMap
+        if (!this.messageRoutes.has(name)) {
+            if (!createIfMissing) {
+                return null;
+            }
+            this.messageRoutes.set(name, new Map());
+        }
+
+        let families = this.messageRoutes.get(name);
+        let familyKey = resolveFamilyKey(family);
+        if (!families.has(familyKey) && createIfMissing) {
+            families.set(familyKey, new Map());
+        }
+
+        return families.get(familyKey) || null;
+    }
+
+    setRoute(messageName, family, room, route) {
+        let bucket = this.getFamilyBucket(messageName, family, true);
+        bucket.set(resolveRouteKey(room), route);
+    }
+
+    deleteRoute(messageName, family, room) {
+        let bucket = this.getFamilyBucket(messageName, family, false);
+        if (!(bucket instanceof Map)) {
+            return;
+        }
+
+        bucket.delete(resolveRouteKey(room));
+        if (bucket.size === 0) {
+            let families = this.messageRoutes.get(messageName);
+            if (families instanceof Map) {
+                families.delete(resolveFamilyKey(family));
+            }
+        }
+
+        let families = this.messageRoutes.get(messageName);
+        if (families instanceof Map && families.size === 0) {
+            this.messageRoutes.delete(messageName);
+        }
+    }
+
+    resolveExactRoute(messageName, family = null, room = null) {
+        let bucket = this.getFamilyBucket(messageName, family, false);
+        if (!(bucket instanceof Map)) {
+            return null;
+        }
+
+        return bucket.get(resolveRouteKey(room)) || null;
+    }
+
+    resolveRoute(messageName, family = null, room = null, allowFallback = true) {
+        let roomKeys = resolveRoomRouteKeys(room, {
+            includeUnscoped: allowFallback === true
+        });
+        let families = family != null && allowFallback === true
+            ? [family, null]
+            : [family];
+
+        for (let i = 0; i < families.length; i++) {
+            let currentFamily = families[i];
+            for (let j = 0; j < roomKeys.length; j++) {
+                let bucket = this.getFamilyBucket(messageName, currentFamily, false);
+                if (!(bucket instanceof Map)) {
+                    continue;
+                }
+
+                let route = bucket.get(roomKeys[j]) || null;
+                if (route != null) {
+                    return route;
+                }
+            }
+        }
+
+        if (allowFallback !== true && room != null) {
+            return this.resolveExactRoute(messageName, family, room);
+        }
+
+        return null;
+    }
+
+    resolveAcceptMessageMap(plugin) {
+        let transport = plugin != null && typeof plugin.getTransportMessageDescriptors === "function"
+            ? plugin.getTransportMessageDescriptors()
+            : null;
+        return transport != null && typeof transport === "object" && transport.accept != null
+            ? transport.accept
             : {};
     }
 
-    resolvePublishedMessageNames(plugin) {
-        if (plugin == null || typeof plugin.getSendMessageMap !== "function") {
-            return [];
-        }
-
-        let messageNames = plugin.getSendMessageMap();
-        return Array.isArray(messageNames) ? messageNames : [];
+    resolvePublishedMessageMap(plugin) {
+        let transport = plugin != null && typeof plugin.getTransportMessageDescriptors === "function"
+            ? plugin.getTransportMessageDescriptors()
+            : null;
+        return transport != null && typeof transport === "object" && transport.publish != null
+            ? transport.publish
+            : {};
     }
 
-    resolveSubscriptionMessageNames(plugin) {
-        if (plugin == null || typeof plugin.getSubscribeMessageMap !== "function") {
-            return [];
-        }
-
-        let subscribeMap = plugin.getSubscribeMessageMap();
-        if (Array.isArray(subscribeMap)) {
-            return subscribeMap;
-        }
-        if (subscribeMap == null || typeof subscribeMap !== "object") {
-            return [];
-        }
-        return Object.getOwnPropertyNames(subscribeMap);
+    resolveSubscribeMessageMap(plugin) {
+        let transport = plugin != null && typeof plugin.getTransportMessageDescriptors === "function"
+            ? plugin.getTransportMessageDescriptors()
+            : null;
+        return transport != null && typeof transport === "object" && transport.subscribe != null
+            ? transport.subscribe
+            : {};
     }
 
-    assertRouteVacant(messageName) {
-        if (this.messageRoutes.has(messageName)) {
-            throw new Error('Message ' + messageName + ' already registered!');
+    resolvePluginDefinition(plugin) {
+        let pluginId = plugin != null && typeof plugin.getName === "function"
+            ? resolveString(plugin.getName())
+            : null;
+        if (pluginId != null
+            && this.pluginDefinitionRegistry != null
+            && typeof this.pluginDefinitionRegistry.getDefinition === "function") {
+            let definition = this.pluginDefinitionRegistry.getDefinition(pluginId);
+            if (definition != null) {
+                return definition;
+            }
         }
+
+        if (plugin != null && typeof plugin.getDefinitionDescriptor === "function") {
+            let definition = plugin.getDefinitionDescriptor();
+            if (definition != null && typeof definition === "object") {
+                return definition;
+            }
+        }
+
+        return plugin != null && plugin.definitionDescriptor != null && typeof plugin.definitionDescriptor === "object"
+            ? plugin.definitionDescriptor
+            : null;
+    }
+
+    createRouteDescriptors(descriptorMap) {
+        let routes = [];
+        for (let messageName of Object.getOwnPropertyNames(descriptorMap)) {
+            routes.push(this.createRouteDescriptor(messageName, descriptorMap[messageName]));
+        }
+        return routes;
+    }
+
+    createRouteDescriptor(messageName, descriptor = null) {
+        return {
+            name: resolveString(messageName),
+            family: resolveTransportMessageFamily(descriptor),
+            room: resolveTransportMessageRoom(descriptor)
+        };
+    }
+
+    resolveAcceptedRouteDescriptors(plugin) {
+        let definition = this.resolvePluginDefinition(plugin);
+        let descriptorMap = definition != null
+            ? resolveAcceptedMessageDescriptors(definition)
+            : normalizeTransportMessageDescriptors(this.resolveAcceptMessageMap(plugin));
+        return this.createRouteDescriptors(descriptorMap);
+    }
+
+    resolvePublishedRouteDescriptors(plugin) {
+        let definition = this.resolvePluginDefinition(plugin);
+        let descriptorMap = definition != null
+            ? resolvePublishedMessageDescriptors(definition)
+            : normalizeTransportMessageDescriptors(this.resolvePublishedMessageMap(plugin));
+        return this.createRouteDescriptors(descriptorMap);
+    }
+
+    resolveSubscribedRouteDescriptors(plugin) {
+        let definition = this.resolvePluginDefinition(plugin);
+        let descriptorMap = definition != null
+            ? resolveSubscribedMessageDescriptors(definition)
+            : normalizeTransportMessageDescriptors(this.resolveSubscribeMessageMap(plugin));
+        return this.createRouteDescriptors(descriptorMap);
+    }
+
+    assertRouteVacant(messageName, family = null, room = null) {
+        if (this.resolveExactRoute(messageName, family, room) != null) {
+            throw new Error(this.createDuplicateMessageError(messageName, family, room));
+        }
+    }
+
+    createDuplicateMessageError(messageName, family = null, room = null) {
+        if (family == null && room == null) {
+            return "Message " + messageName + " already registered!";
+        }
+
+        if (family != null && room == null) {
+            return "Message " + messageName + " already registered in family " + family + "!";
+        }
+
+        if (family == null) {
+            return "Message " + messageName + " already registered in room " + room + "!";
+        }
+
+        return "Message " + messageName + " already registered in family " + family + " and room " + room + "!";
+    }
+
+    createUnregisteredMessageError(messageName, family = null, room = null) {
+        if (family == null && room == null) {
+            return "Messages with the name " + messageName + " is not registered!";
+        }
+
+        if (family != null && room == null) {
+            return "Messages with the name " + messageName + " in family " + family + " is not registered!";
+        }
+
+        if (family == null) {
+            return "Messages with the name " + messageName + " in room " + room + " is not registered!";
+        }
+
+        return "Messages with the name " + messageName + " in family " + family + " and room " + room + " is not registered!";
     }
 }

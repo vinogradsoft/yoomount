@@ -50,15 +50,6 @@ export default class TabUI extends ToolUI {
             setStateFlag(html, "disabled", false);
         } else {
             setStateFlag(html, "disabled", true);
-            setStateFlag(html, "selected", false);
-        }
-
-        let selected = model.isSelected();
-
-        if (selected && enabled) {
-            setStateFlag(html, "selected", true);
-        } else {
-            setStateFlag(html, "selected", false);
         }
 
         this.renderLabel(component, html);
@@ -103,7 +94,6 @@ export default class TabUI extends ToolUI {
 
     htmlRemoved(component) {
         super.htmlRemoved(component);
-        component.setSelected(false);
         $("#" + component.getId()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
     }
 

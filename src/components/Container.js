@@ -109,7 +109,7 @@ export default class Container extends Component {
     }
 
     insertChildsToDocument() {
-        for (let component of this.components) {// TODO: убедиться в правильности по моему это происходит в хаотичном порядке, а не в порядке очереди
+        for (let component of this.components) {
             component.insertToDocument();
         }
     }
@@ -263,6 +263,9 @@ export default class Container extends Component {
             return false;
         }
         let idx = this.components.findIndex(i => i.getId() === id);
+        if (idx === -1) {
+            return false;
+        }
 
         return this.removeComponentAt(idx);
     }

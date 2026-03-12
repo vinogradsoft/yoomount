@@ -1,19 +1,44 @@
+import {normalizeRecordReplayConfig} from "./RecordReplayAssemblyConfig";
+import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
+import {cloneQueueTransportConfig, normalizeQueueTransportConfig} from "./QueueTransportConfig";
+
 export default class RuntimeConfig {
 
     constructor({
         jsonObject = {},
-        eventQueue = null
+        queueTransport = null
     } = {}) {
         this.jsonObject = this.resolveJsonObject(jsonObject);
-        this.eventQueue = this.resolveNullableString(eventQueue);
+        this.queueTransportConfig = normalizeQueueTransportConfig(queueTransport);
+        this.pluginAssemblyConfig = null;
     }
 
     getJsonObject() {
         return this.jsonObject;
     }
 
-    getEventQueue() {
-        return this.eventQueue;
+    getQueueTransportConfig() {
+        return cloneQueueTransportConfig(this.queueTransportConfig);
+    }
+
+    getAutomationConfig() {
+        let jsonObject = this.getJsonObject();
+        if (jsonObject != null && typeof jsonObject.automation === "object" && jsonObject.automation != null) {
+            return jsonObject.automation;
+        }
+        return {};
+    }
+
+    getRecordReplayConfig() {
+        let automation = this.getAutomationConfig();
+        return normalizeRecordReplayConfig(automation != null ? automation.recordReplay : null);
+    }
+
+    getPluginAssemblyConfig() {
+        if (this.pluginAssemblyConfig == null) {
+            this.pluginAssemblyConfig = normalizePluginAssemblyConfig(this.jsonObject.plugins);
+        }
+        return this.pluginAssemblyConfig;
     }
 
     resolveJsonObject(jsonObject) {
@@ -21,12 +46,5 @@ export default class RuntimeConfig {
             return jsonObject;
         }
         return {};
-    }
-
-    resolveNullableString(value) {
-        if (typeof value === 'string' && value.length > 0) {
-            return value;
-        }
-        return null;
     }
 }

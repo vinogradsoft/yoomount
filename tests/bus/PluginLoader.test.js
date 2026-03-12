@@ -1,0 +1,192 @@
+import {describe, expect, it, vi} from "vitest";
+import BusPluginRegistry from "../../src/bus/BusPluginRegistry.js";
+import BusRouter from "../../src/bus/BusRouter.js";
+import DeferredPluginEndpoint from "../../src/bus/DeferredPluginEndpoint.js";
+import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
+import PluginLoader from "../../src/bus/PluginLoader.js";
+import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
+import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
+
+describe("PluginLoader", () => {
+
+    it("replaces a deferred endpoint with the loaded live plugin during register handoff", () => {
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyPlug",
+            manifest: {
+                identity: {
+                    id: "LazyPlug",
+                    version: "0.1.0",
+                    title: "LazyPlug"
+                },
+                runtime: {
+                    visual: false,
+                    lazyLoad: true,
+                    deferredEndpointAllowed: true,
+                    singleton: true
+                },
+                transport: {
+                    accept: {
+                        PING: {
+                            family: "command",
+                            room: "workspace.lazy"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                },
+                capabilities: [],
+                requires: {
+                    capabilities: [],
+                    optionalCapabilities: []
+                },
+                replay: {
+                    recordPolicy: {},
+                    replayPolicy: {}
+                },
+                config: {
+                    schema: {},
+                    defaults: {}
+                }
+            },
+            runtime: {
+                lazyLoad: true,
+                deferredEndpointAllowed: true
+            },
+            transport: {
+                accept: {
+                    PING: {
+                        family: "command",
+                        room: "workspace.lazy",
+                        deferredPolicy: "buffer"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "LazyPlug",
+                self: {
+                    src: "dist/lazy.js",
+                    type: "text/javascript"
+                }
+            }
+        }]);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let endpoint = new DeferredPluginEndpoint("LazyPlug", {
+            getDefinition() {
+                return {
+                    pluginId: "LazyPlug",
+                    pluginType: "hidden",
+                    runtime: {
+                        lazyLoad: true,
+                        deferredEndpointAllowed: true
+                    },
+                    transport: {
+                        accept: {
+                            PING: {
+                                deferredPolicy: "buffer"
+                            }
+                        },
+                        publish: [],
+                        subscribe: []
+                    }
+                };
+            },
+            handleDeferredAccept() {
+            }
+        });
+        let entryPoint = {
+            createPlugin: vi.fn(() => ({
+                getName() {
+                    return "LazyPlug";
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {
+                            PING() {
+                            }
+                        },
+                        subscribe: {}
+                    };
+                },
+                getTransportMessageDescriptors() {
+                    return {
+                        accept: {
+                            PING: {
+                                family: "command",
+                                room: "workspace.lazy"
+                            }
+                        }
+                    };
+                }
+            }))
+        };
+        let strategyRecord = {
+            name: "legacy-dom",
+            requestedName: "legacy-dom",
+            fallback: false,
+            strategy: {
+                clear: vi.fn(),
+                resolve: vi.fn(() => entryPoint)
+            }
+        };
+        let loader = new PluginLoader(registry, {
+            select() {
+                return strategyRecord;
+            }
+        }, definitionRegistry);
+
+        router.setSender(sender);
+        router.setPluginDefinitionRegistry(definitionRegistry);
+        registry.register(endpoint);
+        let livePlugin = entryPoint.createPlugin.mock.results.length > 0
+            ? entryPoint.createPlugin.mock.results[0].value
+            : null;
+        expect(endpoint.isDeferredEndpoint()).toBe(true);
+        loader.setSender(sender);
+        loader.processRegister(null, {
+            meta: {
+                pluginId: "LazyPlug",
+                self: {
+                    src: "dist/lazy.js",
+                    type: "text/javascript"
+                }
+            }
+        }, {
+            getAttribute() {
+                return "dist/lazy.js";
+            },
+            tagName: "SCRIPT"
+        }, strategyRecord);
+
+        livePlugin = instanceRegistry.getInstanceByPluginId("LazyPlug");
+        expect(entryPoint.createPlugin).toHaveBeenCalledTimes(1);
+        expect(instanceRegistry.getInstanceByPluginId("LazyPlug")).toBe(livePlugin);
+        expect(livePlugin.definitionDescriptor).toMatchObject({
+            pluginId: "LazyPlug"
+        });
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_COMPLETE",
+                family: "runtime",
+                room: "platform.lifecycle",
+                meta: {
+                    pluginId: "LazyPlug",
+                    self: {
+                        src: "dist/lazy.js",
+                        type: "text/javascript"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
+});

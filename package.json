@@ -1,10 +1,12 @@
 {
     "name": "yoomount",
-    "version": "0.0.1",
+    "version": "1.0.0",
     "main": "dist/yoomount.js",
     "scripts": {
         "build": "webpack --mode production",
         "dev": "webpack serve --mode development",
+        "test": "vitest run",
+        "test:coverage": "vitest run --coverage",
         "smoke": "node scripts/run-smoke.js",
         "smoke:core": "node scripts/run-smoke.js --suite core",
         "smoke:app": "node scripts/run-smoke.js --suite application",
@@ -22,12 +24,15 @@
     "devDependencies": {
         "@babel/core": "^7.29.0",
         "@babel/preset-env": "^7.29.0",
+        "@vitest/coverage-v8": "^4.0.18",
         "babel-loader": "^10.0.0",
         "css-loader": "^7.1.3",
         "file-loader": "^6.2.0",
         "html-loader": "^5.1.0",
+        "jsdom": "^28.1.0",
         "mini-css-extract-plugin": "^2.10.0",
         "svg-inline-loader": "^0.8.2",
+        "vitest": "^4.0.18",
         "webpack": "^5.105.2",
         "webpack-cli": "^6.0.1",
         "webpack-dev-server": "^5.2.3"

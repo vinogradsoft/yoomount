@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it, vi} from "vitest";
+import TabbedPane from "../../src/components/TabbedPane.js";
+import {
+    WORKSPACE_HOST_CAPABILITY,
+    WORKSPACE_HOST_CAPABILITY_DECLARATION
+} from "../../src/planning/WorkspaceCapabilityNames.js";
+
+describe("TabbedPane", () => {
+
+    it("exposes tab header control capability through context api", () => {
+        let tabbedPane = new TabbedPane();
+        let controls = [{id: "control-a"}];
+
+        vi.spyOn(tabbedPane, "setContextHeaderControls").mockReturnValue(true);
+        vi.spyOn(tabbedPane, "clearContextHeaderControls").mockReturnValue(true);
+        vi.spyOn(tabbedPane, "getContextHeaderControls").mockReturnValue(controls);
+
+        let api = tabbedPane.getContextApi("ctx-a");
+
+        expect(api.setHeaderControls(controls)).toBe(true);
+        expect(tabbedPane.setContextHeaderControls).toHaveBeenCalledWith("ctx-a", controls);
+
+        expect(api.clearHeaderControls()).toBe(true);
+        expect(tabbedPane.clearContextHeaderControls).toHaveBeenCalledWith("ctx-a");
+
+        expect(api.getHeaderControls()).toEqual(controls);
+        expect(tabbedPane.getContextHeaderControls).toHaveBeenCalledWith("ctx-a");
+    });
+
+    it("declares and exposes the workspace-host capability through a narrow api", () => {
+        let tabbedPane = new TabbedPane();
+        let contextComponent = {id: "component-a"};
+        let contextApi = {id: "context-api-a"};
+
+        vi.spyOn(tabbedPane, "openContext").mockReturnValue({
+            index: 0,
+            contextId: "ctx-a"
+        });
+        vi.spyOn(tabbedPane, "getContextDescriptors").mockReturnValue([{
+            contextId: "ctx-a"
+        }]);
+        vi.spyOn(tabbedPane, "getContextComponent").mockReturnValue(contextComponent);
+        vi.spyOn(tabbedPane, "getContextApi").mockReturnValue(contextApi);
+
+        expect(tabbedPane.getCapabilityDeclarations()).toEqual([WORKSPACE_HOST_CAPABILITY_DECLARATION]);
+
+        let api = tabbedPane.getCapabilityApi(WORKSPACE_HOST_CAPABILITY);
+        expect(api).toBeTruthy();
+        expect(api.openContext({
+            title: "A"
+        })).toEqual({
+            index: 0,
+            contextId: "ctx-a"
+        });
+        expect(api.getContextDescriptors()).toEqual([{
+            contextId: "ctx-a"
+        }]);
+        expect(api.getContextComponent("ctx-a")).toBe(contextComponent);
+        expect(api.getContextApi("ctx-a")).toBe(contextApi);
+        expect(tabbedPane.openContext).toHaveBeenCalledWith({
+            title: "A"
+        });
+        expect(tabbedPane.getCapabilityApi("unknown-capability")).toBe(null);
+    });
+
+});

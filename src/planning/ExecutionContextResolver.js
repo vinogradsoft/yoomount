@@ -1,3 +1,5 @@
+import {WORKSPACE_HOST_CAPABILITY} from "./WorkspaceCapabilityNames";
+
 function normalizeNullableString(value) {
     return typeof value === 'string' && value.length > 0 ? value : null;
 }
@@ -70,38 +72,64 @@ function readContextData(descriptor) {
 
 export default class ExecutionContextResolver {
 
-    constructor(tabbedPane = null) {
-        this.tabbedPane = tabbedPane;
+    constructor({workspaceHost = null, capabilityResolver = null} = {}) {
+        this.workspaceHost = workspaceHost;
+        this.capabilityResolver = capabilityResolver;
     }
 
-    setTabbedPane(tabbedPane) {
-        this.tabbedPane = tabbedPane;
+    setWorkspaceHost(workspaceHost) {
+        this.workspaceHost = workspaceHost || null;
     }
 
-    getTabbedPane() {
-        return this.tabbedPane;
+    getWorkspaceHost() {
+        return this.workspaceHost;
+    }
+
+    setCapabilityResolver(capabilityResolver) {
+        this.capabilityResolver = capabilityResolver || null;
+    }
+
+    getCapabilityResolver() {
+        return this.capabilityResolver;
+    }
+
+    resolveWorkspaceHost() {
+        let workspaceHost = this.getWorkspaceHost();
+        if (workspaceHost != null) {
+            return workspaceHost;
+        }
+
+        let capabilityResolver = this.getCapabilityResolver();
+        if (capabilityResolver == null || typeof capabilityResolver.resolve !== 'function') {
+            return null;
+        }
+
+        let resolution = capabilityResolver.resolve(WORKSPACE_HOST_CAPABILITY, {
+            scope: 'global'
+        });
+        return resolution != null && resolution.api != null ? resolution.api : null;
     }
 
     getSnapshotHistoryRuntime() {
-        let tabbedPane = this.getTabbedPane();
-        return tabbedPane != null && typeof tabbedPane.getSnapshotHistoryRuntime === 'function'
-            ? tabbedPane.getSnapshotHistoryRuntime()
+        let workspaceHost = this.resolveWorkspaceHost();
+        return workspaceHost != null && typeof workspaceHost.getSnapshotHistoryRuntime === 'function'
+            ? workspaceHost.getSnapshotHistoryRuntime()
             : null;
     }
 
-    getTabDescriptors() {
-        let tabbedPane = this.getTabbedPane();
-        if (tabbedPane == null || typeof tabbedPane.getTabDescriptors !== 'function') {
+    getContextDescriptors() {
+        let workspaceHost = this.resolveWorkspaceHost();
+        if (workspaceHost == null || typeof workspaceHost.getContextDescriptors !== 'function') {
             return [];
         }
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = workspaceHost.getContextDescriptors();
         return Array.isArray(descriptors) ? descriptors : [];
     }
 
     getSelectedContextId() {
-        let tabbedPane = this.getTabbedPane();
-        if (tabbedPane != null && typeof tabbedPane.getActiveContextId === 'function') {
-            return normalizeNullableString(tabbedPane.getActiveContextId());
+        let workspaceHost = this.resolveWorkspaceHost();
+        if (workspaceHost != null && typeof workspaceHost.getActiveContextId === 'function') {
+            return normalizeNullableString(workspaceHost.getActiveContextId());
         }
         return null;
     }
@@ -110,13 +138,13 @@ export default class ExecutionContextResolver {
         return normalizeNullableString(contextId) || this.getSelectedContextId();
     }
 
-    resolveTabDescriptor(options = {}) {
+    resolveContextDescriptor(options = {}) {
         let contextId = this.resolveContextId(options);
         if (contextId == null) {
             return null;
         }
 
-        let descriptors = this.getTabDescriptors();
+        let descriptors = this.getContextDescriptors();
         for (let i = 0; i < descriptors.length; i++) {
             let descriptor = descriptors[i];
             if (descriptor != null && descriptor.contextId === contextId) {
@@ -129,16 +157,28 @@ export default class ExecutionContextResolver {
 
     resolveHostedComponent(options = {}) {
         let contextId = this.resolveContextId(options);
-        let tabbedPane = this.getTabbedPane();
-        if (contextId == null || tabbedPane == null || typeof tabbedPane.getContentComponent !== 'function') {
+        let workspaceHost = this.resolveWorkspaceHost();
+        if (contextId == null || workspaceHost == null) {
             return null;
         }
-        return tabbedPane.getContentComponent(contextId);
+
+        if (typeof workspaceHost.getContextApi === 'function') {
+            let contextApi = workspaceHost.getContextApi(contextId);
+            if (contextApi != null && typeof contextApi.getContextComponent === 'function') {
+                return contextApi.getContextComponent();
+            }
+        }
+
+        if (typeof workspaceHost.getContextComponent === 'function') {
+            return workspaceHost.getContextComponent(contextId);
+        }
+
+        return null;
     }
 
     resolveActiveViewId({contextId = null, descriptor = null, hosted = null} = {}) {
         let normalizedContextId = this.resolveContextId({contextId: contextId});
-        let resolvedDescriptor = descriptor || this.resolveTabDescriptor({contextId: normalizedContextId});
+        let resolvedDescriptor = descriptor || this.resolveContextDescriptor({contextId: normalizedContextId});
         let contextData = readContextData(resolvedDescriptor);
 
         let activeViewId = normalizeNullableString(contextData.activeViewId);
@@ -171,7 +211,7 @@ export default class ExecutionContextResolver {
 
     resolveContext(options = {}) {
         let contextId = this.resolveContextId(options);
-        let descriptor = this.resolveTabDescriptor({contextId: contextId});
+        let descriptor = this.resolveContextDescriptor({contextId: contextId});
         if (contextId == null || descriptor == null) {
             return null;
         }
@@ -321,9 +361,9 @@ export default class ExecutionContextResolver {
             viewMap.set(view.viewId, view);
         };
 
-        let tabbedPane = this.getTabbedPane();
-        if (tabbedPane != null && typeof tabbedPane.getEditorViews === 'function') {
-            let editorViews = tabbedPane.getEditorViews();
+        let workspaceHost = this.resolveWorkspaceHost();
+        if (workspaceHost != null && typeof workspaceHost.getEditorViews === 'function') {
+            let editorViews = workspaceHost.getEditorViews();
             if (Array.isArray(editorViews)) {
                 for (let i = 0; i < editorViews.length; i++) {
                     addView(editorViews[i]);
@@ -331,7 +371,7 @@ export default class ExecutionContextResolver {
             }
         }
 
-        let descriptors = this.getTabDescriptors();
+        let descriptors = this.getContextDescriptors();
         for (let i = 0; i < descriptors.length; i++) {
             let contextData = readContextData(descriptors[i]);
 
@@ -370,7 +410,7 @@ export default class ExecutionContextResolver {
         let context = this.resolveContext({contextId: contextId});
         let snapshotMeta = this.resolveSnapshotMeta({contextId: contextId});
         let editorState = this.resolveEditorState({contextId: contextId});
-        let openContextIds = this.getTabDescriptors().map(function (descriptor) {
+        let openContextIds = this.getContextDescriptors().map(function (descriptor) {
             return descriptor.contextId;
         }).filter(function (id) {
             return typeof id === 'string' && id.length > 0;

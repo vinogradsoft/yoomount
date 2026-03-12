@@ -1,13 +1,14 @@
 export default class BusPluginRegistry {
 
-    constructor(pluginStorage, busRouter) {
-        this.pluginStorage = pluginStorage;
+    constructor(pluginInstanceRegistry, pluginInstanceResolver, busRouter) {
+        this.pluginInstanceRegistry = pluginInstanceRegistry;
+        this.pluginInstanceResolver = pluginInstanceResolver;
         this.busRouter = busRouter;
     }
 
     register(plugin) {
+        this.pluginInstanceRegistry.register(plugin);
         this.busRouter.registerPlugin(plugin);
-        this.pluginStorage.store(plugin);
         return plugin;
     }
 
@@ -18,31 +19,33 @@ export default class BusPluginRegistry {
         }
 
         this.busRouter.unregisterPlugin(currentPlugin);
-        return this.pluginStorage.remove(currentPlugin);
+        return this.pluginInstanceRegistry.remove(currentPlugin);
     }
 
     update(plugin) {
         let currentPlugin = this.resolveExistingPlugin(plugin);
         if (currentPlugin == null) {
-            let pluginName = this.pluginStorage.resolvePluginName(plugin);
-            throw new Error(pluginName + " plugin update failed because such a plugin is not registered!");
+            let pluginId = this.pluginInstanceRegistry.resolvePluginId(plugin);
+            throw new Error(pluginId + " plugin update failed because such a plugin is not registered!");
         }
 
+        this.pluginInstanceRegistry.replace(plugin);
         this.busRouter.replacePlugin(currentPlugin, plugin);
-        this.pluginStorage.replace(plugin);
         return plugin;
     }
 
+    getRegisteredPlugin(plugin) {
+        return this.resolveExistingPlugin(plugin);
+    }
+
     resolveExistingPlugin(plugin) {
-        if (typeof plugin !== "string" && this.pluginStorage.isStored(plugin)) {
-            return plugin;
+        let storedPlugin = this.pluginInstanceRegistry.getStoredInstance(plugin);
+        if (storedPlugin != null) {
+            return storedPlugin;
         }
 
-        let pluginName = this.pluginStorage.resolvePluginName(plugin);
-        if (pluginName == null) {
-            return null;
-        }
-
-        return this.pluginStorage.getPluginByName(pluginName);
+        return this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
+            ? this.pluginInstanceResolver.resolve(plugin)
+            : null;
     }
 }

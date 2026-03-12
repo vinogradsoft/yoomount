@@ -1,13 +1,31 @@
 import SessionManager from "./SessionManager";
 import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
+import {createExternalPluginInstance} from "./ExternalPluginEntryRuntime";
+import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
+import {
+    createRuntimeJobMessage,
+    LOAD_ERROR,
+    REGISTER_COMPLETE,
+    REGISTER_PLUGIN,
+    REGISTER_START,
+    SESSION_END,
+    SESSION_FINAL,
+    SESSION_INIT,
+    SESSION_START,
+    UPDATE_COMPLETE,
+    UPDATE_PLUGIN,
+    UPDATE_START,
+    resolveRuntimeMessageDescriptor
+} from "./RuntimeMessageNames";
 
 export default class PluginLoader {
 
-    constructor(pluginRegistry, strategySelector = new PluginLoadStrategySelector()) {
+    constructor(pluginRegistry, strategySelector = new PluginLoadStrategySelector(), pluginDefinitionRegistry = null) {
         this.sender;
         this.pluginRegistry = pluginRegistry;
         this.sessionManager;
         this.strategySelector = strategySelector;
+        this.pluginDefinitionRegistry = pluginDefinitionRegistry;
     }
 
     getName() {
@@ -19,29 +37,37 @@ export default class PluginLoader {
         this.sessionManager = new SessionManager(this.sender);
     }
 
-    getAcceptMessageMap() {
+    getTransportMessageDescriptors() {
         return {
-            SESSION_INIT: this.sessionInit,
-            SESSION_FINAL: this.sessionFinal,
-            REGISTER_PLUGIN: this.register,
-            UPDATE_PLUGIN: this.update
+            accept: {
+                [SESSION_INIT]: resolveRuntimeMessageDescriptor(SESSION_INIT),
+                [SESSION_FINAL]: resolveRuntimeMessageDescriptor(SESSION_FINAL),
+                [REGISTER_PLUGIN]: resolveRuntimeMessageDescriptor(REGISTER_PLUGIN),
+                [UPDATE_PLUGIN]: resolveRuntimeMessageDescriptor(UPDATE_PLUGIN)
+            },
+            publish: {
+                [SESSION_START]: resolveRuntimeMessageDescriptor(SESSION_START),
+                [SESSION_END]: resolveRuntimeMessageDescriptor(SESSION_END),
+                [REGISTER_START]: resolveRuntimeMessageDescriptor(REGISTER_START),
+                [REGISTER_COMPLETE]: resolveRuntimeMessageDescriptor(REGISTER_COMPLETE),
+                [LOAD_ERROR]: resolveRuntimeMessageDescriptor(LOAD_ERROR),
+                [UPDATE_START]: resolveRuntimeMessageDescriptor(UPDATE_START),
+                [UPDATE_COMPLETE]: resolveRuntimeMessageDescriptor(UPDATE_COMPLETE)
+            },
+            subscribe: {}
         };
     }
 
-    /**
-     *
-     * @returns {string[]}
-     */
-    getSendMessageMap() {
-        return [
-            'SESSION_START',
-            'SESSION_END',
-            'REGISTER_START',
-            'REGISTER_COMPLETE',
-            'LOAD_ERROR',
-            'UPDATE_START',
-            'UPDATE_COMPLETE'
-        ];
+    getTransportHandlers() {
+        return {
+            accept: {
+                [SESSION_INIT]: this.sessionInit,
+                [SESSION_FINAL]: this.sessionFinal,
+                [REGISTER_PLUGIN]: this.register,
+                [UPDATE_PLUGIN]: this.update
+            },
+            subscribe: {}
+        };
     }
 
     sessionInit(event) {
@@ -72,14 +98,9 @@ export default class PluginLoader {
         let meta = details == null
             ? event.meta
             : Object.assign({}, event.meta, {loadError: details});
-        this.sender.sendMessage({
-            head: 'job',
-            body: {
-                name: 'LOAD_ERROR',
-                meta: meta,
-                priority: 1
-            }
-        });
+        this.sender.sendMessage(createRuntimeJobMessage(LOAD_ERROR, meta, {
+            priority: 1
+        }));
     }
 
     createLoadErrorDetails(event, src, phase, code, strategyRecord, extra = {}) {
@@ -89,7 +110,7 @@ export default class PluginLoader {
         return Object.assign({
             code: code,
             phase: phase,
-            pluginName: event.meta.name,
+            pluginId: resolveProvisioningPluginId(event),
             strategyName: strategyRecord != null ? strategyRecord.name : null,
             requestedStrategyName: strategyRecord != null ? strategyRecord.requestedName : null,
             strategyFallback: strategyRecord != null ? strategyRecord.fallback : false,
@@ -112,14 +133,44 @@ export default class PluginLoader {
 
     resolvePlugin(event, src, phase, strategyRecord) {
         strategyRecord.strategy.clear(src);
-        let plugin = strategyRecord.strategy.resolve(event);
-        if (plugin != null) {
-            return plugin;
+        let entryPoint = strategyRecord.strategy.resolve(event);
+        if (entryPoint == null) {
+            this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'PLUGIN_GLOBAL_NOT_FOUND', strategyRecord));
+            this.sessionManager.activity(event);
+            return null;
         }
 
-        this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'PLUGIN_GLOBAL_NOT_FOUND', strategyRecord));
-        this.sessionManager.activity(event);
-        return null;
+        try {
+            return createExternalPluginInstance(entryPoint, {
+                pluginId: resolveProvisioningPluginId(event),
+                definition: this.resolveDefinition(event),
+                event: event
+            });
+        } catch (error) {
+            this.emitLoadError(event, this.createLoadErrorDetails(
+                event,
+                src,
+                phase,
+                typeof error.code === "string" ? error.code : "PLUGIN_ENTRY_INVALID",
+                strategyRecord,
+                {
+                    message: error != null && typeof error.message === "string"
+                        ? error.message
+                        : String(error)
+                }
+            ));
+            this.sessionManager.activity(event);
+            return null;
+        }
+    }
+
+    resolveDefinition(event) {
+        let pluginId = resolveProvisioningPluginId(event);
+        return pluginId != null
+            && this.pluginDefinitionRegistry != null
+            && typeof this.pluginDefinitionRegistry.getDefinition === "function"
+            ? this.pluginDefinitionRegistry.getDefinition(pluginId)
+            : null;
     }
 
     processRegister(e, event, src, strategyRecord) {
@@ -127,16 +178,18 @@ export default class PluginLoader {
         if (plugin == null) {
             return;
         }
-        this.pluginRegistry.register(plugin);
+        let currentPlugin = this.pluginRegistry.getRegisteredPlugin(plugin);
+        if (currentPlugin != null
+            && typeof currentPlugin.isDeferredEndpoint === "function"
+            && currentPlugin.isDeferredEndpoint()) {
+            this.pluginRegistry.update(plugin);
+        } else {
+            this.pluginRegistry.register(plugin);
+        }
 
-        this.sender.sendMessage({
-            head: 'job',
-            body: {
-                name: 'REGISTER_COMPLETE',
-                meta: event.meta,
-                priority: 1
-            }
-        });
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_COMPLETE, event.meta, {
+            priority: 1
+        }));
         this.sessionManager.activity(event);
     }
 
@@ -147,14 +200,9 @@ export default class PluginLoader {
 
         this.sessionManager.addTask(event);
 
-        this.sender.sendMessage({
-            head: 'job',
-            body: {
-                name: 'REGISTER_START',
-                meta: event.meta,
-                priority: 1
-            }
-        });
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_START, event.meta, {
+            priority: 1
+        }));
     }
 
     processRemove(event) {
@@ -177,14 +225,9 @@ export default class PluginLoader {
         }
         this.pluginRegistry.update(value);
 
-        this.sender.sendMessage({
-            head: 'job',
-            body: {
-                name: 'UPDATE_COMPLETE',
-                meta: meta,
-                priority: 1
-            }
-        });
+        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_COMPLETE, meta, {
+            priority: 1
+        }));
         this.sessionManager.activity(event);
     }
 
@@ -193,14 +236,9 @@ export default class PluginLoader {
             loader.processRemove(e);
         }, 0, e, this);
         this.sessionManager.addTask(e);
-        this.sender.sendMessage({
-            head: 'job',
-            body: {
-                name: 'UPDATE_START',
-                meta: e.meta,
-                priority: 1
-            }
-        });
+        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_START, e.meta, {
+            priority: 1
+        }));
     }
 
 }

@@ -6,6 +6,40 @@ export const WORKSPACE_REGISTER_EDITOR_VIEW = 'WORKSPACE_REGISTER_EDITOR_VIEW';
 export const WORKSPACE_UNREGISTER_EDITOR_VIEW = 'WORKSPACE_UNREGISTER_EDITOR_VIEW';
 export const WORKSPACE_SET_ACTIVE_VIEW = 'WORKSPACE_SET_ACTIVE_VIEW';
 
+export const WORKSPACE_INTENT_FAMILY = "command";
+export const WORKSPACE_HOST_ROOM = "workspace.host";
+
+export const WORKSPACE_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
+    [WORKSPACE_OPEN_CONTEXT]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_SELECT_CONTEXT]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_CLOSE_CONTEXT]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_CLOSE_ACTIVE_CONTEXT]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_REGISTER_EDITOR_VIEW]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_UNREGISTER_EDITOR_VIEW]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    }),
+    [WORKSPACE_SET_ACTIVE_VIEW]: Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM
+    })
+});
+
 export const WORKSPACE_INTENTS = Object.freeze({
     OPEN_CONTEXT: WORKSPACE_OPEN_CONTEXT,
     SELECT_CONTEXT: WORKSPACE_SELECT_CONTEXT,
@@ -15,3 +49,9 @@ export const WORKSPACE_INTENTS = Object.freeze({
     UNREGISTER_EDITOR_VIEW: WORKSPACE_UNREGISTER_EDITOR_VIEW,
     SET_ACTIVE_VIEW: WORKSPACE_SET_ACTIVE_VIEW
 });
+
+export function resolveWorkspaceIntentDescriptor(name = null) {
+    return typeof name === "string" && Object.prototype.hasOwnProperty.call(WORKSPACE_INTENT_MESSAGE_DESCRIPTORS, name)
+        ? WORKSPACE_INTENT_MESSAGE_DESCRIPTORS[name]
+        : null;
+}

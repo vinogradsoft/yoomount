@@ -1,12 +1,21 @@
+import {resolveAcceptedTransportHandlers} from "./TransportHandlerContract";
+
 export default class MessageHandlerBinding {
 
-    constructor(plugin) {
+    constructor(plugin, pluginRuntimeCoordinator = null) {
         this.plugin = plugin;
+        this.pluginRuntimeCoordinator = pluginRuntimeCoordinator;
     }
 
     accept(message) {
-        let acceptMap = this.plugin.getAcceptMessageMap();
-        let handler = acceptMap != null ? acceptMap[message.name] : null;
+        if (this.pluginRuntimeCoordinator != null
+            && typeof this.pluginRuntimeCoordinator.canDispatchAcceptedMessage === "function"
+            && this.pluginRuntimeCoordinator.canDispatchAcceptedMessage(this.plugin, message) !== true) {
+            return false;
+        }
+
+        let acceptHandlers = resolveAcceptedTransportHandlers(this.plugin);
+        let handler = acceptHandlers[message.name];
         if (typeof handler !== "function") {
             let pluginName = typeof this.plugin.getName === "function"
                 ? this.plugin.getName()
@@ -16,5 +25,6 @@ export default class MessageHandlerBinding {
             throw new Error('Plugin "' + pluginName + '" cannot accept message "' + message.name + '"');
         }
         handler.call(this.plugin, message);
+        return true;
     }
 }

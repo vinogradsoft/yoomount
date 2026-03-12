@@ -1,12 +1,29 @@
 import PopUpMenu from "../PopUpMenu";
 import MenuItem from "../MenuItem";
+import MenuBarItem from "../MenuBarItem";
 import ComponentEvent from "../event/ComponentEvent";
 
 export default class InsertMenuMutation {
 
     apply(component, assistant) {
-        let method = this["apply" + component.constructor.name];
-        method.call(this, component, assistant);
+        if (component instanceof MenuItem) {
+            return this.applyMenuItem(component, assistant);
+        }
+        if (component instanceof PopUpMenu) {
+            return this.applyPopUpMenu(component, assistant);
+        }
+        if (component instanceof MenuBarItem) {
+            return this.applyMenuBarItem(component, assistant);
+        }
+
+        throw new Error("InsertMenuMutation does not support component " + this.getComponentTypeName(component));
+    }
+
+    getComponentTypeName(component) {
+        if (component != null && component.constructor != null && typeof component.constructor.name === "string") {
+            return component.constructor.name;
+        }
+        return typeof component;
     }
 
     applyMenuItem(component, assistant) {

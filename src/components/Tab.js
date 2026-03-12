@@ -1,7 +1,6 @@
 import TabUI from "./ui/TabUI";
 import Tool from "./Tool";
 import PropertyEvent from "./event/PropertyEvent";
-import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Tab extends Tool {
 
@@ -79,35 +78,6 @@ export default class Tab extends Tool {
 
         this.contextData = Object.assign({}, this.getContextData(), patch);
         return true;
-    }
-
-    isDnDSourceEnabled() {
-        return true;
-    }
-
-    createDnDSourceSpec() {
-        let tab = this;
-        return {
-            id: "tab:" + tab.getId(),
-            type: DND_CONTENT_TYPES.TAB_CONTEXT,
-            feedbackLabel() {
-                let label = typeof tab.getLabel === "function" ? tab.getLabel() : null;
-                if (typeof label === "string" && label.length > 0) {
-                    return "Tab: " + label;
-                }
-                return "Tab";
-            },
-            allowedEffects: [DND_EFFECTS.MOVE],
-            createPayload() {
-                return {
-                    type: DND_CONTENT_TYPES.TAB_CONTEXT,
-                    data: {
-                        contextId: tab.getId(),
-                        label: tab.getLabel()
-                    }
-                };
-            }
-        };
     }
 
 }

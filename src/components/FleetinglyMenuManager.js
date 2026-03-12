@@ -46,6 +46,7 @@ export default class FleetinglyMenuManager {
 
         let menu = this.component.getMenu();
         if (menu != null) {
+            this.addPopupMenu(menu);
             let model = this.component.getModel();
             if (model != null && typeof model.addStateChangedListener === 'function') {
                 model.addStateChangedListener(this);

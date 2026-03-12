@@ -1,7 +1,80 @@
 export {default as Bus} from "../bus/Bus";
 export {default as BusDispatcher} from "../bus/BusDispatcher";
 export {default as BusRouter} from "../bus/BusRouter";
-export {default as PluginStorage} from "../bus/PluginStorage";
+export {default as CapabilityResolver} from "../bus/CapabilityResolver";
+export {default as DeferredPluginEndpoint} from "../bus/DeferredPluginEndpoint";
+export {default as DeferredPluginRuntime} from "../bus/DeferredPluginRuntime";
+export {default as LocalAsyncQueueTransport} from "../bus/LocalAsyncQueueTransport";
+export {default as PluginAssemblyRegistry} from "../bus/PluginAssemblyRegistry";
+export {default as PluginReferenceResolver} from "../bus/PluginReferenceResolver";
+export {default as WorkerQueueTransport} from "../bus/WorkerQueueTransport";
+export {
+    createQueueTransport,
+    isQueueTransportLike
+} from "../bus/QueueTransportFactory";
+export {
+    createPlatformUiJobMessage,
+    CREATE_MENU_ITEMS,
+    PLATFORM_UI_MESSAGE_DESCRIPTORS,
+    PLATFORM_UI_MESSAGE_FAMILY,
+    PLATFORM_UI_MENU_ROOM,
+    PLATFORM_UI_PLACEMENT_ROOM,
+    UPDATE_MENU_ITEMS,
+    REMOVE_MENU_ITEMS,
+    PALETTES_TOGGLE_PLUGIN,
+    INSTRUMENTS_TOGGLE_PLUGIN,
+    normalizePluginPlacementArea,
+    resolvePluginPlacementToggleMessageName,
+    resolvePlatformUiMessageDescriptor,
+    isPlatformUiMessageName,
+    isPluginPlacementMessageName
+} from "../bus/PlatformUiMessageNames";
+export {createJobMessage} from "../bus/BusJobMessage";
+export {
+    ACTIVATE_DEFERRED_PLUGIN,
+    createRuntimeJobMessage,
+    DECLARE_PLUGIN_DEFINITION,
+    LIFECYCLE_POLICY_MESSAGE_FAMILY,
+    LOAD_ERROR,
+    PLATFORM_LIFECYCLE_ROOM,
+    PLATFORM_PROVISIONING_ROOM,
+    REGISTER_COMPLETE,
+    REGISTER_PLUGIN,
+    REGISTER_START,
+    resolveRuntimeMessageDescriptor,
+    RUNTIME_MESSAGE_DESCRIPTORS,
+    RUNTIME_MESSAGE_FAMILY,
+    SESSION_END,
+    SESSION_FINAL,
+    SESSION_INIT,
+    SESSION_START,
+    UPDATE_COMPLETE,
+    UPDATE_PLUGIN,
+    UPDATE_START
+} from "../bus/RuntimeMessageNames";
+export {
+    createPluginRuntimeDescriptor,
+    PLUGIN_RUNTIME_STATES
+} from "../bus/PluginRuntimeDescriptor";
+export {
+    createPluginDefinitionDescriptor,
+    resolveAcceptedMessageDescriptors,
+    resolveAcceptedMessageNames,
+    resolveDeferredPolicy,
+    resolvePublishedMessageDescriptors,
+    resolvePublishedMessageNames,
+    resolveSubscribedMessageDescriptors,
+    resolveSubscribedMessageNames,
+    supportsDeferredEndpoint
+} from "../bus/PluginDefinitionDescriptor";
+export {
+    resolveDeclaredCapabilities as resolvePluginDeclaredCapabilities,
+    resolveOptionalCapabilities as resolvePluginOptionalCapabilities,
+    resolveRequiredCapabilities as resolvePluginRequiredCapabilities
+} from "../bus/PluginCapabilityDescriptor";
+export {default as PluginDefinitionRegistry} from "../bus/PluginDefinitionRegistry";
+export {default as PluginInstanceRegistry} from "../bus/PluginInstanceRegistry";
+export {default as PluginInstanceResolver} from "../bus/PluginInstanceResolver";
 export {default as Sender} from "../bus/Sender";
 export {
     SET_PLUGIN_ACCEPTING_MESSAGES,
@@ -10,23 +83,32 @@ export {
 export {
     classifyBusEnvelope,
     classifyBusMessage,
-    isPlatformUiToggle
+    isPlatformUiPlacementMessage
 } from "../bus/BusMessageClassifier";
 export {
     BUS_RECORDER_MODES,
-    DEFAULT_MACRO_RECORD_ALLOWLIST,
-    WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST,
-    WORKSPACE_SESSION_MACRO_ALLOWLIST,
-    WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST,
     recordBusDispatch,
     recordBusSend,
     syncBusDispatchState
 } from "../bus/BusRecorder";
 export {
     createBusReplayPreflight,
-    replayBusRecords,
-    WORKSPACE_REPLAY_CONTEXT_ALIASES
+    replayBusRecords
 } from "../bus/BusReplay";
+export {
+    default as ReplayContributionRegistry,
+    createReplayContributionRegistry,
+    resolveReplayContributionRegistry
+} from "../bus/ReplayContributionRegistry";
+export {
+    default as WorkspaceReplayPolicyPack,
+    WORKSPACE_REPLAY_POLICY_PACK
+} from "../bus/WorkspaceReplayPolicyPack";
+export {
+    default as WorkspaceReplayPreset,
+    createWorkspaceReplayContributionRegistry,
+    WORKSPACE_REPLAY_PRESET
+} from "../bus/WorkspaceReplayPreset";
 export {
     traceBusDispatch,
     traceBusSend,

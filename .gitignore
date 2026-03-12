@@ -1,13 +1,29 @@
 .DS_Store
-.idea/workspace.xml
-/node_modules/
-/nbproject/
-/package-lock.json
-/.idea/
-/dist/*
-!/dist/worker.js
-!/dist/dream.js
-!/dist/yoomount.js
-!/dist/yoomount.js.LICENSE.txt
-!/dist/eventqueue.js
-!/dist/env/config.json.example
+
+# Source-only repository shape: ignore everything by default
+/*
+
+# Keep repository metadata and build/test config
+!/.gitignore
+!/.babelrc
+!/package.json
+!/package-lock.json
+!/webpack.config.js
+!/vitest.config.mjs
+!/README.md
+!/CHANGELOG.md
+!/AGENTS.md
+
+# Keep platform source, tests, smoke, and scripts
+!/src/
+!/src/**
+!/tests/
+!/tests/**
+!/smoke/
+!/smoke/**
+!/scripts/
+!/scripts/**
+/docs/work/
+/docs/work/**
+!/docs/
+!/docs/*

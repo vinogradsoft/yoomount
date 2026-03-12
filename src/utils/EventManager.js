@@ -1,28 +1,16 @@
 import DomElement from './DomElement.js';
 
-/**
- * Централизованный менеджер событий
- * Расширяет возможности DomElement для сложных сценариев
- * Особенно полезен для:
- * - Событий которые не bubble (focus, blur)
- * - Делегирования на динамически добавляемые элементы
- * - Живых коллекций с авто-очисткой
- */
 class EventManager {
     constructor() {
-        // Хранилище: Map<element, Map<eventType, Set<handlerInfo>>>
         this._handlers = new WeakMap();
         
-        // Для отслеживания делегированных событий
         this._delegated = new WeakMap();
         
-        // MutationObserver для авто-очистки
         this._observer = null;
         this._initMutationObserver();
     }
 
     /**
-     * Инициализация MutationObserver для отслеживания удалённых элементов
      * @private
      */
     _initMutationObserver() {
@@ -38,14 +26,12 @@ class EventManager {
             });
         });
 
-        // Наблюдаем за body
         if (document.body) {
             this._observer.observe(document.body, {
                 childList: true,
                 subtree: true
             });
         } else {
-            // Если body ещё не готов, ждём
             document.addEventListener('DOMContentLoaded', () => {
                 this._observer.observe(document.body, {
                     childList: true,
@@ -56,11 +42,9 @@ class EventManager {
     }
 
     /**
-     * Очистка обработчиков для удалённого элемента
      * @private
      */
     _cleanupElement(element) {
-        // Удаляем все обработчики для этого элемента
         if (this._handlers.has(element)) {
             const events = this._handlers.get(element);
             events.forEach((handlers, eventType) => {
@@ -70,15 +54,12 @@ class EventManager {
             });
             this._handlers.delete(element);
         }
-
-        // Рекурсивно для детей
         if (element.children) {
             Array.from(element.children).forEach(child => this._cleanupElement(child));
         }
     }
 
     /**
-     * Получить или создать Map событий для элемента
      * @private
      */
     _getEventMap(element, create = false) {
@@ -89,29 +70,23 @@ class EventManager {
     }
 
     /**
-     * Проверить, нужен ли capture для события
      * @private
      */
     _needsCapture(eventType) {
-        // События которые не bubble
-        const nonBubbling = ['focus', 'blur', 'focusin', 'focusout', 
+        const nonBubbling = ['focus', 'blur', 'focusin', 'focusout',
                             'scroll', 'resize', 'load', 'unload'];
         return nonBubbling.includes(eventType);
     }
 
     /**
-     * Создать обёртку для делегирования
      * @private
      */
     _createDelegatedHandler(selector, handler, parent) {
         return (event) => {
-            // Ищем ближайший элемент соответствующий селектору
-            // начиная от target и вверх до parent
             let target = event.target;
             
             while (target && target !== parent) {
                 if (target.matches && target.matches(selector)) {
-                    // Создаём прокси-объект event с модифицированным currentTarget
                     const proxiedEvent = new Proxy(event, {
                         get(obj, prop) {
                             return prop === 'currentTarget' ? target : obj[prop];
@@ -127,21 +102,18 @@ class EventManager {
     }
 
     /**
-     * Добавить обработчик события
      * @param {Element|DomElement|string} element
      * @param {string} eventType
-     * @param {string|Function} selector - селектор для делегирования или обработчик
-     * @param {Function} [handler] - обработчик (если есть селектор)
-     * @returns {Function} функция для отписки
+     * @param {string|Function} selector
+     * @param {Function} [handler]
+     * @returns {Function}
      */
     on(element, eventType, selector, handler) {
-        // Разбор аргументов
         if (typeof selector === 'function') {
             handler = selector;
             selector = null;
         }
 
-        // Разрешаем элемент
         let el;
         if (element instanceof DomElement) {
             el = element.get();
@@ -160,13 +132,11 @@ class EventManager {
         let wrappedHandler;
 
         if (selector) {
-            // Делегированное событие
             wrappedHandler = this._createDelegatedHandler(selector, handler, el);
         } else {
             wrappedHandler = handler;
         }
 
-        // Сохраняем информацию
         const eventMap = this._getEventMap(el, true);
         if (!eventMap.has(eventType)) {
             eventMap.set(eventType, new Set());
@@ -181,15 +151,12 @@ class EventManager {
 
         eventMap.get(eventType).add(handlerInfo);
 
-        // Добавляем слушатель
         el.addEventListener(eventType, wrappedHandler, useCapture);
 
-        // Возвращаем функцию отписки
         return () => this.off(el, eventType, selector, handler);
     }
 
     /**
-     * Удалить обработчик события
      * @param {Element|DomElement} element
      * @param {string} eventType
      * @param {string|Function} [selector]
@@ -234,11 +201,10 @@ class EventManager {
     }
 
     /**
-     * Добавить обработчик на один раз
      * @param {Element|DomElement|string} element
      * @param {string} eventType
      * @param {Function} handler
-     * @returns {Function} функция для отписки
+     * @returns {Function}
      */
     once(element, eventType, handler) {
         const unsubscribe = this.on(element, eventType, (e) => {
@@ -249,7 +215,6 @@ class EventManager {
     }
 
     /**
-     * Делегированное событие (синоним on с селектором)
      * @param {Element|DomElement|string} parent
      * @param {string} selector
      * @param {string} eventType
@@ -261,7 +226,6 @@ class EventManager {
     }
 
     /**
-     * Удалить делегированное событие
      * @param {Element|DomElement} parent
      * @param {string} selector
      * @param {string} eventType
@@ -272,10 +236,9 @@ class EventManager {
     }
 
     /**
-     * Вызвать событие
      * @param {Element|DomElement|string} element
      * @param {string} eventName
-     * @param {*} [detail] - данные для CustomEvent
+     * @param {*} [detail] - data for CustomEvent
      * @param {Object} [options]
      */
     emit(element, eventName, detail, options = {}) {
@@ -310,8 +273,6 @@ class EventManager {
     }
 
     /**
-     * Эмуляция mouseenter через делегирование
-     * (mouseenter не bubble, поэтому используем mouseover с проверкой)
      * @param {Element|DomElement|string} parent
      * @param {string} selector
      * @param {Function} handler
@@ -329,7 +290,6 @@ class EventManager {
     }
 
     /**
-     * Эмуляция mouseleave через делегирование
      * @param {Element|DomElement|string} parent
      * @param {string} selector
      * @param {Function} handler
@@ -347,16 +307,13 @@ class EventManager {
     }
 
     /**
-     * Эмуляция focusin/focusout для старых браузеров (если нужно)
      * @param {Element|DomElement|string} parent
      * @param {string} selector
      * @param {Function} handler
-     * @param {string} type - 'focusin' или 'focusout'
+     * @param {string} type - 'focusin' or 'focusout'
      * @returns {Function}
      */
     onFocusIn(parent, selector, handler, type = 'focusin') {
-        // focusin/focusout bubble в современных браузерах
-        // но для надёжности используем capture
         const eventType = type === 'focusin' ? 'focus' : 'blur';
         
         let el;
@@ -383,7 +340,6 @@ class EventManager {
     }
 
     /**
-     * Удалить все обработчики с элемента
      * @param {Element|DomElement} element
      */
     removeAll(element) {
@@ -409,24 +365,18 @@ class EventManager {
     }
 
     /**
-     * Приостановить все обработчики (для модальных окон и т.п.)
-     * @param {Element} [root] - корневой элемент (по умолчанию document)
+     * @param {Element} [root]
      */
     suspend(root = document) {
-        // Реализация через перехват событий
-        // TODO: если потребуется
     }
 
     /**
-     * Возобновить обработчики
      * @param {Element} [root]
      */
     resume(root = document) {
-        // TODO: если потребуется
     }
 }
 
-// Синглтон для глобального использования
 const eventManager = new EventManager();
 
 export { EventManager };

@@ -1,22 +1,16 @@
-/**
- * Класс-обёртка для DOM-элементов, совместимый с базовым API jQuery
- * Позволяет использовать чейнинг и привычные методы без зависимости от jQuery
- */
 export default class DomElement {
     /**
-     * Хранилище данных для всех экземпляров (WeakMap для автоматической очистки)
      * @type {WeakMap<Element, Map>}
      */
     static _dataStore = new WeakMap();
 
     /**
-     * Хранилище обработчиков событий для делегирования
      * @type {WeakMap<Element, Map<string, Array>>}
      */
     static _eventStore = new WeakMap();
 
     /**
-     * @param {string|Element|DomElement|Node} selector - CSS селектор, HTML строка, DOM элемент или DomElement
+     * @param {string|Element|DomElement|Node} selector
      */
     constructor(selector) {
         this._el = null;
@@ -24,7 +18,6 @@ export default class DomElement {
     }
 
     /**
-     * Инициализация элемента
      * @private
      */
     _init(selector) {
@@ -32,34 +25,28 @@ export default class DomElement {
             return;
         }
 
-        // Если уже DomElement - извлекаем нативный элемент
         if (selector instanceof DomElement) {
             this._el = selector._el;
             return;
         }
 
-        // Если DOM элемент - используем напрямую
         if (selector instanceof Element || selector instanceof Document || selector instanceof Window) {
             this._el = selector;
             return;
         }
 
-        // Если строка - проверяем HTML или селектор
         if (typeof selector === 'string') {
             const trimmed = selector.trim();
-            
-            // Если начинается с < - это HTML
+
             if (trimmed.startsWith('<') && trimmed.endsWith('>')) {
                 this._el = DomElement._parseHTML(trimmed);
             } else {
-                // Иначе считаем CSS селектором
                 this._el = document.querySelector(trimmed);
             }
         }
     }
 
     /**
-     * Парсит HTML строку в DOM элемент
      * @private
      * @param {string} html
      * @returns {Element}
@@ -71,7 +58,6 @@ export default class DomElement {
     }
 
     /**
-     * Создаёт элемент из HTML строки
      * @static
      * @param {string} html
      * @returns {DomElement}
@@ -81,7 +67,6 @@ export default class DomElement {
     }
 
     /**
-     * Создаёт DOM элемент с указанным тегом
      * @static
      * @param {string} tagName
      * @returns {DomElement}
@@ -91,7 +76,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить нативный DOM элемент
      * @returns {Element|null}
      */
     get() {
@@ -99,7 +83,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить id элемента
      * @returns {string|undefined}
      */
     getId() {
@@ -107,17 +90,13 @@ export default class DomElement {
     }
 
     /**
-     * Проверить, существует ли элемент
      * @returns {boolean}
      */
     exists() {
         return this._el !== null;
     }
 
-    // ==================== МАНИПУЛЯЦИИ АТРИБУТАМИ ====================
-
     /**
-     * Получить/установить атрибут
      * @param {string} name
      * @param {string|number|null} [value]
      * @returns {string|DomElement|null}
@@ -138,7 +117,6 @@ export default class DomElement {
     }
 
     /**
-     * Удалить атрибут
      * @param {string} name
      * @returns {DomElement}
      */
@@ -150,7 +128,6 @@ export default class DomElement {
     }
 
     /**
-     * Проверить наличие атрибута
      * @param {string} name
      * @returns {boolean}
      */
@@ -158,10 +135,7 @@ export default class DomElement {
         return this._el ? this._el.hasAttribute(name) : false;
     }
 
-    // ==================== CSS СТИЛИ ====================
-
     /**
-     * Получить/установить CSS свойство
      * @param {string|Object} prop
      * @param {string|number} [value]
      * @returns {string|DomElement}
@@ -170,7 +144,6 @@ export default class DomElement {
         if (!this._el) return value === undefined ? '' : this;
 
         if (typeof prop === 'object') {
-            // Установка нескольких свойств
             Object.entries(prop).forEach(([key, val]) => {
                 this._el.style[key] = val;
             });
@@ -178,25 +151,19 @@ export default class DomElement {
         }
 
         if (value === undefined) {
-            // Получение значения
             return getComputedStyle(this._el)[prop];
         }
 
-        // Установка одного свойства
         this._el.style[prop] = value;
         return this;
     }
 
-    // ==================== КЛАССЫ ====================
-
     /**
-     * Добавить CSS класс(ы)
      * @param {...string} classes
      * @returns {DomElement}
      */
     addClass(...classes) {
         if (this._el && classes.length > 0) {
-            // Поддержка строки с пробелами: addClass('a b c')
             const allClasses = classes.flatMap(c => c.split(/\s+/).filter(Boolean));
             this._el.classList.add(...allClasses);
         }
@@ -204,7 +171,6 @@ export default class DomElement {
     }
 
     /**
-     * Удалить CSS класс(ы)
      * @param {...string} classes
      * @returns {DomElement}
      */
@@ -217,7 +183,6 @@ export default class DomElement {
     }
 
     /**
-     * Переключить CSS класс
      * @param {string} className
      * @param {boolean} [force]
      * @returns {DomElement}
@@ -230,7 +195,6 @@ export default class DomElement {
     }
 
     /**
-     * Проверить наличие CSS класса
      * @param {string} className
      * @returns {boolean}
      */
@@ -238,10 +202,7 @@ export default class DomElement {
         return this._el ? this._el.classList.contains(className) : false;
     }
 
-    // ==================== HTML / ТЕКСТ ====================
-
     /**
-     * Получить/установить innerHTML
      * @param {string|number|DomElement|Element} [content]
      * @returns {string|DomElement}
      */
@@ -265,7 +226,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить/установить textContent
      * @param {string|number} [content]
      * @returns {string|DomElement}
      */
@@ -281,7 +241,6 @@ export default class DomElement {
     }
 
     /**
-     * Очистить содержимое
      * @returns {DomElement}
      */
     empty() {
@@ -291,10 +250,7 @@ export default class DomElement {
         return this;
     }
 
-    // ==================== ВСТАВКА ЭЛЕМЕНТОВ ====================
-
     /**
-     * Вставить текущий элемент внутрь parent (в конец)
      * @param {string|Element|DomElement} parent
      * @returns {DomElement}
      */
@@ -309,7 +265,6 @@ export default class DomElement {
     }
 
     /**
-     * Добавить дочерний элемент в конец
      * @param {string|Element|DomElement|Array} child
      * @returns {DomElement}
      */
@@ -326,7 +281,6 @@ export default class DomElement {
         } else if (child instanceof Element) {
             this._el.appendChild(child);
         } else if (typeof child === 'string') {
-            // Если строка начинается с < - парсим как HTML
             if (child.trim().startsWith('<')) {
                 const temp = DomElement._parseHTML(child);
                 if (temp) this._el.appendChild(temp);
@@ -338,7 +292,6 @@ export default class DomElement {
     }
 
     /**
-     * Добавить дочерний элемент в начало
      * @param {string|Element|DomElement} child
      * @returns {DomElement}
      */
@@ -361,7 +314,6 @@ export default class DomElement {
     }
 
     /**
-     * Удалить элемент из DOM
      * @returns {DomElement}
      */
     remove() {
@@ -372,7 +324,6 @@ export default class DomElement {
     }
 
     /**
-     * Клонировать элемент
      * @param {boolean} [deep=true]
      * @returns {DomElement}
      */
@@ -382,7 +333,6 @@ export default class DomElement {
         const cloned = this._el.cloneNode(deep);
         const wrapped = new DomElement(cloned);
         
-        // Копируем данные если глубокое клонирование
         if (deep) {
             const data = DomElement._dataStore.get(this._el);
             if (data) {
@@ -394,7 +344,6 @@ export default class DomElement {
     }
 
     /**
-     * Заменить текущий элемент новым
      * @param {Element|DomElement} newElement
      * @returns {DomElement}
      */
@@ -408,10 +357,7 @@ export default class DomElement {
         return this;
     }
 
-    // ==================== ПОИСК ====================
-
     /**
-     * Найти первый элемент внутри текущего
      * @param {string} selector
      * @returns {DomElement|null}
      */
@@ -422,7 +368,6 @@ export default class DomElement {
     }
 
     /**
-     * Найти все элементы внутри текущего
      * @param {string} selector
      * @returns {DomElement[]}
      */
@@ -432,7 +377,6 @@ export default class DomElement {
     }
 
     /**
-     * Найти ближайший предок по селектору
      * @param {string} selector
      * @returns {DomElement|null}
      */
@@ -443,7 +387,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить родительский элемент
      * @returns {DomElement|null}
      */
     parent() {
@@ -473,7 +416,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить дочерние элементы
      * @returns {DomElement[]}
      */
     children() {
@@ -482,7 +424,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить соседние элементы
      * @returns {DomElement[]}
      */
     siblings() {
@@ -493,7 +434,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить следующий соседний элемент
      * @returns {DomElement|null}
      */
     next() {
@@ -503,7 +443,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить предыдущий соседний элемент
      * @returns {DomElement|null}
      */
     prev() {
@@ -512,10 +451,8 @@ export default class DomElement {
         return prev ? new DomElement(prev) : null;
     }
 
-    // ==================== СОБЫТИЯ ====================
 
     /**
-     * Добавить обработчик события
      * Supports: .on(event, handler), .on(event, selector, handler), .on(event, selector, data, handler)
      * @param {string} event - event name
      * @param {string|Object|Function} selector - selector, data, or handler
@@ -587,7 +524,6 @@ export default class DomElement {
     }
 
     /**
-     * Удалить обработчик события
      * @param {string} event
      * @param {string|Function} [selector]
      * @param {Function} [handler]
@@ -610,7 +546,6 @@ export default class DomElement {
     }
 
     /**
-     * Добавить обработчик на один раз
      * @param {string} event
      * @param {Function} handler
      * @returns {DomElement}
@@ -627,7 +562,6 @@ export default class DomElement {
     }
 
     /**
-     * Вызвать событие
      * @param {string} eventName
      * @param {*} [detail]
      * @returns {DomElement}
@@ -647,7 +581,6 @@ export default class DomElement {
     }
 
     /**
-     * Создать обработчик с делегированием
      * @private
      */
     _createDelegatedHandler(selectorStr, handler) {
@@ -689,7 +622,6 @@ export default class DomElement {
     }
 
     /**
-     * Сохранить обработчик
      * @private
      */
     _storeHandler(event, selector, originalHandler, wrappedHandler) {
@@ -710,7 +642,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить сохранённые обработчики
      * @private
      */
     _getHandlers(event, selector, originalHandler) {
@@ -720,7 +651,6 @@ export default class DomElement {
         const handlers = elEvents.get(event);
         
         if (!selector && !originalHandler) {
-            // Удалить все обработчики этого события
             const result = handlers.map(h => h.wrappedHandler);
             elEvents.delete(event);
             return result;
@@ -748,10 +678,7 @@ export default class DomElement {
         return toRemove;
     }
 
-    // ==================== УТИЛИТЫ ====================
-
     /**
-     * Установить фокус
      * @returns {DomElement}
      */
     focus() {
@@ -762,7 +689,6 @@ export default class DomElement {
     }
 
     /**
-     * Снять фокус
      * @returns {DomElement}
      */
     blur() {
@@ -773,7 +699,6 @@ export default class DomElement {
     }
 
     /**
-     * Показать элемент (display = '')
      * @returns {DomElement}
      */
     show() {
@@ -784,7 +709,6 @@ export default class DomElement {
     }
 
     /**
-     * Скрыть элемент (display = 'none')
      * @returns {DomElement}
      */
     hide() {
@@ -795,7 +719,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить/установить данные
      * @param {string} key
      * @param {*} [value]
      * @returns {*|DomElement}
@@ -818,7 +741,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить ширину элемента
      * @returns {number}
      */
     width() {
@@ -827,7 +749,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить высоту элемента
      * @returns {number}
      */
     height() {
@@ -836,7 +757,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить позицию элемента
      * @returns {{top: number, left: number}}
      */
     offset() {
@@ -849,7 +769,6 @@ export default class DomElement {
     }
 
     /**
-     * Получить/установить value (для форм)
      * @param {string} [value]
      * @returns {string|DomElement}
      */
@@ -864,10 +783,7 @@ export default class DomElement {
         return this;
     }
 
-    // ==================== СТАТИЧЕСКИЕ УТИЛИТЫ ====================
-
     /**
-     * Разрешить элемент из разных типов
      * @private
      * @param {string|Element|DomElement} element
      * @returns {Element|null}

@@ -1,0 +1,95 @@
+import {describe, expect, it} from "vitest";
+import {
+    normalizeRecordReplayConfig,
+    normalizeRecordReplayDebugConfig,
+    RECORD_REPLAY_RECORDER_MODES,
+    RECORD_REPLAY_RECORDER_PHASES
+} from "../../src/bootstrap/RecordReplayAssemblyConfig.js";
+
+describe("RecordReplayAssemblyConfig", () => {
+
+    it("normalizes automation.recordReplay into one canonical shape", () => {
+        let normalized = normalizeRecordReplayConfig({
+            presets: [
+                "workspace",
+                {
+                    id: "workspace"
+                },
+                {
+                    id: "document"
+                }
+            ],
+            replay: {
+                allowlistProfile: "session",
+                allow: ["A", "A", "C"],
+                delayMs: 10
+            },
+            recorder: {
+                enabled: true,
+                mode: "macro-record",
+                allowlistProfile: "session",
+                allow: ["A", "A", "B", ""],
+                phases: ["send", "dispatch", "invalid"],
+                includeRemote: true,
+                max: 100
+            },
+            debug: true
+        });
+
+        expect(normalized).toEqual({
+            presets: [
+                {id: "workspace"},
+                {id: "document"}
+            ],
+            replay: {
+                allowlistProfile: "session",
+                allow: ["A", "C"],
+                allowFamilies: [],
+                allowRooms: [],
+                excludeNames: [],
+                excludeFamilies: [],
+                excludeRooms: [],
+                delayMs: 10
+            },
+            recorder: {
+                enabled: true,
+                mode: "macro-record",
+                allowlistProfile: "session",
+                allow: ["A", "B"],
+                allowFamilies: [],
+                allowRooms: [],
+                excludeNames: [],
+                excludeFamilies: [],
+                excludeRooms: [],
+                phases: ["send", "dispatch"],
+                includeRemote: true,
+                includePlatformUi: false,
+                store: true,
+                console: false,
+                max: 100,
+                logKey: null,
+                contributionStateKey: null
+            },
+            debug: {
+                enabled: true
+            }
+        });
+    });
+
+    it("normalizes recordReplay.debug from boolean and object inputs", () => {
+        expect(normalizeRecordReplayDebugConfig(true)).toEqual({
+            enabled: true
+        });
+        expect(normalizeRecordReplayDebugConfig({
+            enabled: false
+        })).toEqual({
+            enabled: false
+        });
+    });
+
+    it("exports the supported recorder vocabulary", () => {
+        expect(RECORD_REPLAY_RECORDER_MODES).toContain("macro-record");
+        expect(RECORD_REPLAY_RECORDER_PHASES).toEqual(["send", "dispatch"]);
+    });
+
+});
