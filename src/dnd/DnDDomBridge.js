@@ -1,6 +1,6 @@
 import {DND_EFFECTS, DND_EVENT_TYPES} from "./DnDConstants";
-import {getGlobalDnDRuntime} from "./DnDGlobal";
 import DnDFeedbackRenderer from "./DnDFeedbackRenderer";
+import DnDPreviewProjector from "./DnDPreviewProjector";
 
 const CSS = Object.freeze({
     OVERLAY: 'cmln-dnd-feedback-overlay',
@@ -50,6 +50,7 @@ const FEEDBACK_OVERLAY = {
 };
 const OVERLAY_MARGIN = 16;
 const OVERLAY_OFFSET = 18;
+let TRANSPARENT_DRAG_IMAGE = null;
 
 function resolveEffectAllowed(effects) {
     if (!Array.isArray(effects) || effects.length === 0) {
@@ -196,6 +197,22 @@ function getAllowedEffectsLabel(session) {
     return items.join(', ');
 }
 
+function getTransparentDragImage() {
+    if (TRANSPARENT_DRAG_IMAGE instanceof HTMLCanvasElement) {
+        return TRANSPARENT_DRAG_IMAGE;
+    }
+
+    if (typeof document === "undefined") {
+        return null;
+    }
+
+    let canvas = document.createElement("canvas");
+    canvas.width = 1;
+    canvas.height = 1;
+    TRANSPARENT_DRAG_IMAGE = canvas;
+    return TRANSPARENT_DRAG_IMAGE;
+}
+
 function getRejectReasonLabel(reason) {
     if (reason === 'unsupported-target') {
         return 'Target does not accept this item';
@@ -262,8 +279,8 @@ function getPayloadPrimaryLabel(session) {
         return data.label;
     }
 
-    if (data != null && typeof data.pluginName === 'string' && data.pluginName.length > 0) {
-        return data.pluginName;
+    if (data != null && typeof data.pluginId === 'string' && data.pluginId.length > 0) {
+        return data.pluginId;
     }
 
     if (payload != null && payload.meta != null && typeof payload.meta.label === 'string' && payload.meta.label.length > 0) {
@@ -482,6 +499,16 @@ function clearRegisteredTargets(state) {
     });
 }
 
+function clearTargetEntry(entry) {
+    if (entry == null) {
+        return;
+    }
+
+    entry.depth = 0;
+    entry.decision = null;
+    clearTargetClasses(entry.element);
+}
+
 function clearRegisteredDraggingSources(state) {
     forEachRegisteredElement(state.sourceElements, function (element) {
         element.removeAttribute(ATTR.SOURCE_STATE);
@@ -527,6 +554,17 @@ function getHoveredTargetEntries(state) {
     return items;
 }
 
+function markActiveHoveredEntry(state, activeEntry) {
+    state.targetEntries.forEach(function (entry) {
+        if (entry === activeEntry) {
+            entry.depth = 1;
+            return;
+        }
+
+        clearTargetEntry(entry);
+    });
+}
+
 function getDeepestEntry(entries) {
     let active = null;
 
@@ -570,6 +608,12 @@ function syncTargetClasses(state) {
 function syncBodyFeedbackFromState(state) {
     let session = state.service.getCurrentSession();
     let activeEntry = syncTargetClasses(state);
+    state.previewProjector.render({
+        session: session,
+        activeEntry: activeEntry,
+        sourceElements: state.sourceElements,
+        targetEntries: Array.from(state.targetEntries.values())
+    });
     state.feedbackRenderer.render({
         session: session,
         activeEntry: activeEntry,
@@ -655,6 +699,7 @@ function handleServiceEvent(state, event) {
         state.feedbackRenderer.clear({
             targetEntries: Array.from(state.targetEntries.values())
         });
+        state.previewProjector.clear();
         clearFeedbackOverlay(state);
     }
 }
@@ -674,7 +719,8 @@ function getServiceVisualState(service) {
         lastPointer: null,
         feedbackRenderer: new DnDFeedbackRenderer({
             resolveBody: getDocumentBody
-        })
+        }),
+        previewProjector: new DnDPreviewProjector()
     };
 
     state.listener = function (event) {
@@ -688,7 +734,13 @@ function getServiceVisualState(service) {
 
 export default class DnDDomBridge {
 
-    constructor(service = getGlobalDnDRuntime()) {
+    constructor(service) {
+        if (service == null
+            || typeof service.registerSource !== "function"
+            || typeof service.registerTarget !== "function"
+            || typeof service.addStateListener !== "function") {
+            throw new Error("DnDDomBridge requires a DnDRuntime-like service");
+        }
         this.service = service;
         this.visualState = getServiceVisualState(service);
         this.sourceStates = new WeakMap();
@@ -702,9 +754,7 @@ export default class DnDDomBridge {
 
         this.detachSource(element);
 
-        let spec = source != null && typeof source.getDnDSourceSpec === 'function'
-            ? source.getDnDSourceSpec()
-            : source;
+        let spec = source;
         if (spec == null || typeof spec !== 'object') {
             return null;
         }
@@ -721,6 +771,13 @@ export default class DnDDomBridge {
                 setDataValue(element, ATTR.SOURCE_STATE, 'dragging');
                 if (event.dataTransfer != null) {
                     event.dataTransfer.effectAllowed = resolveEffectAllowed(session.allowedEffects);
+                    let dragImage = getTransparentDragImage();
+                    if (dragImage != null && typeof event.dataTransfer.setDragImage === "function") {
+                        try {
+                            event.dataTransfer.setDragImage(dragImage, 0, 0);
+                        } catch (error) {
+                        }
+                    }
                     try {
                         event.dataTransfer.setData('text/plain', spec.id);
                     } catch (error) {
@@ -772,9 +829,7 @@ export default class DnDDomBridge {
 
         let spec = target != null && typeof target.toTargetSpec === 'function'
             ? target.toTargetSpec()
-            : target != null && typeof target.getDnDTargetSpec === 'function'
-                ? target.getDnDTargetSpec()
-                : target;
+            : target;
         if (spec == null || typeof spec !== 'object') {
             return null;
         }
@@ -793,7 +848,7 @@ export default class DnDDomBridge {
                     return;
                 }
                 updatePointerFromEvent(bridge.visualState, event);
-                state.depth += 1;
+                markActiveHoveredEntry(bridge.visualState, state);
                 let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
                 state.decision = decision;
                 if (decision.accepted && event.dataTransfer != null) {
@@ -807,6 +862,7 @@ export default class DnDDomBridge {
                     return;
                 }
                 updatePointerFromEvent(bridge.visualState, event);
+                markActiveHoveredEntry(bridge.visualState, state);
                 let decision = bridge.service.enterTarget(spec.id, {domEvent: event});
                 state.decision = decision;
                 if (decision.accepted && event.dataTransfer != null) {

@@ -13,6 +13,10 @@ export default class AbstractInstrumentsModel {
 
     }
 
+    getIndexOfId(id) {
+
+    }
+
     insert(idx, item) {
 
     }
@@ -26,6 +30,10 @@ export default class AbstractInstrumentsModel {
     }
 
     clear() {
+
+    }
+
+    moveItemById(sourceId, targetId, position = "before") {
 
     }
 

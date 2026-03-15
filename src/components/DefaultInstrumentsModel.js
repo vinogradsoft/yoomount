@@ -30,6 +30,39 @@ export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {
         return this.items[idx];
     }
 
+    moveItemById(sourceId, targetId, position = "before") {
+        let sourceIndex = this.getIndexOfId(sourceId);
+        let targetIndex = this.getIndexOfId(targetId);
+        if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) {
+            return false;
+        }
+
+        let normalizedPosition = position === "after" ? "after" : "before";
+        let destinationIndex = normalizedPosition === "after" ? targetIndex + 1 : targetIndex;
+        if (sourceIndex < destinationIndex) {
+            destinationIndex -= 1;
+        }
+
+        if (destinationIndex < 0 || destinationIndex >= this.items.length) {
+            return false;
+        }
+
+        if (destinationIndex === sourceIndex) {
+            return true;
+        }
+
+        let moved = this.items.splice(sourceIndex, 1)[0];
+        this.items.splice(destinationIndex, 0, moved);
+        this.fireStateChanged({
+            item: moved,
+            sourceIndex: sourceIndex,
+            targetIndex: targetIndex,
+            destinationIndex: destinationIndex,
+            position: normalizedPosition
+        }, 'MOVE_ITEM');
+        return true;
+    }
+
     insert(idx, item) {
         this.items.splice(idx, 0, item);
     }

@@ -74,6 +74,7 @@ export default class MenuBar extends Container {
 
         for (let i = 0; i < max; i++) {
             let execParams = meta[i];
+            let removedItems = this.collectBoundMenuItemsForPath(execParams != null ? execParams.path : null);
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
             let menubarItem = this.getComponentOf(item);
@@ -84,6 +85,10 @@ export default class MenuBar extends Container {
                 if (menu == null) {
                     this.removeComponent(menubarItem);
                 }
+            }
+
+            for (let j = 0; j < removedItems.length; j++) {
+                this.menuHandler.unbindMenuItem(removedItems[j]);
             }
         }
         this.menuMutationAssistant.setStrategy(null);
@@ -226,6 +231,60 @@ export default class MenuBar extends Container {
 
         return null;
     }
+
+    getComponentByPath(path) {
+        let parts = typeof path === "string" && path.length > 0
+            ? path.split("/")
+            : [];
+        if (parts.length === 0) {
+            return null;
+        }
+
+        let current = this.getComponentOf(parts[0]);
+        for (let i = 1; i < parts.length; i++) {
+            let menu = current != null && typeof current.getMenu === "function"
+                ? current.getMenu()
+                : null;
+            current = menu != null && typeof menu.getComponentOf === "function"
+                ? menu.getComponentOf(parts[i])
+                : null;
+        }
+
+        return current;
+    }
+
+    collectBoundMenuItemsForPath(path) {
+        let root = this.getComponentByPath(path);
+        let output = [];
+        this.collectBoundMenuItems(root, output);
+        return output;
+    }
+
+    collectBoundMenuItems(component, output = []) {
+        if (component == null) {
+            return output;
+        }
+
+        let actionCommand = typeof component.getActionCommand === "function"
+            ? component.getActionCommand()
+            : null;
+        if (typeof actionCommand === "string" && actionCommand.length > 0) {
+            output.push(component);
+        }
+
+        let menu = typeof component.getMenu === "function"
+            ? component.getMenu()
+            : null;
+        let children = menu != null && typeof menu.getComponents === "function"
+            ? menu.getComponents()
+            : [];
+
+        for (let i = 0; i < children.length; i++) {
+            this.collectBoundMenuItems(children[i], output);
+        }
+
+        return output;
+    }
 }
 
 class Handler {
@@ -281,44 +340,18 @@ class MenuHandler {
         let menuItem = event.getValue();
         let assistant = event.getSource();
         let params = assistant.getExecutionParams();
+        let commandSpec = this.createCommandSpec(params);
 
-        if (Reflect.has(params, 'command')) {
-            let command = params.command;
-            let actionCommand = this.createActionCommand();
-            menuItem.setActionCommand(actionCommand);
-            menuItem.addActionListener(this);
-
-            this.commandStorage.set(actionCommand, {
-                type: "free-command",
-                pluginId: typeof params.pluginId === "string" ? params.pluginId : null,
-                command: command
-            });
-        } else {
-            let pluginId = params.pluginId;
-            let placementArea = params.placementArea;
-            if (typeof pluginId !== "string" || pluginId.length < 1
-                || typeof placementArea !== "string" || placementArea.length < 1) {
-                return;
-            }
-
-            let command = this.createActionCommand();
-            menuItem.setActionCommand(command);
-            menuItem.addActionListener(this);
-
-            this.commandStorage.set(command, {
-                type: "plugin-placement",
-                pluginId: pluginId,
-                placementArea: placementArea
-            });
+        if (commandSpec == null) {
+            return;
         }
-    }
 
-    menuItemUpdated(event) {
-
+        this.bindMenuItem(menuItem, commandSpec);
     }
 
     menuItemRemoved(event) {
-
+        let menuItem = event.getValue();
+        this.unbindMenuItem(menuItem);
     }
 
     actionPerformed(event) {
@@ -333,5 +366,63 @@ class MenuHandler {
 
     createActionCommand() {
         return btoa(Math.random()).substring(0, 12);
+    }
+
+    createCommandSpec(params) {
+        if (params != null && Reflect.has(params, 'command')) {
+            return {
+                type: "free-command",
+                pluginId: typeof params.pluginId === "string" ? params.pluginId : null,
+                command: params.command
+            };
+        }
+
+        let pluginId = params != null ? params.pluginId : null;
+        let placementArea = params != null ? params.placementArea : null;
+        if (typeof pluginId !== "string" || pluginId.length < 1
+            || typeof placementArea !== "string" || placementArea.length < 1) {
+            return null;
+        }
+
+        return {
+            type: "plugin-placement",
+            pluginId: pluginId,
+            placementArea: placementArea
+        };
+    }
+
+    bindMenuItem(menuItem, commandSpec) {
+        if (menuItem == null || commandSpec == null) {
+            return false;
+        }
+
+        this.unbindMenuItem(menuItem);
+
+        let actionCommand = this.createActionCommand();
+        menuItem.setActionCommand(actionCommand);
+        menuItem.addActionListener(this);
+        this.commandStorage.set(actionCommand, commandSpec);
+        return true;
+    }
+
+    unbindMenuItem(menuItem) {
+        if (menuItem == null) {
+            return false;
+        }
+
+        let actionCommand = typeof menuItem.getActionCommand === "function"
+            ? menuItem.getActionCommand()
+            : null;
+        if (typeof actionCommand === "string" && actionCommand.length > 0) {
+            this.commandStorage.delete(actionCommand);
+        }
+
+        if (typeof menuItem.removeActionListener === "function") {
+            menuItem.removeActionListener(this);
+        }
+        if (typeof menuItem.setActionCommand === "function") {
+            menuItem.setActionCommand(null);
+        }
+        return true;
     }
 }

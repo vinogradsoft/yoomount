@@ -81,6 +81,46 @@ function resolveGroupId(tabContainer) {
     return "tabbed-pane-group";
 }
 
+function resolveSessionContextId(session = null) {
+    let payload = session != null ? session.payload : null;
+    let data = payload != null ? payload.data : null;
+    return data != null && typeof data.contextId === "string" && data.contextId.length > 0
+        ? data.contextId
+        : null;
+}
+
+function resolveTabbedPaneDnDProgram(tabContainer = null) {
+    let parent = tabContainer != null && typeof tabContainer.getParent === "function"
+        ? tabContainer.getParent()
+        : null;
+    let coordinator = parent != null && typeof parent.getDnDCoordinator === "function"
+        ? parent.getDnDCoordinator()
+        : null;
+
+    if (coordinator == null || typeof coordinator.createTabReorderDecisionMeta !== "function") {
+        return null;
+    }
+
+    return {
+        component: parent,
+        program: coordinator
+    };
+}
+
+function resolveLivePlacement(tabContainer, session = null, data = null, fallback = null) {
+    let resolved = resolveTabbedPaneDnDProgram(tabContainer);
+    if (resolved == null || typeof resolved.program.resolveStripDropPlacement !== "function") {
+        return fallback;
+    }
+
+    let placement = resolved.program.resolveStripDropPlacement(resolved.component, session, data);
+    if (placement == null || typeof placement !== "object") {
+        return fallback;
+    }
+
+    return placement;
+}
+
 class TabEntryDnDBehavior extends DnDBehavior {
 
     constructor(owner, tabId) {
@@ -157,6 +197,169 @@ export default class TabContainerDnDBehavior {
         this.tabSourceSpecs.delete(tabId);
         this.tabTargetSpecs.delete(tabId);
         return true;
+    }
+
+    getLastTabId() {
+        if (this.tabContainer == null || typeof this.tabContainer.getTabs !== "function") {
+            return null;
+        }
+
+        let tabs = this.tabContainer.getTabs();
+        if (!Array.isArray(tabs) || tabs.length < 1) {
+            return null;
+        }
+
+        let lastTab = tabs[tabs.length - 1];
+        return lastTab != null && typeof lastTab.getId === "function"
+            ? lastTab.getId()
+            : null;
+    }
+
+    createTabReorderDecisionMeta(targetId, {position = "before"} = {}) {
+        let resolved = resolveTabbedPaneDnDProgram(this.tabContainer);
+        if (resolved == null) {
+            return null;
+        }
+
+        return resolved.program.createTabReorderDecisionMeta(resolved.component, {
+            targetId: targetId,
+            position: position
+        });
+    }
+
+    acceptResolvedDrop(session, {targetContextId = null, position = "before", targetId = null} = {}) {
+        if (position === "end") {
+            return this.acceptContainerDrop(session, {
+                position: "end",
+                targetId: targetId
+            });
+        }
+
+        let payload = session != null ? session.payload : null;
+        let data = payload != null ? payload.data : null;
+        if (payload == null || payload.type !== DND_CONTENT_TYPES.TAB_CONTEXT) {
+            return {
+                accepted: false,
+                reason: "unsupported-type"
+            };
+        }
+        if (data == null || data.contextId === targetContextId) {
+            return {
+                accepted: false,
+                reason: "same-source"
+            };
+        }
+
+        if (this.tabContainer == null || typeof this.tabContainer.moveTabById !== "function") {
+            return {
+                accepted: false,
+                reason: "target-unavailable"
+            };
+        }
+
+        return {
+            accepted: true,
+            effect: DND_EFFECTS.MOVE,
+            meta: this.createTabReorderDecisionMeta(
+                typeof targetId === "string" && targetId.length > 0
+                    ? targetId
+                    : "tab-target:" + targetContextId,
+                {
+                    position: "before"
+                }
+            )
+        };
+    }
+
+    dropResolved(session, {targetContextId = null, position = "before"} = {}) {
+        if (position === "end") {
+            return this.dropContainer(session, {position: "end"});
+        }
+
+        let sourceContextId = resolveSessionContextId(session);
+        let moved = false;
+        if (typeof sourceContextId === "string"
+            && sourceContextId.length > 0
+            && typeof targetContextId === "string"
+            && targetContextId.length > 0
+            && this.tabContainer != null) {
+            moved = this.tabContainer.moveTabById(sourceContextId, targetContextId, "before");
+        }
+
+        if (moved && this.tabContainer != null && typeof this.tabContainer.selectTabById === "function") {
+            this.tabContainer.selectTabById(sourceContextId);
+        }
+
+        return {
+            moved: moved,
+            sourceContextId: sourceContextId,
+            targetContextId: targetContextId,
+            position: position
+        };
+    }
+
+    acceptContainerDrop(session, {position = "end", targetId = null} = {}) {
+        let payload = session != null ? session.payload : null;
+        if (payload == null || payload.type !== DND_CONTENT_TYPES.TAB_CONTEXT) {
+            return {
+                accepted: false,
+                reason: "unsupported-type"
+            };
+        }
+
+        let sourceContextId = resolveSessionContextId(session);
+        if (sourceContextId == null) {
+            return {
+                accepted: false,
+                reason: "invalid-payload"
+            };
+        }
+
+        let lastTabId = this.getLastTabId();
+        if (lastTabId == null || this.tabContainer == null || typeof this.tabContainer.moveTabById !== "function") {
+            return {
+                accepted: false,
+                reason: "target-unavailable"
+            };
+        }
+
+        if (position === "end" && sourceContextId === lastTabId) {
+            return {
+                accepted: false,
+                reason: "same-source"
+            };
+        }
+
+        return {
+            accepted: true,
+            effect: DND_EFFECTS.MOVE,
+            meta: this.createTabReorderDecisionMeta(targetId, {position: position})
+        };
+    }
+
+    dropContainer(session, {position = "end"} = {}) {
+        let sourceContextId = resolveSessionContextId(session);
+        let lastTabId = this.getLastTabId();
+        let moved = false;
+
+        if (sourceContextId != null
+            && lastTabId != null
+            && this.tabContainer != null
+            && typeof this.tabContainer.moveTabById === "function") {
+            let movePosition = position === "end" ? "after" : "before";
+            moved = this.tabContainer.moveTabById(sourceContextId, lastTabId, movePosition);
+        }
+
+        if (moved && this.tabContainer != null && typeof this.tabContainer.selectTabById === "function") {
+            this.tabContainer.selectTabById(sourceContextId);
+        }
+
+        return {
+            moved: moved,
+            sourceContextId: sourceContextId,
+            targetContextId: lastTabId,
+            position: position
+        };
     }
 
     createSourceSpec(tabId, tab) {
@@ -240,53 +443,21 @@ export default class TabContainerDnDBehavior {
                 let label = resolveTabLabel(tab);
                 return label != null ? "Insert before: " + label : "Insert before tab";
             },
-            accept({session}) {
-                let payload = session != null ? session.payload : null;
-                let data = payload != null ? payload.data : null;
-                if (payload == null || payload.type !== DND_CONTENT_TYPES.TAB_CONTEXT) {
-                    return {
-                        accepted: false,
-                        reason: "unsupported-type"
-                    };
-                }
-                if (data == null || data.contextId === tabId) {
-                    return {
-                        accepted: false,
-                        reason: "same-source"
-                    };
-                }
-
-                if (tabContainer == null || typeof tabContainer.moveTabById !== "function") {
-                    return {
-                        accepted: false,
-                        reason: "target-unavailable"
-                    };
-                }
-
-                return {
-                    accepted: true,
-                    effect: DND_EFFECTS.MOVE
-                };
+            accept(input = {}) {
+                let placement = resolveLivePlacement(tabContainer, input.session, input.data, {
+                    targetContextId: tabId,
+                    position: "before",
+                    targetId: "tab-target:" + tabId
+                });
+                return behavior.acceptResolvedDrop(input.session, placement);
             },
-            drop({session}) {
-                let payload = session != null ? session.payload : null;
-                let data = payload != null ? payload.data : null;
-                let sourceContextId = data != null ? data.contextId : null;
-
-                let moved = false;
-                if (typeof sourceContextId === "string" && sourceContextId.length > 0 && tabContainer != null) {
-                    moved = tabContainer.moveTabById(sourceContextId, tabId, "before");
-                }
-
-                if (moved) {
-                    behavior.tabContainer.selectTabById(sourceContextId);
-                }
-
-                return {
-                    moved: moved,
-                    sourceContextId: sourceContextId,
-                    targetContextId: tabId
-                };
+            drop(input = {}) {
+                let placement = resolveLivePlacement(tabContainer, input.session, input.data, {
+                    targetContextId: tabId,
+                    position: "before",
+                    targetId: "tab-target:" + tabId
+                });
+                return behavior.dropResolved(input.session, placement);
             }
         };
     }

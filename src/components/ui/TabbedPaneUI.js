@@ -5,12 +5,17 @@ import $ from "../../utils/DOMUtils.js";
 
 export default class TabbedPaneUI extends ComponentUI {
 
+    constructor() {
+        super();
+        this.template = container;
+    }
+
     static createUi(component) {
         return new TabbedPaneUI();
     }
 
     createHtml(component) {
-        component.html = $(container).attr("id", component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("TabbedPane", component.html, [
             "tabs-container",
             "workspace-container"

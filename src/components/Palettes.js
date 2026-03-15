@@ -4,6 +4,8 @@ import PalettesUI from "./ui/PalettesUI";
 import PropertyEvent from "./event/PropertyEvent";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
+import PluginSlotDnDBehavior from "../dnd/PluginSlotDnDBehavior";
+import PalettesDnDProgram from "../dnd/PalettesDnDProgram";
 
 export default class Palettes extends Panel {
 
@@ -16,6 +18,7 @@ export default class Palettes extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SingleSelectedModel());
         this.setUI(PalettesUI.createUi(this));
+        this.setDnDCoordinator(new PalettesDnDProgram());
         this.setSizeMode(data.sizeMode);
         this.setPosition(data.position);
     }
@@ -45,7 +48,7 @@ export default class Palettes extends Panel {
             return false;
         }
 
-        slot.setPluginName(pluginId);
+        slot.setPluginId(pluginId);
         let pluginEmbedding = this.getPluginEmbedding();
         let presentation = pluginEmbedding != null && typeof pluginEmbedding.getPresentation === "function"
             ? pluginEmbedding.getPresentation(pluginId)
@@ -92,11 +95,14 @@ export default class Palettes extends Panel {
             let pluginEmbedding = this.getPluginEmbedding();
             pluginEmbedding.clearPluginContainer(slot.getPlugin());
             slot.setPlugin(null);
+            this.refreshDnDBindings();
             return true;
         }
         slot = new Slot();
+        slot.setDnDBehavior(new PluginSlotDnDBehavior());
         this.bindSlotPlugin(slot, pluginId, {activateDeferred: true});
         this.add(slot);
+        this.refreshDnDBindings();
         return true;
     }
 
@@ -157,6 +163,54 @@ export default class Palettes extends Panel {
         return this.components.filter((component) => component instanceof Slot);
     }
 
+    getSlot(index) {
+        let slots = this.getSlots();
+        if (!Number.isInteger(index) || index < 0 || index >= slots.length) {
+            return null;
+        }
+
+        return slots[index];
+    }
+
+    getSlotIndexById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1) {
+            return -1;
+        }
+
+        let slots = this.getSlots();
+        return slots.findIndex((slot) => slot.getId() === slotId);
+    }
+
+    getSlotById(slotId) {
+        let slot = this.getComponent(slotId);
+        return slot instanceof Slot ? slot : null;
+    }
+
+    getSelectedSlotId() {
+        let selectedModel = this.getSelectedModel();
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        let slot = this.getSlot(selectedIndex);
+        return slot != null ? slot.getId() : null;
+    }
+
+    moveSlotById(sourceSlotId, targetSlotId, position = "before") {
+        let sourceIndex = this.getSlotIndexById(sourceSlotId);
+        let targetIndex = this.getSlotIndexById(targetSlotId);
+        if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) {
+            return false;
+        }
+
+        let normalizedPosition = position === "after" ? "after" : "before";
+        let destinationIndex = normalizedPosition === "after" ? targetIndex + 1 : targetIndex;
+        if (sourceIndex < destinationIndex) {
+            destinationIndex -= 1;
+        }
+
+        return this._moveSlotToIndex(sourceIndex, destinationIndex);
+    }
+
     getComponentOf(pluginId) {
         let slots = this.getSlots();
         if (slots.length === 0) {
@@ -164,12 +218,47 @@ export default class Palettes extends Panel {
         }
 
         for (let i = 0; i < slots.length; i++) {
-            if (slots[i].getPluginName() === pluginId) {
+            if (slots[i].getPluginId() === pluginId) {
                 return slots[i];
             }
         }
 
         return null;
+    }
+
+    _moveSlotToIndex(fromIndex, toIndex) {
+        if (!Number.isInteger(fromIndex) || !Number.isInteger(toIndex)) {
+            return false;
+        }
+
+        let slots = this.getSlots();
+        if (fromIndex < 0 || fromIndex >= slots.length || toIndex < 0 || toIndex >= slots.length) {
+            return false;
+        }
+
+        if (fromIndex === toIndex) {
+            return true;
+        }
+
+        let selectedSlotId = this.getSelectedSlotId();
+        let moved = slots.splice(fromIndex, 1)[0];
+        slots.splice(toIndex, 0, moved);
+
+        let nonSlots = this.components.filter((component) => !(component instanceof Slot));
+        this.components = slots.concat(nonSlots);
+
+        if (selectedSlotId != null) {
+            let selectedModel = this.getSelectedModel();
+            let selectedIndex = this.getSlotIndexById(selectedSlotId);
+            if (selectedModel != null
+                && selectedIndex !== -1
+                && typeof selectedModel.setSelectedIndex === "function") {
+                selectedModel.setSelectedIndex(selectedIndex);
+            }
+        }
+
+        this.transform(this);
+        return true;
     }
 
     setPosition(position) {

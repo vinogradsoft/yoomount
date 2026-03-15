@@ -30,9 +30,10 @@ export default class TabContainerUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr("id", component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("TabContainer", component.html, [
             "tabs-list",
+            "tabs-end-drop",
             "tabs-overflow-space",
             "tabs-header-controls"
         ]);

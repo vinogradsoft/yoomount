@@ -45,8 +45,8 @@ function normalizeEffects(effects) {
 }
 
 function normalizeSourceSpec(source) {
-    let spec = source != null && typeof source.getDnDSourceSpec === "function"
-        ? source.getDnDSourceSpec()
+    let spec = source != null && typeof source.toSourceSpec === "function"
+        ? source.toSourceSpec()
         : source;
 
     if (spec == null || typeof spec !== "object") {
@@ -63,9 +63,7 @@ function normalizeSourceSpec(source) {
 function normalizeTargetSpec(target) {
     let spec = target != null && typeof target.toTargetSpec === "function"
         ? target.toTargetSpec()
-        : target != null && typeof target.getDnDTargetSpec === "function"
-            ? target.getDnDTargetSpec()
-            : target;
+        : target;
 
     if (spec == null || typeof spec !== "object") {
         throw new Error("DnD target spec must be an object");
@@ -141,14 +139,12 @@ function normalizeDecisionResult(result, session) {
         };
     }
 
-    let accepted = result.accepted === true || result.canDrop === true;
+    let accepted = result.accepted === true;
     let effect = typeof result.effect === "string"
         ? result.effect
-        : typeof result.dropEffect === "string"
-            ? result.dropEffect
-            : accepted
-                ? defaultEffect
-                : DND_EFFECTS.NONE;
+        : accepted
+            ? defaultEffect
+            : DND_EFFECTS.NONE;
 
     if (accepted && !session.allowedEffects.includes(effect)) {
         return {
@@ -273,28 +269,9 @@ export default class DnDRuntime {
                 targetId: targetId,
                 data: data
             })
-            : typeof target.canDrop === "function"
-                ? target.canDrop({
-                    session: this.getCurrentSession(),
-                    targetId: targetId,
-                    data: data
-                })
-                : false;
+            : false;
 
         return normalizeDecisionResult(decision, session);
-    }
-
-    updateSession({targetId = null, data = null} = {}) {
-        let session = this.requireSession();
-        let resolvedTargetId = typeof targetId === "string" && targetId.length > 0
-            ? targetId
-            : session.activeTargetId;
-
-        if (typeof resolvedTargetId !== "string" || resolvedTargetId.length < 1) {
-            return this.getCurrentSession();
-        }
-
-        return this.enterTarget(resolvedTargetId, data);
     }
 
     enterTarget(targetId, data = null) {
@@ -334,10 +311,6 @@ export default class DnDRuntime {
         return this.getCurrentSession();
     }
 
-    finishSession({targetId = null, data = null} = {}) {
-        return this.drop(targetId, data);
-    }
-
     drop(targetId = null, data = null) {
         let session = this.requireSession();
         let resolvedTargetId = typeof targetId === "string" && targetId.length > 0
@@ -363,13 +336,6 @@ export default class DnDRuntime {
         if (target != null) {
             if (typeof target.drop === "function") {
                 result = target.drop({
-                    session: this.getCurrentSession(),
-                    targetId: resolvedTargetId,
-                    decision: decision,
-                    data: data
-                });
-            } else if (typeof target.performDrop === "function") {
-                result = target.performDrop({
                     session: this.getCurrentSession(),
                     targetId: resolvedTargetId,
                     decision: decision,

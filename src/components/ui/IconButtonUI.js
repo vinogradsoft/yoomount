@@ -1,6 +1,6 @@
 import BasicButtonUI from "./BasicButtonUI";
 import container from '../html/icon-button-container.html';
-import Model from "../BasicButtonModel";
+import Model from "../ToolModel";
 import {assertRequiredRoles} from "./RoleContract";
 import $ from "../../utils/DOMUtils.js";
 
@@ -33,7 +33,7 @@ export default class IconButtonUI extends BasicButtonUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("IconButton", component.html, [
             "icon-button-root"
         ]);

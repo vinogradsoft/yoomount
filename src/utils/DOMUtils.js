@@ -94,7 +94,7 @@ $.isFunction = function(value) {
  * @returns {boolean}
  */
 $.isEmptyObject = function(value) {
-    return value && Object.keys(value).length === 0;
+    return value != null && Object.keys(value).length === 0;
 };
 
 /**

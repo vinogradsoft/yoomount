@@ -1,7 +1,6 @@
 import MenuItem from "../MenuItem";
 import PopUpMenu from "../PopUpMenu";
 import MenuBarItem from "../MenuBarItem";
-import ComponentEvent from "../event/ComponentEvent";
 
 export default class UpdateMenuMutation {
 
@@ -59,8 +58,6 @@ export default class UpdateMenuMutation {
             if (Object.prototype.hasOwnProperty.call(params, "info")) {
                 menuItem.setLabelInfo(params.info);
             }
-            let event = new ComponentEvent(assistant, {popup: component}, "MENU_ITEM_UPDATE", menuItem);
-            assistant.fireUpdate(event);
             return;
         }
 

@@ -24,6 +24,17 @@ export default class Container extends Component {
         return this.slotSchema;
     }
 
+    setBus(bus) {
+        super.setBus(bus);
+        this.propagateBusToChildren(bus);
+    }
+
+    setDnDRuntime(dndRuntime) {
+        let runtime = super.setDnDRuntime(dndRuntime);
+        this.propagateDnDRuntimeToChildren(runtime);
+        return runtime;
+    }
+
     getSlotHostName() {
         if (typeof this.getName === 'function') {
             let name = this.getName();
@@ -176,6 +187,32 @@ export default class Container extends Component {
         return selector;
     }
 
+    propagateBusToChildren(bus) {
+        if (!Array.isArray(this.components) || this.components.length < 1) {
+            return;
+        }
+
+        for (let i = 0; i < this.components.length; i++) {
+            let component = this.components[i];
+            if (component != null && typeof component.setBus === "function") {
+                component.setBus(bus);
+            }
+        }
+    }
+
+    propagateDnDRuntimeToChildren(dndRuntime) {
+        if (!Array.isArray(this.components) || this.components.length < 1) {
+            return;
+        }
+
+        for (let i = 0; i < this.components.length; i++) {
+            let component = this.components[i];
+            if (component != null && typeof component.setDnDRuntime === "function") {
+                component.setDnDRuntime(dndRuntime);
+            }
+        }
+    }
+
     applySlotOverrides(slots) {
         if (slots == null) {
             return;
@@ -226,6 +263,8 @@ export default class Container extends Component {
             component.setInsertSpaceSelector(insertSpaceSelector);
         }
         component.setInsertSpaceName(insertSpaceName);
+        component.setBus(this.getBus());
+        component.setDnDRuntime(this.getDnDRuntime());
 
         this.components.push(component);
         let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
@@ -248,6 +287,8 @@ export default class Container extends Component {
         removed.setParent(null);
         removed.setInsertSpaceSelector(null);
         removed.setInsertSpaceName(null);
+        removed.setBus(null);
+        removed.setDnDRuntime(null);
         return removed;
     }
 

@@ -20,7 +20,7 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("Instruments", component.html, [
             "panel-root",
             "panel-slots"
@@ -53,34 +53,36 @@ export default class InstrumentsUI extends AbstractPanelUI {
     }
 
     transform(component) {
-        let model = component.getModel();
-
-        if (model == null) {
+        let html = component.getHtml();
+        let rootElement = html != null && typeof html.get === "function" ? html.get() : null;
+        if (!(rootElement instanceof Element) || typeof component.getTools !== "function") {
             return;
         }
 
-        let compHtml = component.getHtml();
-
-        let renderer = component.getRenderer();
-        let selectedIndex = typeof component.getSelected === "function"
-            ? component.getSelected()
-            : -1;
-        let max = model.getCount();
-        let html = [];
-        for (let i = 0; i < max; i++) {
-            let item = model.getItemAt(i);
-
-            let isSelected = i === selectedIndex;
-
-            let h = renderer.getVisualizeHtml(component, i, item, isSelected);
-            html.push(h);
+        let selector = typeof component.getSpaceSelector === "function"
+            ? component.getSpaceSelector()
+            : '[data-ym-role="panel-slots"]';
+        let slotsContainer = rootElement.matches(selector)
+            ? rootElement
+            : rootElement.querySelector(selector);
+        if (!(slotsContainer instanceof Element)) {
+            return;
         }
-        let container = $(compHtml).find(component.getSpaceSelector());
-        if (container) {
-            container.empty();
-            for (let el of html) {
-                container.append(el);
+
+        let tools = component.getTools();
+        for (let i = 0; i < tools.length; i++) {
+            let tool = tools[i];
+            let toolHtml = tool != null && tool.html != null
+                ? tool.html
+                : tool != null && typeof tool.getHtml === "function"
+                    ? tool.getHtml()
+                    : null;
+            let toolElement = toolHtml != null && typeof toolHtml.get === "function" ? toolHtml.get() : null;
+            if (!(toolElement instanceof Element)) {
+                continue;
             }
+
+            slotsContainer.appendChild(toolElement);
         }
     }
 

@@ -78,4 +78,97 @@ describe("DnDFeedbackRenderer", () => {
         expect(isolated.element.hasAttribute("data-ym-dnd-target-reject")).toBe(false);
     });
 
+    it("prefers explicit feedback targets over broad group highlighting", () => {
+        let renderer = new DnDFeedbackRenderer();
+        let active = createEntry("target-a", "tabs");
+        let grouped = createEntry("target-b", "tabs");
+        let workspace = createEntry("workspace-a", "tabs");
+
+        renderer.render({
+            session: {
+                state: DND_SESSION_STATES.OVER
+            },
+            activeEntry: {
+                ...active,
+                decision: {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE,
+                    meta: {
+                        feedback: {
+                            bodyTarget: "target-a",
+                            targets: [
+                                {
+                                    id: "target-a",
+                                    state: "accept",
+                                    over: true,
+                                    variant: "tab-reorder-target"
+                                },
+                                {
+                                    id: "workspace-a",
+                                    state: "accept",
+                                    over: false,
+                                    variant: "workspace-outline"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            targetEntries: [active, grouped, workspace]
+        });
+
+        expect(active.element.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(active.element.getAttribute("data-ym-dnd-target-over")).toBe("true");
+        expect(active.element.getAttribute("data-ym-dnd-target-variant")).toBe("tab-reorder-target");
+        expect(workspace.element.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(workspace.element.getAttribute("data-ym-dnd-target-variant")).toBe("workspace-outline");
+        expect(grouped.element.hasAttribute("data-ym-dnd-target-accept")).toBe(false);
+        expect(document.body.getAttribute("data-ym-dnd-target")).toBe("target-a");
+    });
+
+    it("supports selector-based explicit feedback targets", () => {
+        let renderer = new DnDFeedbackRenderer();
+        let active = createEntry("palettes:list", "palette");
+        let slot = document.createElement("div");
+        slot.id = "slot-b";
+        document.body.appendChild(slot);
+
+        renderer.render({
+            session: {
+                state: DND_SESSION_STATES.OVER
+            },
+            activeEntry: {
+                ...active,
+                decision: {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE,
+                    meta: {
+                        feedback: {
+                            bodyTarget: "palettes:list",
+                            targets: [
+                                {
+                                    selector: "[id=\"slot-b\"]",
+                                    state: "accept",
+                                    over: true,
+                                    variant: "palette-reorder-target"
+                                }
+                            ]
+                        }
+                    }
+                }
+            },
+            targetEntries: [active]
+        });
+
+        expect(slot.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(slot.getAttribute("data-ym-dnd-target-over")).toBe("true");
+        expect(slot.getAttribute("data-ym-dnd-target-variant")).toBe("palette-reorder-target");
+
+        renderer.clear({
+            targetEntries: [active]
+        });
+
+        expect(slot.hasAttribute("data-ym-dnd-target-accept")).toBe(false);
+    });
+
 });

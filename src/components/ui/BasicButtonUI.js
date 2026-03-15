@@ -1,6 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/icon-button-container.html';
-import Model from "../BasicButtonModel";
+import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
@@ -33,7 +33,7 @@ export default class BasicButtonUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
     }
 
     htmlInserted(component) {

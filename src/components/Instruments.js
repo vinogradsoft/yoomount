@@ -5,7 +5,15 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tool from "./Tool";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import DefaultInstrumentsModel from "./DefaultInstrumentsModel";
-import DefaultInstrumentRenderer from "./DefaultInstrumentRenderer";
+import InstrumentToolDnDBehavior from "../dnd/InstrumentToolDnDBehavior";
+import InstrumentsDnDProgram from "../dnd/InstrumentsDnDProgram";
+
+function createFallbackIcon(pluginName) {
+    let label = typeof pluginName === "string" && pluginName.length > 0
+        ? pluginName
+        : "?";
+    return "<div>" + label[0] + "</div>";
+}
 
 export default class Instruments extends Panel {
 
@@ -20,13 +28,13 @@ export default class Instruments extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SelectedInstrumentsModel());
         this.setUI(InstrumentsUI.createUi(this));
+        this.setDnDCoordinator(new InstrumentsDnDProgram());
         this.setPosition(data.position);
         this.modelHandler = new ModelHandler(this);
         this.selectedModel.addStateChangedListener(this.modelHandler);
         let defModel = new DefaultInstrumentsModel();
         defModel.addStateChangedListener(this.modelHandler);
         this.setModel(defModel);
-        this.setRenderer(new DefaultInstrumentRenderer());
     }
 
     getName() {
@@ -87,6 +95,15 @@ export default class Instruments extends Panel {
         this.model.removeItemAt(idx);
     }
 
+    moveItemById(sourceId, targetId, position = "before") {
+        let model = this.getModel();
+        if (model == null || typeof model.moveItemById !== "function") {
+            return false;
+        }
+
+        return model.moveItemById(sourceId, targetId, position);
+    }
+
     getItemOf(name) {
         let idx = this.model.getIndexOf(name);
         if (idx === -1) {
@@ -104,17 +121,6 @@ export default class Instruments extends Panel {
 
     getModel() {
         return this.model;
-    }
-
-    setRenderer(renderer) {
-        let oldValue = this.renderer;
-        this.renderer = renderer;
-        let event = new PropertyEvent(this, 'RENDERER_CHANGED', oldValue, renderer);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getRenderer() {
-        return this.renderer;
     }
 
     getSelected() {
@@ -180,18 +186,115 @@ export default class Instruments extends Panel {
     }
 
     getComponentOf(command) {
-        if (this.components.length === 0) {
+        let tools = this.getTools();
+        if (tools.length === 0) {
             return null;
         }
 
-        let idx = this.components.findIndex(function (currentValue) {
-            if (!(currentValue instanceof Tool)) {
-                return false;
-            }
-            return currentValue.getActionCommand() === command;
-        });
+        let idx = tools.findIndex((currentValue) => currentValue.getActionCommand() === command);
+        return idx === -1 ? null : tools[idx];
+    }
 
-        return this.getComponentAt(idx);
+    getTools() {
+        return this.components.filter((component) => component instanceof Tool);
+    }
+
+    getToolById(toolId) {
+        let tool = this.getComponent(toolId);
+        return tool instanceof Tool ? tool : null;
+    }
+
+    createTool(item = null, index = -1) {
+        let tool = new Tool();
+        tool.setDnDBehavior(new InstrumentToolDnDBehavior());
+        let itemId = item != null ? item.id : null;
+        if (typeof itemId === "string" && itemId.length > 0) {
+            tool.setId(itemId);
+        }
+
+        let pluginName = item != null ? item.name : null;
+        tool.setActionCommand(typeof pluginName === "string" ? pluginName : null);
+
+        let presentation = this.getPluginEmbedding().getPresentation(pluginName);
+        let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
+            ? presentation.title
+            : pluginName;
+        tool.setLabel(typeof title === "string" ? title : "");
+        tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
+            ? presentation.icon
+            : createFallbackIcon(pluginName));
+        tool.setSelected(index === this.getSelected());
+        tool.setEnable(!this.isDisabled(itemId));
+        return tool;
+    }
+
+    syncToolPresentation(tool, item = null, index = -1) {
+        if (!(tool instanceof Tool) || item == null || typeof item !== "object") {
+            return false;
+        }
+
+        let pluginName = item.name;
+        let presentation = this.getPluginEmbedding().getPresentation(pluginName);
+        let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
+            ? presentation.title
+            : pluginName;
+
+        tool.setActionCommand(typeof pluginName === "string" ? pluginName : null);
+        tool.setLabel(typeof title === "string" ? title : "");
+        tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
+            ? presentation.icon
+            : createFallbackIcon(pluginName));
+        tool.setSelected(index === this.getSelected());
+        tool.setEnable(!this.isDisabled(item != null ? item.id : null));
+        return true;
+    }
+
+    syncToolsFromModel() {
+        let model = this.getModel();
+        if (model == null || typeof model.getCount !== "function" || typeof model.getItemAt !== "function") {
+            return false;
+        }
+
+        let desiredIds = new Set();
+        let orderedTools = [];
+        let max = model.getCount();
+        for (let i = 0; i < max; i++) {
+            let item = model.getItemAt(i);
+            let itemId = item != null && typeof item.id === "string" && item.id.length > 0 ? item.id : null;
+            if (itemId == null) {
+                continue;
+            }
+
+            desiredIds.add(itemId);
+            let tool = this.getToolById(itemId);
+            if (!(tool instanceof Tool)) {
+                tool = this.createTool(item, i);
+                this.add(tool);
+            } else {
+                this.syncToolPresentation(tool, item, i);
+            }
+
+            orderedTools.push(tool);
+        }
+
+        let existingTools = this.getTools();
+        for (let i = 0; i < existingTools.length; i++) {
+            let tool = existingTools[i];
+            let toolId = typeof tool.getId === "function" ? tool.getId() : null;
+            if (typeof toolId === "string" && desiredIds.has(toolId)) {
+                continue;
+            }
+            this.removeComponent(tool);
+        }
+
+        let nonTools = this.components.filter((component) => !(component instanceof Tool));
+        this.components = orderedTools.concat(nonTools);
+        return true;
+    }
+
+    transform(initiator) {
+        this.syncToolsFromModel();
+        super.transform(initiator);
     }
 
     handlePluginRegistered(pluginName) {
@@ -253,6 +356,22 @@ class ModelHandler {
             if (selectedIndex > data.index) {
                 selectedIndex--;
                 selectedModel.setSelectedIndex(selectedIndex);
+            }
+        } else if (eventType === 'MOVE_ITEM') {
+            let selectedIndex = selectedModel.getSelectedIndex();
+            if (selectedIndex === data.sourceIndex) {
+                selectedModel.setSelectedIndex(data.destinationIndex);
+                return;
+            }
+
+            if (data.sourceIndex < selectedIndex && selectedIndex <= data.destinationIndex) {
+                selectedModel.setSelectedIndex(selectedIndex - 1);
+                return;
+            }
+
+            if (data.destinationIndex <= selectedIndex && selectedIndex < data.sourceIndex) {
+                selectedModel.setSelectedIndex(selectedIndex + 1);
+                return;
             }
         } else if (eventType === 'CLEAR_ITEMS') {
             selectedModel.clearSelection();

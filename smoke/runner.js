@@ -72,6 +72,7 @@
     async function main() {
         let query = parseQuery();
         let results = [];
+        let hasSelectedScenarios = query.names.length > 0;
 
         for (let i = 0; i < query.names.length; i++) {
             let name = query.names[i];
@@ -90,11 +91,17 @@
         let result = {
             scenario: query.scenario,
             suite: query.suite,
-            ok: results.every(function (item) {
+            ok: hasSelectedScenarios && results.every(function (item) {
                 return item.ok === true;
             }),
             results: results
         };
+
+        if (!hasSelectedScenarios) {
+            let selectionKind = query.scenario ? 'scenario' : (query.suite ? 'suite' : 'default suite');
+            let selectionValue = query.scenario || query.suite || '(default)';
+            result.error = 'No smoke scenarios selected for ' + selectionKind + ' "' + selectionValue + '".';
+        }
 
         writeResult(result);
     }

@@ -4,6 +4,9 @@ import {DND_CONTENT_TYPES, DND_EFFECTS} from "../../src/dnd/DnDConstants.js";
 
 function createTab(label) {
     return {
+        getId() {
+            return label.toLowerCase();
+        },
         getLabel() {
             return label;
         }
@@ -60,8 +63,32 @@ describe("TabContainerDnDBehavior", () => {
         expect(target.feedbackLabel()).toBe("Insert before: Alpha");
     });
 
-    it("accepts and drops tab reorders through the container owner", () => {
+    it("routes tab reorder through owner-backed tab targets", () => {
         let tabContainer = {
+            getParent() {
+                return {
+                    getId() {
+                        return "pane-1";
+                    },
+                    getDnDCoordinator() {
+                        return {
+                            createTabReorderDecisionMeta(component, {targetId, position}) {
+                                return {
+                                    feedback: {
+                                        bodyTarget: targetId,
+                                        targets: []
+                                    },
+                                    preview: {
+                                        mode: "inline-source-clone",
+                                        targetId,
+                                        position
+                                    }
+                                };
+                            }
+                        };
+                    }
+                };
+            },
             moveTabById: vi.fn(() => true),
             selectTabById: vi.fn()
         };
@@ -77,7 +104,7 @@ describe("TabContainerDnDBehavior", () => {
                     }
                 }
             }
-        })).toEqual({
+        })).toMatchObject({
             accepted: true,
             effect: DND_EFFECTS.MOVE
         });
@@ -94,10 +121,84 @@ describe("TabContainerDnDBehavior", () => {
         })).toEqual({
             moved: true,
             sourceContextId: "ctx-source",
-            targetContextId: "ctx-target"
+            targetContextId: "ctx-target",
+            position: "before"
         });
         expect(tabContainer.moveTabById).toHaveBeenCalledWith("ctx-source", "ctx-target", "before");
         expect(tabContainer.selectTabById).toHaveBeenCalledWith("ctx-source");
+    });
+
+    it("uses strip-level live placement when hovered tab target is no longer the real insertion point", () => {
+        let resolveStripDropPlacement = vi.fn(() => ({
+            targetContextId: "ctx-next",
+            position: "before",
+            targetId: "tab-target:ctx-next"
+        }));
+        let tabContainer = {
+            getParent() {
+                return {
+                    getId() {
+                        return "pane-1";
+                    },
+                    getDnDCoordinator() {
+                        return {
+                            resolveStripDropPlacement,
+                            createTabReorderDecisionMeta(component, {targetId, position}) {
+                                return {
+                                    feedback: {
+                                        bodyTarget: targetId,
+                                        targets: []
+                                    },
+                                    preview: {
+                                        mode: "inline-source-clone",
+                                        targetId,
+                                        position
+                                    }
+                                };
+                            }
+                        };
+                    }
+                };
+            },
+            moveTabById: vi.fn(() => true),
+            selectTabById: vi.fn()
+        };
+        let behavior = new TabContainerDnDBehavior(tabContainer);
+        let target = behavior.createTargetSpec("ctx-hovered", createTab("Hovered"));
+        let session = {
+            id: "session-1",
+            payload: {
+                type: DND_CONTENT_TYPES.TAB_CONTEXT,
+                data: {
+                    contextId: "ctx-source"
+                }
+            }
+        };
+
+        expect(target.accept({
+            session,
+            data: {
+                domEvent: {clientX: 140}
+            }
+        })).toMatchObject({
+            accepted: true,
+            effect: DND_EFFECTS.MOVE
+        });
+
+        expect(target.drop({
+            session,
+            data: {
+                domEvent: {clientX: 140}
+            }
+        })).toEqual({
+            moved: true,
+            sourceContextId: "ctx-source",
+            targetContextId: "ctx-next",
+            position: "before"
+        });
+
+        expect(resolveStripDropPlacement).toHaveBeenCalled();
+        expect(tabContainer.moveTabById).toHaveBeenCalledWith("ctx-source", "ctx-next", "before");
     });
 
     it("rejects unsupported drops, same-source drops and unavailable targets", () => {
@@ -139,6 +240,49 @@ describe("TabContainerDnDBehavior", () => {
             accepted: false,
             reason: "target-unavailable"
         });
+    });
+
+    it("accepts and drops tab reorders onto the strip end through the container owner", () => {
+        let tabContainer = {
+            getTabs() {
+                return [
+                    createTab("Alpha"),
+                    createTab("Beta"),
+                    {
+                        getId() {
+                            return "ctx-last";
+                        },
+                        getLabel() {
+                            return "Gamma";
+                        }
+                    }
+                ];
+            },
+            moveTabById: vi.fn(() => true),
+            selectTabById: vi.fn()
+        };
+        let behavior = new TabContainerDnDBehavior(tabContainer);
+        let session = {
+            payload: {
+                type: DND_CONTENT_TYPES.TAB_CONTEXT,
+                data: {
+                    contextId: "ctx-source"
+                }
+            }
+        };
+
+        expect(behavior.acceptContainerDrop(session, {position: "end"})).toMatchObject({
+            accepted: true,
+            effect: DND_EFFECTS.MOVE
+        });
+        expect(behavior.dropContainer(session, {position: "end"})).toEqual({
+            moved: true,
+            sourceContextId: "ctx-source",
+            targetContextId: "ctx-last",
+            position: "end"
+        });
+        expect(tabContainer.moveTabById).toHaveBeenCalledWith("ctx-source", "ctx-last", "after");
+        expect(tabContainer.selectTabById).toHaveBeenCalledWith("ctx-source");
     });
 
 });

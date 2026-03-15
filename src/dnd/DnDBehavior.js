@@ -1,33 +1,21 @@
 export default class DnDBehavior {
 
-    canStartDrag(component, context = {}) {
-        return false;
-    }
-
-    createPayload(component, context = {}) {
-        return null;
-    }
-
-    getAllowedEffects(component, context = {}) {
-        return null;
-    }
-
     createSourceSpec(component, context = {}) {
         return null;
-    }
-
-    acceptDrop(component, session, surface = null, context = {}) {
-        return {
-            accepted: false,
-            reason: "unsupported-target"
-        };
     }
 
     getFeedback(component, session, surface = null, context = {}) {
         return null;
     }
 
-    handleDrop(component, session, surface = null, context = {}) {
+    accept(component, session, surface = null, context = {}) {
+        return {
+            accepted: false,
+            reason: "unsupported-target"
+        };
+    }
+
+    drop(component, session, surface = null, context = {}) {
         return {
             accepted: false,
             reason: "unsupported-target"
@@ -45,11 +33,25 @@ export default class DnDBehavior {
         let behavior = this;
         return {
             id: "target:" + componentId,
+            feedbackLabel(input = {}) {
+                let feedback = behavior.getFeedback(
+                    component,
+                    Object.prototype.hasOwnProperty.call(input, "session") ? input.session : null,
+                    null,
+                    context
+                );
+                if (typeof feedback === "string" && feedback.length > 0) {
+                    return feedback;
+                }
+                return feedback != null && typeof feedback.label === "string" && feedback.label.length > 0
+                    ? feedback.label
+                    : null;
+            },
             accept(input = {}) {
-                return behavior.acceptDrop(component, input.session, null, context);
+                return behavior.accept(component, input.session, null, context);
             },
             drop(input = {}) {
-                return behavior.handleDrop(component, input.session, null, context);
+                return behavior.drop(component, input.session, null, context);
             }
         };
     }

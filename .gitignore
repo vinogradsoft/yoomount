@@ -26,4 +26,8 @@
 /docs/work/
 /docs/work/**
 !/docs/
-!/docs/*
+!/docs/**
+
+# Local-only dev example entry points
+/index.html
+/src/dev-local.js

@@ -33,7 +33,7 @@ export default class MenuItemUI extends ToolUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("MenuItem", component.html, [
             "menu-item-root",
             "menu-item-icon",

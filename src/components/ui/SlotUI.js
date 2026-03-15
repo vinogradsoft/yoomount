@@ -6,6 +6,30 @@ import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 
+function normalizeHtmlContent(content) {
+    if (content == null) {
+        return "";
+    }
+
+    if (typeof content === "string") {
+        let value = content.trim();
+        if (value === "null" || value === "undefined") {
+            return "";
+        }
+    }
+
+    return content;
+}
+
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&#39;");
+}
+
 export default class SlotUI extends ComponentUI {
 
     constructor() {
@@ -44,7 +68,7 @@ export default class SlotUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("Slot", component.html, [
             "slot-root",
             "slot-content",
@@ -68,12 +92,42 @@ export default class SlotUI extends ComponentUI {
 
     renderLabel(component, html) {
         let el = $(html).find('[data-ym-role="slot-title"]');
-        if (el) el.html(component.getLabel());
+        if (el) el.html(normalizeHtmlContent(component.getLabel()));
+    }
+
+    resolveFallbackIconMarkup(component) {
+        let candidates = [
+            typeof component.getLabel === "function" ? component.getLabel() : null,
+            typeof component.getPluginId === "function" ? component.getPluginId() : null
+        ];
+
+        for (let i = 0; i < candidates.length; i++) {
+            let value = typeof candidates[i] === "string" ? candidates[i].trim() : "";
+            if (value.length < 1) {
+                continue;
+            }
+
+            let match = value.match(/[A-Za-zА-Яа-я0-9]/u);
+            let glyph = match != null ? match[0].toUpperCase() : value[0].toUpperCase();
+            return '<span class="cmln-slot-icon-fallback">' + escapeHtml(glyph) + '</span>';
+        }
+
+        return '<span class="cmln-slot-icon-fallback">?</span>';
     }
 
     renderIcon(component, html, icon) {
         let el = $(html).find('[data-ym-role="slot-icon"]');
-        if (el) el.html(icon);
+        if (!el) {
+            return;
+        }
+
+        let normalized = normalizeHtmlContent(icon);
+        if (typeof normalized === "string" && normalized.trim().length > 0) {
+            el.html(normalized);
+            return;
+        }
+
+        el.html(this.resolveFallbackIconMarkup(component));
     }
 
     firePropertyChange(propertyEvent) {

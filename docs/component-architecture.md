@@ -1,0 +1,294 @@
+# Component Architecture
+
+This file is normative for component design and refactoring in this repository.
+
+## Logical unit model
+
+A platform component is a logical unit that may consist of:
+- a root `Component` or `Container`
+- its `Model`
+- its `UI`
+- direct structural child components known by contract
+- internal interaction helpers required for rendering or behavior
+- optional attached UI objects such as menu or popup
+- optional plugin/runtime support if that is part of the component contract
+
+Responsibilities must be split by purpose, not only by technical layer.
+
+## Architectural roles
+
+Use this mental model:
+- `Component` = logical unit
+- `Container` = component that owns child composition
+- `Model` = canonical state holder
+- `UI` = projection layer
+- shell/coordinator = composes subsystems and coordinates them
+- helper/controller/manager = narrow internal structural or interaction support
+- renderer = lightweight render helper for high-volume or snapshot rendering
+- attached UI object = popup/menu/overlay/floating interaction object
+- plugin = configurable participant in the runtime
+- capability = declared ability exposed to other participants
+
+Do not blur these roles without a strong reason.
+
+## Root, model, and UI boundaries
+
+### Root component
+
+The root component owns the logical unit and may:
+- own its model
+- own direct mandatory structural parts
+- expose the public API of the logical unit
+- proxy selected APIs of direct mandatory parts when it improves usability
+- coordinate direct known parts
+
+The root must not:
+- become a bag of convenience wrappers
+- duplicate ownership already assigned to a child owner
+- proxy methods only to preserve old call sites
+- mutate deep internals through component boundaries
+- become a transport endpoint by accident
+- become a hidden replay/planning engine
+
+### Model
+
+The model is the canonical state holder.
+
+The model should:
+- hold the state that defines the component at a point in time
+- expose stable getters/setters/update methods
+- define the state shape expected by component and UI
+
+The model should not:
+- perform DOM work
+- own rendering concerns
+- orchestrate unrelated child components
+- contain transport hacks for legacy flows
+
+User-defined models are allowed, but they must preserve the contract expected by the component and UI.
+
+### UI
+
+UI is a projection layer, not only a DOM layer.
+
+UI may:
+- read component/model state
+- update component DOM
+- synchronize direct structural parts known by contract
+- synchronize internal helpers/controllers needed for rendering or interaction
+
+UI must not:
+- become the owner of canonical domain state
+- skip across component boundaries
+- reach through a child into the child’s internal subtree
+- replace missing domain ownership with DOM-side hacks
+
+## Direct-knowledge rule
+
+A parent component or UI may coordinate only:
+- itself
+- its own model
+- its own DOM
+- direct parts known by contract
+- internal helpers it owns
+
+It may not coordinate internals of child components beyond their declared public contract.
+
+## Public composite parts vs internal structural parts
+
+### Public composite parts
+
+A component may own direct child components that are part of its public logical usefulness.
+
+Examples:
+- `TabbedPane -> TabContainer`
+- `TabbedPane -> content host / editor host`
+- `Slot -> plugin`
+
+The root component may create such parts by default, expose them through public API, proxy selected APIs, and synchronize them with root state if the part is mandatory for the logical unit.
+
+### Internal structural parts
+
+A UI implementation may create and manage internal structural parts needed for rendering and interaction.
+
+Examples:
+- overflow button
+- popup menu
+- overflow controller
+- lightweight internal helper components
+- temporary structural wrappers required by the template
+
+These parts must not become a second owner of domain state or bypass component boundaries.
+
+## Construction rules
+
+### Default models and default child components
+
+A component or UI may create default models or default direct child components only when:
+- the model/child is mandatory for the logical unit
+- the component contract explicitly expects that part
+- the created object follows the API the component/UI knows how to work with
+- ownership remains explicit
+
+### Public API and proxy methods
+
+A root component may proxy to:
+- its own model
+- its direct mandatory child component
+- an internal API that is part of the logical unit contract
+
+Proxy only when it improves usability of the logical unit. Do not mirror internal shape mechanically.
+
+### Attached UI objects
+
+Menus, popups, overlays, and similar objects are attachment relations, not generic child composition.
+
+Their lifecycle and positioning belong to:
+- the owning component
+- the UI-owned controller/service
+- or a dedicated interaction manager
+
+## Rendering rules
+
+### `UI.transform(...)`
+
+`UI.transform(...)` is the projection step of logical-unit state at a specific point in time.
+
+It may:
+- read current component/model state
+- update DOM accordingly
+- synchronize direct structural parts known by contract
+- synchronize internal helpers/controllers needed for rendering/interaction
+
+It must not:
+- perform arbitrary deep mutations outside direct knowledge
+- introduce hidden state ownership
+
+### Render helpers
+
+Render helpers are allowed for:
+- simple repeated list items
+- high-volume row/column rendering
+- snapshot-like rendering of known visual states
+
+They must not become canonical state owners or implement business mutations.
+
+## Designing new components
+
+### Design from the logical unit outward
+
+Start with:
+1. What is the component for?
+2. What does the platform user want to do with it?
+3. What are the mandatory parts required for that usefulness?
+4. Which parts are public contract parts and which are internal implementation parts?
+
+Prefer semantic root APIs such as:
+- `openHost(host)`
+- `addItem(data)`
+- `setActiveDocument(id)`
+
+Avoid root APIs that mirror internal implementation types such as:
+- `addTab(tab)`
+- `setLeafItem(item)`
+- `attachInternalNode(node)`
+
+### Identify roles before classes
+
+Before introducing classes, identify:
+- root logical unit owner
+- state owner
+- ordering/selection owner
+- content lifecycle owner
+- leaf item
+- internal structural helper
+- rendering helper
+- interaction helper
+- transport adapter
+- capability provider
+
+### Introduce nested owners when invariants exist
+
+If a part has its own:
+- state
+- invariants
+- add/remove/update operations
+- ordering
+- selection
+- lifecycle
+- coordination logic
+
+then it usually deserves its own owner/component/container.
+
+### Leaf components
+
+Use leaf components for leaf responsibilities only.
+
+A leaf is appropriate when the part:
+- mostly stores local item state
+- does not own a sub-collection
+- does not coordinate several sub-parts
+- does not define a separate subsystem
+- mostly describes local rendering state
+
+### Parent knows child by role, not internals
+
+A parent may know a direct child only by:
+- the child’s architectural role
+- the child’s public contract
+- the capabilities it needs from that child
+
+### Pass capabilities, not internal objects
+
+Prefer narrow capability APIs instead of passing concrete internal objects.
+
+Good examples:
+- tab presentation API
+- selection API
+- close API
+- activation API
+- menu trigger API
+- document operation API
+
+### Decompose downward through direct owners
+
+When logic becomes too complex for the root component:
+1. identify the grouped responsibility
+2. introduce or use the direct owner for that grouped part
+3. move the logic there
+4. keep the root aware only of that owner’s contract
+
+## Project-specific guidance
+
+### Tab systems
+
+For tab systems:
+- `Tab` is a leaf item/view-model
+- `TabContainer` owns tab state
+- `TabbedPane` is a shell/coordinator for the logical unit
+- content lifecycle must not live inside `Tab`
+- overflow presentation belongs to the tab container rendering/interactivity layer
+- hidden tab calculation must not become a second owner of tab state
+
+### Menus and popups
+
+Menus and popups may be attached UI objects.
+Positioning and visibility are interaction/rendering concerns.
+Menu attachment does not automatically mean domain child ownership.
+
+### Overflow and layout helpers
+
+Overflow/layout helpers are allowed when they:
+- support rendering or interaction
+- remain explicit in ownership
+- do not replace the true owner of state
+- do not bypass component boundaries
+
+### Extensibility for platform users
+
+Platform users should be able to:
+- access mandatory public composite parts through stable API
+- plug in custom child components where the contract allows it
+- extend models by preserving expected methods
+- use the public logical unit API without depending on hidden internal helpers
+

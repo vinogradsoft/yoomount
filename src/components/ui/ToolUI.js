@@ -42,7 +42,7 @@ export default class ToolUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("Tool", component.html, [
             "tool-root",
             "tool-icon"

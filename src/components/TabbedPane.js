@@ -5,7 +5,7 @@ import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
 import SlotSchema from "./SlotSchema";
-import TabbedPaneDnDCoordinator from "../dnd/TabbedPaneDnDCoordinator";
+import TabbedPaneDnDProgram from "../dnd/TabbedPaneDnDProgram";
 import {
     WORKSPACE_HOST_CAPABILITY,
     WORKSPACE_HOST_CAPABILITY_DECLARATION
@@ -78,7 +78,7 @@ export default class TabbedPane extends Container {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
 
-        this.setDnDCoordinator(new TabbedPaneDnDCoordinator());
+        this.setDnDCoordinator(new TabbedPaneDnDProgram());
         this.configureContentHost(this.contentHost);
         this.init();
         this.setTabContainer(this.tabContainer);
@@ -342,6 +342,10 @@ export default class TabbedPane extends Container {
             return this.ui.getDefaultSelectorOfEditorSpace(this);
         }
         return this.selectorOfEditorSpace;
+    }
+
+    getSelectorOfTabEndDropSpace() {
+        return '[data-ym-role="tabs-end-drop"]';
     }
 
     setSelectorOfEditorSpace(selector) {

@@ -4,19 +4,14 @@ export default class DnDCoordinator {
         return [];
     }
 
-    resolveActiveSurface(session, hit, component) {
-        return null;
+    accept(component, session, surface = null) {
+        return {
+            accepted: false,
+            reason: "unsupported-target"
+        };
     }
 
-    applyFeedback(component, surface, session) {
-        return false;
-    }
-
-    clearFeedback(component) {
-        return false;
-    }
-
-    performDrop(component, surface, session) {
+    drop(component, session, surface = null) {
         return {
             accepted: false,
             reason: "unsupported-target"

@@ -104,7 +104,7 @@ describe("DnDRuntime", () => {
             payload: {
                 type: DND_CONTENT_TYPES.PLUGIN_SLOT,
                 data: {
-                    pluginName: "alpha"
+                    pluginId: "alpha"
                 }
             }
         });
@@ -138,28 +138,28 @@ describe("DnDRuntime", () => {
             type: DND_CONTENT_TYPES.TAB_CONTEXT,
             allowedEffects: [DND_EFFECTS.MOVE]
         });
-        let performDrop = vi.fn();
+        let drop = vi.fn();
         runtime.registerTarget({
             id: "target-a",
-            canDrop() {
+            accept() {
                 return {
                     accepted: false,
                     reason: "unsupported-target"
                 };
             },
-            performDrop
+            drop
         });
 
         runtime.startSession({sourceId: "source-a"});
 
-        expect(runtime.updateSession({targetId: "target-a"})).toEqual({
+        expect(runtime.enterTarget("target-a")).toEqual({
             accepted: false,
             effect: DND_EFFECTS.NONE,
             reason: "unsupported-target",
             meta: null
         });
 
-        expect(runtime.finishSession({targetId: "target-a"})).toEqual({
+        expect(runtime.drop("target-a")).toEqual({
             accepted: false,
             targetId: "target-a",
             decision: {
@@ -174,7 +174,7 @@ describe("DnDRuntime", () => {
             state: DND_SESSION_STATES.DRAGGING,
             activeTargetId: null
         });
-        expect(performDrop).not.toHaveBeenCalled();
+        expect(drop).not.toHaveBeenCalled();
 
         runtime.removeStateListener(fnListener);
         runtime.cancelSession("cleanup");

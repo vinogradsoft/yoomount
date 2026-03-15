@@ -10,7 +10,7 @@ describe("DnDSession", () => {
             payload: {
                 type: "plugin-slot",
                 data: {
-                    pluginName: "alpha"
+                    pluginId: "alpha"
                 }
             },
             allowedEffects: ["copy", "move"],
@@ -29,14 +29,14 @@ describe("DnDSession", () => {
         let json = session.toJSON();
         let clone = session.clone();
 
-        json.payload.data.pluginName = "beta";
+        json.payload.data.pluginId = "beta";
         json.meta.sourceLabel = "Changed";
         json.activeDecision.effect = "copy";
 
         expect(session.payload).toEqual({
             type: "plugin-slot",
             data: {
-                pluginName: "alpha"
+                pluginId: "alpha"
             }
         });
         expect(session.meta).toEqual({

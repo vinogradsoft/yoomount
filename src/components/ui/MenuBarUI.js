@@ -16,7 +16,7 @@ export default class MenuBarUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("MenuBar", component.html, [
             "menu-bar-root"
         ]);

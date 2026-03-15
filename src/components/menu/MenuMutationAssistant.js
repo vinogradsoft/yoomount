@@ -64,14 +64,6 @@ export default class MenuMutationAssistant {
         this.listeners.delete(listener);
     }
 
-    fireUpdate(event) {
-        for (let listener of this.listeners.values()) {
-            if (listener != null && typeof listener.menuItemUpdated === "function") {
-                listener.menuItemUpdated(event);
-            }
-        }
-    }
-
     fireCreate(event) {
         for (let listener of this.listeners.values()) {
             if (listener != null && typeof listener.menuItemCreated === "function") {

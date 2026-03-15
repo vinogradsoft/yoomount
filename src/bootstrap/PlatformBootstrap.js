@@ -2,6 +2,7 @@ import Frame from "../components/Frame";
 import Bus from "../bus/Bus";
 import {createReplayContributionRegistry} from "../bus/ReplayContributionRegistry";
 import {createRuntimePluginDefinitionDescriptor} from "../bus/RuntimePluginDefinitionDescriptor";
+import DnDRuntime from "../dnd/DnDRuntime";
 import DocumentHeadAssetLoader from "./DocumentHeadAssetLoader";
 import FrameEnvironment from "./FrameEnvironment";
 import PluginCatalogManifestResolver from "./PluginCatalogManifestResolver";
@@ -50,6 +51,7 @@ export default class PlatformBootstrap {
     constructor({
         frameFactory = null,
         busFactory = null,
+        dndRuntimeFactory = null,
         queueTransportFactory = null,
         assetLoader = new DocumentHeadAssetLoader(),
         environmentFactory = null,
@@ -65,6 +67,9 @@ export default class PlatformBootstrap {
             : (queueTransport) => new Bus({
                 queueTransport: queueTransport
             });
+        this.dndRuntimeFactory = typeof dndRuntimeFactory === "function"
+            ? dndRuntimeFactory
+            : () => new DnDRuntime();
         this.queueTransportFactory = typeof queueTransportFactory === "function"
             ? queueTransportFactory
             : (queueTransportConfig) => createQueueTransport(queueTransportConfig);
@@ -116,14 +121,16 @@ export default class PlatformBootstrap {
     bootstrap(config) {
         let frame = this.frameFactory();
         let bus = this.createBus(config.getQueueTransportConfig());
+        let dndRuntime = this.createDnDRuntime();
         let environment = this.createEnvironment(config.getJsonObject());
 
         this.applyRecordReplayAssembly(config, bus);
         frame.setRuntimeConfig(config);
         frame.setBus(bus);
+        frame.setDnDRuntime(dndRuntime);
         this.exposeDebugBus(bus);
         this.loadSystemStyles(config.getJsonObject().styles);
-        this.bindEnvironmentToBus(environment, bus);
+        this.bindEnvironmentToRuntime(environment, bus, dndRuntime);
         frame.buildFromEnvironment(environment);
         frame.setVisible(true);
         this.publishConfiguredPlugins(config, bus);
@@ -131,7 +138,8 @@ export default class PlatformBootstrap {
         return {
             frame: frame,
             config: config,
-            bus: bus
+            bus: bus,
+            dndRuntime: dndRuntime
         };
     }
 
@@ -142,6 +150,17 @@ export default class PlatformBootstrap {
             throw new Error("PlatformBootstrap busFactory must return a Bus-like instance");
         }
         return bus;
+    }
+
+    createDnDRuntime() {
+        let dndRuntime = this.dndRuntimeFactory();
+        if (dndRuntime == null
+            || typeof dndRuntime.registerSource !== "function"
+            || typeof dndRuntime.registerTarget !== "function"
+            || typeof dndRuntime.addStateListener !== "function") {
+            throw new Error("PlatformBootstrap dndRuntimeFactory must return a DnDRuntime-like instance");
+        }
+        return dndRuntime;
     }
 
     createQueueTransport(queueTransportConfig = null) {
@@ -343,11 +362,12 @@ export default class PlatformBootstrap {
         return environment;
     }
 
-    bindEnvironmentToBus(environment, bus) {
+    bindEnvironmentToRuntime(environment, bus, dndRuntime) {
         environment.addCreationListener({
             componentCreated(event) {
                 let component = event.getValue();
                 component.setBus(bus);
+                component.setDnDRuntime(dndRuntime);
                 let participant = createComponentTransportParticipant(component) || component;
                 let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
                     ? bus.getPluginDefinitionRegistry()

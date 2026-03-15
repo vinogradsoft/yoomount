@@ -2,6 +2,7 @@ import HierarchyManager from "../HierarchyManager";
 import LayoutManager from "../LayoutManager";
 import DnDDomBridge from "../../dnd/DnDDomBridge";
 import $ from "../../utils/DOMUtils.js";
+import {cloneTemplateElement, readTemplateVariant} from "./TemplateSupport";
 
 var documentHandler = null;
 var componentHandler = null;
@@ -20,7 +21,9 @@ export default class ComponentUI {
         this.compHandler = componentHandler;
         this.hierarchyManager = this.createHierarchyManager();
         this.layoutManager = this.createLayoutManager();
-        this.dndBridge = new DnDDomBridge();
+        this.template = null;
+        this.templateVariants = null;
+        this.dndBridges = new WeakMap();
         this.dndBindings = new WeakMap();
     }
 
@@ -163,11 +166,63 @@ export default class ComponentUI {
         return this.resolveDnDElement(component, "data-ym-dnd-target");
     }
 
-    resolveDnDSourceSpec(component) {
-        if (component == null || typeof component.getDnDSourceSpec !== "function") {
+    resolveDnDService(component) {
+        if (component == null || typeof component.getDnDRuntime !== "function") {
             return null;
         }
-        let spec = component.getDnDSourceSpec();
+
+        let service = component.getDnDRuntime();
+        if (service != null) {
+            return service;
+        }
+
+        if (typeof component.getTopAncestor !== "function") {
+            return null;
+        }
+
+        let ancestor = component.getTopAncestor();
+        if (ancestor == null || ancestor === component || typeof ancestor.getDnDRuntime !== "function") {
+            return null;
+        }
+
+        return ancestor.getDnDRuntime();
+    }
+
+    getDnDBridge(component) {
+        let service = this.resolveDnDService(component);
+        if (service == null) {
+            return null;
+        }
+
+        let bridge = this.dndBridges.get(service);
+        if (bridge != null) {
+            return bridge;
+        }
+
+        bridge = new DnDDomBridge(service);
+        this.dndBridges.set(service, bridge);
+        return bridge;
+    }
+
+    resolveDnDBehavior(component) {
+        return component != null && typeof component.getDnDBehavior === "function"
+            ? component.getDnDBehavior()
+            : null;
+    }
+
+    resolveDnDCoordinator(component) {
+        return component != null && typeof component.getDnDCoordinator === "function"
+            ? component.getDnDCoordinator()
+            : null;
+    }
+
+    resolveDnDSourceSpec(component) {
+        let behavior = this.resolveDnDBehavior(component);
+        if (behavior == null || typeof behavior.createSourceSpec !== "function") {
+            return null;
+        }
+
+        let spec = behavior.createSourceSpec(component, {component: component});
         if (spec == null || typeof spec !== "object") {
             return null;
         }
@@ -178,10 +233,12 @@ export default class ComponentUI {
     }
 
     resolveDnDTargetSpec(component) {
-        if (component == null || typeof component.getDnDTargetSpec !== "function") {
+        let behavior = this.resolveDnDBehavior(component);
+        if (behavior == null || typeof behavior.createTargetSpec !== "function") {
             return null;
         }
-        let spec = component.getDnDTargetSpec();
+
+        let spec = behavior.createTargetSpec(component, {component: component});
         if (spec == null || typeof spec !== "object") {
             return null;
         }
@@ -251,11 +308,18 @@ export default class ComponentUI {
     }
 
     resolveDnDSurfaces(component) {
-        if (component == null || typeof component.getDnDSurfaces !== "function") {
+        let coordinator = this.resolveDnDCoordinator(component);
+        if (coordinator != null && typeof coordinator.getSurfaces === "function") {
+            let surfaces = coordinator.getSurfaces(component);
+            return Array.isArray(surfaces) ? surfaces.filter(Boolean) : [];
+        }
+
+        let behavior = this.resolveDnDBehavior(component);
+        if (behavior == null || typeof behavior.getSurfaces !== "function") {
             return [];
         }
 
-        let surfaces = component.getDnDSurfaces();
+        let surfaces = behavior.getSurfaces(component, {component: component});
         if (!Array.isArray(surfaces)) {
             return [];
         }
@@ -264,12 +328,17 @@ export default class ComponentUI {
     }
 
     attachDnD(component) {
+        let bridge = this.getDnDBridge(component);
+        if (bridge == null) {
+            return;
+        }
+
         let sourceElement = this.resolveDnDSourceElement(component);
         let sourceSpec = this.resolveDnDSourceSpec(component);
         let targetElements = [];
 
         if (sourceElement != null && sourceSpec != null) {
-            this.dndBridge.attachSource(sourceElement, sourceSpec);
+            bridge.attachSource(sourceElement, sourceSpec);
         }
 
         let surfaces = this.resolveDnDSurfaces(component);
@@ -282,19 +351,20 @@ export default class ComponentUI {
                 if (!(surfaceElement instanceof Element) || surfaceSpec == null) {
                     continue;
                 }
-                this.dndBridge.attachTarget(surfaceElement, surfaceSpec);
+                bridge.attachTarget(surfaceElement, surfaceSpec);
                 targetElements.push(surfaceElement);
             }
         } else {
             let targetElement = this.resolveDnDTargetElement(component);
             let targetSpec = this.resolveDnDTargetSpec(component);
             if (targetElement != null && targetSpec != null) {
-                this.dndBridge.attachTarget(targetElement, targetSpec);
+                bridge.attachTarget(targetElement, targetSpec);
                 targetElements.push(targetElement);
             }
         }
 
         this.dndBindings.set(component, {
+            bridge: bridge,
             sourceElement: sourceElement,
             targetElements: targetElements
         });
@@ -302,13 +372,19 @@ export default class ComponentUI {
 
     detachDnD(component) {
         let binding = this.dndBindings.get(component);
+        let bridge = binding != null && binding.bridge != null
+            ? binding.bridge
+            : this.getDnDBridge(component);
+        if (bridge == null) {
+            return;
+        }
         let sourceElement = binding != null ? binding.sourceElement : this.resolveDnDSourceElement(component);
         let targetElements = binding != null && Array.isArray(binding.targetElements)
             ? binding.targetElements
             : [this.resolveDnDTargetElement(component)];
 
         if (sourceElement instanceof Element) {
-            this.dndBridge.detachSource(sourceElement);
+            bridge.detachSource(sourceElement);
         }
 
         let detached = new Set();
@@ -318,7 +394,7 @@ export default class ComponentUI {
                 continue;
             }
             detached.add(targetElement);
-            this.dndBridge.detachTarget(targetElement);
+            bridge.detachTarget(targetElement);
         }
 
         this.dndBindings.delete(component);
@@ -351,6 +427,35 @@ export default class ComponentUI {
             return $(html).find("#" + component.getId());
         }
         return null;
+    }
+
+    getTemplate(component, {variant = "root", fallback = null} = {}) {
+        let override = readTemplateVariant(component, variant);
+        if (override != null) {
+            return override;
+        }
+
+        let ownTemplate = readTemplateVariant(this, variant);
+        if (ownTemplate != null) {
+            return ownTemplate;
+        }
+
+        return fallback;
+    }
+
+    createHtmlFromTemplate(component, fallbackTemplate = null, {variant = "root"} = {}) {
+        let template = this.getTemplate(component, {
+            variant: variant,
+            fallback: fallbackTemplate
+        });
+        let element = cloneTemplateElement(template);
+        if (!(element instanceof Element)) {
+            return null;
+        }
+
+        let html = $(element).attr("id", component.getId());
+        component.html = html;
+        return html;
     }
 
     installUI(component) {

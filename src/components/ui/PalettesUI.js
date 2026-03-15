@@ -23,7 +23,7 @@ export default class PalettesUI extends AbstractPanelUI {
     }
 
     createHtml(component) {
-        component.html = $(panelContainer).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, panelContainer);
         assertRequiredRoles("Palettes", component.html, [
             "panel-root",
             "panel-slots",
@@ -75,6 +75,40 @@ export default class PalettesUI extends AbstractPanelUI {
         $(id + ' [data-ym-role="panel-expand-trigger"]').off('click');
         $(id + ' [data-ym-role="panel-collapse-trigger"]').off('click');
         $(id + ' [data-ym-role="panel-minimize-trigger"]').off('click');
+    }
+
+    transform(component) {
+        let html = component.getHtml();
+        let rootElement = html != null && typeof html.get === "function" ? html.get() : null;
+        if (!(rootElement instanceof Element)) {
+            return;
+        }
+
+        let selector = typeof component.getSpaceSelector === "function"
+            ? component.getSpaceSelector()
+            : '[data-ym-role="panel-slots"]';
+        let slotsContainer = rootElement.matches(selector)
+            ? rootElement
+            : rootElement.querySelector(selector);
+        if (!(slotsContainer instanceof Element) || typeof component.getSlots !== "function") {
+            return;
+        }
+
+        let slots = component.getSlots();
+        for (let i = 0; i < slots.length; i++) {
+            let slot = slots[i];
+            let slotHtml = slot != null && slot.html != null
+                ? slot.html
+                : slot != null && typeof slot.getHtml === "function"
+                    ? slot.getHtml()
+                    : null;
+            let slotElement = slotHtml != null && typeof slotHtml.get === "function" ? slotHtml.get() : null;
+            if (!(slotElement instanceof Element)) {
+                continue;
+            }
+
+            slotsContainer.appendChild(slotElement);
+        }
     }
 
     getDefaultSpaceSelector(component) {

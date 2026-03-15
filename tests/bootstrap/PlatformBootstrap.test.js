@@ -264,9 +264,17 @@ describe("PlatformBootstrap", () => {
                 registeredPlugins.push(plugin);
             }
         };
+        let dndRuntime = {
+            registerSource() {
+            },
+            registerTarget() {
+            },
+            addStateListener() {
+            }
+        };
         let component = new TabbedPane();
 
-        bootstrap.bindEnvironmentToBus(environment, bus);
+        bootstrap.bindEnvironmentToRuntime(environment, bus, dndRuntime);
         listener.componentCreated({
             getValue() {
                 return component;
@@ -274,6 +282,7 @@ describe("PlatformBootstrap", () => {
         });
 
         expect(component.bus).toBe(bus);
+        expect(component.getDnDRuntime()).toBe(dndRuntime);
         expect(publishedDefinitions).toHaveLength(1);
         expect(publishedDefinitions[0]).toMatchObject({
             pluginId: "TabbedPane",

@@ -3,7 +3,6 @@ import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
 import SlotSchema from "./SlotSchema";
 import SlotModel from "./SlotModel";
-import {DND_CONTENT_TYPES, DND_EFFECTS} from "../dnd/DnDConstants";
 
 export default class Slot extends Container {
 
@@ -11,7 +10,7 @@ export default class Slot extends Container {
         super();
         this.model = new SlotModel();
         this.handler = new Handler(this);
-        this.pluginName;
+        this.pluginId;
         this.setUI(SlotUI.createUi(this));
     }
 
@@ -61,12 +60,12 @@ export default class Slot extends Container {
         return true;
     }
 
-    getPluginName() {
-        return this.pluginName;
+    getPluginId() {
+        return this.pluginId;
     }
 
-    setPluginName(name) {
-        this.pluginName = name;
+    setPluginId(id) {
+        this.pluginId = id;
     }
 
     setIcon(svg) {
@@ -141,40 +140,6 @@ export default class Slot extends Container {
     getPlugin() {
         return this.plugin;
     }
-
-    getDnDSourceSpec() {
-        let slot = this;
-        return {
-            id: 'slot:' + slot.getId(),
-            type: DND_CONTENT_TYPES.PLUGIN_SLOT,
-            feedbackLabel() {
-                let label = typeof slot.getLabel === 'function' ? slot.getLabel() : null;
-                if (typeof label === 'string' && label.length > 0) {
-                    return 'Palette item: ' + label;
-                }
-
-                let pluginName = typeof slot.getPluginName === 'function' ? slot.getPluginName() : null;
-                if (typeof pluginName === 'string' && pluginName.length > 0) {
-                    return 'Palette item: ' + pluginName;
-                }
-
-                return 'Palette item';
-            },
-            allowedEffects: [DND_EFFECTS.COPY],
-            createPayload() {
-                return {
-                    type: DND_CONTENT_TYPES.PLUGIN_SLOT,
-                    data: {
-                        slotId: slot.getId(),
-                        pluginName: slot.getPluginName(),
-                        label: slot.getLabel(),
-                        icon: slot.getIcon()
-                    }
-                };
-            }
-        };
-    }
-
 }
 
 class Handler {

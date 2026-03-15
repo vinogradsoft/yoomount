@@ -16,7 +16,7 @@ export default class FrameUI extends ComponentUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("Frame", component.html, [
             "frame-root",
             "frame-top",

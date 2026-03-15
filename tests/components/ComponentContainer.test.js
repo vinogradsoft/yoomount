@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
@@ -66,6 +66,44 @@ describe("Component and Container", () => {
         expect(firstParent.getComponentCount()).toBe(0);
         expect(secondParent.getComponentCount()).toBe(1);
         expect(secondParent.getComponentAt(0)).toBe(child);
+    });
+
+    it("propagates runtime services to already attached children", () => {
+        let parent = new TestContainer();
+        let child = new TestContainer();
+        let bus = {id: "bus-a"};
+        let dndRuntime = {
+            registerSource() {
+            },
+            registerTarget() {
+            },
+            addStateListener() {
+            }
+        };
+
+        parent.add(child);
+        parent.setBus(bus);
+        parent.setDnDRuntime(dndRuntime);
+
+        expect(child.getBus()).toBe(bus);
+        expect(child.getDnDRuntime()).toBe(dndRuntime);
+    });
+
+    it("refreshes attached DnD bindings for already inserted components", () => {
+        let detachDnD = vi.fn();
+        let attachDnD = vi.fn();
+        let component = new TestComponent();
+
+        component.setUI({
+            ...createContainerUiStub(),
+            detachDnD,
+            attachDnD
+        });
+        component.setDocumentInserted(true);
+
+        expect(component.refreshDnDBindings()).toBe(true);
+        expect(detachDnD).toHaveBeenCalledWith(component);
+        expect(attachDnD).toHaveBeenCalledWith(component);
     });
 
 });

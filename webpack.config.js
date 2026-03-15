@@ -1,12 +1,24 @@
 let webpack = require("webpack");
 let path = require("path");
+let fs = require("fs");
 let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
-let conf = {
-    entry: {
+function createEntries() {
+    let entries = {
         yoomount: "./src/Yoomount.js",
         "queue-worker": "./src/workers/QueueTransportWorker.js"
-    },
+    };
+    let devLocalEntryPath = path.resolve(__dirname, "./src/dev-local.js");
+
+    if (fs.existsSync(devLocalEntryPath)) {
+        entries["dev-local"] = "./src/dev-local.js";
+    }
+
+    return entries;
+}
+
+let conf = {
+    entry: createEntries(),
     output: {
         path: path.resolve(__dirname, "./dist"),
         filename: "[name].js",
@@ -61,6 +73,7 @@ let conf = {
 };
 module.exports = (env, option) => {
     let isProd = option.mode === "production";
-    conf.devtool = isProd ? false : "eval-cheap-source-map";
+    conf.entry = createEntries();
+    conf.devtool = isProd ? false : "eval-source-map";
     return conf;
 };

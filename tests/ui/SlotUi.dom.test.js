@@ -1,0 +1,24 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it} from "vitest";
+import Slot from "../../src/components/Slot.js";
+import SlotUI from "../../src/components/ui/SlotUI.js";
+
+describe("SlotUI", () => {
+
+    it("renders a fallback glyph when slot icon is empty", () => {
+        let slot = new Slot();
+        slot.setId("slot-alpha");
+        slot.setPluginId("PeenTool");
+        slot.setLabel("PeenTool");
+
+        let ui = SlotUI.createUi(slot);
+        ui.createHtml(slot);
+        ui.renderIcon(slot, slot.getHtml(), null);
+
+        let icon = slot.getHtml().find('[data-ym-role="slot-icon"]');
+        expect(icon.html()).toContain("cmln-slot-icon-fallback");
+        expect(icon.text()).toBe("P");
+    });
+
+});

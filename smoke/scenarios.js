@@ -5,590 +5,353 @@
         });
     }
 
-    function mergeLegacyComponentsIntoCore(yoomount) {
-        if (!yoomount || typeof yoomount !== 'object') {
-            return yoomount;
-        }
-
-        let coreComponents = yoomount.components && typeof yoomount.components === 'object'
-            ? yoomount.components
+    function getActiveSmokeContextId(tabbedPane) {
+        return tabbedPane != null && typeof tabbedPane.getActiveContextId === 'function'
+            ? tabbedPane.getActiveContextId()
             : null;
-        let legacyComponents = yoomount.legacy && yoomount.legacy.components && typeof yoomount.legacy.components === 'object'
-            ? yoomount.legacy.components
-            : null;
-        if (coreComponents && legacyComponents) {
-            let names = Object.keys(legacyComponents);
-            for (let i = 0; i < names.length; i++) {
-                let name = names[i];
-                if (!Object.prototype.hasOwnProperty.call(coreComponents, name)) {
-                    coreComponents[name] = legacyComponents[name];
-                }
-            }
-        }
-
-        let coreBootstrap = yoomount.bootstrap && typeof yoomount.bootstrap === 'object'
-            ? yoomount.bootstrap
-            : null;
-        let legacyBootstrap = yoomount.legacy && yoomount.legacy.bootstrap && typeof yoomount.legacy.bootstrap === 'object'
-            ? yoomount.legacy.bootstrap
-            : null;
-        if (coreBootstrap && legacyBootstrap && !Object.prototype.hasOwnProperty.call(coreBootstrap, 'BuiltinDocumentWorkbenchInstaller')) {
-            coreBootstrap.BuiltinDocumentWorkbenchInstaller = legacyBootstrap.BuiltinDocumentWorkbenchInstaller;
-        }
-
-        return yoomount;
     }
 
-    function installSmokeComponentCompat(rootApi) {
-        if (!rootApi || typeof rootApi !== 'object') {
-            return;
-        }
-
-        let components = rootApi.components && typeof rootApi.components === 'object'
-            ? rootApi.components
+    function openSmokeWorkspaceContext(tabbedPane, input = {}) {
+        let opened = tabbedPane != null && typeof tabbedPane.openContext === 'function'
+            ? tabbedPane.openContext(input)
             : null;
-        if (components == null || typeof components.Component !== 'function') {
-            return;
-        }
-
-        let componentProto = components.Component.prototype;
-        if (componentProto == null || componentProto.__smokeComponentCompatInstalled === true) {
-            return;
-        }
-
-        if (typeof componentProto.getID !== 'function' && typeof componentProto.getId === 'function') {
-            componentProto.getID = function () {
-                return this.getId();
-            };
-        }
-        if (typeof componentProto.setID !== 'function' && typeof componentProto.setId === 'function') {
-            componentProto.setID = function (id) {
-                return this.setId(id);
-            };
-        }
-        if (typeof componentProto.getView !== 'function' && typeof componentProto.getUI === 'function') {
-            componentProto.getView = function () {
-                return this.getUI();
-            };
-        }
-        if (typeof componentProto.setView !== 'function' && typeof componentProto.setUI === 'function') {
-            componentProto.setView = function (ui) {
-                return this.setUI(ui);
-            };
-        }
-
-        componentProto.__smokeComponentCompatInstalled = true;
+        return opened != null ? opened.contextId : null;
     }
 
-    function installSmokeTabbedPaneCompat(rootApi) {
-        if (!rootApi || typeof rootApi !== 'object') {
-            return;
-        }
+    function selectSmokeWorkspaceContext(tabbedPane, contextId) {
+        return tabbedPane != null && typeof tabbedPane.selectContext === 'function'
+            ? tabbedPane.selectContext(contextId)
+            : false;
+    }
 
-        let components = rootApi.components && typeof rootApi.components === 'object'
-            ? rootApi.components
+    function closeSmokeWorkspaceContext(tabbedPane, contextId) {
+        return tabbedPane != null && typeof tabbedPane.closeContext === 'function'
+            ? tabbedPane.closeContext(contextId)
+            : false;
+    }
+
+    function closeActiveSmokeWorkspaceContext(tabbedPane) {
+        let contextId = getActiveSmokeContextId(tabbedPane);
+        return typeof contextId === 'string' && contextId.length > 0
+            ? closeSmokeWorkspaceContext(tabbedPane, contextId)
+            : false;
+    }
+
+    function getSmokeTabContainer(tabbedPane) {
+        return tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
+            ? tabbedPane.getTabContainer()
             : null;
-        let TabbedPane = components != null ? components.TabbedPane : null;
-        if (typeof TabbedPane !== 'function') {
-            return;
+    }
+
+    function getSmokeTabDescriptors(tabbedPane) {
+        return tabbedPane != null && typeof tabbedPane.getContextDescriptors === 'function'
+            ? tabbedPane.getContextDescriptors()
+            : [];
+    }
+
+    function getSmokeTabDescriptorByIndex(tabbedPane, index) {
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
+        return Number.isInteger(index) && index >= 0 && index < descriptors.length
+            ? descriptors[index]
+            : null;
+    }
+
+    function resolveSmokeTabId(tabbedPane, reference) {
+        if (typeof reference === 'string' && reference.length > 0) {
+            return reference;
         }
 
-        let proto = TabbedPane.prototype;
-        if (proto == null || proto.__smokeTabbedPaneCompatInstalled === true) {
-            return;
+        if (Number.isInteger(reference)) {
+            let descriptor = getSmokeTabDescriptorByIndex(tabbedPane, reference);
+            return descriptor != null && typeof descriptor.contextId === 'string'
+                ? descriptor.contextId
+                : null;
         }
 
-        let intents = {
-            select: typeof components.TABBED_PANE_SELECT_TAB === 'string'
-                ? components.TABBED_PANE_SELECT_TAB
-                : 'TABBED_PANE_SELECT_TAB',
-            close: typeof components.TABBED_PANE_CLOSE_TAB === 'string'
-                ? components.TABBED_PANE_CLOSE_TAB
-                : 'TABBED_PANE_CLOSE_TAB',
-            move: typeof components.TABBED_PANE_MOVE_TAB === 'string'
-                ? components.TABBED_PANE_MOVE_TAB
-                : 'TABBED_PANE_MOVE_TAB',
-            update: typeof components.TABBED_PANE_UPDATE_TAB === 'string'
-                ? components.TABBED_PANE_UPDATE_TAB
-                : 'TABBED_PANE_UPDATE_TAB'
-        };
-
-        let getTabContainer = function (tabbedPane) {
-            return tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
-                ? tabbedPane.getTabContainer()
-                : null;
-        };
-        let getTabDescriptors = function (tabbedPane) {
-            return tabbedPane != null && typeof tabbedPane.getContextDescriptors === 'function'
-                ? tabbedPane.getContextDescriptors()
-                : [];
-        };
-        let getDescriptorByIndex = function (tabbedPane, index) {
-            let descriptors = getTabDescriptors(tabbedPane);
-            return Number.isInteger(index) && index >= 0 && index < descriptors.length
-                ? descriptors[index]
-                : null;
-        };
-        let resolveTabIdFromReference = function (tabbedPane, reference) {
-            if (typeof reference === 'string' && reference.length > 0) {
-                return reference;
+        if (reference != null && typeof reference === 'object') {
+            if (typeof reference.tabId === 'string' && reference.tabId.length > 0) {
+                return reference.tabId;
             }
-
-            if (Number.isInteger(reference)) {
-                let descriptor = getDescriptorByIndex(tabbedPane, reference);
+            if (typeof reference.contextId === 'string' && reference.contextId.length > 0) {
+                return reference.contextId;
+            }
+            if (Number.isInteger(reference.index)) {
+                let descriptor = getSmokeTabDescriptorByIndex(tabbedPane, reference.index);
                 return descriptor != null && typeof descriptor.contextId === 'string'
                     ? descriptor.contextId
                     : null;
             }
-
-            if (reference != null && typeof reference === 'object') {
-                if (typeof reference.tabId === 'string' && reference.tabId.length > 0) {
-                    return reference.tabId;
-                }
-                if (typeof reference.contextId === 'string' && reference.contextId.length > 0) {
-                    return reference.contextId;
-                }
-                if (Number.isInteger(reference.index)) {
-                    let descriptor = getDescriptorByIndex(tabbedPane, reference.index);
-                    return descriptor != null && typeof descriptor.contextId === 'string'
-                        ? descriptor.contextId
-                        : null;
-                }
-            }
-
-            return null;
-        };
-        let syncHost = function (tabbedPane) {
-            if (tabbedPane != null && typeof tabbedPane.syncContentHost === 'function') {
-                tabbedPane.syncContentHost();
-            }
-        };
-
-        if (typeof proto.getTabDescriptors !== 'function') {
-            proto.getTabDescriptors = function () {
-                return getTabDescriptors(this);
-            };
         }
 
-        if (typeof proto.getTabs !== 'function') {
-            proto.getTabs = function () {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.getTabs !== 'function') {
-                    return [];
-                }
-                return tabContainer.getTabs();
-            };
-        }
-
-        if (typeof proto.countTabs !== 'function') {
-            proto.countTabs = function () {
-                return getTabDescriptors(this).length;
-            };
-        }
-
-        if (typeof proto.getTabById !== 'function') {
-            proto.getTabById = function (tabId) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.getTabById !== 'function') {
-                    return null;
-                }
-                return tabContainer.getTabById(tabId);
-            };
-        }
-
-        if (typeof proto.hasTab !== 'function') {
-            proto.hasTab = function (tabId) {
-                if (typeof this.hasContext === 'function') {
-                    return this.hasContext(tabId);
-                }
-                return this.getTabById(tabId) != null;
-            };
-        }
-
-        if (typeof proto.getSelectedTabId !== 'function') {
-            proto.getSelectedTabId = function () {
-                return typeof this.getActiveContextId === 'function'
-                    ? this.getActiveContextId()
-                    : null;
-            };
-        }
-
-        if (typeof proto.getSelectedTabContextId !== 'function') {
-            proto.getSelectedTabContextId = function () {
-                return typeof this.getActiveContextId === 'function'
-                    ? this.getActiveContextId()
-                    : null;
-            };
-        }
-
-        if (typeof proto.getSelectedTabIndex !== 'function') {
-            proto.getSelectedTabIndex = function () {
-                let descriptors = getTabDescriptors(this);
-                for (let i = 0; i < descriptors.length; i++) {
-                    if (descriptors[i] != null && descriptors[i].active === true) {
-                        return i;
-                    }
-                }
-                return -1;
-            };
-        }
-
-        if (typeof proto.getSelectorOfTabListSpace !== 'function') {
-            proto.getSelectorOfTabListSpace = function () {
-                return '[data-ym-role="tabs-overflow-trigger"]';
-            };
-        }
-
-        if (typeof proto.addTab !== 'function') {
-            proto.addTab = function (tab, options = {}) {
-                if (typeof this.openContext !== 'function') {
-                    return null;
-                }
-
-                let openInput = {
-                    ...options
-                };
-                let tabId = tab != null && typeof tab.getID === 'function'
-                    ? tab.getID()
-                    : (tab != null && typeof tab.getId === 'function' ? tab.getId() : null);
-                if (typeof tabId === 'string' && tabId.length > 0) {
-                    openInput.contextId = tabId;
-                }
-
-                let opened = this.openContext(openInput);
-                let contextId = opened != null ? opened.contextId : null;
-                return {
-                    index: opened != null ? opened.index : -1,
-                    tabId: contextId,
-                    tab: typeof this.getTabById === 'function' ? this.getTabById(contextId) : null
-                };
-            };
-        }
-
-        if (typeof proto.insertTab !== 'function') {
-            proto.insertTab = function (index, tab, options = {}) {
-                if (typeof this.openContext !== 'function') {
-                    return {
-                        index: -1,
-                        tabId: null,
-                        tab: null
-                    };
-                }
-
-                let openInput = {
-                    ...options,
-                    index: index
-                };
-                let tabId = tab != null && typeof tab.getID === 'function'
-                    ? tab.getID()
-                    : (tab != null && typeof tab.getId === 'function' ? tab.getId() : null);
-                if (typeof tabId === 'string' && tabId.length > 0) {
-                    openInput.contextId = tabId;
-                }
-
-                let opened = this.openContext(openInput);
-                let contextId = opened != null ? opened.contextId : null;
-                return {
-                    index: opened != null ? opened.index : -1,
-                    tabId: contextId,
-                    tab: typeof this.getTabById === 'function' ? this.getTabById(contextId) : null
-                };
-            };
-        }
-
-        if (typeof proto.selectTab !== 'function') {
-            proto.selectTab = function (reference) {
-                if (typeof this.selectContext !== 'function') {
-                    return false;
-                }
-                let tabId = resolveTabIdFromReference(this, reference);
-                return tabId != null ? this.selectContext(tabId) : false;
-            };
-        }
-
-        if (typeof proto.selectTabById !== 'function') {
-            proto.selectTabById = function (tabId) {
-                if (typeof this.selectContext !== 'function') {
-                    return false;
-                }
-                return this.selectContext(tabId);
-            };
-        }
-
-        if (typeof proto.removeTabById !== 'function') {
-            proto.removeTabById = function (tabId) {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.removeTabById !== 'function') {
-                    return null;
-                }
-
-                let removed = tabContainer.removeTabById(tabId);
-                if (removed == null) {
-                    return null;
-                }
-
-                let host = typeof this.getContentHost === 'function'
-                    ? this.getContentHost()
-                    : null;
-                if (host != null && typeof host.unregister === 'function') {
-                    host.unregister(tabId);
-                }
-
-                syncHost(this);
-                return removed;
-            };
-        }
-
-        if (typeof proto.closeTab !== 'function') {
-            proto.closeTab = function (tabId = null) {
-                let resolvedTabId = typeof tabId === 'string' && tabId.length > 0
-                    ? tabId
-                    : (typeof this.getActiveContextId === 'function' ? this.getActiveContextId() : null);
-                if (typeof resolvedTabId !== 'string' || resolvedTabId.length < 1) {
-                    return null;
-                }
-                return this.removeTabById(resolvedTabId);
-            };
-        }
-
-        if (typeof proto.moveTabById !== 'function') {
-            proto.moveTabById = function (sourceTabId, targetTabId, position = 'before') {
-                let tabContainer = getTabContainer(this);
-                if (tabContainer == null || typeof tabContainer.moveTabById !== 'function') {
-                    return false;
-                }
-                let moved = tabContainer.moveTabById(sourceTabId, targetTabId, position);
-                if (moved) {
-                    syncHost(this);
-                }
-                return moved;
-            };
-        }
-
-        if (typeof proto.moveTab !== 'function') {
-            proto.moveTab = function (fromIndex, toIndex) {
-                if (typeof this.moveContext !== 'function') {
-                    return false;
-                }
-                let sourceTabId = resolveTabIdFromReference(this, {index: fromIndex});
-                let targetTabId = resolveTabIdFromReference(this, {index: toIndex});
-                if (sourceTabId == null || targetTabId == null) {
-                    return false;
-                }
-                let moved = this.moveContext(sourceTabId, targetTabId, 'before');
-                if (moved) {
-                    syncHost(this);
-                }
-                return moved;
-            };
-        }
-
-        if (typeof proto.updateTab !== 'function') {
-            proto.updateTab = function (reference, patch) {
-                if (typeof this.updateContext !== 'function') {
-                    return false;
-                }
-                let tabId = resolveTabIdFromReference(this, reference);
-                return tabId != null ? this.updateContext(tabId, patch) : false;
-            };
-        }
-
-        if (typeof proto.setTabTitle !== 'function') {
-            proto.setTabTitle = function (index, title) {
-                return this.updateTab(index, {title: title});
-            };
-        }
-
-        if (typeof proto.setTabIcon !== 'function') {
-            proto.setTabIcon = function (index, icon) {
-                return this.updateTab(index, {icon: icon});
-            };
-        }
-
-        if (typeof proto.setTabClosable !== 'function') {
-            proto.setTabClosable = function (index, closable) {
-                return this.updateTab(index, {closable: closable});
-            };
-        }
-
-        if (typeof proto.getTabIndexOfTitle !== 'function') {
-            proto.getTabIndexOfTitle = function (title) {
-                return getTabDescriptors(this).findIndex(function (descriptor) {
-                    return descriptor != null && descriptor.label === title;
-                });
-            };
-        }
-
-        if (typeof proto.getTabTitle !== 'function') {
-            proto.getTabTitle = function (index) {
-                let descriptor = getDescriptorByIndex(this, index);
-                return descriptor != null ? descriptor.label : null;
-            };
-        }
-
-        if (typeof proto.getTabIcon !== 'function') {
-            proto.getTabIcon = function (index) {
-                let descriptor = getDescriptorByIndex(this, index);
-                return descriptor != null ? descriptor.icon : null;
-            };
-        }
-
-        if (typeof proto.isTabClosable !== 'function') {
-            proto.isTabClosable = function (index) {
-                let descriptor = getDescriptorByIndex(this, index);
-                return descriptor != null ? descriptor.closable === true : false;
-            };
-        }
-
-        if (typeof proto.applyIntent !== 'function') {
-            proto.applyIntent = function (intent, payload = {}) {
-                let intentName = typeof intent === 'string'
-                    ? intent
-                    : (intent != null && typeof intent === 'object' && typeof intent.name === 'string'
-                        ? intent.name
-                        : null);
-                let meta = intent != null && typeof intent === 'object' && intent.meta != null && typeof intent.meta === 'object'
-                    ? intent.meta
-                    : payload;
-
-                if (intentName === intents.select) {
-                    let tabId = resolveTabIdFromReference(this, meta);
-                    return tabId != null && typeof this.selectContext === 'function'
-                        ? this.selectContext(tabId)
-                        : false;
-                }
-
-                if (intentName === intents.close) {
-                    let tabId = resolveTabIdFromReference(this, meta);
-                    return tabId != null && typeof this.closeContext === 'function'
-                        ? this.closeContext(tabId)
-                        : false;
-                }
-
-                if (intentName === intents.move) {
-                    let sourceTabId = typeof meta.sourceTabId === 'string'
-                        ? meta.sourceTabId
-                        : resolveTabIdFromReference(this, {index: meta.fromIndex});
-                    let targetTabId = typeof meta.targetTabId === 'string'
-                        ? meta.targetTabId
-                        : resolveTabIdFromReference(this, {index: meta.toIndex});
-                    return sourceTabId != null
-                        && targetTabId != null
-                        && typeof this.moveContext === 'function'
-                        ? this.moveContext(sourceTabId, targetTabId, meta.position || 'before')
-                        : false;
-                }
-
-                if (intentName === intents.update) {
-                    let tabId = resolveTabIdFromReference(this, meta);
-                    return tabId != null
-                        && meta != null
-                        && typeof meta.patch === 'object'
-                        && typeof this.updateContext === 'function'
-                        ? this.updateContext(tabId, meta.patch)
-                        : false;
-                }
-
-                return false;
-            };
-        }
-
-        if (typeof proto.requestSelectTab !== 'function') {
-            proto.requestSelectTab = function (payload = {}) {
-                let sender = typeof this.getSender === 'function' ? this.getSender() : null;
-                if (sender != null && typeof sender.sendMessage === 'function') {
-                    return sender.sendMessage({
-                        head: 'job',
-                        body: {
-                            name: intents.select,
-                            family: 'command',
-                            room: 'workspace.host',
-                            meta: payload,
-                            priority: 1
-                        }
-                    });
-                }
-                let resolvedTabId = resolveTabIdFromReference(this, payload);
-                if (resolvedTabId != null && typeof this.getActiveContextId === 'function' && this.getActiveContextId() === resolvedTabId) {
-                    return true;
-                }
-                return this.applyIntent(intents.select, payload);
-            };
-        }
-
-        if (typeof proto.openWorkspaceContext !== 'function') {
-            proto.openWorkspaceContext = function (input = {}) {
-                let opened = typeof this.openContext === 'function'
-                    ? this.openContext(input)
-                    : null;
-                return opened != null ? opened.contextId : null;
-            };
-        }
-
-        if (typeof proto.selectWorkspaceContext !== 'function') {
-            proto.selectWorkspaceContext = function (contextId) {
-                return typeof this.selectContext === 'function'
-                    ? this.selectContext(contextId)
-                    : false;
-            };
-        }
-
-        if (typeof proto.closeWorkspaceContext !== 'function') {
-            proto.closeWorkspaceContext = function (contextId) {
-                return typeof this.closeContext === 'function'
-                    ? this.closeContext(contextId)
-                    : false;
-            };
-        }
-
-        if (typeof proto.closeActiveWorkspaceContext !== 'function') {
-            proto.closeActiveWorkspaceContext = function () {
-                let contextId = typeof this.getActiveContextId === 'function'
-                    ? this.getActiveContextId()
-                    : null;
-                return typeof contextId === 'string' && contextId.length > 0
-                    ? this.closeWorkspaceContext(contextId)
-                    : false;
-            };
-        }
-
-        proto.__smokeTabbedPaneCompatInstalled = true;
+        return null;
     }
 
-    function installSmokeDndCompat(rootApi) {
-        if (!rootApi || typeof rootApi !== 'object') {
-            return;
+    function syncSmokeTabContentHost(tabbedPane) {
+        if (tabbedPane != null && typeof tabbedPane.syncContentHost === 'function') {
+            tabbedPane.syncContentHost();
         }
+    }
 
-        let dnd = rootApi.dnd && typeof rootApi.dnd === 'object'
-            ? rootApi.dnd
+    function getSmokeTabs(tabbedPane) {
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        return tabContainer != null && typeof tabContainer.getTabs === 'function'
+            ? tabContainer.getTabs()
+            : [];
+    }
+
+    function countSmokeTabs(tabbedPane) {
+        return getSmokeTabDescriptors(tabbedPane).length;
+    }
+
+    function getSmokeTabById(tabbedPane, tabId) {
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        return tabContainer != null && typeof tabContainer.getTabById === 'function'
+            ? tabContainer.getTabById(tabId)
             : null;
-        if (dnd == null || typeof dnd.DnDService === 'function' || typeof dnd.DnDRuntime !== 'function') {
-            return;
-        }
-
-        class DnDServiceCompat extends dnd.DnDRuntime {
-            beginDrag({sourceId, payload = null, allowedEffects = null, meta = null} = {}) {
-                return this.startSession({
-                    sourceId: sourceId,
-                    payload: payload,
-                    allowedEffects: allowedEffects,
-                    meta: meta
-                });
-            }
-
-            cancel(reason = 'cancelled') {
-                return this.cancelSession(reason);
-            }
-        }
-
-        dnd.DnDService = DnDServiceCompat;
     }
 
-    function installSmokeApiCompat(rootApi) {
-        installSmokeComponentCompat(rootApi);
-        installSmokeTabbedPaneCompat(rootApi);
-        installSmokeDndCompat(rootApi);
+    function getSelectedSmokeTabId(tabbedPane) {
+        return getActiveSmokeContextId(tabbedPane);
+    }
+
+    function getSelectedSmokeTabIndex(tabbedPane) {
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        if (tabContainer != null && typeof tabContainer.getSelectedTabIndex === 'function') {
+            return tabContainer.getSelectedTabIndex();
+        }
+
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i] != null && descriptors[i].active === true) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    function addSmokeTab(tabbedPane, tab, options = {}) {
+        if (tabbedPane == null || typeof tabbedPane.openContext !== 'function') {
+            return null;
+        }
+
+        let openInput = {
+            ...options
+        };
+        let tabId = tab != null && typeof tab.getId === 'function'
+            ? tab.getId()
+            : null;
+        if (typeof tabId === 'string' && tabId.length > 0) {
+            openInput.contextId = tabId;
+        }
+
+        let opened = tabbedPane.openContext(openInput);
+        let contextId = opened != null ? opened.contextId : null;
+        return {
+            index: opened != null ? opened.index : -1,
+            tabId: contextId,
+            tab: getSmokeTabById(tabbedPane, contextId)
+        };
+    }
+
+    function insertSmokeTab(tabbedPane, index, tab, options = {}) {
+        if (tabbedPane == null || typeof tabbedPane.openContext !== 'function') {
+            return {
+                index: -1,
+                tabId: null,
+                tab: null
+            };
+        }
+
+        let openInput = {
+            ...options,
+            index: index
+        };
+        let tabId = tab != null && typeof tab.getId === 'function'
+            ? tab.getId()
+            : null;
+        if (typeof tabId === 'string' && tabId.length > 0) {
+            openInput.contextId = tabId;
+        }
+
+        let opened = tabbedPane.openContext(openInput);
+        let contextId = opened != null ? opened.contextId : null;
+        return {
+            index: opened != null ? opened.index : -1,
+            tabId: contextId,
+            tab: getSmokeTabById(tabbedPane, contextId)
+        };
+    }
+
+    function selectSmokeTabById(tabbedPane, tabId) {
+        return tabbedPane != null && typeof tabbedPane.selectContext === 'function'
+            ? tabbedPane.selectContext(tabId)
+            : false;
+    }
+
+    function removeSmokeTabById(tabbedPane, tabId) {
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        if (tabContainer == null || typeof tabContainer.removeTabById !== 'function') {
+            return null;
+        }
+
+        let removed = tabContainer.removeTabById(tabId);
+        if (removed == null) {
+            return null;
+        }
+
+        let host = tabbedPane != null && typeof tabbedPane.getContentHost === 'function'
+            ? tabbedPane.getContentHost()
+            : null;
+        if (host != null && typeof host.unregister === 'function') {
+            host.unregister(tabId);
+        }
+
+        syncSmokeTabContentHost(tabbedPane);
+        return removed;
+    }
+
+    function moveSmokeTabById(tabbedPane, sourceTabId, targetTabId, position = 'before') {
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        if (tabContainer == null || typeof tabContainer.moveTabById !== 'function') {
+            return false;
+        }
+
+        let moved = tabContainer.moveTabById(sourceTabId, targetTabId, position);
+        if (moved) {
+            syncSmokeTabContentHost(tabbedPane);
+        }
+        return moved;
+    }
+
+    function updateSmokeTab(tabbedPane, reference, patch) {
+        if (tabbedPane == null || typeof tabbedPane.updateContext !== 'function') {
+            return false;
+        }
+
+        let tabId = resolveSmokeTabId(tabbedPane, reference);
+        return tabId != null ? tabbedPane.updateContext(tabId, patch) : false;
+    }
+
+    function setSmokeTabTitle(tabbedPane, index, title) {
+        return updateSmokeTab(tabbedPane, index, {title: title});
+    }
+
+    function setSmokeTabIcon(tabbedPane, index, icon) {
+        return updateSmokeTab(tabbedPane, index, {icon: icon});
+    }
+
+    function setSmokeTabClosable(tabbedPane, index, closable) {
+        return updateSmokeTab(tabbedPane, index, {closable: closable});
+    }
+
+    function getSmokeTabIndexOfTitle(tabbedPane, title) {
+        return getSmokeTabDescriptors(tabbedPane).findIndex(function (descriptor) {
+            return descriptor != null && descriptor.label === title;
+        });
+    }
+
+    function getSmokeTabTitle(tabbedPane, index) {
+        let descriptor = getSmokeTabDescriptorByIndex(tabbedPane, index);
+        return descriptor != null ? descriptor.label : null;
+    }
+
+    function getSmokeTabIcon(tabbedPane, index) {
+        let descriptor = getSmokeTabDescriptorByIndex(tabbedPane, index);
+        return descriptor != null ? descriptor.icon : null;
+    }
+
+    function isSmokeTabClosable(tabbedPane, index) {
+        let descriptor = getSmokeTabDescriptorByIndex(tabbedPane, index);
+        return descriptor != null ? descriptor.closable === true : false;
+    }
+
+    function normalizeSmokeTabIntents(intents = {}) {
+        return {
+            select: typeof intents.SELECT_TAB === 'string'
+                ? intents.SELECT_TAB
+                : (typeof intents.select === 'string' ? intents.select : 'TABBED_PANE_SELECT_TAB'),
+            close: typeof intents.CLOSE_TAB === 'string'
+                ? intents.CLOSE_TAB
+                : (typeof intents.close === 'string' ? intents.close : 'TABBED_PANE_CLOSE_TAB'),
+            move: typeof intents.MOVE_TAB === 'string'
+                ? intents.MOVE_TAB
+                : (typeof intents.move === 'string' ? intents.move : 'TABBED_PANE_MOVE_TAB'),
+            update: typeof intents.UPDATE_TAB === 'string'
+                ? intents.UPDATE_TAB
+                : (typeof intents.update === 'string' ? intents.update : 'TABBED_PANE_UPDATE_TAB')
+        };
+    }
+
+    function applySmokeTabIntent(tabbedPane, intents, intent, payload = {}) {
+        let normalizedIntents = normalizeSmokeTabIntents(intents);
+        let intentName = typeof intent === 'string'
+            ? intent
+            : (intent != null && typeof intent === 'object' && typeof intent.name === 'string'
+                ? intent.name
+                : null);
+        let meta = intent != null && typeof intent === 'object' && intent.meta != null && typeof intent.meta === 'object'
+            ? intent.meta
+            : payload;
+
+        if (intentName === normalizedIntents.select) {
+            let tabId = resolveSmokeTabId(tabbedPane, meta);
+            return tabId != null ? selectSmokeTabById(tabbedPane, tabId) : false;
+        }
+
+        if (intentName === normalizedIntents.close) {
+            let tabId = resolveSmokeTabId(tabbedPane, meta);
+            return tabId != null ? closeSmokeWorkspaceContext(tabbedPane, tabId) : false;
+        }
+
+        if (intentName === normalizedIntents.move) {
+            let sourceTabId = typeof meta.sourceTabId === 'string'
+                ? meta.sourceTabId
+                : resolveSmokeTabId(tabbedPane, {index: meta.fromIndex});
+            let targetTabId = typeof meta.targetTabId === 'string'
+                ? meta.targetTabId
+                : resolveSmokeTabId(tabbedPane, {index: meta.toIndex});
+            return sourceTabId != null
+                && targetTabId != null
+                && tabbedPane != null
+                && typeof tabbedPane.moveContext === 'function'
+                ? tabbedPane.moveContext(sourceTabId, targetTabId, meta.position || 'before')
+                : false;
+        }
+
+        if (intentName === normalizedIntents.update) {
+            return meta != null && typeof meta.patch === 'object'
+                ? updateSmokeTab(tabbedPane, meta, meta.patch)
+                : false;
+        }
+
+        return false;
+    }
+
+    function requestSmokeSelectTab(tabbedPane, intents, payload = {}) {
+        let normalizedIntents = normalizeSmokeTabIntents(intents);
+        let sender = tabbedPane != null && typeof tabbedPane.getSender === 'function'
+            ? tabbedPane.getSender()
+            : null;
+        if (sender != null && typeof sender.sendMessage === 'function') {
+            return sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: normalizedIntents.select,
+                    family: 'command',
+                    room: 'workspace.host',
+                    meta: payload,
+                    priority: 1
+                }
+            });
+        }
+
+        let resolvedTabId = resolveSmokeTabId(tabbedPane, payload);
+        if (resolvedTabId != null && getActiveSmokeContextId(tabbedPane) === resolvedTabId) {
+            return true;
+        }
+
+        return applySmokeTabIntent(tabbedPane, normalizedIntents, normalizedIntents.select, payload);
     }
 
     function waitFor(predicate, options) {
@@ -637,9 +400,7 @@
 
     function getYoomount() {
         return getRawYoomount().then(function (yoomount) {
-            let merged = mergeLegacyComponentsIntoCore(yoomount);
-            installSmokeApiCompat(merged);
-            return merged;
+            return yoomount;
         });
     }
 
@@ -710,15 +471,6 @@
                         let config = jsonObject != null && typeof jsonObject === 'object'
                             ? Object.assign({}, jsonObject)
                             : {};
-                        let platform = config.platform != null && typeof config.platform === 'object'
-                            ? Object.assign({}, config.platform)
-                            : {};
-                        let builtin = platform.builtinDocumentWorkbench != null && typeof platform.builtinDocumentWorkbench === 'object'
-                            ? Object.assign({}, platform.builtinDocumentWorkbench)
-                            : {};
-                        builtin.enabled = true;
-                        platform.builtinDocumentWorkbench = builtin;
-                        config.platform = platform;
                         return yoomount.startYoomountApp({
                             jsonObject: config,
                             queueTransport: '/dist/queue-worker.js'
@@ -737,7 +489,7 @@
         return smokeBootstrapPromise;
     }
 
-    function getDebugApi({mergeLegacy = true} = {}) {
+    function getDebugApi() {
         return waitFor(function () {
             return window.__CH_BOOTSTRAP_DEBUG__;
         }, {
@@ -746,35 +498,6 @@
             if (!debug || typeof debug !== 'object') {
                 return debug;
             }
-            if (mergeLegacy !== true) {
-                return debug;
-            }
-            let coreComponents = debug.components && typeof debug.components === 'object'
-                ? debug.components
-                : null;
-            let legacyComponents = debug.legacy && debug.legacy.components && typeof debug.legacy.components === 'object'
-                ? debug.legacy.components
-                : null;
-            if (coreComponents && legacyComponents) {
-                let names = Object.keys(legacyComponents);
-                for (let i = 0; i < names.length; i++) {
-                    let name = names[i];
-                    if (!Object.prototype.hasOwnProperty.call(coreComponents, name)) {
-                        coreComponents[name] = legacyComponents[name];
-                    }
-                }
-            }
-
-            let coreBootstrap = debug.bootstrap && typeof debug.bootstrap === 'object'
-                ? debug.bootstrap
-                : null;
-            let legacyBootstrap = debug.legacy && debug.legacy.bootstrap && typeof debug.legacy.bootstrap === 'object'
-                ? debug.legacy.bootstrap
-                : null;
-            if (coreBootstrap && legacyBootstrap && !Object.prototype.hasOwnProperty.call(coreBootstrap, 'BuiltinDocumentWorkbenchInstaller')) {
-                coreBootstrap.BuiltinDocumentWorkbenchInstaller = legacyBootstrap.BuiltinDocumentWorkbenchInstaller;
-            }
-            installSmokeApiCompat(debug);
             return debug;
         });
     }
@@ -1070,18 +793,18 @@
     }
 
     function clearTabbedPane(tabbedPane) {
-        let tabs = tabbedPane.getTabs().slice();
+        let tabs = getSmokeTabs(tabbedPane).slice();
         for (let i = 0; i < tabs.length; i++) {
-            let tabId = typeof tabs[i].getID === 'function' ? tabs[i].getID() : null;
+            let tabId = typeof tabs[i].getId === 'function' ? tabs[i].getId() : null;
             if (typeof tabId !== 'string' || tabId.length === 0) {
                 continue;
             }
-            if (typeof tabbedPane.closeWorkspaceContext === 'function') {
-                tabbedPane.closeWorkspaceContext(tabId);
+            if (typeof tabbedPane.closeContext === 'function') {
+                closeSmokeWorkspaceContext(tabbedPane, tabId);
                 continue;
             }
             if (typeof tabbedPane.removeTabById === 'function') {
-                tabbedPane.removeTabById(tabId);
+                removeSmokeTabById(tabbedPane, tabId);
             }
         }
     }
@@ -1186,55 +909,19 @@
                 let meta = body.meta || {};
 
                 if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
-                    if (typeof tabbedPane.openWorkspaceContext === 'function') {
-                        tabbedPane.openWorkspaceContext(meta);
-                        return true;
-                    }
-                    if (typeof tabbedPane.addTab === 'function') {
-                        let result = tabbedPane.addTab(null, {
-                            title: typeof meta.title === 'string' ? meta.title : 'Untitled',
-                            icon: Object.prototype.hasOwnProperty.call(meta, 'icon') ? meta.icon : null,
-                            select: meta.activate !== false
-                        });
-                        return result != null && typeof result.tabId === 'string';
-                    }
-                    return false;
+                    return typeof openSmokeWorkspaceContext(tabbedPane, meta) === 'string';
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).SELECT_CONTEXT) {
-                    if (typeof tabbedPane.selectWorkspaceContext === 'function') {
-                        tabbedPane.selectWorkspaceContext(meta.contextId);
-                        return true;
-                    }
-                    if (typeof tabbedPane.selectTabById === 'function') {
-                        return tabbedPane.selectTabById(meta.contextId);
-                    }
-                    return false;
+                    return selectSmokeWorkspaceContext(tabbedPane, meta.contextId);
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_CONTEXT) {
-                    if (typeof tabbedPane.closeWorkspaceContext === 'function') {
-                        tabbedPane.closeWorkspaceContext(meta.contextId);
-                        return true;
-                    }
-                    if (typeof tabbedPane.removeTabById === 'function') {
-                        return tabbedPane.removeTabById(meta.contextId) != null;
-                    }
-                    return false;
+                    return closeSmokeWorkspaceContext(tabbedPane, meta.contextId);
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).CLOSE_ACTIVE_CONTEXT) {
-                    if (typeof tabbedPane.closeActiveWorkspaceContext === 'function') {
-                        tabbedPane.closeActiveWorkspaceContext();
-                        return true;
-                    }
-                    if (typeof tabbedPane.getSelectedTabId === 'function' && typeof tabbedPane.removeTabById === 'function') {
-                        let selectedId = tabbedPane.getSelectedTabId();
-                        if (typeof selectedId === 'string' && selectedId.length > 0) {
-                            return tabbedPane.removeTabById(selectedId) != null;
-                        }
-                    }
-                    return false;
+                    return closeActiveSmokeWorkspaceContext(tabbedPane);
                 }
 
                 if (body.name === getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW) {
@@ -1332,7 +1019,7 @@
         frame.setVisible(true);
 
         await waitFor(function () {
-            return document.getElementById(file.getID()) && document.getElementById(edit.getID());
+            return document.getElementById(file.getId()) && document.getElementById(edit.getId());
         }, {
             timeoutMs: 4000,
             label: 'standalone menu bar roots'
@@ -1363,7 +1050,7 @@
 
     async function t11PublicApi() {
         let yoomount = await getRawYoomount();
-        let debug = await getDebugApi({mergeLegacy: false});
+        let debug = await getDebugApi();
         let report = {
             hasYoomountGlobal: !!window.Yoomount,
             hasDebugGlobal: !!debug,
@@ -1495,122 +1182,6 @@
         return report;
     }
 
-    async function t11PublicApiLegacy() {
-        let yoomount = await getRawYoomount();
-        let legacy = yoomount && yoomount.legacy && typeof yoomount.legacy === 'object'
-            ? yoomount.legacy
-            : null;
-        let legacyComponents = legacy && legacy.components && typeof legacy.components === 'object'
-            ? legacy.components
-            : null;
-        let legacyBootstrap = legacy && legacy.bootstrap && typeof legacy.bootstrap === 'object'
-            ? legacy.bootstrap
-            : null;
-        let report = {
-            hasLegacyNamespace: legacy != null,
-            hasLegacyComponentsNamespace: legacyComponents != null,
-            hasLegacyBootstrapNamespace: legacyBootstrap != null,
-            hasBuiltinDocumentWorkbenchInstaller: typeof (legacyBootstrap && legacyBootstrap.BuiltinDocumentWorkbenchInstaller) === 'function',
-            hasContributionPanelCard: typeof (legacyComponents && legacyComponents.ContributionPanelCard) === 'function',
-            hasContributionPanelHost: typeof (legacyComponents && legacyComponents.ContributionPanelHost) === 'function',
-            hasContributionRegistry: typeof (legacyComponents && legacyComponents.ContributionRegistry) === 'function',
-            hasContributionToolButton: typeof (legacyComponents && legacyComponents.ContributionToolButton) === 'function',
-            hasStudioTemplateEditor: typeof (legacyComponents && legacyComponents.StudioTemplateEditor) === 'function',
-            hasStudioTemplateWorkbench: typeof (legacyComponents && legacyComponents.StudioTemplateWorkbench) === 'function',
-            hasStudioTemplatePlanningPlugin: typeof (legacyComponents && legacyComponents.StudioTemplatePlanningPlugin) === 'function',
-            hasStudioTemplateSessionModule: typeof (legacyComponents && legacyComponents.StudioTemplateSessionModule) === 'function',
-            hasTemplateHtmlWorkbench: typeof (legacyComponents && legacyComponents.TemplateHtmlWorkbench) === 'function',
-            hasTemplateHtmlPlanningPlugin: typeof (legacyComponents && legacyComponents.TemplateHtmlPlanningPlugin) === 'function',
-            hasTemplateHtmlSessionModule: typeof (legacyComponents && legacyComponents.TemplateHtmlSessionModule) === 'function',
-            hasWorkspaceDocumentEditor: typeof (legacyComponents && legacyComponents.WorkspaceDocumentEditor) === 'function',
-            hasWorkspaceDocumentPlanningPlugin: typeof (legacyComponents && legacyComponents.WorkspaceDocumentPlanningPlugin) === 'function',
-            hasWorkspaceDocumentSessionModule: typeof (legacyComponents && legacyComponents.WorkspaceDocumentSessionModule) === 'function',
-            hasTabbedPaneWorkspaceAdapter: typeof (legacyComponents && legacyComponents.TabbedPaneWorkspaceAdapter) === 'function',
-            hasTabbedPaneWorkspaceBridge: typeof (legacyComponents && legacyComponents.TabbedPaneWorkspaceBridge) === 'function',
-            workspaceDemoAlias: legacyComponents
-                ? legacyComponents.WorkspaceDocumentEditor === legacyComponents.WorkspaceDemoEditor
-                : false,
-            hasStudioTemplatePlanningGoalReview: legacyComponents && legacyComponents.STUDIO_TEMPLATE_PLANNING_GOALS
-                ? legacyComponents.STUDIO_TEMPLATE_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
-                : null,
-            hasStudioTemplateModuleType: legacyComponents
-                ? legacyComponents.STUDIO_TEMPLATE_MODULE_TYPE
-                : null,
-            hasStudioTemplateDescribeCommand: legacyComponents && legacyComponents.STUDIO_TEMPLATE_COMMANDS
-                ? legacyComponents.STUDIO_TEMPLATE_COMMANDS.DESCRIBE_TEMPLATE
-                : null,
-            hasStudioTemplateCompileTask: legacyComponents && legacyComponents.STUDIO_TEMPLATE_TASKS
-                ? legacyComponents.STUDIO_TEMPLATE_TASKS.COMPILE_PREVIEW
-                : null,
-            hasWorkspaceDocumentPlanningGoalReview: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_PLANNING_GOALS
-                ? legacyComponents.WORKSPACE_DOCUMENT_PLANNING_GOALS.REVIEW_ACTIVE_DOCUMENT
-                : null,
-            hasWorkspaceDocumentModuleType: legacyComponents
-                ? legacyComponents.WORKSPACE_DOCUMENT_MODULE_TYPE
-                : null,
-            hasWorkspaceDocumentDescribeCommand: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_COMMANDS
-                ? legacyComponents.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
-                : null,
-            hasWorkspaceDocumentCompileTask: legacyComponents && legacyComponents.WORKSPACE_DOCUMENT_TASKS
-                ? legacyComponents.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW
-                : null,
-            hasTemplateHtmlPlanningGoalReview: legacyComponents && legacyComponents.TEMPLATE_HTML_PLANNING_GOALS
-                ? legacyComponents.TEMPLATE_HTML_PLANNING_GOALS.REVIEW_ACTIVE_TEMPLATE
-                : null,
-            hasTemplateHtmlModuleType: legacyComponents
-                ? legacyComponents.TEMPLATE_HTML_MODULE_TYPE
-                : null,
-            hasTemplateHtmlDescribeCommand: legacyComponents && legacyComponents.TEMPLATE_HTML_COMMANDS
-                ? legacyComponents.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
-                : null,
-            hasTemplateHtmlCompileTask: legacyComponents && legacyComponents.TEMPLATE_HTML_TASKS
-                ? legacyComponents.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE
-                : null,
-            workspaceIntentOpen: legacyComponents && legacyComponents.WORKSPACE_INTENTS
-                ? legacyComponents.WORKSPACE_INTENTS.OPEN_CONTEXT
-                : null,
-            ok: false
-        };
-
-        report.ok =
-            report.hasLegacyNamespace === true &&
-            report.hasLegacyComponentsNamespace === true &&
-            report.hasLegacyBootstrapNamespace === true &&
-            report.hasBuiltinDocumentWorkbenchInstaller === true &&
-            report.hasContributionPanelCard === true &&
-            report.hasContributionPanelHost === true &&
-            report.hasContributionRegistry === true &&
-            report.hasContributionToolButton === true &&
-            report.hasStudioTemplateEditor === true &&
-            report.hasStudioTemplateWorkbench === true &&
-            report.hasStudioTemplatePlanningPlugin === true &&
-            report.hasStudioTemplateSessionModule === true &&
-            report.hasTemplateHtmlWorkbench === true &&
-            report.hasTemplateHtmlPlanningPlugin === true &&
-            report.hasTemplateHtmlSessionModule === true &&
-            report.hasWorkspaceDocumentEditor === true &&
-            report.hasWorkspaceDocumentPlanningPlugin === true &&
-            report.hasWorkspaceDocumentSessionModule === true &&
-            report.hasTabbedPaneWorkspaceAdapter === true &&
-            report.hasTabbedPaneWorkspaceBridge === true &&
-            report.workspaceDemoAlias === true &&
-            report.hasStudioTemplatePlanningGoalReview === 'studio-template:review-active-template' &&
-            report.hasStudioTemplateModuleType === 'studio-template' &&
-            report.hasStudioTemplateDescribeCommand === 'studio-template:describe-template' &&
-            report.hasStudioTemplateCompileTask === 'studio-template:compile-preview' &&
-            report.hasWorkspaceDocumentPlanningGoalReview === 'workspace-document:review-active-document' &&
-            report.hasWorkspaceDocumentModuleType === 'workspace-document' &&
-            report.hasWorkspaceDocumentDescribeCommand === 'workspace-document:describe-session' &&
-            report.hasWorkspaceDocumentCompileTask === 'workspace-document:compile-preview' &&
-            report.hasTemplateHtmlPlanningGoalReview === 'template-html:review-active-template' &&
-            report.hasTemplateHtmlModuleType === 'template-html' &&
-            report.hasTemplateHtmlDescribeCommand === 'template-html:describe-template' &&
-            report.hasTemplateHtmlCompileTask === 'template-html:compile-template' &&
-            report.workspaceIntentOpen === 'WORKSPACE_OPEN_CONTEXT';
-
-        return report;
-    }
-
     async function t12PlanRequestBuilder() {
         let yoomount = await getYoomount();
         let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
@@ -1644,7 +1215,7 @@
             editor: sourceEditor
         });
 
-        let contextId = tabbedPane.openWorkspaceContext({
+        let contextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Planning Document',
             resourceRef: 'workspace-document:json-menu',
             projectData: {
@@ -1739,7 +1310,7 @@
 
         clearTabbedPane(tabbedPane);
 
-        let sourceContextId = tabbedPane.openWorkspaceContext({
+        let sourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Source HTML',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -1747,14 +1318,14 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let canvasContextId = tabbedPane.openWorkspaceContext({
+        let canvasContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Source Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
             editorType: 'visual',
             resourceRef: 'workspace-document:homepage'
         });
-        let otherContextId = tabbedPane.openWorkspaceContext({
+        let otherContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Other Template',
             sessionTitle: 'Other Template',
             documentType: 'template-html',
@@ -1772,20 +1343,20 @@
         let homepageResourceRef = homepageSession != null ? homepageSession.getResourceRef() : null;
         let activeSessionAfterOpen = manager.getActiveSessionId();
 
-        tabbedPane.selectWorkspaceContext(sourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, sourceContextId);
 
         let activeSessionAfterSelect = manager.getActiveSessionId();
         let homepageSessionAfterSelect = manager.getSession('docsess-homepage');
         let homepageActiveViewAfterSelect = homepageSessionAfterSelect != null ? homepageSessionAfterSelect.getActiveViewId() : null;
         let selectedContext = tabbedPane.getWorkspaceRuntime().getContext(sourceContextId);
 
-        tabbedPane.closeWorkspaceContext(sourceContextId);
+        closeSmokeWorkspaceContext(tabbedPane, sourceContextId);
 
         let homepageAfterFirstClose = manager.getSession('docsess-homepage');
         let sessionCountAfterFirstClose = manager.size();
         let homepageContextCountAfterFirstClose = homepageAfterFirstClose != null ? homepageAfterFirstClose.getContextIds().length : null;
 
-        tabbedPane.closeWorkspaceContext(canvasContextId);
+        closeSmokeWorkspaceContext(tabbedPane, canvasContextId);
 
         let homepageAfterSecondClose = manager.getSession('docsess-homepage');
         let sessionCountAfterSecondClose = manager.size();
@@ -1842,7 +1413,7 @@
 
         clearTabbedPane(tabbedPane);
 
-        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+        let homepageSourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -1850,14 +1421,14 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+        let homepageCanvasContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
             editorType: 'visual',
             resourceRef: 'workspace-document:homepage'
         });
-        let profileContextId = tabbedPane.openWorkspaceContext({
+        let profileContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Profile Document',
             sessionId: 'docsess-profile',
             sessionTitle: 'Profile Document',
@@ -1905,7 +1476,7 @@
         let routeForProfile = router.getActiveRoute('planner');
         let resultForProfile = router.route('planner', 'compile', {source: 'menu-profile'});
 
-        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
 
         let routeForHomepage = router.getActiveRoute('planner');
         let resultForHomepage = router.route('planner', 'compile', {source: 'menu-homepage'});
@@ -1968,7 +1539,7 @@
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
 
-        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+        let homepageSourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -1976,14 +1547,14 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+        let homepageCanvasContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
             editorType: 'visual',
             resourceRef: 'workspace-document:homepage'
         });
-        let profileContextId = tabbedPane.openWorkspaceContext({
+        let profileContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Profile Document',
             sessionId: 'docsess-profile',
             sessionTitle: 'Profile Document',
@@ -2032,7 +1603,7 @@
             meta: {source: 'menu'}
         });
 
-        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
 
         let homepageCompile = tabbedPane.executeActiveDocumentCommand({
             type: 'compile',
@@ -2045,8 +1616,8 @@
             meta: {source: 'menu'}
         });
 
-        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
-        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageCanvasContextId);
 
         let report = {
             homepageRuntimeExists: homepageRuntime instanceof yoomount.components.EditorCommandRuntime,
@@ -2111,7 +1682,7 @@
         clearTabbedPane(tabbedPane);
         disableBuiltinDemoEditors(tabbedPane);
 
-        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+        let homepageSourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -2119,7 +1690,7 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+        let homepageCanvasContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
@@ -2140,7 +1711,7 @@
             throw new Error('explode-homepage');
         });
 
-        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
         let firstCompile = tabbedPane.executeActiveDocumentCommand({
             type: 'compile',
             payload: {value: 'first'}
@@ -2162,8 +1733,8 @@
 
         let entries = eventLogRuntime.getEntries();
 
-        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
-        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageCanvasContextId);
 
         let report = {
             hasSharedLogRuntime: commandRuntime.getEventLogRuntime() === eventLogRuntime,
@@ -2215,7 +1786,7 @@
 
         clearTabbedPane(tabbedPane);
 
-        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+        let homepageSourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -2223,14 +1794,14 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let homepageCanvasContextId = tabbedPane.openWorkspaceContext({
+        let homepageCanvasContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Canvas',
             sessionId: 'docsess-homepage',
             documentType: 'template-html',
             editorType: 'visual',
             resourceRef: 'workspace-document:homepage'
         });
-        let profileContextId = tabbedPane.openWorkspaceContext({
+        let profileContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Profile Document',
             sessionId: 'docsess-profile',
             sessionTitle: 'Profile Document',
@@ -2304,7 +1875,7 @@
             meta: {source: 'menu'}
         });
 
-        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
 
         let homepageCompilePromise = tabbedPane.runActiveDocumentTask({
             taskType: 'compile-preview',
@@ -2325,8 +1896,8 @@
         });
         let cancelledTask = tabbedPane.cancelActiveDocumentTask(deferredTask != null ? deferredTask.taskId : null, 'user-stop');
 
-        tabbedPane.closeWorkspaceContext(homepageSourceContextId);
-        tabbedPane.closeWorkspaceContext(homepageCanvasContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageCanvasContextId);
 
         let report = {
             homepageRuntimeExists: homepageRuntime instanceof yoomount.components.TaskRuntime,
@@ -2418,7 +1989,7 @@
         tabbedPane.setDataManager(dataManager);
         disableBuiltinDemoEditors(tabbedPane);
 
-        let homepageContextId = tabbedPane.openWorkspaceContext({
+        let homepageContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -2426,7 +1997,7 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let profileContextId = tabbedPane.openWorkspaceContext({
+        let profileContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Profile Document',
             sessionId: 'docsess-profile',
             sessionTitle: 'Profile Document',
@@ -2450,7 +2021,7 @@
         let profileUndo = tabbedPane.undoActiveDocument();
         let profileRedo = tabbedPane.redoActiveDocument();
 
-        tabbedPane.selectWorkspaceContext(homepageContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageContextId);
 
         let homepageCaptureOne = tabbedPane.captureActiveDocumentSnapshot({
             state: {step: 'H1'},
@@ -2476,7 +2047,7 @@
             return entry.type;
         });
 
-        tabbedPane.closeWorkspaceContext(homepageContextId);
+        closeSmokeWorkspaceContext(tabbedPane, homepageContextId);
 
         let report = {
             homepageRuntimeExists: homepageRuntime instanceof yoomount.components.EditorUndoRuntime,
@@ -2530,7 +2101,7 @@
 
         clearTabbedPane(tabbedPane);
 
-        let homepageSourceContextId = tabbedPane.openWorkspaceContext({
+        let homepageSourceContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Homepage Source',
             sessionId: 'docsess-homepage',
             sessionTitle: 'Homepage Template',
@@ -2538,7 +2109,7 @@
             editorType: 'source',
             resourceRef: 'workspace-document:homepage'
         });
-        let profileContextId = tabbedPane.openWorkspaceContext({
+        let profileContextId = openSmokeWorkspaceContext(tabbedPane, {
             title: 'Profile Document',
             sessionId: 'docsess-profile',
             sessionTitle: 'Profile Document',
@@ -2606,7 +2177,7 @@
             slot: 'left'
         });
 
-        tabbedPane.selectWorkspaceContext(homepageSourceContextId);
+        selectSmokeWorkspaceContext(tabbedPane, homepageSourceContextId);
 
         let homepageRightPanels = tabbedPane.getActiveDocumentContributions({
             category: 'panel',
@@ -2657,1684 +2228,6 @@
             report.homepageRightLabelsAfterRemove[0] === 'Template Inspector';
 
         clearTabbedPane(tabbedPane);
-        return report;
-    }
-
-    async function t13WorkspaceDocumentSessionModule() {
-        let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let visualId = 'visual';
-        let sourceId = 'source';
-        let dataManager = new yoomount.components.DataManager({
-            createManager() {
-                return new yoomount.components.MemoryDataManager();
-            }
-        });
-        let editorManager = createSmokeEditorManager();
-        let visualEditor = null;
-        let sourceEditor = null;
-        let module = new yoomount.components.WorkspaceDocumentSessionModule({
-            tabbedPane: tabbedPane
-        });
-        let goals = yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
-
-        clearTabbedPane(tabbedPane);
-        tabbedPane.setDataManager(dataManager);
-        tabbedPane.setEditorManager(editorManager);
-        disableBuiltinDemoEditors(tabbedPane);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.registerEditorView({
-            viewId: visualId,
-            type: 'visual',
-            providerName: 'smoke',
-            editor: visualEditor
-        });
-        tabbedPane.registerEditorView({
-            viewId: sourceId,
-            type: 'source',
-            providerName: 'smoke',
-            editor: sourceEditor
-        });
-        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, module);
-
-        let contextId = tabbedPane.openWorkspaceContext({
-            title: 'Module Document',
-            sessionId: 'docsess-workspace-document',
-            editorType: visualId,
-            resourceRef: 'workspace-document:module-document',
-            projectData: {
-                source: 'json-menu',
-                menuPath: 'Debug/Workspace Module'
-            }
-        });
-
-        let session = tabbedPane.getDocumentSessionManager().getActiveSession();
-        let commandRuntime = tabbedPane.getEditorCommandRuntime('docsess-workspace-document');
-        let taskRuntime = tabbedPane.getTaskRuntime('docsess-workspace-document');
-        let panels = tabbedPane.getActiveDocumentContributions({
-            category: 'panel'
-        });
-        let tools = tabbedPane.getActiveDocumentContributions({
-            category: 'tool'
-        });
-        let description = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.DESCRIBE_SESSION
-        });
-        let setDirty = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_DIRTY,
-            payload: {
-                dirty: true
-            }
-        });
-        let setLifecycle = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_LIFECYCLE_STATE,
-            payload: {
-                lifecycleState: 'compiled'
-            }
-        });
-        let setTitle = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.WORKSPACE_DOCUMENT_COMMANDS.SET_TITLE,
-            payload: {
-                title: 'Module Document Renamed'
-            }
-        });
-        let compileTask = await tabbedPane.runActiveDocumentTask({
-            taskType: yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW,
-            input: {
-                mode: 'fast'
-            }
-        });
-        let planningRequest = tabbedPane.buildActiveDocumentPlanRequest({
-            goal: {
-                type: goals.REVIEW_ACTIVE_DOCUMENT,
-                text: 'Review the active workspace document'
-            }
-        });
-        let planningResult = await tabbedPane.runActiveDocumentLocalPlanning({
-            goal: {
-                type: goals.REVIEW_ACTIVE_DOCUMENT,
-                text: 'Review the active workspace document'
-            }
-        });
-        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let report = {
-            moduleRegistered: tabbedPane.getDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE) === module,
-            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE),
-            sessionDocumentType: session != null ? session.getDocumentType() : null,
-            commandRuntimeExists: commandRuntime instanceof yoomount.components.EditorCommandRuntime,
-            taskRuntimeExists: taskRuntime instanceof yoomount.components.TaskRuntime,
-            panelLabels: panels.map(function (item) {
-                return item.label;
-            }),
-            toolLabels: tools.map(function (item) {
-                return item.label;
-            }),
-            descriptionOutput: description != null ? description.output : null,
-            setDirtyOutput: setDirty != null ? setDirty.output : null,
-            setLifecycleOutput: setLifecycle != null ? setLifecycle.output : null,
-            setTitleOutput: setTitle != null ? setTitle.output : null,
-            compileTaskStatus: compileTask != null ? compileTask.status : null,
-            compileTaskOutput: compileTask != null ? compileTask.output : null,
-            planningRequestKind: planningRequest != null && planningRequest.stateDigest != null ? planningRequest.stateDigest.kind : null,
-            planningRequestContextId: planningRequest != null && planningRequest.refs != null ? planningRequest.refs.contextId : null,
-            planningExecutionOk: planningResult != null && planningResult.execution != null ? planningResult.execution.ok : null,
-            planningExecutedNames: planningResult != null && planningResult.execution != null && Array.isArray(planningResult.execution.executed)
-                ? planningResult.execution.executed.map(function (step) {
-                    return step.name;
-                })
-                : [],
-            activeViewId: activeViewId,
-            ok: false
-        };
-
-        report.ok =
-            report.moduleRegistered === true &&
-            report.moduleSessions.length === 1 &&
-            report.moduleSessions[0] === 'docsess-workspace-document' &&
-            report.sessionDocumentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
-            report.commandRuntimeExists === true &&
-            report.taskRuntimeExists === true &&
-            report.panelLabels.join(',') === 'Document Inspector,Snapshot History' &&
-            report.toolLabels.join(',') === 'Switch to Visual,Switch to Source,Compile Preview' &&
-            report.descriptionOutput != null &&
-            report.descriptionOutput.sessionId === 'docsess-workspace-document' &&
-            report.descriptionOutput.documentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
-            report.descriptionOutput.activeContextId === contextId &&
-            report.setDirtyOutput != null &&
-            report.setDirtyOutput.dirty === true &&
-            report.setLifecycleOutput != null &&
-            report.setLifecycleOutput.lifecycleState === 'compiled' &&
-            report.setTitleOutput != null &&
-            report.setTitleOutput.title === 'Module Document Renamed' &&
-            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE &&
-            report.compileTaskOutput.activeContextId === contextId &&
-            report.planningRequestKind === 'json-menu-resource' &&
-            report.planningRequestContextId === contextId &&
-            report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
-            report.activeViewId === sourceId;
-
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.setEditorManager(null);
-        tabbedPane.setDataManager(null);
-        return report;
-    }
-
-    async function t13TemplateHtmlSessionModule() {
-        let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let visualId = 'visual';
-        let sourceId = 'source';
-        let dataManager = new yoomount.components.DataManager({
-            createManager() {
-                return new yoomount.components.MemoryDataManager();
-            }
-        });
-        let editorManager = createSmokeEditorManager();
-        let visualEditor = null;
-        let sourceEditor = null;
-        let module = new yoomount.components.TemplateHtmlSessionModule({
-            tabbedPane: tabbedPane
-        });
-        let goals = yoomount.components.TEMPLATE_HTML_PLANNING_GOALS;
-
-        clearTabbedPane(tabbedPane);
-        tabbedPane.setDataManager(dataManager);
-        tabbedPane.setEditorManager(editorManager);
-        disableBuiltinDemoEditors(tabbedPane);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.registerEditorView({
-            viewId: visualId,
-            type: 'visual',
-            providerName: 'smoke',
-            editor: visualEditor
-        });
-        tabbedPane.registerEditorView({
-            viewId: sourceId,
-            type: 'source',
-            providerName: 'smoke',
-            editor: sourceEditor
-        });
-        tabbedPane.registerDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE, module);
-
-        let sourceContextId = tabbedPane.openWorkspaceContext({
-            title: 'Landing Source',
-            sessionId: 'docsess-template-html',
-            sessionTitle: 'Landing Template',
-            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
-            editorType: sourceId,
-            resourceRef: 'workspace-document:landing-template'
-        });
-        let visualContextId = tabbedPane.openWorkspaceContext({
-            title: 'Landing Canvas',
-            sessionId: 'docsess-template-html',
-            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
-            editorType: visualId,
-            resourceRef: 'workspace-document:landing-template'
-        });
-
-        tabbedPane.selectWorkspaceContext(sourceContextId);
-
-        let session = tabbedPane.getDocumentSessionManager().getActiveSession();
-        let commandRuntime = tabbedPane.getEditorCommandRuntime('docsess-template-html');
-        let taskRuntime = tabbedPane.getTaskRuntime('docsess-template-html');
-        let panels = tabbedPane.getActiveDocumentContributions({
-            category: 'panel'
-        });
-        let tools = tabbedPane.getActiveDocumentContributions({
-            category: 'tool'
-        });
-        let description = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.TEMPLATE_HTML_COMMANDS.DESCRIBE_TEMPLATE
-        });
-        let setCompileProfile = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.TEMPLATE_HTML_COMMANDS.SET_COMPILE_PROFILE,
-            payload: {
-                compileProfile: 'server-side'
-            }
-        });
-        let setCanvasMode = tabbedPane.executeActiveDocumentCommand({
-            type: yoomount.components.TEMPLATE_HTML_COMMANDS.SET_CANVAS_MODE,
-            payload: {
-                canvasMode: 'annotate'
-            }
-        });
-        let compileTask = await tabbedPane.runActiveDocumentTask({
-            taskType: yoomount.components.TEMPLATE_HTML_TASKS.COMPILE_TEMPLATE,
-            input: {
-                mode: 'strict'
-            }
-        });
-        let planningRequest = tabbedPane.buildActiveDocumentPlanRequest({
-            goal: {
-                type: goals.SWITCH_TO_CANVAS,
-                text: 'Switch the active template to canvas'
-            }
-        });
-        let planningResult = await tabbedPane.runActiveDocumentLocalPlanning({
-            goal: {
-                type: goals.SWITCH_TO_CANVAS,
-                text: 'Switch the active template to canvas'
-            }
-        });
-        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let report = {
-            moduleRegistered: tabbedPane.getDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE) === module,
-            moduleSessions: tabbedPane.getAttachedDocumentTypeModuleSessions(yoomount.components.TEMPLATE_HTML_MODULE_TYPE),
-            sessionDocumentType: session != null ? session.getDocumentType() : null,
-            commandRuntimeExists: commandRuntime instanceof yoomount.components.EditorCommandRuntime,
-            taskRuntimeExists: taskRuntime instanceof yoomount.components.TaskRuntime,
-            panelLabels: panels.map(function (item) {
-                return item.label;
-            }),
-            toolLabels: tools.map(function (item) {
-                return item.label;
-            }),
-            descriptionOutput: description != null ? description.output : null,
-            setCompileProfileOutput: setCompileProfile != null ? setCompileProfile.output : null,
-            setCanvasModeOutput: setCanvasMode != null ? setCanvasMode.output : null,
-            compileTaskStatus: compileTask != null ? compileTask.status : null,
-            compileTaskOutput: compileTask != null ? compileTask.output : null,
-            planningRequestContextId: planningRequest != null && planningRequest.refs != null ? planningRequest.refs.contextId : null,
-            planningExecutionOk: planningResult != null && planningResult.execution != null ? planningResult.execution.ok : null,
-            planningExecutedNames: planningResult != null && planningResult.execution != null && Array.isArray(planningResult.execution.executed)
-                ? planningResult.execution.executed.map(function (step) {
-                    return step.name;
-                })
-                : [],
-            activeViewId: activeViewId,
-            ok: false
-        };
-
-        report.ok =
-            report.moduleRegistered === true &&
-            report.moduleSessions.length === 1 &&
-            report.moduleSessions[0] === 'docsess-template-html' &&
-            report.sessionDocumentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.commandRuntimeExists === true &&
-            report.taskRuntimeExists === true &&
-            report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
-            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
-            report.descriptionOutput != null &&
-            report.descriptionOutput.sessionId === 'docsess-template-html' &&
-            report.descriptionOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.descriptionOutput.activeContextId === sourceContextId &&
-            report.descriptionOutput.compileProfile === 'default' &&
-            report.descriptionOutput.canvasMode === 'preview' &&
-            report.setCompileProfileOutput != null &&
-            report.setCompileProfileOutput.compileProfile === 'server-side' &&
-            report.setCanvasModeOutput != null &&
-            report.setCanvasModeOutput.canvasMode === 'annotate' &&
-            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.compileTaskOutput.activeContextId === sourceContextId &&
-            report.compileTaskOutput.compileProfile === 'server-side' &&
-            report.compileTaskOutput.canvasMode === 'annotate' &&
-            report.planningRequestContextId === sourceContextId &&
-            report.planningExecutionOk === true &&
-            report.planningExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
-            report.activeViewId === visualId;
-
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(yoomount.components.TEMPLATE_HTML_MODULE_TYPE);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.setEditorManager(null);
-        tabbedPane.setDataManager(null);
-        return report;
-    }
-
-    async function t13TemplateHtmlWorkbench() {
-        let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let workbench = new yoomount.components.TemplateHtmlWorkbench({
-            tabbedPane: tabbedPane
-        });
-
-        clearTabbedPane(tabbedPane);
-        disableBuiltinDemoEditors(tabbedPane);
-
-        let installOk = workbench.install();
-        let opened = workbench.openTemplateDocument({
-            sessionId: 'docsess-template-workbench',
-            title: 'Landing Page',
-            resourceRef: 'workspace-document:landing-page',
-            projectData: {
-                html: '<main>\n  <section>Landing Page</section>\n</main>'
-            }
-        });
-        let session = tabbedPane.getDocumentSessionManager().getSession('docsess-template-workbench');
-        let initialActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let panels = workbench.getActivePanels();
-        let tools = workbench.getActiveTools();
-        let description = workbench.describeActiveTemplate();
-        let switchToSource = await workbench.switchActiveToSource();
-        let activeViewAfterSource = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let compileProfile = workbench.setActiveCompileProfile('edge');
-        let canvasMode = workbench.setActiveCanvasMode('annotate');
-        let compileTask = await workbench.compileActiveTemplate({
-            mode: 'preview'
-        });
-        let switchToCanvas = await workbench.switchActiveToCanvas();
-        let activeViewAfterCanvas = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let snapshot = tabbedPane.getCurrentWorkspaceSnapshot();
-        let snapshotState = snapshot != null && typeof snapshot.getState === 'function'
-            ? snapshot.getState()
-            : null;
-        let viewIds = workbench.getViewIds();
-
-        let report = {
-            installOk: installOk,
-            openedSessionId: opened != null ? opened.sessionId : null,
-            sourceContextId: opened != null ? opened.sourceContextId : null,
-            canvasContextId: opened != null ? opened.canvasContextId : null,
-            sessionContextCount: session != null ? session.getContextIds().length : null,
-            sessionDocumentType: session != null ? session.getDocumentType() : null,
-            initialActiveViewId: initialActiveViewId,
-            panelLabels: panels.map(function (item) {
-                return item.label;
-            }),
-            toolLabels: tools.map(function (item) {
-                return item.label;
-            }),
-            descriptionOutput: description != null ? description.output : null,
-            switchToSourceOk: switchToSource != null && switchToSource.execution != null ? switchToSource.execution.ok : null,
-            activeViewAfterSource: activeViewAfterSource,
-            compileProfileOutput: compileProfile != null ? compileProfile.output : null,
-            canvasModeOutput: canvasMode != null ? canvasMode.output : null,
-            compileTaskStatus: compileTask != null ? compileTask.status : null,
-            compileTaskOutput: compileTask != null ? compileTask.output : null,
-            switchToCanvasOk: switchToCanvas != null && switchToCanvas.execution != null ? switchToCanvas.execution.ok : null,
-            activeViewAfterCanvas: activeViewAfterCanvas,
-            snapshotKind: snapshotState != null ? snapshotState.kind : null,
-            snapshotTitle: snapshotState != null ? snapshotState.title : null,
-            snapshotSource: snapshotState != null && snapshotState.meta != null ? snapshotState.meta.source : null,
-            ok: false
-        };
-
-        report.ok =
-            report.installOk === true &&
-            report.openedSessionId === 'docsess-template-workbench' &&
-            typeof report.sourceContextId === 'string' &&
-            typeof report.canvasContextId === 'string' &&
-            report.sourceContextId !== report.canvasContextId &&
-            report.sessionContextCount === 2 &&
-            report.sessionDocumentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.initialActiveViewId === viewIds.canvas &&
-            report.panelLabels.join(',') === 'Template Inspector,Preview Data' &&
-            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
-            report.descriptionOutput != null &&
-            report.descriptionOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.switchToSourceOk === true &&
-            report.activeViewAfterSource === viewIds.source &&
-            report.compileProfileOutput != null &&
-            report.compileProfileOutput.compileProfile === 'edge' &&
-            report.canvasModeOutput != null &&
-            report.canvasModeOutput.canvasMode === 'annotate' &&
-            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === yoomount.components.TEMPLATE_HTML_MODULE_TYPE &&
-            report.compileTaskOutput.compileProfile === 'edge' &&
-            report.compileTaskOutput.canvasMode === 'annotate' &&
-            report.switchToCanvasOk === true &&
-            report.activeViewAfterCanvas === viewIds.canvas &&
-            report.snapshotKind === 'template-html-document' &&
-            report.snapshotTitle === 'Landing Page' &&
-            report.snapshotSource === 'template-html';
-
-        clearTabbedPane(tabbedPane);
-        workbench.uninstall();
-        return report;
-    }
-
-    async function t13StudioTemplateWorkbench() {
-        let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, "t13-studio-template-workbench");
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        host.frame.addTo("center", tabbedPane);
-        host.frame.setVisible(true);
-        let workbench = new yoomount.components.StudioTemplateWorkbench({
-            tabbedPane: tabbedPane,
-            frame: host.frame
-        });
-
-        clearTabbedPane(tabbedPane);
-        disableBuiltinDemoEditors(tabbedPane);
-
-        let installOk = workbench.install();
-        let opened = workbench.openTemplateDocument({
-            sessionId: 'docsess-studio-workbench',
-            title: 'Blog Category Page',
-            resourceRef: 'workspace-document:blog-category-page',
-            projectData: {
-                htmlOriginal: '<main>\n  <section data-region=\"posts\">Blog Category Page</section>\n</main>',
-                compileOptions: {
-                    visibility: 'authenticated'
-                },
-                previewData: {
-                    user: {
-                        displayName: 'Ada'
-                    }
-                },
-                annotationsJson: {
-                    regions: [
-                        {
-                            id: 'posts',
-                            selector: '[data-region=\"posts\"]'
-                        }
-                    ]
-                },
-                canvasMode: 'annotate'
-            }
-        });
-        let session = tabbedPane.getDocumentSessionManager().getSession('docsess-studio-workbench');
-        let viewIds = workbench.getViewIds();
-        let initialActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let editorManager = tabbedPane.getEditorManager();
-        let canvasEditor = editorManager != null && editorManager.editors instanceof Map
-            ? editorManager.editors.get(viewIds.canvas)
-            : null;
-        let initialState = canvasEditor != null && typeof canvasEditor.getViewState === 'function'
-            ? canvasEditor.getViewState()
-            : null;
-        let initialCanvasHost = canvasEditor != null && typeof canvasEditor.getCanvasHostState === "function"
-            ? canvasEditor.getCanvasHostState()
-            : null;
-        let canvasRoot = canvasEditor != null ? document.getElementById(canvasEditor.getID()) : null;
-        let canvasFrame = canvasRoot != null ? canvasRoot.querySelector(".cmln-studio-canvas-frame") : null;
-        let canvasHtml = canvasFrame != null && canvasFrame.contentDocument != null && canvasFrame.contentDocument.body != null
-            ? canvasFrame.contentDocument.body.textContent || ""
-            : "";
-        let panels = workbench.getActivePanels();
-        let tools = workbench.getActiveTools();
-        let description = workbench.describeActiveTemplate();
-        let setCompileOptions = workbench.setActiveCompileOptions({
-            visibility: 'guest',
-            variant: 'compact'
-        });
-        let setPreviewData = workbench.setActivePreviewData({
-            user: {
-                displayName: 'Grace'
-            }
-        });
-        let setAnnotationsJson = workbench.setActiveAnnotationsJson({
-            regions: [
-                {
-                    id: 'posts',
-                    selector: '[data-region=\"posts\"]'
-                },
-                {
-                    id: 'sidebar',
-                    selector: '[data-region=\"sidebar\"]'
-                }
-            ]
-        });
-        let setCanvasMode = workbench.setActiveCanvasMode('preview');
-        let compileTask = await workbench.compileActiveTemplate({
-            mode: 'preview'
-        });
-        let postCompileCanvasHost = canvasEditor != null && typeof canvasEditor.getCanvasHostState === "function"
-            ? canvasEditor.getCanvasHostState()
-            : null;
-        let postCompileCanvasHtml = canvasFrame != null && canvasFrame.contentDocument != null && canvasFrame.contentDocument.body != null
-            ? canvasFrame.contentDocument.body.textContent || ""
-            : "";
-        let switchToSource = await workbench.switchActiveToSource();
-        let activeViewAfterSource = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let sourceEditor = editorManager != null && editorManager.editors instanceof Map
-            ? editorManager.editors.get(viewIds.source)
-            : null;
-        let sourceState = sourceEditor != null && typeof sourceEditor.getViewState === 'function'
-            ? sourceEditor.getViewState()
-            : null;
-        let switchToCanvas = await workbench.switchActiveToCanvas();
-        let activeViewAfterCanvas = tabbedPane.getEditorHostRuntime().getActiveViewId();
-        let reviewActive = await workbench.reviewActiveTemplate();
-        let activeViewAfterReview = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let report = {
-            installOk: installOk,
-            openedSessionId: opened != null ? opened.sessionId : null,
-            sourceContextId: opened != null ? opened.sourceContextId : null,
-            canvasContextId: opened != null ? opened.canvasContextId : null,
-            sessionContextCount: session != null ? session.getContextIds().length : null,
-            sessionDocumentType: session != null ? session.getDocumentType() : null,
-            initialActiveViewId: initialActiveViewId,
-            initialStateKind: initialState != null ? initialState.kind : null,
-            initialStateSource: initialState != null && initialState.meta != null ? initialState.meta.source : null,
-            initialCanvasMode: initialState != null && initialState.meta != null ? initialState.meta.canvasMode : null,
-            initialCanvasAttached: initialCanvasHost != null ? initialCanvasHost.attached : null,
-            initialCanvasAdapterAttached: initialCanvasHost != null ? initialCanvasHost.adapterAttached : null,
-            initialCanvasHasOverlay: initialCanvasHost != null ? initialCanvasHost.hasOverlay : null,
-            initialCanvasRenderedMode: initialCanvasHost != null ? initialCanvasHost.renderedMode : null,
-            initialCanvasHtmlContainsTitle: canvasHtml.indexOf("Blog Category Page") !== -1,
-            panelLabels: panels.map(function (item) {
-                return item.label;
-            }),
-            toolLabels: tools.map(function (item) {
-                return item.label;
-            }),
-            descriptionOutput: description != null ? description.output : null,
-            setCompileOptionsOutput: setCompileOptions != null ? setCompileOptions.output : null,
-            setPreviewDataOutput: setPreviewData != null ? setPreviewData.output : null,
-            setAnnotationsOutput: setAnnotationsJson != null ? setAnnotationsJson.output : null,
-            setCanvasModeOutput: setCanvasMode != null ? setCanvasMode.output : null,
-            compileTaskStatus: compileTask != null ? compileTask.status : null,
-            compileTaskOutput: compileTask != null ? compileTask.output : null,
-            postCompileCanvasAdapterAttached: postCompileCanvasHost != null ? postCompileCanvasHost.adapterAttached : null,
-            postCompileCanvasRenderedMode: postCompileCanvasHost != null ? postCompileCanvasHost.renderedMode : null,
-            postCompileCanvasShowsPreview: postCompileCanvasHtml.indexOf("Preview (Mock)") !== -1,
-            switchToSourceOk: switchToSource != null && switchToSource.execution != null ? switchToSource.execution.ok : null,
-            activeViewAfterSource: activeViewAfterSource,
-            sourceStateKind: sourceState != null ? sourceState.kind : null,
-            sourceStateSource: sourceState != null && sourceState.meta != null ? sourceState.meta.source : null,
-            sourceStateCanvasMode: sourceState != null && sourceState.meta != null ? sourceState.meta.canvasMode : null,
-            sourceStateCompileVariant: sourceState != null && sourceState.meta != null && sourceState.meta.compileOptions != null
-                ? sourceState.meta.compileOptions.variant
-                : null,
-            sourceStatePreviewName: sourceState != null && sourceState.meta != null && sourceState.meta.previewData != null && sourceState.meta.previewData.user != null
-                ? sourceState.meta.previewData.user.displayName
-                : null,
-            sourceStateAnnotationCount: sourceState != null && sourceState.meta != null && sourceState.meta.annotationsJson != null && Array.isArray(sourceState.meta.annotationsJson.nodes)
-                ? sourceState.meta.annotationsJson.nodes.length
-                : null,
-            switchToCanvasOk: switchToCanvas != null && switchToCanvas.execution != null ? switchToCanvas.execution.ok : null,
-            activeViewAfterCanvas: activeViewAfterCanvas,
-            reviewActiveOk: reviewActive != null && reviewActive.execution != null ? reviewActive.execution.ok : null,
-            activeViewAfterReview: activeViewAfterReview,
-            ok: false
-        };
-
-        report.ok =
-            report.installOk === true &&
-            report.openedSessionId === 'docsess-studio-workbench' &&
-            typeof report.sourceContextId === 'string' &&
-            typeof report.canvasContextId === 'string' &&
-            report.sourceContextId !== report.canvasContextId &&
-            report.sessionContextCount === 2 &&
-            report.sessionDocumentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
-            report.initialActiveViewId === viewIds.canvas &&
-            report.initialStateKind === 'studio-template-document' &&
-            report.initialStateSource === 'studio-template' &&
-            report.initialCanvasMode === 'annotate' &&
-            report.initialCanvasAttached === true &&
-            report.initialCanvasAdapterAttached === true &&
-            report.initialCanvasHasOverlay === true &&
-            report.initialCanvasRenderedMode === 'source' &&
-            report.initialCanvasHtmlContainsTitle === true &&
-            report.panelLabels.join(',') === 'Compile Options (JSON),Preview Data (JSON),Inspector,Annotations JSON' &&
-            report.toolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Preview' &&
-            report.descriptionOutput != null &&
-            report.descriptionOutput.documentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
-            report.descriptionOutput.canvasMode === 'annotate' &&
-            report.descriptionOutput.compileOptions != null &&
-            report.descriptionOutput.compileOptions.visibility === 'authenticated' &&
-            report.descriptionOutput.previewData != null &&
-            report.descriptionOutput.previewData.user != null &&
-            report.descriptionOutput.previewData.user.displayName === 'Ada' &&
-            report.descriptionOutput.annotationsJson != null &&
-            Array.isArray(report.descriptionOutput.annotationsJson.nodes) &&
-            report.descriptionOutput.annotationsJson.nodes.length === 1 &&
-            report.setCompileOptionsOutput != null &&
-            report.setCompileOptionsOutput.compileOptions != null &&
-            report.setCompileOptionsOutput.compileOptions.variant === 'compact' &&
-            report.setPreviewDataOutput != null &&
-            report.setPreviewDataOutput.previewData != null &&
-            report.setPreviewDataOutput.previewData.user != null &&
-            report.setPreviewDataOutput.previewData.user.displayName === 'Grace' &&
-            report.setAnnotationsOutput != null &&
-            report.setAnnotationsOutput.annotationsJson != null &&
-            Array.isArray(report.setAnnotationsOutput.annotationsJson.nodes) &&
-            report.setAnnotationsOutput.annotationsJson.nodes.length === 2 &&
-            report.setCanvasModeOutput != null &&
-            report.setCanvasModeOutput.canvasMode === 'preview' &&
-            report.compileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.compileTaskOutput != null &&
-            report.compileTaskOutput.documentType === yoomount.components.STUDIO_TEMPLATE_MODULE_TYPE &&
-            report.compileTaskOutput.canvasMode === 'preview' &&
-            report.compileTaskOutput.compileOptions != null &&
-            report.compileTaskOutput.compileOptions.variant === 'compact' &&
-            report.compileTaskOutput.compileResult != null &&
-            typeof report.compileTaskOutput.compileResult.compiled_hash === 'string' &&
-            report.compileTaskOutput.previewResult != null &&
-            typeof report.compileTaskOutput.previewResult.html_rendered === 'string' &&
-            report.postCompileCanvasAdapterAttached === false &&
-            report.postCompileCanvasRenderedMode === 'preview' &&
-            report.postCompileCanvasShowsPreview === true &&
-            report.switchToSourceOk === true &&
-            report.activeViewAfterSource === viewIds.source &&
-            report.sourceStateKind === 'studio-template-document' &&
-            report.sourceStateSource === 'studio-template' &&
-            report.sourceStateCanvasMode === 'preview' &&
-            report.sourceStateCompileVariant === 'compact' &&
-            report.sourceStatePreviewName === 'Grace' &&
-            report.sourceStateAnnotationCount === 2 &&
-            report.switchToCanvasOk === true &&
-            report.activeViewAfterCanvas === viewIds.canvas &&
-            report.reviewActiveOk === true &&
-            report.activeViewAfterReview === viewIds.canvas;
-
-        clearTabbedPane(tabbedPane);
-        workbench.uninstall();
-        host.root.remove();
-        return report;
-    }
-
-    async function t13VisibleContributionHosts() {
-        let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't13-visible-contribution-hosts');
-        let frame = host.frame;
-        let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let workbench = new yoomount.components.TemplateHtmlWorkbench({
-            tabbedPane: tabbedPane,
-            frame: frame
-        });
-        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
-            tabbedPane: tabbedPane
-        });
-
-        clearTabbedPane(tabbedPane);
-        disableBuiltinDemoEditors(tabbedPane);
-
-        frame.addTo('center', tabbedPane);
-        frame.setVisible(true);
-
-        workbench.install({
-            frame: frame
-        });
-        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
-
-        let opened = workbench.openTemplateDocument({
-            sessionId: 'docsess-template-visible-hosts',
-            title: 'Landing Page',
-            resourceRef: 'workspace-document:landing-page',
-            projectData: {
-                html: '<main><section>Landing Page</section></main>'
-            }
-        });
-
-        let toolHost = workbench.getToolHost();
-        let leftPanelHost = workbench.getLeftPanelHost();
-        let rightPanelHost = workbench.getRightPanelHost();
-        let viewIds = workbench.getViewIds();
-
-        function getToolLabels() {
-            let rootElement = toolHost != null ? document.getElementById(toolHost.getID()) : null;
-            if (rootElement == null) {
-                return [];
-            }
-
-            return Array.from(rootElement.querySelectorAll('.cmln-contribution-tool-button-label'))
-                .map(function (element) {
-                    return element.textContent.trim();
-                })
-                .filter(Boolean);
-        }
-
-        function getPanelTitles(panelHost) {
-            let rootElement = panelHost != null ? document.getElementById(panelHost.getID()) : null;
-            if (rootElement == null) {
-                return [];
-            }
-
-            return Array.from(rootElement.querySelectorAll('.cmln-contribution-panel-card-title'))
-                .map(function (element) {
-                    return element.textContent.trim();
-                })
-                .filter(Boolean);
-        }
-
-        await waitFor(function () {
-            let labels = getToolLabels();
-            return labels.length === 3 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: 'template visible contribution tools'
-        });
-
-        let templateToolLabels = getToolLabels();
-        let templateLeftPanels = getPanelTitles(leftPanelHost);
-        let templateRightPanels = getPanelTitles(rightPanelHost);
-        let switchSourceButton = Array.from(document.querySelectorAll('#' + toolHost.getID() + ' .cmln-contribution-tool-button')).find(function (element) {
-            let label = element.querySelector('.cmln-contribution-tool-button-label');
-            return label != null && label.textContent.trim() === 'Switch to Source';
-        });
-        if (switchSourceButton != null) {
-            switchSourceButton.click();
-        }
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.source;
-        }, {
-            timeoutMs: 4000,
-            label: 'template switch to source via visible tool'
-        });
-
-        let activeViewAfterTemplateClick = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let workspaceContextId = tabbedPane.openWorkspaceContext({
-            title: 'Workspace Source',
-            sessionId: 'docsess-workspace-visible-hosts',
-            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
-            editorType: viewIds.source,
-            resourceRef: 'workspace-document:visible-workspace',
-            projectData: {
-                source: 'json-menu',
-                menuPath: 'Debug/Visible Contribution Hosts'
-            }
-        });
-
-        tabbedPane.selectWorkspaceContext(workspaceContextId);
-
-        await waitFor(function () {
-            let labels = getToolLabels();
-            return labels.indexOf('Switch to Visual') !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace visible contribution tools'
-        });
-
-        let workspaceToolLabels = getToolLabels();
-        let workspaceLeftPanels = getPanelTitles(leftPanelHost);
-        let workspaceRightPanels = getPanelTitles(rightPanelHost);
-        let switchVisualButton = Array.from(document.querySelectorAll('#' + toolHost.getID() + ' .cmln-contribution-tool-button')).find(function (element) {
-            let label = element.querySelector('.cmln-contribution-tool-button-label');
-            return label != null && label.textContent.trim() === 'Switch to Visual';
-        });
-        if (switchVisualButton != null) {
-            switchVisualButton.click();
-        }
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.canvas;
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace switch to visual via visible tool'
-        });
-
-        let activeViewAfterWorkspaceClick = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
-
-        await waitFor(function () {
-            let labels = getToolLabels();
-            return labels.indexOf('Switch to Canvas') !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: 'template visible contribution tools restored'
-        });
-
-        let restoredToolLabels = getToolLabels();
-        let report = {
-            hasBinder: workbench.getContributionBinder() instanceof yoomount.components.ActiveDocumentContributionBinder,
-            hasToolHost: toolHost instanceof yoomount.components.TopBar,
-            hasLeftPanelHost: leftPanelHost instanceof yoomount.components.ContributionPanelHost,
-            hasRightPanelHost: rightPanelHost instanceof yoomount.components.ContributionPanelHost,
-            templateToolLabels: templateToolLabels,
-            templateLeftPanels: templateLeftPanels,
-            templateRightPanels: templateRightPanels,
-            workspaceToolLabels: workspaceToolLabels,
-            workspaceLeftPanels: workspaceLeftPanels,
-            workspaceRightPanels: workspaceRightPanels,
-            restoredToolLabels: restoredToolLabels,
-            activeViewAfterTemplateClick: activeViewAfterTemplateClick,
-            activeViewAfterWorkspaceClick: activeViewAfterWorkspaceClick,
-            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
-            ok: false
-        };
-
-        report.ok =
-            report.hasBinder === true &&
-            report.hasToolHost === true &&
-            report.hasLeftPanelHost === true &&
-            report.hasRightPanelHost === true &&
-            report.templateToolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
-            report.templateLeftPanels.join(',') === 'Preview Data' &&
-            report.templateRightPanels.join(',') === 'Template Inspector' &&
-            report.workspaceToolLabels.join(',') === 'Switch to Visual,Switch to Source,Compile Preview' &&
-            report.workspaceLeftPanels.join(',') === 'Snapshot History' &&
-            report.workspaceRightPanels.join(',') === 'Document Inspector' &&
-            report.restoredToolLabels.join(',') === 'Switch to Canvas,Switch to Source,Compile Template' &&
-            report.activeViewAfterTemplateClick === viewIds.source &&
-            report.activeViewAfterWorkspaceClick === viewIds.canvas &&
-            report.activeSessionAfterRestore === 'docsess-template-visible-hosts';
-
-        workbench.uninstall();
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
-        root.remove();
-        return report;
-    }
-
-    async function t13ActiveDocumentMenuBar() {
-        let yoomount = await getYoomount();
-        removePopupMenus();
-        let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-bar");
-        let frame = host.frame;
-        let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let workbench = new yoomount.components.TemplateHtmlWorkbench({
-            tabbedPane: tabbedPane,
-            frame: frame
-        });
-        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
-            tabbedPane: tabbedPane
-        });
-        let viewIds = workbench.getViewIds();
-
-        function getRootLabels(menuHost) {
-            let rootElement = menuHost != null ? document.getElementById(menuHost.getID()) : null;
-            if (rootElement == null) {
-                return [];
-            }
-
-            return Array.from(rootElement.querySelectorAll(".cmln-menu-bar-item .cmln-text")).map(function (element) {
-                return element.textContent.trim();
-            }).filter(Boolean);
-        }
-
-        function getVisiblePopupLabels() {
-            let popups = getVisiblePopupElements();
-            if (popups.length === 0) {
-                return [];
-            }
-
-            let popup = popups[popups.length - 1];
-            return Array.from(popup.querySelectorAll(".cmln-popup-menu-item .cmln-item-text")).map(function (element) {
-                return element.textContent.trim();
-            }).filter(Boolean);
-        }
-
-        function clickRoot(menuHost, label) {
-            let rootElement = menuHost != null ? document.getElementById(menuHost.getID()) : null;
-            if (rootElement == null) {
-                return false;
-            }
-
-            let item = Array.from(rootElement.querySelectorAll(".cmln-menu-bar-item")).find(function (element) {
-                let text = element.querySelector(".cmln-text");
-                return text != null && text.textContent.trim() === label;
-            });
-
-            if (item == null) {
-                return false;
-            }
-
-            item.click();
-            return true;
-        }
-
-        function clickVisiblePopupItem(label) {
-            let popups = getVisiblePopupElements();
-            if (popups.length === 0) {
-                return false;
-            }
-
-            for (let i = popups.length - 1; i >= 0; i--) {
-                let item = Array.from(popups[i].querySelectorAll(".cmln-popup-menu-item")).find(function (element) {
-                    let text = element.querySelector(".cmln-item-text");
-                    return text != null && text.textContent.trim() === label;
-                });
-                if (item != null) {
-                    item.click();
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        function getVisibleEditorPreviewContent() {
-            let editors = Array.from(root.querySelectorAll(".cmln-workspace-demo-editor"));
-            for (let i = 0; i < editors.length; i++) {
-                let editor = editors[i];
-                let style = window.getComputedStyle(editor);
-                if (style.display === "none" || style.visibility === "hidden") {
-                    continue;
-                }
-
-                let content = editor.querySelector(".cmln-workspace-demo-preview-content");
-                if (content != null) {
-                    return content.textContent.replace(/\s+/g, " ").trim();
-                }
-            }
-
-            return null;
-        }
-
-        clearTabbedPane(tabbedPane);
-        disableBuiltinDemoEditors(tabbedPane);
-
-        frame.addTo("center", tabbedPane);
-        frame.setVisible(true);
-
-        workbench.install({
-            frame: frame
-        });
-        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
-
-        let opened = workbench.openTemplateDocument({
-            sessionId: "docsess-template-menu-hosts",
-            title: "Landing Page",
-            resourceRef: "workspace-document:landing-page",
-            projectData: {
-                html: "<main><section>Landing Page</section></main>"
-            }
-        });
-
-        let menuHost = workbench.getMenuHost();
-        await waitFor(function () {
-            let labels = getRootLabels(menuHost);
-            return labels.length >= 3 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "visible active document menu roots"
-        });
-
-        let rootLabels = getRootLabels(menuHost);
-
-        tabbedPane.captureActiveDocumentSnapshot({
-            state: {
-                step: "T1",
-                content: "Template undo T1"
-            }
-        });
-        tabbedPane.captureActiveDocumentSnapshot({
-            state: {
-                step: "T2",
-                content: "Template undo T2"
-            }
-        });
-
-        clickRoot(menuHost, "Edit");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Undo") !== -1 && labels.indexOf("Redo") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template edit menu items"
-        });
-        let templateEditLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Undo");
-
-        let templateUndoSnapshot = await waitFor(function () {
-            let snapshot = tabbedPane.getCurrentActiveDocumentSnapshot();
-            if (snapshot == null || typeof snapshot.getState !== "function") {
-                return false;
-            }
-            let state = snapshot.getState();
-            return state != null && state.step === "T1" ? snapshot : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template undo from menu"
-        });
-
-        let templateUndoVisibleContent = await waitFor(function () {
-            let content = getVisibleEditorPreviewContent();
-            return content === "Template undo T1" ? content : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template editor refresh after menu undo"
-        });
-
-        clickRoot(menuHost, "View");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Switch to Canvas") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template view menu items"
-        });
-        let templateViewLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Switch to Source");
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.source;
-        }, {
-            timeoutMs: 4000,
-            label: "template source switch from menu"
-        });
-
-        clickRoot(menuHost, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Template") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template run menu items"
-        });
-        let templateRunLabels = getVisiblePopupLabels();
-
-        let workspaceContextId = tabbedPane.openWorkspaceContext({
-            title: "Workspace Source",
-            sessionId: "docsess-workspace-menu-hosts",
-            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
-            editorType: viewIds.source,
-            resourceRef: "workspace-document:menu-host-workspace",
-            projectData: {
-                source: "json-menu",
-                menuPath: "Debug/Menu Hosts"
-            }
-        });
-
-        tabbedPane.selectWorkspaceContext(workspaceContextId);
-
-        clickRoot(menuHost, "View");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Switch to Visual") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "workspace view menu items"
-        });
-        let workspaceViewLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Switch to Visual");
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === viewIds.canvas;
-        }, {
-            timeoutMs: 4000,
-            label: "workspace visual switch from menu"
-        });
-
-        clickRoot(menuHost, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Preview") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "workspace run menu items"
-        });
-        let workspaceRunLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Compile Preview");
-
-        let workspaceCompileTask = await waitFor(function () {
-            let runtime = tabbedPane.getTaskRuntime("docsess-workspace-menu-hosts");
-            if (runtime == null || typeof runtime.getTasks !== "function") {
-                return false;
-            }
-            let tasks = runtime.getTasks();
-            let task = tasks[tasks.length - 1] || null;
-            return task != null && task.taskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === yoomount.components.TASK_STATUSES.COMPLETED
-                ? task
-                : false;
-        }, {
-            timeoutMs: 4000,
-            label: "workspace compile task from menu"
-        });
-
-        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
-
-        clickRoot(menuHost, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Template") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "template run menu items restored"
-        });
-        let restoredRunLabels = getVisiblePopupLabels();
-
-        let report = {
-            hasMenuBinder: workbench.getMenuBinder() instanceof yoomount.components.ActiveDocumentMenuBinder,
-            hasMenuHost: menuHost instanceof yoomount.components.MenuBar,
-            rootLabels: rootLabels,
-            templateEditLabels: templateEditLabels,
-            templateViewLabels: templateViewLabels,
-            templateRunLabels: templateRunLabels,
-            templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
-            templateUndoVisibleContent: templateUndoVisibleContent,
-            activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
-            workspaceViewLabels: workspaceViewLabels,
-            workspaceRunLabels: workspaceRunLabels,
-            workspaceCompileTaskType: workspaceCompileTask != null ? workspaceCompileTask.taskType : null,
-            workspaceCompileTaskStatus: workspaceCompileTask != null ? workspaceCompileTask.status : null,
-            restoredRunLabels: restoredRunLabels,
-            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
-            ok: false
-        };
-
-        report.ok =
-            report.hasMenuBinder === true &&
-            report.hasMenuHost === true &&
-            report.rootLabels.join(",") === "Edit,View,Run" &&
-            report.templateEditLabels.join(",") === "Undo,Redo" &&
-            report.templateViewLabels.join(",") === "Switch to Canvas,Switch to Source" &&
-            report.templateRunLabels.join(",") === "Compile Template" &&
-            report.templateUndoStep === "T1" &&
-            report.templateUndoVisibleContent === "Template undo T1" &&
-            report.activeViewAfterTemplateSwitch === viewIds.source &&
-            report.workspaceViewLabels.join(",") === "Switch to Visual,Switch to Source" &&
-            report.workspaceRunLabels.join(",") === "Compile Preview" &&
-            report.workspaceCompileTaskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
-            report.workspaceCompileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.restoredRunLabels.join(",") === "Compile Template" &&
-            report.activeSessionAfterRestore === "docsess-template-menu-hosts";
-
-        workbench.uninstall();
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
-        removePopupMenus();
-        root.remove();
-        return report;
-    }
-
-    async function t13ActiveDocumentMenuRootOrderStable() {
-        let yoomount = await getYoomount();
-        removePopupMenus();
-        let host = await createStandaloneFrameRoot(yoomount, "t13-active-document-menu-root-order-stable");
-        let frame = host.frame;
-        let root = host.root;
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let workbench = new yoomount.components.TemplateHtmlWorkbench({
-            tabbedPane: tabbedPane,
-            frame: frame
-        });
-        let workspaceModule = new yoomount.components.WorkspaceDocumentSessionModule({
-            tabbedPane: tabbedPane
-        });
-
-        function getRootLabels(menuHost) {
-            return menuHost != null && typeof menuHost.getComponents === "function"
-                ? menuHost.getComponents().map(function (item) {
-                    return item.getLabel();
-                }).filter(Boolean)
-                : [];
-        }
-
-        clearTabbedPane(tabbedPane);
-        disableBuiltinDemoEditors(tabbedPane);
-
-        frame.addTo("center", tabbedPane);
-        frame.setVisible(true);
-
-        workbench.install({
-            frame: frame
-        });
-        tabbedPane.registerDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE, workspaceModule);
-
-        let opened = workbench.openTemplateDocument({
-            sessionId: "docsess-template-menu-order-stable",
-            title: "Landing Page",
-            resourceRef: "workspace-document:landing-page",
-            projectData: {
-                html: "<main><section>Landing Page</section></main>"
-            }
-        });
-
-        let menuHost = workbench.getMenuHost();
-        await waitFor(function () {
-            let labels = getRootLabels(menuHost);
-            return labels.join(",") === "Edit,View,Run" ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "initial active document menu roots"
-        });
-
-        let initialRootLabels = getRootLabels(menuHost);
-
-        let debugRoot = new yoomount.components.MenuBarItem();
-        debugRoot.setLabel("Debug");
-        menuHost.add(debugRoot);
-
-        await waitFor(function () {
-            let labels = getRootLabels(menuHost);
-            return labels.join(",") === "Edit,View,Run,Debug" ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "menu roots after unmanaged debug root"
-        });
-
-        let afterDebugRootLabels = getRootLabels(menuHost);
-
-        let workspaceContextId = tabbedPane.openWorkspaceContext({
-            title: "Workspace Source",
-            sessionId: "docsess-workspace-menu-order-stable",
-            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
-            editorType: workbench.getViewIds().source,
-            resourceRef: "workspace-document:menu-order-stable",
-            projectData: {
-                source: "json-menu",
-                menuPath: "Debug/Menu Order Stable"
-            }
-        });
-
-        tabbedPane.selectWorkspaceContext(workspaceContextId);
-
-        await waitFor(function () {
-            let labels = getRootLabels(menuHost);
-            return labels.length >= 3 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "menu roots after workspace context open"
-        });
-
-        let afterWorkspaceOpenRootLabels = getRootLabels(menuHost);
-
-        tabbedPane.selectWorkspaceContext(opened.sourceContextId);
-
-        await waitFor(function () {
-            let labels = getRootLabels(menuHost);
-            return labels.length >= 3 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "menu roots after template restore"
-        });
-
-        let restoredRootLabels = getRootLabels(menuHost);
-
-        let report = {
-            initialRootLabels: initialRootLabels,
-            afterDebugRootLabels: afterDebugRootLabels,
-            afterWorkspaceOpenRootLabels: afterWorkspaceOpenRootLabels,
-            restoredRootLabels: restoredRootLabels,
-            ok: false
-        };
-
-        report.ok =
-            report.initialRootLabels.join(",") === "Edit,View,Run" &&
-            report.afterDebugRootLabels.join(",") === "Edit,View,Run,Debug" &&
-            report.afterWorkspaceOpenRootLabels.join(",") === "Edit,View,Run,Debug" &&
-            report.restoredRootLabels.join(",") === "Edit,View,Run,Debug";
-
-        workbench.uninstall();
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterDocumentTypeModule(yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE);
-        removePopupMenus();
-        root.remove();
-        return report;
-    }
-
-    async function t13BootstrapActiveDocumentMenuBar() {
-        let yoomount = await getYoomount();
-        removePopupMenus();
-        let host = await createStandaloneFrameRoot(yoomount, "t13-bootstrap-active-document-menu-bar");
-        let root = host.root;
-        let frame = host.frame;
-
-        function collectComponents(component, output) {
-            if (component == null) {
-                return;
-            }
-
-            output.push(component);
-
-            if (typeof component.getComponents !== "function") {
-                return;
-            }
-
-            let children = component.getComponents();
-            if (!Array.isArray(children)) {
-                return;
-            }
-
-            for (let i = 0; i < children.length; i++) {
-                collectComponents(children[i], output);
-            }
-        }
-
-        function findFirstComponent(frameComponent, Constructor) {
-            let components = [];
-            collectComponents(frameComponent, components);
-            for (let i = 0; i < components.length; i++) {
-                if (components[i] instanceof Constructor) {
-                    return components[i];
-                }
-            }
-            return null;
-        }
-
-        function getRootLabels(menuBar) {
-            if (menuBar == null || typeof menuBar.getComponents !== "function") {
-                return [];
-            }
-
-            return menuBar.getComponents().map(function (item) {
-                return item.getLabel();
-            });
-        }
-
-        function getVisiblePopupLabels() {
-            return getVisiblePopupElements().flatMap(function (popupElement) {
-                return Array.from(popupElement.querySelectorAll(".cmln-popup-menu-item .cmln-item-text")).map(function (element) {
-                    return element.textContent.trim();
-                });
-            });
-        }
-
-        function getVisibleEditorPreviewContent() {
-            let editors = Array.from(root.querySelectorAll(".cmln-workspace-demo-editor"));
-            for (let i = 0; i < editors.length; i++) {
-                let editor = editors[i];
-                let style = window.getComputedStyle(editor);
-                if (style.display === "none" || style.visibility === "hidden") {
-                    continue;
-                }
-
-                let content = editor.querySelector(".cmln-workspace-demo-preview-content");
-                if (content != null) {
-                    return content.textContent.replace(/\s+/g, " ").trim();
-                }
-            }
-
-            return null;
-        }
-
-        function clickRoot(menuBar, label) {
-            let rootItem = menuBar != null && typeof menuBar.getComponents === "function"
-                ? menuBar.getComponents().find(function (item) {
-                    return item.getLabel() === label;
-                })
-                : null;
-
-            if (rootItem == null) {
-                return false;
-            }
-
-            let element = document.getElementById(rootItem.getID());
-            if (element == null) {
-                return false;
-            }
-
-            element.click();
-            return true;
-        }
-
-        function clickVisiblePopupItem(label) {
-            let popups = getVisiblePopupElements();
-            if (popups.length === 0) {
-                return false;
-            }
-
-            for (let i = popups.length - 1; i >= 0; i--) {
-                let item = Array.from(popups[i].querySelectorAll(".cmln-popup-menu-item")).find(function (element) {
-                    let text = element.querySelector(".cmln-item-text");
-                    return text != null && text.textContent.trim() === label;
-                });
-                if (item != null) {
-                    item.click();
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        let app = yoomount.app.createYoomountApp({
-            bootstrap: new yoomount.bootstrap.PlatformBootstrap({
-                frameFactory() {
-                    return frame;
-                }
-            })
-        });
-
-        let started = await app.start({
-            jsonObject: {
-                name: "Smoke",
-                title: "Smoke",
-                description: "Bootstrap menu binder smoke",
-                platform: {
-                    builtinDocumentWorkbench: {
-                        enabled: true
-                    }
-                },
-                childs: [
-                    {
-                        component: "TopBar",
-                        space: "top",
-                        childs: [
-                            {
-                                component: "MenuBar",
-                                space: "default"
-                            }
-                        ]
-                    },
-                    {
-                        component: "TabbedPane",
-                        space: "center"
-                    }
-                ],
-                plugins: [],
-                styles: {}
-            },
-            queueTransport: "/dist/queue-worker.js"
-        });
-
-        let startedFrame = started.frame;
-        let tabbedPane = findFirstComponent(startedFrame, yoomount.components.TabbedPane);
-        let menuBar = findFirstComponent(startedFrame, yoomount.components.MenuBar);
-
-        await waitFor(function () {
-            let labels = getRootLabels(menuBar);
-            return labels.indexOf("Edit") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap menu roots"
-        });
-
-        let initialRootLabels = getRootLabels(menuBar);
-
-        let templateContextId = tabbedPane.openWorkspaceContext({
-            title: "Template Source",
-            sessionId: "docsess-bootstrap-template-menu-hosts",
-            sessionTitle: "Bootstrap Landing Page",
-            documentType: yoomount.components.TEMPLATE_HTML_MODULE_TYPE,
-            editorType: "visual",
-            resourceRef: "workspace-document:bootstrap-landing-page",
-            projectData: {
-                source: "template-html",
-                templateTitle: "Bootstrap Landing Page",
-                html: "<main><section>Bootstrap Landing Page</section></main>"
-            }
-        });
-
-        await waitFor(function () {
-            let labels = getRootLabels(menuBar);
-            return labels.indexOf("Edit") !== -1 && labels.indexOf("View") !== -1 && labels.indexOf("Run") !== -1
-                ? labels
-                : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template menu roots"
-        });
-
-        let rootLabels = getRootLabels(menuBar);
-
-        tabbedPane.captureActiveDocumentSnapshot({
-            state: {
-                step: "T1",
-                content: "Bootstrap undo T1"
-            }
-        });
-        tabbedPane.captureActiveDocumentSnapshot({
-            state: {
-                step: "T2",
-                content: "Bootstrap undo T2"
-            }
-        });
-
-        clickRoot(menuBar, "Edit");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Undo") !== -1 && labels.indexOf("Redo") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template edit menu items"
-        });
-        let templateEditLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Undo");
-
-        let templateUndoSnapshot = await waitFor(function () {
-            let snapshot = tabbedPane.getCurrentActiveDocumentSnapshot();
-            if (snapshot == null || typeof snapshot.getState !== "function") {
-                return false;
-            }
-            let state = snapshot.getState();
-            return state != null && state.step === "T1" ? snapshot : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template undo from menu"
-        });
-
-        let templateUndoVisibleContent = await waitFor(function () {
-            let content = getVisibleEditorPreviewContent();
-            return content === "Bootstrap undo T1" ? content : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap editor refresh after menu undo"
-        });
-
-        clickRoot(menuBar, "View");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Switch to Canvas") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template view menu items"
-        });
-        let templateViewLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Switch to Source");
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === "source";
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template source switch from menu"
-        });
-
-        clickRoot(menuBar, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Template") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap template run menu items"
-        });
-        let templateRunLabels = getVisiblePopupLabels();
-
-        let workspaceContextId = tabbedPane.openWorkspaceContext({
-            title: "Workspace Source",
-            sessionId: "docsess-bootstrap-workspace-menu-hosts",
-            documentType: yoomount.components.WORKSPACE_DOCUMENT_MODULE_TYPE,
-            editorType: "source",
-            resourceRef: "workspace-document:bootstrap-workspace",
-            projectData: {
-                source: "json-menu",
-                menuPath: "Debug/Bootstrap Menu Hosts"
-            }
-        });
-
-        tabbedPane.selectWorkspaceContext(workspaceContextId);
-
-        clickRoot(menuBar, "View");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Switch to Visual") !== -1 && labels.indexOf("Switch to Source") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap workspace view menu items"
-        });
-        let workspaceViewLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Switch to Visual");
-
-        await waitFor(function () {
-            return tabbedPane.getEditorHostRuntime().getActiveViewId() === "visual";
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap workspace visual switch from menu"
-        });
-
-        clickRoot(menuBar, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Preview") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap workspace run menu items"
-        });
-        let workspaceRunLabels = getVisiblePopupLabels();
-        clickVisiblePopupItem("Compile Preview");
-
-        let workspaceCompileTask = await waitFor(function () {
-            let runtime = tabbedPane.getTaskRuntime("docsess-bootstrap-workspace-menu-hosts");
-            if (runtime == null || typeof runtime.getTasks !== "function") {
-                return false;
-            }
-            let tasks = runtime.getTasks();
-            let task = tasks[tasks.length - 1] || null;
-            return task != null && task.taskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW && task.status === yoomount.components.TASK_STATUSES.COMPLETED
-                ? task
-                : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap workspace compile task from menu"
-        });
-
-        tabbedPane.selectWorkspaceContext(templateContextId);
-
-        clickRoot(menuBar, "Run");
-        await waitFor(function () {
-            let labels = getVisiblePopupLabels();
-            return labels.indexOf("Compile Template") !== -1 ? labels : false;
-        }, {
-            timeoutMs: 4000,
-            label: "bootstrap restored template run menu items"
-        });
-        let restoredRunLabels = getVisiblePopupLabels();
-
-        let report = {
-            hasStartedFrame: startedFrame === frame,
-            hasTabbedPane: tabbedPane instanceof yoomount.components.TabbedPane,
-            hasMenuBar: menuBar instanceof yoomount.components.MenuBar,
-            initialRootLabels: initialRootLabels,
-            rootLabels: rootLabels,
-            templateEditLabels: templateEditLabels,
-            templateViewLabels: templateViewLabels,
-            templateRunLabels: templateRunLabels,
-            templateUndoStep: templateUndoSnapshot != null ? templateUndoSnapshot.getState().step : null,
-            templateUndoVisibleContent: templateUndoVisibleContent,
-            activeViewAfterTemplateSwitch: tabbedPane.getEditorHostRuntime().getActiveViewId(),
-            workspaceViewLabels: workspaceViewLabels,
-            workspaceRunLabels: workspaceRunLabels,
-            workspaceCompileTaskType: workspaceCompileTask != null ? workspaceCompileTask.taskType : null,
-            workspaceCompileTaskStatus: workspaceCompileTask != null ? workspaceCompileTask.status : null,
-            restoredRunLabels: restoredRunLabels,
-            activeSessionAfterRestore: tabbedPane.getDocumentSessionManager().getActiveSessionId(),
-            ok: false
-        };
-
-        report.ok =
-            report.hasStartedFrame === true &&
-            report.hasTabbedPane === true &&
-            report.hasMenuBar === true &&
-            report.initialRootLabels.join(",") === ["Edit"].join(",") &&
-            report.rootLabels.join(",") === ["Edit", "View", "Run"].join(",") &&
-            report.templateEditLabels.join(",") === ["Undo", "Redo"].join(",") &&
-            report.templateViewLabels.join(",") === ["Switch to Canvas", "Switch to Source"].join(",") &&
-            report.templateRunLabels.join(",") === ["Compile Template"].join(",") &&
-            report.templateUndoStep === "T1" &&
-            report.templateUndoVisibleContent === "Bootstrap undo T1" &&
-            report.activeViewAfterTemplateSwitch === "source" &&
-            report.workspaceViewLabels.join(",") === ["Switch to Visual", "Switch to Source"].join(",") &&
-            report.workspaceRunLabels.join(",") === ["Compile Preview"].join(",") &&
-            report.workspaceCompileTaskType === yoomount.components.WORKSPACE_DOCUMENT_TASKS.COMPILE_PREVIEW &&
-            report.workspaceCompileTaskStatus === yoomount.components.TASK_STATUSES.COMPLETED &&
-            report.restoredRunLabels.join(",") === ["Compile Template"].join(",") &&
-            report.activeSessionAfterRestore === "docsess-bootstrap-template-menu-hosts";
-
-        removePopupMenus();
-        root.remove();
         return report;
     }
 
@@ -4430,10 +2323,10 @@
 
         let validation = validator.validatePlan(plan);
         let execution = executor.execute(plan);
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
             ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
             : null;
@@ -4633,10 +2526,10 @@
         let request = builtMeta != null ? builtMeta.request : null;
         let execution = localMeta != null ? localMeta.execution : null;
         let validation = localMeta != null ? localMeta.validation : null;
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
             ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
             : null;
@@ -4849,10 +2742,10 @@
         let execution = remoteMeta != null ? remoteMeta.execution : null;
         let validation = remoteMeta != null ? remoteMeta.validation : null;
         let diagnostics = remoteMeta != null && Array.isArray(remoteMeta.diagnostics) ? remoteMeta.diagnostics : [];
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
             ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
             : null;
@@ -5015,10 +2908,10 @@
         let execution = remoteMeta != null ? remoteMeta.execution : null;
         let validation = remoteMeta != null ? remoteMeta.validation : null;
         let diagnostics = remoteMeta != null && Array.isArray(remoteMeta.diagnostics) ? remoteMeta.diagnostics : [];
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
             ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
             : null;
@@ -5237,10 +3130,10 @@
         let execution = remoteMeta != null ? remoteMeta.execution : null;
         let validation = remoteMeta != null ? remoteMeta.validation : null;
         let diagnostics = remoteMeta != null && Array.isArray(remoteMeta.diagnostics) ? remoteMeta.diagnostics : [];
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
             ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
             : null;
@@ -5299,212 +3192,6 @@
         return report;
     }
 
-    async function t12WorkspaceDocumentPlanningPlugin() {
-        let yoomount = await getYoomount();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let visualId = 'visual';
-        let sourceId = 'source';
-        let dataManager = new yoomount.components.DataManager({
-            createManager() {
-                return new yoomount.components.MemoryDataManager();
-            }
-        });
-        let editorManager = createSmokeEditorManager();
-        let visualEditor = null;
-        let sourceEditor = null;
-        let messageRouter = new yoomount.bus.BusRouter();
-        let sentEnvelopes = [];
-        let sender = {
-            sendMessage(envelope) {
-                sentEnvelopes.push(envelope);
-                yoomount.bus.recordBusSend(envelope);
-
-                let body = envelope && envelope.body ? envelope.body : null;
-                if (body == null || typeof body.name !== 'string') {
-                    return false;
-                }
-
-                try {
-                    messageRouter.dispatch(body);
-                } catch (error) {
-                }
-
-                return true;
-            }
-        };
-        let plugin = new yoomount.components.WorkspaceDocumentPlanningPlugin({
-            tabbedPane: tabbedPane
-        });
-        let goals = yoomount.components.WORKSPACE_DOCUMENT_PLANNING_GOALS;
-
-        clearTabbedPane(tabbedPane);
-        tabbedPane.setDataManager(dataManager);
-        tabbedPane.setEditorManager(editorManager);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.registerEditorView({
-            viewId: visualId,
-            type: 'visual',
-            providerName: 'smoke',
-            editor: visualEditor
-        });
-        tabbedPane.registerEditorView({
-            viewId: sourceId,
-            type: 'source',
-            providerName: 'smoke',
-            editor: sourceEditor
-        });
-
-        messageRouter.setSender(sender);
-        messageRouter.registerPlugin(plugin);
-
-        let reviewBeforeCount = sentEnvelopes.length;
-        tabbedPane.openWorkspaceContext({
-            title: 'Planning Menu Document',
-            editorType: visualId,
-            resourceRef: 'workspace-document:planning-menu',
-            projectData: {
-                source: 'json-menu',
-                menuPath: 'Debug/Planning Menu Document',
-                resourceRef: 'workspace-document:planning-menu'
-            }
-        });
-
-        messageRouter.dispatch({
-            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
-            meta: {
-                goal: {
-                    type: goals.REVIEW_ACTIVE_DOCUMENT,
-                    text: 'Review the active workspace document'
-                }
-            }
-        });
-
-        await waitFor(function () {
-            return sentEnvelopes.length > reviewBeforeCount
-                && sentEnvelopes.some(function (envelope, index) {
-                    return index >= reviewBeforeCount
-                        && envelope != null
-                        && envelope.body != null
-                        && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
-                });
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace document planning review complete'
-        });
-
-        let reviewEnvelope = sentEnvelopes.filter(function (envelope, index) {
-            return index >= reviewBeforeCount
-                && envelope != null
-                && envelope.body != null
-                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
-        }).pop();
-        let reviewMeta = reviewEnvelope != null && reviewEnvelope.body != null ? reviewEnvelope.body.meta : null;
-        let reviewExecution = reviewMeta != null ? reviewMeta.execution : null;
-        let reviewValidation = reviewMeta != null ? reviewMeta.validation : null;
-        let reviewActiveViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let openBeforeCount = sentEnvelopes.length;
-        messageRouter.dispatch({
-            name: yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_LOCAL,
-            meta: {
-                goal: {
-                    type: goals.OPEN_RESOURCE,
-                    text: 'Open a planned palette resource'
-                },
-                title: 'Planned Palette Resource',
-                resourceRef: 'workspace-document:planned-palette',
-                preferredViewId: sourceId,
-                projectData: {
-                    dndContentType: 'plugin-slot',
-                    dndPayload: {
-                        pluginName: 'PlannedPalettePlugin',
-                        title: 'Planned Palette Resource'
-                    },
-                    resourceRef: 'workspace-document:planned-palette'
-                }
-            }
-        });
-
-        await waitFor(function () {
-            return sentEnvelopes.length > openBeforeCount
-                && sentEnvelopes.some(function (envelope, index) {
-                    return index >= openBeforeCount
-                        && envelope != null
-                        && envelope.body != null
-                        && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
-                });
-        }, {
-            timeoutMs: 4000,
-            label: 'workspace document planning open complete'
-        });
-
-        let openEnvelope = sentEnvelopes.filter(function (envelope, index) {
-            return index >= openBeforeCount
-                && envelope != null
-                && envelope.body != null
-                && envelope.body.name === yoomount.planning.PLANNING_MESSAGE_NAMES.LOCAL_COMPLETE;
-        }).pop();
-        let openMeta = openEnvelope != null && openEnvelope.body != null ? openEnvelope.body.meta : null;
-        let openExecution = openMeta != null ? openMeta.execution : null;
-        let openValidation = openMeta != null ? openMeta.validation : null;
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
-            return descriptor.label;
-        });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
-        let activeContext = activeContextId != null && tabbedPane.getWorkspaceRuntime() != null
-            ? tabbedPane.getWorkspaceRuntime().getContext(activeContextId)
-            : null;
-        let activeViewId = tabbedPane.getEditorHostRuntime().getActiveViewId();
-
-        let report = {
-            reviewValidationOk: reviewValidation != null ? reviewValidation.ok : null,
-            reviewExecutionOk: reviewExecution != null ? reviewExecution.ok : null,
-            reviewExecutedNames: reviewExecution != null && Array.isArray(reviewExecution.executed)
-                ? reviewExecution.executed.map(function (step) {
-                    return step.name;
-                })
-                : [],
-            reviewExplanation: reviewMeta != null ? reviewMeta.explanation : null,
-            reviewActiveViewId: reviewActiveViewId,
-            openValidationOk: openValidation != null ? openValidation.ok : null,
-            openExecutionOk: openExecution != null ? openExecution.ok : null,
-            openExecutedNames: openExecution != null && Array.isArray(openExecution.executed)
-                ? openExecution.executed.map(function (step) {
-                    return step.name;
-                })
-                : [],
-            openExplanation: openMeta != null ? openMeta.explanation : null,
-            labels: labels,
-            activeLabel: activeContext != null ? activeContext.label : null,
-            activeViewId: activeViewId,
-            ok: false
-        };
-
-        report.ok =
-            report.reviewValidationOk === true &&
-            report.reviewExecutionOk === true &&
-            report.reviewExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).SET_ACTIVE_VIEW].join(',') &&
-            report.reviewExplanation === 'Review the active workspace document in the preferred editor view.' &&
-            report.reviewActiveViewId === sourceId &&
-            report.openValidationOk === true &&
-            report.openExecutionOk === true &&
-            report.openExecutedNames.join(',') === [getWorkspaceIntentNames(yoomount).OPEN_CONTEXT].join(',') &&
-            report.openExplanation === 'Open the requested workspace document resource.' &&
-            report.labels.length === 2 &&
-            report.labels[1] === 'Planned Palette Resource' &&
-            report.activeLabel === 'Planned Palette Resource' &&
-            report.activeViewId === sourceId;
-
-        messageRouter.unregisterPlugin(plugin);
-        clearTabbedPane(tabbedPane);
-        tabbedPane.unregisterEditorView(visualId);
-        tabbedPane.unregisterEditorView(sourceId);
-        tabbedPane.setEditorManager(null);
-        tabbedPane.setDataManager(null);
-        return report;
-    }
-
     async function t5PlatformBootstrap() {
         let yoomount = await getYoomount();
         let previousDebugBus = window.__CH_DEBUG_BUS__;
@@ -5550,7 +3237,7 @@
                 ? pluginAssemblyConfig.assembly.length
                 : null,
             rootRendered: root.querySelector('.cmln-frame') != null,
-            busAvailable: !!(frame.getView() && frame.getView().bus),
+            busAvailable: !!(frame.getUI() && frame.getUI().bus),
             ok: false
         };
 
@@ -5870,9 +3557,9 @@
 
         clearTabbedPane(tabbedPane);
 
-        let a = tabbedPane.openWorkspaceContext({title: 'A'});
-        let b = tabbedPane.openWorkspaceContext({title: 'B'});
-        let c = tabbedPane.openWorkspaceContext({title: 'C'});
+        let a = openSmokeWorkspaceContext(tabbedPane, {title: 'A'});
+        let b = openSmokeWorkspaceContext(tabbedPane, {title: 'B'});
+        let c = openSmokeWorkspaceContext(tabbedPane, {title: 'C'});
 
         let getActiveLabel = function () {
             let id = runtime.getActiveContextId();
@@ -5885,7 +3572,7 @@
                 return context.label;
             }),
             afterOpenActiveLabel: getActiveLabel(),
-            afterOpenSelectedIndex: tabbedPane.getSelectedTabIndex(),
+            afterOpenSelectedIndex: getSelectedSmokeTabIndex(tabbedPane),
             afterSelectFirstActiveLabel: null,
             afterCloseFirstActiveLabel: null,
             afterCloseFirstSelectedIndex: null,
@@ -5895,16 +3582,16 @@
             ok: false
         };
 
-        tabbedPane.selectWorkspaceContext(a);
+        selectSmokeWorkspaceContext(tabbedPane, a);
         report.afterSelectFirstActiveLabel = getActiveLabel();
 
-        tabbedPane.closeActiveWorkspaceContext();
+        closeActiveSmokeWorkspaceContext(tabbedPane);
         report.afterCloseFirstActiveLabel = getActiveLabel();
-        report.afterCloseFirstSelectedIndex = tabbedPane.getSelectedTabIndex();
+        report.afterCloseFirstSelectedIndex = getSelectedSmokeTabIndex(tabbedPane);
 
-        tabbedPane.closeWorkspaceContext(b);
+        closeSmokeWorkspaceContext(tabbedPane, b);
         report.afterCloseSecondActiveLabel = getActiveLabel();
-        report.afterCloseSecondSelectedIndex = tabbedPane.getSelectedTabIndex();
+        report.afterCloseSecondSelectedIndex = getSelectedSmokeTabIndex(tabbedPane);
         report.finalLabels = runtime.getContexts().map(function (context) {
             return context.label;
         });
@@ -5919,7 +3606,7 @@
             report.afterCloseSecondActiveLabel === 'C' &&
             report.afterCloseSecondSelectedIndex === 0 &&
             report.finalLabels.join(',') === 'C' &&
-            tabbedPane.getSelectedTabContextId() === c;
+            getActiveSmokeContextId(tabbedPane) === c;
 
         clearTabbedPane(tabbedPane);
         return report;
@@ -5933,56 +3620,56 @@
         let tabB = new yoomount.components.Tab();
         let tabC = new yoomount.components.Tab();
 
-        let addA = tabbedPane.addTab(tabA, {
+        let addA = addSmokeTab(tabbedPane, tabA, {
             title: 'A',
             closable: false,
             select: true
         });
-        let addB = tabbedPane.addTab(tabB, {
+        let addB = addSmokeTab(tabbedPane, tabB, {
             title: 'B',
             select: false
         });
-        let insertC = tabbedPane.insertTab(1, tabC, {
+        let insertC = insertSmokeTab(tabbedPane, 1, tabC, {
             title: 'C',
             icon: 'icon-c',
             closable: true,
             select: true
         });
 
-        let labelsAfterInsert = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labelsAfterInsert = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let selectedAfterInsert = tabbedPane.getSelectedTabId();
-        let countAfterInsert = tabbedPane.countTabs();
+        let selectedAfterInsert = getSelectedSmokeTabId(tabbedPane);
+        let countAfterInsert = countSmokeTabs(tabbedPane);
 
-        let moved = tabbedPane.moveTabById(addB.tabId, addA.tabId, 'before');
-        let labelsAfterMove = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let moved = moveSmokeTabById(tabbedPane, addB.tabId, addA.tabId, 'before');
+        let labelsAfterMove = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
 
-        let indexAAfterMove = tabbedPane.getTabDescriptors().findIndex(function (descriptor) {
+        let indexAAfterMove = getSmokeTabDescriptors(tabbedPane).findIndex(function (descriptor) {
             return descriptor.contextId === addA.tabId;
         });
-        let setTitleOk = tabbedPane.setTabTitle(indexAAfterMove, 'A*');
-        let setIconOk = tabbedPane.setTabIcon(indexAAfterMove, 'icon-a');
-        let setClosableOk = tabbedPane.setTabClosable(indexAAfterMove, false);
-        let selectBOk = tabbedPane.selectTabById(addB.tabId);
-        let selectedAfterSelectB = tabbedPane.getSelectedTabId();
-        let removedB = tabbedPane.removeTabById(addB.tabId);
+        let setTitleOk = setSmokeTabTitle(tabbedPane, indexAAfterMove, 'A*');
+        let setIconOk = setSmokeTabIcon(tabbedPane, indexAAfterMove, 'icon-a');
+        let setClosableOk = setSmokeTabClosable(tabbedPane, indexAAfterMove, false);
+        let selectBOk = selectSmokeTabById(tabbedPane, addB.tabId);
+        let selectedAfterSelectB = getSelectedSmokeTabId(tabbedPane);
+        let removedB = removeSmokeTabById(tabbedPane, addB.tabId);
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let labelsFinal = descriptors.map(function (descriptor) {
             return descriptor.label;
         });
-        let selectedFinalId = tabbedPane.getSelectedTabId();
+        let selectedFinalId = getSelectedSmokeTabId(tabbedPane);
         let selectedFinalLabel = descriptors.filter(function (descriptor) {
             return descriptor.contextId === selectedFinalId;
         }).map(function (descriptor) {
             return descriptor.label;
         })[0] || null;
-        let titleAtA = tabbedPane.getTabTitle(tabbedPane.getTabIndexOfTitle('A*'));
-        let iconAtA = tabbedPane.getTabIcon(tabbedPane.getTabIndexOfTitle('A*'));
-        let closableAtA = tabbedPane.isTabClosable(tabbedPane.getTabIndexOfTitle('A*'));
+        let titleAtA = getSmokeTabTitle(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
+        let iconAtA = getSmokeTabIcon(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
+        let closableAtA = isSmokeTabClosable(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
 
         let report = {
             addA: {
@@ -6008,11 +3695,11 @@
             selectBOk: selectBOk,
             selectedAfterSelectB: selectedAfterSelectB,
             removedBIsTab: removedB instanceof yoomount.components.Tab,
-            countFinal: tabbedPane.countTabs(),
+            countFinal: countSmokeTabs(tabbedPane),
             labelsFinal: labelsFinal,
             selectedFinalId: selectedFinalId,
             selectedFinalLabel: selectedFinalLabel,
-            indexOfATitle: tabbedPane.getTabIndexOfTitle('A*'),
+            indexOfATitle: getSmokeTabIndexOfTitle(tabbedPane, 'A*'),
             titleAtA: titleAtA,
             iconAtA: iconAtA,
             closableAtA: closableAtA,
@@ -6055,50 +3742,50 @@
             UPDATE_TAB: yoomount.components.TABBED_PANE_UPDATE_TAB || 'TABBED_PANE_UPDATE_TAB'
         };
 
-        let addA = tabbedPane.addTab(new yoomount.components.Tab(), {
+        let addA = addSmokeTab(tabbedPane, new yoomount.components.Tab(), {
             title: 'A',
             select: false
         });
-        let addB = tabbedPane.addTab(new yoomount.components.Tab(), {
+        let addB = addSmokeTab(tabbedPane, new yoomount.components.Tab(), {
             title: 'B',
             select: false
         });
-        let addC = tabbedPane.addTab(new yoomount.components.Tab(), {
+        let addC = addSmokeTab(tabbedPane, new yoomount.components.Tab(), {
             title: 'C',
             select: true
         });
 
-        let selectByIndexOk = tabbedPane.applyIntent(intents.SELECT_TAB, {
+        let selectByIndexOk = applySmokeTabIntent(tabbedPane, intents, intents.SELECT_TAB, {
             index: 0
         });
-        let selectedAfterSelectIndex = tabbedPane.getSelectedTabId();
+        let selectedAfterSelectIndex = getSelectedSmokeTabId(tabbedPane);
 
-        let selectByIdOk = tabbedPane.applyIntent({
+        let selectByIdOk = applySmokeTabIntent(tabbedPane, intents, {
             name: intents.SELECT_TAB,
             meta: {
                 tabId: addB.tabId
             }
         });
-        let selectedAfterSelectId = tabbedPane.getSelectedTabId();
+        let selectedAfterSelectId = getSelectedSmokeTabId(tabbedPane);
 
-        let moveByIndexOk = tabbedPane.applyIntent(intents.MOVE_TAB, {
+        let moveByIndexOk = applySmokeTabIntent(tabbedPane, intents, intents.MOVE_TAB, {
             fromIndex: 2,
             toIndex: 0
         });
-        let labelsAfterMoveByIndex = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labelsAfterMoveByIndex = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
 
-        let moveByIdOk = tabbedPane.applyIntent(intents.MOVE_TAB, {
+        let moveByIdOk = applySmokeTabIntent(tabbedPane, intents, intents.MOVE_TAB, {
             sourceTabId: addB.tabId,
             targetTabId: addA.tabId,
             position: 'after'
         });
-        let labelsAfterMoveById = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labelsAfterMoveById = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
 
-        let updateOk = tabbedPane.applyIntent(intents.UPDATE_TAB, {
+        let updateOk = applySmokeTabIntent(tabbedPane, intents, intents.UPDATE_TAB, {
             tabId: addA.tabId,
             patch: {
                 title: 'A*',
@@ -6107,33 +3794,33 @@
             }
         });
 
-        let closeOk = tabbedPane.applyIntent(intents.CLOSE_TAB, {
+        let closeOk = applySmokeTabIntent(tabbedPane, intents, intents.CLOSE_TAB, {
             tabId: addC.tabId
         });
-        let labelsAfterClose = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labelsAfterClose = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
 
         let sentEnvelopes = [];
-        let selectedBeforeSenderRequest = tabbedPane.getSelectedTabIndex();
+        let selectedBeforeSenderRequest = getSelectedSmokeTabIndex(tabbedPane);
         tabbedPane.setSender({
             sendMessage(envelope) {
                 sentEnvelopes.push(envelope);
                 return true;
             }
         });
-        let requestWithSender = tabbedPane.requestSelectTab({
+        let requestWithSender = requestSmokeSelectTab(tabbedPane, intents, {
             index: 0
         });
-        let selectedAfterSenderRequest = tabbedPane.getSelectedTabIndex();
+        let selectedAfterSenderRequest = getSelectedSmokeTabIndex(tabbedPane);
         tabbedPane.setSender(null);
 
-        let requestLocalFallback = tabbedPane.requestSelectTab({
+        let requestLocalFallback = requestSmokeSelectTab(tabbedPane, intents, {
             index: 1
         });
-        let selectedAfterLocalRequest = tabbedPane.getSelectedTabId();
+        let selectedAfterLocalRequest = getSelectedSmokeTabId(tabbedPane);
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let descriptorA = descriptors.find(function (descriptor) {
             return descriptor.contextId === addA.tabId;
         }) || null;
@@ -6157,7 +3844,7 @@
             requestLocalFallback: requestLocalFallback,
             selectedAfterLocalRequest: selectedAfterLocalRequest,
             descriptorA: descriptorA,
-            countFinal: tabbedPane.countTabs(),
+            countFinal: countSmokeTabs(tabbedPane),
             ok: false
         };
 
@@ -6195,9 +3882,9 @@
 
         clearTabbedPane(tabbedPane);
 
-        let a = tabbedPane.openWorkspaceContext({title: 'Host A'});
-        let b = tabbedPane.openWorkspaceContext({title: 'Host B'});
-        let c = tabbedPane.openWorkspaceContext({title: 'Host C'});
+        let a = openSmokeWorkspaceContext(tabbedPane, {title: 'Host A'});
+        let b = openSmokeWorkspaceContext(tabbedPane, {title: 'Host B'});
+        let c = openSmokeWorkspaceContext(tabbedPane, {title: 'Host C'});
 
         let getRuntimeLabel = function () {
             let contextId = runtime.getActiveContextId();
@@ -6237,19 +3924,19 @@
             ok: false
         };
 
-        tabbedPane.selectWorkspaceContext(a);
+        selectSmokeWorkspaceContext(tabbedPane, a);
         report.runtimeActiveAfterSelect = runtime.getActiveContextId();
         report.hostActiveAfterSelect = host.getActiveContextId();
         report.runtimeLabelAfterSelect = getRuntimeLabel();
         report.hostLabelAfterSelect = getHostLabel();
 
-        tabbedPane.closeActiveWorkspaceContext();
+        closeActiveSmokeWorkspaceContext(tabbedPane);
         report.runtimeActiveAfterCloseFirst = runtime.getActiveContextId();
         report.hostActiveAfterCloseFirst = host.getActiveContextId();
         report.runtimeLabelAfterCloseFirst = getRuntimeLabel();
         report.hostLabelAfterCloseFirst = getHostLabel();
 
-        tabbedPane.closeWorkspaceContext(b);
+        closeSmokeWorkspaceContext(tabbedPane, b);
         report.runtimeActiveFinal = runtime.getActiveContextId();
         report.hostActiveFinal = host.getActiveContextId();
         report.runtimeLabelFinal = getRuntimeLabel();
@@ -6430,7 +4117,7 @@
         frame.setVisible(true);
 
         await waitFor(function () {
-            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+            return document.querySelectorAll('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor').length === 2;
         }, {
             timeoutMs: 4000,
             label: 'demo editor views inserted'
@@ -6451,7 +4138,7 @@
         });
 
         let resolveVisibleEditor = function () {
-            return Array.from(document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor')).find(function (element) {
+            return Array.from(document.querySelectorAll('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor')).find(function (element) {
                 return window.getComputedStyle(element).display !== 'none';
             }) || null;
         };
@@ -6608,7 +4295,7 @@
         frame.setVisible(true);
 
         await waitFor(function () {
-            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+            return document.querySelectorAll('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor').length === 2;
         }, {
             timeoutMs: 4000,
             label: 'palette resource editor views inserted'
@@ -6634,7 +4321,7 @@
         });
 
         let visualRoot = await waitFor(function () {
-            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            let element = document.querySelector('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
             return element != null && element.querySelector('.cmln-workspace-demo-visual-input') != null
                 ? element
                 : null;
@@ -6659,7 +4346,7 @@
         dispatchMouse(sourceSwitchButton, 'click');
 
         let sourceRoot = await waitFor(function () {
-            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            let element = document.querySelector('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
             return element != null && element.querySelector('.cmln-workspace-demo-source-input') != null
                 ? element
                 : null;
@@ -6711,7 +4398,7 @@
         frame.setVisible(true);
 
         await waitFor(function () {
-            return document.querySelectorAll('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor').length === 2;
+            return document.querySelectorAll('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor').length === 2;
         }, {
             timeoutMs: 4000,
             label: 'json menu resource editor views inserted'
@@ -6736,7 +4423,7 @@
         });
 
         let visualRoot = await waitFor(function () {
-            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            let element = document.querySelector('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
             return element != null && element.querySelector('.cmln-workspace-demo-visual-input') != null
                 ? element
                 : null;
@@ -6761,7 +4448,7 @@
         dispatchMouse(sourceSwitchButton, 'click');
 
         let sourceRoot = await waitFor(function () {
-            let element = document.querySelector('#' + tabbedPane.getID() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
+            let element = document.querySelector('#' + tabbedPane.getId() + ' .cmln-workspace-demo-editor:not([style*=\"display: none\"])');
             return element != null && element.querySelector('.cmln-workspace-demo-source-input') != null
                 ? element
                 : null;
@@ -6988,8 +4675,10 @@
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
 
+        let tabListTriggerSelector = '[data-ym-role="tabs-overflow-trigger"]';
+
         await waitFor(function () {
-            return document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace());
+            return document.querySelector('#' + tabbedPane.getId() + ' ' + tabListTriggerSelector);
         }, {
             timeoutMs: 4000,
             label: 'standalone tabbed pane button'
@@ -6998,8 +4687,8 @@
         let tabContainer = typeof tabbedPane.getTabContainer === 'function'
             ? tabbedPane.getTabContainer()
             : null;
-        let buttonSelector = '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfTabListSpace();
-        let tabsListSelector = '#' + tabContainer.getID() + ' [data-ym-role="tabs-list"]';
+        let buttonSelector = '#' + tabbedPane.getId() + ' ' + tabListTriggerSelector;
+        let tabsListSelector = '#' + tabContainer.getId() + ' [data-ym-role="tabs-list"]';
         let outsideButton = document.createElement('button');
         outsideButton.type = 'button';
         outsideButton.textContent = 'outside';
@@ -7008,7 +4697,7 @@
         clearTabbedPane(tabbedPane);
 
         for (let i = 1; i <= 8; i++) {
-            tabbedPane.addTab(null, {title: 'Tab ' + i + ' document workspace'});
+            addSmokeTab(tabbedPane, null, {title: 'Tab ' + i + ' document workspace'});
         }
 
         function isVisibleElement(element) {
@@ -7026,7 +4715,7 @@
             }
 
             let listRect = tabsList.getBoundingClientRect();
-            return tabbedPane.getTabDescriptors().filter(function (descriptor) {
+            return getSmokeTabDescriptors(tabbedPane).filter(function (descriptor) {
                 let tabId = descriptor != null ? descriptor.contextId : null;
                 let tabElement = typeof tabId === 'string'
                     ? document.getElementById(tabId)
@@ -7109,7 +4798,7 @@
         dispatchMouse(secondPopupItem, 'click');
 
         await waitFor(function () {
-            let activeLabel = tabbedPane.getTabDescriptors().find(function (descriptor) {
+            let activeLabel = getSmokeTabDescriptors(tabbedPane).find(function (descriptor) {
                 return descriptor.active === true;
             });
             return selectedLabel != null
@@ -7126,10 +4815,10 @@
             firstItemCount: firstItemCount,
             visibleAfterOutsideClose: visibleAfterOutsideClose,
             secondVisibleCount: secondVisibleCount,
-            activeLabel: (tabbedPane.getTabDescriptors().find(function (descriptor) {
+            activeLabel: (getSmokeTabDescriptors(tabbedPane).find(function (descriptor) {
                 return descriptor.active === true;
             }) || {}).label || null,
-            remainingLabels: tabbedPane.getTabDescriptors().map(function (descriptor) {
+            remainingLabels: getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
                 return descriptor.label;
             }),
             ok: false
@@ -7155,8 +4844,8 @@
         removePopupMenus();
         let fixture = await createStandaloneMenuBarFixture(yoomount, 't6-menu-bar-hover-blur-root');
         let menuBar = fixture.menuBar;
-        let fileRoot = document.getElementById(fixture.roots.file.getID());
-        let editRoot = document.getElementById(fixture.roots.edit.getID());
+        let fileRoot = document.getElementById(fixture.roots.file.getId());
+        let editRoot = document.getElementById(fixture.roots.edit.getId());
         let outsideButton = fixture.outsideButton;
 
         if (!fileRoot || !editRoot) {
@@ -7233,9 +4922,9 @@
         removePopupMenus();
         let fixture = await createStandaloneMenuBarFixture(yoomount, 't6-menu-nested-popup-chain-root');
         let menuBar = fixture.menuBar;
-        let fileRoot = document.getElementById(fixture.roots.file.getID());
-        let recentItem = document.getElementById(fixture.items.fileRecent.getID());
-        let recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getID());
+        let fileRoot = document.getElementById(fixture.roots.file.getId());
+        let recentItem = document.getElementById(fixture.items.fileRecent.getId());
+        let recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getId());
         let outsideButton = fixture.outsideButton;
 
         if (!fileRoot) {
@@ -7252,7 +4941,7 @@
             label: 'nested chain root popup open'
         });
 
-        recentItem = document.getElementById(fixture.items.fileRecent.getID());
+        recentItem = document.getElementById(fixture.items.fileRecent.getId());
         if (!recentItem) {
             throw new Error('Recent submenu item not found');
         }
@@ -7272,7 +4961,7 @@
 
         let popupCountAfterNestedOpen = getVisiblePopupCount();
 
-        recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getID());
+        recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getId());
         if (!recentProjectItem) {
             throw new Error('Recent submenu leaf not found');
         }
@@ -7324,6 +5013,628 @@
         return report;
     }
 
+    async function t6MenuRuntimeMutations() {
+        let yoomount = await getYoomount();
+        removePopupMenus();
+
+        let fixture = await createStandaloneFrameRoot(yoomount, 't6-menu-runtime-mutations-root');
+        let root = fixture.root;
+        let frame = fixture.frame;
+        let outsideButton = document.createElement('button');
+        outsideButton.id = 't6-menu-runtime-mutations-root-outside';
+        outsideButton.textContent = 'outside';
+        root.append(outsideButton);
+
+        let DEV_FAMILY = 'smoke-local-dev';
+        let DEV_ROOM = 'smoke.local.dev.menu';
+        let DEV_COMMANDS = Object.freeze({
+            removeTargets: 'SMOKE_MENU_REMOVE_TARGETS',
+            restoreTargets: 'SMOKE_MENU_RESTORE_TARGETS',
+            updateTargets: 'SMOKE_MENU_UPDATE_TARGETS',
+            alpha: 'SMOKE_MENU_TARGET_ALPHA',
+            beta: 'SMOKE_MENU_TARGET_BETA'
+        });
+
+        function createFreeCommand(message) {
+            return {
+                message: message,
+                family: DEV_FAMILY,
+                room: DEV_ROOM
+            };
+        }
+
+        function createActionMenus() {
+            return [
+                {
+                    path: 'Dev/Remove Targets',
+                    command: createFreeCommand(DEV_COMMANDS.removeTargets),
+                    info: 'REMOVE_MENU_ITEMS'
+                },
+                {
+                    path: 'Dev/Restore Targets',
+                    command: createFreeCommand(DEV_COMMANDS.restoreTargets),
+                    info: 'CREATE_MENU_ITEMS'
+                },
+                {
+                    path: 'Dev/Update Targets',
+                    command: createFreeCommand(DEV_COMMANDS.updateTargets),
+                    info: 'UPDATE_MENU_ITEMS'
+                }
+            ];
+        }
+
+        function createTargetMenus(alphaInfo, betaInfo) {
+            return [
+                {
+                    path: 'Dev/Targets/Alpha',
+                    command: createFreeCommand(DEV_COMMANDS.alpha),
+                    info: alphaInfo
+                },
+                {
+                    path: 'Dev/Targets/Beta',
+                    command: createFreeCommand(DEV_COMMANDS.beta),
+                    info: betaInfo
+                }
+            ];
+        }
+
+        function createLocalParticipant() {
+            return {
+                sender: null,
+                acceptedMessages: [],
+                platformUiMessages: [],
+                setSender(sender) {
+                    this.sender = sender || null;
+                },
+                getTransportMessageDescriptors() {
+                    return {
+                        accept: {
+                            [DEV_COMMANDS.removeTargets]: {
+                                family: DEV_FAMILY,
+                                room: DEV_ROOM
+                            },
+                            [DEV_COMMANDS.restoreTargets]: {
+                                family: DEV_FAMILY,
+                                room: DEV_ROOM
+                            },
+                            [DEV_COMMANDS.updateTargets]: {
+                                family: DEV_FAMILY,
+                                room: DEV_ROOM
+                            },
+                            [DEV_COMMANDS.alpha]: {
+                                family: DEV_FAMILY,
+                                room: DEV_ROOM
+                            },
+                            [DEV_COMMANDS.beta]: {
+                                family: DEV_FAMILY,
+                                room: DEV_ROOM
+                            }
+                        },
+                        publish: {},
+                        subscribe: {}
+                    };
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {
+                            [DEV_COMMANDS.removeTargets]: this.removeTargets.bind(this),
+                            [DEV_COMMANDS.restoreTargets]: this.restoreTargets.bind(this),
+                            [DEV_COMMANDS.updateTargets]: this.updateTargets.bind(this),
+                            [DEV_COMMANDS.alpha]: this.handleTargetAction.bind(this),
+                            [DEV_COMMANDS.beta]: this.handleTargetAction.bind(this)
+                        },
+                        subscribe: {}
+                    };
+                },
+                sendPlatformUiMessage(name, meta) {
+                    if (this.sender == null || typeof this.sender.sendMessage !== 'function') {
+                        return false;
+                    }
+
+                    this.platformUiMessages.push(name);
+                    this.sender.sendMessage(yoomount.bus.createPlatformUiJobMessage(name, meta));
+                    return true;
+                },
+                removeTargets() {
+                    this.acceptedMessages.push(DEV_COMMANDS.removeTargets);
+                    return this.sendPlatformUiMessage(yoomount.bus.REMOVE_MENU_ITEMS, {
+                        menus: [
+                            {path: 'Dev/Targets/Alpha'},
+                            {path: 'Dev/Targets/Beta'}
+                        ]
+                    });
+                },
+                restoreTargets() {
+                    this.acceptedMessages.push(DEV_COMMANDS.restoreTargets);
+                    return this.sendPlatformUiMessage(yoomount.bus.CREATE_MENU_ITEMS, {
+                        menus: createTargetMenus('seeded', 'seeded')
+                    });
+                },
+                updateTargets() {
+                    this.acceptedMessages.push(DEV_COMMANDS.updateTargets);
+                    return this.sendPlatformUiMessage(yoomount.bus.UPDATE_MENU_ITEMS, {
+                        menus: [
+                            {
+                                path: 'Dev/Targets/Alpha',
+                                info: 'updated'
+                            },
+                            {
+                                path: 'Dev/Targets/Beta',
+                                info: 'patched'
+                            }
+                        ]
+                    });
+                },
+                handleTargetAction() {
+                    this.acceptedMessages.push('TARGET_ACTION');
+                    return true;
+                }
+            };
+        }
+
+        function collectComponents(component, output) {
+            if (component == null) {
+                return;
+            }
+
+            output.push(component);
+
+            if (typeof component.getComponents === 'function') {
+                let children = component.getComponents() || [];
+                for (let i = 0; i < children.length; i++) {
+                    collectComponents(children[i], output);
+                }
+            }
+        }
+
+        function findFirstComponent(frameComponent, Constructor) {
+            let components = [];
+            collectComponents(frameComponent, components);
+            for (let i = 0; i < components.length; i++) {
+                if (components[i] instanceof Constructor) {
+                    return components[i];
+                }
+            }
+            return null;
+        }
+
+        function getMenuItemByPath(menuBar, path) {
+            let parts = typeof path === 'string' && path.length > 0
+                ? path.split('/')
+                : [];
+            if (parts.length === 0 || menuBar == null || typeof menuBar.getComponentOf !== 'function') {
+                return null;
+            }
+
+            let current = menuBar.getComponentOf(parts[0]);
+            for (let i = 1; i < parts.length; i++) {
+                let menu = current != null && typeof current.getMenu === 'function'
+                    ? current.getMenu()
+                    : null;
+                current = menu != null && typeof menu.getComponentOf === 'function'
+                    ? menu.getComponentOf(parts[i])
+                    : null;
+            }
+
+            return current;
+        }
+
+        function getCommandStorageSize(menuBar) {
+            let handler = menuBar != null ? menuBar.menuHandler : null;
+            let storage = handler != null ? handler.commandStorage : null;
+            return storage instanceof Map ? storage.size : -1;
+        }
+
+        function getVisiblePopupLabels() {
+            return getVisiblePopupElements().flatMap(function (popupElement) {
+                return Array.from(popupElement.querySelectorAll('.cmln-popup-menu-item .cmln-item-text')).map(function (element) {
+                    return element.textContent.trim();
+                });
+            });
+        }
+
+        function clickRoot(menuBar, label) {
+            let rootItem = menuBar != null && typeof menuBar.getComponents === 'function'
+                ? menuBar.getComponents().find(function (item) {
+                    return item.getLabel() === label;
+                })
+                : null;
+
+            if (rootItem == null) {
+                return false;
+            }
+
+            let element = document.getElementById(rootItem.getId());
+            if (element == null) {
+                return false;
+            }
+
+            element.click();
+            return true;
+        }
+
+        function findVisiblePopupItemElement(label) {
+            let popups = getVisiblePopupElements();
+            for (let i = popups.length - 1; i >= 0; i--) {
+                let item = Array.from(popups[i].querySelectorAll('.cmln-popup-menu-item')).find(function (element) {
+                    let text = element.querySelector('.cmln-item-text');
+                    return text != null && text.textContent.trim() === label;
+                });
+                if (item != null) {
+                    return item;
+                }
+            }
+            return null;
+        }
+
+        function hoverVisiblePopupItem(label) {
+            let item = findVisiblePopupItemElement(label);
+            if (item == null) {
+                return false;
+            }
+
+            item.dispatchEvent(new MouseEvent('mouseover', {
+                bubbles: true,
+                cancelable: true,
+                view: window
+            }));
+            return true;
+        }
+
+        function clickVisiblePopupItem(label) {
+            let item = findVisiblePopupItemElement(label);
+            if (item == null) {
+                return false;
+            }
+
+            item.click();
+            return true;
+        }
+
+        async function closeMenus(menuBar, stageLabel = 'popup close') {
+            if (menuBar != null && typeof menuBar.clearSelection === 'function') {
+                menuBar.clearSelection();
+            }
+            return waitFor(function () {
+                return getVisiblePopupCount() === 0 &&
+                    menuBar.getSelectedModel().isSelected() === false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke ' + stageLabel
+            });
+        }
+
+        let participant = null;
+        let bus = null;
+
+        try {
+            let app = yoomount.app.createYoomountApp({
+                bootstrap: new yoomount.bootstrap.PlatformBootstrap({
+                    frameFactory() {
+                        return frame;
+                    }
+                })
+            });
+
+            let started = await app.start({
+                jsonObject: {
+                    name: 'Smoke',
+                    title: 'Smoke',
+                    description: 'Menu mutation smoke',
+                    children: [
+                        {
+                            component: 'TopBar',
+                            space: 'top',
+                            children: [
+                                {
+                                    component: 'MenuBar',
+                                    space: 'default'
+                                }
+                            ]
+                        }
+                    ],
+                    plugins: [],
+                    styles: {}
+                },
+                queueTransport: '/dist/queue-worker.js'
+            });
+
+            bus = started.bus;
+            participant = createLocalParticipant();
+            bus.registerPlugin(participant);
+
+            let menuBar = await waitFor(function () {
+                let resolved = findFirstComponent(started.frame, yoomount.components.MenuBar);
+                return resolved instanceof yoomount.components.MenuBar
+                    ? resolved
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke menu bar component'
+            });
+
+            if (!participant.sendPlatformUiMessage(yoomount.bus.CREATE_MENU_ITEMS, {
+                menus: createActionMenus().concat(createTargetMenus('seeded', 'seeded'))
+            })) {
+                throw new Error('Failed to seed initial menu mutation smoke menus');
+            }
+
+            await waitFor(function () {
+                let devRoot = menuBar.getComponentOf('Dev');
+                let alpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
+                let beta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
+                return devRoot != null &&
+                    alpha != null &&
+                    beta != null &&
+                    typeof alpha.getActionCommand() === 'string' &&
+                    alpha.getActionCommand().length > 0 &&
+                    typeof beta.getActionCommand() === 'string' &&
+                    beta.getActionCommand().length > 0;
+            }, {
+                timeoutMs: 8000,
+                label: 'menu mutation smoke initial menu creation'
+            });
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to open Dev root menu');
+            }
+
+            let initialRootPopupLabels = await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Remove Targets') !== -1 &&
+                    labels.indexOf('Restore Targets') !== -1 &&
+                    labels.indexOf('Update Targets') !== -1 &&
+                    labels.indexOf('Targets') !== -1
+                    ? labels
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke root popup labels'
+            });
+
+            if (!hoverVisiblePopupItem('Targets')) {
+                throw new Error('Failed to open Targets submenu');
+            }
+
+            let initialNestedLabels = await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Alpha') !== -1 && labels.indexOf('Beta') !== -1
+                    ? labels
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke targets submenu labels'
+            });
+
+            let initialAlpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
+            let initialBeta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
+            let initialStorageSize = getCommandStorageSize(menuBar);
+            let initialAlphaCommand = initialAlpha != null ? initialAlpha.getActionCommand() : null;
+            let initialBetaCommand = initialBeta != null ? initialBeta.getActionCommand() : null;
+
+            await closeMenus(menuBar, 'close after initial nested labels');
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to reopen Dev root menu for remove action');
+            }
+
+            await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Remove Targets') !== -1 ? labels : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke reopen root before remove'
+            });
+
+            if (!clickVisiblePopupItem('Remove Targets')) {
+                throw new Error('Failed to trigger Remove Targets menu action');
+            }
+
+            await waitFor(function () {
+                return participant.acceptedMessages.indexOf(DEV_COMMANDS.removeTargets) !== -1 &&
+                    participant.platformUiMessages.indexOf(yoomount.bus.REMOVE_MENU_ITEMS) !== -1;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke remove command dispatch'
+            });
+
+            await waitFor(function () {
+                return getMenuItemByPath(menuBar, 'Dev/Targets/Alpha') == null &&
+                    getMenuItemByPath(menuBar, 'Dev/Targets/Beta') == null &&
+                    getMenuItemByPath(menuBar, 'Dev/Targets') == null;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke remove targets'
+            });
+
+            let storageAfterRemove = getCommandStorageSize(menuBar);
+            await closeMenus(menuBar, 'close after remove');
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to reopen Dev root menu after remove');
+            }
+
+            let labelsAfterRemove = await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Targets') === -1 &&
+                    labels.indexOf('Restore Targets') !== -1
+                    ? labels
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke labels after remove'
+            });
+
+            await closeMenus(menuBar, 'close after restore');
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to reopen Dev root menu for restore action');
+            }
+
+            await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Restore Targets') !== -1 ? labels : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke reopen root before restore'
+            });
+
+            if (!clickVisiblePopupItem('Restore Targets')) {
+                throw new Error('Failed to trigger Restore Targets menu action');
+            }
+
+            await waitFor(function () {
+                return participant.acceptedMessages.indexOf(DEV_COMMANDS.restoreTargets) !== -1 &&
+                    participant.platformUiMessages.indexOf(yoomount.bus.CREATE_MENU_ITEMS) !== -1;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke restore command dispatch'
+            });
+
+            await waitFor(function () {
+                let alpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
+                let beta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
+                return alpha != null &&
+                    beta != null &&
+                    typeof alpha.getActionCommand() === 'string' &&
+                    alpha.getActionCommand().length > 0 &&
+                    typeof beta.getActionCommand() === 'string' &&
+                    beta.getActionCommand().length > 0;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke restore targets'
+            });
+
+            let restoredAlpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
+            let restoredBeta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
+            let storageAfterRestore = getCommandStorageSize(menuBar);
+            let restoredAlphaInfo = restoredAlpha != null ? restoredAlpha.getLabelInfo() : null;
+            let restoredBetaInfo = restoredBeta != null ? restoredBeta.getLabelInfo() : null;
+
+            await closeMenus(menuBar, 'close after update');
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to reopen Dev root menu for update action');
+            }
+
+            await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Update Targets') !== -1 ? labels : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke reopen root before update'
+            });
+
+            if (!clickVisiblePopupItem('Update Targets')) {
+                throw new Error('Failed to trigger Update Targets menu action');
+            }
+
+            await waitFor(function () {
+                return participant.acceptedMessages.indexOf(DEV_COMMANDS.updateTargets) !== -1 &&
+                    participant.platformUiMessages.indexOf(yoomount.bus.UPDATE_MENU_ITEMS) !== -1;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke update command dispatch'
+            });
+
+            let updatedTargets = await waitFor(function () {
+                let alpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
+                let beta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
+                return alpha != null &&
+                    beta != null &&
+                    alpha.getLabelInfo() === 'updated' &&
+                    beta.getLabelInfo() === 'patched'
+                    ? {
+                        alpha: alpha,
+                        beta: beta
+                    }
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke update targets'
+            });
+
+            let storageAfterUpdate = getCommandStorageSize(menuBar);
+            await closeMenus(menuBar);
+
+            if (!clickRoot(menuBar, 'Dev')) {
+                throw new Error('Failed to reopen Dev root menu after update');
+            }
+
+            await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Targets') !== -1 ? labels : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke reopen root after update'
+            });
+
+            if (!hoverVisiblePopupItem('Targets')) {
+                throw new Error('Failed to reopen Targets submenu after update');
+            }
+
+            let visibleAfterUpdate = await waitFor(function () {
+                let labels = getVisiblePopupLabels();
+                return labels.indexOf('Alpha') !== -1 && labels.indexOf('Beta') !== -1
+                    ? labels
+                    : false;
+            }, {
+                timeoutMs: 4000,
+                label: 'menu mutation smoke labels after update'
+            });
+
+            let report = {
+                hasMenuBar: menuBar instanceof yoomount.components.MenuBar,
+                initialRootPopupLabels: initialRootPopupLabels,
+                initialNestedLabels: initialNestedLabels,
+                initialStorageSize: initialStorageSize,
+                initialAlphaCommand: initialAlphaCommand,
+                initialBetaCommand: initialBetaCommand,
+                storageAfterRemove: storageAfterRemove,
+                labelsAfterRemove: labelsAfterRemove,
+                storageAfterRestore: storageAfterRestore,
+                restoredAlphaInfo: restoredAlphaInfo,
+                restoredBetaInfo: restoredBetaInfo,
+                storageAfterUpdate: storageAfterUpdate,
+                updatedAlphaInfo: updatedTargets.alpha.getLabelInfo(),
+                updatedBetaInfo: updatedTargets.beta.getLabelInfo(),
+                visibleAfterUpdate: visibleAfterUpdate,
+                ok: false
+            };
+
+            report.ok =
+                report.hasMenuBar === true &&
+                report.initialRootPopupLabels.indexOf('Remove Targets') !== -1 &&
+                report.initialRootPopupLabels.indexOf('Targets') !== -1 &&
+                report.initialNestedLabels.indexOf('Alpha') !== -1 &&
+                report.initialNestedLabels.indexOf('Beta') !== -1 &&
+                typeof report.initialAlphaCommand === 'string' &&
+                report.initialAlphaCommand.length > 0 &&
+                typeof report.initialBetaCommand === 'string' &&
+                report.initialBetaCommand.length > 0 &&
+                report.initialStorageSize === 5 &&
+                report.storageAfterRemove === 3 &&
+                report.labelsAfterRemove.indexOf('Targets') === -1 &&
+                report.storageAfterRestore === 5 &&
+                report.restoredAlphaInfo === 'seeded' &&
+                report.restoredBetaInfo === 'seeded' &&
+                report.storageAfterUpdate === 5 &&
+                report.updatedAlphaInfo === 'updated' &&
+                report.updatedBetaInfo === 'patched' &&
+                report.visibleAfterUpdate.indexOf('Alpha') !== -1 &&
+                report.visibleAfterUpdate.indexOf('Beta') !== -1;
+
+            return report;
+        } finally {
+            if (bus != null && participant != null && typeof bus.unregisterPlugin === 'function') {
+                bus.unregisterPlugin(participant);
+            }
+            frame.setVisible(false);
+            removePopupMenus();
+            root.remove();
+        }
+    }
+
     async function t10DndDomBridgeClasses() {
         let yoomount = await getYoomount();
         let rootId = 't10-dnd-dom-bridge-smoke-root';
@@ -7344,7 +5655,7 @@
         rejectTarget.id = rootId + '-reject';
         root.append(source, acceptTarget, rejectTarget);
 
-        let service = new yoomount.dnd.DnDService();
+        let service = new yoomount.dnd.DnDRuntime();
         let bridge = new yoomount.dnd.DnDDomBridge(service);
         let dropResult = null;
 
@@ -7587,7 +5898,7 @@
         root.append(source, parentTarget);
         document.body.append(root);
 
-        let service = new yoomount.dnd.DnDService();
+        let service = new yoomount.dnd.DnDRuntime();
         let bridge = new yoomount.dnd.DnDDomBridge(service);
 
         bridge.attachSource(source, {
@@ -7771,7 +6082,7 @@
             allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         };
 
-        let beforeCount = tabbedPane.getTabDescriptors().length;
+        let beforeCount = getSmokeTabDescriptors(tabbedPane).length;
 
         sender.sendMessage({
             head: 'job',
@@ -7797,7 +6108,7 @@
             }
         });
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let selectedDescriptor = descriptors.find(function (descriptor) {
             return descriptor.label === 'Session A';
         });
@@ -7822,13 +6133,13 @@
         let preflight = yoomount.bus.createBusReplayPreflight(bus, recorded, {
             allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         });
-        let selectedBeforeReplay = tabbedPane.getSelectedTabContextId();
+        let selectedBeforeReplay = getActiveSmokeContextId(tabbedPane);
         let replayResult = await yoomount.bus.replayBusRecords(bus, recorded, {
             allow: yoomount.bus.WORKSPACE_SESSION_MACRO_ALLOWLIST
         });
 
-        let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
-        let selectedAfterReplay = tabbedPane.getSelectedTabContextId();
+        let descriptorsAfterReplay = getSmokeTabDescriptors(tabbedPane);
+        let selectedAfterReplay = getActiveSmokeContextId(tabbedPane);
         let report = {
             recordedNames: recorded.map(function (item) {
                 return item.normalizedName;
@@ -7872,7 +6183,7 @@
         clearTabbedPane(tabbedPane);
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 0;
+            return getSmokeTabDescriptors(tabbedPane).length === 0;
         }, {
             timeoutMs: 8000,
             label: 'workspace clear before alias macro'
@@ -7917,13 +6228,13 @@
         });
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 2;
+            return getSmokeTabDescriptors(tabbedPane).length === 2;
         }, {
             timeoutMs: 8000,
             label: 'workspace alias opens'
         });
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let aliasA = descriptors.find(function (descriptor) {
             return descriptor.label === 'Alias A';
         });
@@ -7943,7 +6254,7 @@
         });
 
         await waitFor(function () {
-            return tabbedPane.getSelectedTabContextId() === aliasA.contextId;
+            return getActiveSmokeContextId(tabbedPane) === aliasA.contextId;
         }, {
             timeoutMs: 8000,
             label: 'workspace alias select'
@@ -7959,7 +6270,7 @@
         });
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 1;
+            return getSmokeTabDescriptors(tabbedPane).length === 1;
         }, {
             timeoutMs: 8000,
             label: 'workspace alias close active'
@@ -7980,7 +6291,7 @@
         clearTabbedPane(tabbedPane);
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 0;
+            return getSmokeTabDescriptors(tabbedPane).length === 0;
         }, {
             timeoutMs: 8000,
             label: 'workspace alias clear before replay'
@@ -7995,7 +6306,7 @@
 
         await sleep(50);
 
-        let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
+        let descriptorsAfterReplay = getSmokeTabDescriptors(tabbedPane);
         let report = {
             recordedNames: recorded.map(function (item) {
                 return item.normalizedName;
@@ -8045,7 +6356,7 @@
         clearTabbedPane(tabbedPane);
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 0;
+            return getSmokeTabDescriptors(tabbedPane).length === 0;
         }, {
             timeoutMs: 8000,
             label: 'workspace clear before direct close macro'
@@ -8090,13 +6401,13 @@
         });
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 2;
+            return getSmokeTabDescriptors(tabbedPane).length === 2;
         }, {
             timeoutMs: 8000,
             label: 'workspace direct close opens'
         });
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let aliasA = descriptors.find(function (descriptor) {
             return descriptor.label === 'Direct Alias A';
         });
@@ -8116,7 +6427,7 @@
         });
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 1;
+            return getSmokeTabDescriptors(tabbedPane).length === 1;
         }, {
             timeoutMs: 8000,
             label: 'workspace direct close count'
@@ -8137,7 +6448,7 @@
         clearTabbedPane(tabbedPane);
 
         await waitFor(function () {
-            return tabbedPane.getTabDescriptors().length === 0;
+            return getSmokeTabDescriptors(tabbedPane).length === 0;
         }, {
             timeoutMs: 8000,
             label: 'workspace direct close clear before replay'
@@ -8152,7 +6463,7 @@
 
         await sleep(50);
 
-        let descriptorsAfterReplay = tabbedPane.getTabDescriptors();
+        let descriptorsAfterReplay = getSmokeTabDescriptors(tabbedPane);
         let report = {
             recordedNames: recorded.map(function (item) {
                 return item.normalizedName;
@@ -8201,7 +6512,7 @@
                 let meta = body.meta || {};
 
                 if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
-                    tabbedPane.openWorkspaceContext(meta);
+                    openSmokeWorkspaceContext(tabbedPane, meta);
                     return true;
                 }
 
@@ -8214,19 +6525,19 @@
         slot.setLabel('Probe Palette Item');
         slot.setIcon('<svg viewBox="0 0 16 16"><rect width="16" height="16" fill="#ffffff"/></svg>');
 
-        let service = new yoomount.dnd.DnDService();
+        let service = new yoomount.dnd.DnDRuntime();
         service.registerSource(slot);
         service.registerTarget(tabbedPane);
 
-        let beforeCount = tabbedPane.getTabDescriptors().length;
+        let beforeCount = getSmokeTabDescriptors(tabbedPane).length;
         let sourceSpec = slot.getDnDSourceSpec();
         let targetSpec = tabbedPane.getDnDTargetSpec();
 
-        let started = service.beginDrag({sourceId: sourceSpec.id});
+        let started = service.startSession({sourceId: sourceSpec.id});
         let accepted = service.enterTarget(targetSpec.id);
         let dropped = service.drop(targetSpec.id);
 
-        let descriptors = tabbedPane.getTabDescriptors();
+        let descriptors = getSmokeTabDescriptors(tabbedPane);
         let openedDescriptor = descriptors[descriptors.length - 1] || null;
         let openedContext = openedDescriptor
             ? tabbedPane.getWorkspaceRuntime().getContext(openedDescriptor.contextId)
@@ -8286,7 +6597,7 @@
                 let meta = body.meta || {};
 
                 if (body.name === getWorkspaceIntentNames(yoomount).OPEN_CONTEXT) {
-                    tabbedPane.openWorkspaceContext(meta);
+                    openSmokeWorkspaceContext(tabbedPane, meta);
                     return true;
                 }
 
@@ -8299,18 +6610,18 @@
         frame.setVisible(true);
 
         await waitFor(function () {
-            let frameElement = document.getElementById(frame.getID());
-            let source = document.getElementById(slot.getID());
-            let target = document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace());
+            let frameElement = document.getElementById(frame.getId());
+            let source = document.getElementById(slot.getId());
+            let target = document.querySelector('#' + tabbedPane.getId() + ' ' + tabbedPane.getSelectorOfEditorSpace());
             return frameElement && source && target;
         }, {
             timeoutMs: 4000,
             label: 'real drag palette workspace fixture'
         });
 
-        let frameElement = document.getElementById(frame.getID());
+        let frameElement = document.getElementById(frame.getId());
         let editorSpaceElement = frameElement.querySelector(frame.getSpaceSelector());
-        let tabbedPaneElement = document.getElementById(tabbedPane.getID());
+        let tabbedPaneElement = document.getElementById(tabbedPane.getId());
         let paneContainerElement = tabbedPaneElement
             ? tabbedPaneElement.querySelector(tabbedPane.getSelectorOfEditorSpace())
             : null;
@@ -8335,8 +6646,8 @@
 
         let getElements = function () {
             return {
-                source: document.getElementById(slot.getID()),
-                target: document.querySelector('#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace())
+                source: document.getElementById(slot.getId()),
+                target: document.querySelector('#' + tabbedPane.getId() + ' ' + tabbedPane.getSelectorOfEditorSpace())
             };
         };
 
@@ -8346,15 +6657,15 @@
             getGeometry() {
                 let elements = getElements();
                 return {
-                    sourceId: slot.getID(),
-                    targetSelector: '#' + tabbedPane.getID() + ' ' + tabbedPane.getSelectorOfEditorSpace(),
+                    sourceId: slot.getId(),
+                    targetSelector: '#' + tabbedPane.getId() + ' ' + tabbedPane.getSelectorOfEditorSpace(),
                     source: getRectSnapshot(elements.source),
                     target: getRectSnapshot(elements.target)
                 };
             },
             getReport() {
                 let elements = getElements();
-                let descriptors = tabbedPane.getTabDescriptors();
+                let descriptors = getSmokeTabDescriptors(tabbedPane);
                 let openedDescriptor = descriptors[descriptors.length - 1] || null;
                 let openedContext = openedDescriptor
                     ? tabbedPane.getWorkspaceRuntime().getContext(openedDescriptor.contextId)
@@ -8481,7 +6792,7 @@
         target.style.userSelect = 'none';
         root.append(source, target);
 
-        let service = new yoomount.dnd.DnDService();
+        let service = new yoomount.dnd.DnDRuntime();
         let bridge = new yoomount.dnd.DnDDomBridge(service);
         let dropCalls = 0;
 
@@ -8644,25 +6955,25 @@
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
 
-        tabbedPane.addTab(null, {title: 'Tab 1'});
-        tabbedPane.addTab(null, {title: 'Tab 2'});
-        let thirdId = tabbedPane.addTab(null, {title: 'Tab 3'}).tabId;
+        addSmokeTab(tabbedPane, null, {title: 'Tab 1'});
+        addSmokeTab(tabbedPane, null, {title: 'Tab 2'});
+        let thirdId = addSmokeTab(tabbedPane, null, {title: 'Tab 3'}).tabId;
 
         await waitFor(function () {
-            return tabbedPane.getTabs().length === 3;
+            return getSmokeTabs(tabbedPane).length === 3;
         }, {
             timeoutMs: 4000,
             label: 'real drag tab reorder fixture'
         });
 
         let getElements = function () {
-            let tabs = tabbedPane.getTabs();
+            let tabs = getSmokeTabs(tabbedPane);
             let firstTab = tabs[0];
             let thirdTab = tabs[2];
 
             return {
-                source: thirdTab ? document.getElementById(thirdTab.getID()) : null,
-                target: firstTab ? document.querySelector('#' + firstTab.getID() + ' ' + targetSelector) : null
+                source: thirdTab ? document.getElementById(thirdTab.getId()) : null,
+                target: firstTab ? document.querySelector('#' + firstTab.getId() + ' ' + targetSelector) : null
             };
         };
 
@@ -8684,7 +6995,7 @@
             },
             getReport() {
                 let elements = getElements();
-                let descriptors = tabbedPane.getTabDescriptors();
+                let descriptors = getSmokeTabDescriptors(tabbedPane);
                 let activeDescriptor = descriptors.find(function (descriptor) {
                     return descriptor.active;
                 });
@@ -8695,7 +7006,7 @@
                         return descriptor.label;
                     }),
                     activeLabel: activeDescriptor ? activeDescriptor.label : null,
-                    activeContextId: tabbedPane.getSelectedTabContextId(),
+                    activeContextId: getActiveSmokeContextId(tabbedPane),
                     body: readDndBodyState(),
                     overlay: readDndOverlay(),
                     source: getRectSnapshot(elements.source),
@@ -8799,23 +7110,23 @@
 
         disableBuiltinDemoEditors(tabbedPane);
 
-        let contextA = tabbedPane.openWorkspaceContext({title: 'A'});
+        let contextA = openSmokeWorkspaceContext(tabbedPane, {title: 'A'});
         tabbedPane.captureWorkspaceSnapshot({step: 'A1'}, 'A1');
         tabbedPane.captureWorkspaceSnapshot({step: 'A2'}, 'A2');
         let undoA = tabbedPane.undoWorkspaceSnapshot();
         tabbedPane.captureWorkspaceSnapshot({step: 'A3'}, 'A3');
 
-        let contextB = tabbedPane.openWorkspaceContext({title: 'B'});
+        let contextB = openSmokeWorkspaceContext(tabbedPane, {title: 'B'});
         tabbedPane.captureWorkspaceSnapshot({step: 'B1'}, 'B1');
         tabbedPane.captureWorkspaceSnapshot({step: 'B2'}, 'B2');
         let undoB = tabbedPane.undoWorkspaceSnapshot();
         let redoB = tabbedPane.redoWorkspaceSnapshot();
 
-        tabbedPane.selectWorkspaceContext(contextA);
+        selectSmokeWorkspaceContext(tabbedPane, contextA);
         let currentA = tabbedPane.getCurrentWorkspaceSnapshot();
 
-        tabbedPane.selectWorkspaceContext(contextB);
-        tabbedPane.closeWorkspaceContext(contextB);
+        selectSmokeWorkspaceContext(tabbedPane, contextB);
+        closeSmokeWorkspaceContext(tabbedPane, contextB);
 
         let historyRuntime = tabbedPane.getSnapshotHistoryRuntime();
         let currentAfterClose = tabbedPane.getCurrentWorkspaceSnapshot();
@@ -8848,36 +7159,36 @@
         let yoomount = await getYoomount();
         let tabbedPane = new yoomount.components.TabbedPane();
 
-        let firstId = tabbedPane.addTab(null, {title: 'A'}).tabId;
-        tabbedPane.addTab(null, {title: 'B'});
-        let thirdId = tabbedPane.addTab(null, {title: 'C'}).tabId;
+        let firstId = addSmokeTab(tabbedPane, null, {title: 'A'}).tabId;
+        addSmokeTab(tabbedPane, null, {title: 'B'});
+        let thirdId = addSmokeTab(tabbedPane, null, {title: 'C'}).tabId;
 
-        let tabs = tabbedPane.getTabs();
+        let tabs = getSmokeTabs(tabbedPane);
         let firstTab = tabs.find(function (tab) {
-            return tab.getID() === firstId;
+            return tab.getId() === firstId;
         });
         let thirdTab = tabs.find(function (tab) {
-            return tab.getID() === thirdId;
+            return tab.getId() === thirdId;
         });
 
-        let service = new yoomount.dnd.DnDService();
+        let service = new yoomount.dnd.DnDRuntime();
         service.registerSource(thirdTab);
         service.registerTarget(firstTab);
         service.registerTarget(thirdTab);
 
-        service.beginDrag({sourceId: thirdTab.getDnDSourceSpec().id});
+        service.startSession({sourceId: thirdTab.getDnDSourceSpec().id});
         let rejectSelf = service.enterTarget(thirdTab.getDnDTargetSpec().id);
-        service.cancel('self-check');
+        service.cancelSession('self-check');
 
-        service.beginDrag({sourceId: thirdTab.getDnDSourceSpec().id});
+        service.startSession({sourceId: thirdTab.getDnDSourceSpec().id});
         let accepted = service.enterTarget(firstTab.getDnDTargetSpec().id);
         let dropped = service.drop(firstTab.getDnDTargetSpec().id);
 
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
-        let activeDescriptor = tabbedPane.getTabDescriptors().find(function (descriptor) {
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
+        let activeDescriptor = getSmokeTabDescriptors(tabbedPane).find(function (descriptor) {
             return descriptor.active;
         });
         let report = {
@@ -8933,22 +7244,22 @@
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
-        tabbedPane.addTab(null, {title: 'Tab 1'});
-        tabbedPane.addTab(null, {title: 'Tab 2'});
-        let thirdId = tabbedPane.addTab(null, {title: 'Tab 3'}).tabId;
+        addSmokeTab(tabbedPane, null, {title: 'Tab 1'});
+        addSmokeTab(tabbedPane, null, {title: 'Tab 2'});
+        let thirdId = addSmokeTab(tabbedPane, null, {title: 'Tab 3'}).tabId;
 
         await waitFor(function () {
-            return tabbedPane.getTabs().length === 3;
+            return getSmokeTabs(tabbedPane).length === 3;
         }, {
             timeoutMs: 2000,
             label: 'tab reorder descendant fixture tabs'
         });
 
-        let tabs = tabbedPane.getTabs();
+        let tabs = getSmokeTabs(tabbedPane);
         let firstTab = tabs[0];
         let thirdTab = tabs[2];
-        let firstText = document.querySelector('#' + firstTab.getID() + ' .cmln-tab-text');
-        let thirdElement = document.getElementById(thirdTab.getID());
+        let firstText = document.querySelector('#' + firstTab.getId() + ' .cmln-tab-text');
+        let thirdElement = document.getElementById(thirdTab.getId());
 
         if (!(firstText instanceof Element) || !(thirdElement instanceof Element)) {
             throw new Error('Tab reorder descendant elements not found');
@@ -8990,10 +7301,10 @@
             clientY: 12
         });
 
-        let labels = tabbedPane.getTabDescriptors().map(function (descriptor) {
+        let labels = getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
             return descriptor.label;
         });
-        let activeContextId = tabbedPane.getSelectedTabContextId();
+        let activeContextId = getActiveSmokeContextId(tabbedPane);
         let report = {
             beforeDropBody: beforeDropBody,
             beforeDropOverlay: beforeDropOverlay,
@@ -9024,13 +7335,11 @@
 
     let scenarios = {
         't11-public-api': t11PublicApi,
-        't11-public-api-legacy': t11PublicApiLegacy,
         't12-plan-request-builder': t12PlanRequestBuilder,
         't12-planning-plugin-local': t12PlanningPluginLocal,
         't12-planning-plugin-remote': t12PlanningPluginRemote,
         't12-planning-plugin-fetch-remote': t12PlanningPluginFetchRemote,
         't12-planning-plugin-worker-remote': t12PlanningPluginWorkerRemote,
-        't12-workspace-document-planning-plugin': t12WorkspaceDocumentPlanningPlugin,
         't13-document-sessions': t13DocumentSessions,
         't13-active-document-router': t13ActiveDocumentRouter,
         't13-editor-command-runtime': t13EditorCommandRuntime,
@@ -9038,14 +7347,6 @@
         't13-editor-undo-runtime': t13EditorUndoRuntime,
         't13-task-runtime': t13TaskRuntime,
         't13-contribution-registry': t13ContributionRegistry,
-        't13-workspace-document-session-module': t13WorkspaceDocumentSessionModule,
-        't13-studio-template-workbench': t13StudioTemplateWorkbench,
-        't13-template-html-session-module': t13TemplateHtmlSessionModule,
-        't13-template-html-workbench': t13TemplateHtmlWorkbench,
-        't13-visible-contribution-hosts': t13VisibleContributionHosts,
-        't13-active-document-menu-bar': t13ActiveDocumentMenuBar,
-        't13-active-document-menu-root-order-stable': t13ActiveDocumentMenuRootOrderStable,
-        't13-bootstrap-active-document-menu-bar': t13BootstrapActiveDocumentMenuBar,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't7-loader-error': t7LoaderError,
@@ -9065,6 +7366,7 @@
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
+        't6-menu-runtime-mutations': t6MenuRuntimeMutations,
         't9-bus-classifier': t9BusClassifier,
         't9-workspace-session-macro': t9WorkspaceSessionMacro,
         't9-workspace-close-active-alias': t9WorkspaceCloseActiveAlias,
@@ -9096,13 +7398,11 @@
             't9-bus-classifier',
             't10-tab-reorder'
         ],
-        application: [],
-        'application-legacy': [],
-        'application-legacy-experimental': [],
         'ui-regression': [
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
+            't6-menu-runtime-mutations',
             't10-tab-reorder-descendant-hit-area',
             't10-dnd-dom-bridge-classes',
             't10-dnd-nested-target-arbitration'
@@ -9110,7 +7410,6 @@
     };
 
     suites.full = suites.core
-        .concat(suites.application)
         .concat(suites['ui-regression']);
 
     window.__CH_SMOKE_SCENARIOS__ = scenarios;

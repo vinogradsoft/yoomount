@@ -187,4 +187,222 @@ describe("DnDDomBridge", () => {
         expect(overlay.hasAttribute("data-ym-dnd-overlay-accept")).toBe(false);
     });
 
+    it("restores active hover feedback on dragover after a stray dragleave reset", () => {
+        let runtime = new DnDRuntime();
+        let bridge = new DnDDomBridge(runtime);
+        let sourceElement = document.createElement("div");
+        let targetElement = document.createElement("div");
+        let dataTransfer = {
+            effectAllowed: "",
+            dropEffect: "",
+            setData: vi.fn()
+        };
+        document.body.append(sourceElement, targetElement);
+
+        bridge.attachSource(sourceElement, {
+            id: "source-a",
+            type: DND_CONTENT_TYPES.TAB_CONTEXT,
+            allowedEffects: [DND_EFFECTS.MOVE],
+            createPayload() {
+                return {
+                    type: DND_CONTENT_TYPES.TAB_CONTEXT,
+                    data: {
+                        contextId: "ctx-a"
+                    }
+                };
+            }
+        });
+        bridge.attachTarget(targetElement, {
+            id: "target-a",
+            accept() {
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE
+                };
+            }
+        });
+
+        sourceElement.dispatchEvent(createDragEvent("dragstart", {
+            clientX: 10,
+            clientY: 20,
+            dataTransfer
+        }));
+        targetElement.dispatchEvent(createDragEvent("dragenter", {
+            clientX: 15,
+            clientY: 25,
+            dataTransfer,
+            target: targetElement
+        }));
+        targetElement.dispatchEvent(createDragEvent("dragleave", {
+            clientX: 15,
+            clientY: 25,
+            dataTransfer,
+            target: targetElement
+        }));
+
+        expect(document.body.hasAttribute("data-ym-dnd-feedback-accept")).toBe(false);
+        expect(targetElement.hasAttribute("data-ym-dnd-target-accept")).toBe(false);
+
+        targetElement.dispatchEvent(createDragEvent("dragover", {
+            clientX: 18,
+            clientY: 29,
+            dataTransfer,
+            target: targetElement
+        }));
+
+        expect(document.body.getAttribute("data-ym-dnd-feedback-accept")).toBe("true");
+        expect(document.body.getAttribute("data-ym-dnd-target")).toBe("target-a");
+        expect(targetElement.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(targetElement.getAttribute("data-ym-dnd-target-over")).toBe("true");
+    });
+
+    it("clears stale hover feedback from the previous target when another target becomes active", () => {
+        let runtime = new DnDRuntime();
+        let bridge = new DnDDomBridge(runtime);
+        let sourceElement = document.createElement("div");
+        let targetA = document.createElement("div");
+        let targetB = document.createElement("div");
+        let dataTransfer = {
+            effectAllowed: "",
+            dropEffect: "",
+            setData: vi.fn()
+        };
+        document.body.append(sourceElement, targetA, targetB);
+
+        bridge.attachSource(sourceElement, {
+            id: "source-a",
+            type: DND_CONTENT_TYPES.TAB_CONTEXT,
+            allowedEffects: [DND_EFFECTS.MOVE],
+            createPayload() {
+                return {
+                    type: DND_CONTENT_TYPES.TAB_CONTEXT,
+                    data: {
+                        contextId: "ctx-a"
+                    }
+                };
+            }
+        });
+        bridge.attachTarget(targetA, {
+            id: "target-a",
+            accept() {
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE
+                };
+            }
+        });
+        bridge.attachTarget(targetB, {
+            id: "target-b",
+            accept() {
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE
+                };
+            }
+        });
+
+        sourceElement.dispatchEvent(createDragEvent("dragstart", {
+            clientX: 10,
+            clientY: 20,
+            dataTransfer
+        }));
+        targetA.dispatchEvent(createDragEvent("dragenter", {
+            clientX: 15,
+            clientY: 25,
+            dataTransfer,
+            target: targetA
+        }));
+
+        expect(targetA.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+
+        targetB.dispatchEvent(createDragEvent("dragover", {
+            clientX: 35,
+            clientY: 45,
+            dataTransfer,
+            target: targetB
+        }));
+
+        expect(document.body.getAttribute("data-ym-dnd-target")).toBe("target-b");
+        expect(targetB.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(targetB.getAttribute("data-ym-dnd-target-over")).toBe("true");
+        expect(targetA.hasAttribute("data-ym-dnd-target-accept")).toBe(false);
+        expect(targetA.hasAttribute("data-ym-dnd-target-over")).toBe(false);
+    });
+
+    it("renders preview before selector-based feedback so reorder highlight can follow the preview fragment", () => {
+        let runtime = new DnDRuntime();
+        let bridge = new DnDDomBridge(runtime);
+        let sourceElement = document.createElement("div");
+        let targetElement = document.createElement("div");
+        let dataTransfer = {
+            effectAllowed: "",
+            dropEffect: "",
+            setData: vi.fn()
+        };
+        sourceElement.textContent = "Source";
+        targetElement.setAttribute("data-ym-role", "panel-slots");
+        document.body.append(sourceElement, targetElement);
+
+        bridge.attachSource(sourceElement, {
+            id: "source-a",
+            type: DND_CONTENT_TYPES.PLUGIN_SLOT,
+            allowedEffects: [DND_EFFECTS.MOVE],
+            createPayload() {
+                return {
+                    type: DND_CONTENT_TYPES.PLUGIN_SLOT,
+                    data: {
+                        slotId: "slot-a"
+                    }
+                };
+            }
+        });
+        bridge.attachTarget(targetElement, {
+            id: "target-a",
+            accept() {
+                return {
+                    accepted: true,
+                    effect: DND_EFFECTS.MOVE,
+                    meta: {
+                        preview: {
+                            mode: "html-fragment",
+                            targetId: "target-a",
+                            insert: "append-to-target",
+                            className: "cmln-dnd-slot-reorder-preview",
+                            html: "<div class=\"ghost-slot\">Ghost</div>"
+                        },
+                        feedback: {
+                            bodyTarget: "target-a",
+                            targets: [
+                                {
+                                    selector: "[data-ym-dnd-preview=\"true\"].cmln-dnd-slot-reorder-preview",
+                                    state: "accept",
+                                    over: true,
+                                    variant: "palette-reorder-target"
+                                }
+                            ]
+                        }
+                    }
+                };
+            }
+        });
+
+        sourceElement.dispatchEvent(createDragEvent("dragstart", {
+            clientX: 10,
+            clientY: 20,
+            dataTransfer
+        }));
+        targetElement.dispatchEvent(createDragEvent("dragenter", {
+            clientX: 15,
+            clientY: 25,
+            dataTransfer,
+            target: targetElement
+        }));
+
+        let preview = targetElement.querySelector("[data-ym-dnd-preview=\"true\"].cmln-dnd-slot-reorder-preview");
+        expect(preview).not.toBe(null);
+        expect(preview.getAttribute("data-ym-dnd-target-accept")).toBe("true");
+        expect(preview.getAttribute("data-ym-dnd-target-over")).toBe("true");
+        expect(preview.getAttribute("data-ym-dnd-target-variant")).toBe("palette-reorder-target");
+    });
+
 });

@@ -12,7 +12,6 @@ import Snapshot from "../components/Snapshot";
 import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
 import DnDRuntime from "../dnd/DnDRuntime";
 import DnDDomBridge from "../dnd/DnDDomBridge";
-import {getGlobalDnDRuntime} from "../dnd/DnDGlobal";
 import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
@@ -143,7 +142,6 @@ export function createBootstrapDebugApi() {
         DnDRuntime: DnDRuntime,
         DnDDomBridge: DnDDomBridge,
         dnd: dndApi,
-        getGlobalDnDRuntime: getGlobalDnDRuntime,
         DND_CONTENT_TYPES: DND_CONTENT_TYPES,
         DND_EFFECTS: DND_EFFECTS,
         DND_EVENT_TYPES: DND_EVENT_TYPES,

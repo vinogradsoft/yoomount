@@ -65,4 +65,21 @@ describe("TabbedPane", () => {
         expect(tabbedPane.getCapabilityApi("unknown-capability")).toBe(null);
     });
 
+    it("propagates DnD runtime to the owned tab container", () => {
+        let tabbedPane = new TabbedPane();
+        let dndRuntime = {
+            registerSource() {
+            },
+            registerTarget() {
+            },
+            addStateListener() {
+            }
+        };
+
+        tabbedPane.setDnDRuntime(dndRuntime);
+
+        expect(tabbedPane.getDnDRuntime()).toBe(dndRuntime);
+        expect(tabbedPane.getTabContainer().getDnDRuntime()).toBe(dndRuntime);
+    });
+
 });

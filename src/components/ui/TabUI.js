@@ -12,6 +12,7 @@ export default class TabUI extends ToolUI {
 
     constructor() {
         super();
+        this.template = container;
     }
 
     static createUi(component) {
@@ -23,7 +24,7 @@ export default class TabUI extends ToolUI {
     }
 
     createHtml(component) {
-        component.html = $(container).attr('id', component.getId());
+        this.createHtmlFromTemplate(component, container);
         assertRequiredRoles("Tab", component.html, [
             "tab-root",
             "tab-icon",

@@ -11,6 +11,8 @@ export default class Component {
         this.contextSupport = new ContextSupport();
         this.ui;
         this.sender = null;
+        this.template = null;
+        this.templateVariants = null;
         this.x;
         this.y;
         this.width;
@@ -28,6 +30,7 @@ export default class Component {
         this.menuManager = null;
         this.dndBehavior = null;
         this.dndCoordinator = null;
+        this.dndRuntime = null;
     }
 
     setBus(bus) {
@@ -39,6 +42,26 @@ export default class Component {
 
     getBus() {
         return this.bus;
+    }
+
+    setDnDRuntime(dndRuntime) {
+        let oldValue = this.dndRuntime;
+        this.dndRuntime = dndRuntime || null;
+        let event = new PropertyEvent(this, "DND_RUNTIME_CHANGED", oldValue, this.dndRuntime);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        if (this.isDocumentInserted() && this.ui != null) {
+            if (typeof this.ui.detachDnD === "function") {
+                this.ui.detachDnD(this);
+            }
+            if (typeof this.ui.attachDnD === "function") {
+                this.ui.attachDnD(this);
+            }
+        }
+        return this.dndRuntime;
+    }
+
+    getDnDRuntime() {
+        return this.dndRuntime;
     }
 
     setSender(sender) {
@@ -112,6 +135,47 @@ export default class Component {
         return this.ui.getHtml(this);
     }
 
+    setTemplate(template, variant = "root") {
+        let normalizedVariant = typeof variant === "string" && variant.length > 0
+            ? variant
+            : "root";
+
+        if (normalizedVariant === "root") {
+            this.template = template != null ? template : null;
+            return this.template;
+        }
+
+        if (this.templateVariants == null || typeof this.templateVariants !== "object") {
+            this.templateVariants = {};
+        }
+
+        if (template == null) {
+            delete this.templateVariants[normalizedVariant];
+            return null;
+        }
+
+        this.templateVariants[normalizedVariant] = template;
+        return this.templateVariants[normalizedVariant];
+    }
+
+    getTemplate(variant = "root") {
+        let normalizedVariant = typeof variant === "string" && variant.length > 0
+            ? variant
+            : "root";
+
+        if (normalizedVariant === "root") {
+            return this.template != null ? this.template : null;
+        }
+
+        if (this.templateVariants == null || typeof this.templateVariants !== "object") {
+            return null;
+        }
+
+        return this.templateVariants[normalizedVariant] != null
+            ? this.templateVariants[normalizedVariant]
+            : null;
+    }
+
     setHtml(html) {
         let oldValue = this.html;
         this.html = html;
@@ -162,100 +226,18 @@ export default class Component {
         return this.dndCoordinator;
     }
 
-    isDnDSourceEnabled() {
-        return false;
-    }
-
-    isDnDTargetEnabled() {
-        return false;
-    }
-
-    createDnDSourceSpec() {
-        return null;
-    }
-
-    createDnDTargetSpec() {
-        return null;
-    }
-
-    getDnDSurfaces() {
-        let coordinator = this.getDnDCoordinator();
-        if (coordinator != null && typeof coordinator.getSurfaces === "function") {
-            let surfaces = coordinator.getSurfaces(this);
-            return Array.isArray(surfaces) ? surfaces.filter(Boolean) : [];
+    refreshDnDBindings() {
+        if (!this.isDocumentInserted() || this.ui == null) {
+            return false;
         }
 
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.getSurfaces === "function") {
-            let surfaces = behavior.getSurfaces(this);
-            return Array.isArray(surfaces) ? surfaces.filter(Boolean) : [];
+        if (typeof this.ui.detachDnD !== "function" || typeof this.ui.attachDnD !== "function") {
+            return false;
         }
 
-        return [];
-    }
-
-    getDnDSourceSpec() {
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.createSourceSpec === "function") {
-            let behaviorSpec = behavior.createSourceSpec(this, {component: this});
-            if (behaviorSpec != null) {
-                return behaviorSpec;
-            }
-        }
-
-        if (!this.isDnDSourceEnabled()) {
-            return null;
-        }
-
-        return this.createDnDSourceSpec();
-    }
-
-    getDnDTargetSpec() {
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.createTargetSpec === "function") {
-            let behaviorSpec = behavior.createTargetSpec(this, {component: this});
-            if (behaviorSpec != null) {
-                return behaviorSpec;
-            }
-        }
-
-        if (!this.isDnDTargetEnabled()) {
-            return null;
-        }
-
-        return this.createDnDTargetSpec();
-    }
-
-    canAcceptDrop(session, surface = null, context = {}) {
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.acceptDrop === "function") {
-            return behavior.acceptDrop(this, session, surface, context);
-        }
-
-        return {
-            accepted: false,
-            reason: "unsupported-target"
-        };
-    }
-
-    getDropFeedback(session, surface = null, context = {}) {
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.getFeedback === "function") {
-            return behavior.getFeedback(this, session, surface, context);
-        }
-        return null;
-    }
-
-    handleDrop(session, surface = null, context = {}) {
-        let behavior = this.getDnDBehavior();
-        if (behavior != null && typeof behavior.handleDrop === "function") {
-            return behavior.handleDrop(this, session, surface, context);
-        }
-
-        return {
-            accepted: false,
-            reason: "unsupported-target"
-        };
+        this.ui.detachDnD(this);
+        this.ui.attachDnD(this);
+        return true;
     }
 
     transform(initiator) {
@@ -273,6 +255,21 @@ export default class Component {
     setId(id) {
         let oldValue = this.id;
         this.id = id;
+        if (this.html != null) {
+            if (typeof this.html.attr === "function") {
+                if (typeof id === "string" && id.length > 0) {
+                    this.html.attr("id", id);
+                } else if (typeof this.html.removeAttr === "function") {
+                    this.html.removeAttr("id");
+                }
+            } else if (this.html instanceof Element) {
+                if (typeof id === "string" && id.length > 0) {
+                    this.html.id = id;
+                } else {
+                    this.html.removeAttribute("id");
+                }
+            }
+        }
         let event = new PropertyEvent(this, this.contextSupport.ID_CHANGED, oldValue, id);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
