@@ -4,12 +4,10 @@ import PalettesUI from "./ui/PalettesUI";
 import PropertyEvent from "./event/PropertyEvent";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
-import PluginSlotDnDBehavior from "../dnd/PluginSlotDnDBehavior";
-import PalettesDnDProgram from "../dnd/PalettesDnDProgram";
 
 export default class Palettes extends Panel {
 
-    constructor(data = {position: 'right', sizeMode:'normal'}) {
+    constructor(data = {position: 'right', sizeMode: 'normal'}) {
         super(data);
     }
 
@@ -18,17 +16,12 @@ export default class Palettes extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SingleSelectedModel());
         this.setUI(PalettesUI.createUi(this));
-        this.setDnDCoordinator(new PalettesDnDProgram());
         this.setSizeMode(data.sizeMode);
         this.setPosition(data.position);
     }
 
     getName() {
         return this.name;
-    }
-
-    setName(name) {
-        this.name = name;
     }
 
     getType() {
@@ -95,14 +88,12 @@ export default class Palettes extends Panel {
             let pluginEmbedding = this.getPluginEmbedding();
             pluginEmbedding.clearPluginContainer(slot.getPlugin());
             slot.setPlugin(null);
-            this.refreshDnDBindings();
+            this.transform(this);
             return true;
         }
         slot = new Slot();
-        slot.setDnDBehavior(new PluginSlotDnDBehavior());
         this.bindSlotPlugin(slot, pluginId, {activateDeferred: true});
         this.add(slot);
-        this.refreshDnDBindings();
         return true;
     }
 
@@ -209,6 +200,20 @@ export default class Palettes extends Panel {
         }
 
         return this._moveSlotToIndex(sourceIndex, destinationIndex);
+    }
+
+    moveSlotToIndex(slotId, index) {
+        let sourceIndex = this.getSlotIndexById(slotId);
+        if (sourceIndex === -1 || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let slots = this.getSlots();
+        if (index < 0 || index >= slots.length) {
+            return false;
+        }
+
+        return this._moveSlotToIndex(sourceIndex, index);
     }
 
     getComponentOf(pluginId) {

@@ -31,6 +31,7 @@ export default class EditorShell extends Container {
         this.commandRuntime = null;
         this.undoRuntime = null;
         this.taskRuntime = null;
+        this.name = 'EditorShell';
     }
 
     setTabApi(tabApi) {

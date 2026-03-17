@@ -118,4 +118,24 @@ describe("Palettes", () => {
         expect(slotsContainer.children[2]).toBe(initialChildren[2]);
     });
 
+    it("binds dnd2 drag sources to slot roots", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+
+        first.setId("slot-a");
+        first.setPluginId("Alpha");
+        second.setId("slot-b");
+        second.setPluginId("Beta");
+
+        palettes.add(first);
+        palettes.add(second);
+
+        let firstElement = first.getHtml().get();
+        let secondElement = second.getHtml().get();
+
+        expect(firstElement.getAttribute("draggable")).toBe("true");
+        expect(secondElement.getAttribute("draggable")).toBe("true");
+    });
+
 });

@@ -11,6 +11,7 @@ export default class PopUpMenu extends Container {
     }
 
     init() {
+        this.name = 'PopUpMenu';
         this.parentMenuHandler = new ParentMenuHandler(this);
         this.handler = new Handler(this);
         this.setUI(PopUpMenuUI.createUi(this));

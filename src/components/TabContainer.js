@@ -3,16 +3,15 @@ import SlotSchema from "./SlotSchema";
 import TabHeaderControlsHost from "./TabHeaderControlsHost";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
-import TabContainerDnDBehavior from "../dnd/TabContainerDnDBehavior";
 import TabSelectionModel from "./TabSelectionModel";
 
 export default class TabContainer extends Container {
 
     constructor() {
         super();
+        this.name = "TabContainer";
         this.selectedModel = new TabSelectionModel();
         this.modelHandler = null;
-        this.tabDnDBehavior = null;
         this.tabHeaderControls = null;
         this.init();
     }
@@ -25,13 +24,8 @@ export default class TabContainer extends Container {
 
     init() {
         this.modelHandler = new ModelHandler(this);
-        this.tabDnDBehavior = new TabContainerDnDBehavior(this);
         this.tabHeaderControls = new TabHeaderControlsHost(this);
         this.setUI(TabContainerUI.createUi(this));
-    }
-
-    getTabDnDBehavior() {
-        return this.tabDnDBehavior;
     }
 
     getTabHeaderControlsHost() {
@@ -187,43 +181,8 @@ export default class TabContainer extends Container {
         return component instanceof Tab ? component : new Tab();
     }
 
-    installTabDnDBehavior(tab) {
-        if (!(tab instanceof Tab)) {
-            return false;
-        }
-
-        let tabId = tab.getId();
-        if (typeof tabId !== "string" || tabId.length < 1) {
-            return false;
-        }
-
-        let behavior = this.getTabDnDBehavior();
-        if (behavior == null || typeof behavior.createTabBehavior !== "function") {
-            return false;
-        }
-
-        tab.setDnDBehavior(behavior.createTabBehavior(tabId));
-        return true;
-    }
-
-    refreshTabDnDBindings(tab) {
-        if (!(tab instanceof Tab) || !tab.isDocumentInserted()) {
-            return false;
-        }
-
-        let ui = tab.getUI();
-        if (ui == null || typeof ui.detachDnD !== "function" || typeof ui.attachDnD !== "function") {
-            return false;
-        }
-
-        ui.detachDnD(tab);
-        ui.attachDnD(tab);
-        return true;
-    }
-
     addTab(component, options = {}) {
         let tab = this.createTab(component);
-        this.installTabDnDBehavior(tab);
         this._applyTabOptions(tab, options, this.countTabs() + 1);
 
         if (tab.getParent() !== this) {
@@ -348,14 +307,6 @@ export default class TabContainer extends Container {
             this.removeComponent(tab);
         }
 
-        let tabDnDBehavior = this.getTabDnDBehavior();
-        if (tabDnDBehavior != null && typeof tabDnDBehavior.clearTab === "function") {
-            tabDnDBehavior.clearTab(tab.getId());
-        }
-        if (typeof tab.setDnDBehavior === "function") {
-            tab.setDnDBehavior(null);
-        }
-
         this.syncSelectionAfterRemoval(index, tab.getId(), previousSelectedId);
         return tab;
     }
@@ -429,17 +380,6 @@ export default class TabContainer extends Container {
             tab.setDirty(patch.dirty === true);
         }
 
-        let tabDnDBehavior = this.getTabDnDBehavior();
-        if (Object.prototype.hasOwnProperty.call(patch, "dndSourceSpec")
-            && tabDnDBehavior != null
-            && typeof tabDnDBehavior.setTabSourceSpec === "function") {
-            tabDnDBehavior.setTabSourceSpec(tab.getId(), patch.dndSourceSpec);
-        }
-        if (Object.prototype.hasOwnProperty.call(patch, "dndTargetSpec")
-            && tabDnDBehavior != null
-            && typeof tabDnDBehavior.setTabTargetSpec === "function") {
-            tabDnDBehavior.setTabTargetSpec(tab.getId(), patch.dndTargetSpec);
-        }
         if (Object.prototype.hasOwnProperty.call(patch, "contextData")) {
             if (typeof tab.updateContextData === "function" && patch.contextData != null && typeof patch.contextData === "object") {
                 tab.updateContextData(patch.contextData);
@@ -450,7 +390,6 @@ export default class TabContainer extends Container {
             }
         }
 
-        this.refreshTabDnDBindings(tab);
         this.transform(this);
         return true;
     }
@@ -486,18 +425,6 @@ export default class TabContainer extends Container {
             tab.setTooltipText(options.tooltip);
         } else if (typeof tab.getTooltipText === "function" && typeof tab.getTooltipText() === "undefined") {
             tab.setTooltipText(title);
-        }
-
-        let tabDnDBehavior = this.getTabDnDBehavior();
-        if (tabDnDBehavior != null) {
-            if (Object.prototype.hasOwnProperty.call(options, "dndSourceSpec")
-                && typeof tabDnDBehavior.setTabSourceSpec === "function") {
-                tabDnDBehavior.setTabSourceSpec(tab.getId(), options.dndSourceSpec);
-            }
-            if (Object.prototype.hasOwnProperty.call(options, "dndTargetSpec")
-                && typeof tabDnDBehavior.setTabTargetSpec === "function") {
-                tabDnDBehavior.setTabTargetSpec(tab.getId(), options.dndTargetSpec);
-            }
         }
 
         if (Object.prototype.hasOwnProperty.call(options, "contextData")) {

@@ -13,7 +13,7 @@ export default class Frame extends Container {
         this.leftSpaceSelector = null;
         this.rightSpaceSelector = null;
         this.bottomSpaceSelector = null;
-        this.name;
+        this.name = 'Frame';
         this.title;
         this.description;
         this.init();
@@ -50,10 +50,6 @@ export default class Frame extends Container {
         } else if (normalizedName === 'bottom') {
             this.setBottomSpaceSelector(selector);
         }
-    }
-
-    setName(name) {
-        this.name = name;
     }
 
     getName() {

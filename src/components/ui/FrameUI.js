@@ -15,8 +15,21 @@ export default class FrameUI extends ComponentUI {
         return new FrameUI(component);
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
+
+    detectDnd(component) {
+
+    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
+        this.dragEngine.executeAfterCreatingAll(component);
+        console.log(component.html);
         assertRequiredRoles("Frame", component.html, [
             "frame-root",
             "frame-top",

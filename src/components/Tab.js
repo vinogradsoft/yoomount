@@ -12,6 +12,7 @@ export default class Tab extends Tool {
     }
 
     init() {
+        this.name = 'Tab';
         this.handler = this.createHandler();
         this.setUI(TabUI.createUi(this));
     }

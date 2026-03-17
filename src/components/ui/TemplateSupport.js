@@ -1,30 +1,3 @@
-export function readTemplateVariant(owner, variant = "root") {
-    if (owner == null || typeof owner !== "object") {
-        return null;
-    }
-
-    let normalizedVariant = typeof variant === "string" && variant.length > 0
-        ? variant
-        : "root";
-
-    if (normalizedVariant === "root") {
-        return owner.template != null ? owner.template : null;
-    }
-
-    let variants = owner.templateVariants;
-    if (variants instanceof Map) {
-        return variants.get(normalizedVariant) || null;
-    }
-
-    if (variants != null && typeof variants === "object") {
-        return variants[normalizedVariant] != null
-            ? variants[normalizedVariant]
-            : null;
-    }
-
-    return null;
-}
-
 export function cloneTemplateElement(templateSource) {
     if (templateSource == null) {
         return null;

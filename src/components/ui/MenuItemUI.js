@@ -31,9 +31,14 @@ export default class MenuItemUI extends ToolUI {
     uninstallListeners(component) {
         component.removePropertyChangeListener(this);
     }
-
+   getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("MenuItem", component.html, [
             "menu-item-root",
             "menu-item-icon",

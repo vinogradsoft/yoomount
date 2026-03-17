@@ -5,8 +5,6 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tool from "./Tool";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import DefaultInstrumentsModel from "./DefaultInstrumentsModel";
-import InstrumentToolDnDBehavior from "../dnd/InstrumentToolDnDBehavior";
-import InstrumentsDnDProgram from "../dnd/InstrumentsDnDProgram";
 
 function createFallbackIcon(pluginName) {
     let label = typeof pluginName === "string" && pluginName.length > 0
@@ -28,7 +26,6 @@ export default class Instruments extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SelectedInstrumentsModel());
         this.setUI(InstrumentsUI.createUi(this));
-        this.setDnDCoordinator(new InstrumentsDnDProgram());
         this.setPosition(data.position);
         this.modelHandler = new ModelHandler(this);
         this.selectedModel.addStateChangedListener(this.modelHandler);
@@ -206,7 +203,6 @@ export default class Instruments extends Panel {
 
     createTool(item = null, index = -1) {
         let tool = new Tool();
-        tool.setDnDBehavior(new InstrumentToolDnDBehavior());
         let itemId = item != null ? item.id : null;
         if (typeof itemId === "string" && itemId.length > 0) {
             tool.setId(itemId);

@@ -5,6 +5,7 @@ import arrowRight from '../html/panel-icon-right.svg';
 import {assertRequiredRoles} from "./RoleContract";
 import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+import PalettesDropZone from "../../dnd2/PalettesDropZone";
 
 var ui = null;
 export default class PalettesUI extends AbstractPanelUI {
@@ -22,8 +23,17 @@ export default class PalettesUI extends AbstractPanelUI {
         return ui;
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return panelContainer;
+    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, panelContainer);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
+        component.setDropZoneProgram('slots', new PalettesDropZone())
+        this.dragEngine.detectAndInstall(component);
         assertRequiredRoles("Palettes", component.html, [
             "panel-root",
             "panel-slots",

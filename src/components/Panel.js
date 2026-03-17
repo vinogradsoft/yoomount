@@ -12,6 +12,7 @@ export default class Panel extends Container {
     }
 
     init(data) {
+        this.name = 'Panel';
         this.setPosition(data.position);
     }
 

@@ -11,6 +11,7 @@ export default class MenuBar extends Container {
 
     constructor() {
         super();
+        this.name = 'MenuBar';
         this.init();
     }
 
@@ -27,10 +28,6 @@ export default class MenuBar extends Container {
 
     getDescription() {
         return 'MenuBar описание гайд в HTML';
-    }
-
-    getName() {
-        return 'MenuBar';
     }
 
     getType() {

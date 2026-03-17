@@ -18,9 +18,14 @@ export default class InstrumentsUI extends AbstractPanelUI {
         }
         return ui;
     }
-
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("Instruments", component.html, [
             "panel-root",
             "panel-slots"

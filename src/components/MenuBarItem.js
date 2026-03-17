@@ -8,6 +8,7 @@ export default class MenuBarItem extends Tool {
     }
 
     init() {
+        this.name = 'MenuBarItem';
         this.handler = this.createHandler();
         this.setUI(MenuBarItemUI.createUi(this));
     }

@@ -14,6 +14,7 @@ export default class MenuItem extends Tool {
     }
 
     init() {
+        this.name = 'MenuItem';
         this.handler = this.createHandler();
         this.setUI(MenuItemUI.createUi(this));
     }

@@ -6,6 +6,7 @@ export default class Tool extends Container {
 
     constructor() {
         super();
+        this.name = "Tool";
         this.icon;
         this.handler;
         this.actionListeners = new Map();

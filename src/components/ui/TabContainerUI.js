@@ -4,6 +4,7 @@ import TabOverflowController from "./TabOverflowController";
 import {assertRequiredRoles} from "./RoleContract";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+import panelContainer from "../html/panel-container.html";
 
 var ui = null;
 
@@ -29,11 +30,17 @@ export default class TabContainerUI extends ComponentUI {
         }
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("TabContainer", component.html, [
             "tabs-list",
-            "tabs-end-drop",
             "tabs-overflow-space",
             "tabs-header-controls"
         ]);

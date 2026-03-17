@@ -99,15 +99,14 @@ function createUiStub({createModel = null, defaultSpaceSelector = ""} = {}) {
         },
         insertChild() {
         },
+        insertGhost(component, node) {
+            return node || null;
+        },
         removeChild() {
         },
         htmlInserted() {
         },
         htmlRemoved() {
-        },
-        attachDnD() {
-        },
-        detachDnD() {
         },
         bounds() {
         },

@@ -3,6 +3,7 @@ import container from '../html/slot-container.html';
 import {assertRequiredRoles} from "./RoleContract";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+import DraggableProgram from "../../dnd2/DraggableProgram";
 
 var ui = null;
 
@@ -67,8 +68,18 @@ export default class SlotUI extends ComponentUI {
         }
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
+        component.setDraggableProgram(new DraggableProgram('slot-root'))
+        this.dragEngine.detectAndInstall(component);
+
         assertRequiredRoles("Slot", component.html, [
             "slot-root",
             "slot-content",

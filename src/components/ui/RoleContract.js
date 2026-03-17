@@ -39,4 +39,3 @@ export function assertRequiredRoles(componentName, html, roleNames) {
 
     return true;
 }
-

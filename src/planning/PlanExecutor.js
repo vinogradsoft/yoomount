@@ -141,13 +141,6 @@ function createTabOptions(meta) {
     } else if (Object.prototype.hasOwnProperty.call(source, 'disabled')) {
         options.enabled = source.disabled !== true;
     }
-    if (Object.prototype.hasOwnProperty.call(source, 'dndSourceSpec')) {
-        options.dndSourceSpec = source.dndSourceSpec;
-    }
-    if (Object.prototype.hasOwnProperty.call(source, 'dndTargetSpec')) {
-        options.dndTargetSpec = source.dndTargetSpec;
-    }
-
     options.select = source.activate !== false;
     options.contextData = createContextData(source);
     return options;

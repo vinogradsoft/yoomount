@@ -18,6 +18,13 @@ export default class MenuBarItemUI extends ToolUI {
         return ui;
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
+
     installListeners(component) {
         component.addPropertyChangeListener(this);
     }
@@ -27,7 +34,7 @@ export default class MenuBarItemUI extends ToolUI {
     }
 
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("MenuBarItem", component.html, [
             "menu-bar-item-root",
             "menu-bar-item-title"

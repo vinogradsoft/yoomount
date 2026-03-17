@@ -1,7 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/top-bar-container.html';
 import {assertRequiredRoles} from "./RoleContract";
-import $ from "../../utils/DOMUtils.js";
 
 var ui = null;
 export default class TopBarUI extends ComponentUI {
@@ -17,9 +16,14 @@ export default class TopBarUI extends ComponentUI {
         }
         return ui;
     }
-
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("TopBar", component.html, [
             "top-bar-root"
         ]);

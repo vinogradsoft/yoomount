@@ -22,15 +22,19 @@ export default class TabUI extends ToolUI {
         }
         return ui;
     }
-
+   getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("Tab", component.html, [
             "tab-root",
             "tab-icon",
             "tab-title",
             "tab-close-trigger",
-            "tab-drop-target"
         ]);
     }
 

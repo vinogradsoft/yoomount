@@ -11,7 +11,6 @@ import {
 import * as bootstrapApi from "./public/bootstrap";
 import * as busApi from "./public/bus";
 import * as componentsApi from "./public/components";
-import * as dndApi from "./public/dnd";
 import * as legacyApi from "./public/legacy";
 import * as planningApi from "./public/planning";
 
@@ -35,7 +34,6 @@ export {
     createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
     createYoomountApp,
-    dndApi as dnd,
     exposeBootstrapDebugApi,
     legacyApi as legacy,
     planningApi as planning,

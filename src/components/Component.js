@@ -12,7 +12,6 @@ export default class Component {
         this.ui;
         this.sender = null;
         this.template = null;
-        this.templateVariants = null;
         this.x;
         this.y;
         this.width;
@@ -28,9 +27,35 @@ export default class Component {
         this.insertSpaceSelector = null;
         this.insertSpaceName = null;
         this.menuManager = null;
-        this.dndBehavior = null;
-        this.dndCoordinator = null;
-        this.dndRuntime = null;
+        this.name = 'Component';
+        this.draggableProgram = null;
+    }
+
+    getDraggableProgram() {
+        return this.ui.getDraggableProgram(this);
+    }
+
+    setDraggableProgram(draggableProgram) {
+        let oldValue = this.draggableProgram;
+        this.draggableProgram = draggableProgram;
+        let event = new PropertyEvent(this, 'COMPONENT_DRAGGABLE_PROGRAM_CHANGED', oldValue, draggableProgram);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    getName() {
+        return this.name;
+    }
+
+    setName(name) {
+        let oldValue = this.name;
+        this.name = name;
+        let event = new PropertyEvent(this, 'COMPONENT_NAME_CHANGED', oldValue, name);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    containsPoint(x, y) {
+        let rect = this.html.get().getBoundingClientRect();
+        return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
     }
 
     setBus(bus) {
@@ -42,26 +67,6 @@ export default class Component {
 
     getBus() {
         return this.bus;
-    }
-
-    setDnDRuntime(dndRuntime) {
-        let oldValue = this.dndRuntime;
-        this.dndRuntime = dndRuntime || null;
-        let event = new PropertyEvent(this, "DND_RUNTIME_CHANGED", oldValue, this.dndRuntime);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        if (this.isDocumentInserted() && this.ui != null) {
-            if (typeof this.ui.detachDnD === "function") {
-                this.ui.detachDnD(this);
-            }
-            if (typeof this.ui.attachDnD === "function") {
-                this.ui.attachDnD(this);
-            }
-        }
-        return this.dndRuntime;
-    }
-
-    getDnDRuntime() {
-        return this.dndRuntime;
     }
 
     setSender(sender) {
@@ -135,45 +140,16 @@ export default class Component {
         return this.ui.getHtml(this);
     }
 
-    setTemplate(template, variant = "root") {
-        let normalizedVariant = typeof variant === "string" && variant.length > 0
-            ? variant
-            : "root";
-
-        if (normalizedVariant === "root") {
-            this.template = template != null ? template : null;
-            return this.template;
-        }
-
-        if (this.templateVariants == null || typeof this.templateVariants !== "object") {
-            this.templateVariants = {};
-        }
-
-        if (template == null) {
-            delete this.templateVariants[normalizedVariant];
-            return null;
-        }
-
-        this.templateVariants[normalizedVariant] = template;
-        return this.templateVariants[normalizedVariant];
+    setTemplate(template) {
+        this.template = template;
+        //TODO: this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getTemplate(variant = "root") {
-        let normalizedVariant = typeof variant === "string" && variant.length > 0
-            ? variant
-            : "root";
-
-        if (normalizedVariant === "root") {
-            return this.template != null ? this.template : null;
+    getTemplate() {
+        if (this.ui != null && typeof this.ui.getTemplate === "function") {
+            return this.ui.getTemplate(this);
         }
-
-        if (this.templateVariants == null || typeof this.templateVariants !== "object") {
-            return null;
-        }
-
-        return this.templateVariants[normalizedVariant] != null
-            ? this.templateVariants[normalizedVariant]
-            : null;
+        return this.template;
     }
 
     setHtml(html) {
@@ -206,38 +182,6 @@ export default class Component {
 
     getMenu() {
         return this.menu;
-    }
-
-    setDnDBehavior(behavior = null) {
-        this.dndBehavior = behavior != null && typeof behavior === "object" ? behavior : null;
-        return this.dndBehavior;
-    }
-
-    getDnDBehavior() {
-        return this.dndBehavior;
-    }
-
-    setDnDCoordinator(coordinator = null) {
-        this.dndCoordinator = coordinator != null && typeof coordinator === "object" ? coordinator : null;
-        return this.dndCoordinator;
-    }
-
-    getDnDCoordinator() {
-        return this.dndCoordinator;
-    }
-
-    refreshDnDBindings() {
-        if (!this.isDocumentInserted() || this.ui == null) {
-            return false;
-        }
-
-        if (typeof this.ui.detachDnD !== "function" || typeof this.ui.attachDnD !== "function") {
-            return false;
-        }
-
-        this.ui.detachDnD(this);
-        this.ui.attachDnD(this);
-        return true;
     }
 
     transform(initiator) {

@@ -27,8 +27,15 @@ export default class PopUpMenuUI extends ComponentUI {
         component.removePropertyChangeListener(this);
     }
 
+    getTemplate(component) {
+        if (component != null && component.template != null) {
+            return component.template;
+        }
+        return container;
+    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        this.createHtmlFromTemplate(component, this.getTemplate(component));
         assertRequiredRoles("PopUpMenu", component.html, [
             "popup-menu-root"
         ]);

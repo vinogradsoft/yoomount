@@ -9,6 +9,7 @@ export default class IconButton extends AbstractButton {
     }
 
     init() {
+        this.name = 'IconButton';
         this.icon;
         this.handler = this.createHandler();
         this.setUI(IconButtonUI.createUi(this));

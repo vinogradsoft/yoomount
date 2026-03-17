@@ -10,15 +10,11 @@ import MemoryDataManager from "../components/MemoryDataManager";
 import PopUpMenu from "../components/PopUpMenu";
 import Snapshot from "../components/Snapshot";
 import SnapshotHistoryRuntime from "../components/SnapshotHistoryRuntime";
-import DnDRuntime from "../dnd/DnDRuntime";
-import DnDDomBridge from "../dnd/DnDDomBridge";
-import {DND_CONTENT_TYPES, DND_EFFECTS, DND_EVENT_TYPES, DND_SESSION_STATES} from "../dnd/DnDConstants";
 import Slot from "../components/Slot";
 import TabbedPane from "../components/TabbedPane";
 import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
-import * as dndApi from "../public/dnd";
 import * as legacyApi from "../public/legacy";
 import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
@@ -139,13 +135,6 @@ export function createBootstrapDebugApi() {
         MemoryDataManager: MemoryDataManager,
         Snapshot: Snapshot,
         SnapshotHistoryRuntime: SnapshotHistoryRuntime,
-        DnDRuntime: DnDRuntime,
-        DnDDomBridge: DnDDomBridge,
-        dnd: dndApi,
-        DND_CONTENT_TYPES: DND_CONTENT_TYPES,
-        DND_EFFECTS: DND_EFFECTS,
-        DND_EVENT_TYPES: DND_EVENT_TYPES,
-        DND_SESSION_STATES: DND_SESSION_STATES,
         classifyBusEnvelope: classifyBusEnvelope,
         classifyBusMessage: classifyBusMessage,
         createBusReplayPreflight: createBusReplayPreflight,

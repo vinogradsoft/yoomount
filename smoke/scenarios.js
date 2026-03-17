@@ -1070,7 +1070,6 @@
             hasEditorEventLogRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorEventLogRuntime) === 'function',
             hasEditorUndoRuntime: typeof (yoomount && yoomount.components && yoomount.components.EditorUndoRuntime) === 'function',
             hasTaskRuntime: typeof (yoomount && yoomount.components && yoomount.components.TaskRuntime) === 'function',
-            hasDndNamespace: typeof (yoomount && yoomount.dnd && yoomount.dnd.DnDRuntime) === 'function',
             hasPlanningNamespace: typeof (yoomount && yoomount.planning && yoomount.planning.PlanRequestBuilder) === 'function',
             hasPlanningValidator: typeof (yoomount && yoomount.planning && yoomount.planning.PlanValidator) === 'function',
             hasPlanningExecutor: typeof (yoomount && yoomount.planning && yoomount.planning.PlanExecutor) === 'function',
@@ -1093,7 +1092,6 @@
             debugComponentsMirrorsYoomount: yoomount && debug && yoomount.components.TabbedPane === debug.components.TabbedPane,
             debugContributionBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
             debugMenuBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
-            debugDndMirrorsYoomount: yoomount && debug && yoomount.dnd.DnDRuntime === debug.dnd.DnDRuntime,
             debugPlanningMirrorsYoomount: yoomount && debug && yoomount.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
             debugPlanningValidatorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanValidator === debug.planning.PlanValidator,
             debugPlanningExecutorMirrorsYoomount: yoomount && debug && yoomount.planning.PlanExecutor === debug.planning.PlanExecutor,
@@ -1115,9 +1113,6 @@
                 : null,
             undoCaptureEntryType: yoomount && yoomount.components && yoomount.components.EDITOR_UNDO_ENTRY_TYPES
                 ? yoomount.components.EDITOR_UNDO_ENTRY_TYPES.CAPTURE
-                : null,
-            dndPluginSlotType: yoomount && yoomount.dnd && yoomount.dnd.DND_CONTENT_TYPES
-                ? yoomount.dnd.DND_CONTENT_TYPES.PLUGIN_SLOT
                 : null,
             ok: false
         };
@@ -1141,7 +1136,6 @@
             report.hasEditorEventLogRuntime === false &&
             report.hasEditorUndoRuntime === true &&
             report.hasTaskRuntime === true &&
-            report.hasDndNamespace === true &&
             report.hasPlanningNamespace === true &&
             report.hasPlanningValidator === true &&
             report.hasPlanningExecutor === true &&
@@ -1164,7 +1158,6 @@
             report.debugComponentsMirrorsYoomount === true &&
             report.debugContributionBinderMirrorsYoomount === true &&
             report.debugMenuBinderMirrorsYoomount === true &&
-            report.debugDndMirrorsYoomount === true &&
             report.debugPlanningMirrorsYoomount === true &&
             report.debugPlanningValidatorMirrorsYoomount === true &&
             report.debugPlanningExecutorMirrorsYoomount === true &&
@@ -1176,8 +1169,7 @@
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
             report.planningRunRemoteMessage === 'PLANNING_RUN_REMOTE' &&
             report.taskQueuedStatus === 'queued' &&
-            report.undoCaptureEntryType === 'undo:capture' &&
-            report.dndPluginSlotType === 'plugin-slot';
+            report.undoCaptureEntryType === 'undo:capture';
 
         return report;
     }
@@ -7372,15 +7364,6 @@
         't9-workspace-close-active-alias': t9WorkspaceCloseActiveAlias,
         't9-workspace-direct-close-alias': t9WorkspaceDirectCloseAlias,
         't9-snapshot-history': t9SnapshotHistory,
-        't10-palette-workspace': t10PaletteWorkspace,
-        't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
-        't10-real-drag-reject-fixture': t10RealDragRejectFixture,
-        't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
-        't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
-        't10-tab-reorder': t10TabReorder,
-        't10-tab-reorder-descendant-hit-area': t10TabReorderDescendantHitArea,
-        't10-dnd-dom-bridge-classes': t10DndDomBridgeClasses,
-        't10-dnd-nested-target-arbitration': t10DndNestedTargetArbitration
     };
 
     let suites = {
@@ -7395,17 +7378,13 @@
             't8-container-slot-schema',
             't8-generic-slot-overrides',
             't8-plain-host-slot-policy',
-            't9-bus-classifier',
-            't10-tab-reorder'
+            't9-bus-classifier'
         ],
         'ui-regression': [
             't6-tab-list-popup',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
-            't6-menu-runtime-mutations',
-            't10-tab-reorder-descendant-hit-area',
-            't10-dnd-dom-bridge-classes',
-            't10-dnd-nested-target-arbitration'
+            't6-menu-runtime-mutations'
         ]
     };
 

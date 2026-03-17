@@ -8,6 +8,7 @@ export default class Slot extends Container {
 
     constructor() {
         super();
+        this.name = 'Slot';
         this.model = new SlotModel();
         this.handler = new Handler(this);
         this.pluginId;

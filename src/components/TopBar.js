@@ -6,6 +6,7 @@ export default class TopBar extends Container {
 
     constructor() {
         super();
+        this.name = "TopBar";
         this.init();
         this.rightPositionIndex;
     }

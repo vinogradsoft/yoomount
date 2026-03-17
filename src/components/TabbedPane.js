@@ -5,7 +5,6 @@ import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
 import SlotSchema from "./SlotSchema";
-import TabbedPaneDnDProgram from "../dnd/TabbedPaneDnDProgram";
 import {
     WORKSPACE_HOST_CAPABILITY,
     WORKSPACE_HOST_CAPABILITY_DECLARATION
@@ -52,13 +51,6 @@ function createOpenContextOptions(input = {}, select = true) {
     if (Object.prototype.hasOwnProperty.call(source, "contextData")) {
         options.contextData = source.contextData;
     }
-    if (Object.prototype.hasOwnProperty.call(source, "dndSourceSpec")) {
-        options.dndSourceSpec = source.dndSourceSpec;
-    }
-    if (Object.prototype.hasOwnProperty.call(source, "dndTargetSpec")) {
-        options.dndTargetSpec = source.dndTargetSpec;
-    }
-
     options.select = select !== false;
     return options;
 }
@@ -74,11 +66,11 @@ export default class TabbedPane extends Container {
         this.contentSwitchStrategy = TABBED_PANE_CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED;
         this.sharedEditorComponent = null;
         this.boundSelectedModel = null;
+        this.name = 'TabbedPane';
         this.selectedModelListener = {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
 
-        this.setDnDCoordinator(new TabbedPaneDnDProgram());
         this.configureContentHost(this.contentHost);
         this.init();
         this.setTabContainer(this.tabContainer);
@@ -342,10 +334,6 @@ export default class TabbedPane extends Container {
             return this.ui.getDefaultSelectorOfEditorSpace(this);
         }
         return this.selectorOfEditorSpace;
-    }
-
-    getSelectorOfTabEndDropSpace() {
-        return '[data-ym-role="tabs-end-drop"]';
     }
 
     setSelectorOfEditorSpace(selector) {

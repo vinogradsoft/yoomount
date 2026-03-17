@@ -83,12 +83,10 @@ describe("TabContainer", () => {
         expect(tabContainer.getTab(2).getId()).toBe(second.tabId);
     });
 
-    it("updates tab state through the canonical update API and clears DnD lifecycle on removal", () => {
+    it("updates tab state through the canonical update API and clears removal state by tab identity", () => {
         let tabContainer = new TabContainer();
         let added = tabContainer.addTab(null, {
-            title: "Alpha",
-            dndSourceSpec: {id: "source-alpha"},
-            dndTargetSpec: {id: "target-alpha"}
+            title: "Alpha"
         });
 
         expect(tabContainer.updateTabById(added.tabId, {
@@ -97,9 +95,7 @@ describe("TabContainer", () => {
             closable: false,
             dirty: true,
             tooltip: "Updated alpha",
-            contextData: {version: 2},
-            dndSourceSpec: {id: "source-alpha-updated"},
-            dndTargetSpec: {id: "target-alpha-updated"}
+            contextData: {version: 2}
         })).toBe(true);
 
         expect(tabContainer.getTabDescriptors()).toEqual([
@@ -115,14 +111,10 @@ describe("TabContainer", () => {
                 contextData: {version: 2}
             }
         ]);
-        expect(tabContainer.getTabDnDBehavior().getTabSourceSpec(added.tabId)).toEqual({id: "source-alpha-updated"});
-        expect(tabContainer.getTabDnDBehavior().getTabTargetSpec(added.tabId)).toEqual({id: "target-alpha-updated"});
 
         let removed = tabContainer.removeTabById(added.tabId);
 
-        expect(removed.getDnDBehavior()).toBe(null);
-        expect(tabContainer.getTabDnDBehavior().getTabSourceSpec(added.tabId)).toBe(null);
-        expect(tabContainer.getTabDnDBehavior().getTabTargetSpec(added.tabId)).toBe(null);
+        expect(removed.getId()).toBe(added.tabId);
         expect(tabContainer.countTabs()).toBe(0);
         expect(tabContainer.getSelectedTabIndex()).toBe(-1);
     });
