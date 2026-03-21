@@ -1,7 +1,20 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/frame-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+
+const FRAME_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        top:    '[data-ym-role="frame-top"]',
+        left:   '[data-ym-role="frame-left"]',
+        center: '[data-ym-role="frame-center"]',
+        right:  '[data-ym-role="frame-right"]',
+        bottom: '[data-ym-role="frame-bottom"]'
+    },
+    defaultRole: 'center',
+    requiredRoles: ['frame-root', 'frame-top', 'frame-left', 'frame-center', 'frame-right', 'frame-bottom']
+});
 
 export default class FrameUI extends ComponentUI {
 
@@ -15,29 +28,13 @@ export default class FrameUI extends ComponentUI {
         return new FrameUI(component);
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-
-    detectDnd(component) {
-
+    getBuiltinRoleTemplate() {
+        return FRAME_ROLE_TEMPLATE;
     }
 
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
+        super.createHtml(component);
         this.dragEngine.executeAfterCreatingAll(component);
-        console.log(component.html);
-        assertRequiredRoles("Frame", component.html, [
-            "frame-root",
-            "frame-top",
-            "frame-left",
-            "frame-center",
-            "frame-right",
-            "frame-bottom"
-        ]);
     }
 
     installListeners(component) {
@@ -46,26 +43,6 @@ export default class FrameUI extends ComponentUI {
 
     uninstallListeners(component) {
         component.removePropertyChangeListener(this);
-    }
-
-    getDefaultSpaceSelector(component) {
-        return '[data-ym-role="frame-center"]';
-    }
-
-    getDefaultLeftSpaceSelector(component) {
-        return '[data-ym-role="frame-left"]';
-    }
-
-    getDefaultRightSpaceSelector(component) {
-        return '[data-ym-role="frame-right"]';
-    }
-
-    getDefaultTopSpaceSelector(component) {
-        return '[data-ym-role="frame-top"]';
-    }
-
-    getDefaultBottomSpaceSelector(component) {
-        return '[data-ym-role="frame-bottom"]';
     }
 
     firePropertyChange(propertyEvent) {
@@ -81,7 +58,7 @@ export default class FrameUI extends ComponentUI {
         if (parent == null) {
             let html = frame.getHtml();
             if (html) {
-                $(html).appendTo(frame.getInsertSpaceSelector());
+                $(html).appendTo('body');
                 frame.insertToDocument();
             }
             return;

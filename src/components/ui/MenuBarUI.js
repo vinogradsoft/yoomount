@@ -1,8 +1,15 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import container from '../html/menu-bar-container.html';
 import MBIMenuManager from "../MBIMenuManager";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+
+const MENU_BAR_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['menu-bar-root']
+});
 
 var ui = null;
 export default class MenuBarUI extends AbstractPanelUI {
@@ -14,20 +21,16 @@ export default class MenuBarUI extends AbstractPanelUI {
         }
         return ui;
     }
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-    createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("MenuBar", component.html, [
-            "menu-bar-root"
-        ]);
+
+    getBuiltinRoleTemplate() {
+        return MENU_BAR_ROLE_TEMPLATE;
     }
 
-    htmlInserted(component) {
+    createHtml(component) {
+        super.createHtml(component);
+    }
+
+    installDomListeners(component) {
         let hasSelection = typeof component.hasSelection === "function"
             ? component.hasSelection()
             : false;
@@ -35,10 +38,18 @@ export default class MenuBarUI extends AbstractPanelUI {
         $('#' + component.getId()).on('click', '[data-ym-role="menu-bar-item-root"]', {menubar: component}, this.clickHandler);
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         let selector = '#' + component.getId();
         $(selector).off('click', '[data-ym-role="menu-bar-item-root"]', this.clickHandler);
         $(selector).off('mouseover', '[data-ym-role="menu-bar-item-root"]', this.executeHandle);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     clickHandler(e) {

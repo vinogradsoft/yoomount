@@ -24,8 +24,8 @@ export default class Component {
         this.stateAccept = false;
         this.stateSubscribe = false;
         this.componentListeners = new Map();
-        this.insertSpaceSelector = null;
-        this.insertSpaceName = null;
+        this.role = null;
+        this.roleTemplate = null;
         this.menuManager = null;
         this.name = 'Component';
         this.draggableProgram = null;
@@ -78,26 +78,26 @@ export default class Component {
         return this.sender;
     }
 
-    setInsertSpaceSelector(selector) {
-        let oldValue = this.insertSpaceSelector;
-        this.insertSpaceSelector = selector;
-        let event = new PropertyEvent(this, 'INDICATE_INSERT_CHANGED', oldValue, selector);
+    setRole(role) {
+        let oldValue = this.role;
+        this.role = role;
+        let event = new PropertyEvent(this, 'ROLE_CHANGED', oldValue, role);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    setInsertSpaceName(name) {
-        this.insertSpaceName = name;
+    getRole() {
+        return this.role;
     }
 
-    getInsertSpaceName() {
-        return this.insertSpaceName;
+    setRoleTemplate(roleTemplate) {
+        let oldValue = this.roleTemplate;
+        this.roleTemplate = roleTemplate;
+        let event = new PropertyEvent(this, 'ROLE_TEMPLATE_CHANGED', oldValue, roleTemplate);
+        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getInsertSpaceSelector() {
-        if (this.insertSpaceSelector === null) {
-            return this.ui.getDefaultInsertSpaceSelector(this);
-        }
-        return this.insertSpaceSelector;
+    getRoleTemplate() {
+        return this.roleTemplate;
     }
 
     addDocumentChangedListener(listener) {
@@ -360,7 +360,7 @@ export default class Component {
     toConfig() {
         return {
             component: this.constructor.name,
-            space: this.getInsertSpaceName() || this.getInsertSpaceSelector()
+            role: this.role
         };
     }
 }

@@ -1,11 +1,21 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/slot-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 import DraggableProgram from "../../dnd2/DraggableProgram";
 
 var ui = null;
+
+const SLOT_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        head:    '[data-ym-role="slot-head"]',
+        control: '[data-ym-role="slot-content"]'
+    },
+    defaultRole: 'control',
+    requiredRoles: ['slot-root', 'slot-content', 'slot-head', 'slot-title', 'slot-icon']
+});
 
 function normalizeHtmlContent(content) {
     if (content == null) {
@@ -45,20 +55,16 @@ export default class SlotUI extends ComponentUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return SLOT_ROLE_TEMPLATE;
+    }
+
     installListeners(component) {
         component.addPropertyChangeListener(this);
     }
 
     uninstallListeners(component) {
         component.removePropertyChangeListener(this);
-    }
-
-    getDefaultSpaceSelector(component) {
-        return '[data-ym-role="slot-content"]';
-    }
-
-    getDefaultHeadSpaceSelector(component) {
-        return '[data-ym-role="slot-head"]';
     }
 
     installModels(component) {
@@ -68,25 +74,10 @@ export default class SlotUI extends ComponentUI {
         }
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        component.setDraggableProgram(new DraggableProgram('slot-root'))
+        super.createHtml(component);
+        component.setDraggableProgram(new DraggableProgram('slot-root'));
         this.dragEngine.detectAndInstall(component);
-
-        assertRequiredRoles("Slot", component.html, [
-            "slot-root",
-            "slot-content",
-            "slot-head",
-            "slot-title",
-            "slot-icon"
-        ]);
     }
 
     transform(component) {

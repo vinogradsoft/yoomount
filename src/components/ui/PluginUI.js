@@ -16,6 +16,14 @@ export default class PluginUI extends ComponentUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return null;
+    }
+
+    subscribeToTheme(component) {
+        // PluginUI opts out of theme changes — HTML comes from the plugin itself
+    }
+
     installUI(component) {
         component.addComponentChangeListener(this);
         component.addPropertyChangeListener(this.compHandler);
@@ -55,7 +63,7 @@ export default class PluginUI extends ComponentUI {
         return domEl;
     }
 
-    getDefaultSpaceSelector(component) {
+    getDefaultRoleSelector(component, role) {
         let plugin = component.getPlugin();
         if (Reflect.has(plugin, 'getIndicateChilds')) {
             return plugin.getIndicateChilds();

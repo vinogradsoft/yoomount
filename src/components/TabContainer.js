@@ -1,5 +1,4 @@
 import Container from "./Container";
-import SlotSchema from "./SlotSchema";
 import TabHeaderControlsHost from "./TabHeaderControlsHost";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
@@ -14,12 +13,6 @@ export default class TabContainer extends Container {
         this.modelHandler = null;
         this.tabHeaderControls = null;
         this.init();
-    }
-
-    createSlotSchema() {
-        return new SlotSchema({defaultSlotName: "tabs"})
-            .register("tabs", (component) => component.getSpaceSelector(), ["default"])
-            .register("tabHeaderControls", '[data-ym-role="tabs-header-controls"]');
     }
 
     init() {
@@ -177,7 +170,7 @@ export default class TabContainer extends Container {
         return this.hasTab(tabId) ? tabId : null;
     }
 
-    createTab(component) {
+    createTab(component) { //TODO: это очень странный метод!
         return component instanceof Tab ? component : new Tab();
     }
 

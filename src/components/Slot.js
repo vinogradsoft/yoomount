@@ -1,7 +1,6 @@
 import Container from "./Container";
 import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
-import SlotSchema from "./SlotSchema";
 import SlotModel from "./SlotModel";
 
 export default class Slot extends Container {
@@ -13,25 +12,6 @@ export default class Slot extends Container {
         this.handler = new Handler(this);
         this.pluginId;
         this.setUI(SlotUI.createUi(this));
-    }
-
-    createSlotSchema() {
-        return new SlotSchema({defaultSlotName: 'control'})
-            .register('head', (component) => component.getHeadSpaceSelector())
-            .register('control', (component) => component.getSpaceSelector(), ['default']);
-    }
-
-    setSlotSelector(slotName, selector) {
-        let normalizedName = this.slotSchema.assertSupported(slotName, 'Slot');
-        if (typeof selector !== 'string' || selector.length < 1) {
-            throw new Error('Slot slot "' + normalizedName + '" selector must be a non-empty string');
-        }
-
-        if (normalizedName === 'head') {
-            this.setHeadSpaceSelector(selector);
-        } else if (normalizedName === 'control') {
-            this.setSpaceSelector(selector);
-        }
     }
 
     setPlugin(plugin) {
@@ -89,26 +69,6 @@ export default class Slot extends Container {
 
     getLabel() {
         return this.label;
-    }
-
-    getHeadSpaceSelector() {
-        if (this.headSpaceSelector === null) {
-            return this.ui.getDefaultHeadSpaceSelector(this);
-        }
-        return this.headSpaceSelector;
-    }
-
-    setHeadSpaceSelector(selector) {
-        let oldValue = this.headSpaceSelector;
-        this.headSpaceSelector = selector;
-        this.syncSlotOverride('head', selector);
-        let event = new PropertyEvent(this, 'HEAD_SPACE_SELECTOR_CHANGED', oldValue, selector);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    setSpaceSelector(selector) {
-        super.setSpaceSelector(selector);
-        this.syncSlotOverride('control', selector);
     }
 
     setModel(model) {

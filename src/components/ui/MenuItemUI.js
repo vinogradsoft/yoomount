@@ -3,9 +3,20 @@ import container from '../html/menu-item-container.html';
 import arrow from '../html/menu-item-arrow.svg';
 import Model from "../MenuItemModel";
 import ActionEvent from "../event/ActionEvent";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const MENU_ITEM_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        icon:  '[data-ym-role="menu-item-icon"]',
+        label: '[data-ym-role="menu-item-title"]',
+        info:  '[data-ym-role="menu-item-info"]'
+    },
+    defaultRole: 'label',
+    requiredRoles: ['menu-item-root', 'menu-item-icon', 'menu-item-title', 'menu-item-info']
+});
 
 var ui = null;
 
@@ -23,6 +34,10 @@ export default class MenuItemUI extends ToolUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return MENU_ITEM_ROLE_TEMPLATE;
+    }
+
     installUI(component) {
         component.addPropertyChangeListener(this);
         super.installUI(component);
@@ -31,37 +46,13 @@ export default class MenuItemUI extends ToolUI {
     uninstallListeners(component) {
         component.removePropertyChangeListener(this);
     }
-   getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("MenuItem", component.html, [
-            "menu-item-root",
-            "menu-item-icon",
-            "menu-item-title",
-            "menu-item-info"
-        ]);
+        super.createHtml(component);
     }
 
     createModel(component) {
         return new Model();
-    }
-
-    getDefaultSelectorOfIconSpace(component) {
-        return '[data-ym-role="menu-item-icon"]';
-    }
-
-    getDefaultSelectorOfInfoSpace(component) {
-        return '[data-ym-role="menu-item-info"]';
-    }
-
-    getDefaultSelectorOfLabelSpace(component) {
-
-        return '[data-ym-role="menu-item-title"]';
     }
 
     transform(component) {
@@ -110,14 +101,14 @@ export default class MenuItemUI extends ToolUI {
         if (el) el.html(this.normalizeHtmlContent(value));
     }
 
-    resolveSlotElement(html, space) {
-        if (space === 'label') {
+    resolveRoleElement(html, role) {
+        if (role === 'label') {
             return $(html).find('[data-ym-role="menu-item-title"]');
         }
-        if (space === 'info') {
+        if (role === 'info') {
             return $(html).find('[data-ym-role="menu-item-info"]');
         }
-        if (space === 'icon') {
+        if (role === 'icon') {
             return $(html).find('[data-ym-role="menu-item-icon"]');
         }
         return null;
@@ -143,9 +134,9 @@ export default class MenuItemUI extends ToolUI {
     }
 
     clearSlotForChild(parent, child) {
-        let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
+        let role = child.getRole();
         let html = parent.getHtml();
-        let slotElement = this.resolveSlotElement(html, space);
+        let slotElement = this.resolveRoleElement(html, role);
         if (slotElement == null) {
             return;
         }
@@ -157,14 +148,21 @@ export default class MenuItemUI extends ToolUI {
         slotElement.html('');
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         $("#" + component.getId()).on('click', {component: component}, this.actionPerformed);
     }
 
-    htmlRemoved(component) {
-        super.htmlRemoved(component);
-        component.setSelected(false);
+    uninstallDomListeners(component) {
         $("#" + component.getId()).off('click', this.actionPerformed);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        component.setSelected(false);
+        super.htmlRemoved(component);
     }
 
     actionPerformed(e) {
@@ -259,12 +257,12 @@ export default class MenuItemUI extends ToolUI {
             }
 
             let child = propertyEvent.getNewValue();
-            let space = child.getInsertSpaceName() || child.getInsertSpaceSelector();
+            let role = child.getRole();
             let html = parent.getHtml();
 
-            if (space === 'label') {
+            if (role === 'label') {
                 this.renderLabel(parent, html);
-            } else if (space === 'info') {
+            } else if (role === 'info') {
                 let menu = parent.getMenu();
                 let html = parent.getHtml();
 
@@ -273,7 +271,7 @@ export default class MenuItemUI extends ToolUI {
                 } else {
                     this.renderLabelInfo(parent, html);
                 }
-            } else if (space === 'icon') {
+            } else if (role === 'icon') {
                 this.renderIcon(parent, html);
             }
         }

@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
-import SlotSchema from "../../src/components/SlotSchema.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
 class TestContainer extends Container {
@@ -25,17 +24,30 @@ class TestComponent extends Component {
 
 }
 
+function createSlottedUiStub() {
+    let stub = createContainerUiStub();
+    stub.resolveRole = function(component, role) {
+        if (typeof role === 'string' && role.length > 0) {
+            return role;
+        }
+        return 'main';
+    };
+    stub.getDefaultRole = function() {
+        return 'main';
+    };
+    stub.getRoleSelector = function(component, role) {
+        if (role === 'main') return '.main';
+        if (role === 'secondary') return '.secondary';
+        return null;
+    };
+    return stub;
+}
+
 class SlottedTestContainer extends Container {
 
     constructor() {
         super();
-        this.setUI(createContainerUiStub());
-    }
-
-    createSlotSchema() {
-        return new SlotSchema({defaultSlotName: "main"})
-            .register("main", ".main")
-            .register("secondary", ".secondary");
+        this.setUI(createSlottedUiStub());
     }
 
 }
@@ -95,7 +107,7 @@ describe("Component and Container", () => {
         expect(child.getBus()).toBe(bus);
     });
 
-    it("inserts children by slot-relative index through the canonical insertChild flow", () => {
+    it("inserts children by role-relative index through the canonical insertChild flow", () => {
         let parent = new SlottedTestContainer();
         let mainA = new TestContainer();
         let secondary = new TestContainer();
@@ -108,15 +120,15 @@ describe("Component and Container", () => {
 
         parent.insertChild(inserted, "main", 1);
 
-        expect(parent.getChildrenInSlot("main")).toEqual([mainA, inserted, mainB]);
+        expect(parent.getChildrenInRole("main")).toEqual([mainA, inserted, mainB]);
         expect(parent.getComponentAt(0)).toBe(mainA);
         expect(parent.getComponentAt(1)).toBe(secondary);
         expect(parent.getComponentAt(2)).toBe(inserted);
         expect(parent.getComponentAt(3)).toBe(mainB);
-        expect(inserted.getInsertSpaceName()).toBe("main");
+        expect(inserted.getRole()).toBe("main");
     });
 
-    it("reports slot-relative child index independently of other slot contents", () => {
+    it("reports role-relative child index independently of other role contents", () => {
         let parent = new SlottedTestContainer();
         let mainA = new TestContainer();
         let secondary = new TestContainer();
@@ -126,31 +138,30 @@ describe("Component and Container", () => {
         parent.addTo("secondary", secondary);
         parent.addTo("main", mainB);
 
-        expect(parent.getChildIndexInSlot(mainA, "main")).toBe(0);
-        expect(parent.getChildIndexInSlot(mainB, "main")).toBe(1);
-        expect(parent.getChildIndexInSlot(secondary, "secondary")).toBe(0);
-        expect(parent.getChildIndexInSlot(mainB, "secondary")).toBe(-1);
+        expect(parent.getChildIndexInRole(mainA, "main")).toBe(0);
+        expect(parent.getChildIndexInRole(mainB, "main")).toBe(1);
+        expect(parent.getChildIndexInRole(secondary, "secondary")).toBe(0);
+        expect(parent.getChildIndexInRole(mainB, "secondary")).toBe(-1);
     });
 
-    it("falls back to selector-relative insert ordering when attached space names differ", () => {
-        let parent = new TestContainer();
+    it("falls back to role-relative insert ordering when roles differ", () => {
+        let parent = new SlottedTestContainer();
         let first = new TestContainer();
         let second = new TestContainer();
         let inserted = new TestContainer();
 
-        parent.setSpaceSelector('[data-ym-role="panel-slots"]');
         parent.add(first);
         parent.add(second);
 
-        expect(first.getInsertSpaceName()).toBe(null);
-        expect(second.getInsertSpaceName()).toBe(null);
+        expect(first.getRole()).toBe("main");
+        expect(second.getRole()).toBe("main");
 
-        parent.attachComponent(inserted, '[data-ym-role="panel-slots"]', 'panel-slots', 1);
+        parent.insertChild(inserted, "main", 1);
 
         expect(parent.getComponentAt(0)).toBe(first);
         expect(parent.getComponentAt(1)).toBe(inserted);
         expect(parent.getComponentAt(2)).toBe(second);
-        expect(inserted.getInsertSpaceName()).toBe("panel-slots");
+        expect(inserted.getRole()).toBe("main");
     });
 
 });

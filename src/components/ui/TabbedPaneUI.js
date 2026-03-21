@@ -1,57 +1,40 @@
 import ComponentUI from "./ComponentUI";
 import container from "../html/tabbed-pane-container.html";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+
+const TABBED_PANE_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        tabContainer: '[data-ym-role="tabs-container"]',
+        editor:       '[data-ym-role="workspace-container"]'
+    },
+    defaultRole: 'editor',
+    requiredRoles: ['tabs-container', 'workspace-container']
+});
 
 export default class TabbedPaneUI extends ComponentUI {
 
     constructor() {
         super();
-        this.template = container;
     }
 
     static createUi(component) {
         return new TabbedPaneUI();
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-
-    createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("TabbedPane", component.html, [
-            "tabs-container",
-            "workspace-container"
-        ]);
+    getBuiltinRoleTemplate() {
+        return TABBED_PANE_ROLE_TEMPLATE;
     }
 
     installUI(component) {
-        component.addComponentChangeListener(this);
-        component.addPropertyChangeListener(this.compHandler);
-        component.addDocumentChangedListener(this.handler);
-        component.setId("cmln-" + this.createId());
-        this.installListeners(component);
-        component.setLayoutManager(this.layoutManager);
-        component.setHierarchyManager(this.hierarchyManager);
-        this.createHtml(component);
+        super.installUI(component);
         this.installDefaults(component);
-        if (component.visible) {
-            component.fireComponentVisible();
-        } else {
-            component.fireComponentHide();
-        }
     }
 
     uninstallUI(component) {
-        component.removeComponentChangeListener(this);
-        component.removePropertyChangeListener(this.compHandler);
-        component.removeDocumentChangedListener(this.handler);
-        this.uninstallListeners(component);
         this.uninstallDefaults(component);
+        super.uninstallUI(component);
     }
 
     installDefaults(component) {
@@ -63,18 +46,9 @@ export default class TabbedPaneUI extends ComponentUI {
         if (tabContainer == null) {
             throw new Error("TabbedPaneUI requires a TabContainer owner");
         }
-
-        assertRequiredRoles("TabbedPane", component.getHtml(), [
-            "tabs-container",
-            "workspace-container"
-        ]);
     }
 
     uninstallDefaults(component) {
-    }
-
-    getDefaultSelectorOfEditorSpace() {
-        return '[data-ym-role="workspace-container"]';
     }
 
 }

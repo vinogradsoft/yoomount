@@ -11,9 +11,7 @@ export default class Container extends Component {
         this.hierarchyManager;
         this.layoutManager;
         this.parent = null;
-        this.spaceSelector = null;
-        this.slotSchema = this.createSlotSchema();
-        this.slotOverrides = new Map();
+        this.roleOverrides = new Map();
         this.dropZonePrograms = [];
     }
 
@@ -42,12 +40,60 @@ export default class Container extends Component {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    createSlotSchema() {
-        return null;
+    getRoleOverride(role) {
+        if (typeof role !== 'string' || role.length < 1) {
+            return null;
+        }
+        return this.roleOverrides.get(role) || null;
     }
 
-    getSlotSchema() {
-        return this.slotSchema;
+    setRoleOverride(role, selector) {
+        let oldValue = this.roleOverrides.get(role) || null;
+        if (typeof selector === 'string' && selector.length > 0) {
+            this.roleOverrides.set(role, selector);
+        } else {
+            this.roleOverrides.delete(role);
+        }
+        let event = new PropertyEvent(this, 'ROLE_OVERRIDE_CHANGED', oldValue, selector);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    applyRoleOverrides(overrides) {
+        if (overrides == null) {
+            return;
+        }
+        if (typeof overrides !== 'object') {
+            return;
+        }
+        let entries = Object.entries(overrides);
+        for (let i = 0; i < entries.length; i++) {
+            this.setRoleOverride(entries[i][0], entries[i][1]);
+        }
+    }
+
+    getRoleOverridesEnvironment() {
+        if (this.roleOverrides.size === 0) {
+            return null;
+        }
+        let result = {};
+        for (let [role, selector] of this.roleOverrides) {
+            if (typeof selector === 'string' && selector.length > 0) {
+                result[role] = selector;
+            }
+        }
+        return Object.keys(result).length > 0 ? result : null;
+    }
+
+    getChildrenInRole(role) {
+        if (typeof role !== 'string' || role.length < 1) {
+            return [];
+        }
+        return this.components.filter(c => c.getRole() === role);
+    }
+
+    getChildIndexInRole(child, role) {
+        let children = this.getChildrenInRole(role);
+        return children.indexOf(child);
     }
 
     setBus(bus) {
@@ -55,60 +101,17 @@ export default class Container extends Component {
         this.propagateBusToChildren(bus);
     }
 
-    getSlotHostName() {
-        if (typeof this.getName === 'function') {
-            let name = this.getName();
-            if (typeof name === 'string' && name.length > 0) {
-                return name;
+    propagateBusToChildren(bus) {
+        if (!Array.isArray(this.components) || this.components.length < 1) {
+            return;
+        }
+
+        for (let i = 0; i < this.components.length; i++) {
+            let component = this.components[i];
+            if (component != null && typeof component.setBus === "function") {
+                component.setBus(bus);
             }
         }
-
-        if (typeof this.constructor.componentName === 'string' && this.constructor.componentName.length > 0) {
-            return this.constructor.componentName;
-        }
-
-        if (typeof this.constructor.name === 'string' && this.constructor.name.length > 0) {
-            return this.constructor.name;
-        }
-
-        return 'Container';
-    }
-
-    getSlotSelector(slotName) {
-        return this.resolveSlot(slotName).selector;
-    }
-
-    setSlotSelector(slotName, selector) {
-        throw new Error(this.getSlotHostName() + ' does not support slot overrides');
-    }
-
-    setSpaceSelector(spaceSelector) {
-        let oldValue = this.spaceSelector;
-        this.spaceSelector = spaceSelector;
-        let event = new PropertyEvent(this, 'CHILD_SPACE_SELECTOR_CHANGED', oldValue, spaceSelector);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getSpaceSelector() {
-        if (this.spaceSelector === null) {
-            return this.ui.getDefaultSpaceSelector(this);
-        }
-        return this.spaceSelector;
-    }
-
-    syncSlotOverride(slotName, selector) {
-        let slotSchema = this.getSlotSchema();
-        if (slotSchema == null) {
-            return;
-        }
-
-        let normalizedName = slotSchema.assertSupported(slotName, this.getSlotHostName());
-        if (typeof selector === 'string' && selector.length > 0) {
-            this.slotOverrides.set(normalizedName, selector);
-            return;
-        }
-
-        this.slotOverrides.delete(normalizedName);
     }
 
     transformAll(initiator) {
@@ -169,99 +172,21 @@ export default class Container extends Component {
         return this.parent;
     }
 
-    addTo(space, component) {
-        this.insertChild(component, space);
+    addTo(role, component) {
+        this.insertChild(component, role);
     }
 
     add(comp) {
         this.insertChild(comp, null);
     }
 
-    insertChild(component, space = null, index = null) {
-        let slot = this.resolveSlot(space);
-        this.attachComponent(component, slot.selector, slot.name, index);
+    insertChild(component, role = null, index = null) {
+        let resolvedRole = this.ui.resolveRole(this, role);
+        this.attachComponent(component, resolvedRole, index);
         return component;
     }
 
-    resolveSlot(space) {
-        let slotSchema = this.getSlotSchema();
-        if (slotSchema != null) {
-            return slotSchema.resolve(space, this, this.getSlotHostName());
-        }
-
-        return {
-            name: typeof space === 'string' && space.length > 0 ? space : null,
-            selector: this.getSpaceSelector()
-        };
-    }
-
-    serializeSlotSpace(spaceName, selector) {
-        let slotSchema = this.getSlotSchema();
-        if (slotSchema != null) {
-            let slot = slotSchema.serialize(spaceName, selector, this);
-            if (slot != null) {
-                return slot;
-            }
-        }
-
-        if (typeof spaceName === 'string' && spaceName.length > 0) {
-            return spaceName;
-        }
-
-        return selector;
-    }
-
-    propagateBusToChildren(bus) {
-        if (!Array.isArray(this.components) || this.components.length < 1) {
-            return;
-        }
-
-        for (let i = 0; i < this.components.length; i++) {
-            let component = this.components[i];
-            if (component != null && typeof component.setBus === "function") {
-                component.setBus(bus);
-            }
-        }
-    }
-
-    applySlotOverrides(slots) {
-        if (slots == null) {
-            return;
-        }
-
-        if (typeof slots !== 'object') {
-            throw new Error(this.getSlotHostName() + ' slot overrides must be an object');
-        }
-
-        let slotSchema = this.getSlotSchema();
-        if (slotSchema == null) {
-            throw new Error(this.getSlotHostName() + ' does not support slot overrides');
-        }
-
-        let entries = Object.entries(slots);
-        let max = entries.length;
-        for (let i = 0; i < max; i++) {
-            let entry = entries[i];
-            this.setSlotSelector(entry[0], entry[1]);
-        }
-    }
-
-    getSlotOverridesEnvironment() {
-        if (this.slotOverrides.size === 0) {
-            return null;
-        }
-
-        let slots = {};
-        for (let [name, selector] of this.slotOverrides.entries()) {
-            if (typeof selector === 'string' && selector.length > 0) {
-                slots[name] = selector;
-            }
-        }
-
-        return Object.keys(slots).length > 0 ? slots : null;
-    }
-
-    attachComponent(component, insertSpaceSelector, insertSpaceName = null, index = null) {
+    attachComponent(component, role = null, index = null) {
         if (component === this) {
             throw new Error('Component ' + component + " added himself!");
         }
@@ -270,63 +195,36 @@ export default class Container extends Component {
             parent.removeComponentOf(component.getId());
         }
 
-        if (typeof insertSpaceSelector !== 'undefined') {
-            component.setInsertSpaceSelector(insertSpaceSelector);
-        }
-        component.setInsertSpaceName(insertSpaceName);
+        component.setRole(role);
         component.setBus(this.getBus());
 
-        let insertIndex = this.resolveComponentInsertIndex(insertSpaceName, index, insertSpaceSelector);
+        let insertIndex = this.resolveComponentInsertIndex(role, index);
         this.components.splice(insertIndex, 0, component);
         let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
         this.contextSupport.getSupport(this).executeEvent(event);
         component.setParent(this);
     }
 
-    resolveComponentInsertIndex(insertSpaceName, index = null, insertSpaceSelector = null) {
+    resolveComponentInsertIndex(role, index = null) {
         if (!Number.isInteger(index)) {
             return this.components.length;
         }
 
         let normalizedIndex = index < 0 ? 0 : index;
-        let slotChildren = this.getChildrenForInsertTarget(insertSpaceName, insertSpaceSelector);
-        if (slotChildren.length === 0) {
+        let roleChildren = this.getChildrenInRole(role);
+        if (roleChildren.length === 0) {
             return this.components.length;
         }
 
-        if (normalizedIndex >= slotChildren.length) {
-            let last = slotChildren[slotChildren.length - 1];
+        if (normalizedIndex >= roleChildren.length) {
+            let last = roleChildren[roleChildren.length - 1];
             let lastIndex = this.components.indexOf(last);
             return lastIndex === -1 ? this.components.length : lastIndex + 1;
         }
 
-        let anchor = slotChildren[normalizedIndex];
+        let anchor = roleChildren[normalizedIndex];
         let anchorIndex = this.components.indexOf(anchor);
         return anchorIndex === -1 ? this.components.length : anchorIndex;
-    }
-
-    getChildrenForInsertTarget(insertSpaceName = null, insertSpaceSelector = null) {
-        let slotChildren = [];
-
-        try {
-            slotChildren = this.getChildrenInSlot(insertSpaceName);
-        } catch (error) {
-            slotChildren = [];
-        }
-
-        if (slotChildren.length > 0) {
-            return slotChildren;
-        }
-
-        if (typeof insertSpaceSelector !== "string" || insertSpaceSelector.length < 1) {
-            return slotChildren;
-        }
-
-        return this.components.filter((component) => {
-            return component != null
-                && typeof component.getInsertSpaceSelector === "function"
-                && component.getInsertSpaceSelector() === insertSpaceSelector;
-        });
     }
 
     removeComponentAt(idx) {
@@ -342,8 +240,7 @@ export default class Container extends Component {
         let event = new PropertyEvent(this, this.contextSupport.COMPONENT_REMOVED, null, removed);
         this.contextSupport.getSupport(this).executeEvent(event);
         removed.setParent(null);
-        removed.setInsertSpaceSelector(null);
-        removed.setInsertSpaceName(null);
+        removed.setRole(null);
         removed.setBus(null);
         return removed;
     }
@@ -371,171 +268,6 @@ export default class Container extends Component {
         return this.components;
     }
 
-    /**
-     * TODO: [data-ym-role= как то убрать хотя-бы в UI чтобы тут конкретикой не отсвечивал
-     * @param roleName
-     * @returns {*[]}
-     */
-    getChildrenBy(roleName) {
-        if (typeof roleName !== "string" || roleName.length < 1) {
-            return [];
-        }
-
-        let selector = `[data-ym-role="${roleName}"]`;
-
-        return this.components.filter((component) => {
-            if (component == null || typeof component.getInsertSpaceSelector !== "function") {
-                return false;
-            }
-
-            if (component.getInsertSpaceSelector() === selector) {
-                return true;
-            }
-
-            let spaceName = typeof component.getInsertSpaceName === "function"
-                ? component.getInsertSpaceName()
-                : null;
-
-            if (spaceName == null || typeof this.getSlotSelector !== "function") {
-                return false;
-            }
-
-            try {
-                return this.getSlotSelector(spaceName) === selector;
-            } catch (error) {
-                return false;
-            }
-        });
-    }
-
-    getRoleElementBy(roleName) {
-        if (typeof roleName !== "string" || roleName.length < 1) {
-            return null;
-        }
-
-        let html = this.getHtml();
-        let root = html != null && typeof html.get === "function"
-            ? html.get()
-            : html;
-
-        if (!(root instanceof Element)) {
-            return null;
-        }
-
-        let selector = `[data-ym-role="${roleName}"]`;
-
-        if (typeof root.matches === "function" && root.matches(selector)) {
-            return root;
-        }
-
-        return root.querySelector(selector);
-    }
-
-    getSlotNameByRole(roleName) {
-        if (typeof roleName !== "string" || roleName.length < 1) {
-            return null;
-        }
-
-        let slotSchema = this.getSlotSchema();
-        if (slotSchema == null) {
-            return null;
-        }
-
-        let selector = `[data-ym-role="${roleName}"]`;
-        let slotNames = slotSchema.getNames();
-
-        for (let i = 0; i < slotNames.length; i++) {
-            let slotName = slotNames[i];
-            try {
-                if (this.getSlotSelector(slotName) === selector) {
-                    return slotName;
-                }
-            } catch (error) {
-            }
-        }
-
-        return null;
-    }
-
-    insertChildByRole(child, roleName, index) {
-        let slotName = this.getSlotNameByRole(roleName);
-
-        if (slotName != null) {
-            return this.insertChild(child, slotName, index);
-        }
-        return this.attachComponent(child, `[data-ym-role="${roleName}"]`, null, index);
-    }
-
-    getChildIndexByRole(componentOrId, roleName) {
-        let id = typeof componentOrId === "string"
-            ? componentOrId
-            : componentOrId != null && typeof componentOrId.getId === "function"
-                ? componentOrId.getId()
-                : null;
-
-        if (id == null || typeof roleName !== "string" || roleName.length < 1) {
-            return -1;
-        }
-
-        let children = this.getChildrenBy(roleName);
-        return children.findIndex((component) => component.getId() === id);
-    }
-
-    getRoleNameBy(componentOrId) {
-        let component = typeof componentOrId === "string"
-            ? this.getComponent(componentOrId)
-            : componentOrId;
-
-        if (component == null) {
-            return null;
-        }
-
-        let selector = null;
-
-        if (typeof component.getInsertSpaceSelector === "function") {
-            selector = component.getInsertSpaceSelector();
-        }
-
-        if ((typeof selector !== "string" || selector.length < 1)
-            && typeof component.getInsertSpaceName === "function"
-            && typeof this.getSlotSelector === "function") {
-            let spaceName = component.getInsertSpaceName();
-            if (spaceName != null) {
-                try {
-                    selector = this.getSlotSelector(spaceName);
-                } catch (error) {
-                    selector = null;
-                }
-            }
-        }
-
-        if (typeof selector !== "string") {
-            return null;
-        }
-
-        let match = selector.match(/\[data-ym-role="([^"]+)"\]/);
-        return match != null ? match[1] : null;
-    }
-
-    getChildrenInSlot(space = null) {
-        let slot = this.resolveSlot(space);
-        return this.components.filter((component) => component.getInsertSpaceName() === slot.name);
-    }
-
-    getChildIndexInSlot(componentOrId, space = null) {
-        let id = typeof componentOrId === 'string'
-            ? componentOrId
-            : componentOrId != null && typeof componentOrId.getId === 'function'
-                ? componentOrId.getId()
-                : null;
-        if (id == null) {
-            return -1;
-        }
-
-        let children = this.getChildrenInSlot(space);
-        return children.findIndex((component) => component.getId() === id);
-    }
-
     getComponentAt(idx) {
         if (this.components.length === 0) {
             return false;
@@ -547,7 +279,9 @@ export default class Container extends Component {
         if (this.components.length === 0) {
             return -1;
         }
-        return this.components.findIndex(i => i.getId() === id);
+        return this.components.findIndex(function(i) {
+            return i.getId() === id;
+        });
     }
 
     getComponent(id) {
@@ -586,26 +320,25 @@ export default class Container extends Component {
 
     buildFromEnvironment(environment) {
         let object = environment.getDefinition();
-        this.applySlotOverrides(object.slots);
+        this.applyRoleOverrides(object.roleOverrides);
         let childConfigs = this.getChildConfigs(object);
 
         if (childConfigs != null) {
-
             let max = childConfigs.length;
 
             for (let i = 0; i < max; i++) {
                 let childConfig = childConfigs[i];
                 let componentType = childConfig.component;
-                let space = childConfig.space;
+                let role = childConfig.role;
                 let componentConfig = Object.assign({}, childConfig);
                 delete componentConfig.component;
-                delete componentConfig.space;
+                delete componentConfig.role;
                 let component = environment.createComponent(componentType);
 
                 environment.setDefinition(componentConfig);
                 component.buildFromEnvironment(environment);
 
-                this.addTo(space, component);
+                this.addTo(role, component);
 
                 let event = new ComponentEvent(environment, {parent: this}, 'COMPONENT_CREATE', component);
                 environment.notifyComponentCreated(event);
@@ -616,10 +349,10 @@ export default class Container extends Component {
     toConfig() {
         let env = {};
         env.component = this.constructor.name;
-        env.space = this.serializeSlotSpace(this.getInsertSpaceName(), this.getInsertSpaceSelector());
-        let slots = this.getSlotOverridesEnvironment();
-        if (slots != null) {
-            env.slots = slots;
+        env.role = this.role;
+        let overrides = this.getRoleOverridesEnvironment();
+        if (overrides != null) {
+            env.roleOverrides = overrides;
         }
         let max = this.components.length;
         if (max > 0) {
@@ -628,7 +361,6 @@ export default class Container extends Component {
         for (let i = 0; i < max; i++) {
             let component = this.components[i];
             let componentEnv = component.toConfig();
-            componentEnv.space = this.serializeSlotSpace(component.getInsertSpaceName(), componentEnv.space);
             env.children.push(componentEnv);
         }
         return env;

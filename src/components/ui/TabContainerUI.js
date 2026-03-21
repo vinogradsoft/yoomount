@@ -1,10 +1,19 @@
 import ComponentUI from "./ComponentUI";
 import container from "../html/tab-container-container.html";
 import TabOverflowController from "./TabOverflowController";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import panelContainer from "../html/panel-container.html";
+
+const TAB_CONTAINER_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        tabs:              '[data-ym-role="tabs-list"]',
+        tabHeaderControls: '[data-ym-role="tabs-header-controls"]'
+    },
+    defaultRole: 'tabs',
+    requiredRoles: ['tabs-list', 'tabs-overflow-space', 'tabs-header-controls']
+});
 
 var ui = null;
 
@@ -23,6 +32,10 @@ export default class TabContainerUI extends ComponentUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return TAB_CONTAINER_ROLE_TEMPLATE;
+    }
+
     installModels(component) {
         let selModel = component.getSelectedModel();
         if (selModel == null) {
@@ -30,32 +43,28 @@ export default class TabContainerUI extends ComponentUI {
         }
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
+    createHtml(component) {
+        super.createHtml(component);
     }
 
-    createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("TabContainer", component.html, [
-            "tabs-list",
-            "tabs-overflow-space",
-            "tabs-header-controls"
-        ]);
+    installDomListeners(component) {
+        let id = "#" + component.getId();
+        $(id + ' [data-ym-role="tabs-list"]').on("click", '[data-ym-role="tab-root"]', {component: component}, this.executeHandle);
+    }
+
+    uninstallDomListeners(component) {
+        let id = "#" + component.getId();
+        $(id + ' [data-ym-role="tabs-list"]').off("click", '[data-ym-role="tab-root"]', this.executeHandle);
     }
 
     htmlInserted(component) {
-        let id = "#" + component.getId();
-        $(id + ' [data-ym-role="tabs-list"]').on("click", '[data-ym-role="tab-root"]', {component: component}, this.executeHandle);
+        super.htmlInserted(component);
         this.installOverflowController(component);
     }
 
     htmlRemoved(component) {
         this.uninstallOverflowController(component);
-        let id = "#" + component.getId();
-        $(id + ' [data-ym-role="tabs-list"]').off("click", '[data-ym-role="tab-root"]', this.executeHandle);
+        super.htmlRemoved(component);
     }
 
     executeHandle(e) {
@@ -86,7 +95,9 @@ export default class TabContainerUI extends ComponentUI {
             return;
         }
 
-        let root = $(compHtml).find(component.getSpaceSelector());
+        let defaultRole = this.getDefaultRole(component);
+        let selector = this.getRoleSelector(component, defaultRole);
+        let root = selector ? $(compHtml).find(selector) : $(compHtml);
         if (root == null || typeof root.get !== "function") {
             return;
         }
@@ -170,10 +181,6 @@ export default class TabContainerUI extends ComponentUI {
 
         controller.destroy();
         this.overflowControllers.delete(component);
-    }
-
-    getDefaultSpaceSelector() {
-        return '[data-ym-role="tabs-list"]';
     }
 
 }

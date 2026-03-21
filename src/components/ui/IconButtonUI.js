@@ -1,8 +1,15 @@
 import BasicButtonUI from "./BasicButtonUI";
 import container from '../html/icon-button-container.html';
 import Model from "../ToolModel";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+
+const ICON_BUTTON_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['icon-button-root']
+});
 
 var ui = null;
 export default class IconButtonUI extends BasicButtonUI {
@@ -28,22 +35,16 @@ export default class IconButtonUI extends BasicButtonUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return ICON_BUTTON_ROLE_TEMPLATE;
+    }
+
     createModel(component) {
         return new Model();
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("IconButton", component.html, [
-            "icon-button-root"
-        ]);
+        super.createHtml(component);
     }
 
     renderIcon(component, html) {

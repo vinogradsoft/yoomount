@@ -1,8 +1,17 @@
 import AbstractPanelUI from "./AbstractPanelUI";
 import container from '../html/instruments-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const INSTRUMENTS_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {
+        default: '[data-ym-role="panel-slots"]'
+    },
+    defaultRole: 'default',
+    requiredRoles: ['panel-root', 'panel-slots']
+});
 
 var ui = null;
 export default class InstrumentsUI extends AbstractPanelUI {
@@ -18,18 +27,13 @@ export default class InstrumentsUI extends AbstractPanelUI {
         }
         return ui;
     }
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
+
+    getBuiltinRoleTemplate() {
+        return INSTRUMENTS_ROLE_TEMPLATE;
     }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("Instruments", component.html, [
-            "panel-root",
-            "panel-slots"
-        ]);
+        super.createHtml(component);
         setUiValue(component.html, "size-mode", "normal");
         if (typeof component.getPosition === "function") {
             setUiValue(component.html, "position", component.getPosition());
@@ -49,12 +53,20 @@ export default class InstrumentsUI extends AbstractPanelUI {
         return true;
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         $('#' + component.getId()).on('click', '[data-ym-role="tool-root"]', {component: component}, this.executeHandle);
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         $('#' + component.getId()).off('click', this.executeHandle);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     transform(component) {
@@ -64,9 +76,7 @@ export default class InstrumentsUI extends AbstractPanelUI {
             return;
         }
 
-        let selector = typeof component.getSpaceSelector === "function"
-            ? component.getSpaceSelector()
-            : '[data-ym-role="panel-slots"]';
+        let selector = this.getDefaultRoleSelector(component, 'default');
         let slotsContainer = rootElement.matches(selector)
             ? rootElement
             : rootElement.querySelector(selector);
@@ -89,10 +99,6 @@ export default class InstrumentsUI extends AbstractPanelUI {
 
             slotsContainer.appendChild(toolElement);
         }
-    }
-
-    getDefaultSpaceSelector(component) {
-        return '[data-ym-role="panel-slots"]';
     }
 
     positionChanged(instruments, oldPos, newPos) {

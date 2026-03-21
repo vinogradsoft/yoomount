@@ -2,9 +2,16 @@ import container from '../html/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const TAB_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['tab-root', 'tab-icon', 'tab-title', 'tab-close-trigger']
+});
 
 var ui = null;
 
@@ -12,7 +19,6 @@ export default class TabUI extends ToolUI {
 
     constructor() {
         super();
-        this.template = container;
     }
 
     static createUi(component) {
@@ -22,20 +28,13 @@ export default class TabUI extends ToolUI {
         }
         return ui;
     }
-   getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
+
+    getBuiltinRoleTemplate() {
+        return TAB_ROLE_TEMPLATE;
     }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("Tab", component.html, [
-            "tab-root",
-            "tab-icon",
-            "tab-title",
-            "tab-close-trigger",
-        ]);
+        super.createHtml(component);
     }
 
     createModel(component) {
@@ -93,13 +92,20 @@ export default class TabUI extends ToolUI {
         setStateFlag(html, "dirty", dirty);
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         $("#" + component.getId()).on('click', '[data-ym-role="tab-close-trigger"]', {component: component}, this.actionPerformed);
+    }
+
+    uninstallDomListeners(component) {
+        $("#" + component.getId()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
     }
 
     htmlRemoved(component) {
         super.htmlRemoved(component);
-        $("#" + component.getId()).off('click', '[data-ym-role="tab-close-trigger"]', this.actionPerformed);
     }
 
     actionPerformed(event) {

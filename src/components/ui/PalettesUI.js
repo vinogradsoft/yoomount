@@ -2,10 +2,19 @@ import AbstractPanelUI from "./AbstractPanelUI";
 import panelContainer from '../html/panel-container.html';
 import arrowLeft from '../html/panel-icon-left.svg';
 import arrowRight from '../html/panel-icon-right.svg';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 import PalettesDropZone from "../../dnd2/PalettesDropZone";
+
+const PALETTES_ROLE_TEMPLATE = createRoleTemplate({
+    html: panelContainer,
+    roles: {
+        default: '[data-ym-role="panel-slots"]'
+    },
+    defaultRole: 'default',
+    requiredRoles: ['panel-root', 'panel-slots', 'panel-expand-trigger', 'panel-collapse-trigger', 'panel-minimize-trigger']
+});
 
 var ui = null;
 export default class PalettesUI extends AbstractPanelUI {
@@ -23,24 +32,14 @@ export default class PalettesUI extends AbstractPanelUI {
         return ui;
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return panelContainer;
+    getBuiltinRoleTemplate() {
+        return PALETTES_ROLE_TEMPLATE;
     }
 
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
+        super.createHtml(component);
         component.setDropZoneProgram('slots', new PalettesDropZone())
         this.dragEngine.detectAndInstall(component);
-        assertRequiredRoles("Palettes", component.html, [
-            "panel-root",
-            "panel-slots",
-            "panel-expand-trigger",
-            "panel-collapse-trigger",
-            "panel-minimize-trigger"
-        ]);
         if (typeof component.getSizeMode === "function") {
             setUiValue(component.html, "size-mode", component.getSizeMode());
         }
@@ -62,7 +61,7 @@ export default class PalettesUI extends AbstractPanelUI {
         return true;
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         let id = '#' + component.getId();
         $(id + ' [data-ym-role="panel-expand-trigger"]').on('click', function (e) {
             component.setSizeMode('max');
@@ -79,12 +78,20 @@ export default class PalettesUI extends AbstractPanelUI {
         $(id).on('click', '[data-ym-role="slot-icon"]', {palettes: component}, this.executeHandle);
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         let id = '#' + component.getId();
         $(id).off('click', this.executeHandle);
         $(id + ' [data-ym-role="panel-expand-trigger"]').off('click');
         $(id + ' [data-ym-role="panel-collapse-trigger"]').off('click');
         $(id + ' [data-ym-role="panel-minimize-trigger"]').off('click');
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     transform(component) {
@@ -94,9 +101,7 @@ export default class PalettesUI extends AbstractPanelUI {
             return;
         }
 
-        let selector = typeof component.getSpaceSelector === "function"
-            ? component.getSpaceSelector()
-            : '[data-ym-role="panel-slots"]';
+        let selector = this.getDefaultRoleSelector(component, 'default');
         let slotsContainer = rootElement.matches(selector)
             ? rootElement
             : rootElement.querySelector(selector);
@@ -119,10 +124,6 @@ export default class PalettesUI extends AbstractPanelUI {
 
             slotsContainer.appendChild(slotElement);
         }
-    }
-
-    getDefaultSpaceSelector(component) {
-        return '[data-ym-role="panel-slots"]';
     }
 
     positionChanged(palettes, oldPos, newPos) {

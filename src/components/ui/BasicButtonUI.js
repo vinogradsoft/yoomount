@@ -2,8 +2,16 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/icon-button-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const BASIC_BUTTON_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['icon-button-root']
+});
 
 var ui = null;
 export default class BasicButtonUI extends ComponentUI {
@@ -20,6 +28,10 @@ export default class BasicButtonUI extends ComponentUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return BASIC_BUTTON_ROLE_TEMPLATE;
+    }
+
     installModels(component) {
         let model = component.getModel();
         if (typeof model === "undefined") {
@@ -33,15 +45,23 @@ export default class BasicButtonUI extends ComponentUI {
     }
 
     createHtml(component) {
-        this.createHtmlFromTemplate(component, container);
+        super.createHtml(component);
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         $("#" + component.getId()).on('click', {component: component}, this.handleAction);
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         $("#" + component.getId()).off('click', this.handleAction);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     handleAction(e) {

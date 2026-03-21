@@ -262,7 +262,7 @@ export default class Palettes extends Panel {
             }
         }
 
-        this.transform(this);
+        this.transform(this); //TODO:  что ui на модель не подписан?? метод отстой
         return true;
     }
 
@@ -272,7 +272,7 @@ export default class Palettes extends Panel {
             return false;
         }
 
-        this.clearSelection();
+        this.clearSelection(); // TODO: и что получается изменена позиция и выделение пропало?!
         return true;
     }
 

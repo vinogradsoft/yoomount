@@ -2,6 +2,8 @@ import HierarchyManager from "../HierarchyManager";
 import LayoutManager from "../LayoutManager";
 import $ from "../../utils/DOMUtils.js";
 import {cloneTemplateElement} from "./TemplateSupport";
+import {getTemplateRoleSelector, validateRoleTemplate} from "./RoleTemplate";
+import ThemeManager from "./ThemeManager";
 import DragEngine from "../../dnd2/DragEngine";
 
 var documentHandler = null;
@@ -37,34 +39,77 @@ export default class ComponentUI {
         return btoa(Math.random()).substring(0, 12);
     }
 
-    getDefaultSpaceSelector(comp) {
-        return '';
-    }
+    // --- RoleTemplate resolution ---
 
-    getDefaultInsertSpaceSelector(comp) {
-        return 'body';
-    }
-
-    resolveInsertSelector(component, {slot = null, selector = null} = {}) {
-        if (typeof selector === "string") {
-            return selector;
-        }
-
-        if (typeof slot === "string" && slot.length > 0) {
-            if (component != null && typeof component.getSlotSelector === "function") {
-                try {
-                    return component.getSlotSelector(slot);
-                } catch (error) {
-                }
-            }
-            return slot;
-        }
-
+    getBuiltinRoleTemplate() {
         return null;
     }
 
-    resolveInsertTarget(component, {slot = null, selector = null} = {}) {
-        let targetSelector = this.resolveInsertSelector(component, {slot, selector});
+    getComponentTypeName(component) {
+        if (component != null && typeof component.getName === 'function') {
+            return component.getName();
+        }
+        return null;
+    }
+
+    getRoleTemplate(component) {
+        if (component != null && component.roleTemplate != null) {
+            return component.roleTemplate;
+        }
+        let typeName = this.getComponentTypeName(component);
+        let themeTemplate = ThemeManager.getInstance().getTemplate(typeName);
+        if (themeTemplate != null) {
+            return themeTemplate;
+        }
+        return this.getBuiltinRoleTemplate();
+    }
+
+    // --- Role resolution (generic, read from RoleTemplate) ---
+
+    resolveRole(component, role) {
+        if (typeof role === 'string' && role.length > 0) {
+            return role;
+        }
+        return this.getDefaultRole(component);
+    }
+
+    getDefaultRole(component) {
+        let tpl = this.getRoleTemplate(component);
+        return tpl != null ? tpl.defaultRole : null;
+    }
+
+    getRoleSelector(component, role) {
+        if (component != null && typeof component.getRoleOverride === 'function') {
+            let override = component.getRoleOverride(role);
+            if (override !== null) {
+                return override;
+            }
+        }
+        return this.getDefaultRoleSelector(component, role);
+    }
+
+    getDefaultRoleSelector(component, role) {
+        let tpl = this.getRoleTemplate(component);
+        return getTemplateRoleSelector(tpl, role);
+    }
+
+    resolveRoleTarget(component, role) {
+        let selector = this.getRoleSelector(component, role);
+        let el = this.resolveElement(component);
+        if (el == null) {
+            return null;
+        }
+        if (selector == null || selector === '') {
+            return el;
+        }
+        return el.querySelector(selector);
+    }
+
+    resolveInsertTarget(component, {role = null, selector = null} = {}) {
+        let targetSelector = selector;
+        if (targetSelector == null) {
+            targetSelector = this.getRoleSelector(component, role);
+        }
 
         if (component.isDocumentInserted()) {
             let parentEl = $("#" + component.getId());
@@ -79,11 +124,11 @@ export default class ComponentUI {
                 return null;
             }
 
-            if (targetSelector === '') {
+            if (targetSelector === '' || targetSelector == null) {
                 return $(component.html);
             }
 
-            return targetSelector ? $(component.html).find(targetSelector) : $(component.html);
+            return $(component.html).find(targetSelector);
         }
 
         let ancestor = component.getTopAncestor();
@@ -98,12 +143,12 @@ export default class ComponentUI {
         return target;
     }
 
-    insertNode(component, node, {index = null, slot = null, selector = null, excludeElements = null} = {}) {
+    insertNode(component, node, {index = null, role = null, selector = null, excludeElements = null} = {}) {
         if (!(node instanceof Element)) {
             return null;
         }
 
-        let target = this.resolveInsertTarget(component, {slot, selector});
+        let target = this.resolveInsertTarget(component, {role, selector});
         let targetElement = target != null && typeof target.get === "function"
             ? target.get()
             : target instanceof Element
@@ -131,10 +176,11 @@ export default class ComponentUI {
         return component.draggableProgram;
     }
 
-    insertGhost(component, node, space, index) {
-        let selector = component.getSpaceSelector();
+    insertGhost(component, node, role, index) {
+        let defaultRole = this.getDefaultRole(component) || role;
+        let selector = this.getRoleSelector(component, defaultRole);
         let html = component.getHtml().get();
-        let element = html.querySelector(selector);
+        let element = selector ? html.querySelector(selector) : html;
         element.insertBefore(node, element.childNodes[index]);
     }
 
@@ -145,10 +191,10 @@ export default class ComponentUI {
     }
 
     insertChild(component, child) {
-        let selector = child.getInsertSpaceSelector();
+        let role = child.getRole();
         let childHtml = child.getHtml();
 
-        let parentEl = this.resolveInsertTarget(component, {selector});
+        let parentEl = this.resolveInsertTarget(component, {role});
         if (component.isDocumentInserted()) {
             if (parentEl && childHtml) {
                 parentEl.append(childHtml);
@@ -159,7 +205,7 @@ export default class ComponentUI {
 
         if (component.getTopAncestor() === component) {
             if (component.html && childHtml) {
-                let container = this.resolveInsertTarget(component, {selector});
+                let container = this.resolveInsertTarget(component, {role});
                 if (container) {
                     container.append(childHtml);
                 }
@@ -209,11 +255,91 @@ export default class ComponentUI {
         child.html = hChild;
     }
 
+    // --- DOM listener lifecycle (subclasses override) ---
+
+    installDomListeners(component) {
+    }
+
+    uninstallDomListeners(component) {
+    }
+
     htmlInserted(component) {
+        this.installDomListeners(component);
     }
 
     htmlRemoved(component) {
+        this.uninstallDomListeners(component);
     }
+
+    // --- Template rebuild lifecycle ---
+
+    rebuildHtml(component) {
+        if (component.isHtmlEmpty()) {
+            return;
+        }
+
+        let wasInserted = component.isDocumentInserted();
+
+        if (wasInserted) {
+            this.uninstallDomListeners(component);
+        }
+
+        let childEntries = this.detachChildrenForRebuild(component);
+        let oldHtml = component.html;
+
+        this.createHtml(component);
+
+        if (wasInserted) {
+            let oldEl = oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
+            let newEl = component.html != null && typeof component.html.get === 'function'
+                ? component.html.get() : component.html;
+            if (oldEl instanceof Element && oldEl.parentNode && newEl instanceof Element) {
+                oldEl.parentNode.replaceChild(newEl, oldEl);
+            }
+        }
+
+        this.reattachChildrenAfterRebuild(component, childEntries);
+
+        if (wasInserted) {
+            this.installDomListeners(component);
+        }
+
+        component.transform(component);
+    }
+
+    detachChildrenForRebuild(component) {
+        let entries = [];
+        if (component == null || typeof component.getComponents !== 'function') {
+            return entries;
+        }
+        let children = component.getComponents();
+        for (let i = 0; i < children.length; i++) {
+            let child = children[i];
+            let childHtml = child != null && typeof child.getHtml === 'function' ? child.getHtml() : null;
+            let el = childHtml != null && typeof childHtml.get === 'function' ? childHtml.get() : childHtml;
+            if (el instanceof Element && el.parentNode) {
+                el.parentNode.removeChild(el);
+            }
+            entries.push({child, element: el});
+        }
+        return entries;
+    }
+
+    reattachChildrenAfterRebuild(component, entries) {
+        for (let i = 0; i < entries.length; i++) {
+            let {child, element} = entries[i];
+            if (!(element instanceof Element)) {
+                continue;
+            }
+            let role = child.getRole();
+            let target = this.resolveRoleTarget(component, role);
+            if (target != null) {
+                target.appendChild(element);
+            }
+        }
+    }
+
+    // --- Element resolution ---
 
     resolveElement(component) {
         if (component == null || typeof component.getId !== "function") {
@@ -260,6 +386,10 @@ export default class ComponentUI {
     }
 
     getTemplate(component) {
+        let tpl = this.getRoleTemplate(component);
+        if (tpl != null && tpl.html != null) {
+            return tpl.html;
+        }
         if (component != null && component.template != null) {
             return component.template;
         }
@@ -281,6 +411,8 @@ export default class ComponentUI {
         return html;
     }
 
+    // --- UI install/uninstall ---
+
     installUI(component) {
         component.addComponentChangeListener(this);
         component.addPropertyChangeListener(this.compHandler);
@@ -292,10 +424,32 @@ export default class ComponentUI {
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);
         this.createHtml(component);
+        this.subscribeToTheme(component);
         if (component.visible) {
             component.fireComponentVisible();
         } else {
             component.fireComponentHide();
+        }
+    }
+
+    subscribeToTheme(component) {
+        let ui = this;
+        let themeListener = {
+            themeChanged(oldTheme, newTheme) {
+                if (component.roleTemplate != null) {
+                    return;
+                }
+                ui.rebuildHtml(component);
+            }
+        };
+        component._themeListener = themeListener;
+        ThemeManager.getInstance().addThemeChangeListener(themeListener);
+    }
+
+    unsubscribeFromTheme(component) {
+        if (component._themeListener != null) {
+            ThemeManager.getInstance().removeThemeChangeListener(component._themeListener);
+            component._themeListener = null;
         }
     }
 
@@ -308,7 +462,11 @@ export default class ComponentUI {
     }
 
     createHtml(component) {
-
+        let tpl = this.getRoleTemplate(component);
+        if (tpl != null && tpl.html != null) {
+            this.createHtmlFromTemplate(component, tpl.html);
+            validateRoleTemplate(tpl, component.html, this.getComponentTypeName(component));
+        }
     }
 
     installListeners(component) {
@@ -320,6 +478,7 @@ export default class ComponentUI {
     }
 
     uninstallUI(component) {
+        this.unsubscribeFromTheme(component);
         component.removeComponentChangeListener(this);
         component.removePropertyChangeListener(this.compHandler);
         component.removeDocumentChangedListener(this.handler);
@@ -383,6 +542,12 @@ class ComponentHandler {
             let ui = parent.getUI();
             let child = propertyEvent.getNewValue();
             ui.removeChild(parent, child);
+        } else if (name === 'ROLE_TEMPLATE_CHANGED') {
+            let component = propertyEvent.getSource();
+            let ui = component.getUI();
+            if (ui != null) {
+                ui.rebuildHtml(component);
+            }
         }
     }
 

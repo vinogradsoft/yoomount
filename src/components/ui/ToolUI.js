@@ -2,9 +2,16 @@ import ComponentUI from "./ComponentUI";
 import container from '../html/tool-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const TOOL_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['tool-root', 'tool-icon']
+});
 
 var ui = null;
 export default class ToolUI extends ComponentUI {
@@ -19,6 +26,10 @@ export default class ToolUI extends ComponentUI {
             return ui;
         }
         return ui;
+    }
+
+    getBuiltinRoleTemplate() {
+        return TOOL_ROLE_TEMPLATE;
     }
 
     installListeners(component) {
@@ -40,26 +51,25 @@ export default class ToolUI extends ComponentUI {
     createModel(component) {
         return new Model();
     }
-   getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
+
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("Tool", component.html, [
-            "tool-root",
-            "tool-icon"
-        ]);
+        super.createHtml(component);
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         $("#" + component.getId()).on('click', {component: component}, this.handleAction);
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         $("#" + component.getId()).off('click', this.handleAction);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     handleAction(e) {
@@ -74,10 +84,10 @@ export default class ToolUI extends ComponentUI {
             return;
         }
         let html = component.getHtml();
-        
+
         let iconEl = $(html).find('[data-ym-role="tool-icon"]');
         if (iconEl) iconEl.html(this.normalizeHtmlContent(component.getIcon()));
-        
+
         if (model.isEnabled()) {
             setStateFlag(html, "disabled", false);
         } else {
@@ -91,7 +101,7 @@ export default class ToolUI extends ComponentUI {
         } else {
             setStateFlag(html, "selected", false);
         }
-        
+
     }
 
     normalizeHtmlContent(content) {

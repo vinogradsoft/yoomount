@@ -1,7 +1,14 @@
 import ToolUI from "./ToolUI";
 import container from '../html/menu-bar-item-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+
+const MENU_BAR_ITEM_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['menu-bar-item-root', 'menu-bar-item-title']
+});
 
 var ui = null;
 export default class MenuBarItemUI extends ToolUI {
@@ -18,11 +25,8 @@ export default class MenuBarItemUI extends ToolUI {
         return ui;
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
+    getBuiltinRoleTemplate() {
+        return MENU_BAR_ITEM_ROLE_TEMPLATE;
     }
 
     installListeners(component) {
@@ -34,11 +38,7 @@ export default class MenuBarItemUI extends ToolUI {
     }
 
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("MenuBarItem", component.html, [
-            "menu-bar-item-root",
-            "menu-bar-item-title"
-        ]);
+        super.createHtml(component);
     }
 
     renderLabel(component, text) {

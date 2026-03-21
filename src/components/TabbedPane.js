@@ -4,7 +4,6 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
-import SlotSchema from "./SlotSchema";
 import {
     WORKSPACE_HOST_CAPABILITY,
     WORKSPACE_HOST_CAPABILITY_DECLARATION
@@ -59,8 +58,6 @@ export default class TabbedPane extends Container {
 
     constructor() {
         super();
-        this.selectorOfTabSpace = null;
-        this.selectorOfEditorSpace = null;
         this.tabContainer = new TabContainer();
         this.contentHost = new TabContentHost({owner: this});
         this.contentSwitchStrategy = TABBED_PANE_CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED;
@@ -78,23 +75,6 @@ export default class TabbedPane extends Container {
 
     init() {
         this.setUI(TabbedPaneUI.createUi(this));
-    }
-
-    createSlotSchema() {
-        return new SlotSchema({defaultSlotName: "editor"})
-            .register("tabContainer", '[data-ym-role="tabs-container"]')
-            .register("editor", (component) => component.getSelectorOfEditorSpace(), ["default"]);
-    }
-
-    setSlotSelector(slotName, selector) {
-        let normalizedName = this.slotSchema.assertSupported(slotName, "TabbedPane");
-        if (typeof selector !== "string" || selector.length < 1) {
-            throw new Error("TabbedPane slot \"" + normalizedName + "\" selector must be a non-empty string");
-        }
-
-        if (normalizedName === "editor") {
-            this.setSelectorOfEditorSpace(selector);
-        }
     }
 
     configureContentHost(contentHost) {
@@ -168,8 +148,9 @@ export default class TabbedPane extends Container {
         }
 
         if (this.tabContainer != null) {
-            if (this.selectorOfTabSpace != null && typeof this.tabContainer.setSpaceSelector === "function") {
-                this.tabContainer.setSpaceSelector(this.selectorOfTabSpace);
+            let tabsOverride = this.getRoleOverride('tabContainer');
+            if (tabsOverride != null && typeof this.tabContainer.setRoleOverride === "function") {
+                this.tabContainer.setRoleOverride('tabs', tabsOverride);
             }
         }
 
@@ -312,36 +293,15 @@ export default class TabbedPane extends Container {
         };
     }
 
-    getSelectorOfTabSpace() {
-        if (this.selectorOfTabSpace == null) {
-            return '[data-ym-role="tabs-list"]';
+    setTabSpaceOverride(selector) {
+        if (this.tabContainer != null && typeof this.tabContainer.setRoleOverride === "function") {
+            this.tabContainer.setRoleOverride('tabs', selector);
         }
-        return this.selectorOfTabSpace;
+        this.setRoleOverride('tabContainer', selector);
     }
 
-    setSelectorOfTabSpace(selector) {
-        let oldValue = this.selectorOfTabSpace;
-        this.selectorOfTabSpace = selector;
-        if (this.tabContainer != null && typeof this.tabContainer.setSpaceSelector === "function") {
-            this.tabContainer.setSpaceSelector(selector);
-        }
-        let event = new PropertyEvent(this, "SELECTOR_OF_TAB_SPACE_CHANGED", oldValue, selector);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getSelectorOfEditorSpace() {
-        if (this.selectorOfEditorSpace == null) {
-            return this.ui.getDefaultSelectorOfEditorSpace(this);
-        }
-        return this.selectorOfEditorSpace;
-    }
-
-    setSelectorOfEditorSpace(selector) {
-        let oldValue = this.selectorOfEditorSpace;
-        this.selectorOfEditorSpace = selector;
-        this.syncSlotOverride("editor", selector);
-        let event = new PropertyEvent(this, "SELECTOR_OF_EDITOR_SPACE_CHANGED", oldValue, selector);
-        this.contextSupport.getSupport(this).executeEvent(event);
+    setEditorSpaceOverride(selector) {
+        this.setRoleOverride('editor', selector);
     }
 
     getActiveContextId() {

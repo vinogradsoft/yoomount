@@ -88,11 +88,42 @@ function createUiStub({createModel = null, defaultSpaceSelector = ""} = {}) {
         },
         uninstallUI() {
         },
-        getDefaultSpaceSelector() {
-            return defaultSpaceSelector;
+        resolveRole(component, role) {
+            if (typeof role === 'string' && role.length > 0) {
+                return role;
+            }
+            return null;
         },
-        getDefaultInsertSpaceSelector() {
-            return "";
+        getDefaultRole() {
+            return null;
+        },
+        getRoleSelector(component, role) {
+            return defaultSpaceSelector || null;
+        },
+        getDefaultRoleSelector() {
+            return defaultSpaceSelector || null;
+        },
+        resolveRoleTarget() {
+            return null;
+        },
+        getBuiltinRoleTemplate() {
+            return null;
+        },
+        getRoleTemplate() {
+            return null;
+        },
+        getComponentTypeName() {
+            return null;
+        },
+        rebuildHtml() {
+        },
+        subscribeToTheme() {
+        },
+        unsubscribeFromTheme() {
+        },
+        installDomListeners() {
+        },
+        uninstallDomListeners() {
         },
         getHtml(component) {
             return component.html || null;

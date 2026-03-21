@@ -11,7 +11,6 @@ export {default as MenuBarItem} from "../components/MenuBarItem";
 export {default as MenuItem} from "../components/MenuItem";
 export {default as PopUpMenu} from "../components/PopUpMenu";
 export {default as Slot} from "../components/Slot";
-export {default as SlotSchema} from "../components/SlotSchema";
 export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";
 export {default as Tab} from "../components/Tab";
@@ -31,3 +30,5 @@ export {
     TABBED_PANE_UPDATE_TAB
 } from "../components/TabbedPaneIntentNames";
 export {default as TopBar} from "../components/TopBar";
+export {default as ThemeManager} from "../components/ui/ThemeManager";
+export {createRoleTemplate, getTemplateRoleSelector} from "../components/ui/RoleTemplate";

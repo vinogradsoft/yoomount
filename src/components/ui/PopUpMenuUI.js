@@ -1,8 +1,15 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/popup-menu-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+
+const POPUP_MENU_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    roles: {},
+    defaultRole: null,
+    requiredRoles: ['popup-menu-root']
+});
 
 var ui = null;
 export default class PopUpMenuUI extends ComponentUI {
@@ -19,6 +26,10 @@ export default class PopUpMenuUI extends ComponentUI {
         return ui;
     }
 
+    getBuiltinRoleTemplate() {
+        return POPUP_MENU_ROLE_TEMPLATE;
+    }
+
     installListeners(component) {
         component.addPropertyChangeListener(this);
     }
@@ -27,18 +38,8 @@ export default class PopUpMenuUI extends ComponentUI {
         component.removePropertyChangeListener(this);
     }
 
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-
     createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("PopUpMenu", component.html, [
-            "popup-menu-root"
-        ]);
+        super.createHtml(component);
     }
 
     location(point, menu) {
@@ -49,15 +50,23 @@ export default class PopUpMenuUI extends ComponentUI {
         });
     }
 
-    htmlInserted(component) {
+    installDomListeners(component) {
         let el = $('#' + component.getId());
         if (el) {
             el.on('mouseover', '[data-ym-role="menu-item-root"]', {popupMenu: component}, this.executeHandle);
         }
     }
 
-    htmlRemoved(component) {
+    uninstallDomListeners(component) {
         $('#' + component.getId()).off('mouseover', this.executeHandle);
+    }
+
+    htmlInserted(component) {
+        super.htmlInserted(component);
+    }
+
+    htmlRemoved(component) {
+        super.htmlRemoved(component);
     }
 
     executeHandle(e) {

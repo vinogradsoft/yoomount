@@ -1,6 +1,11 @@
 import ComponentUI from "./ComponentUI";
 import container from '../html/top-bar-container.html';
-import {assertRequiredRoles} from "./RoleContract";
+import {createRoleTemplate} from "./RoleTemplate";
+
+const TOP_BAR_ROLE_TEMPLATE = createRoleTemplate({
+    html: container,
+    requiredRoles: ['top-bar-root']
+});
 
 var ui = null;
 export default class TopBarUI extends ComponentUI {
@@ -16,17 +21,8 @@ export default class TopBarUI extends ComponentUI {
         }
         return ui;
     }
-    getTemplate(component) {
-        if (component != null && component.template != null) {
-            return component.template;
-        }
-        return container;
-    }
-    createHtml(component) {
-        this.createHtmlFromTemplate(component, this.getTemplate(component));
-        assertRequiredRoles("TopBar", component.html, [
-            "top-bar-root"
-        ]);
-    }
 
+    getBuiltinRoleTemplate() {
+        return TOP_BAR_ROLE_TEMPLATE;
+    }
 }
