@@ -125,6 +125,13 @@ function createUiStub({createModel = null, defaultSpaceSelector = ""} = {}) {
         },
         uninstallDomListeners() {
         },
+        unmountFromDom() {
+        },
+        mountToDom() {
+        },
+        isDomMounted() {
+            return false;
+        },
         getHtml(component) {
             return component.html || null;
         },

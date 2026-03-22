@@ -44,9 +44,6 @@ export default class DraggableProgram {
      */
     createGhost(draggableComponent) {
         return draggableComponent.getHtml().get().cloneNode(true);
-        return {
-            draggable: draggableComponent.getHtml().get().cloneNode(true),
-        };
     }
 
     /**

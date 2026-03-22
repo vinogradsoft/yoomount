@@ -342,7 +342,7 @@ export default class DragEngine {
         let el = document.elementFromPoint(e.clientX, e.clientY);
         let context = this.manager.findContext(el);
         if (context) {
-            let childs = context.component.getChildrenBy(context.role);
+            let childs = context.component.getChildrenInRole(context.role);
 
             if (childs) {
                 let childrenElements = context.dropzoneElement.children;
@@ -489,7 +489,7 @@ export default class DragEngine {
 
     drop(e) {
         if (
-            !this.manager.currentDragged instanceof Container ||
+            !(this.manager.currentDragged instanceof Container) ||
             this.manager.demoFragmentIndex < 0 ||
             typeof this.manager.demoFragmentIndex === "undefined"
         ) {
@@ -503,7 +503,6 @@ export default class DragEngine {
             }
 
             this.manager.aborted = true;
-console.log('context',context);
             if (
                 context.dropCondition(
                     this.manager.currentDragged,
@@ -571,10 +570,10 @@ console.log('context',context);
         setTimeout(function () {
             this.manager.oldParentCurrentDragged = this.manager.currentDragged.getParent();
 
-            let roleName = this.manager.oldParentCurrentDragged.getRoleNameBy(this.component);
+            let roleName = this.manager.oldParentCurrentDragged.getChildRoleName(this.component);
             this.manager.oldRoleName = roleName;
-            this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexByRole(this.component, roleName);
-            let roleElement = this.manager.oldParentCurrentDragged.getRoleElementBy(roleName);
+            this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexInRole(this.component, roleName);
+            let roleElement = this.manager.oldParentCurrentDragged.getRoleTarget(roleName);
             this.manager.currentDragged.setParent(null);
             this.manager.oldParentCurrentDragged.ui.insertElement(
                 roleElement, this.manager.demoFragment, this.manager.oldIndexCurrentDragged);
@@ -607,7 +606,7 @@ console.log('context',context);
         delete this.manager.demoFragment;
 
         if (this.manager.aborted) {
-            this.manager.oldParentCurrentDragged.insertChildByRole(this.manager.currentDragged, this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
+            this.manager.oldParentCurrentDragged.insertChild(this.manager.currentDragged, this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
         }
         delete this.manager.currentContext;
         delete this.manager.oldParentCurrentDragged;
@@ -627,7 +626,6 @@ console.log('context',context);
     }
 
     defaultAddDemoDraggableSelectors(draggable, demoFragment) {
-        console.log(demoFragment);
         demoFragment.style.opacity = 0.4;
     }
 
@@ -636,12 +634,10 @@ console.log('context',context);
     }
 
     emptyRemoveActiveDraggableSelectors(draggable, component) {
-        console.log('emptyRemoveActiveDraggableSelectors');
     }
 
     userRemoveActiveDraggableSelectors(draggable, component) {
-console.log('userRemoveActiveDraggableSelectors');
-       // component.getHtml().get().classList.remove(draggable.selectors.active);
+        component.getHtml().get().classList.remove(draggable.selectors.active);
     }
 
     emptyAddActiveDraggableSelectors(draggable, component) {

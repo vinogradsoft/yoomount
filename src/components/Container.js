@@ -96,6 +96,17 @@ export default class Container extends Component {
         return children.indexOf(child);
     }
 
+    getChildRoleName(child) {
+        if (child == null || typeof child.getRole !== 'function') {
+            return null;
+        }
+        return child.getRole();
+    }
+
+    getRoleTarget(role) {
+        return this.ui.resolveRoleTarget(this, role);
+    }
+
     setBus(bus) {
         super.setBus(bus);
         this.propagateBusToChildren(bus);

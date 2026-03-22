@@ -181,13 +181,21 @@ export default class ComponentUI {
         let selector = this.getRoleSelector(component, defaultRole);
         let html = component.getHtml().get();
         let element = selector ? html.querySelector(selector) : html;
-        element.insertBefore(node, element.childNodes[index]);
+        let children = Array.from(element.children);
+        if (Number.isInteger(index) && index >= 0 && index < children.length) {
+            element.insertBefore(node, children[index]);
+        } else {
+            element.appendChild(node);
+        }
     }
 
-    insertElement(roleElement, Ghost, index) {
-        const items = Array.from(roleElement.childNodes)
-            .filter((node) => node.nodeType === Node.ELEMENT_NODE);
-        roleElement.insertBefore(Ghost, roleElement.childNodes[index]);
+    insertElement(roleElement, ghost, index) {
+        let elements = Array.from(roleElement.children);
+        if (Number.isInteger(index) && index >= 0 && index < elements.length) {
+            roleElement.insertBefore(ghost, elements[index]);
+        } else {
+            roleElement.appendChild(ghost);
+        }
     }
 
     insertChild(component, child) {
@@ -253,6 +261,41 @@ export default class ComponentUI {
             }
         }
         child.html = hChild;
+    }
+
+    // --- DOM service methods (no events, no component tree changes) ---
+
+    unmountFromDom(component) {
+        let el = this.resolveElement(component);
+        if (el != null && el.parentNode != null) {
+            el.parentNode.removeChild(el);
+        }
+    }
+
+    mountToDom(component, role, index) {
+        let parent = component.getParent();
+        if (parent == null) {
+            return;
+        }
+        let target = parent.getUI().resolveRoleTarget(parent, role);
+        if (target == null) {
+            return;
+        }
+        let el = this.resolveElement(component);
+        if (el == null) {
+            return;
+        }
+        let children = Array.from(target.children);
+        if (Number.isInteger(index) && index >= 0 && index < children.length) {
+            target.insertBefore(el, children[index]);
+        } else {
+            target.appendChild(el);
+        }
+    }
+
+    isDomMounted(component) {
+        let el = this.resolveElement(component);
+        return el != null && el.parentNode != null;
     }
 
     // --- DOM listener lifecycle (subclasses override) ---

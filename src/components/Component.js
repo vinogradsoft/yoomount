@@ -100,6 +100,18 @@ export default class Component {
         return this.roleTemplate;
     }
 
+    unmountFromDom() {
+        this.ui.unmountFromDom(this);
+    }
+
+    mountToDom(role, index) {
+        this.ui.mountToDom(this, role, index);
+    }
+
+    isDomMounted() {
+        return this.ui.isDomMounted(this);
+    }
+
     addDocumentChangedListener(listener) {
         this.documentChangeListeners.set(listener, listener);
     }
