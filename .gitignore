@@ -12,7 +12,6 @@
 !/vitest.config.mjs
 !/README.md
 !/CHANGELOG.md
-!/AGENTS.md
 
 # Keep platform source, tests, smoke, and scripts
 !/src/

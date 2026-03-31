@@ -37,6 +37,7 @@ export default class FrameUI extends ComponentUI {
         this.dragEngine.executeAfterCreatingAll(component);
     }
 
+
     installListeners(component) {
         component.addPropertyChangeListener(this);
     }

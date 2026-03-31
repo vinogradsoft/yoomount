@@ -302,7 +302,6 @@ export default class DragEngine {
             (e.clientY <= rect.top || e.clientY >= rect.bottom)
         ) {
             this.manager.contextDragleave(this.manager.currentContext, e);
-            console.log('dragleave');
         }
     }
 
@@ -311,7 +310,6 @@ export default class DragEngine {
         let context = this.manager.findContext(el);
         if (this.manager.currentContext && this.manager.currentContext !== context) {
             this.manager.contextDragleave(this.manager.currentContext, e);
-            console.log('dragenter2');
         }
         if (context) {
             this.manager.currentContext = context;
@@ -348,7 +346,7 @@ export default class DragEngine {
                 let childrenElements = context.dropzoneElement.children;
                 let demoIndex = Array.from(childrenElements).indexOf(this.manager.demoFragment);
 
-                for (let i in childs) {
+                for (let i = 0; i < childs.length; i++) {
                     let child = childs[i];
 
                     if (child.containsPoint(e.clientX, e.clientY)) {
@@ -502,7 +500,6 @@ export default class DragEngine {
                 this.manager.demoFragment.parentElement.removeChild(this.manager.demoFragment);
             }
 
-            this.manager.aborted = true;
             if (
                 context.dropCondition(
                     this.manager.currentDragged,
@@ -574,7 +571,7 @@ export default class DragEngine {
             this.manager.oldRoleName = roleName;
             this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexInRole(this.component, roleName);
             let roleElement = this.manager.oldParentCurrentDragged.getRoleTarget(roleName);
-            this.manager.currentDragged.setParent(null);
+            this.manager.currentDragged.unmountFromDom();
             this.manager.oldParentCurrentDragged.ui.insertElement(
                 roleElement, this.manager.demoFragment, this.manager.oldIndexCurrentDragged);
         }.bind(this), 0);
@@ -606,7 +603,7 @@ export default class DragEngine {
         delete this.manager.demoFragment;
 
         if (this.manager.aborted) {
-            this.manager.oldParentCurrentDragged.insertChild(this.manager.currentDragged, this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
+            this.manager.currentDragged.mountToDom(this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
         }
         delete this.manager.currentContext;
         delete this.manager.oldParentCurrentDragged;

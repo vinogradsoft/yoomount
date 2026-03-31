@@ -3,7 +3,7 @@ import DropZoneProgram from "./DropZoneProgram";
 export default class PalettesDropZone extends DropZoneProgram {
 
     getAcceptable() {
-        return ['tabs'];
+        return ['Slot'];
     }
 
     dropCondition(
@@ -15,12 +15,16 @@ export default class PalettesDropZone extends DropZoneProgram {
         newIndex,
         newRole
     ) {
-        return false;
+        if (fromDropzoneComponent === toDropzoneComponent && oldIndex === newIndex) {
+            return false;
+        }
+        return true;
     }
 
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
         if (fromDropzoneComponent === toDropzoneComponent) {
-            console.log('drop', draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole);
+            fromDropzoneComponent.removeComponent(draggableComponent);
+            toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
         } else {
             toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
         }

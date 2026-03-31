@@ -68,7 +68,8 @@ export default class DropZoneProgram {
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
 
         if (fromDropzoneComponent === toDropzoneComponent) {
-            console.log('drop', draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole);
+            fromDropzoneComponent.removeComponent(draggableComponent);
+            toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
         } else {
             toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
         }
