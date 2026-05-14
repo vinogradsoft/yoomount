@@ -8,6 +8,7 @@ import {
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
 import {createVisualRuntimeProfileDescriptor} from "./VisualRuntimeProfile";
+import {resolvePluginId} from "./PluginIdentity";
 
 export const PLUGIN_RUNTIME_STATES = Object.freeze({
     ACTIVE: "active",
@@ -23,17 +24,6 @@ function getMessageNames(map) {
     }
 
     return Object.getOwnPropertyNames(map);
-}
-
-function resolvePluginId(plugin) {
-    if (plugin == null || typeof plugin.getName !== "function") {
-        return null;
-    }
-
-    let pluginId = plugin.getName();
-    return typeof pluginId === "string" && pluginId.length > 0
-        ? pluginId
-        : null;
 }
 
 function resolveInstanceId(plugin) {

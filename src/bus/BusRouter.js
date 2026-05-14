@@ -17,6 +17,7 @@ import {
     resolveBusMessageRoom
 } from "./BusMessageDescriptor";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
+import {resolvePluginId} from "./PluginIdentity";
 
 const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
 
@@ -317,9 +318,7 @@ export default class BusRouter {
     }
 
     resolvePluginDefinition(plugin) {
-        let pluginId = plugin != null && typeof plugin.getName === "function"
-            ? resolveString(plugin.getName())
-            : null;
+        let pluginId = resolvePluginId(plugin);
         if (pluginId != null
             && this.pluginDefinitionRegistry != null
             && typeof this.pluginDefinitionRegistry.getDefinition === "function") {

@@ -29,6 +29,9 @@ export default class Component {
         this.menuManager = null;
         this.name = 'Component';
         this.draggableProgram = null;
+        this.runtimePluginId = null;
+        this.runtimeInstanceName = null;
+        this.runtimeRoom = null;
     }
 
     getDraggableProgram() {
@@ -51,6 +54,84 @@ export default class Component {
         this.name = name;
         let event = new PropertyEvent(this, 'COMPONENT_NAME_CHANGED', oldValue, name);
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    setRuntimePluginId(pluginId) {
+        this.runtimePluginId = typeof pluginId === "string" && pluginId.length > 0
+            ? pluginId
+            : null;
+        return this.runtimePluginId;
+    }
+
+    getRuntimePluginId() {
+        return this.runtimePluginId;
+    }
+
+    setRuntimeInstanceName(instanceName) {
+        this.runtimeInstanceName = typeof instanceName === "string" && instanceName.length > 0
+            ? instanceName
+            : null;
+        return this.runtimeInstanceName;
+    }
+
+    getRuntimeInstanceName() {
+        return this.runtimeInstanceName;
+    }
+
+    setRuntimeRoom(room) {
+        this.runtimeRoom = typeof room === "string" && room.length > 0
+            ? room
+            : null;
+        return this.runtimeRoom;
+    }
+
+    getRuntimeRoom() {
+        return this.runtimeRoom;
+    }
+
+    setRuntimeIdentity(identity = null) {
+        if (identity == null || typeof identity !== "object") {
+            return false;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(identity, "pluginId")) {
+            this.setRuntimePluginId(identity.pluginId);
+        }
+        if (Object.prototype.hasOwnProperty.call(identity, "instanceName")) {
+            this.setRuntimeInstanceName(identity.instanceName);
+        }
+        if (Object.prototype.hasOwnProperty.call(identity, "instanceId")) {
+            this.setRuntimeInstanceName(identity.instanceId);
+        }
+        if (Object.prototype.hasOwnProperty.call(identity, "room")) {
+            this.setRuntimeRoom(identity.room);
+        }
+
+        return true;
+    }
+
+    getRuntimeIdentity() {
+        return {
+            pluginId: this.getRuntimePluginId(),
+            instanceName: this.getRuntimeInstanceName(),
+            room: this.getRuntimeRoom()
+        };
+    }
+
+    getRuntimeIdentityEnvironment() {
+        let runtime = this.getRuntimeIdentity();
+        let env = {};
+        if (runtime.pluginId != null) {
+            env.pluginId = runtime.pluginId;
+        }
+        if (runtime.instanceName != null) {
+            env.instanceName = runtime.instanceName;
+        }
+        if (runtime.room != null) {
+            env.room = runtime.room;
+        }
+
+        return Object.keys(env).length > 0 ? env : null;
     }
 
     containsPoint(x, y) {
@@ -366,13 +447,23 @@ export default class Component {
     }
 
     buildFromEnvironment(environment) {
-
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        if (object != null && typeof object === "object") {
+            this.setRuntimeIdentity(object.runtime);
+        }
     }
 
     toConfig() {
-        return {
+        let env = {
             component: this.constructor.name,
             role: this.role
         };
+        let runtime = this.getRuntimeIdentityEnvironment();
+        if (runtime != null) {
+            env.runtime = runtime;
+        }
+        return env;
     }
 }

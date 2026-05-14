@@ -52,4 +52,38 @@ describe("PluginInstanceRegistry", () => {
         expect(() => registry.replace(createPlugin("missing", "missing:1"))).toThrow("missing plugin instance update failed because such an instance is not registered!");
     });
 
+    it("separates canonical plugin id from configured instance names", () => {
+        let registry = new PluginInstanceRegistry();
+        let inspector = {
+            getPluginId() {
+                return "TabbedPane";
+            },
+            getName() {
+                return "inspectorTabs";
+            },
+            getInstanceName() {
+                return "inspectorTabs";
+            }
+        };
+        let workspace = {
+            getPluginId() {
+                return "TabbedPane";
+            },
+            getName() {
+                return "workspaceTabs";
+            },
+            getInstanceName() {
+                return "workspaceTabs";
+            }
+        };
+
+        registry.register(inspector);
+        registry.register(workspace);
+
+        expect(inspector.getInstanceId()).toBe("inspectorTabs");
+        expect(workspace.getInstanceId()).toBe("workspaceTabs");
+        expect(registry.getInstanceById("inspectorTabs")).toBe(inspector);
+        expect(registry.getInstances()).toEqual([inspector, workspace]);
+    });
+
 });

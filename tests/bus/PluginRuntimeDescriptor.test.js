@@ -112,4 +112,23 @@ describe("PluginRuntimeDescriptor", () => {
         });
     });
 
+    it("reports canonical plugin id separately from a configured runtime instance name", () => {
+        let plugin = {
+            getPluginId() {
+                return "TabbedPane";
+            },
+            getName() {
+                return "inspectorTabs";
+            },
+            getInstanceId() {
+                return "inspectorTabs";
+            }
+        };
+
+        expect(createPluginRuntimeDescriptor(plugin)).toMatchObject({
+            pluginId: "TabbedPane",
+            instanceId: "inspectorTabs"
+        });
+    });
+
 });

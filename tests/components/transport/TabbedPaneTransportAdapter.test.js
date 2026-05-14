@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it, vi} from "vitest";
+import BusRouter from "../../../src/bus/BusRouter.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
-import {TABBED_PANE_SELECT_TAB} from "../../../src/components/TabbedPaneIntentNames.js";
+import {
+    TABBED_PANE_INTENT_FAMILY,
+    TABBED_PANE_SELECT_TAB
+} from "../../../src/components/TabbedPaneIntentNames.js";
 
 describe("TabbedPaneTransportAdapter", () => {
 
@@ -20,6 +24,57 @@ describe("TabbedPaneTransportAdapter", () => {
 
         expect(handled).toBe(true);
         expect(tabbedPane.selectContext).toHaveBeenCalledWith("ctx-a");
+    });
+
+    it("uses runtime identity and room to route several tabbed panes independently", () => {
+        let inspector = new TabbedPane();
+        let workspace = new TabbedPane();
+        inspector.setRuntimeIdentity({
+            instanceName: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        workspace.setRuntimeIdentity({
+            instanceName: "workspaceTabs",
+            room: "workspace.host"
+        });
+        let inspectorAdapter = new TabbedPaneTransportAdapter(inspector);
+        let workspaceAdapter = new TabbedPaneTransportAdapter(workspace);
+        let router = new BusRouter();
+
+        vi.spyOn(inspector, "selectContext").mockReturnValue(true);
+        vi.spyOn(workspace, "selectContext").mockReturnValue(true);
+        router.registerPlugin(inspectorAdapter);
+        router.registerPlugin(workspaceAdapter);
+
+        expect(inspectorAdapter.getPluginId()).toBe("TabbedPane");
+        expect(inspectorAdapter.getName()).toBe("inspectorTabs");
+        expect(inspectorAdapter.getInstanceId()).toBe("inspectorTabs");
+        expect(inspectorAdapter.getTransportMessageDescriptors().accept[TABBED_PANE_SELECT_TAB]).toMatchObject({
+            family: TABBED_PANE_INTENT_FAMILY,
+            room: "workspace.inspector.tabs"
+        });
+
+        router.dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: TABBED_PANE_INTENT_FAMILY,
+            room: "workspace.inspector.tabs",
+            meta: {
+                contextId: "ctx-inspector"
+            }
+        });
+        router.dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: TABBED_PANE_INTENT_FAMILY,
+            room: "workspace.host",
+            meta: {
+                contextId: "ctx-workspace"
+            }
+        });
+
+        expect(inspector.selectContext).toHaveBeenCalledTimes(1);
+        expect(inspector.selectContext).toHaveBeenCalledWith("ctx-inspector");
+        expect(workspace.selectContext).toHaveBeenCalledTimes(1);
+        expect(workspace.selectContext).toHaveBeenCalledWith("ctx-workspace");
     });
 
 });

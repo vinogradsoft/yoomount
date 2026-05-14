@@ -2,6 +2,10 @@ import {
     assignPluginInstanceId,
     resolvePluginInstanceId
 } from "./PluginInstanceIdentity";
+import {
+    resolvePluginId as resolveRuntimePluginId,
+    resolvePluginInstanceName
+} from "./PluginIdentity";
 
 export default class PluginInstanceRegistry {
 
@@ -81,14 +85,7 @@ export default class PluginInstanceRegistry {
             return instance;
         }
 
-        if (instance == null || typeof instance.getName !== "function") {
-            return null;
-        }
-
-        let pluginId = instance.getName();
-        return typeof pluginId === "string" && pluginId.length > 0
-            ? pluginId
-            : null;
+        return resolveRuntimePluginId(instance);
     }
 
     resolveInstanceId(instance) {
@@ -128,7 +125,8 @@ export default class PluginInstanceRegistry {
             return instance;
         }
 
-        assignPluginInstanceId(instance, this.createInstanceId(pluginId));
+        let instanceName = resolvePluginInstanceName(instance);
+        assignPluginInstanceId(instance, instanceName != null ? instanceName : this.createInstanceId(pluginId));
         return instance;
     }
 

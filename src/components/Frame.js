@@ -67,6 +67,10 @@ export default class Frame extends Container {
         env.name = this.name;
         env.title = this.title;
         env.description = this.description;
+        let runtime = this.getRuntimeIdentityEnvironment();
+        if (runtime != null) {
+            env.runtime = runtime;
+        }
         let overrides = this.getRoleOverridesEnvironment();
         if (overrides != null) {
             env.roleOverrides = overrides;

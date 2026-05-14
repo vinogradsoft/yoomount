@@ -21,10 +21,54 @@ export default class ComponentTransportAdapter {
         return this.component;
     }
 
-    getName() {
+    getPluginId() {
         let component = this.getComponent();
+        if (component != null && typeof component.getRuntimePluginId === "function") {
+            let pluginId = component.getRuntimePluginId();
+            if (typeof pluginId === "string" && pluginId.length > 0) {
+                return pluginId;
+            }
+        }
+
+        if (component != null && component.constructor != null && typeof component.constructor.name === "string") {
+            return component.constructor.name;
+        }
+
         return component != null && typeof component.getName === "function"
             ? component.getName()
+            : null;
+    }
+
+    getName() {
+        let instanceName = this.getInstanceName();
+        return instanceName != null ? instanceName : this.getPluginId();
+    }
+
+    getInstanceName() {
+        let component = this.getComponent();
+        if (component == null || typeof component.getRuntimeInstanceName !== "function") {
+            return null;
+        }
+
+        let instanceName = component.getRuntimeInstanceName();
+        return typeof instanceName === "string" && instanceName.length > 0
+            ? instanceName
+            : null;
+    }
+
+    getInstanceId() {
+        return this.getInstanceName();
+    }
+
+    getRuntimeRoom() {
+        let component = this.getComponent();
+        if (component == null || typeof component.getRuntimeRoom !== "function") {
+            return null;
+        }
+
+        let room = component.getRuntimeRoom();
+        return typeof room === "string" && room.length > 0
+            ? room
             : null;
     }
 

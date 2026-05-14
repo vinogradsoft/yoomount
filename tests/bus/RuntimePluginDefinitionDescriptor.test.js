@@ -125,4 +125,79 @@ describe("RuntimePluginDefinitionDescriptor", () => {
         });
     });
 
+    it("uses getPluginId as the canonical definition id when getName is an instance name", () => {
+        let descriptor = createRuntimePluginDefinitionDescriptor({
+            getPluginId() {
+                return "TabbedPane";
+            },
+            getName() {
+                return "inspectorTabs";
+            },
+            getType() {
+                return "system";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                };
+            },
+            getCapabilityDeclarations() {
+                return [{
+                    name: "workspace-host",
+                    scope: "global",
+                    room: "workspace.inspector.tabs",
+                    actions: ["open-context"]
+                }];
+            }
+        });
+
+        expect(descriptor).toMatchObject({
+            pluginId: "TabbedPane",
+            pluginType: "system",
+            manifest: {
+                identity: {
+                    id: "TabbedPane"
+                },
+                capabilities: [{
+                    name: "workspace-host",
+                    scope: "global",
+                    room: "workspace.inspector.tabs",
+                    actions: ["open-context"]
+                }]
+            }
+        });
+    });
+
+    it("builds an empty transport definition for quiet component plugins", () => {
+        let descriptor = createRuntimePluginDefinitionDescriptor({
+            getPluginId() {
+                return "TopBar";
+            },
+            getName() {
+                return "topBar";
+            },
+            getType() {
+                return "system";
+            }
+        });
+
+        expect(descriptor).toMatchObject({
+            pluginId: "TopBar",
+            pluginType: "system",
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            },
+            manifest: {
+                identity: {
+                    id: "TopBar"
+                },
+                capabilities: []
+            }
+        });
+    });
+
 });

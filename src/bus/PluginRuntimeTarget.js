@@ -1,17 +1,10 @@
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
+import {resolvePluginId} from "./PluginIdentity";
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
         : null;
-}
-
-function resolvePluginId(plugin = null) {
-    if (plugin == null || typeof plugin.getName !== "function") {
-        return null;
-    }
-
-    return resolveString(plugin.getName());
 }
 
 export function createPluginRuntimeTarget(plugin = null) {

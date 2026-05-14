@@ -1,4 +1,5 @@
 import {createPluginRuntimeDescriptor} from "../bus/PluginRuntimeDescriptor";
+import {resolvePluginId} from "../bus/PluginIdentity";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -31,11 +32,11 @@ function resolvePluginInstanceResolver(getRuntime = null) {
 export function createPluginRuntimeDebugApi(getRuntime = null) {
     function describePlugin(plugin, runtimeCoordinator = null) {
         let definitionRegistry = api.getPluginDefinitionRegistry();
-        let definition = plugin != null
-            && typeof plugin.getName === "function"
+        let pluginId = resolvePluginId(plugin);
+        let definition = pluginId != null
             && definitionRegistry != null
             && typeof definitionRegistry.getDefinition === "function"
-            ? definitionRegistry.getDefinition(plugin.getName())
+            ? definitionRegistry.getDefinition(pluginId)
             : null;
         return createPluginRuntimeDescriptor(plugin, {
             definition: definition,

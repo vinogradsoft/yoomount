@@ -46,8 +46,17 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
     }
 
     getTransportMessageDescriptors() {
+        let room = this.getRuntimeRoom();
+        let accept = {};
+        for (let messageName of Object.getOwnPropertyNames(TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS)) {
+            accept[messageName] = {
+                ...TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS[messageName],
+                room: room || TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS[messageName].room
+            };
+        }
+
         return {
-            accept: TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS,
+            accept: accept,
             publish: {},
             subscribe: {}
         };

@@ -238,6 +238,14 @@ export default class TabbedPane extends Container {
     }
 
     getCapabilityDeclarations() {
+        let room = this.getRuntimeRoom();
+        if (typeof room === "string" && room.length > 0 && room !== WORKSPACE_HOST_CAPABILITY_DECLARATION.room) {
+            return [{
+                ...WORKSPACE_HOST_CAPABILITY_DECLARATION,
+                room: room
+            }];
+        }
+
         return [WORKSPACE_HOST_CAPABILITY_DECLARATION];
     }
 

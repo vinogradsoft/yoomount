@@ -64,4 +64,38 @@ describe("TabbedPane", () => {
         });
         expect(tabbedPane.getCapabilityApi("unknown-capability")).toBe(null);
     });
+
+    it("loads runtime identity from component environment config", () => {
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.buildFromEnvironment({
+            getDefinition() {
+                return {
+                    runtime: {
+                        pluginId: "TabbedPane",
+                        instanceName: "inspectorTabs",
+                        room: "workspace.inspector.tabs"
+                    }
+                };
+            }
+        });
+
+        expect(tabbedPane.getRuntimeIdentity()).toEqual({
+            pluginId: "TabbedPane",
+            instanceName: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        expect(tabbedPane.getCapabilityDeclarations()[0]).toMatchObject({
+            name: WORKSPACE_HOST_CAPABILITY,
+            room: "workspace.inspector.tabs"
+        });
+        expect(tabbedPane.toConfig()).toMatchObject({
+            component: "TabbedPane",
+            runtime: {
+                pluginId: "TabbedPane",
+                instanceName: "inspectorTabs",
+                room: "workspace.inspector.tabs"
+            }
+        });
+    });
 });

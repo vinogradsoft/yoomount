@@ -76,6 +76,18 @@ Plugins may act as:
 
 The platform must support independent plugins and cooperating plugins alike.
 
+### Plugin runtime identity
+
+`pluginId` identifies the plugin definition or component type.
+It must not be used as the unique runtime identity of a concrete instance.
+
+Concrete runtime instances are identified by `instanceId`.
+For component plugins, `runtime.instanceName` in the component config is the stable configured instance identity and is assigned as the runtime `instanceId`.
+If no configured instance name exists, the registry may assign a generated instance id under the plugin id.
+
+Runtime rooms are message routing scopes.
+A component plugin may declare `runtime.room` so that several instances of the same `pluginId` can accept the same semantic messages without colliding.
+
 ### Capability contracts over plugin-name coupling
 
 Prefer capability contracts over hardcoded knowledge of specific plugin ids.
@@ -192,4 +204,3 @@ Applications built on top may define:
 - domain capabilities
 
 Do not hardcode one specific end-user product model into the platform core.
-

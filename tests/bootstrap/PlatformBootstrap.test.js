@@ -7,6 +7,7 @@ import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModule
 import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
+import Component from "../../src/components/Component.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
 
@@ -284,6 +285,56 @@ describe("PlatformBootstrap", () => {
         expect(registeredPlugins).toHaveLength(1);
         expect(registeredPlugins[0]).not.toBe(component);
         expect(registeredPlugins[0].getName()).toBe("TabbedPane");
+    });
+
+    it("registers quiet runtime components as plugins with empty transport", () => {
+        let listener = null;
+        let publishedDefinitions = [];
+        let registeredPlugins = [];
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let environment = {
+            addCreationListener(value) {
+                listener = value;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return {
+                    upsert(definition) {
+                        publishedDefinitions.push(definition);
+                    }
+                };
+            },
+            registerPlugin(plugin) {
+                registeredPlugins.push(plugin);
+            }
+        };
+        let component = new Component();
+        component.setName("PlainPanel");
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        listener.componentCreated({
+            getValue() {
+                return component;
+            }
+        });
+
+        expect(publishedDefinitions).toHaveLength(1);
+        expect(publishedDefinitions[0]).toMatchObject({
+            pluginId: "PlainPanel",
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            }
+        });
+        expect(registeredPlugins).toEqual([component]);
     });
 
     it("prepares runtime config by resolving plugin catalog manifest refs before bootstrap", async () => {

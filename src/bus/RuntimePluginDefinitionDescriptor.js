@@ -3,6 +3,7 @@ import {
     normalizeSupportedVisualRuntimeProfiles,
     normalizeVisualRuntimeProfile
 } from "./VisualRuntimeProfile";
+import {resolvePluginId} from "./PluginIdentity";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -79,11 +80,11 @@ function resolveDefaultRuntimeProfile(plugin, supportedProfiles = []) {
 }
 
 export function createRuntimePluginDefinitionDescriptor(plugin = null) {
-    if (plugin == null || typeof plugin !== "object" || typeof plugin.getName !== "function") {
+    if (plugin == null || typeof plugin !== "object") {
         return null;
     }
 
-    let pluginId = resolveString(plugin.getName());
+    let pluginId = resolvePluginId(plugin);
     if (pluginId == null) {
         return null;
     }
@@ -115,13 +116,6 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
     let capabilities = typeof plugin.getCapabilityDeclarations === "function"
         ? cloneValue(plugin.getCapabilityDeclarations() || [])
         : [];
-    if (Object.getOwnPropertyNames(accept).length === 0
-        && Object.getOwnPropertyNames(publish).length === 0
-        && Object.getOwnPropertyNames(subscribe).length === 0
-        && capabilities.length === 0) {
-        return null;
-    }
-
     return {
         pluginId: pluginId,
         manifest: {

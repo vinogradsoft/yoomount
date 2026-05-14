@@ -330,6 +330,7 @@ export default class Container extends Component {
     }
 
     buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
         let object = environment.getDefinition();
         this.applyRoleOverrides(object.roleOverrides);
         let childConfigs = this.getChildConfigs(object);
@@ -361,6 +362,10 @@ export default class Container extends Component {
         let env = {};
         env.component = this.constructor.name;
         env.role = this.role;
+        let runtime = this.getRuntimeIdentityEnvironment();
+        if (runtime != null) {
+            env.runtime = runtime;
+        }
         let overrides = this.getRoleOverridesEnvironment();
         if (overrides != null) {
             env.roleOverrides = overrides;
