@@ -34,6 +34,12 @@ describe("TabbedPane", () => {
         let tabbedPane = new TabbedPane();
         let contextComponent = {id: "component-a"};
         let contextApi = {id: "context-api-a"};
+        tabbedPane.setRuntimeContract({
+            pluginId: "WorkspaceTabs",
+            instanceName: "workspaceTabs",
+            room: "workspace.host",
+            capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+        });
 
         vi.spyOn(tabbedPane, "openContext").mockReturnValue({
             index: 0,
@@ -86,10 +92,7 @@ describe("TabbedPane", () => {
             instanceName: "inspectorTabs",
             room: "workspace.inspector.tabs"
         });
-        expect(tabbedPane.getCapabilityDeclarations()[0]).toMatchObject({
-            name: WORKSPACE_HOST_CAPABILITY,
-            room: "workspace.inspector.tabs"
-        });
+        expect(tabbedPane.getCapabilityDeclarations()).toEqual([]);
         expect(tabbedPane.toConfig()).toMatchObject({
             component: "TabbedPane",
             runtime: {
@@ -100,7 +103,7 @@ describe("TabbedPane", () => {
         });
     });
 
-    it("can replace workspace defaults with a configured runtime contract", () => {
+    it("uses a configured runtime contract without inheriting workspace defaults", () => {
         let tabbedPane = new TabbedPane();
 
         tabbedPane.buildFromEnvironment({

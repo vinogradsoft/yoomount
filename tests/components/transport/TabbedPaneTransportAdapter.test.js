@@ -6,10 +6,19 @@ import TabbedPane from "../../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
 import {
     TABBED_PANE_INTENT_FAMILY,
+    TABBED_PANE_INTENT_ROOM,
+    resolveTabbedPaneIntentDescriptor,
     TABBED_PANE_SELECT_TAB
 } from "../../../src/components/TabbedPaneIntentNames.js";
 
 describe("TabbedPaneTransportAdapter", () => {
+
+    it("keeps tab intent descriptors generic until runtime assigns a room", () => {
+        expect(TABBED_PANE_INTENT_ROOM).toBe(null);
+        expect(resolveTabbedPaneIntentDescriptor(TABBED_PANE_SELECT_TAB)).toEqual({
+            family: TABBED_PANE_INTENT_FAMILY
+        });
+    });
 
     it("translates transport select intent into semantic workspace selection", () => {
         let tabbedPane = new TabbedPane();
@@ -29,13 +38,27 @@ describe("TabbedPaneTransportAdapter", () => {
     it("uses runtime identity and room to route several tabbed panes independently", () => {
         let inspector = new TabbedPane();
         let workspace = new TabbedPane();
-        inspector.setRuntimeIdentity({
+        inspector.setRuntimeContract({
             instanceName: "inspectorTabs",
-            room: "workspace.inspector.tabs"
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {
+                        family: TABBED_PANE_INTENT_FAMILY
+                    }
+                }
+            }
         });
-        workspace.setRuntimeIdentity({
+        workspace.setRuntimeContract({
             instanceName: "workspaceTabs",
-            room: "workspace.host"
+            room: "workspace.host",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {
+                        family: TABBED_PANE_INTENT_FAMILY
+                    }
+                }
+            }
         });
         let inspectorAdapter = new TabbedPaneTransportAdapter(inspector);
         let workspaceAdapter = new TabbedPaneTransportAdapter(workspace);

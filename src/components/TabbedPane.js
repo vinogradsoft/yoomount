@@ -4,10 +4,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
-import {
-    WORKSPACE_HOST_CAPABILITY,
-    WORKSPACE_HOST_CAPABILITY_DECLARATION
-} from "../planning/WorkspaceCapabilityNames";
+import {WORKSPACE_HOST_CAPABILITY} from "../planning/WorkspaceCapabilityNames";
 
 export const TABBED_PANE_CONTENT_SWITCH_STRATEGIES = Object.freeze({
     RETAIN_MOUNTED: "retain-mounted",
@@ -238,11 +235,11 @@ export default class TabbedPane extends Container {
     }
 
     hasWorkspaceHostCapabilityDeclaration() {
-        if (!this.hasRuntimeCapabilityDeclarations()) {
-            return true;
+        let declarations = this.getRuntimeCapabilityDeclarations();
+        if (!Array.isArray(declarations)) {
+            return false;
         }
 
-        let declarations = this.getRuntimeCapabilityDeclarations();
         for (let i = 0; i < declarations.length; i++) {
             if (declarations[i] != null && declarations[i].name === WORKSPACE_HOST_CAPABILITY) {
                 return true;
@@ -253,19 +250,7 @@ export default class TabbedPane extends Container {
     }
 
     getCapabilityDeclarations() {
-        if (this.hasRuntimeCapabilityDeclarations()) {
-            return this.getRuntimeCapabilityDeclarations();
-        }
-
-        let room = this.getRuntimeRoom();
-        if (typeof room === "string" && room.length > 0 && room !== WORKSPACE_HOST_CAPABILITY_DECLARATION.room) {
-            return [{
-                ...WORKSPACE_HOST_CAPABILITY_DECLARATION,
-                room: room
-            }];
-        }
-
-        return [WORKSPACE_HOST_CAPABILITY_DECLARATION];
+        return this.getRuntimeCapabilityDeclarations() || [];
     }
 
     getCapabilityApi(capabilityName) {

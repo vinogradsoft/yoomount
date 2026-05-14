@@ -237,7 +237,7 @@ describe("PlatformBootstrap", () => {
         expect(storedAssembly).toEqual(published.assembly);
     });
 
-    it("registers runtime component definitions before registering component plugins in the bus", () => {
+    it("registers generic runtime component definitions before registering component plugins in the bus", () => {
         let listener = null;
         let publishedDefinitions = [];
         let registeredPlugins = [];
@@ -278,8 +278,13 @@ describe("PlatformBootstrap", () => {
         expect(publishedDefinitions).toHaveLength(1);
         expect(publishedDefinitions[0]).toMatchObject({
             pluginId: "TabbedPane",
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            },
             manifest: {
-                capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+                capabilities: []
             }
         });
         expect(registeredPlugins).toHaveLength(1);

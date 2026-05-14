@@ -1,7 +1,6 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
     TABBED_PANE_CLOSE_TAB,
-    TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
@@ -46,20 +45,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
     }
 
     getTransportMessageDescriptors() {
-        let room = this.getRuntimeRoom();
-        let accept = {};
-        for (let messageName of Object.getOwnPropertyNames(TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS)) {
-            accept[messageName] = {
-                ...TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS[messageName],
-                room: room || TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS[messageName].room
-            };
-        }
-
-        return this.resolveRuntimeTransportMessageDescriptors({
-            accept: accept,
-            publish: {},
-            subscribe: {}
-        });
+        return this.resolveRuntimeTransportMessageDescriptors();
     }
 
     getTransportHandlers() {
