@@ -16,6 +16,10 @@ import {
     resolveBusMessageName,
     resolveBusMessageRoom
 } from "./BusMessageDescriptor";
+import {
+    isFanOutMessage,
+    isOwnerRoutedMessage
+} from "./MessageRoutingPolicy";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
 import {resolvePluginId} from "./PluginIdentity";
 
@@ -138,6 +142,7 @@ export default class BusRouter {
 
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
+            this.assertAcceptRoutingPolicy(descriptor);
             this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
             this.setRoute(descriptor.name, descriptor.family, descriptor.room, handlerBinding);
         }
@@ -163,6 +168,7 @@ export default class BusRouter {
 
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
+            this.assertPublishRoutingPolicy(descriptor);
             this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
             this.setRoute(descriptor.name, descriptor.family, descriptor.room, hub);
         }
@@ -352,7 +358,10 @@ export default class BusRouter {
         return {
             name: resolveString(messageName),
             family: resolveTransportMessageFamily(descriptor),
-            room: resolveTransportMessageRoom(descriptor)
+            room: resolveTransportMessageRoom(descriptor),
+            routing: descriptor != null && typeof descriptor === "object" && typeof descriptor.routing === "string"
+                ? descriptor.routing
+                : null
         };
     }
 
@@ -383,6 +392,18 @@ export default class BusRouter {
     assertRouteVacant(messageName, family = null, room = null) {
         if (this.resolveExactRoute(messageName, family, room) != null) {
             throw new Error(this.createDuplicateMessageError(messageName, family, room));
+        }
+    }
+
+    assertAcceptRoutingPolicy(descriptor) {
+        if (isFanOutMessage(descriptor)) {
+            throw new Error("Message " + descriptor.name + " is fan-out routed and cannot be registered as an accepted owner route");
+        }
+    }
+
+    assertPublishRoutingPolicy(descriptor) {
+        if (isOwnerRoutedMessage(descriptor)) {
+            throw new Error("Message " + descriptor.name + " is owner routed and cannot be registered as a published fan-out route");
         }
     }
 

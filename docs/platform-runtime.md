@@ -202,6 +202,34 @@ Routing должен различать хотя бы две ситуации:
 - command/request, где нужен предсказуемый владелец или набор владельцев
 - fan-out event/fact, где несколько участников могут слушать одно событие
 
+По умолчанию:
+- `command` и `request` являются owner-routed сообщениями и должны объявляться в
+  `transport.accept`
+- `event` и `fact` являются fan-out сообщениями и должны объявляться в
+  `transport.publish` плюс `transport.subscribe`
+
+Если нужен осознанный нестандартный случай, descriptor может явно задать
+`routing`:
+
+```json
+{
+    "transport": {
+        "publish": {
+            "COMMAND_OBSERVED": {
+                "family": "command",
+                "routing": "fan-out"
+            }
+        },
+        "accept": {
+            "SNAPSHOT_FACT_REBUILD": {
+                "family": "fact",
+                "routing": "owner"
+            }
+        }
+    }
+}
+```
+
 Чтобы не получать циклы, сообщения должны иметь достаточно контекста для
 диагностики и фильтрации: источник, room, family/type, target при необходимости,
 correlation/causation при необходимости.

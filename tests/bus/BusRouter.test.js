@@ -126,24 +126,45 @@ describe("BusRouter", () => {
         expect(preview.handler).toHaveBeenCalledWith({name: "PING", room: "workspace.preview"});
     });
 
-    it("allows one accepted message owner per family and dispatches exact family matches", () => {
+    it("allows one accepted message owner per owner-routed family and dispatches exact family matches", () => {
         let router = new BusRouter();
         let commandHandler = createAcceptingPlugin("PING", vi.fn(), {
             family: "command"
         });
-        let factHandler = createAcceptingPlugin("PING", vi.fn(), {
-            family: "fact"
+        let requestHandler = createAcceptingPlugin("PING", vi.fn(), {
+            family: "request"
         });
 
         router.registerPlugin(commandHandler);
-        router.registerPlugin(factHandler);
+        router.registerPlugin(requestHandler);
         router.dispatch({name: "PING", family: "command"});
-        router.dispatch({name: "PING", family: "fact"});
+        router.dispatch({name: "PING", family: "request"});
 
         expect(commandHandler.handler).toHaveBeenCalledTimes(1);
         expect(commandHandler.handler).toHaveBeenCalledWith({name: "PING", family: "command"});
-        expect(factHandler.handler).toHaveBeenCalledTimes(1);
-        expect(factHandler.handler).toHaveBeenCalledWith({name: "PING", family: "fact"});
+        expect(requestHandler.handler).toHaveBeenCalledTimes(1);
+        expect(requestHandler.handler).toHaveBeenCalledWith({name: "PING", family: "request"});
+    });
+
+    it("rejects fan-out families as accepted owner routes unless routing is explicit", () => {
+        let router = new BusRouter();
+        let eventHandler = createAcceptingPlugin("PING", vi.fn(), {
+            family: "event"
+        });
+        let explicitOwnerHandler = createAcceptingPlugin("PING", vi.fn(), {
+            family: "fact",
+            routing: "owner"
+        });
+
+        expect(() => router.registerPlugin(eventHandler)).toThrow(
+            "Message PING is fan-out routed and cannot be registered as an accepted owner route"
+        );
+
+        router.registerPlugin(explicitOwnerHandler);
+        router.dispatch({name: "PING", family: "fact"});
+
+        expect(explicitOwnerHandler.handler).toHaveBeenCalledTimes(1);
+        expect(explicitOwnerHandler.handler).toHaveBeenCalledWith({name: "PING", family: "fact"});
     });
 
     it("falls back from room-specific dispatch to an unscoped accepted route", () => {
@@ -200,6 +221,36 @@ describe("BusRouter", () => {
         router.dispatch({name: "TOPIC_CHANGED", payload: {version: 2}});
 
         expect(subscriber.handler).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects owner families as published fan-out routes unless routing is explicit", () => {
+        let router = new BusRouter();
+        let commandPublisher = createPublishingPlugin(["RUN_COMMAND"], {
+            RUN_COMMAND: {
+                family: "command"
+            }
+        });
+        let explicitFanOutPublisher = createPublishingPlugin(["COMMAND_OBSERVED"], {
+            COMMAND_OBSERVED: {
+                family: "command",
+                routing: "fan-out"
+            }
+        });
+        let subscriber = createSubscriber("COMMAND_OBSERVED", vi.fn(), {
+            family: "command",
+            routing: "fan-out"
+        });
+
+        expect(() => router.registerPlugin(commandPublisher)).toThrow(
+            "Message RUN_COMMAND is owner routed and cannot be registered as a published fan-out route"
+        );
+
+        router.registerPlugin(explicitFanOutPublisher);
+        router.subscribeDeclaredMessages(subscriber);
+        router.dispatch({name: "COMMAND_OBSERVED", family: "command"});
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({name: "COMMAND_OBSERVED", family: "command"});
     });
 
     it("injects a plugin sender that enriches raw publish messages from declared transport descriptors", () => {

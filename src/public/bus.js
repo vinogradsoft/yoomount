@@ -68,6 +68,12 @@ export {
     supportsDeferredEndpoint
 } from "../bus/PluginDefinitionDescriptor";
 export {
+    isFanOutMessage,
+    isOwnerRoutedMessage,
+    MESSAGE_ROUTING_POLICIES,
+    resolveMessageRoutingPolicy
+} from "../bus/MessageRoutingPolicy";
+export {
     resolveDeclaredCapabilities as resolvePluginDeclaredCapabilities,
     resolveOptionalCapabilities as resolvePluginOptionalCapabilities,
     resolveRequiredCapabilities as resolvePluginRequiredCapabilities
