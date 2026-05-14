@@ -128,7 +128,7 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
                 visual: pluginType === "visible",
                 lazyLoad: false,
                 deferredEndpointAllowed: false,
-                singleton: true,
+                singleton: false,
                 supportedProfiles: cloneValue(supportedProfiles),
                 defaultProfile: defaultProfile
             },

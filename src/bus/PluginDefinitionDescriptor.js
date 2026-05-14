@@ -249,6 +249,54 @@ export function createPluginDefinitionDescriptor(input = null) {
     };
 }
 
+export function resolvePluginDefinitionDescriptor(plugin = null) {
+    if (plugin == null || typeof plugin !== "object") {
+        return null;
+    }
+
+    if (typeof plugin.getDefinitionDescriptor === "function") {
+        let rawDefinition = plugin.getDefinitionDescriptor();
+        if (rawDefinition != null && typeof rawDefinition === "object") {
+            let definition = createPluginDefinitionDescriptor(rawDefinition);
+            return definition != null ? definition : rawDefinition;
+        }
+    }
+
+    if (plugin.definitionDescriptor != null && typeof plugin.definitionDescriptor === "object") {
+        let definition = createPluginDefinitionDescriptor(plugin.definitionDescriptor);
+        return definition != null ? definition : plugin.definitionDescriptor;
+    }
+
+    return null;
+}
+
+export function assignPluginDefinitionDescriptor(plugin = null, definition = null) {
+    let descriptor = createPluginDefinitionDescriptor(definition);
+    if (plugin == null || typeof plugin !== "object" || descriptor == null) {
+        return null;
+    }
+
+    Object.defineProperty(plugin, "definitionDescriptor", {
+        configurable: true,
+        enumerable: false,
+        writable: true,
+        value: cloneDescriptorValue(descriptor)
+    });
+
+    if (typeof plugin.getDefinitionDescriptor !== "function") {
+        Object.defineProperty(plugin, "getDefinitionDescriptor", {
+            configurable: true,
+            enumerable: false,
+            writable: true,
+            value() {
+                return this.definitionDescriptor || null;
+            }
+        });
+    }
+
+    return plugin.definitionDescriptor;
+}
+
 export function resolveAcceptedMessageNames(definition = null) {
     return resolveAcceptedNames(definition);
 }

@@ -2,6 +2,7 @@ import Frame from "../components/Frame";
 import Bus from "../bus/Bus";
 import {createReplayContributionRegistry} from "../bus/ReplayContributionRegistry";
 import {createRuntimePluginDefinitionDescriptor} from "../bus/RuntimePluginDefinitionDescriptor";
+import {assignPluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
 import DocumentHeadAssetLoader from "./DocumentHeadAssetLoader";
 import FrameEnvironment from "./FrameEnvironment";
 import PluginCatalogManifestResolver from "./PluginCatalogManifestResolver";
@@ -355,6 +356,7 @@ export default class PlatformBootstrap {
                     ? bus.getPluginDefinitionRegistry()
                     : null;
                 let definition = createRuntimePluginDefinitionDescriptor(participant);
+                assignPluginDefinitionDescriptor(participant, definition);
                 if (definitionRegistry != null
                     && typeof definitionRegistry.upsert === "function"
                     && definition != null) {

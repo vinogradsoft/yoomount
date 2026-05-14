@@ -5,6 +5,7 @@ import {
 import {
     resolveAcceptedMessageDescriptors,
     resolvePublishedMessageDescriptors,
+    resolvePluginDefinitionDescriptor,
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
 import {createVisualRuntimeProfileDescriptor} from "./VisualRuntimeProfile";
@@ -61,23 +62,6 @@ function resolveRuntimeState(plugin) {
         : null;
 }
 
-function resolveDefinitionDescriptor(plugin) {
-    if (plugin == null || typeof plugin !== "object") {
-        return null;
-    }
-
-    if (typeof plugin.getDefinitionDescriptor === "function") {
-        let definition = plugin.getDefinitionDescriptor();
-        return definition != null && typeof definition === "object"
-            ? definition
-            : null;
-    }
-
-    return plugin.definitionDescriptor != null && typeof plugin.definitionDescriptor === "object"
-        ? plugin.definitionDescriptor
-        : null;
-}
-
 function resolveDeclaredTransport(plugin, key) {
     if (plugin == null || typeof plugin.getTransportMessageDescriptors !== "function") {
         return {};
@@ -121,7 +105,7 @@ export function createPluginRuntimeDescriptor(plugin, {
         return null;
     }
 
-    let resolvedDefinition = definition != null ? definition : resolveDefinitionDescriptor(plugin);
+    let resolvedDefinition = definition != null ? definition : resolvePluginDefinitionDescriptor(plugin);
     let acceptedDescriptors = resolvedDefinition != null
         ? resolveAcceptedMessageDescriptors(resolvedDefinition)
         : resolveDeclaredTransport(plugin, "accept");

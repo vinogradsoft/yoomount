@@ -3,6 +3,7 @@ import MessageSubscriptionHub from "./MessageSubscriptionHub";
 import {
     resolveAcceptedMessageDescriptors,
     resolvePublishedMessageDescriptors,
+    resolvePluginDefinitionDescriptor,
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
 import PluginTransportSender from "./PluginTransportSender";
@@ -324,6 +325,11 @@ export default class BusRouter {
     }
 
     resolvePluginDefinition(plugin) {
+        let instanceDefinition = resolvePluginDefinitionDescriptor(plugin);
+        if (instanceDefinition != null) {
+            return instanceDefinition;
+        }
+
         let pluginId = resolvePluginId(plugin);
         if (pluginId != null
             && this.pluginDefinitionRegistry != null
@@ -334,16 +340,7 @@ export default class BusRouter {
             }
         }
 
-        if (plugin != null && typeof plugin.getDefinitionDescriptor === "function") {
-            let definition = plugin.getDefinitionDescriptor();
-            if (definition != null && typeof definition === "object") {
-                return definition;
-            }
-        }
-
-        return plugin != null && plugin.definitionDescriptor != null && typeof plugin.definitionDescriptor === "object"
-            ? plugin.definitionDescriptor
-            : null;
+        return null;
     }
 
     createRouteDescriptors(descriptorMap) {

@@ -100,6 +100,17 @@
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 
+Runtime contract живого component instance принадлежит самому instance. Global
+`PluginDefinitionRegistry` ключуется по `pluginId` и не может быть единственным
+источником instance-specific `room`, `transport` и `capabilities`: несколько
+экземпляров одного `pluginId` могут иметь разные rooms. Поэтому router и
+capability resolver сначала используют descriptor живого instance, а registry
+остается catalog/fallback для definition-level и deferred случаев.
+
+Runtime-registered component definition не должен объявляться singleton.
+Singleton может быть осознанной политикой конкретного plugin definition, но не
+правилом для component type.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.

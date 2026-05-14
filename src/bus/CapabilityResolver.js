@@ -1,4 +1,5 @@
 import {resolveDeclaredCapabilities} from "./PluginCapabilityDescriptor";
+import {resolvePluginDefinitionDescriptor} from "./PluginDefinitionDescriptor";
 import {
     createPluginRuntimeDescriptor,
     PLUGIN_RUNTIME_STATES
@@ -172,49 +173,96 @@ export default class CapabilityResolver {
             return [];
         }
 
+        let descriptors = [];
+        let livePluginIds = this.collectLiveInstanceDescriptors(name, descriptors);
         let definitions = this.pluginDefinitionRegistry != null && typeof this.pluginDefinitionRegistry.getDefinitions === "function"
             ? this.pluginDefinitionRegistry.getDefinitions()
             : [];
-        let descriptors = [];
 
         for (let i = 0; i < definitions.length; i++) {
             let definition = definitions[i];
-            let capabilities = resolveDeclaredCapabilities(definition);
-            if (capabilities.length === 0) {
+            if (definition == null || livePluginIds.has(definition.pluginId)) {
                 continue;
             }
 
-            let providerEntries = this.collectProviderEntries(definition);
-            for (let j = 0; j < capabilities.length; j++) {
-                let capability = capabilities[j];
-                if (capability.name !== name) {
-                    continue;
-                }
-
-                for (let k = 0; k < providerEntries.length; k++) {
-                    descriptors.push({
-                        capability: cloneValue(capability),
-                        provider: cloneValue(providerEntries[k].provider),
-                        ready: providerEntries[k].ready === true,
-                        deferred: providerEntries[k].deferred === true
-                    });
-                }
-            }
+            this.appendCapabilityDescriptors(name, definition, [this.createProviderEntryFromDefinition(definition)], descriptors);
         }
 
         return descriptors;
     }
 
-    collectProviderEntries(definition) {
-        let instances = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolveAllByPluginId === "function"
-            ? this.pluginInstanceResolver.resolveAllByPluginId(definition.pluginId)
-            : [];
+    collectLiveInstanceDescriptors(capabilityName, descriptors) {
+        let livePluginIds = new Set();
+        let instances = this.getLivePluginInstances();
 
-        if (instances.length > 0) {
-            return instances.map((instance) => this.createProviderEntryFromInstance(definition, instance));
+        for (let i = 0; i < instances.length; i++) {
+            let instance = instances[i];
+            let definition = this.resolveInstanceDefinition(instance);
+            let pluginId = definition != null && typeof definition.pluginId === "string"
+                ? definition.pluginId
+                : this.resolvePluginId(instance);
+            if (pluginId != null) {
+                livePluginIds.add(pluginId);
+            }
+            if (definition == null) {
+                continue;
+            }
+
+            this.appendCapabilityDescriptors(
+                capabilityName,
+                definition,
+                [this.createProviderEntryFromInstance(definition, instance)],
+                descriptors
+            );
         }
 
-        return [this.createProviderEntryFromDefinition(definition)];
+        return livePluginIds;
+    }
+
+    getLivePluginInstances() {
+        let registry = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.getPluginInstanceRegistry === "function"
+            ? this.pluginInstanceResolver.getPluginInstanceRegistry()
+            : null;
+        return registry != null && typeof registry.getInstances === "function"
+            ? registry.getInstances()
+            : [];
+    }
+
+    resolveInstanceDefinition(instance) {
+        let instanceDefinition = resolvePluginDefinitionDescriptor(instance);
+        if (instanceDefinition != null) {
+            return instanceDefinition;
+        }
+
+        let pluginId = this.resolvePluginId(instance);
+        return pluginId != null
+            && this.pluginDefinitionRegistry != null
+            && typeof this.pluginDefinitionRegistry.getDefinition === "function"
+            ? this.pluginDefinitionRegistry.getDefinition(pluginId)
+            : null;
+    }
+
+    appendCapabilityDescriptors(capabilityName, definition, providerEntries, descriptors) {
+        let capabilities = resolveDeclaredCapabilities(definition);
+        if (capabilities.length === 0) {
+            return;
+        }
+
+        for (let i = 0; i < capabilities.length; i++) {
+            let capability = capabilities[i];
+            if (capability.name !== capabilityName) {
+                continue;
+            }
+
+            for (let j = 0; j < providerEntries.length; j++) {
+                descriptors.push({
+                    capability: cloneValue(capability),
+                    provider: cloneValue(providerEntries[j].provider),
+                    ready: providerEntries[j].ready === true,
+                    deferred: providerEntries[j].deferred === true
+                });
+            }
+        }
     }
 
     createProviderEntryFromInstance(definition, instance) {

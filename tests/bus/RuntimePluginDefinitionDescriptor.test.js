@@ -71,6 +71,9 @@ describe("RuntimePluginDefinitionDescriptor", () => {
                 }
             },
             manifest: {
+                runtime: {
+                    singleton: false
+                },
                 capabilities: [{
                     name: "workspace-host",
                     scope: "global",

@@ -7,10 +7,12 @@ import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogMani
 import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModuleLoader.js";
 import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
+import Bus from "../../src/bus/Bus.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
@@ -588,6 +590,141 @@ describe("PlatformBootstrap", () => {
                 capabilities: []
             }
         });
+    });
+
+    it("keeps repeated component plugin instances scoped by instance runtime contracts", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment({
+            children: [
+                {
+                    component: "TabbedPane",
+                    role: "left",
+                    runtime: {
+                        pluginId: "GenericTabs",
+                        instanceName: "leftTabs",
+                        room: "workspace.left.tabs",
+                        transport: {
+                            accept: {
+                                [TABBED_PANE_SELECT_TAB]: {
+                                    family: "command"
+                                }
+                            },
+                            publish: {},
+                            subscribe: {}
+                        },
+                        capabilities: [{
+                            name: "tab-surface",
+                            scope: "room",
+                            actions: ["inspect"]
+                        }]
+                    }
+                },
+                {
+                    component: "TabbedPane",
+                    role: "right",
+                    runtime: {
+                        pluginId: "GenericTabs",
+                        instanceName: "rightTabs",
+                        room: "workspace.right.tabs",
+                        transport: {
+                            accept: {
+                                [TABBED_PANE_SELECT_TAB]: {
+                                    family: "command"
+                                }
+                            },
+                            publish: {},
+                            subscribe: {}
+                        },
+                        capabilities: [{
+                            name: "tab-surface",
+                            scope: "room",
+                            actions: ["inspect"]
+                        }]
+                    }
+                }
+            ]
+        });
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let instances = bus.getPluginInstanceResolver().resolveAllByPluginId("GenericTabs");
+        let left = bus.getPluginInstanceResolver().resolve({instanceId: "leftTabs"});
+        let right = bus.getPluginInstanceResolver().resolve({instanceId: "rightTabs"});
+
+        expect(instances).toHaveLength(2);
+        expect(left).toBeTruthy();
+        expect(right).toBeTruthy();
+        expect(bus.getCapabilityResolver().describe("tab-surface", {
+            room: "workspace.left.tabs"
+        })).toEqual([
+            expect.objectContaining({
+                capability: expect.objectContaining({
+                    room: "workspace.left.tabs"
+                }),
+                provider: expect.objectContaining({
+                    pluginId: "GenericTabs",
+                    instanceId: "leftTabs"
+                })
+            })
+        ]);
+        expect(bus.getCapabilityResolver().describe("tab-surface", {
+            room: "workspace.right.tabs"
+        })).toEqual([
+            expect.objectContaining({
+                capability: expect.objectContaining({
+                    room: "workspace.right.tabs"
+                }),
+                provider: expect.objectContaining({
+                    pluginId: "GenericTabs",
+                    instanceId: "rightTabs"
+                })
+            })
+        ]);
+
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.left.tabs",
+            payload: {
+                tabId: "missing"
+            }
+        })).not.toThrow();
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.right.tabs",
+            payload: {
+                tabId: "missing"
+            }
+        })).not.toThrow();
+
+        bus.unregisterPlugin(left);
+
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.left.tabs",
+            payload: {
+                tabId: "missing"
+            }
+        })).toThrow("Messages with the name " + TABBED_PANE_SELECT_TAB + " in family command and room workspace.left.tabs is not registered!");
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.right.tabs",
+            payload: {
+                tabId: "missing"
+            }
+        })).not.toThrow();
     });
 
     it("prepares runtime config by resolving plugin catalog manifest refs before bootstrap", async () => {
