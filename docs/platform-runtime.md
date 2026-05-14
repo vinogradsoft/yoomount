@@ -1,206 +1,209 @@
-# Platform Runtime
+# Runtime плагинов
 
-This file is normative for DnD, bus, transport, plugins, and replay.
+Этот документ описывает, какими должны быть плагины в платформе и как они должны
+общаться между собой. Он намеренно не описывает DnD, popup positioning, конкретный
+редактор или готовый продукт.
 
-## DnD rules
+Главная цель сейчас - убрать жесткость runtime так, чтобы один и тот же тип
+компонента можно было использовать в системе много раз без конфликтов.
 
-### DnD is a platform capability
+## Плагин
 
-Drag-and-drop must be implemented as a reusable platform capability, not as ad hoc logic inside individual leaf items.
+Плагин - это runtime-участник системы.
 
-Preferred DnD layers:
-- runtime/session
-- behavior/capability
-- drop surfaces
-- coordinator/program for composite targets
-- preview projector
-- feedback renderer/projector
-
-### Reorder belongs to the owner
-
-If something is reordered inside a container, reorder logic belongs to the container/coordinator/program level.
-
-Leaf items may describe drag payload.
-Leaf items must not own reorder behavior.
-
-### Composite drop targets must be explicit
-
-If a component behaves as one logical drop target across several areas, model this explicitly with:
-- multiple drop surfaces/zones
-- grouped or selective highlighting
-- coordinator/program logic
-
-### Separate domain DnD logic from visual feedback
-
-Do not mix:
-- accept/drop decision logic
-- DOM mutations
-- CSS feedback toggling
-- marker/overlay rendering
-
-Behavior/program objects should return declarative intent.
-UI/rendering should draw the feedback and preview.
-
-## Bus and transport
-
-### The bus is generic platform infrastructure
-
-The bus exists for:
-- transport
-- coordination
-- plugin interaction
-- pipeline composition
-- runtime lifecycle
-- record/replay
-- tracing
-- automation participants
-- remote/LLM participants
-
-Do not narrow the bus itself to one domain such as workspace, menu, or editor.
-
-### Plugin cooperation model
-
-Plugins may act as:
-- producer
-- consumer
-- transformer
-- reactor
-- observer
-- pipeline participant
-- hidden service
-- visual tool
-- automation actor
+Плагином может быть:
+- полезный корневой компонент
+- скрытый сервис
 - transport adapter
-- replay policy contributor
+- automation/replay участник
 - capability provider
+- lazy/surrogate endpoint
 
-The platform must support independent plugins and cooperating plugins alike.
+Полезный корневой компонент считается плагином даже тогда, когда у него пока нет
+сообщений шины. Если компонент может быть самостоятельной единицей композиции, он
+должен иметь runtime identity.
 
-### Plugin runtime identity
+Примеры полезных компонентных плагинов:
+- `TabbedPane`
+- `MenuBar`
+- `Palettes`
+- `Instruments`
+- будущий property panel
+- будущий editor/document host
 
-`pluginId` identifies the plugin definition or component type.
-It must not be used as the unique runtime identity of a concrete instance.
+Внутренние structural parts полезной единицы не обязаны становиться отдельными
+плагинами, если без корневого компонента они не имеют самостоятельного смысла.
 
-Concrete runtime instances are identified by `instanceId`.
-For component plugins, `runtime.instanceName` in the component config is the stable configured instance identity and is assigned as the runtime `instanceId`.
-If no configured instance name exists, the registry may assign a generated instance id under the plugin id.
+## Runtime identity
 
-Runtime rooms are message routing scopes.
-A component plugin may declare `runtime.room` so that several instances of the same `pluginId` can accept the same semantic messages without colliding.
+`pluginId` - это id типа, definition или класса плагина. Он не является уникальным
+runtime-экземпляром.
 
-### Capability contracts over plugin-name coupling
+`instanceId` - это id конкретного runtime-экземпляра. Именно он отличает один
+`TabbedPane` от другого `TabbedPane` в той же системе.
 
-Prefer capability contracts over hardcoded knowledge of specific plugin ids.
+Для компонентных плагинов стабильное имя экземпляра задается в конфиге как
+`runtime.instanceName` и становится runtime `instanceId`.
 
-Prefer depending on:
-- a declared capability
-- a message family
-- a semantic contract
-- a role fulfilled by another participant
+`room` - это логическая область маршрутизации и кооперации. Несколько экземпляров
+одного `pluginId` могут принимать одинаковые semantic messages, если они находятся
+в разных rooms или явно адресованы разным `instanceId`.
 
-If plugin-id coupling is unavoidable, keep it local and explicit.
+Пример:
 
-### Transport vs domain ownership
+```json
+{
+    "component": "TabbedPane",
+    "runtime": {
+        "pluginId": "TabbedPane",
+        "instanceName": "workspaceTabs",
+        "room": "workspace.host"
+    }
+}
+```
 
-A domain owner must not become a bus transport endpoint by default.
+Правило: `pluginId != instanceId`.
 
-If semantic transport is needed, prefer a dedicated transport adapter/plugin that translates bus messages into canonical owner API calls.
+`getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
+`pluginId`. Если нужен конкретный участник, используется `instanceId`.
 
-The bus transports and coordinates.
-The owner mutates state.
+## Компонент как плагин
 
-### Message families
+Компонент в этой платформе - это иерархическая MVC-единица любой глубины.
 
-Bus messages should be classified by purpose.
+Обычная граница:
+- model хранит канонические данные
+- controller/root component владеет публичным API
+- UI отображает состояние и координирует только прямые известные части
 
-Typical families:
-- runtime/provisioning
-- lifecycle policy
-- platform UI
-- commands
-- facts/events
-- requests
-- pipeline/inter-plugin
-- replay/meta
-- transport/debug
+Сложный компонент может содержать дочерние компоненты, а те могут содержать свои
+дочерние компоненты. Внешний код не должен доставать нужное действие через цепочку
+`getChild().getChild().method()`. Если действие или данные нужны снаружи, это
+должно стать публичным API корневого компонента или явно объявленным capability.
 
-Different families may have different routing, filtering, recording, replay, and tracing policies.
+Transport adapter не владеет доменной логикой. Он переводит сообщения шины в
+публичный API владельца. Состояние меняет component/model/runtime owner.
 
-## Replay and recording
+## Объявления плагина
 
-### Generic replay vs domain planning
+Плагин должен явно объявлять свой контракт участия в системе:
+- какие сообщения он принимает
+- какие сообщения он может публиковать
+- какие сообщения он слушает
+- какие capabilities он предоставляет
+- в какой room или группе он работает, если это важно
 
-Replay must remain generic.
+Эти объявления нужны не только для маршрутизации. Они также нужны для debug,
+record/replay, lazy loading, surrogate plugins и будущей автоматизации.
 
-Replay should work by:
-- reading recorded bus envelopes
-- filtering messages
-- mutating/adapting messages when needed
-- remapping ids/session/plugin aliases
-- re-emitting messages through the bus
+Скрытая связь через hardcoded имя другого компонента допускается только как
+локальная временная необходимость и должна считаться архитектурным долгом.
 
-Domain knowledge belongs in replay policies, filters, mutators, and adapters, not in dedicated replay executors for every domain.
+## Rooms и группы
 
-### Replay adaptation model
+Room - это не DOM-позиция и не component ownership. Это логическая область
+совместной работы.
 
-If plugin-specific replay behavior is needed, contribute it through:
-- replay filters
-- replay mutators
-- alias/id remapping rules
-- readiness checks
-- policy packs
+Группа плагинов может быть собрана вокруг одной room или ветки rooms. Например:
+- большой editor component владеет выбранным объектом
+- width panel меняет ширину
+- color panel меняет цвет
+- transform panel меняет координаты
+- все они работают через одну semantic room выбора объекта
 
-### Record semantic change, not visual noise
+Плагин может слушать:
+- только свою room
+- родительскую room
+- global/unscoped messages
+- явно адресованные ему сообщения
 
-Prefer recording:
-- commands
-- accepted requests
-- facts that represent meaningful state transitions
-- relevant pipeline outputs
-- semantic inter-plugin coordination points
-- user-visible state changes worth replaying
+Какие уровни он слушает, должно следовать из его объявления, а не из случайного
+места в DOM или из имени компонента.
 
-Do not record:
-- mousemove
+## Общение между плагинами
+
+Сообщения шины должны быть смысловыми, а не DOM-шумом.
+
+Хорошие кандидаты для сообщений:
+- command
+- accepted request
+- fact/event о важном изменении состояния
+- результат pipeline/inter-plugin взаимодействия
+- user-visible state change
+- replay/planning intent
+
+Плохие кандидаты:
 - hover
-- visual-only feedback
+- mousemove
 - layout recalculation
-- overflow refresh
-- focus restoration
-- transient DOM noise
-- internal rendering-only noise
+- transient visual feedback
+- внутреннее перерисовывание UI
 
-### Planner/scenario layer is optional
+Routing должен различать хотя бы две ситуации:
+- command/request, где нужен предсказуемый владелец или набор владельцев
+- fan-out event/fact, где несколько участников могут слушать одно событие
 
-Planning/scenario execution is optional infrastructure layered above the bus.
+Чтобы не получать циклы, сообщения должны иметь достаточно контекста для
+диагностики и фильтрации: источник, room, family/type, target при необходимости,
+correlation/causation при необходимости.
 
-Use it for:
-- tutorial flows
-- macro editing
-- human-readable scenarios
-- LLM-generated plans
-- high-level recipes
+## Worker, replay и macro
 
-Do not let a scenario executor become the meaning of the bus itself.
+Шина и worker нужны не просто для передачи событий. Они являются основой для
+записи и воспроизведения цепочек смысловых действий.
 
-## Platform/application split
+Replay/macro должен работать с semantic messages, а не с DOM noise. Цепочка может
+быть записана, изменена и переисполнена, чтобы получить похожий результат.
 
-The platform is responsible for:
-- component model
-- composition rules
-- model/UI contracts
-- plugin loading and runtime lifecycle
-- bus/message infrastructure
-- replay/record infrastructure
-- extension and capability contracts
-- generic interaction systems such as DnD, menus, and popups
+LLM или другой planner в будущем должен предлагать не сырые browser events, а
+intent-level цепочку, которую платформа сможет преобразовать в допустимые
+сообщения шины.
 
-Applications built on top may define:
-- workbench profile
-- command vocabulary
-- plugin composition
-- replay policy defaults
-- UI composition rules
-- domain capabilities
+Worker не должен становиться владельцем доменной логики. Он переносит,
+координирует, записывает и воспроизводит цепочки, но смысл изменения остается у
+плагинов, models, capabilities и adapters.
 
-Do not hardcode one specific end-user product model into the platform core.
+## Lazy и surrogate plugins
+
+Плагинов может быть много, и не все нужно загружать сразу.
+
+Для отложенного плагина может существовать surrogate runtime participant. Его
+задача - представлять еще не загруженный `instanceId` и работать с сообщениями по
+явной политике:
+- buffer
+- reject
+- drop
+- expire по lifetime/TTL
+
+После загрузки реальный plugin instance должен получить только те buffered
+messages, которые еще допустимы. Устаревшие сообщения не должны выполняться
+случайно.
+
+Surrogate должен быть привязан к `instanceId`, а не только к `pluginId`, иначе
+несколько экземпляров одного типа снова начнут конфликтовать.
+
+## Что нельзя закреплять
+
+Нельзя считать component type singleton-плагином.
+
+Нельзя привязывать workspace/editor смысл к базовому `TabbedPane`. `TabbedPane` -
+generic tab component. Workspace-host должен быть ролью, profile, adapter или
+capability конкретного экземпляра.
+
+Нельзя строить кооперацию через глубокое доставание дочерних компонентов.
+
+Нельзя оставлять алиасы, мертвый compatibility-код и локально удобные обходы,
+которые закрепляют старую жесткость runtime.
+
+Нельзя смешивать визуальную привязку popup/menu с доменным владением компонентом.
+Popup может быть прикреплен к UI-элементу для позиционирования, но это не делает
+этот UI-элемент владельцем popup в component/runtime иерархии.
+
+## Текущий фокус
+
+Сейчас приоритет такой:
+- стабилизировать `pluginId`, `instanceId`, `runtime.instanceName` и `room`
+- разрешить много экземпляров одного component type
+- сделать component plugins полноценными runtime participants
+- затем перейти к конфигурируемому дереву полезных компонентов из `dist/env`
+- DnD и детальную модель popup/menu attachment не трогать до стабилизации plugin runtime
