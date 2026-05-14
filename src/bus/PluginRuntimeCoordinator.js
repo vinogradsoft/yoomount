@@ -12,6 +12,18 @@ import {
     resolveRuntimeMessageDescriptor
 } from "./RuntimeMessageNames";
 
+function createAmbiguousTargetError(target, matches = []) {
+    let name = target != null && target.pluginId != null
+        ? target.pluginId
+        : target != null && target.instanceId != null
+            ? target.instanceId
+            : "unknown";
+    let error = new Error('Runtime target "' + name + '" is ambiguous; provide instanceId');
+    error.code = "RUNTIME_TARGET_AMBIGUOUS";
+    error.matches = matches.map((plugin) => createPluginRuntimeTarget(plugin)).filter(Boolean);
+    return error;
+}
+
 export default class PluginRuntimeCoordinator {
 
     constructor(pluginInstanceResolver, busRouter) {
@@ -85,20 +97,23 @@ export default class PluginRuntimeCoordinator {
 
         for (let i = 0; i < history.length; i++) {
             let item = history[i];
-            let plugin = this.resolvePlugin(item != null ? item.pluginId : null);
-            if (plugin == null || typeof plugin.getType !== "function") {
-                continue;
-            }
+            let plugins = this.resolvePlugins(item != null && item.target != null ? item.target : item);
+            for (let j = 0; j < plugins.length; j++) {
+                let plugin = plugins[j];
+                if (plugin == null || typeof plugin.getType !== "function") {
+                    continue;
+                }
 
-            let type = plugin.getType();
-            if (type === "hidden") {
-                this.setSubscriptionPolicy(plugin, true);
-                this.subscribeDeclaredMessages(plugin);
-                continue;
-            }
+                let type = plugin.getType();
+                if (type === "hidden") {
+                    this.setSubscriptionPolicy(plugin, true);
+                    this.subscribeDeclaredMessages(plugin);
+                    continue;
+                }
 
-            if (type === "visible") {
-                this.setAcceptPolicy(plugin, false);
+                if (type === "visible") {
+                    this.setAcceptPolicy(plugin, false);
+                }
             }
         }
     }
@@ -173,9 +188,34 @@ export default class PluginRuntimeCoordinator {
             return null;
         }
 
-        return this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
-            ? this.pluginInstanceResolver.resolve(normalized)
-            : null;
+        let matches = this.resolvePlugins(normalized);
+        if (matches.length > 1) {
+            throw createAmbiguousTargetError(normalized, matches);
+        }
+
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    resolvePlugins(target) {
+        let normalized = normalizePluginRuntimeTarget(target);
+        if (normalized == null
+            || this.pluginInstanceResolver == null
+            || typeof this.pluginInstanceResolver.resolve !== "function") {
+            return [];
+        }
+
+        if (normalized.instanceId != null) {
+            let plugin = this.pluginInstanceResolver.resolve(normalized);
+            return plugin != null ? [plugin] : [];
+        }
+
+        if (normalized.pluginId != null
+            && typeof this.pluginInstanceResolver.resolveAllByPluginId === "function") {
+            return this.pluginInstanceResolver.resolveAllByPluginId(normalized.pluginId);
+        }
+
+        let plugin = this.pluginInstanceResolver.resolve(normalized);
+        return plugin != null ? [plugin] : [];
     }
 
     resolvePluginKey(plugin) {

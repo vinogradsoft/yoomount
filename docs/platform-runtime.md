@@ -117,6 +117,13 @@ Runtime-registered component definition не должен объявляться
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.
 
+Runtime control messages должны адресовать конкретный instance через
+`target.instanceId`, если один `pluginId` имеет несколько live instances.
+PluginId-only target в таких командах является неоднозначным и должен быть
+отклонен, а не случайно применен к первому найденному instance. Definition-level
+операции, например session lifecycle sync, могут использовать `pluginId`, но тогда
+это должно означать все live instances этого `pluginId`.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.

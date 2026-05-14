@@ -5,15 +5,32 @@ import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
 import PluginRuntimeCoordinator from "../../src/bus/PluginRuntimeCoordinator.js";
 import {createPluginRuntimeTarget} from "../../src/bus/PluginRuntimeTarget.js";
 
-function createAcceptedPlugin(name, handler = vi.fn()) {
+function createAcceptedPlugin(name, handler = vi.fn(), {
+    instanceName = null,
+    room = null,
+    type = null
+} = {}) {
     return {
-        getName() {
+        getPluginId() {
             return name;
+        },
+        getName() {
+            return instanceName || name;
+        },
+        getInstanceName() {
+            return instanceName;
+        },
+        getType() {
+            return type;
         },
         getTransportMessageDescriptors() {
             return {
                 accept: {
-                    PING: {}
+                    PING: room != null
+                        ? {
+                            room: room
+                        }
+                        : {}
                 },
                 publish: {},
                 subscribe: {}
@@ -100,6 +117,96 @@ describe("PluginRuntimeCoordinator", () => {
             name: "PING"
         })).toBe(true);
         expect(accepted).toHaveBeenCalledTimes(2);
+    });
+
+    it("requires instance target metadata when a runtime control target matches repeated plugin ids", () => {
+        let registry = new PluginInstanceRegistry();
+        let resolver = new PluginInstanceResolver(registry);
+        let router = new BusRouter();
+        let coordinator = new PluginRuntimeCoordinator(resolver, router);
+        let leftAccepted = vi.fn();
+        let rightAccepted = vi.fn();
+        let left = createAcceptedPlugin("pane.tabs", leftAccepted, {
+            instanceName: "leftTabs",
+            room: "workspace.left.tabs"
+        });
+        let right = createAcceptedPlugin("pane.tabs", rightAccepted, {
+            instanceName: "rightTabs",
+            room: "workspace.right.tabs"
+        });
+
+        router.setPluginRuntimeCoordinator(coordinator);
+        registry.register(left);
+        registry.register(right);
+        router.registerPlugin(left);
+        router.registerPlugin(right);
+
+        expect(() => coordinator.updateAcceptPolicy({
+            meta: {
+                state: false,
+                target: {
+                    pluginId: "pane.tabs"
+                }
+            }
+        })).toThrow('Runtime target "pane.tabs" is ambiguous; provide instanceId');
+
+        expect(router.dispatch({
+            name: "PING",
+            room: "workspace.left.tabs"
+        })).toBe(true);
+        expect(router.dispatch({
+            name: "PING",
+            room: "workspace.right.tabs"
+        })).toBe(true);
+
+        coordinator.updateAcceptPolicy({
+            meta: {
+                state: false,
+                target: createPluginRuntimeTarget(left)
+            }
+        });
+
+        expect(router.dispatch({
+            name: "PING",
+            room: "workspace.left.tabs"
+        })).toBe(false);
+        expect(router.dispatch({
+            name: "PING",
+            room: "workspace.right.tabs"
+        })).toBe(true);
+        expect(leftAccepted).toHaveBeenCalledTimes(1);
+        expect(rightAccepted).toHaveBeenCalledTimes(2);
+    });
+
+    it("applies session lifecycle sync to every live instance of a plugin id", () => {
+        let registry = new PluginInstanceRegistry();
+        let resolver = new PluginInstanceResolver(registry);
+        let router = new BusRouter();
+        let coordinator = new PluginRuntimeCoordinator(resolver, router);
+        let left = createAcceptedPlugin("pane.tabs", vi.fn(), {
+            instanceName: "leftTabs",
+            room: "workspace.left.tabs",
+            type: "visible"
+        });
+        let right = createAcceptedPlugin("pane.tabs", vi.fn(), {
+            instanceName: "rightTabs",
+            room: "workspace.right.tabs",
+            type: "visible"
+        });
+
+        registry.register(left);
+        registry.register(right);
+
+        coordinator.syncSessionPlugins({
+            meta: {
+                history: [{
+                    pluginId: "pane.tabs"
+                }]
+            }
+        });
+
+        expect(coordinator.isAcceptingMessages(left)).toBe(false);
+        expect(coordinator.isAcceptingMessages(right)).toBe(false);
     });
 
     it("subscribes and unsubscribes declared publications using runtime target resolution", () => {

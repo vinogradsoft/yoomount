@@ -21,6 +21,16 @@ export function createPluginRuntimeTarget(plugin = null) {
 }
 
 export function normalizePluginRuntimeTarget(value = null) {
+    if (typeof value === "string") {
+        let pluginId = resolveString(value);
+        return pluginId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: null
+            }
+            : null;
+    }
+
     let target = value != null && typeof value === "object" && value.target != null
         ? value.target
         : value;
