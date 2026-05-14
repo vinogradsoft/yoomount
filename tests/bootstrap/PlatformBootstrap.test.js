@@ -337,6 +337,107 @@ describe("PlatformBootstrap", () => {
         expect(registeredPlugins).toEqual([component]);
     });
 
+    it("registers same component class as separate plugin definitions when runtime plugin ids differ", () => {
+        let listener = null;
+        let publishedDefinitions = [];
+        let registeredPlugins = [];
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let environment = {
+            addCreationListener(value) {
+                listener = value;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return {
+                    upsert(definition) {
+                        publishedDefinitions.push(definition);
+                    }
+                };
+            },
+            registerPlugin(plugin) {
+                registeredPlugins.push(plugin);
+            }
+        };
+        let workspace = new TabbedPane();
+        let inspector = new TabbedPane();
+        workspace.setRuntimeContract({
+            pluginId: "WorkspaceTabs",
+            instanceName: "workspaceTabs",
+            room: "workspace.host",
+            transport: {
+                accept: {
+                    WORKSPACE_SELECT_TAB: {
+                        family: "command"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+        });
+        inspector.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceName: "inspectorTabs",
+            room: "workspace.inspector.tabs",
+            transport: {},
+            capabilities: []
+        });
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        listener.componentCreated({
+            getValue() {
+                return workspace;
+            }
+        });
+        listener.componentCreated({
+            getValue() {
+                return inspector;
+            }
+        });
+
+        expect(publishedDefinitions.map((definition) => definition.pluginId)).toEqual([
+            "WorkspaceTabs",
+            "InspectorTabs"
+        ]);
+        expect(publishedDefinitions[0]).toMatchObject({
+            pluginId: "WorkspaceTabs",
+            transport: {
+                accept: {
+                    WORKSPACE_SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.host"
+                    }
+                }
+            },
+            manifest: {
+                capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+            }
+        });
+        expect(publishedDefinitions[1]).toMatchObject({
+            pluginId: "InspectorTabs",
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            },
+            manifest: {
+                capabilities: []
+            }
+        });
+        expect(registeredPlugins).toHaveLength(2);
+        expect(registeredPlugins[0].getPluginId()).toBe("WorkspaceTabs");
+        expect(registeredPlugins[1].getPluginId()).toBe("InspectorTabs");
+        expect(registeredPlugins[0].getInstanceId()).toBe("workspaceTabs");
+        expect(registeredPlugins[1].getInstanceId()).toBe("inspectorTabs");
+    });
+
     it("prepares runtime config by resolving plugin catalog manifest refs before bootstrap", async () => {
         let bootstrap = new PlatformBootstrap({
             assetLoader: {

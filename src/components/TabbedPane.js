@@ -237,7 +237,26 @@ export default class TabbedPane extends Container {
         return "system";
     }
 
+    hasWorkspaceHostCapabilityDeclaration() {
+        if (!this.hasRuntimeCapabilityDeclarations()) {
+            return true;
+        }
+
+        let declarations = this.getRuntimeCapabilityDeclarations();
+        for (let i = 0; i < declarations.length; i++) {
+            if (declarations[i] != null && declarations[i].name === WORKSPACE_HOST_CAPABILITY) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     getCapabilityDeclarations() {
+        if (this.hasRuntimeCapabilityDeclarations()) {
+            return this.getRuntimeCapabilityDeclarations();
+        }
+
         let room = this.getRuntimeRoom();
         if (typeof room === "string" && room.length > 0 && room !== WORKSPACE_HOST_CAPABILITY_DECLARATION.room) {
             return [{
@@ -251,6 +270,9 @@ export default class TabbedPane extends Container {
 
     getCapabilityApi(capabilityName) {
         if (capabilityName !== WORKSPACE_HOST_CAPABILITY) {
+            return null;
+        }
+        if (!this.hasWorkspaceHostCapabilityDeclaration()) {
             return null;
         }
 

@@ -30,7 +30,7 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
     }
 
     getTransportMessageDescriptors() {
-        return {
+        return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [CREATE_MENU_ITEMS]: resolvePlatformUiMessageDescriptor(CREATE_MENU_ITEMS),
                 [UPDATE_MENU_ITEMS]: resolvePlatformUiMessageDescriptor(UPDATE_MENU_ITEMS),
@@ -38,7 +38,7 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             },
             publish: {},
             subscribe: {}
-        };
+        });
     }
 
     getTransportHandlers() {

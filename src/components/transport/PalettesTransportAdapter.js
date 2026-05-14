@@ -25,7 +25,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
     }
 
     getTransportMessageDescriptors() {
-        return {
+        return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [PALETTES_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(PALETTES_TOGGLE_PLUGIN)
             },
@@ -33,7 +33,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
             subscribe: {
                 [REGISTER_COMPLETE]: resolveRuntimeMessageDescriptor(REGISTER_COMPLETE)
             }
-        };
+        });
     }
 
     getTransportHandlers() {

@@ -3,6 +3,11 @@ import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
 import Rectangle from "./utils/Rectangle";
 import Point from "./utils/Point";
+import {
+    cloneRuntimeContractValue,
+    normalizeRuntimeCapabilityDeclarations,
+    normalizeRuntimeTransportDescriptors
+} from "../bus/RuntimePluginContract";
 
 export default class Component {
 
@@ -32,6 +37,8 @@ export default class Component {
         this.runtimePluginId = null;
         this.runtimeInstanceName = null;
         this.runtimeRoom = null;
+        this.runtimeTransportDescriptors = null;
+        this.runtimeCapabilityDeclarations = null;
     }
 
     getDraggableProgram() {
@@ -89,6 +96,40 @@ export default class Component {
         return this.runtimeRoom;
     }
 
+    setRuntimeTransportDescriptors(transport = null) {
+        this.runtimeTransportDescriptors = normalizeRuntimeTransportDescriptors(transport, {
+            room: this.getRuntimeRoom()
+        });
+        return this.runtimeTransportDescriptors;
+    }
+
+    hasRuntimeTransportDescriptors() {
+        return this.runtimeTransportDescriptors != null;
+    }
+
+    getRuntimeTransportDescriptors() {
+        return this.runtimeTransportDescriptors != null
+            ? cloneRuntimeContractValue(this.runtimeTransportDescriptors)
+            : null;
+    }
+
+    setRuntimeCapabilityDeclarations(capabilities = null) {
+        this.runtimeCapabilityDeclarations = normalizeRuntimeCapabilityDeclarations(capabilities, {
+            room: this.getRuntimeRoom()
+        });
+        return this.runtimeCapabilityDeclarations;
+    }
+
+    hasRuntimeCapabilityDeclarations() {
+        return this.runtimeCapabilityDeclarations != null;
+    }
+
+    getRuntimeCapabilityDeclarations() {
+        return this.runtimeCapabilityDeclarations != null
+            ? cloneRuntimeContractValue(this.runtimeCapabilityDeclarations)
+            : null;
+    }
+
     setRuntimeIdentity(identity = null) {
         if (identity == null || typeof identity !== "object") {
             return false;
@@ -105,6 +146,22 @@ export default class Component {
         }
         if (Object.prototype.hasOwnProperty.call(identity, "room")) {
             this.setRuntimeRoom(identity.room);
+        }
+
+        return true;
+    }
+
+    setRuntimeContract(contract = null) {
+        if (contract == null || typeof contract !== "object") {
+            return false;
+        }
+
+        this.setRuntimeIdentity(contract);
+        if (Object.prototype.hasOwnProperty.call(contract, "transport")) {
+            this.setRuntimeTransportDescriptors(contract.transport);
+        }
+        if (Object.prototype.hasOwnProperty.call(contract, "capabilities")) {
+            this.setRuntimeCapabilityDeclarations(contract.capabilities);
         }
 
         return true;
@@ -132,6 +189,38 @@ export default class Component {
         }
 
         return Object.keys(env).length > 0 ? env : null;
+    }
+
+    getRuntimeContractEnvironment() {
+        let env = this.getRuntimeIdentityEnvironment() || {};
+        if (this.hasRuntimeTransportDescriptors()) {
+            env.transport = this.getRuntimeTransportDescriptors();
+        }
+        if (this.hasRuntimeCapabilityDeclarations()) {
+            env.capabilities = this.getRuntimeCapabilityDeclarations();
+        }
+
+        return Object.keys(env).length > 0 ? env : null;
+    }
+
+    getTransportMessageDescriptors() {
+        let configured = this.getRuntimeTransportDescriptors();
+        return configured != null
+            ? configured
+            : {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            };
+    }
+
+    getCapabilityDeclarations() {
+        let configured = this.getRuntimeCapabilityDeclarations();
+        return configured != null ? configured : [];
+    }
+
+    getCapabilityApi() {
+        return null;
     }
 
     containsPoint(x, y) {
@@ -451,7 +540,7 @@ export default class Component {
             ? environment.getDefinition()
             : null;
         if (object != null && typeof object === "object") {
-            this.setRuntimeIdentity(object.runtime);
+            this.setRuntimeContract(object.runtime);
         }
     }
 
@@ -460,7 +549,7 @@ export default class Component {
             component: this.constructor.name,
             role: this.role
         };
-        let runtime = this.getRuntimeIdentityEnvironment();
+        let runtime = this.getRuntimeContractEnvironment();
         if (runtime != null) {
             env.runtime = runtime;
         }

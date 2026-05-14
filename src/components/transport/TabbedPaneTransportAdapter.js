@@ -55,11 +55,11 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
             };
         }
 
-        return {
+        return this.resolveRuntimeTransportMessageDescriptors({
             accept: accept,
             publish: {},
             subscribe: {}
-        };
+        });
     }
 
     getTransportHandlers() {

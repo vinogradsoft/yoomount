@@ -6,6 +6,7 @@ import {
     WORKSPACE_HOST_CAPABILITY,
     WORKSPACE_HOST_CAPABILITY_DECLARATION
 } from "../../src/planning/WorkspaceCapabilityNames.js";
+import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
 describe("TabbedPane", () => {
 
@@ -95,6 +96,68 @@ describe("TabbedPane", () => {
                 pluginId: "TabbedPane",
                 instanceName: "inspectorTabs",
                 room: "workspace.inspector.tabs"
+            }
+        });
+    });
+
+    it("can replace workspace defaults with a configured runtime contract", () => {
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.buildFromEnvironment({
+            getDefinition() {
+                return {
+                    runtime: {
+                        pluginId: "InspectorTabs",
+                        instanceName: "inspectorTabs",
+                        room: "workspace.inspector.tabs",
+                        transport: {
+                            accept: {
+                                [TABBED_PANE_SELECT_TAB]: {
+                                    family: "command"
+                                }
+                            },
+                            publish: {},
+                            subscribe: {}
+                        },
+                        capabilities: []
+                    }
+                };
+            }
+        });
+
+        expect(tabbedPane.getRuntimeIdentity()).toEqual({
+            pluginId: "InspectorTabs",
+            instanceName: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        expect(tabbedPane.getTransportMessageDescriptors()).toEqual({
+            accept: {
+                [TABBED_PANE_SELECT_TAB]: {
+                    family: "command",
+                    room: "workspace.inspector.tabs"
+                }
+            },
+            publish: {},
+            subscribe: {}
+        });
+        expect(tabbedPane.getCapabilityDeclarations()).toEqual([]);
+        expect(tabbedPane.getCapabilityApi(WORKSPACE_HOST_CAPABILITY)).toBe(null);
+        expect(tabbedPane.toConfig()).toMatchObject({
+            runtime: {
+                pluginId: "InspectorTabs",
+                instanceName: "inspectorTabs",
+                room: "workspace.inspector.tabs",
+                capabilities: [],
+                transport: {
+                    accept: {
+                        [TABBED_PANE_SELECT_TAB]: {
+                            family: "command",
+                            room: "workspace.inspector.tabs"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
             }
         });
     });

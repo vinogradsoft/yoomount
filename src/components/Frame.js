@@ -67,7 +67,7 @@ export default class Frame extends Container {
         env.name = this.name;
         env.title = this.title;
         env.description = this.description;
-        let runtime = this.getRuntimeIdentityEnvironment();
+        let runtime = this.getRuntimeContractEnvironment();
         if (runtime != null) {
             env.runtime = runtime;
         }

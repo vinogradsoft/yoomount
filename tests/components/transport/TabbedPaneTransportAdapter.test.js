@@ -77,4 +77,56 @@ describe("TabbedPaneTransportAdapter", () => {
         expect(workspace.selectContext).toHaveBeenCalledWith("ctx-workspace");
     });
 
+    it("uses the component runtime transport contract instead of hardcoded tab intents", () => {
+        let tabbedPane = new TabbedPane();
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceName: "inspectorTabs",
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    INSPECTOR_SELECT: {
+                        family: "command"
+                    }
+                },
+                publish: {
+                    INSPECTOR_SELECTED: {
+                        family: "event"
+                    }
+                },
+                subscribe: {
+                    WORKSPACE_CHANGED: {
+                        family: "event",
+                        room: null
+                    }
+                }
+            },
+            capabilities: []
+        });
+        let adapter = new TabbedPaneTransportAdapter(tabbedPane);
+
+        expect(adapter.getPluginId()).toBe("InspectorTabs");
+        expect(adapter.getName()).toBe("inspectorTabs");
+        expect(adapter.getTransportMessageDescriptors()).toEqual({
+            accept: {
+                INSPECTOR_SELECT: {
+                    family: "command",
+                    room: "workspace.inspector.tabs"
+                }
+            },
+            publish: {
+                INSPECTOR_SELECTED: {
+                    family: "event",
+                    room: "workspace.inspector.tabs"
+                }
+            },
+            subscribe: {
+                WORKSPACE_CHANGED: {
+                    family: "event"
+                }
+            }
+        });
+        expect(adapter.getCapabilityDeclarations()).toEqual([]);
+    });
+
 });

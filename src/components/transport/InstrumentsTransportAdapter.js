@@ -25,7 +25,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     }
 
     getTransportMessageDescriptors() {
-        return {
+        return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [INSTRUMENTS_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(INSTRUMENTS_TOGGLE_PLUGIN)
             },
@@ -33,7 +33,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
             subscribe: {
                 [REGISTER_COMPLETE]: resolveRuntimeMessageDescriptor(REGISTER_COMPLETE)
             }
-        };
+        });
     }
 
     getTransportHandlers() {

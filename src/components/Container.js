@@ -362,7 +362,7 @@ export default class Container extends Component {
         let env = {};
         env.component = this.constructor.name;
         env.role = this.role;
-        let runtime = this.getRuntimeIdentityEnvironment();
+        let runtime = this.getRuntimeContractEnvironment();
         if (runtime != null) {
             env.runtime = runtime;
         }

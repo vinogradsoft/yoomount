@@ -72,6 +72,28 @@ export default class ComponentTransportAdapter {
             : null;
     }
 
+    resolveRuntimeTransportMessageDescriptors(defaultDescriptors = null) {
+        let component = this.getComponent();
+        if (component != null
+            && typeof component.hasRuntimeTransportDescriptors === "function"
+            && component.hasRuntimeTransportDescriptors()
+            && typeof component.getRuntimeTransportDescriptors === "function") {
+            return component.getRuntimeTransportDescriptors();
+        }
+
+        return defaultDescriptors != null && typeof defaultDescriptors === "object"
+            ? defaultDescriptors
+            : {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            };
+    }
+
+    getTransportMessageDescriptors() {
+        return this.resolveRuntimeTransportMessageDescriptors();
+    }
+
     getType() {
         let component = this.getComponent();
         return component != null && typeof component.getType === "function"
@@ -108,6 +130,13 @@ export default class ComponentTransportAdapter {
 
     getCapabilityDeclarations() {
         let component = this.getComponent();
+        if (component != null
+            && typeof component.hasRuntimeCapabilityDeclarations === "function"
+            && component.hasRuntimeCapabilityDeclarations()
+            && typeof component.getRuntimeCapabilityDeclarations === "function") {
+            return component.getRuntimeCapabilityDeclarations();
+        }
+
         if (component == null || typeof component.getCapabilityDeclarations !== "function") {
             return [];
         }

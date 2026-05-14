@@ -36,11 +36,17 @@
 
 ## Runtime identity
 
-`pluginId` - это id типа, definition или класса плагина. Он не является уникальным
-runtime-экземпляром.
+`component` в env config - это строительный тип: какой класс создать.
+
+`pluginId` - это id plugin definition. Для компонентных плагинов он может
+совпадать с классом компонента, но не обязан. Если два `TabbedPane` выполняют
+разные роли и имеют разные сообщения/capabilities, им нужны разные `pluginId`,
+например `WorkspaceTabs` и `InspectorTabs`.
+
+`pluginId` не является уникальным runtime-экземпляром.
 
 `instanceId` - это id конкретного runtime-экземпляра. Именно он отличает один
-`TabbedPane` от другого `TabbedPane` в той же системе.
+экземпляр `WorkspaceTabs` от другого экземпляра `WorkspaceTabs` в той же системе.
 
 Для компонентных плагинов стабильное имя экземпляра задается в конфиге как
 `runtime.instanceName` и становится runtime `instanceId`.
@@ -55,14 +61,37 @@ runtime-экземпляром.
 {
     "component": "TabbedPane",
     "runtime": {
-        "pluginId": "TabbedPane",
+        "pluginId": "WorkspaceTabs",
         "instanceName": "workspaceTabs",
-        "room": "workspace.host"
+        "room": "workspace.host",
+        "transport": {
+            "accept": {
+                "TABBED_PANE_SELECT_TAB": {
+                    "family": "command"
+                }
+            },
+            "publish": {},
+            "subscribe": {}
+        },
+        "capabilities": [
+            {
+                "name": "workspace-host",
+                "scope": "global",
+                "actions": [
+                    "open-context",
+                    "select-context",
+                    "close-context"
+                ]
+            }
+        ]
     }
 }
 ```
 
 Правило: `pluginId != instanceId`.
+
+Еще одно правило: `component` и `pluginId` не одно и то же. Один component class
+может быть основой для многих plugin definitions.
 
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
