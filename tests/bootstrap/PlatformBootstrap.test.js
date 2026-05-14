@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
+import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
 import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModuleLoader.js";
@@ -8,8 +9,29 @@ import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
 import Component from "../../src/components/Component.js";
+import Container from "../../src/components/Container.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
+import {createContainerUiStub} from "../support/componentUiStubs.js";
+
+class TestRoot extends Container {
+
+    constructor() {
+        super();
+        this.setUI(createContainerUiStub());
+    }
+
+}
+
+class ProjectPanel extends Container {
+
+    constructor() {
+        super();
+        this.setUI(createContainerUiStub());
+        this.setName("ProjectPanel");
+    }
+
+}
 
 describe("PlatformBootstrap", () => {
 
@@ -441,6 +463,131 @@ describe("PlatformBootstrap", () => {
         expect(registeredPlugins[1].getPluginId()).toBe("InspectorTabs");
         expect(registeredPlugins[0].getInstanceId()).toBe("workspaceTabs");
         expect(registeredPlugins[1].getInstanceId()).toBe("inspectorTabs");
+    });
+
+    it("builds a runtime plugin tree from env with project components and repeated component classes", () => {
+        let publishedDefinitions = [];
+        let registeredPlugins = [];
+        let componentFactory = new ComponentFactory({
+            ProjectPanel: ProjectPanel
+        });
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: componentFactory,
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let environment = bootstrap.createEnvironment({
+            children: [
+                {
+                    component: "ProjectPanel",
+                    role: "left",
+                    runtime: {
+                        pluginId: "LeftPanel",
+                        instanceName: "leftPanel",
+                        room: "workspace.left"
+                    }
+                },
+                {
+                    component: "TabbedPane",
+                    role: "left",
+                    runtime: {
+                        pluginId: "InspectorTabs",
+                        instanceName: "inspectorTabs",
+                        room: "workspace.inspector.tabs",
+                        transport: {},
+                        capabilities: []
+                    }
+                },
+                {
+                    component: "ProjectPanel",
+                    role: "center",
+                    runtime: {
+                        pluginId: "EditorHost",
+                        instanceName: "editorHost",
+                        room: "editor.host"
+                    },
+                    children: [
+                        {
+                            component: "TabbedPane",
+                            role: "details",
+                            runtime: {
+                                pluginId: "EditorDetailsTabs",
+                                instanceName: "editorDetailsTabs",
+                                room: "editor.details.tabs",
+                                transport: {},
+                                capabilities: []
+                            }
+                        }
+                    ]
+                }
+            ]
+        });
+        let root = new TestRoot();
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return {
+                    upsert(definition) {
+                        publishedDefinitions.push(definition);
+                    }
+                };
+            },
+            registerPlugin(plugin) {
+                registeredPlugins.push(plugin);
+            }
+        };
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        expect(root.getChildrenInRole("left")).toHaveLength(2);
+        expect(root.getChildrenInRole("center")).toHaveLength(1);
+        expect(publishedDefinitions.map((definition) => definition.pluginId).sort()).toEqual([
+            "EditorDetailsTabs",
+            "EditorHost",
+            "InspectorTabs",
+            "LeftPanel"
+        ]);
+        expect(registeredPlugins.map((plugin) => {
+            if (typeof plugin.getPluginId === "function") {
+                return plugin.getPluginId();
+            }
+            if (typeof plugin.getRuntimePluginId === "function") {
+                return plugin.getRuntimePluginId();
+            }
+            return null;
+        }).sort()).toEqual([
+            "EditorDetailsTabs",
+            "EditorHost",
+            "InspectorTabs",
+            "LeftPanel"
+        ]);
+        expect(root.toConfig().children[0]).toMatchObject({
+            component: "ProjectPanel",
+            role: "left",
+            runtime: {
+                pluginId: "LeftPanel",
+                instanceName: "leftPanel",
+                room: "workspace.left"
+            }
+        });
+        expect(root.toConfig().children[2].children[0]).toMatchObject({
+            component: "TabbedPane",
+            role: "details",
+            runtime: {
+                pluginId: "EditorDetailsTabs",
+                instanceName: "editorDetailsTabs",
+                room: "editor.details.tabs",
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                },
+                capabilities: []
+            }
+        });
     });
 
     it("prepares runtime config by resolving plugin catalog manifest refs before bootstrap", async () => {

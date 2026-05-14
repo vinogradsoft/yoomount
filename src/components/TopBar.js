@@ -24,19 +24,7 @@ export default class TopBar extends Container {
     }
 
     toConfig() {
-        let selfEnv = {};
-        selfEnv.component = this.constructor.name;
-        selfEnv.role = this.role;
-        let max = this.components.length;
-        if (max > 0) {
-            selfEnv.children = [];
-            for (let i = 0; i < max; i++) {
-                let component = this.components[i];
-                let componentEnv = component.toConfig();
-                selfEnv.children.push(componentEnv);
-            }
-        }
-        return selfEnv;
+        return super.toConfig();
     }
 }
 

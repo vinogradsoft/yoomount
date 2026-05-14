@@ -1,0 +1,36 @@
+import {describe, expect, it} from "vitest";
+import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
+import Component from "../../src/components/Component.js";
+
+class ProjectPanel extends Component {
+}
+
+class StaticNamedPanel extends Component {
+}
+
+StaticNamedPanel.componentName = "StaticNamedPanel";
+
+describe("ComponentFactory", () => {
+
+    it("keeps built-in components and allows platform users to register project components", () => {
+        let factory = new ComponentFactory();
+
+        factory.register("ProjectPanel", ProjectPanel);
+        factory.register(StaticNamedPanel);
+
+        expect(factory.has("TabbedPane")).toBe(true);
+        expect(factory.has("ProjectPanel")).toBe(true);
+        expect(factory.has("StaticNamedPanel")).toBe(true);
+        expect(factory.create("ProjectPanel")).toBeInstanceOf(ProjectPanel);
+        expect(factory.create("StaticNamedPanel")).toBeInstanceOf(StaticNamedPanel);
+    });
+
+    it("registers component maps passed to the constructor", () => {
+        let factory = new ComponentFactory({
+            ProjectPanel: ProjectPanel
+        });
+
+        expect(factory.create("ProjectPanel")).toBeInstanceOf(ProjectPanel);
+    });
+
+});

@@ -52,6 +52,7 @@ export default class PlatformBootstrap {
         busFactory = null,
         queueTransportFactory = null,
         assetLoader = new DocumentHeadAssetLoader(),
+        componentFactory = null,
         environmentFactory = null,
         pluginPublisherFactory = null,
         replayPresetCatalog = null,
@@ -69,9 +70,10 @@ export default class PlatformBootstrap {
             ? queueTransportFactory
             : (queueTransportConfig) => createQueueTransport(queueTransportConfig);
         this.assetLoader = assetLoader;
+        this.componentFactory = componentFactory;
         this.environmentFactory = typeof environmentFactory === "function"
             ? environmentFactory
-            : () => new FrameEnvironment();
+            : () => new FrameEnvironment(this.componentFactory || undefined);
         this.pluginPublisherFactory = typeof pluginPublisherFactory === "function"
             ? pluginPublisherFactory
             : (sender) => new PluginBootstrapPublisher(sender);

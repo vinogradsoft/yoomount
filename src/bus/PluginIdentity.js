@@ -16,6 +16,13 @@ export function resolvePluginId(plugin = null) {
         }
     }
 
+    if (typeof plugin.getRuntimePluginId === "function") {
+        let pluginId = resolveString(plugin.getRuntimePluginId());
+        if (pluginId != null) {
+            return pluginId;
+        }
+    }
+
     if (typeof plugin.pluginId === "string") {
         let pluginId = resolveString(plugin.pluginId);
         if (pluginId != null) {
@@ -37,6 +44,13 @@ export function resolvePluginInstanceName(plugin = null) {
 
     if (typeof plugin.getInstanceName === "function") {
         let instanceName = resolveString(plugin.getInstanceName());
+        if (instanceName != null) {
+            return instanceName;
+        }
+    }
+
+    if (typeof plugin.getRuntimeInstanceName === "function") {
+        let instanceName = resolveString(plugin.getRuntimeInstanceName());
         if (instanceName != null) {
             return instanceName;
         }

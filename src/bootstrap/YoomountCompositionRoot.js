@@ -18,6 +18,7 @@ import * as componentsApi from "../public/components";
 import * as legacyApi from "../public/legacy";
 import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
+import ComponentFactory from "./ComponentFactory";
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
 import {
     BUS_RECORDER_MODES
@@ -107,6 +108,7 @@ export function createBootstrapDebugApi() {
         components: componentsApi,
         legacy: legacyApi,
         planning: planningApi,
+        ComponentFactory: ComponentFactory,
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
         ReplayPresetCatalog: ReplayPresetCatalog,

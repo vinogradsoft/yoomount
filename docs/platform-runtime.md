@@ -93,6 +93,10 @@
 Еще одно правило: `component` и `pluginId` не одно и то же. Один component class
 может быть основой для многих plugin definitions.
 
+Новые project-level компоненты должны добавляться через `ComponentFactory`, а не
+через правку core factory под каждый продукт. `PlatformBootstrap` может получить
+расширенную factory и собрать env tree с компонентами конкретного проекта.
+
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 

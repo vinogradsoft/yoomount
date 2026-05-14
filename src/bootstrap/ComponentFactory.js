@@ -6,17 +6,85 @@ import TabbedPane from "../components/TabbedPane";
 
 export default class ComponentFactory {
 
-    constructor() {
+    constructor(registry = null) {
         this.mapFactory = new Map();
-        this.mapFactory.set('TopBar', TopBar);
-        this.mapFactory.set('MenuBar', MenuBar);
-        this.mapFactory.set('Instruments', Instruments);
-        this.mapFactory.set('Palettes', Palettes);
-        this.mapFactory.set('TabbedPane', TabbedPane);
+        this.registerDefaults();
+        this.registerAll(registry);
+    }
+
+    registerDefaults() {
+        this.register('TopBar', TopBar);
+        this.register('MenuBar', MenuBar);
+        this.register('Instruments', Instruments);
+        this.register('Palettes', Palettes);
+        this.register('TabbedPane', TabbedPane);
+    }
+
+    register(componentName, componentType = null) {
+        let resolvedType = componentType;
+        let resolvedName = componentName;
+
+        if (typeof componentName === "function" && componentType == null) {
+            resolvedType = componentName;
+            resolvedName = componentName.componentName || componentName.name;
+        }
+
+        if (typeof resolvedName !== "string" || resolvedName.length < 1) {
+            throw new Error("ComponentFactory cannot register a component without a name");
+        }
+        if (typeof resolvedType !== "function") {
+            throw new Error('ComponentFactory cannot register component "' + resolvedName + '" without a constructor');
+        }
+
+        this.mapFactory.set(resolvedName, resolvedType);
+        return this;
+    }
+
+    registerAll(registry = null) {
+        if (registry == null) {
+            return this;
+        }
+
+        if (registry instanceof Map) {
+            for (let [name, componentType] of registry) {
+                this.register(name, componentType);
+            }
+            return this;
+        }
+
+        if (Array.isArray(registry)) {
+            for (let i = 0; i < registry.length; i++) {
+                let entry = registry[i];
+                if (typeof entry === "function") {
+                    this.register(entry);
+                } else if (entry != null && typeof entry === "object") {
+                    this.register(entry.name || entry.componentName, entry.component || entry.componentType);
+                }
+            }
+            return this;
+        }
+
+        if (typeof registry === "object") {
+            for (let name of Object.getOwnPropertyNames(registry)) {
+                this.register(name, registry[name]);
+            }
+        }
+
+        return this;
+    }
+
+    has(componentName) {
+        return typeof componentName === "string" && this.mapFactory.has(componentName);
+    }
+
+    resolve(componentName) {
+        return typeof componentName === "string"
+            ? this.mapFactory.get(componentName) || null
+            : null;
     }
 
     create(componentName) {
-        let componentProto = this.mapFactory.get(componentName);
+        let componentProto = this.resolve(componentName);
         if (componentProto == null) {
             throw new Error('ComponentFactory cannot resolve component "' + componentName + '"');
         }
