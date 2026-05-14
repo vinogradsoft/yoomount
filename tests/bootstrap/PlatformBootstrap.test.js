@@ -13,6 +13,8 @@ import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
+import ComponentTransportAdapter from "../../src/components/transport/ComponentTransportAdapter.js";
+import ComponentTransportParticipantFactory from "../../src/components/transport/ComponentTransportParticipantFactory.js";
 import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
@@ -31,6 +33,36 @@ class ProjectPanel extends Container {
         super();
         this.setUI(createContainerUiStub());
         this.setName("ProjectPanel");
+    }
+
+}
+
+class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
+
+    getTransportMessageDescriptors() {
+        return this.resolveRuntimeTransportMessageDescriptors({
+            accept: {
+                PROJECT_PANEL_REFRESH: {
+                    family: "command"
+                }
+            },
+            publish: {},
+            subscribe: {}
+        });
+    }
+
+    getTransportHandlers() {
+        return {
+            accept: {
+                PROJECT_PANEL_REFRESH: this.acceptRefresh.bind(this)
+            },
+            subscribe: {}
+        };
+    }
+
+    acceptRefresh(event) {
+        this.getComponent().lastRefreshPayload = event != null ? event.payload : null;
+        return true;
     }
 
 }
@@ -590,6 +622,78 @@ describe("PlatformBootstrap", () => {
                 capabilities: []
             }
         });
+    });
+
+    it("uses configured project-level component transport participants during env bootstrap", () => {
+        let componentFactory = new ComponentFactory({
+            ProjectPanel: ProjectPanel
+        });
+        let participantFactory = new ComponentTransportParticipantFactory({
+            ProjectPanel: ProjectPanelTransportAdapter
+        });
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: componentFactory,
+            componentTransportParticipantFactory: participantFactory,
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment({
+            children: [{
+                component: "ProjectPanel",
+                role: "left",
+                runtime: {
+                    pluginId: "ProjectPanelRuntime",
+                    instanceName: "projectPanel",
+                    room: "workspace.project.panel"
+                }
+            }]
+        });
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let projectPanel = root.getChildrenInRole("left")[0];
+        let participant = bus.getPluginInstanceResolver().resolve({
+            instanceId: "projectPanel"
+        });
+
+        expect(projectPanel).toBeInstanceOf(ProjectPanel);
+        expect(participant).toBeInstanceOf(ProjectPanelTransportAdapter);
+        expect(participant.getComponent()).toBe(projectPanel);
+        expect(bus.getPluginDefinitionRegistry().getDefinition("ProjectPanelRuntime")).toMatchObject({
+            transport: {
+                accept: {
+                    PROJECT_PANEL_REFRESH: {
+                        family: "command",
+                        room: "workspace.project.panel"
+                    }
+                }
+            }
+        });
+        expect(() => bus.getMessageRouter().dispatch({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.project.panel",
+            payload: {
+                version: 1
+            }
+        })).not.toThrow();
+        expect(projectPanel.lastRefreshPayload).toEqual({
+            version: 1
+        });
+        expect(() => bus.getMessageRouter().dispatch({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.other.panel",
+            payload: {
+                version: 2
+            }
+        })).toThrow("Messages with the name PROJECT_PANEL_REFRESH in family command and room workspace.other.panel is not registered!");
     });
 
     it("keeps repeated component plugin instances scoped by instance runtime contracts", () => {

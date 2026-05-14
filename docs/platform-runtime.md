@@ -97,6 +97,12 @@
 через правку core factory под каждый продукт. `PlatformBootstrap` может получить
 расширенную factory и собрать env tree с компонентами конкретного проекта.
 
+Project-level transport adapters должны добавляться через
+`ComponentTransportParticipantFactory`. Нельзя расширять core `instanceof`-цепочку
+под каждый новый продукт. Если adapter объявляет default transport descriptors без
+явного `room`, они наследуют `runtime.room` component instance; глобальные
+маршруты нужно объявлять через `scope: "global"` явно.
+
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 

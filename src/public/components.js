@@ -18,6 +18,8 @@ export {default as TabContainer} from "../components/TabContainer";
 export {default as TabContentHost} from "../components/TabContentHost";
 export {default as TabSelectionModel} from "../components/TabSelectionModel";
 export {default as TabbedPane} from "../components/TabbedPane";
+export {default as ComponentTransportAdapter} from "../components/transport/ComponentTransportAdapter";
+export {default as ComponentTransportParticipantFactory} from "../components/transport/ComponentTransportParticipantFactory";
 export {
     TABBED_PANE_INTENTS,
     TABBED_PANE_CLOSE_TAB,

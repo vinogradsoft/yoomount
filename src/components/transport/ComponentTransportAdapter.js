@@ -1,4 +1,5 @@
 import ComponentRuntimePolicySupport from "../ComponentRuntimePolicySupport";
+import {normalizeRuntimeTransportDescriptors} from "../../bus/RuntimePluginContract";
 
 export default class ComponentTransportAdapter {
 
@@ -82,7 +83,9 @@ export default class ComponentTransportAdapter {
         }
 
         return defaultDescriptors != null && typeof defaultDescriptors === "object"
-            ? defaultDescriptors
+            ? normalizeRuntimeTransportDescriptors(defaultDescriptors, {
+                room: this.getRuntimeRoom()
+            })
             : {
                 accept: {},
                 publish: {},

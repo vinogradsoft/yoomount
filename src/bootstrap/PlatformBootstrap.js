@@ -13,7 +13,7 @@ import ReplayPresetCatalog from "./ReplayPresetCatalog";
 import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
 import createQueueTransport from "../bus/QueueTransportFactory";
-import {createComponentTransportParticipant} from "../components/transport/ComponentTransportParticipantFactory";
+import ComponentTransportParticipantFactory from "../components/transport/ComponentTransportParticipantFactory";
 
 function normalizeDescriptors(descriptors) {
     if (Array.isArray(descriptors)) {
@@ -55,6 +55,7 @@ export default class PlatformBootstrap {
         assetLoader = new DocumentHeadAssetLoader(),
         componentFactory = null,
         environmentFactory = null,
+        componentTransportParticipantFactory = null,
         pluginPublisherFactory = null,
         replayPresetCatalog = null,
         pluginCatalogManifestResolver = null
@@ -75,6 +76,9 @@ export default class PlatformBootstrap {
         this.environmentFactory = typeof environmentFactory === "function"
             ? environmentFactory
             : () => new FrameEnvironment(this.componentFactory || undefined);
+        this.componentTransportParticipantFactory = this.resolveComponentTransportParticipantFactory(
+            componentTransportParticipantFactory
+        );
         this.pluginPublisherFactory = typeof pluginPublisherFactory === "function"
             ? pluginPublisherFactory
             : (sender) => new PluginBootstrapPublisher(sender);
@@ -346,12 +350,26 @@ export default class PlatformBootstrap {
         return environment;
     }
 
+    resolveComponentTransportParticipantFactory(factory = null) {
+        if (factory == null) {
+            return new ComponentTransportParticipantFactory();
+        }
+
+        if (factory instanceof ComponentTransportParticipantFactory
+            || (typeof factory === "object" && typeof factory.create === "function")) {
+            return factory;
+        }
+
+        return new ComponentTransportParticipantFactory(factory);
+    }
+
     bindEnvironmentToRuntime(environment, bus) {
+        let componentTransportParticipantFactory = this.componentTransportParticipantFactory;
         environment.addCreationListener({
             componentCreated(event) {
                 let component = event.getValue();
                 component.setBus(bus);
-                let participant = createComponentTransportParticipant(component) || component;
+                let participant = componentTransportParticipantFactory.create(component) || component;
                 let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
                     ? bus.getPluginDefinitionRegistry()
                     : null;

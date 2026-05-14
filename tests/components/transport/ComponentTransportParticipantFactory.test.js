@@ -5,19 +5,42 @@ import Instruments from "../../../src/components/Instruments.js";
 import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
-import {createComponentTransportParticipant} from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
+import Component from "../../../src/components/Component.js";
+import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
+import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
 import InstrumentsTransportAdapter from "../../../src/components/transport/InstrumentsTransportAdapter.js";
 import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTransportAdapter.js";
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
 
+class ProjectPanel extends Component {
+}
+
+class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
+}
+
 describe("ComponentTransportParticipantFactory", () => {
 
     it("creates canonical adapters for built-in domain owners", () => {
-        expect(createComponentTransportParticipant(new TabbedPane())).toBeInstanceOf(TabbedPaneTransportAdapter);
-        expect(createComponentTransportParticipant(new MenuBar())).toBeInstanceOf(MenuBarTransportAdapter);
-        expect(createComponentTransportParticipant(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);
-        expect(createComponentTransportParticipant(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
+        let factory = new ComponentTransportParticipantFactory();
+
+        expect(factory.create(new TabbedPane())).toBeInstanceOf(TabbedPaneTransportAdapter);
+        expect(factory.create(new MenuBar())).toBeInstanceOf(MenuBarTransportAdapter);
+        expect(factory.create(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);
+        expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
+    });
+
+    it("registers project-level component adapters without changing core defaults", () => {
+        let factory = new ComponentTransportParticipantFactory({
+            ProjectPanel: ProjectPanelTransportAdapter
+        });
+        let projectPanel = new ProjectPanel();
+        let plainComponent = new Component();
+        plainComponent.setName("ProjectPanel");
+
+        expect(factory.create(projectPanel)).toBeInstanceOf(ProjectPanelTransportAdapter);
+        expect(factory.create(plainComponent)).toBeInstanceOf(ProjectPanelTransportAdapter);
+        expect(factory.create(new Component())).toBe(null);
     });
 
 });

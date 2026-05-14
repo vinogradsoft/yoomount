@@ -7,22 +7,147 @@ import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
 import PalettesTransportAdapter from "./PalettesTransportAdapter";
 import TabbedPaneTransportAdapter from "./TabbedPaneTransportAdapter";
 
-export function createComponentTransportParticipant(component = null) {
-    if (component instanceof TabbedPane) {
-        return new TabbedPaneTransportAdapter(component);
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveComponentNames(component = null) {
+    if (component == null || typeof component !== "object") {
+        return [];
     }
 
-    if (component instanceof MenuBar) {
-        return new MenuBarTransportAdapter(component);
+    let names = [];
+    if (component.constructor != null) {
+        let constructorName = resolveString(component.constructor.name);
+        if (constructorName != null) {
+            names.push(constructorName);
+        }
     }
 
-    if (component instanceof Palettes) {
-        return new PalettesTransportAdapter(component);
+    if (typeof component.getName === "function") {
+        let componentName = resolveString(component.getName());
+        if (componentName != null && names.indexOf(componentName) === -1) {
+            names.push(componentName);
+        }
     }
 
-    if (component instanceof Instruments) {
-        return new InstrumentsTransportAdapter(component);
+    return names;
+}
+
+function normalizeEntry(componentType, participantType = null) {
+    let resolvedComponentType = componentType;
+    let resolvedParticipantType = participantType;
+
+    if (componentType != null
+        && typeof componentType === "object"
+        && !Array.isArray(componentType)) {
+        resolvedComponentType = componentType.componentType || componentType.component || componentType.name;
+        resolvedParticipantType = componentType.participantType
+            || componentType.participant
+            || componentType.adapterType
+            || componentType.adapter;
     }
 
-    return null;
+    if ((typeof resolvedComponentType !== "function" && resolveString(resolvedComponentType) == null)
+        || typeof resolvedParticipantType !== "function") {
+        return null;
+    }
+
+    return {
+        componentType: resolvedComponentType,
+        participantType: resolvedParticipantType
+    };
+}
+
+export default class ComponentTransportParticipantFactory {
+
+    constructor(registry = null) {
+        this.entries = [];
+        this.registerDefaults();
+        this.registerAll(registry);
+    }
+
+    registerDefaults() {
+        this.register(TabbedPane, TabbedPaneTransportAdapter);
+        this.register(MenuBar, MenuBarTransportAdapter);
+        this.register(Palettes, PalettesTransportAdapter);
+        this.register(Instruments, InstrumentsTransportAdapter);
+        return this;
+    }
+
+    register(componentType, participantType = null) {
+        let entry = normalizeEntry(componentType, participantType);
+        if (entry == null) {
+            throw new Error("ComponentTransportParticipantFactory cannot register a participant without component and adapter constructors");
+        }
+
+        this.entries.push(entry);
+        return this;
+    }
+
+    registerAll(registry = null) {
+        if (registry == null) {
+            return this;
+        }
+
+        if (registry instanceof Map) {
+            for (let [componentType, participantType] of registry) {
+                this.register(componentType, participantType);
+            }
+            return this;
+        }
+
+        if (Array.isArray(registry)) {
+            for (let i = 0; i < registry.length; i++) {
+                let entry = registry[i];
+                if (Array.isArray(entry)) {
+                    this.register(entry[0], entry[1]);
+                } else {
+                    this.register(entry);
+                }
+            }
+            return this;
+        }
+
+        if (typeof registry === "object") {
+            for (let name of Object.getOwnPropertyNames(registry)) {
+                this.register(name, registry[name]);
+            }
+        }
+
+        return this;
+    }
+
+    create(component = null) {
+        let entry = this.resolve(component);
+        return entry != null
+            ? new entry.participantType(component)
+            : null;
+    }
+
+    resolve(component = null) {
+        for (let i = this.entries.length - 1; i >= 0; i--) {
+            let entry = this.entries[i];
+            if (this.matches(entry.componentType, component)) {
+                return entry;
+            }
+        }
+
+        return null;
+    }
+
+    matches(componentType, component = null) {
+        if (component == null || typeof component !== "object") {
+            return false;
+        }
+
+        if (typeof componentType === "function") {
+            return component instanceof componentType;
+        }
+
+        let name = resolveString(componentType);
+        return name != null && resolveComponentNames(component).indexOf(name) !== -1;
+    }
 }
