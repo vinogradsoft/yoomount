@@ -153,6 +153,32 @@ Room - это не DOM-позиция и не component ownership. Это лог
 Какие уровни он слушает, должно следовать из его объявления, а не из случайного
 места в DOM или из имени компонента.
 
+В component runtime contract descriptor без `room` по умолчанию относится к
+`runtime.room` этого экземпляра. Если plugin должен слушать или публиковать
+глобально, это нужно написать явно:
+
+```json
+{
+    "runtime": {
+        "room": "editor.selection",
+        "transport": {
+            "subscribe": {
+                "SELECTION_CHANGED": {
+                    "family": "event"
+                },
+                "APPLICATION_THEME_CHANGED": {
+                    "family": "event",
+                    "scope": "global"
+                }
+            }
+        }
+    }
+}
+```
+
+В этом примере `SELECTION_CHANGED` слушается в `editor.selection`, а
+`APPLICATION_THEME_CHANGED` слушается глобально.
+
 ## Общение между плагинами
 
 Сообщения шины должны быть смысловыми, а не DOM-шумом.

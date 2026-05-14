@@ -24,7 +24,21 @@ function resolveString(value) {
 
 function applyDefaultRoom(descriptor = {}, room = null) {
     let defaultRoom = resolveString(room);
-    if (defaultRoom == null || Object.prototype.hasOwnProperty.call(descriptor, "room")) {
+    let scope = resolveString(descriptor.scope);
+
+    if (Object.prototype.hasOwnProperty.call(descriptor, "room")) {
+        return descriptor;
+    }
+
+    if (scope === "global") {
+        let globalDescriptor = {
+            ...descriptor
+        };
+        delete globalDescriptor.room;
+        return globalDescriptor;
+    }
+
+    if (defaultRoom == null) {
         return descriptor;
     }
 
