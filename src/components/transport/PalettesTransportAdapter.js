@@ -48,18 +48,27 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
     }
 
     acceptTogglePlugin(event) {
-        let pluginId = event != null && event.meta != null ? event.meta.pluginId : null;
+        let pluginRef = this.resolvePlacementPluginRef(event);
         let component = this.getComponent();
-        return component != null && typeof component.togglePluginById === "function"
-            ? component.togglePluginById(pluginId)
+        return component != null && typeof component.togglePlugin === "function"
+            ? component.togglePlugin(pluginRef)
             : false;
     }
 
     handlePluginRegistered(event) {
-        let pluginId = event != null && event.meta != null ? event.meta.pluginId : null;
+        let pluginRef = this.resolvePlacementPluginRef(event);
         let component = this.getComponent();
         return component != null && typeof component.handlePluginRegistered === "function"
-            ? component.handlePluginRegistered(pluginId)
+            ? component.handlePluginRegistered(pluginRef)
             : false;
+    }
+
+    resolvePlacementPluginRef(event) {
+        let meta = event != null && event.meta != null && typeof event.meta === "object"
+            ? event.meta
+            : null;
+        return meta != null && meta.target != null
+            ? meta.target
+            : meta;
     }
 }

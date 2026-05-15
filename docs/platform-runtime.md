@@ -131,6 +131,22 @@ PluginId-only target в таких командах является неодн�
 операции, например session lifecycle sync, могут использовать `pluginId`, но тогда
 это должно означать все live instances этого `pluginId`.
 
+Placement-команды, которые просят panel/host показать plugin, тоже должны
+передавать runtime target. Каноническая форма payload:
+
+```json
+{
+    "target": {
+        "pluginId": "InspectorTool",
+        "instanceId": "rightInspectorTool"
+    },
+    "placementArea": "instruments"
+}
+```
+
+PluginId-only placement допустим только как короткая форма для заведомо
+однозначного plugin definition.
+
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и
 `describePluginInstances(pluginId)` descriptor содержит `pluginId`, `instanceId`,

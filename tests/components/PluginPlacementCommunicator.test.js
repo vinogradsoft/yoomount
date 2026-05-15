@@ -12,6 +12,7 @@ describe("PluginPlacementCommunicator", () => {
 
         expect(communicator.communication("ignored", {
             pluginId: "PeenTool",
+            instanceId: "peenToolLeft",
             placementArea: "instruments"
         })).toBe(true);
 
@@ -22,7 +23,12 @@ describe("PluginPlacementCommunicator", () => {
                 family: "platform-ui",
                 room: "platform.ui.placement",
                 meta: {
+                    target: {
+                        pluginId: "PeenTool",
+                        instanceId: "peenToolLeft"
+                    },
                     pluginId: "PeenTool",
+                    instanceId: "peenToolLeft",
                     placementArea: "instruments"
                 },
                 priority: 1

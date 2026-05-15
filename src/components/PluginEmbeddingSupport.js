@@ -1,5 +1,6 @@
 import Plugin from "./Plugin";
 import {resolveVisualRuntimeProfile} from "../bus/VisualRuntimeProfile";
+import {normalizeHostedPluginRef} from "./HostedPluginReference";
 
 function resolveBus(owner) {
     if (owner != null && typeof owner.getBus === "function") {
@@ -39,37 +40,40 @@ export default class PluginEmbeddingSupport {
             : null;
     }
 
-    getPresentation(pluginName, {activateDeferred = false} = {}) {
+    getPresentation(pluginRef, {activateDeferred = false} = {}) {
+        let target = normalizeHostedPluginRef(pluginRef);
         let resolver = this.getPluginReferenceResolver();
-        return resolver != null && typeof resolver.getPresentation === "function"
-            ? resolver.getPresentation(pluginName, {activateDeferred: activateDeferred})
+        return target != null && resolver != null && typeof resolver.getPresentation === "function"
+            ? resolver.getPresentation(target, {activateDeferred: activateDeferred})
             : null;
     }
 
-    resolvePlugin(pluginName, {activateDeferred = true} = {}) {
+    resolvePlugin(pluginRef, {activateDeferred = true} = {}) {
+        let target = normalizeHostedPluginRef(pluginRef);
         let resolver = this.getPluginReferenceResolver();
-        return resolver != null && typeof resolver.resolve === "function"
-            ? resolver.resolve(pluginName, {activateDeferred: activateDeferred})
+        return target != null && resolver != null && typeof resolver.resolve === "function"
+            ? resolver.resolve(target, {activateDeferred: activateDeferred})
             : null;
     }
 
-    getPluginDefinition(pluginName) {
+    getPluginDefinition(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
         let definitionRegistry = this.getPluginDefinitionRegistry();
-        return definitionRegistry != null && typeof definitionRegistry.getDefinition === "function"
-            ? definitionRegistry.getDefinition(pluginName)
+        return target != null && definitionRegistry != null && typeof definitionRegistry.getDefinition === "function"
+            ? definitionRegistry.getDefinition(target)
             : null;
     }
 
-    resolveHostRuntimeProfile(pluginName) {
+    resolveHostRuntimeProfile(pluginRef) {
         let owner = this.getOwner();
         return owner != null && typeof owner.getHostedPluginRuntimeProfile === "function"
-            ? owner.getHostedPluginRuntimeProfile(pluginName)
+            ? owner.getHostedPluginRuntimeProfile(pluginRef)
             : null;
     }
 
-    resolveRuntimeProfile(pluginName, pluginDefinition = null) {
+    resolveRuntimeProfile(pluginRef, pluginDefinition = null) {
         return resolveVisualRuntimeProfile(pluginDefinition, {
-            requiredProfile: this.resolveHostRuntimeProfile(pluginName)
+            requiredProfile: this.resolveHostRuntimeProfile(pluginRef)
         });
     }
 
@@ -99,8 +103,9 @@ export default class PluginEmbeddingSupport {
         return null;
     }
 
-    bindPlugin(pluginName, {activateDeferred = true, currentContainer = null} = {}) {
-        let plugin = this.resolvePlugin(pluginName, {activateDeferred: activateDeferred});
+    bindPlugin(pluginRef, {activateDeferred = true, currentContainer = null} = {}) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        let plugin = this.resolvePlugin(target, {activateDeferred: activateDeferred});
         if (plugin == null) {
             return {
                 bound: false,
@@ -109,8 +114,8 @@ export default class PluginEmbeddingSupport {
             };
         }
 
-        let pluginDefinition = this.getPluginDefinition(pluginName);
-        let runtimeProfile = this.resolveRuntimeProfile(pluginName, pluginDefinition);
+        let pluginDefinition = this.getPluginDefinition(target);
+        let runtimeProfile = this.resolveRuntimeProfile(target, pluginDefinition);
 
         let pluginContainer = currentContainer instanceof Plugin
             ? currentContainer

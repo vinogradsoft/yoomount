@@ -5,6 +5,12 @@ import PropertyEvent from "./event/PropertyEvent";
 import Tool from "./Tool";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import DefaultInstrumentsModel from "./DefaultInstrumentsModel";
+import {
+    createHostedPluginRefKey,
+    isSameHostedPluginRef,
+    normalizeHostedPluginRef,
+    resolveHostedPluginLabel
+} from "./HostedPluginReference";
 
 function createFallbackIcon(pluginName) {
     let label = typeof pluginName === "string" && pluginName.length > 0
@@ -54,11 +60,15 @@ export default class Instruments extends Panel {
         return "panel-docked";
     }
 
-    togglePluginById(pluginName) {
-        if (typeof pluginName !== "string" || pluginName.length < 1) {
+    togglePlugin(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
             return false;
         }
-        let idx = this.model.getIndexOf(pluginName);
+
+        let idx = typeof this.model.getIndexOfPluginRef === "function"
+            ? this.model.getIndexOfPluginRef(target)
+            : -1;
         if (idx !== -1) {
             this.model.removeItemAt(idx);
             return true;
@@ -67,7 +77,8 @@ export default class Instruments extends Panel {
 
         this.addItem({
             id: id,
-            name: pluginName
+            name: target.pluginId,
+            target: target
         });
         return true;
     }
@@ -84,8 +95,10 @@ export default class Instruments extends Panel {
         this.model.removeItemAt(idx);
     }
 
-    removeItemOf(name) {
-        let idx = this.model.getIndexOf(name);
+    removeItemByPluginRef(pluginRef) {
+        let idx = typeof this.model.getIndexOfPluginRef === "function"
+            ? this.model.getIndexOfPluginRef(pluginRef)
+            : -1;
         if (idx === -1) {
             return null;
         }
@@ -101,8 +114,10 @@ export default class Instruments extends Panel {
         return model.moveItemById(sourceId, targetId, position);
     }
 
-    getItemOf(name) {
-        let idx = this.model.getIndexOf(name);
+    getItemByPluginRef(pluginRef) {
+        let idx = typeof this.model.getIndexOfPluginRef === "function"
+            ? this.model.getIndexOfPluginRef(pluginRef)
+            : -1;
         if (idx === -1) {
             return null;
         }
@@ -201,6 +216,17 @@ export default class Instruments extends Panel {
         return tool instanceof Tool ? tool : null;
     }
 
+    resolveItemPluginRef(item = null) {
+        if (item == null || typeof item !== "object") {
+            return null;
+        }
+
+        return normalizeHostedPluginRef(item.target || {
+            pluginId: item.name,
+            instanceId: item.instanceId
+        });
+    }
+
     createTool(item = null, index = -1) {
         let tool = new Tool();
         let itemId = item != null ? item.id : null;
@@ -208,13 +234,14 @@ export default class Instruments extends Panel {
             tool.setId(itemId);
         }
 
-        let pluginName = item != null ? item.name : null;
-        tool.setActionCommand(typeof pluginName === "string" ? pluginName : null);
+        let pluginRef = this.resolveItemPluginRef(item);
+        let pluginName = pluginRef != null ? pluginRef.pluginId : null;
+        tool.setActionCommand(createHostedPluginRefKey(pluginRef));
 
-        let presentation = this.getPluginEmbedding().getPresentation(pluginName);
+        let presentation = this.getPluginEmbedding().getPresentation(pluginRef);
         let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
             ? presentation.title
-            : pluginName;
+            : resolveHostedPluginLabel(pluginRef);
         tool.setLabel(typeof title === "string" ? title : "");
         tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
             ? presentation.icon
@@ -229,13 +256,14 @@ export default class Instruments extends Panel {
             return false;
         }
 
-        let pluginName = item.name;
-        let presentation = this.getPluginEmbedding().getPresentation(pluginName);
+        let pluginRef = this.resolveItemPluginRef(item);
+        let pluginName = pluginRef != null ? pluginRef.pluginId : null;
+        let presentation = this.getPluginEmbedding().getPresentation(pluginRef);
         let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
             ? presentation.title
-            : pluginName;
+            : resolveHostedPluginLabel(pluginRef);
 
-        tool.setActionCommand(typeof pluginName === "string" ? pluginName : null);
+        tool.setActionCommand(createHostedPluginRefKey(pluginRef));
         tool.setLabel(typeof title === "string" ? title : "");
         tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
             ? presentation.icon
@@ -293,12 +321,12 @@ export default class Instruments extends Panel {
         super.transform(initiator);
     }
 
-    handlePluginRegistered(pluginName) {
+    handlePluginRegistered(pluginRef) {
         if (this.modelHandler == null || typeof this.modelHandler.handlePluginRegistered !== "function") {
             return false;
         }
 
-        return this.modelHandler.handlePluginRegistered(pluginName);
+        return this.modelHandler.handlePluginRegistered(pluginRef);
     }
 }
 
@@ -404,12 +432,12 @@ class ModelHandler {
         let item = model != null && typeof model.getItemAt === "function"
             ? model.getItemAt(index)
             : null;
-        let pluginName = item != null ? item.name : null;
-        if (typeof pluginName !== "string" || pluginName.length < 1) {
+        let pluginRef = this.comp.resolveItemPluginRef(item);
+        if (pluginRef == null) {
             return false;
         }
 
-        let binding = this.comp.getPluginEmbedding().bindPlugin(pluginName, {
+        let binding = this.comp.getPluginEmbedding().bindPlugin(pluginRef, {
             activateDeferred: activateDeferred,
             currentContainer: this.currentContainer
         });
@@ -421,8 +449,9 @@ class ModelHandler {
         return true;
     }
 
-    handlePluginRegistered(pluginName) {
-        if (typeof pluginName !== "string" || pluginName.length < 1) {
+    handlePluginRegistered(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
             return false;
         }
 
@@ -438,7 +467,7 @@ class ModelHandler {
         let item = model != null && typeof model.getItemAt === "function"
             ? model.getItemAt(selectedIndex)
             : null;
-        if (item == null || item.name !== pluginName) {
+        if (!isSameHostedPluginRef(this.comp.resolveItemPluginRef(item), target)) {
             return false;
         }
 

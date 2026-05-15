@@ -1,4 +1,19 @@
 import AbstractInstrumentsModel from "./AbstractInstrumentsModel";
+import {
+    isSameHostedPluginRef,
+    normalizeHostedPluginRef
+} from "./HostedPluginReference";
+
+function resolveItemPluginRef(item = null) {
+    if (item == null || typeof item !== "object") {
+        return null;
+    }
+
+    return normalizeHostedPluginRef(item.target || {
+        pluginId: item.name,
+        instanceId: item.instanceId
+    });
+}
 
 export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {
 
@@ -17,6 +32,15 @@ export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {
             return -1;
         }
         return this.items.findIndex(i => i.name === name);
+    }
+
+    getIndexOfPluginRef(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null || this.items.length === 0) {
+            return -1;
+        }
+
+        return this.items.findIndex((item) => isSameHostedPluginRef(resolveItemPluginRef(item), target));
     }
 
     getIndexOfId(id) {

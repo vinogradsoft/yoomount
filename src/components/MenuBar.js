@@ -6,6 +6,7 @@ import InsertMenuMutation from "./menu/InsertMenuMutation";
 import RemoveMenuMutation from "./menu/RemoveMenuMutation";
 import UpdateMenuMutation from "./menu/UpdateMenuMutation";
 import SingleSelectedModel from "./SingleSelectedModel";
+import {normalizeHostedPluginRef} from "./HostedPluginReference";
 
 export default class MenuBar extends Container {
 
@@ -388,14 +389,21 @@ class MenuHandler {
 
         let pluginId = params != null ? params.pluginId : null;
         let placementArea = params != null ? params.placementArea : null;
-        if (typeof pluginId !== "string" || pluginId.length < 1
-            || typeof placementArea !== "string" || placementArea.length < 1) {
+        let target = normalizeHostedPluginRef(params != null && params.target != null
+            ? params.target
+            : {
+                pluginId: pluginId,
+                instanceId: params != null ? params.instanceId : null
+            });
+        if (target == null || typeof placementArea !== "string" || placementArea.length < 1) {
             return null;
         }
 
         return {
             type: "plugin-placement",
-            pluginId: pluginId,
+            target: target,
+            pluginId: target.pluginId,
+            instanceId: target.instanceId,
             placementArea: placementArea
         };
     }

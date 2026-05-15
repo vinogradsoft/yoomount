@@ -2,6 +2,7 @@ import {
     createPlatformUiJobMessage,
     resolvePluginPlacementToggleMessageName
 } from "../bus/PlatformUiMessageNames";
+import {normalizeHostedPluginRef} from "./HostedPluginReference";
 
 export default class PluginPlacementCommunicator {
 
@@ -11,12 +12,18 @@ export default class PluginPlacementCommunicator {
 
     communication(command, data) {
         let messageName = resolvePluginPlacementToggleMessageName(data != null ? data.placementArea : null);
-        if (messageName == null || this.sender == null || typeof this.sender.sendMessage !== "function") {
+        let target = normalizeHostedPluginRef(data != null && data.target != null ? data.target : data);
+        if (messageName == null
+            || target == null
+            || this.sender == null
+            || typeof this.sender.sendMessage !== "function") {
             return false;
         }
 
         this.sender.sendMessage(createPlatformUiJobMessage(messageName, {
-            pluginId: data.pluginId,
+            target: target,
+            pluginId: target.pluginId,
+            instanceId: target.instanceId,
             placementArea: data.placementArea
         }, {
             priority: 1

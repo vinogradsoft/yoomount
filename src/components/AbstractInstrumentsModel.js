@@ -9,6 +9,10 @@ export default class AbstractInstrumentsModel {
 
     }
 
+    getIndexOfPluginRef(data) {
+
+    }
+
     getItemAt(idx) {
 
     }

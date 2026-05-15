@@ -4,6 +4,11 @@ import PalettesUI from "./ui/PalettesUI";
 import PropertyEvent from "./event/PropertyEvent";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
+import {
+    isSameHostedPluginRef,
+    normalizeHostedPluginRef,
+    resolveHostedPluginLabel
+} from "./HostedPluginReference";
 
 export default class Palettes extends Panel {
 
@@ -36,34 +41,44 @@ export default class Palettes extends Panel {
         return "panel-docked";
     }
 
-    applySlotPresentation(slot, pluginId) {
+    applySlotPresentation(slot, pluginRef) {
         if (!(slot instanceof Slot)) {
             return false;
         }
 
-        slot.setPluginId(pluginId);
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return false;
+        }
+
+        slot.setPluginRef(target);
         let pluginEmbedding = this.getPluginEmbedding();
         let presentation = pluginEmbedding != null && typeof pluginEmbedding.getPresentation === "function"
-            ? pluginEmbedding.getPresentation(pluginId)
+            ? pluginEmbedding.getPresentation(target)
             : null;
 
         slot.setLabel(presentation != null && typeof presentation.title === "string"
             ? presentation.title
-            : pluginId);
+            : resolveHostedPluginLabel(target));
         slot.setIcon(presentation != null ? presentation.icon : null);
         return true;
     }
 
-    bindSlotPlugin(slot, pluginId, {activateDeferred = true} = {}) {
+    bindSlotPlugin(slot, pluginRef, {activateDeferred = true} = {}) {
         if (!(slot instanceof Slot)) {
             return false;
         }
 
-        this.applySlotPresentation(slot, pluginId);
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return false;
+        }
+
+        this.applySlotPresentation(slot, target);
 
         let pluginEmbedding = this.getPluginEmbedding();
         let binding = pluginEmbedding != null && typeof pluginEmbedding.bindPlugin === "function"
-            ? pluginEmbedding.bindPlugin(pluginId, {
+            ? pluginEmbedding.bindPlugin(target, {
                 activateDeferred: activateDeferred,
                 currentContainer: slot.getPlugin()
             })
@@ -77,12 +92,13 @@ export default class Palettes extends Panel {
         return true;
     }
 
-    togglePluginById(pluginId) {
-        if (typeof pluginId !== "string" || pluginId.length < 1) {
+    togglePlugin(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
             return false;
         }
 
-        let slot = this.getComponentOf(pluginId);
+        let slot = this.getSlotByPluginRef(target);
         if (slot != null) {
             this.removeComponent(slot);
             let pluginEmbedding = this.getPluginEmbedding();
@@ -92,18 +108,23 @@ export default class Palettes extends Panel {
             return true;
         }
         slot = new Slot();
-        this.bindSlotPlugin(slot, pluginId, {activateDeferred: true});
+        this.bindSlotPlugin(slot, target, {activateDeferred: true});
         this.add(slot);
         return true;
     }
 
-    handlePluginRegistered(pluginId) {
-        let slot = this.getComponentOf(pluginId);
+    handlePluginRegistered(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return false;
+        }
+
+        let slot = this.getSlotByPluginRef(target);
         if (slot == null || slot.getPlugin() != null) {
             return false;
         }
 
-        return this.bindSlotPlugin(slot, pluginId, {activateDeferred: false});
+        return this.bindSlotPlugin(slot, target, {activateDeferred: false});
     }
 
     add(slot) {
@@ -216,14 +237,19 @@ export default class Palettes extends Panel {
         return this._moveSlotToIndex(sourceIndex, index);
     }
 
-    getComponentOf(pluginId) {
+    getSlotByPluginRef(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return null;
+        }
+
         let slots = this.getSlots();
         if (slots.length === 0) {
             return null;
         }
 
         for (let i = 0; i < slots.length; i++) {
-            if (slots[i].getPluginId() === pluginId) {
+            if (isSameHostedPluginRef(slots[i].getPluginRef(), target)) {
                 return slots[i];
             }
         }

@@ -4,6 +4,8 @@ import {describe, expect, it, vi} from "vitest";
 import Palettes from "../../src/components/Palettes.js";
 import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
+import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
+import {PALETTES_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
 
 describe("Palettes", () => {
 
@@ -43,9 +45,9 @@ describe("Palettes", () => {
             }
         };
 
-        palettes.togglePluginById("LazyViewer");
+        palettes.togglePlugin("LazyViewer");
 
-        let slot = palettes.getComponentOf("LazyViewer");
+        let slot = palettes.getSlotByPluginRef("LazyViewer");
         expect(slot).toBeTruthy();
         expect(slot.getPlugin()).toBe(null);
         expect(slot.getLabel()).toBe("Lazy Viewer");
@@ -56,12 +58,69 @@ describe("Palettes", () => {
         expect(slot.getPlugin()).toBeInstanceOf(Plugin);
         expect(slot.getPlugin().getPlugin()).toBe(livePlugin);
         expect(slot.getPlugin().getRuntimeProfile()).toBe("panel-docked");
-        expect(resolver.resolve).toHaveBeenNthCalledWith(1, "LazyViewer", {
+        expect(resolver.resolve).toHaveBeenNthCalledWith(1, {
+            pluginId: "LazyViewer",
+            instanceId: null
+        }, {
             activateDeferred: true
         });
-        expect(resolver.resolve).toHaveBeenNthCalledWith(2, "LazyViewer", {
+        expect(resolver.resolve).toHaveBeenNthCalledWith(2, {
+            pluginId: "LazyViewer",
+            instanceId: null
+        }, {
             activateDeferred: false
         });
+    });
+
+    it("keeps repeated plugin ids separated by instance target in slots", () => {
+        let palettes = new Palettes();
+
+        expect(palettes.togglePlugin({
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        })).toBe(true);
+        expect(palettes.togglePlugin({
+            pluginId: "InspectorPanel",
+            instanceId: "rightInspector"
+        })).toBe(true);
+
+        expect(palettes.getSlots()).toHaveLength(2);
+        expect(palettes.getSlotByPluginRef({
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        })).toBe(palettes.getSlots()[0]);
+        expect(palettes.getSlotByPluginRef({
+            pluginId: "InspectorPanel",
+            instanceId: "rightInspector"
+        })).toBe(palettes.getSlots()[1]);
+
+        expect(palettes.togglePlugin({
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        })).toBe(true);
+        expect(palettes.getSlots()).toHaveLength(1);
+        expect(palettes.getSlotByPluginRef({
+            pluginId: "InspectorPanel",
+            instanceId: "rightInspector"
+        })).not.toBe(null);
+    });
+
+    it("passes placement target payloads through the transport adapter", () => {
+        let palettes = new Palettes();
+        let adapter = new PalettesTransportAdapter(palettes);
+        let target = {
+            pluginId: "InspectorPanel",
+            instanceId: "rightInspector"
+        };
+        vi.spyOn(palettes, "togglePlugin").mockReturnValue(true);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_TOGGLE_PLUGIN]({
+            meta: {
+                target: target,
+                placementArea: "palettes"
+            }
+        })).toBe(true);
+        expect(palettes.togglePlugin).toHaveBeenCalledWith(target);
     });
 
     it("moves slots by id and preserves the selected slot", () => {

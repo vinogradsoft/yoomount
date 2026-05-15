@@ -1,0 +1,45 @@
+import {
+    createPluginRuntimeTargetKey,
+    normalizePluginRuntimeTarget
+} from "../bus/PluginRuntimeTarget";
+
+export function normalizeHostedPluginRef(ref = null) {
+    let target = normalizePluginRuntimeTarget(ref);
+    if (target == null) {
+        return null;
+    }
+
+    return {
+        pluginId: target.pluginId,
+        instanceId: target.instanceId
+    };
+}
+
+export function createHostedPluginRefKey(ref = null) {
+    return createPluginRuntimeTargetKey(ref);
+}
+
+export function resolveHostedPluginLabel(ref = null) {
+    let target = normalizeHostedPluginRef(ref);
+    if (target == null) {
+        return "";
+    }
+
+    return target.pluginId || target.instanceId || "";
+}
+
+export function isSameHostedPluginRef(left = null, right = null) {
+    let leftTarget = normalizeHostedPluginRef(left);
+    let rightTarget = normalizeHostedPluginRef(right);
+    if (leftTarget == null || rightTarget == null) {
+        return false;
+    }
+
+    if (leftTarget.instanceId != null && rightTarget.instanceId != null) {
+        return leftTarget.instanceId === rightTarget.instanceId;
+    }
+
+    return leftTarget.pluginId != null
+        && rightTarget.pluginId != null
+        && leftTarget.pluginId === rightTarget.pluginId;
+}

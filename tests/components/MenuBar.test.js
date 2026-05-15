@@ -5,6 +5,7 @@ import MenuBar from "../../src/components/MenuBar.js";
 import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
 import {
     CREATE_MENU_ITEMS,
+    INSTRUMENTS_TOGGLE_PLUGIN,
     REMOVE_MENU_ITEMS,
     UPDATE_MENU_ITEMS
 } from "../../src/bus/PlatformUiMessageNames.js";
@@ -315,6 +316,50 @@ describe("MenuBar", () => {
                 },
                 family: "request",
                 room: "custom.room",
+                priority: 1
+            }
+        });
+    });
+
+    it("sends placement menu commands with runtime target identity", () => {
+        let menuBar = new MenuBar();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let adapter = new MenuBarTransportAdapter(menuBar);
+        adapter.setSender(sender);
+        let target = {
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        };
+
+        menuBar.createMenuItems({
+            menus: [{
+                path: "Tools/Inspector",
+                target: target,
+                placementArea: "instruments"
+            }]
+        });
+
+        let inspectorItem = getNestedMenuItem(menuBar, "Tools", "Inspector");
+        menuBar.menuHandler.actionPerformed({
+            getActionCommand() {
+                return inspectorItem.getActionCommand();
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: INSTRUMENTS_TOGGLE_PLUGIN,
+                family: "platform-ui",
+                room: "platform.ui.placement",
+                meta: {
+                    target: target,
+                    pluginId: "InspectorTool",
+                    instanceId: "rightInspectorTool",
+                    placementArea: "instruments"
+                },
                 priority: 1
             }
         });

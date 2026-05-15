@@ -2,6 +2,8 @@
 
 import {describe, expect, it, vi} from "vitest";
 import Instruments from "../../src/components/Instruments.js";
+import InstrumentsTransportAdapter from "../../src/components/transport/InstrumentsTransportAdapter.js";
+import {INSTRUMENTS_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
 
 describe("Instruments", () => {
 
@@ -43,12 +45,81 @@ describe("Instruments", () => {
         expect(instruments.modelHandler.currentContainer).toBeTruthy();
         expect(instruments.modelHandler.currentContainer.getPlugin()).toBe(livePlugin);
         expect(instruments.modelHandler.currentContainer.getRuntimeProfile()).toBe("panel-docked");
-        expect(resolver.resolve).toHaveBeenNthCalledWith(1, "LazyTool", {
+        expect(resolver.resolve).toHaveBeenNthCalledWith(1, {
+            pluginId: "LazyTool",
+            instanceId: null
+        }, {
             activateDeferred: true
         });
-        expect(resolver.resolve).toHaveBeenNthCalledWith(2, "LazyTool", {
+        expect(resolver.resolve).toHaveBeenNthCalledWith(2, {
+            pluginId: "LazyTool",
+            instanceId: null
+        }, {
             activateDeferred: false
         });
+    });
+
+    it("keeps repeated plugin ids separated by instance target in model items", () => {
+        let instruments = new Instruments();
+
+        expect(instruments.togglePlugin({
+            pluginId: "InspectorTool",
+            instanceId: "leftInspectorTool"
+        })).toBe(true);
+        expect(instruments.togglePlugin({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        })).toBe(true);
+
+        expect(instruments.getModel().items).toHaveLength(2);
+        expect(instruments.getItemByPluginRef({
+            pluginId: "InspectorTool",
+            instanceId: "leftInspectorTool"
+        })).toMatchObject({
+            name: "InspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "leftInspectorTool"
+            }
+        });
+        expect(instruments.getItemByPluginRef({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        })).toMatchObject({
+            name: "InspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        });
+
+        expect(instruments.togglePlugin({
+            pluginId: "InspectorTool",
+            instanceId: "leftInspectorTool"
+        })).toBe(true);
+        expect(instruments.getModel().items).toHaveLength(1);
+        expect(instruments.getItemByPluginRef({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        })).not.toBe(null);
+    });
+
+    it("passes placement target payloads through the transport adapter", () => {
+        let instruments = new Instruments();
+        let adapter = new InstrumentsTransportAdapter(instruments);
+        let target = {
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        };
+        vi.spyOn(instruments, "togglePlugin").mockReturnValue(true);
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_TOGGLE_PLUGIN]({
+            meta: {
+                target: target,
+                placementArea: "instruments"
+            }
+        })).toBe(true);
+        expect(instruments.togglePlugin).toHaveBeenCalledWith(target);
     });
 
     it("moves items by id and preserves the selected item", () => {
@@ -100,7 +171,7 @@ describe("Instruments", () => {
         let tools = instruments.getTools();
         expect(tools).toHaveLength(1);
         expect(tools[0].getId()).toBe("tool-a");
-        expect(tools[0].getActionCommand()).toBe("PlugVis");
+        expect(tools[0].getActionCommand()).toBe("plugin:PlugVis");
         expect(tools[0].getLabel()).toBe("Plug Visual");
         expect(tools[0].getIcon()).toContain("<div>P</div>");
     });

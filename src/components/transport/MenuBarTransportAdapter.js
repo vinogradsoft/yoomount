@@ -90,7 +90,10 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
 
         if (commandSpec.type === "plugin-placement") {
             return this.pluginPlacementCommunicator.communication(null, {
-                pluginId: commandSpec.pluginId,
+                target: commandSpec.target || {
+                    pluginId: commandSpec.pluginId,
+                    instanceId: commandSpec.instanceId
+                },
                 placementArea: commandSpec.placementArea
             });
         }

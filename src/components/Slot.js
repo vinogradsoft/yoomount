@@ -2,6 +2,7 @@ import Container from "./Container";
 import SlotUI from "./ui/SlotUI";
 import PropertyEvent from "./event/PropertyEvent";
 import SlotModel from "./SlotModel";
+import {normalizeHostedPluginRef} from "./HostedPluginReference";
 
 export default class Slot extends Container {
 
@@ -11,6 +12,7 @@ export default class Slot extends Container {
         this.model = new SlotModel();
         this.handler = new Handler(this);
         this.pluginId;
+        this.pluginTarget = null;
         this.setUI(SlotUI.createUi(this));
     }
 
@@ -45,8 +47,18 @@ export default class Slot extends Container {
         return this.pluginId;
     }
 
+    getPluginRef() {
+        return normalizeHostedPluginRef(this.pluginTarget);
+    }
+
+    setPluginRef(ref) {
+        let target = normalizeHostedPluginRef(ref);
+        this.pluginTarget = target;
+        this.pluginId = target != null ? target.pluginId : null;
+    }
+
     setPluginId(id) {
-        this.pluginId = id;
+        this.setPluginRef(id);
     }
 
     setIcon(svg) {
