@@ -13,6 +13,12 @@ const DEFERRED_POLICIES = Object.freeze({
     REJECT: "reject",
     DROP: "drop"
 });
+const DEFAULT_DEFERRED_OVERFLOW_POLICY = "drop-oldest";
+const DEFERRED_OVERFLOW_POLICIES = Object.freeze({
+    DROP_OLDEST: "drop-oldest",
+    DROP_NEWEST: "drop-newest",
+    REJECT: "reject"
+});
 
 function cloneDescriptorValue(value) {
     if (Array.isArray(value)) {
@@ -53,6 +59,17 @@ function resolveDeferredPolicyValue(value) {
     return DEFAULT_DEFERRED_POLICY;
 }
 
+function resolveDeferredOverflowPolicyValue(value) {
+    let policy = resolveString(value);
+    if (policy === DEFERRED_OVERFLOW_POLICIES.DROP_OLDEST
+        || policy === DEFERRED_OVERFLOW_POLICIES.DROP_NEWEST
+        || policy === DEFERRED_OVERFLOW_POLICIES.REJECT) {
+        return policy;
+    }
+
+    return DEFAULT_DEFERRED_OVERFLOW_POLICY;
+}
+
 function normalizeDeferredAcceptDescriptor(descriptor) {
     let normalized = {
         ...descriptor,
@@ -63,6 +80,14 @@ function normalizeDeferredAcceptDescriptor(descriptor) {
         delete normalized.deferredTtlMs;
     } else {
         normalized.deferredTtlMs = ttlMs;
+    }
+    let bufferLimit = resolveNonNegativeInteger(descriptor.deferredBufferLimit);
+    if (bufferLimit == null) {
+        delete normalized.deferredBufferLimit;
+        delete normalized.deferredOverflowPolicy;
+    } else {
+        normalized.deferredBufferLimit = bufferLimit;
+        normalized.deferredOverflowPolicy = resolveDeferredOverflowPolicyValue(descriptor.deferredOverflowPolicy);
     }
     return normalized;
 }
@@ -409,6 +434,12 @@ export function resolveDeferredMessageOptions(definition = null, messageName = n
         policy: resolveDeferredPolicyValue(descriptor != null ? descriptor.deferredPolicy : null),
         ttlMs: descriptor != null && Object.prototype.hasOwnProperty.call(descriptor, "deferredTtlMs")
             ? resolveNonNegativeInteger(descriptor.deferredTtlMs)
+            : null,
+        bufferLimit: descriptor != null && Object.prototype.hasOwnProperty.call(descriptor, "deferredBufferLimit")
+            ? resolveNonNegativeInteger(descriptor.deferredBufferLimit)
+            : null,
+        overflowPolicy: descriptor != null && Object.prototype.hasOwnProperty.call(descriptor, "deferredBufferLimit")
+            ? resolveDeferredOverflowPolicyValue(descriptor.deferredOverflowPolicy)
             : null
     };
 }

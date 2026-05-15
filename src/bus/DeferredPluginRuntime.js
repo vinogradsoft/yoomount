@@ -106,6 +106,8 @@ function createRecord(definition, instanceId = null) {
         bufferedEntries: [],
         droppedCount: 0,
         expiredCount: 0,
+        overflowDroppedCount: 0,
+        overflowRejectedCount: 0,
         rejectedCount: 0,
         lastActivationError: null,
         lastTransitionAt: Date.now(),
@@ -266,11 +268,12 @@ export default class DeferredPluginRuntime {
             return;
         }
 
+        let bufferResult = {
+            rejected: false
+        };
         if (policy === "buffer") {
             this.pruneExpiredEntries(record);
-            record.bufferedEntries.push(createBufferedEntry(message, {
-                ttlMs: options.ttlMs
-            }));
+            bufferResult = this.bufferDeferredMessage(record, message, options);
             this.emitStateChanged(record);
         }
 
@@ -281,6 +284,64 @@ export default class DeferredPluginRuntime {
             trigger: "message",
             messageName: messageName
         });
+
+        if (bufferResult.rejected === true) {
+            throw new Error('Deferred plugin "' + pluginId + '" rejected message "' + messageName + '" because its buffer is full');
+        }
+    }
+
+    bufferDeferredMessage(record, message, options = {}) {
+        let messageName = message != null ? message.name : null;
+        let bufferLimit = typeof options.bufferLimit === "number" ? options.bufferLimit : null;
+        if (bufferLimit == null) {
+            record.bufferedEntries.push(createBufferedEntry(message, {
+                ttlMs: options.ttlMs
+            }));
+            return {
+                buffered: true,
+                rejected: false
+            };
+        }
+
+        let currentIndexes = this.collectBufferedEntryIndexes(record, messageName);
+        if (currentIndexes.length < bufferLimit) {
+            record.bufferedEntries.push(createBufferedEntry(message, {
+                ttlMs: options.ttlMs
+            }));
+            return {
+                buffered: true,
+                rejected: false
+            };
+        }
+
+        if (options.overflowPolicy === "reject") {
+            record.overflowRejectedCount += 1;
+            return {
+                buffered: false,
+                rejected: true
+            };
+        }
+
+        if (options.overflowPolicy === "drop-newest" || bufferLimit === 0) {
+            record.overflowDroppedCount += 1;
+            return {
+                buffered: false,
+                rejected: false
+            };
+        }
+
+        if (currentIndexes.length > 0) {
+            record.bufferedEntries.splice(currentIndexes[0], 1);
+            record.overflowDroppedCount += 1;
+        }
+
+        record.bufferedEntries.push(createBufferedEntry(message, {
+            ttlMs: options.ttlMs
+        }));
+        return {
+            buffered: true,
+            rejected: false
+        };
     }
 
     requestActivation(target, {trigger = "message", messageName = null} = {}) {
@@ -525,6 +586,8 @@ export default class DeferredPluginRuntime {
             bufferedNames: this.collectBufferedNames(record),
             droppedCount: record.droppedCount,
             expiredCount: record.expiredCount,
+            overflowDroppedCount: record.overflowDroppedCount,
+            overflowRejectedCount: record.overflowRejectedCount,
             rejectedCount: record.rejectedCount
         };
     }
@@ -586,6 +649,19 @@ export default class DeferredPluginRuntime {
         return names;
     }
 
+    collectBufferedEntryIndexes(record, messageName) {
+        let indexes = [];
+        for (let i = 0; i < record.bufferedEntries.length; i++) {
+            let entryName = record.bufferedEntries[i] != null && record.bufferedEntries[i].message != null
+                ? record.bufferedEntries[i].message.name
+                : null;
+            if (entryName === messageName) {
+                indexes.push(i);
+            }
+        }
+        return indexes;
+    }
+
     pruneExpiredEntries(record) {
         if (record == null || record.bufferedEntries.length === 0) {
             return 0;
@@ -642,6 +718,8 @@ export default class DeferredPluginRuntime {
             bufferedNames: this.collectBufferedNames(record),
             droppedCount: record.droppedCount,
             expiredCount: record.expiredCount,
+            overflowDroppedCount: record.overflowDroppedCount,
+            overflowRejectedCount: record.overflowRejectedCount,
             rejectedCount: record.rejectedCount,
             oldestBufferedAt: oldestBufferedAt,
             newestBufferedAt: newestBufferedAt,

@@ -89,6 +89,8 @@ describe("DeferredPluginRuntime", () => {
             bufferedNames: ["PING"],
             droppedCount: 0,
             expiredCount: 0,
+            overflowDroppedCount: 0,
+            overflowRejectedCount: 0,
             rejectedCount: 0
         });
         expect(runtime.getByPluginId("LazyPlug")).toMatchObject({
@@ -273,6 +275,8 @@ describe("DeferredPluginRuntime", () => {
             bufferedNames: [],
             droppedCount: 1,
             expiredCount: 0,
+            overflowDroppedCount: 0,
+            overflowRejectedCount: 0,
             rejectedCount: 0
         });
         expect(runtime.getByPluginId("LazyDrop")).toMatchObject({
@@ -368,11 +372,216 @@ describe("DeferredPluginRuntime", () => {
                 bufferedNames: [],
                 droppedCount: 0,
                 expiredCount: 1,
+                overflowDroppedCount: 0,
+                overflowRejectedCount: 0,
                 rejectedCount: 0
             });
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it("limits buffered messages per deferred message and drops the oldest overflow by default", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyLimited",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/lazy-limited.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {
+                            deferredPolicy: "buffer",
+                            deferredBufferLimit: 1
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "PING",
+            meta: {
+                seq: 1
+            }
+        });
+        router.dispatch({
+            name: "PING",
+            meta: {
+                seq: 2
+            }
+        });
+
+        expect(runtime.getBufferedSummary("LazyLimited")).toEqual({
+            bufferedCount: 1,
+            bufferedNames: ["PING"],
+            droppedCount: 0,
+            expiredCount: 0,
+            overflowDroppedCount: 1,
+            overflowRejectedCount: 0,
+            rejectedCount: 0
+        });
+        expect(runtime.getBufferedMessages("LazyLimited")).toMatchObject([{
+            name: "PING",
+            meta: {
+                seq: 2
+            }
+        }]);
+        expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it("can reject deferred buffer overflow while keeping the plugin activation request", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyRejectOverflow",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/lazy-reject-overflow.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {
+                            deferredPolicy: "buffer",
+                            deferredBufferLimit: 1,
+                            deferredOverflowPolicy: "reject"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "PING",
+            meta: {
+                seq: 1
+            }
+        });
+        expect(() => router.dispatch({
+            name: "PING",
+            meta: {
+                seq: 2
+            }
+        })).toThrow('Deferred plugin "LazyRejectOverflow" rejected message "PING" because its buffer is full');
+
+        expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+        expect(runtime.getBufferedSummary("LazyRejectOverflow")).toEqual({
+            bufferedCount: 1,
+            bufferedNames: ["PING"],
+            droppedCount: 0,
+            expiredCount: 0,
+            overflowDroppedCount: 0,
+            overflowRejectedCount: 1,
+            rejectedCount: 0
+        });
+    });
+
+    it("supports activation without replay backlog through zero deferred buffer limit", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyNoReplay",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/lazy-no-replay.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {
+                            deferredPolicy: "buffer",
+                            deferredBufferLimit: 0
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "PING",
+            meta: {
+                probe: true
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyNoReplay",
+                    self: {
+                        src: "dist/lazy-no-replay.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+        expect(runtime.getBufferedSummary("LazyNoReplay")).toEqual({
+            bufferedCount: 0,
+            bufferedNames: [],
+            droppedCount: 0,
+            expiredCount: 0,
+            overflowDroppedCount: 1,
+            overflowRejectedCount: 0,
+            rejectedCount: 0
+        });
+        expect(runtime.getByPluginId("LazyNoReplay")).toMatchObject({
+            activationState: "activating",
+            activationTrigger: "PING"
+        });
     });
 
     it("keeps deferred endpoints for repeated plugin ids scoped by runtime instance id", () => {
@@ -485,6 +694,8 @@ describe("DeferredPluginRuntime", () => {
             bufferedNames: ["SELECT_TAB"],
             droppedCount: 0,
             expiredCount: 0,
+            overflowDroppedCount: 0,
+            overflowRejectedCount: 0,
             rejectedCount: 0
         });
         expect(sender.sendMessage).toHaveBeenCalledWith({

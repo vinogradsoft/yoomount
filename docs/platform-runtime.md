@@ -297,6 +297,14 @@ Worker не должен становиться владельцем домен�
 - `reject` - активировать plugin, но отклонить текущее сообщение ошибкой
 - `drop` - тихо отбросить текущее сообщение без активации plugin
 - `deferredTtlMs` - ограничить lifetime buffered message
+- `deferredBufferLimit` - ограничить число buffered messages с этим message name
+- `deferredOverflowPolicy` - выбрать поведение при переполнении: `drop-oldest`,
+  `drop-newest` или `reject`
+
+Для `buffer` переполнение управляет только тем, попадет ли конкретное сообщение в
+replay backlog. Activation все равно запрашивается. Значение
+`deferredBufferLimit: 0` означает activation без replay backlog для этого message
+name, если overflow policy не `reject`.
 
 После загрузки реальный plugin instance должен получить только те buffered
 messages, которые еще допустимы. Устаревшие сообщения не должны выполняться

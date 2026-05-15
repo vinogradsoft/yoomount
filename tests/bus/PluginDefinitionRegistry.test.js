@@ -62,7 +62,9 @@ describe("PluginDefinitionRegistry", () => {
                 accept: {
                     PING: {
                         deferredPolicy: "buffer",
-                        deferredTtlMs: 250
+                        deferredTtlMs: 250,
+                        deferredBufferLimit: 3,
+                        deferredOverflowPolicy: "drop-newest"
                     }
                 },
                 publish: {
@@ -80,6 +82,8 @@ describe("PluginDefinitionRegistry", () => {
         expect(stored.runtime.instanceName).toBe("alpha.left");
         expect(stored.transport.accept.PING.deferredPolicy).toBe("buffer");
         expect(stored.transport.accept.PING.deferredTtlMs).toBe(250);
+        expect(stored.transport.accept.PING.deferredBufferLimit).toBe(3);
+        expect(stored.transport.accept.PING.deferredOverflowPolicy).toBe("drop-newest");
         expect(registry.requireDefinition("alpha")).toMatchObject({
             pluginId: "alpha",
             runtime: {
