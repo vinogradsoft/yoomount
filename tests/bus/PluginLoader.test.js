@@ -189,4 +189,172 @@ describe("PluginLoader", () => {
         });
     });
 
+    it("replaces the matching deferred endpoint when repeated plugin ids have instance ids", () => {
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyTabs",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                deferredEndpointAllowed: true,
+                instanceName: "leftTabs"
+            },
+            self: {
+                src: "dist/lazy-tabs.js",
+                type: "module"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.left.tabs"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "LazyTabs",
+                self: {
+                    src: "dist/lazy-tabs.js",
+                    type: "module"
+                }
+            }
+        }, {
+            pluginId: "LazyTabs",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                deferredEndpointAllowed: true,
+                instanceName: "rightTabs"
+            },
+            self: {
+                src: "dist/lazy-tabs.js",
+                type: "module"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.right.tabs"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "LazyTabs",
+                self: {
+                    src: "dist/lazy-tabs.js",
+                    type: "module"
+                }
+            }
+        }]);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let leftDefinition = definitionRegistry.getDefinition({
+            pluginId: "LazyTabs",
+            instanceId: "leftTabs"
+        });
+        let rightDefinition = definitionRegistry.getDefinition({
+            pluginId: "LazyTabs",
+            instanceId: "rightTabs"
+        });
+        let endpointRuntime = {
+            getDefinition() {
+                return null;
+            },
+            handleDeferredAccept() {
+            }
+        };
+        let leftEndpoint = new DeferredPluginEndpoint("LazyTabs", endpointRuntime, {
+            instanceId: "leftTabs",
+            definition: leftDefinition
+        });
+        let rightEndpoint = new DeferredPluginEndpoint("LazyTabs", endpointRuntime, {
+            instanceId: "rightTabs",
+            definition: rightDefinition
+        });
+        let entryPoint = {
+            createPlugin: vi.fn((context) => {
+                expect(context.instanceId).toBe("rightTabs");
+                expect(context.definition.runtime.instanceName).toBe("rightTabs");
+                return {
+                    getName() {
+                        return "LazyTabs";
+                    }
+                };
+            })
+        };
+        let strategyRecord = {
+            name: "module",
+            requestedName: "module",
+            fallback: false,
+            strategy: {
+                clear: vi.fn(),
+                resolve: vi.fn(() => entryPoint)
+            }
+        };
+        let loader = new PluginLoader(registry, {
+            select() {
+                return strategyRecord;
+            }
+        }, definitionRegistry);
+
+        router.setSender(sender);
+        router.setPluginDefinitionRegistry(definitionRegistry);
+        registry.register(leftEndpoint);
+        registry.register(rightEndpoint);
+        loader.setSender(sender);
+
+        loader.processRegister(null, {
+            meta: {
+                pluginId: "LazyTabs",
+                instanceId: "rightTabs",
+                self: {
+                    src: "dist/lazy-tabs.js",
+                    type: "module"
+                }
+            }
+        }, {
+            getAttribute() {
+                return "dist/lazy-tabs.js";
+            },
+            tagName: "SCRIPT"
+        }, strategyRecord);
+
+        let rightPlugin = instanceResolver.resolve({
+            pluginId: "LazyTabs",
+            instanceId: "rightTabs"
+        });
+        expect(instanceResolver.resolve({
+            pluginId: "LazyTabs",
+            instanceId: "leftTabs"
+        })).toBe(leftEndpoint);
+        expect(rightPlugin).not.toBe(rightEndpoint);
+        expect(rightPlugin.getInstanceId()).toBe("rightTabs");
+        expect(rightPlugin.definitionDescriptor.runtime.instanceName).toBe("rightTabs");
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_COMPLETE",
+                family: "runtime",
+                room: "platform.lifecycle",
+                meta: {
+                    pluginId: "LazyTabs",
+                    instanceId: "rightTabs",
+                    self: {
+                        src: "dist/lazy-tabs.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
 });

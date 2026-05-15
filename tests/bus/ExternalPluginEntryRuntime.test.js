@@ -39,6 +39,49 @@ describe("ExternalPluginEntryRuntime", () => {
         });
     });
 
+    it("assigns requested runtime instance id to created plugin instances", () => {
+        let instance = createExternalPluginInstance({
+            createPlugin(context) {
+                expect(context.pluginId).toBe("TabbedPane");
+                expect(context.instanceId).toBe("rightTabs");
+                expect(context.registerMeta.instanceId).toBe("rightTabs");
+                return {
+                    getName() {
+                        return "TabbedPane";
+                    }
+                };
+            }
+        }, {
+            pluginId: "TabbedPane",
+            definition: {
+                pluginId: "TabbedPane",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "rightTabs"
+                },
+                registerMeta: {
+                    pluginId: "TabbedPane",
+                    instanceId: "rightTabs"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            },
+            event: {
+                meta: {
+                    pluginId: "TabbedPane",
+                    instanceId: "rightTabs"
+                }
+            }
+        });
+
+        expect(instance.getName()).toBe("TabbedPane");
+        expect(instance.getInstanceId()).toBe("rightTabs");
+        expect(instance.definitionDescriptor.runtime.instanceName).toBe("rightTabs");
+    });
+
     it("rejects entries without createPlugin", () => {
         expect(() => createExternalPluginInstance({
             getName() {

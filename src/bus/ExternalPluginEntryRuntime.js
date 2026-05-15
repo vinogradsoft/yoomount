@@ -1,3 +1,10 @@
+import {resolvePluginDefinitionInstanceId} from "./PluginDefinitionDescriptor";
+import {
+    assignPluginInstanceId,
+    resolvePluginInstanceId
+} from "./PluginInstanceIdentity";
+import {resolveProvisioningInstanceId} from "./PluginProvisioningMeta";
+
 function cloneValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneValue(item));
@@ -51,13 +58,35 @@ function attachDefinitionDescriptor(instance, definition = null) {
     return instance;
 }
 
-function createPluginFactoryContext({
-    pluginId = null,
+function resolveRuntimeInstanceId({
     definition = null,
     event = null
 } = {}) {
+    return resolveProvisioningInstanceId(event)
+        || resolvePluginDefinitionInstanceId(definition);
+}
+
+function attachRuntimeInstanceId(instance, instanceId = null) {
+    let resolvedInstanceId = resolveString(instanceId);
+    if (!isPluginInstanceCandidate(instance) || resolvedInstanceId == null) {
+        return instance;
+    }
+
+    if (resolvePluginInstanceId(instance) !== resolvedInstanceId) {
+        assignPluginInstanceId(instance, resolvedInstanceId);
+    }
+    return instance;
+}
+
+function createPluginFactoryContext({
+    pluginId = null,
+    definition = null,
+    event = null,
+    instanceId = null
+} = {}) {
     return {
         pluginId: resolveString(pluginId),
+        instanceId: resolveString(instanceId),
         definition: definition != null ? cloneValue(definition) : null,
         manifest: definition != null && definition.manifest != null
             ? cloneValue(definition.manifest)
@@ -78,13 +107,18 @@ export function createExternalPluginInstance(entryPoint = null, {
 } = {}) {
     let resolvedPluginId = resolveString(pluginId)
         || resolveString(definition != null ? definition.pluginId : null);
+    let resolvedInstanceId = resolveRuntimeInstanceId({
+        definition: definition,
+        event: event
+    });
     let createPlugin = resolveFactory(entryPoint);
 
     if (createPlugin != null) {
         let instance = createPlugin.call(entryPoint, createPluginFactoryContext({
             pluginId: resolvedPluginId,
             definition: definition,
-            event: event
+            event: event,
+            instanceId: resolvedInstanceId
         }));
 
         if (!isPluginInstanceCandidate(instance)) {
@@ -102,6 +136,7 @@ export function createExternalPluginInstance(entryPoint = null, {
             );
         }
 
+        attachRuntimeInstanceId(instance, resolvedInstanceId);
         return attachDefinitionDescriptor(instance, definition);
     }
 

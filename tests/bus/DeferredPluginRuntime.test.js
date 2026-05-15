@@ -222,4 +222,120 @@ describe("DeferredPluginRuntime", () => {
         });
     });
 
+    it("keeps deferred endpoints for repeated plugin ids scoped by runtime instance id", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyTabs",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "leftTabs"
+                },
+                self: {
+                    src: "dist/lazy-tabs.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        SELECT_TAB: {
+                            family: "command",
+                            room: "workspace.left.tabs"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyTabs",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "rightTabs"
+                },
+                self: {
+                    src: "dist/lazy-tabs.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        SELECT_TAB: {
+                            family: "command",
+                            room: "workspace.right.tabs"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        let endpoints = instanceResolver.resolveAllByPluginId("LazyTabs");
+        expect(endpoints).toHaveLength(2);
+        expect(endpoints.map((endpoint) => endpoint.getInstanceId()).sort()).toEqual([
+            "leftTabs",
+            "rightTabs"
+        ]);
+        expect(runtime.getByInstanceId("leftTabs")).toMatchObject({
+            pluginId: "LazyTabs",
+            instanceId: "leftTabs",
+            endpointState: "deferred"
+        });
+        expect(runtime.getByInstanceId("rightTabs")).toMatchObject({
+            pluginId: "LazyTabs",
+            instanceId: "rightTabs",
+            endpointState: "deferred"
+        });
+
+        router.dispatch({
+            name: "SELECT_TAB",
+            family: "command",
+            room: "workspace.right.tabs",
+            payload: {
+                tabId: "settings"
+            }
+        });
+
+        expect(runtime.getByInstanceId("leftTabs")).toMatchObject({
+            bufferedCount: 0,
+            activationState: "idle"
+        });
+        expect(runtime.getByInstanceId("rightTabs")).toMatchObject({
+            bufferedCount: 1,
+            activationState: "activating",
+            activationTrigger: "SELECT_TAB"
+        });
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyTabs",
+                    instanceId: "rightTabs",
+                    self: {
+                        src: "dist/lazy-tabs.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
 });

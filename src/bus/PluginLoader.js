@@ -1,7 +1,10 @@
 import SessionManager from "./SessionManager";
 import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 import {createExternalPluginInstance} from "./ExternalPluginEntryRuntime";
-import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
+import {
+    resolveProvisioningInstanceId,
+    resolveProvisioningPluginId
+} from "./PluginProvisioningMeta";
 import {
     createRuntimeJobMessage,
     LOAD_ERROR,
@@ -166,11 +169,19 @@ export default class PluginLoader {
 
     resolveDefinition(event) {
         let pluginId = resolveProvisioningPluginId(event);
-        return pluginId != null
-            && this.pluginDefinitionRegistry != null
-            && typeof this.pluginDefinitionRegistry.getDefinition === "function"
-            ? this.pluginDefinitionRegistry.getDefinition(pluginId)
-            : null;
+        if (pluginId == null
+            || this.pluginDefinitionRegistry == null
+            || typeof this.pluginDefinitionRegistry.getDefinition !== "function") {
+            return null;
+        }
+
+        let instanceId = resolveProvisioningInstanceId(event);
+        return this.pluginDefinitionRegistry.getDefinition(instanceId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: instanceId
+            }
+            : pluginId);
     }
 
     processRegister(e, event, src, strategyRecord) {

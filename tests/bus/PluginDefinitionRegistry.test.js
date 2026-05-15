@@ -55,7 +55,8 @@ describe("PluginDefinitionRegistry", () => {
             },
             runtime: {
                 lazyLoad: true,
-                deferredEndpointAllowed: true
+                deferredEndpointAllowed: true,
+                instanceName: "alpha.left"
             },
             transport: {
                 accept: {
@@ -75,11 +76,94 @@ describe("PluginDefinitionRegistry", () => {
         definition.transport.accept.PING.deferredPolicy = "reject";
 
         expect(stored.runtime.lazyLoad).toBe(true);
+        expect(stored.runtime.instanceName).toBe("alpha.left");
         expect(stored.transport.accept.PING.deferredPolicy).toBe("buffer");
         expect(registry.requireDefinition("alpha")).toMatchObject({
             pluginId: "alpha",
             runtime: {
-                lazyLoad: true
+                lazyLoad: true,
+                instanceName: "alpha.left"
+            }
+        });
+    });
+
+    it("keeps repeated plugin definitions scoped by runtime instance id", () => {
+        let registry = new PluginDefinitionRegistry();
+        registry.upsert({
+            pluginId: "TabbedPane",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceName: "leftTabs"
+            },
+            self: {
+                src: "dist/tabbed-pane.js",
+                type: "module"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.left.tabs"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        registry.upsert({
+            pluginId: "TabbedPane",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceName: "rightTabs"
+            },
+            self: {
+                src: "dist/tabbed-pane.js",
+                type: "module"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.right.tabs"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+
+        expect(registry.getDefinitions()).toHaveLength(2);
+        expect(registry.getDefinition({
+            pluginId: "TabbedPane",
+            instanceId: "leftTabs"
+        })).toMatchObject({
+            pluginId: "TabbedPane",
+            runtime: {
+                instanceName: "leftTabs"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        room: "workspace.left.tabs"
+                    }
+                }
+            }
+        });
+        expect(registry.getDefinition({
+            pluginId: "TabbedPane",
+            instanceName: "rightTabs"
+        })).toMatchObject({
+            runtime: {
+                instanceName: "rightTabs"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        room: "workspace.right.tabs"
+                    }
+                }
             }
         });
     });

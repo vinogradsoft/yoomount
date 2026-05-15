@@ -173,6 +173,45 @@ function resolveDefaultRuntimeProfile(pluginConfig, supportedProfiles = []) {
     return supportedProfiles.length > 0 ? supportedProfiles[0] : null;
 }
 
+function resolveRuntimeDescriptor(pluginConfig) {
+    let manifest = resolveManifest(pluginConfig);
+    if (manifest != null && manifest.runtime != null && typeof manifest.runtime === "object") {
+        return manifest.runtime;
+    }
+
+    return pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime === "object"
+        ? pluginConfig.runtime
+        : {};
+}
+
+export function resolvePluginDefinitionInstanceId(input = null) {
+    let definition = input != null && typeof input === "object" && input.meta != null
+        ? input.meta
+        : input;
+    if (definition == null || typeof definition !== "object") {
+        return null;
+    }
+
+    let runtime = definition.runtime != null && typeof definition.runtime === "object"
+        ? definition.runtime
+        : null;
+    let registerMeta = definition.registerMeta != null && typeof definition.registerMeta === "object"
+        ? definition.registerMeta
+        : null;
+    let target = definition.target != null && typeof definition.target === "object"
+        ? definition.target
+        : null;
+
+    return resolveString(definition.instanceId)
+        || resolveString(definition.instanceName)
+        || resolveString(runtime != null ? runtime.instanceId : null)
+        || resolveString(runtime != null ? runtime.instanceName : null)
+        || resolveString(registerMeta != null ? registerMeta.instanceId : null)
+        || resolveString(registerMeta != null ? registerMeta.instanceName : null)
+        || resolveString(target != null ? target.instanceId : null)
+        || resolveString(target != null ? target.instanceName : null);
+}
+
 export function createPluginDefinitionDescriptor(input = null) {
     if (input == null || typeof input !== "object") {
         return null;
@@ -215,6 +254,7 @@ export function createPluginDefinitionDescriptor(input = null) {
     let deferredEndpointAllowed = resolveDeferredEndpointAllowed(input, lazyLoad, acceptNames);
     let supportedProfiles = resolveSupportedRuntimeProfiles(input);
     let defaultProfile = resolveDefaultRuntimeProfile(input, supportedProfiles);
+    let runtimeInput = resolveRuntimeDescriptor(input);
     let pluginType = resolveString(input.pluginType)
         || (manifest != null && manifest.runtime != null && manifest.runtime.visual === true ? "visible" : null);
     let registerMeta = {
@@ -235,6 +275,7 @@ export function createPluginDefinitionDescriptor(input = null) {
         manifest: manifest != null ? cloneDescriptorValue(manifest) : null,
         pluginType: pluginType,
         runtime: {
+            ...cloneDescriptorValue(runtimeInput),
             lazyLoad: lazyLoad,
             deferredEndpointAllowed: deferredEndpointAllowed,
             supportedProfiles: supportedProfiles,

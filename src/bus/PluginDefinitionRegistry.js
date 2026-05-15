@@ -1,4 +1,7 @@
-import {createPluginDefinitionDescriptor} from "./PluginDefinitionDescriptor";
+import {
+    createPluginDefinitionDescriptor,
+    resolvePluginDefinitionInstanceId
+} from "./PluginDefinitionDescriptor";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -16,11 +19,18 @@ function cloneValue(value) {
     return value;
 }
 
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
 export default class PluginDefinitionRegistry {
 
     constructor(definitions = []) {
         this.definitions = [];
         this.definitionMap = new Map();
+        this.definitionInstanceMap = new Map();
         this.registerAll(definitions);
     }
 
@@ -38,48 +48,47 @@ export default class PluginDefinitionRegistry {
 
     register(input) {
         let definition = this.normalizeDefinition(input);
-        if (this.definitionMap.has(definition.pluginId)) {
+        if (this.resolveDefinitionIndex(definition) !== -1) {
             throw new Error('Plugin definition "' + definition.pluginId + '" already registered');
         }
 
         this.definitions.push(definition);
-        this.definitionMap.set(definition.pluginId, definition);
+        this.rebuildIndexes();
         return definition;
     }
 
     update(input) {
         let definition = this.normalizeDefinition(input);
-        let idx = this.resolveDefinitionIndex(definition.pluginId);
+        let idx = this.resolveDefinitionIndex(definition);
         if (idx === -1) {
             throw new Error('Plugin definition "' + definition.pluginId + '" is not registered');
         }
 
         this.definitions.splice(idx, 1, definition);
-        this.definitionMap.set(definition.pluginId, definition);
+        this.rebuildIndexes();
         return definition;
     }
 
     upsert(input) {
         let definition = this.normalizeDefinition(input);
-        let idx = this.resolveDefinitionIndex(definition.pluginId);
+        let idx = this.resolveDefinitionIndex(definition);
         if (idx === -1) {
             this.definitions.push(definition);
         } else {
             this.definitions.splice(idx, 1, definition);
         }
-        this.definitionMap.set(definition.pluginId, definition);
+        this.rebuildIndexes();
         return definition;
     }
 
-    remove(pluginId) {
-        let resolvedPluginId = this.resolvePluginId(pluginId);
-        let idx = this.resolveDefinitionIndex(resolvedPluginId);
+    remove(input) {
+        let idx = this.resolveDefinitionIndex(input);
         if (idx === -1) {
             return null;
         }
 
         let removed = this.definitions.splice(idx, 1)[0];
-        this.definitionMap.delete(resolvedPluginId);
+        this.rebuildIndexes();
         return removed;
     }
 
@@ -87,8 +96,16 @@ export default class PluginDefinitionRegistry {
         return this.definitions.slice();
     }
 
-    getDefinition(pluginId) {
-        let resolvedPluginId = this.resolvePluginId(pluginId);
+    getDefinition(input) {
+        let instanceId = this.resolveInstanceId(input);
+        if (instanceId != null) {
+            let definition = this.definitionInstanceMap.get(instanceId) || null;
+            if (definition != null) {
+                return definition;
+            }
+        }
+
+        let resolvedPluginId = this.resolvePluginId(input);
         return resolvedPluginId != null
             ? this.definitionMap.get(resolvedPluginId) || null
             : null;
@@ -119,8 +136,43 @@ export default class PluginDefinitionRegistry {
         return definition != null ? definition.pluginId : null;
     }
 
-    resolveDefinitionIndex(pluginId) {
-        return this.definitions.findIndex((item) => item != null && item.pluginId === pluginId);
+    resolveInstanceId(input) {
+        return resolvePluginDefinitionInstanceId(input);
+    }
+
+    resolveDefinitionKey(input) {
+        let instanceId = this.resolveInstanceId(input);
+        if (instanceId != null) {
+            return "instance:" + instanceId;
+        }
+
+        let pluginId = this.resolvePluginId(input);
+        return pluginId != null ? "plugin:" + pluginId : null;
+    }
+
+    resolveDefinitionIndex(input) {
+        let key = this.resolveDefinitionKey(input);
+        if (key == null) {
+            return -1;
+        }
+
+        return this.definitions.findIndex((item) => this.resolveDefinitionKey(item) === key);
+    }
+
+    rebuildIndexes() {
+        this.definitionMap = new Map();
+        this.definitionInstanceMap = new Map();
+        for (let i = 0; i < this.definitions.length; i++) {
+            let definition = this.definitions[i];
+            let pluginId = resolveString(definition != null ? definition.pluginId : null);
+            let instanceId = this.resolveInstanceId(definition);
+            if (pluginId != null) {
+                this.definitionMap.set(pluginId, definition);
+            }
+            if (instanceId != null) {
+                this.definitionInstanceMap.set(instanceId, definition);
+            }
+        }
     }
 
     normalizeDefinition(input) {

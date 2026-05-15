@@ -107,11 +107,13 @@ Project-level transport adapters должны добавляться через
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 
 Runtime contract живого component instance принадлежит самому instance. Global
-`PluginDefinitionRegistry` ключуется по `pluginId` и не может быть единственным
-источником instance-specific `room`, `transport` и `capabilities`: несколько
-экземпляров одного `pluginId` могут иметь разные rooms. Поэтому router и
-capability resolver сначала используют descriptor живого instance, а registry
-остается catalog/fallback для definition-level и deferred случаев.
+`PluginDefinitionRegistry` не должен быть единственным источником instance-specific
+`room`, `transport` и `capabilities`: несколько экземпляров одного `pluginId`
+могут иметь разные rooms. Поэтому router и capability resolver сначала используют
+descriptor живого instance. Для deferred/catalog сценариев registry может хранить
+несколько definitions одного `pluginId`, если у них есть `runtime.instanceName`
+или `instanceId`; lookup по одному `pluginId` остается fallback и не должен
+использоваться там, где нужен конкретный instance.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
@@ -297,6 +299,11 @@ messages, которые еще допустимы. Устаревшие соо�
 
 Surrogate должен быть привязан к `instanceId`, а не только к `pluginId`, иначе
 несколько экземпляров одного типа снова начнут конфликтовать.
+
+При handoff deferred runtime должен передавать `instanceId` в provisioning meta.
+Loader и external plugin entry runtime должны назначить этот `instanceId` живому
+plugin instance до регистрации/replace, чтобы registry/router заменили именно тот
+surrogate endpoint, который был активирован.
 
 ## Что нельзя закреплять
 

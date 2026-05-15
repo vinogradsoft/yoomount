@@ -5,10 +5,14 @@ import {
 } from "./DeferredPluginMessageNames";
 import {
     createPluginDefinitionDescriptor,
+    resolvePluginDefinitionInstanceId,
     supportsDeferredEndpoint
 } from "./PluginDefinitionDescriptor";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
-import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
+import {
+    resolveProvisioningInstanceId,
+    resolveProvisioningPluginId
+} from "./PluginProvisioningMeta";
 import {
     createRuntimeJobMessage,
     LOAD_ERROR,
@@ -66,9 +70,31 @@ function createBufferedEntry(message) {
     };
 }
 
-function createRecord(definition) {
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveEventInstanceId(event = null) {
+    return resolveProvisioningInstanceId(event);
+}
+
+function createRecordKey(pluginId, instanceId = null) {
+    let resolvedInstanceId = resolveString(instanceId);
+    if (resolvedInstanceId != null) {
+        return "instance:" + resolvedInstanceId;
+    }
+
+    let resolvedPluginId = resolveString(pluginId);
+    return resolvedPluginId != null ? "plugin:" + resolvedPluginId : null;
+}
+
+function createRecord(definition, instanceId = null) {
     return {
         pluginId: definition.pluginId,
+        instanceId: resolveString(instanceId),
+        definition: cloneValue(definition),
         endpoint: null,
         definitionState: DEFERRED_DEFINITION_STATES.DECLARED,
         endpointState: null,
@@ -155,9 +181,13 @@ export default class DeferredPluginRuntime {
         }
 
         let pluginId = definition.pluginId;
+        let instanceId = resolvePluginDefinitionInstanceId(definition);
+        let recordKey = createRecordKey(pluginId, instanceId);
         let storedDefinition = this.pluginDefinitionRegistry.upsert(definition);
-        let currentRecord = this.records.get(pluginId) || createRecord(storedDefinition);
-        this.records.set(pluginId, currentRecord);
+        let currentRecord = this.records.get(recordKey) || createRecord(storedDefinition, instanceId);
+        currentRecord.definition = cloneValue(storedDefinition);
+        currentRecord.instanceId = instanceId;
+        this.records.set(recordKey, currentRecord);
 
         if (supportsDeferredEndpoint(storedDefinition)) {
             this.ensureEndpoint(currentRecord);
@@ -177,7 +207,10 @@ export default class DeferredPluginRuntime {
             return false;
         }
 
-        return this.requestActivation(pluginId, {
+        return this.requestActivation({
+            pluginId: pluginId,
+            instanceId: resolveEventInstanceId(event)
+        }, {
             trigger: "explicit"
         });
     }
@@ -186,18 +219,27 @@ export default class DeferredPluginRuntime {
         let pluginId = endpoint != null && typeof endpoint.getName === "function"
             ? endpoint.getName()
             : null;
+        let instanceId = endpoint != null && typeof endpoint.getInstanceId === "function"
+            ? endpoint.getInstanceId()
+            : null;
         if (pluginId == null) {
             return;
         }
 
-        let record = this.records.get(pluginId);
+        let record = this.resolveRecord({
+            pluginId: pluginId,
+            instanceId: instanceId
+        });
         if (record == null) {
             return;
         }
 
         let policy = endpoint.getDeferredPolicy(message != null ? message.name : null);
         if (policy === "reject") {
-            this.requestActivation(pluginId, {
+            this.requestActivation({
+                pluginId: pluginId,
+                instanceId: instanceId
+            }, {
                 trigger: "message",
                 messageName: message != null ? message.name : null
             });
@@ -209,14 +251,17 @@ export default class DeferredPluginRuntime {
             this.emitStateChanged(record);
         }
 
-        this.requestActivation(pluginId, {
+        this.requestActivation({
+            pluginId: pluginId,
+            instanceId: instanceId
+        }, {
             trigger: "message",
             messageName: message != null ? message.name : null
         });
     }
 
-    requestActivation(pluginId, {trigger = "message", messageName = null} = {}) {
-        let record = this.records.get(pluginId);
+    requestActivation(target, {trigger = "message", messageName = null} = {}) {
+        let record = this.resolveRecord(target);
         if (record == null || this.sender == null) {
             return false;
         }
@@ -225,7 +270,7 @@ export default class DeferredPluginRuntime {
             return false;
         }
 
-        let definition = this.getDefinition(pluginId);
+        let definition = record.definition != null ? record.definition : this.getDefinition(record.pluginId);
         if (definition == null || definition.registerMeta == null) {
             return false;
         }
@@ -237,7 +282,12 @@ export default class DeferredPluginRuntime {
             ? DEFERRED_ENDPOINT_STATES.HANDOFF
             : DEFERRED_ENDPOINT_STATES.DETACHED);
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_PLUGIN, cloneValue(definition.registerMeta), {
+        let registerMeta = cloneValue(definition.registerMeta);
+        if (record.instanceId != null) {
+            registerMeta.instanceId = record.instanceId;
+        }
+
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_PLUGIN, registerMeta, {
             priority: 1
         }));
 
@@ -250,13 +300,22 @@ export default class DeferredPluginRuntime {
             return;
         }
 
-        let record = this.records.get(pluginId);
+        let instanceId = resolveEventInstanceId(event);
+        let record = this.resolveRecord({
+            pluginId: pluginId,
+            instanceId: instanceId
+        });
         if (record == null) {
             return;
         }
 
         let plugin = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
-            ? this.pluginInstanceResolver.resolve(pluginId)
+            ? this.pluginInstanceResolver.resolve(record.instanceId != null
+                ? {
+                    pluginId: pluginId,
+                    instanceId: record.instanceId
+                }
+                : pluginId)
             : null;
         if (plugin == null || plugin === record.endpoint) {
             return;
@@ -288,6 +347,7 @@ export default class DeferredPluginRuntime {
 
         return {
             pluginId: pluginId,
+            instanceId: record.instanceId,
             ready: resolveReady(plugin)
         };
     }
@@ -298,7 +358,10 @@ export default class DeferredPluginRuntime {
             return;
         }
 
-        let record = this.records.get(pluginId);
+        let record = this.resolveRecord({
+            pluginId: pluginId,
+            instanceId: resolveEventInstanceId(event)
+        });
         if (record == null) {
             return;
         }
@@ -318,7 +381,10 @@ export default class DeferredPluginRuntime {
             return record.endpoint;
         }
 
-        let endpoint = new DeferredPluginEndpoint(record.pluginId, this);
+        let endpoint = new DeferredPluginEndpoint(record.pluginId, this, {
+            instanceId: record.instanceId,
+            definition: record.definition
+        });
         record.endpoint = endpoint;
         record.definitionState = DEFERRED_DEFINITION_STATES.DEFERRED;
         record.endpointState = DEFERRED_ENDPOINT_STATES.DEFERRED;
@@ -352,36 +418,67 @@ export default class DeferredPluginRuntime {
         return Array.from(this.records.values()).map((record) => this.describeRecord(record));
     }
 
-    getByPluginId(pluginId) {
-        let record = this.records.get(pluginId);
-        return record != null ? this.describeRecord(record) : null;
+    getRecordsByPluginId(pluginId) {
+        let resolvedPluginId = resolveString(pluginId);
+        if (resolvedPluginId == null) {
+            return [];
+        }
+
+        return Array.from(this.records.values()).filter((record) => record.pluginId === resolvedPluginId);
     }
 
-    getByInstanceId(instanceId) {
-        if (typeof instanceId !== "string" || instanceId.length < 1) {
-            return null;
+    resolveRecord(target) {
+        if (typeof target === "string") {
+            let exact = this.records.get(createRecordKey(target));
+            if (exact != null) {
+                return exact;
+            }
+
+            let records = this.getRecordsByPluginId(target);
+            return records.length > 0 ? records[0] : null;
         }
 
-        let plugin = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
-            ? this.pluginInstanceResolver.resolve({
-                instanceId: instanceId
-            })
+        let pluginId = target != null && typeof target === "object"
+            ? resolveString(target.pluginId)
             : null;
-        if (plugin == null) {
-            return null;
+        let instanceId = target != null && typeof target === "object"
+            ? resolveString(target.instanceId) || resolveString(target.instanceName)
+            : null;
+
+        if (instanceId != null) {
+            let record = this.records.get(createRecordKey(pluginId, instanceId));
+            if (record != null) {
+                return record;
+            }
         }
 
-        let pluginId = this.resolvePluginId(plugin);
         if (pluginId == null) {
             return null;
         }
 
-        let record = this.records.get(pluginId);
+        let exact = this.records.get(createRecordKey(pluginId));
+        if (exact != null) {
+            return exact;
+        }
+
+        let records = this.getRecordsByPluginId(pluginId);
+        return records.length > 0 ? records[0] : null;
+    }
+
+    getByPluginId(pluginId) {
+        let record = this.resolveRecord(pluginId);
+        return record != null ? this.describeRecord(record) : null;
+    }
+
+    getByInstanceId(instanceId) {
+        let record = this.resolveRecord({
+            instanceId: instanceId
+        });
         return record != null ? this.describeRecord(record) : null;
     }
 
     getBufferedSummary(pluginId) {
-        let record = this.records.get(pluginId);
+        let record = this.resolveRecord(pluginId);
         if (record == null) {
             return null;
         }
@@ -393,7 +490,7 @@ export default class DeferredPluginRuntime {
     }
 
     getBufferedMessages(pluginId) {
-        let record = this.records.get(pluginId);
+        let record = this.resolveRecord(pluginId);
         if (record == null) {
             return [];
         }
@@ -407,7 +504,7 @@ export default class DeferredPluginRuntime {
     }
 
     getTransitions(pluginId) {
-        let record = this.records.get(pluginId);
+        let record = this.resolveRecord(pluginId);
         return record != null
             ? record.transitions.map((item) => ({
                 ...item
@@ -450,7 +547,12 @@ export default class DeferredPluginRuntime {
     describeRecord(record) {
         let pluginId = record.pluginId;
         let plugin = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
-            ? this.pluginInstanceResolver.resolve(pluginId)
+            ? this.pluginInstanceResolver.resolve(record.instanceId != null
+                ? {
+                    pluginId: pluginId,
+                    instanceId: record.instanceId
+                }
+                : pluginId)
             : null;
         let oldestBufferedAt = record.bufferedEntries.length > 0
             ? record.bufferedEntries[0].bufferedAt
@@ -461,7 +563,7 @@ export default class DeferredPluginRuntime {
 
         return {
             pluginId: pluginId,
-            instanceId: resolvePluginInstanceId(plugin),
+            instanceId: record.instanceId || resolvePluginInstanceId(plugin),
             definitionState: record.definitionState,
             endpointState: record.endpointState,
             activationState: record.activationState,

@@ -7,15 +7,32 @@ import {
 
 export default class DeferredPluginEndpoint {
 
-    constructor(pluginId, runtime) {
+    constructor(pluginId, runtime, {
+        instanceId = null,
+        definition = null
+    } = {}) {
         this.pluginId = pluginId;
+        this.instanceId = typeof instanceId === "string" && instanceId.length > 0
+            ? instanceId
+            : null;
+        this.definitionDescriptor = definition != null && typeof definition === "object"
+            ? definition
+            : null;
         this.runtime = runtime;
         this.sender = null;
         this.transportHandlers = null;
     }
 
+    getPluginId() {
+        return this.pluginId;
+    }
+
     getName() {
         return this.pluginId;
+    }
+
+    getInstanceName() {
+        return this.instanceId;
     }
 
     getType() {
@@ -30,7 +47,7 @@ export default class DeferredPluginEndpoint {
     }
 
     getInstanceId() {
-        return null;
+        return this.instanceId;
     }
 
     isReady() {
@@ -46,6 +63,10 @@ export default class DeferredPluginEndpoint {
     }
 
     getDefinitionDescriptor() {
+        if (this.definitionDescriptor != null) {
+            return this.definitionDescriptor;
+        }
+
         return this.runtime != null && typeof this.runtime.getDefinition === "function"
             ? this.runtime.getDefinition(this.pluginId)
             : null;

@@ -23,6 +23,7 @@ import {
 } from "./MessageRoutingPolicy";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
 import {resolvePluginId} from "./PluginIdentity";
+import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
 const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
 
@@ -334,7 +335,13 @@ export default class BusRouter {
         if (pluginId != null
             && this.pluginDefinitionRegistry != null
             && typeof this.pluginDefinitionRegistry.getDefinition === "function") {
-            let definition = this.pluginDefinitionRegistry.getDefinition(pluginId);
+            let instanceId = resolvePluginInstanceId(plugin);
+            let definition = this.pluginDefinitionRegistry.getDefinition(instanceId != null
+                ? {
+                    pluginId: pluginId,
+                    instanceId: instanceId
+                }
+                : pluginId);
             if (definition != null) {
                 return definition;
             }
