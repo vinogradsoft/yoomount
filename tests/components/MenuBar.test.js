@@ -3,6 +3,11 @@
 import {describe, expect, it, vi} from "vitest";
 import MenuBar from "../../src/components/MenuBar.js";
 import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
+import {
+    CREATE_MENU_ITEMS,
+    REMOVE_MENU_ITEMS,
+    UPDATE_MENU_ITEMS
+} from "../../src/bus/PlatformUiMessageNames.js";
 
 function createDefinitionRegistry(definitions = []) {
     return {
@@ -48,10 +53,6 @@ function createCreateEvent(menuItem, params) {
     };
 }
 
-function createMenuMutationEvent(meta) {
-    return {meta};
-}
-
 function getNestedMenuItem(menuBar, rootLabel, itemLabel) {
     let rootItem = menuBar.getComponentOf(rootLabel);
     let menu = rootItem != null ? rootItem.getMenu() : null;
@@ -78,6 +79,35 @@ function getMenuItemByPath(menuBar, path) {
 }
 
 describe("MenuBar", () => {
+
+    it("keeps menu bus event shape inside the transport adapter", () => {
+        let menuBar = new MenuBar();
+        let adapter = new MenuBarTransportAdapter(menuBar);
+        let handlers = adapter.getTransportHandlers().accept;
+        let createPayload = {
+            pluginId: "PlugVis",
+            placementArea: "workspace.palette",
+            menus: [{path: "View/Palette"}]
+        };
+        let updatePayload = {
+            menus: [{path: "View/Palette", info: "Ctrl+P"}]
+        };
+        let removePayload = {
+            menus: [{path: "View/Palette"}]
+        };
+
+        vi.spyOn(menuBar, "createMenuItems").mockReturnValue(true);
+        vi.spyOn(menuBar, "updateMenuItems").mockReturnValue(true);
+        vi.spyOn(menuBar, "removeMenuItems").mockReturnValue(true);
+
+        expect(handlers[CREATE_MENU_ITEMS]({meta: createPayload})).toBe(true);
+        expect(handlers[UPDATE_MENU_ITEMS]({meta: updatePayload})).toBe(true);
+        expect(handlers[REMOVE_MENU_ITEMS]({meta: removePayload})).toBe(true);
+
+        expect(menuBar.createMenuItems).toHaveBeenCalledWith(createPayload);
+        expect(menuBar.updateMenuItems).toHaveBeenCalledWith(updatePayload);
+        expect(menuBar.removeMenuItems).toHaveBeenCalledWith(removePayload);
+    });
 
     it("resolves family and room for plugin-owned menu commands from plugin definitions", () => {
         let menuBar = new MenuBar();
@@ -297,7 +327,7 @@ describe("MenuBar", () => {
         };
 
         menuBar.setCommandExecutor(executor);
-        menuBar.createMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.createMenuItems({
             pluginId: "PlugVis",
             placementArea: "workspace.palette",
             menus: [{
@@ -306,7 +336,7 @@ describe("MenuBar", () => {
                     message: "COMMAND1"
                 }
             }]
-        }));
+        });
 
         let openItem = getNestedMenuItem(menuBar, "File", "Open");
         let actionCommand = openItem.getActionCommand();
@@ -314,11 +344,11 @@ describe("MenuBar", () => {
         expect(menuBar.menuHandler.commandStorage.has(actionCommand)).toBe(true);
         expect(openItem.actionListeners.has(menuBar.menuHandler)).toBe(true);
 
-        menuBar.removeMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.removeMenuItems({
             menus: [{
                 path: "File/Open"
             }]
-        }));
+        });
 
         expect(menuBar.getComponentOf("File")).toBe(null);
         expect(menuBar.menuHandler.commandStorage.has(actionCommand)).toBe(false);
@@ -334,6 +364,49 @@ describe("MenuBar", () => {
         expect(executor.executeMenuCommand).not.toHaveBeenCalled();
     });
 
+    it("uses top-level menu owner fields as defaults without mutating menu entries", () => {
+        let menuBar = new MenuBar();
+        let executor = {
+            executeMenuCommand: vi.fn(() => true)
+        };
+        let menuEntry = {
+            path: "View/Palette",
+            pluginId: "EntryOwner",
+            command: {
+                message: "ENTRY_COMMAND"
+            }
+        };
+
+        menuBar.setCommandExecutor(executor);
+        menuBar.createMenuItems({
+            pluginId: "DefaultOwner",
+            placementArea: "workspace.palette",
+            menus: [menuEntry]
+        });
+
+        let paletteItem = getNestedMenuItem(menuBar, "View", "Palette");
+        menuBar.menuHandler.actionPerformed({
+            getActionCommand() {
+                return paletteItem.getActionCommand();
+            }
+        });
+
+        expect(menuEntry).toEqual({
+            path: "View/Palette",
+            pluginId: "EntryOwner",
+            command: {
+                message: "ENTRY_COMMAND"
+            }
+        });
+        expect(executor.executeMenuCommand).toHaveBeenCalledWith({
+            type: "free-command",
+            pluginId: "EntryOwner",
+            command: {
+                message: "ENTRY_COMMAND"
+            }
+        });
+    });
+
     it("updates menu item presentation without rebinding its command", () => {
         let menuBar = new MenuBar();
         let executor = {
@@ -341,7 +414,7 @@ describe("MenuBar", () => {
         };
 
         menuBar.setCommandExecutor(executor);
-        menuBar.createMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.createMenuItems({
             pluginId: "PlugVis",
             placementArea: "workspace.palette",
             menus: [{
@@ -350,18 +423,18 @@ describe("MenuBar", () => {
                     message: "COMMAND1"
                 }
             }]
-        }));
+        });
 
         let openItem = getNestedMenuItem(menuBar, "File", "Open");
         let actionCommand = openItem.getActionCommand();
 
-        menuBar.updateMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.updateMenuItems({
             menus: [{
                 path: "File/Open",
                 icon: "icon-open",
                 info: "Ctrl+O"
             }]
-        }));
+        });
 
         expect(openItem.getIcon()).toBe("icon-open");
         expect(openItem.getLabelInfo()).toBe("Ctrl+O");
@@ -386,7 +459,7 @@ describe("MenuBar", () => {
     it("removes nested sibling menu targets and keeps unrelated actions bound", () => {
         let menuBar = new MenuBar();
 
-        menuBar.createMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.createMenuItems({
             menus: [
                 {
                     path: "Dev/Remove Targets",
@@ -409,18 +482,18 @@ describe("MenuBar", () => {
                     command: {message: "BETA"}
                 }
             ]
-        }));
+        });
 
         expect(getMenuItemByPath(menuBar, "Dev/Targets/Alpha")).not.toBe(null);
         expect(getMenuItemByPath(menuBar, "Dev/Targets/Beta")).not.toBe(null);
         expect(menuBar.menuHandler.commandStorage.size).toBe(5);
 
-        menuBar.removeMenuItemFromPaths(createMenuMutationEvent({
+        menuBar.removeMenuItems({
             menus: [
                 {path: "Dev/Targets/Alpha"},
                 {path: "Dev/Targets/Beta"}
             ]
-        }));
+        });
 
         expect(getMenuItemByPath(menuBar, "Dev/Targets/Alpha")).toBe(null);
         expect(getMenuItemByPath(menuBar, "Dev/Targets/Beta")).toBe(null);

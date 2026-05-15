@@ -34,18 +34,25 @@ export default class MenuBar extends Container {
         return 'system';
     }
 
-    createMenuItemFromPaths(event) {
-        let meta = event.meta.menus;
-        let pluginId = event.meta.pluginId;
-        let placementArea = event.meta.placementArea;
-        let max = meta.length;
+    createMenuItems(input = {}) {
+        let source = input != null && typeof input === "object" ? input : {};
+        let menus = Array.isArray(source.menus) ? source.menus : [];
+        let pluginId = source.pluginId;
+        let placementArea = source.placementArea;
+        let max = menus.length;
 
         this.menuMutationAssistant.setStrategy(new InsertMenuMutation());
 
         for (let i = 0; i < max; i++) {
-            let execParams = meta[i];
-            execParams.placementArea = placementArea;
-            execParams.pluginId = pluginId;
+            let execParams = Object.assign({}, menus[i]);
+            if ((typeof execParams.placementArea !== "string" || execParams.placementArea.length < 1)
+                && typeof placementArea === "string") {
+                execParams.placementArea = placementArea;
+            }
+            if ((typeof execParams.pluginId !== "string" || execParams.pluginId.length < 1)
+                && typeof pluginId === "string") {
+                execParams.pluginId = pluginId;
+            }
 
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
@@ -61,16 +68,18 @@ export default class MenuBar extends Container {
             }
         }
         this.menuMutationAssistant.setStrategy(null);
+        return true;
     }
 
-    removeMenuItemFromPaths(event) {
-        let meta = event.meta.menus;
-        let max = meta.length;
+    removeMenuItems(input = {}) {
+        let source = input != null && typeof input === "object" ? input : {};
+        let menus = Array.isArray(source.menus) ? source.menus : [];
+        let max = menus.length;
 
         this.menuMutationAssistant.setStrategy(new RemoveMenuMutation());
 
         for (let i = 0; i < max; i++) {
-            let execParams = meta[i];
+            let execParams = Object.assign({}, menus[i]);
             let removedItems = this.collectBoundMenuItemsForPath(execParams != null ? execParams.path : null);
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
@@ -89,16 +98,18 @@ export default class MenuBar extends Container {
             }
         }
         this.menuMutationAssistant.setStrategy(null);
+        return true;
     }
 
-    updateMenuItemFromPaths(event) {
-        let meta = event.meta.menus;
-        let max = meta.length;
+    updateMenuItems(input = {}) {
+        let source = input != null && typeof input === "object" ? input : {};
+        let menus = Array.isArray(source.menus) ? source.menus : [];
+        let max = menus.length;
 
         this.menuMutationAssistant.setStrategy(new UpdateMenuMutation());
 
         for (let i = 0; i < max; i++) {
-            let execParams = meta[i];
+            let execParams = Object.assign({}, menus[i]);
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
             let menubarItem = this.getComponentOf(item);
@@ -109,6 +120,7 @@ export default class MenuBar extends Container {
         }
 
         this.menuMutationAssistant.setStrategy(null);
+        return true;
     }
 
     setCommandExecutor(commandExecutor = null) {

@@ -44,33 +44,43 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
     getTransportHandlers() {
         return {
             accept: {
-                [CREATE_MENU_ITEMS]: this.createMenuItemFromPaths.bind(this),
-                [UPDATE_MENU_ITEMS]: this.updateMenuItemFromPaths.bind(this),
-                [REMOVE_MENU_ITEMS]: this.removeMenuItemFromPaths.bind(this)
+                [CREATE_MENU_ITEMS]: this.acceptCreateMenuItems.bind(this),
+                [UPDATE_MENU_ITEMS]: this.acceptUpdateMenuItems.bind(this),
+                [REMOVE_MENU_ITEMS]: this.acceptRemoveMenuItems.bind(this)
             },
             subscribe: {}
         };
     }
 
-    createMenuItemFromPaths(event) {
+    acceptCreateMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.createMenuItemFromPaths === "function"
-            ? component.createMenuItemFromPaths(event)
+        return component != null && typeof component.createMenuItems === "function"
+            ? component.createMenuItems(this.resolveMenuMutationPayload(event))
             : false;
     }
 
-    updateMenuItemFromPaths(event) {
+    acceptUpdateMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.updateMenuItemFromPaths === "function"
-            ? component.updateMenuItemFromPaths(event)
+        return component != null && typeof component.updateMenuItems === "function"
+            ? component.updateMenuItems(this.resolveMenuMutationPayload(event))
             : false;
     }
 
-    removeMenuItemFromPaths(event) {
+    acceptRemoveMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.removeMenuItemFromPaths === "function"
-            ? component.removeMenuItemFromPaths(event)
+        return component != null && typeof component.removeMenuItems === "function"
+            ? component.removeMenuItems(this.resolveMenuMutationPayload(event))
             : false;
+    }
+
+    resolveMenuMutationPayload(event) {
+        if (event == null || typeof event !== "object") {
+            return {};
+        }
+        if (event.meta != null && typeof event.meta === "object") {
+            return event.meta;
+        }
+        return event;
     }
 
     executeMenuCommand(commandSpec = null) {
