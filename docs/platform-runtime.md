@@ -202,6 +202,8 @@ Component tree config должен быть полноценным контра�
 родителе, `runtime` задает plugin identity/contract. При сборке вложенных узлов
 environment не должен терять root/current definition, а `toConfig()` должен
 возвращать тот же construction name, под которым component был создан из factory.
+`space` не является canonical полем component node; для component placement
+используется `role`.
 
 ## Объявления плагина
 

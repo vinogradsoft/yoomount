@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
+import {readFileSync} from "node:fs";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
@@ -65,6 +66,27 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
         return true;
     }
 
+}
+
+function loadDistEnv(name) {
+    return JSON.parse(readFileSync(new URL("../../dist/env/" + name + ".json", import.meta.url), "utf8"));
+}
+
+function collectComponentNodes(node, output = []) {
+    if (node == null || typeof node !== "object") {
+        return output;
+    }
+
+    if (typeof node.component === "string") {
+        output.push(node);
+    }
+
+    let children = Array.isArray(node.children) ? node.children : [];
+    for (let i = 0; i < children.length; i++) {
+        collectComponentNodes(children[i], output);
+    }
+
+    return output;
 }
 
 describe("PlatformBootstrap", () => {
@@ -712,6 +734,86 @@ describe("PlatformBootstrap", () => {
                 room: "workspace.alias.panel"
             }
         });
+    });
+
+    it("keeps distributed env component nodes on canonical role/runtime contract", () => {
+        let nodes = collectComponentNodes(loadDistEnv("studio"));
+        let tabbedPaneNodes = nodes.filter((node) => node.component === "TabbedPane");
+
+        expect(tabbedPaneNodes.map((node) => node.runtime.instanceName).sort()).toEqual([
+            "inspectorTabs",
+            "workspaceTabs"
+        ]);
+
+        for (let i = 0; i < nodes.length; i++) {
+            expect(nodes[i]).not.toHaveProperty("space");
+            expect(typeof nodes[i].role).toBe("string");
+            expect(nodes[i].role.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("builds distributed env with independent workspace and inspector tabbed panes", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment(loadDistEnv("studio"));
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let rightComponents = root.getChildrenInRole("right");
+        let workspaceTabs = bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        });
+        let inspectorTabs = bus.getPluginInstanceResolver().resolve({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        });
+
+        expect(rightComponents.map((component) => component.getName())).toEqual([
+            "Palettes",
+            "TabbedPane"
+        ]);
+        expect(workspaceTabs).toBeTruthy();
+        expect(inspectorTabs).toBeTruthy();
+        expect(bus.getPluginReferenceResolver().getPresentation({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        })).toMatchObject({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        });
+        expect(bus.getPluginReferenceResolver().getPresentation({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        })).toMatchObject({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        });
+
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.host",
+            payload: {
+                tabId: "missing"
+            }
+        })).not.toThrow();
+        expect(() => bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_SELECT_TAB,
+            family: "command",
+            room: "workspace.inspector.tabs",
+            payload: {
+                tabId: "missing"
+            }
+        })).not.toThrow();
     });
 
     it("uses configured project-level component transport participants during env bootstrap", () => {
