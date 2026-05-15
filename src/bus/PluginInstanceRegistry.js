@@ -48,14 +48,16 @@ export default class PluginInstanceRegistry {
     }
 
     getInstanceByPluginId(pluginId) {
+        let matches = this.getInstancesByPluginId(pluginId);
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    getInstancesByPluginId(pluginId) {
         if (typeof pluginId !== "string" || pluginId.length < 1) {
-            return null;
+            return [];
         }
 
-        let idx = this.instances.findIndex((item) => this.resolvePluginId(item) === pluginId);
-        return idx !== -1
-            ? this.instances[idx]
-            : null;
+        return this.instances.filter((item) => this.resolvePluginId(item) === pluginId);
     }
 
     getInstanceById(instanceId) {
@@ -111,7 +113,23 @@ export default class PluginInstanceRegistry {
             return -1;
         }
 
-        return this.instances.findIndex((item) => this.resolvePluginId(item) === pluginId);
+        let matches = this.resolveInstanceIndexesByPluginId(pluginId);
+        return matches.length === 1 ? matches[0] : -1;
+    }
+
+    resolveInstanceIndexesByPluginId(pluginId) {
+        if (typeof pluginId !== "string" || pluginId.length < 1) {
+            return [];
+        }
+
+        let indexes = [];
+        for (let i = 0; i < this.instances.length; i++) {
+            if (this.resolvePluginId(this.instances[i]) === pluginId) {
+                indexes.push(i);
+            }
+        }
+
+        return indexes;
     }
 
     prepareInstance(instance) {

@@ -83,6 +83,9 @@ describe("PluginInstanceRegistry", () => {
         expect(inspector.getInstanceId()).toBe("inspectorTabs");
         expect(workspace.getInstanceId()).toBe("workspaceTabs");
         expect(registry.getInstanceById("inspectorTabs")).toBe(inspector);
+        expect(registry.getInstanceByPluginId("TabbedPane")).toBe(null);
+        expect(registry.getInstancesByPluginId("TabbedPane")).toEqual([inspector, workspace]);
+        expect(registry.remove("TabbedPane")).toBe(null);
         expect(registry.getInstances()).toEqual([inspector, workspace]);
     });
 

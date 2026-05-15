@@ -120,6 +120,11 @@ pluginId-only lookup не должен выбирать первый попав�
 нужно использовать `instanceId` или list API (`getDefinitionsByPluginId`,
 `listByPluginId`) и затем явно выбрать нужный instance.
 
+То же правило действует для live instances. `getInstanceByPluginId(pluginId)` и
+`PluginInstanceResolver.resolve(pluginId)` возвращают instance только когда он
+единственный. Если live instances несколько, нужно использовать `instanceId` или
+list API `getInstancesByPluginId` / `resolveAllByPluginId`.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.

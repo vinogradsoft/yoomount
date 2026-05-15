@@ -55,6 +55,14 @@ describe("PluginInstanceResolver", () => {
         registry.register(beta);
 
         expect(resolver.resolveAllByPluginId("alpha")).toEqual([alphaA, alphaB]);
+        expect(resolver.resolve("alpha")).toBe(null);
+        expect(resolver.resolve({
+            pluginId: "alpha"
+        })).toBe(null);
+        expect(resolver.resolve({
+            pluginId: "alpha",
+            instanceId: "alpha#2"
+        })).toBe(alphaB);
         expect(resolver.resolveAllByPluginId("missing")).toEqual([]);
     });
 

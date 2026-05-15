@@ -105,6 +105,10 @@ export default class PluginInstanceResolver {
             return [];
         }
 
+        if (typeof registry.getInstancesByPluginId === "function") {
+            return registry.getInstancesByPluginId(resolvedPluginId);
+        }
+
         let instances = registry.getInstances();
         return instances.filter((instance) => this.resolvePluginId(instance) === resolvedPluginId);
     }
