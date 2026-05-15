@@ -25,6 +25,7 @@ describe("DeferredDebugApi", () => {
         expect(api.getBufferedSummary("plug.vis")).toBe(null);
         expect(api.getBufferedMessages("plug.vis")).toEqual([]);
         expect(api.getTransitions("plug.vis")).toEqual([]);
+        expect(api.getMessageDiagnostics("plug.vis")).toEqual({});
         expect(api.unsubscribe(() => {
         })).toBe(false);
     });
@@ -76,6 +77,14 @@ describe("DeferredDebugApi", () => {
                     to: "activating"
                 }];
             },
+            getMessageDiagnostics() {
+                return {
+                    WORKSPACE_OPEN_CONTEXT: {
+                        policy: "buffer",
+                        bufferLimit: 1
+                    }
+                };
+            },
             subscribe: vi.fn(() => "subscribed"),
             unsubscribe: vi.fn(() => true)
         };
@@ -108,6 +117,12 @@ describe("DeferredDebugApi", () => {
             from: "deferred",
             to: "activating"
         }]);
+        expect(api.getMessageDiagnostics("plug.vis")).toEqual({
+            WORKSPACE_OPEN_CONTEXT: {
+                policy: "buffer",
+                bufferLimit: 1
+            }
+        });
         expect(api.subscribe(() => {
         })).toBe("subscribed");
         expect(api.unsubscribe(() => {

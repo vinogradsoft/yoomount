@@ -5,7 +5,10 @@ import {
 } from "./DeferredPluginMessageNames";
 import {
     createPluginDefinitionDescriptor,
+    resolveAcceptedMessageDescriptors,
     resolvePluginDefinitionInstanceId,
+    resolvePublishedMessageDescriptors,
+    resolveSubscribedMessageDescriptors,
     supportsDeferredEndpoint
 } from "./PluginDefinitionDescriptor";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
@@ -127,6 +130,51 @@ function resolveReady(plugin) {
         }
     }
     return true;
+}
+
+function createTransportDiagnostics(definition = null) {
+    return {
+        accept: resolveAcceptedMessageDescriptors(definition),
+        publish: resolvePublishedMessageDescriptors(definition),
+        subscribe: resolveSubscribedMessageDescriptors(definition)
+    };
+}
+
+function createDeferredMessageDiagnostics(definition = null) {
+    let accept = resolveAcceptedMessageDescriptors(definition);
+    let result = {};
+    for (let messageName of Object.getOwnPropertyNames(accept)) {
+        let descriptor = accept[messageName];
+        let diagnostics = {
+            policy: resolveString(descriptor.deferredPolicy) || "buffer"
+        };
+
+        let family = resolveString(descriptor.family);
+        if (family != null) {
+            diagnostics.family = family;
+        }
+
+        let room = resolveString(descriptor.room);
+        if (room != null) {
+            diagnostics.room = room;
+        }
+
+        if (typeof descriptor.deferredTtlMs === "number") {
+            diagnostics.ttlMs = descriptor.deferredTtlMs;
+        }
+
+        if (typeof descriptor.deferredBufferLimit === "number") {
+            diagnostics.bufferLimit = descriptor.deferredBufferLimit;
+        }
+
+        let overflowPolicy = resolveString(descriptor.deferredOverflowPolicy);
+        if (overflowPolicy != null) {
+            diagnostics.overflowPolicy = overflowPolicy;
+        }
+
+        result[messageName] = diagnostics;
+    }
+    return result;
 }
 
 export {
@@ -617,6 +665,13 @@ export default class DeferredPluginRuntime {
             : [];
     }
 
+    getMessageDiagnostics(ref) {
+        let record = this.resolveRecord(ref);
+        return record != null
+            ? createDeferredMessageDiagnostics(record.definition)
+            : {};
+    }
+
     subscribe(listener) {
         if (typeof listener !== "function") {
             return false;
@@ -714,6 +769,8 @@ export default class DeferredPluginRuntime {
             activationState: record.activationState,
             ready: plugin != null ? resolveReady(plugin) : false,
             activationTrigger: record.activationTrigger,
+            transportDescriptors: createTransportDiagnostics(record.definition),
+            deferredMessages: createDeferredMessageDiagnostics(record.definition),
             bufferedCount: record.bufferedEntries.length,
             bufferedNames: this.collectBufferedNames(record),
             droppedCount: record.droppedCount,

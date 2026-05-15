@@ -323,6 +323,11 @@ PluginId-only activation допустим только для единствен
 inspection, capability resolution и presentation/reference resolution должны идти
 через конкретный `instanceId`.
 
+Deferred debug descriptor должен показывать `transportDescriptors`,
+`deferredMessages`, counters буфера и состояние activation/handoff конкретного
+surrogate instance. Для repeated `pluginId` нужно использовать `listByPluginId`,
+`getByInstanceId` или `getMessageDiagnostics({ pluginId, instanceId })`.
+
 ## Что нельзя закреплять
 
 Нельзя считать component type singleton-плагином.

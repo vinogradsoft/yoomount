@@ -408,7 +408,8 @@ describe("DeferredPluginRuntime", () => {
                     accept: {
                         PING: {
                             deferredPolicy: "buffer",
-                            deferredBufferLimit: 1
+                            deferredBufferLimit: 1,
+                            deferredOverflowPolicy: "drop-oldest"
                         }
                     },
                     publish: {},
@@ -445,6 +446,31 @@ describe("DeferredPluginRuntime", () => {
                 seq: 2
             }
         }]);
+        expect(runtime.getByPluginId("LazyLimited")).toMatchObject({
+            transportDescriptors: {
+                accept: {
+                    PING: {
+                        deferredPolicy: "buffer",
+                        deferredBufferLimit: 1,
+                        deferredOverflowPolicy: "drop-oldest"
+                    }
+                }
+            },
+            deferredMessages: {
+                PING: {
+                    policy: "buffer",
+                    bufferLimit: 1,
+                    overflowPolicy: "drop-oldest"
+                }
+            }
+        });
+        expect(runtime.getMessageDiagnostics("LazyLimited")).toEqual({
+            PING: {
+                policy: "buffer",
+                bufferLimit: 1,
+                overflowPolicy: "drop-oldest"
+            }
+        });
         expect(sender.sendMessage).toHaveBeenCalledTimes(1);
     });
 
