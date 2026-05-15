@@ -11,9 +11,34 @@ import {
 } from "../../src/bus/PlatformUiMessageNames.js";
 
 function createDefinitionRegistry(definitions = []) {
+    function resolveInstanceId(definition) {
+        let runtime = definition != null && definition.runtime != null && typeof definition.runtime === "object"
+            ? definition.runtime
+            : null;
+        return typeof (runtime != null ? runtime.instanceId : null) === "string"
+            ? runtime.instanceId
+            : typeof (runtime != null ? runtime.instanceName : null) === "string"
+                ? runtime.instanceName
+                : typeof (definition != null ? definition.instanceId : null) === "string"
+                    ? definition.instanceId
+                    : typeof (definition != null ? definition.instanceName : null) === "string"
+                        ? definition.instanceName
+                        : null;
+    }
+
     return {
-        getDefinition(pluginId) {
-            return definitions.find((definition) => definition.pluginId === pluginId) || null;
+        getDefinition(ref) {
+            if (ref != null && typeof ref === "object" && typeof ref.instanceId === "string") {
+                return definitions.find((definition) => resolveInstanceId(definition) === ref.instanceId) || null;
+            }
+
+            let pluginId = typeof ref === "string"
+                ? ref
+                : ref != null && typeof ref === "object" && typeof ref.pluginId === "string"
+                    ? ref.pluginId
+                    : null;
+            let matches = definitions.filter((definition) => definition.pluginId === pluginId);
+            return matches.length === 1 ? matches[0] : null;
         },
         getDefinitions() {
             return definitions.slice();
@@ -262,6 +287,87 @@ describe("MenuBar", () => {
         });
     });
 
+    it("resolves repeated plugin command descriptors by runtime target", () => {
+        let menuBar = new MenuBar();
+        let sender = {
+            sendMessage: vi.fn(),
+            getBus() {
+                return {
+                    getPluginDefinitionRegistry() {
+                        return createDefinitionRegistry([
+                            {
+                                pluginId: "InspectorTool",
+                                runtime: {
+                                    instanceName: "leftInspectorTool"
+                                },
+                                transport: {
+                                    accept: {
+                                        COMMAND1: {
+                                            family: "command",
+                                            room: "workspace.left.inspector"
+                                        }
+                                    },
+                                    publish: {},
+                                    subscribe: {}
+                                }
+                            },
+                            {
+                                pluginId: "InspectorTool",
+                                runtime: {
+                                    instanceName: "rightInspectorTool"
+                                },
+                                transport: {
+                                    accept: {
+                                        COMMAND1: {
+                                            family: "command",
+                                            room: "workspace.right.inspector"
+                                        }
+                                    },
+                                    publish: {},
+                                    subscribe: {}
+                                }
+                            }
+                        ]);
+                    }
+                };
+            }
+        };
+        let adapter = new MenuBarTransportAdapter(menuBar);
+        adapter.setSender(sender);
+
+        let menuItem = createFakeMenuItem();
+        menuBar.menuHandler.menuItemCreated(createCreateEvent(menuItem, {
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            },
+            command: {
+                message: "COMMAND1",
+                data: {
+                    side: "right"
+                }
+            }
+        }));
+        menuBar.menuHandler.actionPerformed({
+            getActionCommand() {
+                return menuItem.actionCommand;
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "COMMAND1",
+                meta: {
+                    side: "right"
+                },
+                family: "command",
+                room: "workspace.right.inspector",
+                priority: 1
+            }
+        });
+    });
+
     it("prefers explicit command family and room over inferred descriptors", () => {
         let menuBar = new MenuBar();
         let sender = {
@@ -445,7 +551,12 @@ describe("MenuBar", () => {
         });
         expect(executor.executeMenuCommand).toHaveBeenCalledWith({
             type: "free-command",
+            target: {
+                pluginId: "EntryOwner",
+                instanceId: null
+            },
             pluginId: "EntryOwner",
+            instanceId: null,
             command: {
                 message: "ENTRY_COMMAND"
             }
@@ -494,7 +605,12 @@ describe("MenuBar", () => {
 
         expect(executor.executeMenuCommand).toHaveBeenCalledWith({
             type: "free-command",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             pluginId: "PlugVis",
+            instanceId: null,
             command: {
                 message: "COMMAND1"
             }

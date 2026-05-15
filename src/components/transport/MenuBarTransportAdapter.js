@@ -1,6 +1,7 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import FreeCommandCommunicator from "../FreeCommandCommunicator";
 import PluginPlacementCommunicator from "../PluginPlacementCommunicator";
+import {normalizeHostedPluginRef} from "../HostedPluginReference";
 import {resolveAcceptedMessageDescriptors} from "../../bus/PluginDefinitionDescriptor";
 import {
     CREATE_MENU_ITEMS,
@@ -108,11 +109,21 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             return false;
         }
 
+        let target = this.resolveCommandTarget(commandSpec);
         this.freeCommandCommunicator.communication(message, this.resolveFreeCommandData(command), {
-            family: this.resolveFreeCommandFamily(commandSpec.pluginId, command),
-            room: this.resolveFreeCommandRoom(commandSpec.pluginId, command)
+            family: this.resolveFreeCommandFamily(target, command),
+            room: this.resolveFreeCommandRoom(target, command)
         });
         return true;
+    }
+
+    resolveCommandTarget(commandSpec = null) {
+        return normalizeHostedPluginRef(commandSpec != null && commandSpec.target != null
+            ? commandSpec.target
+            : {
+                pluginId: commandSpec != null ? commandSpec.pluginId : null,
+                instanceId: commandSpec != null ? commandSpec.instanceId : null
+            });
     }
 
     resolveFreeCommandData(command) {
@@ -123,29 +134,29 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             : {};
     }
 
-    resolveFreeCommandFamily(pluginId, command) {
+    resolveFreeCommandFamily(target, command) {
         if (command != null && typeof command.family === "string" && command.family.length > 0) {
             return command.family;
         }
 
-        let descriptor = this.resolveDeclaredCommandDescriptor(pluginId, command != null ? command.message : null);
+        let descriptor = this.resolveDeclaredCommandDescriptor(target, command != null ? command.message : null);
         return descriptor != null && typeof descriptor.family === "string"
             ? descriptor.family
             : null;
     }
 
-    resolveFreeCommandRoom(pluginId, command) {
+    resolveFreeCommandRoom(target, command) {
         if (command != null && typeof command.room === "string" && command.room.length > 0) {
             return command.room;
         }
 
-        let descriptor = this.resolveDeclaredCommandDescriptor(pluginId, command != null ? command.message : null);
+        let descriptor = this.resolveDeclaredCommandDescriptor(target, command != null ? command.message : null);
         return descriptor != null && typeof descriptor.room === "string"
             ? descriptor.room
             : null;
     }
 
-    resolveDeclaredCommandDescriptor(pluginId, messageName) {
+    resolveDeclaredCommandDescriptor(target, messageName) {
         if (typeof messageName !== "string" || messageName.length < 1) {
             return null;
         }
@@ -155,12 +166,15 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             return null;
         }
 
-        let pluginDefinition = typeof pluginId === "string" && pluginId.length > 0
+        let normalizedTarget = normalizeHostedPluginRef(target);
+        let pluginDefinition = normalizedTarget != null
             && typeof definitionRegistry.getDefinition === "function"
-            ? definitionRegistry.getDefinition(pluginId)
+            ? definitionRegistry.getDefinition(normalizedTarget.instanceId != null
+                ? normalizedTarget
+                : normalizedTarget.pluginId)
             : null;
         let pluginDescriptor = this.resolveDefinitionCommandDescriptor(pluginDefinition, messageName);
-        if (pluginDescriptor != null) {
+        if (normalizedTarget != null) {
             return pluginDescriptor;
         }
 

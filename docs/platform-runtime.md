@@ -133,6 +133,11 @@ Debug API при описании live instance тоже должен искат
 target `{pluginId, instanceId}`. Иначе repeated live instances без embedded
 definition descriptor потеряют instance-specific transport/capabilities.
 
+Menu/free-command bindings, которые выводят family/room из plugin definition,
+тоже должны хранить runtime target. Если несколько definitions одного `pluginId`
+принимают одинаковый command message, descriptor lookup по одному `pluginId`
+считается неоднозначным.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.

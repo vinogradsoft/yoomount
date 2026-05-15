@@ -380,9 +380,17 @@ class MenuHandler {
 
     createCommandSpec(params) {
         if (params != null && Reflect.has(params, 'command')) {
+            let target = normalizeHostedPluginRef(params.target != null
+                ? params.target
+                : {
+                    pluginId: params.pluginId,
+                    instanceId: params.instanceId
+                });
             return {
                 type: "free-command",
-                pluginId: typeof params.pluginId === "string" ? params.pluginId : null,
+                target: target,
+                pluginId: target != null ? target.pluginId : null,
+                instanceId: target != null ? target.instanceId : null,
                 command: params.command
             };
         }
