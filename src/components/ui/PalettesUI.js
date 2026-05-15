@@ -55,7 +55,9 @@ export default class PalettesUI extends AbstractPanelUI {
         }
         let id = parents[0].attr('id');
         let palettes = e.data.palettes;
-        if (typeof palettes.selectSlotById === "function") {
+        if (typeof palettes.toggleSlotSelectionById === "function") {
+            palettes.toggleSlotSelectionById(id);
+        } else if (typeof palettes.selectSlotById === "function") {
             palettes.selectSlotById(id);
         }
         return true;

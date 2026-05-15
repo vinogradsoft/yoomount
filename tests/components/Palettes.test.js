@@ -150,6 +150,57 @@ describe("Palettes", () => {
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
     });
 
+    it("toggles selected slot off when the same slot is requested again", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+
+        first.setId("slot-a");
+        first.setPluginId("Alpha");
+        second.setId("slot-b");
+        second.setPluginId("Beta");
+
+        palettes.add(first);
+        palettes.add(second);
+
+        expect(palettes.toggleSlotSelectionById("slot-a")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(first.isSelected()).toBe(true);
+
+        expect(palettes.toggleSlotSelectionById("slot-a")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe(null);
+        expect(first.isSelected()).toBe(false);
+    });
+
+    it("toggles floating slot panel from the slot icon click", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+
+        slot.setId("slot-a");
+        slot.setPluginId("Alpha");
+        palettes.add(slot);
+
+        document.body.appendChild(palettes.getHtml().get());
+        palettes.insertToDocument();
+
+        let icon = document.querySelector("#slot-a [data-ym-role=\"slot-icon\"]");
+        icon.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(slot.isSelected()).toBe(true);
+
+        icon.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(palettes.getSelectedSlotId()).toBe(null);
+        expect(slot.isSelected()).toBe(false);
+
+        palettes.removeFromDocument();
+        let root = document.getElementById(palettes.getId());
+        if (root != null) {
+            root.remove();
+        }
+    });
+
     it("projects reordered slot DOM in panel-slots order", () => {
         let palettes = new Palettes();
         let first = new Slot();

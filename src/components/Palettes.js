@@ -155,6 +155,24 @@ export default class Palettes extends Panel {
         return true;
     }
 
+    toggleSlotSelectionById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1) {
+            return false;
+        }
+
+        let index = this.getSlotIndexById(slotId);
+        if (index === -1) {
+            return false;
+        }
+
+        if (this.isSelected(index)) {
+            return this.clearSelection();
+        }
+
+        this.setSelected(index);
+        return true;
+    }
+
     isSelected(idx) {
         return this.selectedModel.getSelectedIndex() === idx;
     }
