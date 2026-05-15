@@ -8,6 +8,7 @@ import {
     TABBED_PANE_INTENT_FAMILY,
     TABBED_PANE_INTENT_ROOM,
     resolveTabbedPaneIntentDescriptor,
+    TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB
 } from "../../../src/components/TabbedPaneIntentNames.js";
 
@@ -33,6 +34,46 @@ describe("TabbedPaneTransportAdapter", () => {
 
         expect(handled).toBe(true);
         expect(tabbedPane.selectContext).toHaveBeenCalledWith("ctx-a");
+    });
+
+    it("resolves indexed transport references through the TabbedPane root api", () => {
+        let component = {
+            addComponentChangeListener() {
+            },
+            addDocumentChangedListener() {
+            },
+            resolveContextId: vi.fn((reference) => {
+                if (reference != null && reference.index === 0) {
+                    return "ctx-a";
+                }
+                if (reference != null && reference.index === 1) {
+                    return "ctx-b";
+                }
+                return null;
+            }),
+            moveContext: vi.fn(() => true),
+            getTabContainer() {
+                throw new Error("adapter must not inspect child tab container");
+            }
+        };
+        let adapter = new TabbedPaneTransportAdapter(component);
+
+        let handled = adapter.getTransportHandlers().accept[TABBED_PANE_MOVE_TAB]({
+            meta: {
+                fromIndex: 0,
+                toIndex: 1,
+                position: "after"
+            }
+        });
+
+        expect(handled).toBe(true);
+        expect(component.resolveContextId).toHaveBeenCalledWith({
+            index: 0
+        });
+        expect(component.resolveContextId).toHaveBeenCalledWith({
+            index: 1
+        });
+        expect(component.moveContext).toHaveBeenCalledWith("ctx-a", "ctx-b", "after");
     });
 
     it("uses runtime identity and room to route several tabbed panes independently", () => {

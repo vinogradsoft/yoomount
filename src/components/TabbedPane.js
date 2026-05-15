@@ -495,6 +495,47 @@ export default class TabbedPane extends Container {
         return null;
     }
 
+    getContextDescriptorAt(index) {
+        if (!Number.isInteger(index) || index < 0) {
+            return null;
+        }
+
+        let descriptors = this.getContextDescriptors();
+        return index < descriptors.length ? descriptors[index] : null;
+    }
+
+    getContextIdAt(index) {
+        let descriptor = this.getContextDescriptorAt(index);
+        return descriptor != null && typeof descriptor.contextId === "string" && descriptor.contextId.length > 0
+            ? descriptor.contextId
+            : null;
+    }
+
+    resolveContextId(reference) {
+        if (typeof reference === "string" && reference.length > 0) {
+            return reference;
+        }
+
+        if (Number.isInteger(reference)) {
+            return this.getContextIdAt(reference);
+        }
+
+        if (reference == null || typeof reference !== "object") {
+            return null;
+        }
+
+        let contextId = normalizeNonEmptyString(reference.contextId)
+            || normalizeNonEmptyString(reference.tabId)
+            || normalizeNonEmptyString(reference.id);
+        if (contextId != null) {
+            return contextId;
+        }
+
+        return Number.isInteger(reference.index)
+            ? this.getContextIdAt(reference.index)
+            : null;
+    }
+
     getContextComponent(contextId) {
         let contentHost = this.getContentHost();
         if (contentHost == null || typeof contentHost.get !== "function") {

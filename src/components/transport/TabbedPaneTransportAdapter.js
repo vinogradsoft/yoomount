@@ -6,33 +6,10 @@ import {
     TABBED_PANE_UPDATE_TAB
 } from "../TabbedPaneIntentNames";
 
-function normalizeNonEmptyString(value) {
-    return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function resolveTabIdFromReference(tabContainer, reference) {
-    if (typeof reference === "string" && reference.length > 0) {
-        return reference;
-    }
-
-    if (Number.isInteger(reference) && tabContainer != null && typeof tabContainer.getTab === "function") {
-        let tab = tabContainer.getTab(reference);
-        return tab != null && typeof tab.getId === "function" ? tab.getId() : null;
-    }
-
-    if (reference != null && typeof reference === "object") {
-        let tabId = normalizeNonEmptyString(reference.tabId) || normalizeNonEmptyString(reference.contextId);
-        if (tabId != null) {
-            return tabId;
-        }
-
-        if (Number.isInteger(reference.index) && tabContainer != null && typeof tabContainer.getTab === "function") {
-            let tab = tabContainer.getTab(reference.index);
-            return tab != null && typeof tab.getId === "function" ? tab.getId() : null;
-        }
-    }
-
-    return null;
+function resolveContextIdFromReference(component, reference) {
+    return component != null && typeof component.resolveContextId === "function"
+        ? component.resolveContextId(reference)
+        : null;
 }
 
 export default class TabbedPaneTransportAdapter extends ComponentTransportAdapter {
@@ -62,10 +39,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
 
     acceptSelectTab(event) {
         let component = this.getComponent();
-        let contextId = resolveTabIdFromReference(
-            component != null && typeof component.getTabContainer === "function" ? component.getTabContainer() : null,
-            this.resolveIntentPayload(event)
-        );
+        let contextId = resolveContextIdFromReference(component, this.resolveIntentPayload(event));
         if (contextId == null || component == null) {
             return false;
         }
@@ -74,10 +48,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
 
     acceptCloseTab(event) {
         let component = this.getComponent();
-        let contextId = resolveTabIdFromReference(
-            component != null && typeof component.getTabContainer === "function" ? component.getTabContainer() : null,
-            this.resolveIntentPayload(event)
-        );
+        let contextId = resolveContextIdFromReference(component, this.resolveIntentPayload(event));
         if (contextId == null || component == null) {
             return false;
         }
@@ -97,13 +68,10 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
             return component.moveContext(payload.sourceTabId, payload.targetTabId, payload.position);
         }
 
-        let tabContainer = typeof component.getTabContainer === "function"
-            ? component.getTabContainer()
-            : null;
-        let sourceContextId = resolveTabIdFromReference(tabContainer, {
+        let sourceContextId = resolveContextIdFromReference(component, {
             index: payload != null && Number.isInteger(payload.fromIndex) ? payload.fromIndex : -1
         });
-        let targetContextId = resolveTabIdFromReference(tabContainer, {
+        let targetContextId = resolveContextIdFromReference(component, {
             index: payload != null && Number.isInteger(payload.toIndex) ? payload.toIndex : -1
         });
         if (sourceContextId == null || targetContextId == null) {
@@ -117,10 +85,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
         let component = this.getComponent();
         let payload = this.resolveIntentPayload(event);
         let patch = payload != null && typeof payload.patch === "object" ? payload.patch : null;
-        let contextId = resolveTabIdFromReference(
-            component != null && typeof component.getTabContainer === "function" ? component.getTabContainer() : null,
-            payload
-        );
+        let contextId = resolveContextIdFromReference(component, payload);
         if (component == null || contextId == null || patch == null) {
             return false;
         }

@@ -164,4 +164,44 @@ describe("TabbedPane", () => {
             }
         });
     });
+
+    it("resolves public context references without exposing child tab internals", () => {
+        let tabbedPane = new TabbedPane();
+        let first = tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        let second = tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: false
+        });
+
+        expect(first.contextId).toBe("ctx-a");
+        expect(second.contextId).toBe("ctx-b");
+        expect(tabbedPane.getContextIdAt(0)).toBe("ctx-a");
+        expect(tabbedPane.getContextIdAt(1)).toBe("ctx-b");
+        expect(tabbedPane.getContextDescriptorAt(1)).toMatchObject({
+            contextId: "ctx-b",
+            label: "B"
+        });
+        expect(tabbedPane.resolveContextId("ctx-a")).toBe("ctx-a");
+        expect(tabbedPane.resolveContextId(1)).toBe("ctx-b");
+        expect(tabbedPane.resolveContextId({
+            index: 0
+        })).toBe("ctx-a");
+        expect(tabbedPane.resolveContextId({
+            tabId: "ctx-b"
+        })).toBe("ctx-b");
+        expect(tabbedPane.resolveContextId({
+            contextId: "ctx-a"
+        })).toBe("ctx-a");
+        expect(tabbedPane.resolveContextId({
+            id: "ctx-b"
+        })).toBe("ctx-b");
+        expect(tabbedPane.resolveContextId({
+            index: 99
+        })).toBe(null);
+    });
 });
