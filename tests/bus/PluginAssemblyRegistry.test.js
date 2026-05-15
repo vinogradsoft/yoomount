@@ -24,6 +24,11 @@ describe("PluginAssemblyRegistry", () => {
 
         expect(registry.getEntry("plug.viewer")).toEqual({
             pluginId: "plug.viewer",
+            instanceId: null,
+            target: {
+                pluginId: "plug.viewer",
+                instanceId: null
+            },
             activation: {
                 eager: false
             },
@@ -38,6 +43,39 @@ describe("PluginAssemblyRegistry", () => {
             }
         });
         expect(registry.getEntries()).toHaveLength(1);
+    });
+
+    it("keeps repeated plugin id entries separated by runtime target", () => {
+        let registry = new PluginAssemblyRegistry([{
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            placementArea: "palettes"
+        }, {
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            },
+            placementArea: "instruments"
+        }]);
+
+        expect(registry.getEntry("GenericPanel")).toBe(null);
+        expect(registry.getEntriesByPluginId("GenericPanel")).toHaveLength(2);
+        expect(registry.getEntry({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel"
+        })).toMatchObject({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            },
+            placementArea: "instruments"
+        });
     });
 
 });

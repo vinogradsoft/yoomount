@@ -85,6 +85,59 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("uses instance-specific assembly metadata for repeated plugin ids", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "GenericPanel",
+            pluginType: "visible",
+            runtime: {
+                instanceName: "leftPanel"
+            }
+        }, {
+            pluginId: "GenericPanel",
+            pluginType: "visible",
+            runtime: {
+                instanceName: "rightPanel"
+            }
+        }]);
+        let assemblyRegistry = new PluginAssemblyRegistry([{
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            menus: [{
+                path: "Window/Left",
+                icon: "<svg>left</svg>"
+            }]
+        }, {
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            },
+            menus: [{
+                path: "Window/Right",
+                icon: "<svg>right</svg>"
+            }]
+        }]);
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(new PluginInstanceRegistry()),
+            null,
+            assemblyRegistry
+        );
+
+        expect(resolver.getPresentation({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel"
+        })).toMatchObject({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel",
+            icon: "<svg>right</svg>"
+        });
+        expect(resolver.getPresentation("GenericPanel")).toBe(null);
+    });
+
     it("requests deferred activation when resolving a lazy plugin without a live instance", () => {
         let definitionRegistry = new PluginDefinitionRegistry([{
             pluginId: "LazyViewer",

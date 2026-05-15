@@ -1,4 +1,5 @@
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
+import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -22,6 +23,41 @@ function resolveString(value) {
         : null;
 }
 
+function resolveAssemblyEntryInstanceId(entry = null) {
+    if (entry == null || typeof entry !== "object") {
+        return null;
+    }
+
+    let target = entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+    let runtime = entry.runtime != null && typeof entry.runtime === "object"
+        ? entry.runtime
+        : null;
+    let overrides = entry.overrides != null && typeof entry.overrides === "object"
+        ? entry.overrides
+        : null;
+    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
+        ? overrides.runtime
+        : null;
+
+    return resolveString(entry.instanceId)
+        || resolveString(entry.instanceName)
+        || resolveString(target != null ? target.instanceId : null)
+        || resolveString(target != null ? target.instanceName : null)
+        || resolveString(runtime != null ? runtime.instanceId : null)
+        || resolveString(runtime != null ? runtime.instanceName : null)
+        || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
+        || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null);
+}
+
+function createAssemblyTarget(pluginId, instanceId = null) {
+    return {
+        pluginId: pluginId,
+        instanceId: instanceId
+    };
+}
+
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     let pluginId = resolveString(entry != null ? entry.pluginId : null);
     if (pluginId == null) {
@@ -38,9 +74,12 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
         : definition != null
             ? definition.runtime.lazyLoad !== true
             : true;
+    let instanceId = resolveAssemblyEntryInstanceId(entry) || resolvePluginDefinitionInstanceId(definition);
 
     return {
         pluginId: pluginId,
+        instanceId: instanceId,
+        target: createAssemblyTarget(pluginId, instanceId),
         activation: {
             eager: eager
         },
@@ -62,8 +101,11 @@ function normalizeLegacyPluginAssembly(pluginConfigs) {
     for (let i = 0; i < pluginConfigs.length; i++) {
         let definition = definitions[i];
         let rawEntry = pluginConfigs[i];
+        let instanceId = resolveAssemblyEntryInstanceId(rawEntry) || resolvePluginDefinitionInstanceId(definition);
         assembly.push({
             pluginId: definition.pluginId,
+            instanceId: instanceId,
+            target: createAssemblyTarget(definition.pluginId, instanceId),
             activation: {
                 eager: definition.runtime.lazyLoad !== true
             },
@@ -111,6 +153,8 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
             catalog: pluginsConfig,
             assembly: pluginsConfig.getDefinitions().map((definition) => ({
                 pluginId: definition.pluginId,
+                instanceId: resolvePluginDefinitionInstanceId(definition),
+                target: createAssemblyTarget(definition.pluginId, resolvePluginDefinitionInstanceId(definition)),
                 activation: {
                     eager: definition.runtime.lazyLoad !== true
                 },

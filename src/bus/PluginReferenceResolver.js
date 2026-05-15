@@ -143,15 +143,55 @@ export default class PluginReferenceResolver {
             : null;
     }
 
-    getAssemblyEntry(pluginId) {
+    hasAmbiguousPluginOnlyReference(target) {
+        if (target == null || target.pluginId == null || target.instanceId != null) {
+            return false;
+        }
+
+        if (this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolveAllByPluginId === "function") {
+            let instances = this.pluginInstanceResolver.resolveAllByPluginId(target.pluginId);
+            if (instances.length > 1) {
+                return true;
+            }
+        }
+
+        if (this.pluginDefinitionRegistry != null && typeof this.pluginDefinitionRegistry.getDefinitionsByPluginId === "function") {
+            let definitions = this.pluginDefinitionRegistry.getDefinitionsByPluginId(target.pluginId);
+            if (definitions.length > 1) {
+                return true;
+            }
+        }
+
+        if (this.deferredPluginRuntime != null && typeof this.deferredPluginRuntime.listByPluginId === "function") {
+            let records = this.deferredPluginRuntime.listByPluginId(target.pluginId);
+            if (records.length > 1) {
+                return true;
+            }
+        }
+
+        if (this.pluginAssemblyRegistry != null && typeof this.pluginAssemblyRegistry.getEntriesByPluginId === "function") {
+            let entries = this.pluginAssemblyRegistry.getEntriesByPluginId(target.pluginId);
+            if (entries.length > 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    getAssemblyEntry(ref) {
         return this.pluginAssemblyRegistry != null && typeof this.pluginAssemblyRegistry.getEntry === "function"
-            ? this.pluginAssemblyRegistry.getEntry(pluginId)
+            ? this.pluginAssemblyRegistry.getEntry(ref)
             : null;
     }
 
     describe(ref) {
         let target = normalizeReference(ref);
         if (target == null) {
+            return null;
+        }
+
+        if (this.hasAmbiguousPluginOnlyReference(target)) {
             return null;
         }
 
@@ -173,7 +213,7 @@ export default class PluginReferenceResolver {
             instanceId: resolvedInstanceId
         };
         let definition = initialDefinition != null ? initialDefinition : this.getDefinition(resolvedTarget);
-        let assembly = this.getAssemblyEntry(resolvedPluginId);
+        let assembly = this.getAssemblyEntry(resolvedTarget);
         let deferredRecord = this.getDeferredRecord(resolvedTarget);
         let deferred = deferredRecord != null || (definition != null
             && definition.runtime != null

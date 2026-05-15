@@ -98,10 +98,10 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 ? registry.getDefinition(ref)
                 : null;
         },
-        getPluginAssembly(pluginId) {
+        getPluginAssembly(ref) {
             let registry = this.getPluginAssemblyRegistry();
             return registry != null && typeof registry.getEntry === "function"
-                ? registry.getEntry(pluginId)
+                ? registry.getEntry(ref)
                 : null;
         },
         describePluginReference(ref) {

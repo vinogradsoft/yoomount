@@ -39,6 +39,13 @@ export default class MenuBar extends Container {
         let source = input != null && typeof input === "object" ? input : {};
         let menus = Array.isArray(source.menus) ? source.menus : [];
         let pluginId = source.pluginId;
+        let instanceId = source.instanceId;
+        let sourceTarget = normalizeHostedPluginRef(source.target != null
+            ? source.target
+            : {
+                pluginId: pluginId,
+                instanceId: instanceId
+            });
         let placementArea = source.placementArea;
         let max = menus.length;
 
@@ -46,13 +53,28 @@ export default class MenuBar extends Container {
 
         for (let i = 0; i < max; i++) {
             let execParams = Object.assign({}, menus[i]);
+            let entryTarget = normalizeHostedPluginRef(execParams.target != null
+                ? execParams.target
+                : {
+                    pluginId: execParams.pluginId,
+                    instanceId: execParams.instanceId
+                }) || sourceTarget;
+            if (entryTarget != null && execParams.target == null) {
+                execParams.target = entryTarget;
+            }
             if ((typeof execParams.placementArea !== "string" || execParams.placementArea.length < 1)
                 && typeof placementArea === "string") {
                 execParams.placementArea = placementArea;
             }
             if ((typeof execParams.pluginId !== "string" || execParams.pluginId.length < 1)
-                && typeof pluginId === "string") {
-                execParams.pluginId = pluginId;
+                && entryTarget != null
+                && typeof entryTarget.pluginId === "string") {
+                execParams.pluginId = entryTarget.pluginId;
+            }
+            if ((typeof execParams.instanceId !== "string" || execParams.instanceId.length < 1)
+                && entryTarget != null
+                && typeof entryTarget.instanceId === "string") {
+                execParams.instanceId = entryTarget.instanceId;
             }
 
             this.menuMutationAssistant.setExecutionParams(execParams);

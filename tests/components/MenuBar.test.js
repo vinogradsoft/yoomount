@@ -563,6 +563,45 @@ describe("MenuBar", () => {
         });
     });
 
+    it("uses top-level menu runtime target as command default", () => {
+        let menuBar = new MenuBar();
+        let executor = {
+            executeMenuCommand: vi.fn(() => true)
+        };
+        let target = {
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        };
+
+        menuBar.setCommandExecutor(executor);
+        menuBar.createMenuItems({
+            target: target,
+            menus: [{
+                path: "Tools/Inspector",
+                command: {
+                    message: "INSPECT"
+                }
+            }]
+        });
+
+        let inspectorItem = getNestedMenuItem(menuBar, "Tools", "Inspector");
+        menuBar.menuHandler.actionPerformed({
+            getActionCommand() {
+                return inspectorItem.getActionCommand();
+            }
+        });
+
+        expect(executor.executeMenuCommand).toHaveBeenCalledWith({
+            type: "free-command",
+            target: target,
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool",
+            command: {
+                message: "INSPECT"
+            }
+        });
+    });
+
     it("updates menu item presentation without rebinding its command", () => {
         let menuBar = new MenuBar();
         let executor = {

@@ -40,6 +40,11 @@ describe("PluginAssemblyConfig", () => {
         });
         expect(normalized.assembly).toEqual([{
             pluginId: "Plug",
+            instanceId: null,
+            target: {
+                pluginId: "Plug",
+                instanceId: null
+            },
             activation: {
                 eager: false
             },
@@ -135,6 +140,11 @@ describe("PluginAssemblyConfig", () => {
         });
         expect(normalized.assembly).toEqual([{
             pluginId: "plug.viewer",
+            instanceId: null,
+            target: {
+                pluginId: "plug.viewer",
+                instanceId: null
+            },
             activation: {
                 eager: false
             },
@@ -146,6 +156,66 @@ describe("PluginAssemblyConfig", () => {
                 }
             }
         }]);
+    });
+
+    it("normalizes repeated assembly entries with instance targets", () => {
+        let normalized = normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        OPEN: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                placementArea: "palettes"
+            }, {
+                pluginId: "GenericPanel",
+                overrides: {
+                    runtime: {
+                        instanceName: "rightPanel"
+                    }
+                },
+                placementArea: "instruments"
+            }]
+        });
+
+        expect(normalized.assembly).toEqual([
+            expect.objectContaining({
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                placementArea: "palettes"
+            }),
+            expect.objectContaining({
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
+                placementArea: "instruments"
+            })
+        ]);
     });
 
 });

@@ -138,6 +138,11 @@ Menu/free-command bindings, которые выводят family/room из plugi
 принимают одинаковый command message, descriptor lookup по одному `pluginId`
 считается неоднозначным.
 
+Assembly entries тоже target-aware. Несколько assembly entries одного `pluginId`
+допустимы, если они различаются `target.instanceId` или runtime override
+`instanceName`. Меню, placement и presentation fallback из assembly должны
+адресовать тот же runtime target, что и definition/instance.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.

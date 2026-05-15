@@ -80,7 +80,12 @@ describe("PluginBootstrapPublisher", () => {
                 path: "Window/Lazy"
             }],
             placementArea: "palettes",
-            pluginId: "LazyPlug"
+            target: {
+                pluginId: "LazyPlug",
+                instanceId: null
+            },
+            pluginId: "LazyPlug",
+            instanceId: null
         });
     });
 
@@ -160,6 +165,88 @@ describe("PluginBootstrapPublisher", () => {
                 src: "dist/eager.js",
                 type: "module"
             }
+        });
+    });
+
+    it("publishes repeated assembly entries with instance-specific targets", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let publisher = new PluginBootstrapPublisher(sender);
+
+        publisher.publishAll({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        OPEN: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                placementArea: "palettes",
+                menus: [{
+                    path: "Window/Left Panel"
+                }]
+            }, {
+                pluginId: "GenericPanel",
+                activation: {
+                    eager: true
+                },
+                overrides: {
+                    runtime: {
+                        instanceName: "rightPanel"
+                    }
+                },
+                placementArea: "instruments",
+                menus: [{
+                    path: "Window/Right Panel"
+                }]
+            }]
+        });
+
+        let definitionMessages = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .filter((message) => message.body.name === DECLARE_PLUGIN_DEFINITION);
+        let menuMessages = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .filter((message) => message.body.name === "CREATE_MENU_ITEMS");
+        let registerMessage = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .find((message) => message.body.name === "REGISTER_PLUGIN");
+
+        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceName)).toEqual([
+            "leftPanel",
+            "rightPanel"
+        ]);
+        expect(menuMessages.map((message) => message.body.meta.target)).toEqual([
+            {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        ]);
+        expect(registerMessage.body.meta).toMatchObject({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel"
         });
     });
 

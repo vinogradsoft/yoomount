@@ -6,6 +6,7 @@ import {
     SESSION_FINAL,
     SESSION_INIT
 } from "../bus/RuntimeMessageNames";
+import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
 import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
 
@@ -27,6 +28,28 @@ function cloneValue(value) {
 
 function createSessionId() {
     return "Plugin-" + Math.random().toString(36).slice(2, 14);
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveAssemblyInstanceId(entry = null, definition = null) {
+    if (entry == null || typeof entry !== "object") {
+        return resolvePluginDefinitionInstanceId(definition);
+    }
+
+    let target = entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+
+    return resolveString(entry.instanceId)
+        || resolveString(entry.instanceName)
+        || resolveString(target != null ? target.instanceId : null)
+        || resolveString(target != null ? target.instanceName : null)
+        || resolvePluginDefinitionInstanceId(definition);
 }
 
 export default class PluginBootstrapPublisher {
@@ -98,6 +121,7 @@ export default class PluginBootstrapPublisher {
             ? pluginAssemblyEntry.overrides
             : null;
         if (overrides == null) {
+            this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
             return resolvedDefinition;
         }
 
@@ -124,7 +148,29 @@ export default class PluginBootstrapPublisher {
             resolvedDefinition.registerMeta.dependency = cloneValue(overrides.dependency);
         }
 
+        this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
         return resolvedDefinition;
+    }
+
+    applyAssemblyInstanceIdentity(definition, pluginAssemblyEntry) {
+        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry, definition);
+        if (instanceId == null) {
+            return definition;
+        }
+
+        if (definition.runtime == null || typeof definition.runtime !== "object") {
+            definition.runtime = {};
+        }
+        if (definition.registerMeta == null || typeof definition.registerMeta !== "object") {
+            definition.registerMeta = {};
+        }
+
+        if (typeof definition.runtime.instanceId !== "string"
+            && typeof definition.runtime.instanceName !== "string") {
+            definition.runtime.instanceName = instanceId;
+        }
+        definition.registerMeta.instanceId = instanceId;
+        return definition;
     }
 
     createDefinitionMessage(definition) {
@@ -160,10 +206,17 @@ export default class PluginBootstrapPublisher {
         }
 
         let pluginId = definition != null ? definition.pluginId : null;
+        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry, definition);
+        let target = {
+            pluginId: pluginId,
+            instanceId: instanceId
+        };
         return createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
             menus: cloneValue(menus),
             placementArea: pluginAssemblyEntry != null ? pluginAssemblyEntry.placementArea : null,
-            pluginId: pluginId
+            target: target,
+            pluginId: pluginId,
+            instanceId: instanceId
         }, {
             priority: 1
         });
