@@ -43,6 +43,7 @@ describe("PluginReferenceResolver", () => {
 
         expect(resolver.getPresentation("PlugVis")).toEqual({
             pluginId: "PlugVis",
+            instanceId: "PlugVis#1",
             title: "Live Plug",
             icon: "<svg>live</svg>",
             pluginType: "visible",
@@ -74,6 +75,7 @@ describe("PluginReferenceResolver", () => {
 
         expect(resolver.getPresentation("PlugVis")).toEqual({
             pluginId: "PlugVis",
+            instanceId: null,
             title: "PlugVis",
             icon: "<svg>menu</svg>",
             pluginType: "visible",
@@ -177,6 +179,73 @@ describe("PluginReferenceResolver", () => {
         expect(resolver.resolve({
             pluginId: "LazyViewer",
             instanceName: "rightViewer"
+        }, {
+            activateDeferred: true
+        })).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer"
+                },
+                priority: 1
+            }
+        });
+    });
+
+    it("resolves and activates deferred plugin definitions by instance id only", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceName: "rightViewer"
+            },
+            manifest: {
+                identity: {
+                    title: "Right Viewer"
+                }
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {
+                    COMMAND: {}
+                },
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(new PluginInstanceRegistry())
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.getPresentation({
+            instanceId: "rightViewer"
+        })).toEqual({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer",
+            title: "Right Viewer",
+            icon: null,
+            pluginType: "visible",
+            deferred: true,
+            ready: false,
+            instanceAvailable: false
+        });
+
+        expect(resolver.resolve({
+            instanceId: "rightViewer"
         }, {
             activateDeferred: true
         })).toBe(null);

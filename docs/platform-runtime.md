@@ -125,6 +125,10 @@ pluginId-only lookup не должен выбирать первый попав�
 единственный. Если live instances несколько, нужно использовать `instanceId` или
 list API `getInstancesByPluginId` / `resolveAllByPluginId`.
 
+Reference resolver должен сохранять `instanceId` в descriptor/presentation и
+уметь адресовать deferred definition по одному `instanceId`, если по нему можно
+однозначно восстановить `pluginId`.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.

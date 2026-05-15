@@ -1,5 +1,6 @@
 import {normalizePluginRuntimeTarget} from "./PluginRuntimeTarget";
 import {resolvePluginDefinitionInstanceId} from "./PluginDefinitionDescriptor";
+import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 import {
     ACTIVATE_DEFERRED_PLUGIN,
     createRuntimeJobMessage
@@ -155,18 +156,23 @@ export default class PluginReferenceResolver {
         }
 
         let instance = this.getInstance(target);
+        let initialDefinition = this.getDefinition(target);
         let resolvedPluginId = target.pluginId != null
             ? target.pluginId
-            : this.resolvePluginId(instance);
+            : this.resolvePluginId(instance)
+                || (initialDefinition != null ? initialDefinition.pluginId : null);
         if (resolvedPluginId == null) {
             return null;
         }
 
+        let resolvedInstanceId = target.instanceId
+            || resolvePluginInstanceId(instance)
+            || resolvePluginDefinitionInstanceId(initialDefinition);
         let resolvedTarget = {
             pluginId: resolvedPluginId,
-            instanceId: target.instanceId
+            instanceId: resolvedInstanceId
         };
-        let definition = this.getDefinition(resolvedTarget);
+        let definition = initialDefinition != null ? initialDefinition : this.getDefinition(resolvedTarget);
         let assembly = this.getAssemblyEntry(resolvedPluginId);
         let deferredRecord = this.getDeferredRecord(resolvedTarget);
         let deferred = deferredRecord != null || (definition != null
@@ -178,6 +184,7 @@ export default class PluginReferenceResolver {
 
         return {
             pluginId: resolvedPluginId,
+            instanceId: resolvedInstanceId,
             definition: definition != null ? cloneValue(definition) : null,
             assembly: assembly != null ? cloneValue(assembly) : null,
             instance: instance || null,
@@ -215,12 +222,16 @@ export default class PluginReferenceResolver {
 
     requestActivation(ref) {
         let target = normalizeReference(ref);
-        let resolvedPluginId = target != null ? target.pluginId : null;
+        let definition = this.getDefinition(target);
+        let resolvedPluginId = target != null && target.pluginId != null
+            ? target.pluginId
+            : definition != null
+                ? definition.pluginId
+                : null;
         if (resolvedPluginId == null) {
             return false;
         }
 
-        let definition = this.getDefinition(target);
         if (definition == null || definition.runtime == null || definition.runtime.lazyLoad !== true) {
             return false;
         }
@@ -257,6 +268,7 @@ export default class PluginReferenceResolver {
 
         return {
             pluginId: description.pluginId,
+            instanceId: description.instanceId,
             title: description.presentation.title,
             icon: description.presentation.icon,
             pluginType: description.pluginType,
