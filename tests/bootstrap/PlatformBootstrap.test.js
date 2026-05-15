@@ -629,6 +629,91 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("keeps environment definition scoped while building nested component nodes", () => {
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let rootDefinition = {
+            name: "scoped-env",
+            children: [{
+                component: "ProjectPanel",
+                role: "center",
+                runtime: {
+                    pluginId: "EditorHost",
+                    instanceName: "editorHost",
+                    room: "editor.host"
+                },
+                children: [{
+                    component: "TabbedPane",
+                    role: "details",
+                    runtime: {
+                        pluginId: "EditorDetailsTabs",
+                        instanceName: "editorDetailsTabs",
+                        room: "editor.details.tabs"
+                    }
+                }]
+            }]
+        };
+        let environment = bootstrap.createEnvironment(rootDefinition);
+        let root = new TestRoot();
+
+        root.buildFromEnvironment(environment);
+
+        expect(environment.getDefinition()).toBe(rootDefinition);
+        expect(root.toConfig().children[0].children[0]).toMatchObject({
+            component: "TabbedPane",
+            role: "details"
+        });
+    });
+
+    it("preserves configured component construction names in env roundtrip", () => {
+        class AliasPanel extends ProjectPanel {
+        }
+
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanelAlias: AliasPanel
+            }),
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let environment = bootstrap.createEnvironment({
+            children: [{
+                component: "ProjectPanelAlias",
+                role: "left",
+                runtime: {
+                    pluginId: "AliasPanelRuntime",
+                    instanceName: "aliasPanel",
+                    room: "workspace.alias.panel"
+                }
+            }]
+        });
+        let root = new TestRoot();
+
+        root.buildFromEnvironment(environment);
+
+        expect(root.getChildrenInRole("left")[0]).toBeInstanceOf(AliasPanel);
+        expect(root.toConfig().children[0]).toMatchObject({
+            component: "ProjectPanelAlias",
+            role: "left",
+            runtime: {
+                pluginId: "AliasPanelRuntime",
+                instanceName: "aliasPanel",
+                room: "workspace.alias.panel"
+            }
+        });
+    });
+
     it("uses configured project-level component transport participants during env bootstrap", () => {
         let componentFactory = new ComponentFactory({
             ProjectPanel: ProjectPanel

@@ -39,6 +39,7 @@ export default class Component {
         this.runtimeRoom = null;
         this.runtimeTransportDescriptors = null;
         this.runtimeCapabilityDeclarations = null;
+        this.componentConfigName = null;
     }
 
     getDraggableProgram() {
@@ -54,6 +55,19 @@ export default class Component {
 
     getName() {
         return this.name;
+    }
+
+    setComponentConfigName(componentName) {
+        this.componentConfigName = typeof componentName === "string" && componentName.length > 0
+            ? componentName
+            : null;
+        return this.componentConfigName;
+    }
+
+    getComponentConfigName() {
+        return this.componentConfigName != null
+            ? this.componentConfigName
+            : this.constructor.name;
     }
 
     setName(name) {
@@ -546,7 +560,7 @@ export default class Component {
 
     toConfig() {
         let env = {
-            component: this.constructor.name,
+            component: this.getComponentConfigName(),
             role: this.role
         };
         let runtime = this.getRuntimeContractEnvironment();

@@ -197,6 +197,12 @@ Transport adapter не владеет доменной логикой. Он пе
 тоже должен делать root component через публичный API, а не adapter через доступ
 к дочернему компоненту.
 
+Component tree config должен быть полноценным контрактом сборки. `component` в
+узле хранит construction name из `ComponentFactory`, `role` задает прямую роль в
+родителе, `runtime` задает plugin identity/contract. При сборке вложенных узлов
+environment не должен терять root/current definition, а `toConfig()` должен
+возвращать тот же construction name, под которым component был создан из factory.
+
 ## Объявления плагина
 
 Плагин должен явно объявлять свой контракт участия в системе:

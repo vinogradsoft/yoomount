@@ -347,8 +347,14 @@ export default class Container extends Component {
                 delete componentConfig.role;
                 let component = environment.createComponent(componentType);
 
-                environment.setDefinition(componentConfig);
-                component.buildFromEnvironment(environment);
+                if (typeof environment.withDefinition === "function") {
+                    environment.withDefinition(componentConfig, () => {
+                        component.buildFromEnvironment(environment);
+                    });
+                } else {
+                    environment.setDefinition(componentConfig);
+                    component.buildFromEnvironment(environment);
+                }
 
                 this.addTo(role, component);
 
@@ -360,7 +366,7 @@ export default class Container extends Component {
 
     toConfig() {
         let env = {};
-        env.component = this.constructor.name;
+        env.component = this.getComponentConfigName();
         env.role = this.role;
         let runtime = this.getRuntimeContractEnvironment();
         if (runtime != null) {

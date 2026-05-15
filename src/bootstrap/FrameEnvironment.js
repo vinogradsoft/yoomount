@@ -18,8 +18,24 @@ export default class FrameEnvironment {
             : {};
     }
 
+    withDefinition(definition, callback) {
+        let previousDefinition = this.definition;
+        this.setDefinition(definition);
+        try {
+            return typeof callback === "function"
+                ? callback()
+                : undefined;
+        } finally {
+            this.definition = previousDefinition;
+        }
+    }
+
     createComponent(componentName) {
-        return this.componentFactory.create(componentName);
+        let component = this.componentFactory.create(componentName);
+        if (component != null && typeof component.setComponentConfigName === "function") {
+            component.setComponentConfigName(componentName);
+        }
+        return component;
     }
 
     addCreationListener(listener) {
