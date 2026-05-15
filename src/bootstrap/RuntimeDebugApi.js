@@ -92,10 +92,10 @@ export function createRuntimeDebugApi(getRuntime = null) {
         getPluginReferenceResolver() {
             return resolvePluginReferenceResolver(getRuntime);
         },
-        getPluginDefinition(pluginId) {
+        getPluginDefinition(ref) {
             let registry = this.getPluginDefinitionRegistry();
             return registry != null && typeof registry.getDefinition === "function"
-                ? registry.getDefinition(pluginId)
+                ? registry.getDefinition(ref)
                 : null;
         },
         getPluginAssembly(pluginId) {
@@ -104,10 +104,10 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 ? registry.getEntry(pluginId)
                 : null;
         },
-        describePluginReference(pluginId) {
+        describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();
             return resolver != null && typeof resolver.describe === "function"
-                ? resolver.describe(pluginId)
+                ? resolver.describe(ref)
                 : null;
         },
         sendMessage(message) {

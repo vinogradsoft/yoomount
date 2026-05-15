@@ -384,6 +384,116 @@ describe("PluginRuntimeDebugApi", () => {
         });
     });
 
+    it("uses instance-specific registry definitions when live plugins do not embed definitions", () => {
+        function createTabsDefinition(instanceId, room) {
+            return {
+                pluginId: "GenericTabs",
+                pluginType: "visible",
+                runtime: {
+                    instanceName: instanceId
+                },
+                manifest: {
+                    capabilities: [{
+                        name: "tab-surface",
+                        scope: "room",
+                        room: room,
+                        actions: ["inspect"]
+                    }]
+                },
+                transport: {
+                    accept: {
+                        SELECT_TAB: {
+                            family: "command",
+                            room: room
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            };
+        }
+
+        let leftDefinition = createTabsDefinition("leftTabs", "workspace.left.tabs");
+        let rightDefinition = createTabsDefinition("rightTabs", "workspace.right.tabs");
+        let left = createPlugin({
+            name: "leftTabs",
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs",
+            room: "workspace.left.tabs"
+        });
+        let right = createPlugin({
+            name: "rightTabs",
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs",
+            room: "workspace.right.tabs"
+        });
+        let plugins = [left, right];
+        let definitionRegistry = {
+            getDefinition(ref) {
+                if (ref != null && typeof ref === "object" && ref.instanceId === "leftTabs") {
+                    return leftDefinition;
+                }
+                if (ref != null && typeof ref === "object" && ref.instanceId === "rightTabs") {
+                    return rightDefinition;
+                }
+                return null;
+            }
+        };
+        let instanceResolver = {
+            resolve(ref) {
+                return ref != null && ref.instanceId != null
+                    ? plugins.find((plugin) => plugin.getInstanceId() === ref.instanceId) || null
+                    : null;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return definitionRegistry;
+            },
+            getPluginInstanceRegistry() {
+                return {
+                    getInstances() {
+                        return plugins;
+                    }
+                };
+            },
+            getPluginInstanceResolver() {
+                return instanceResolver;
+            }
+        };
+        let api = createPluginRuntimeDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.describePlugin({
+            instanceId: "rightTabs"
+        })).toMatchObject({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs",
+            transportDescriptors: {
+                accept: {
+                    SELECT_TAB: {
+                        family: "command",
+                        room: "workspace.right.tabs",
+                        deferredPolicy: "buffer"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            capabilities: [{
+                name: "tab-surface",
+                scope: "room",
+                room: "workspace.right.tabs",
+                actions: ["inspect"]
+            }]
+        });
+        expect(api.listPlugins().map((descriptor) => descriptor.capabilities[0].room)).toEqual([
+            "workspace.left.tabs",
+            "workspace.right.tabs"
+        ]);
+    });
+
     it("syncs the grouped plugins namespace against the bootstrap debug root", () => {
         let target = {
             __CH_BOOTSTRAP_DEBUG__: {}

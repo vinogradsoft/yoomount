@@ -1,6 +1,7 @@
 import {createPluginRuntimeDescriptor} from "../bus/PluginRuntimeDescriptor";
 import {resolvePluginId} from "../bus/PluginIdentity";
 import {resolvePluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
+import {resolvePluginInstanceId} from "../bus/PluginInstanceIdentity";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -34,13 +35,19 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
     function describePlugin(plugin, runtimeCoordinator = null) {
         let definitionRegistry = api.getPluginDefinitionRegistry();
         let pluginId = resolvePluginId(plugin);
+        let instanceId = resolvePluginInstanceId(plugin);
         let instanceDefinition = resolvePluginDefinitionDescriptor(plugin);
         let definition = instanceDefinition != null
             ? instanceDefinition
-            : pluginId != null
+            : (pluginId != null || instanceId != null)
             && definitionRegistry != null
             && typeof definitionRegistry.getDefinition === "function"
-                ? definitionRegistry.getDefinition(pluginId)
+                ? definitionRegistry.getDefinition(instanceId != null
+                    ? {
+                        pluginId: pluginId,
+                        instanceId: instanceId
+                    }
+                    : pluginId)
                 : null;
         return createPluginRuntimeDescriptor(plugin, {
             definition: definition,
@@ -108,10 +115,10 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
                 ? bus.getPluginRuntimeCoordinator()
                 : null;
         },
-        getPluginDefinition(pluginId) {
+        getPluginDefinition(ref) {
             let registry = this.getPluginDefinitionRegistry();
             return registry != null && typeof registry.getDefinition === "function"
-                ? registry.getDefinition(pluginId)
+                ? registry.getDefinition(ref)
                 : null;
         },
         getPluginAssembly(pluginId) {
@@ -120,10 +127,10 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
                 ? registry.getEntry(pluginId)
                 : null;
         },
-        describePluginReference(pluginId) {
+        describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();
             return resolver != null && typeof resolver.describe === "function"
-                ? resolver.describe(pluginId)
+                ? resolver.describe(ref)
                 : null;
         },
         resolvePluginInstance(ref) {

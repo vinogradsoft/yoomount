@@ -129,6 +129,10 @@ Reference resolver должен сохранять `instanceId` в descriptor/pr
 уметь адресовать deferred definition по одному `instanceId`, если по нему можно
 однозначно восстановить `pluginId`.
 
+Debug API при описании live instance тоже должен искать definition по runtime
+target `{pluginId, instanceId}`. Иначе repeated live instances без embedded
+definition descriptor потеряют instance-specific transport/capabilities.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.
