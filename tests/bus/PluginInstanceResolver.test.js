@@ -32,6 +32,10 @@ describe("PluginInstanceResolver", () => {
             instanceId: "beta#9"
         })).toBe(beta);
         expect(resolver.resolve({
+            pluginId: "beta",
+            instanceName: "beta#9"
+        })).toBe(beta);
+        expect(resolver.resolve({
             target: {
                 pluginId: "alpha",
                 instanceId: "alpha#1"

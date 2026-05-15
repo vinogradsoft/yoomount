@@ -135,6 +135,9 @@ describe("PluginDefinitionRegistry", () => {
         });
 
         expect(registry.getDefinitions()).toHaveLength(2);
+        expect(registry.getDefinitionsByPluginId("TabbedPane")).toHaveLength(2);
+        expect(registry.getDefinition("TabbedPane")).toBe(null);
+        expect(() => registry.requireDefinition("TabbedPane")).toThrow('Plugin definition "TabbedPane" is not registered');
         expect(registry.getDefinition({
             pluginId: "TabbedPane",
             instanceId: "leftTabs"

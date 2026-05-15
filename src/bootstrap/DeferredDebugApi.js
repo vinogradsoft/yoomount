@@ -43,6 +43,9 @@ export function createDeferredDebugApi(getRuntime = null) {
         getByPluginId(pluginId) {
             return callInspectorMethod(this.getInspector(), "getByPluginId", [pluginId], null);
         },
+        listByPluginId(pluginId) {
+            return callInspectorMethod(this.getInspector(), "listByPluginId", [pluginId], []);
+        },
         getByInstanceId(instanceId) {
             return callInspectorMethod(this.getInspector(), "getByInstanceId", [instanceId], null);
         },

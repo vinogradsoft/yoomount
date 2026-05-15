@@ -427,15 +427,31 @@ export default class DeferredPluginRuntime {
         return Array.from(this.records.values()).filter((record) => record.pluginId === resolvedPluginId);
     }
 
+    getUniqueRecordByPluginId(pluginId) {
+        let records = this.getRecordsByPluginId(pluginId);
+        return records.length === 1 ? records[0] : null;
+    }
+
+    getRecordByRuntimeInstanceId(instanceId) {
+        let resolvedInstanceId = resolveString(instanceId);
+        if (resolvedInstanceId == null) {
+            return null;
+        }
+
+        let records = Array.from(this.records.values());
+        for (let i = 0; i < records.length; i++) {
+            let endpoint = records[i].endpoint;
+            if (resolvePluginInstanceId(endpoint) === resolvedInstanceId) {
+                return records[i];
+            }
+        }
+
+        return null;
+    }
+
     resolveRecord(target) {
         if (typeof target === "string") {
-            let exact = this.records.get(createRecordKey(target));
-            if (exact != null) {
-                return exact;
-            }
-
-            let records = this.getRecordsByPluginId(target);
-            return records.length > 0 ? records[0] : null;
+            return this.getUniqueRecordByPluginId(target);
         }
 
         let pluginId = target != null && typeof target === "object"
@@ -447,27 +463,23 @@ export default class DeferredPluginRuntime {
 
         if (instanceId != null) {
             let record = this.records.get(createRecordKey(pluginId, instanceId));
-            if (record != null) {
-                return record;
-            }
+            return record != null ? record : this.getRecordByRuntimeInstanceId(instanceId);
         }
 
         if (pluginId == null) {
             return null;
         }
 
-        let exact = this.records.get(createRecordKey(pluginId));
-        if (exact != null) {
-            return exact;
-        }
-
-        let records = this.getRecordsByPluginId(pluginId);
-        return records.length > 0 ? records[0] : null;
+        return this.getUniqueRecordByPluginId(pluginId);
     }
 
     getByPluginId(pluginId) {
         let record = this.resolveRecord(pluginId);
         return record != null ? this.describeRecord(record) : null;
+    }
+
+    listByPluginId(pluginId) {
+        return this.getRecordsByPluginId(pluginId).map((record) => this.describeRecord(record));
     }
 
     getByInstanceId(instanceId) {

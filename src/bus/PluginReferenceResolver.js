@@ -1,4 +1,5 @@
 import {normalizePluginRuntimeTarget} from "./PluginRuntimeTarget";
+import {resolvePluginDefinitionInstanceId} from "./PluginDefinitionDescriptor";
 import {
     ACTIVATE_DEFERRED_PLUGIN,
     createRuntimeJobMessage
@@ -80,6 +81,15 @@ function resolveMenuIcon(assemblyEntry = null) {
     return null;
 }
 
+function normalizeReference(ref = null) {
+    return typeof ref === "string"
+        ? {
+            pluginId: resolveString(ref),
+            instanceId: null
+        }
+        : normalizePluginRuntimeTarget(ref);
+}
+
 export default class PluginReferenceResolver {
 
     constructor(pluginDefinitionRegistry, pluginInstanceResolver, deferredPluginRuntime = null, pluginAssemblyRegistry = null) {
@@ -98,10 +108,17 @@ export default class PluginReferenceResolver {
         return this.sender;
     }
 
-    getDefinition(pluginId) {
-        return this.pluginDefinitionRegistry != null && typeof this.pluginDefinitionRegistry.getDefinition === "function"
-            ? this.pluginDefinitionRegistry.getDefinition(pluginId)
-            : null;
+    getDefinition(ref) {
+        let target = normalizeReference(ref);
+        if (target == null
+            || this.pluginDefinitionRegistry == null
+            || typeof this.pluginDefinitionRegistry.getDefinition !== "function") {
+            return null;
+        }
+
+        return this.pluginDefinitionRegistry.getDefinition(target.instanceId != null
+            ? target
+            : target.pluginId);
     }
 
     getInstance(ref) {
@@ -110,9 +127,18 @@ export default class PluginReferenceResolver {
             : null;
     }
 
-    getDeferredRecord(pluginId) {
-        return this.deferredPluginRuntime != null && typeof this.deferredPluginRuntime.getByPluginId === "function"
-            ? this.deferredPluginRuntime.getByPluginId(pluginId)
+    getDeferredRecord(ref) {
+        let target = normalizeReference(ref);
+        if (target == null || this.deferredPluginRuntime == null) {
+            return null;
+        }
+
+        if (target.instanceId != null && typeof this.deferredPluginRuntime.getByInstanceId === "function") {
+            return this.deferredPluginRuntime.getByInstanceId(target.instanceId);
+        }
+
+        return typeof this.deferredPluginRuntime.getByPluginId === "function"
+            ? this.deferredPluginRuntime.getByPluginId(target.pluginId)
             : null;
     }
 
@@ -123,12 +149,7 @@ export default class PluginReferenceResolver {
     }
 
     describe(ref) {
-        let target = typeof ref === "string"
-            ? {
-                pluginId: resolveString(ref),
-                instanceId: null
-            }
-            : normalizePluginRuntimeTarget(ref);
+        let target = normalizeReference(ref);
         if (target == null) {
             return null;
         }
@@ -141,9 +162,13 @@ export default class PluginReferenceResolver {
             return null;
         }
 
-        let definition = this.getDefinition(resolvedPluginId);
+        let resolvedTarget = {
+            pluginId: resolvedPluginId,
+            instanceId: target.instanceId
+        };
+        let definition = this.getDefinition(resolvedTarget);
         let assembly = this.getAssemblyEntry(resolvedPluginId);
-        let deferredRecord = this.getDeferredRecord(resolvedPluginId);
+        let deferredRecord = this.getDeferredRecord(resolvedTarget);
         let deferred = deferredRecord != null || (definition != null
             && definition.runtime != null
             && definition.runtime.lazyLoad === true);
@@ -189,18 +214,13 @@ export default class PluginReferenceResolver {
     }
 
     requestActivation(ref) {
-        let target = typeof ref === "string"
-            ? {
-                pluginId: resolveString(ref),
-                instanceId: null
-            }
-            : normalizePluginRuntimeTarget(ref);
+        let target = normalizeReference(ref);
         let resolvedPluginId = target != null ? target.pluginId : null;
         if (resolvedPluginId == null) {
             return false;
         }
 
-        let definition = this.getDefinition(resolvedPluginId);
+        let definition = this.getDefinition(target);
         if (definition == null || definition.runtime == null || definition.runtime.lazyLoad !== true) {
             return false;
         }
@@ -210,9 +230,15 @@ export default class PluginReferenceResolver {
             return false;
         }
 
-        sender.sendMessage(createRuntimeJobMessage(ACTIVATE_DEFERRED_PLUGIN, {
+        let instanceId = target.instanceId || resolvePluginDefinitionInstanceId(definition);
+        let meta = {
             pluginId: resolvedPluginId
-        }, {
+        };
+        if (instanceId != null) {
+            meta.instanceId = instanceId;
+        }
+
+        sender.sendMessage(createRuntimeJobMessage(ACTIVATE_DEFERRED_PLUGIN, meta, {
             priority: 1
         }));
 

@@ -111,6 +111,15 @@ export default class PluginDefinitionRegistry {
             : null;
     }
 
+    getDefinitionsByPluginId(pluginId) {
+        let resolvedPluginId = resolveString(pluginId);
+        if (resolvedPluginId == null) {
+            return [];
+        }
+
+        return this.definitions.filter((definition) => definition.pluginId === resolvedPluginId);
+    }
+
     requireDefinition(pluginId) {
         let definition = this.getDefinition(pluginId);
         if (definition == null) {
@@ -162,16 +171,24 @@ export default class PluginDefinitionRegistry {
     rebuildIndexes() {
         this.definitionMap = new Map();
         this.definitionInstanceMap = new Map();
+        let buckets = new Map();
         for (let i = 0; i < this.definitions.length; i++) {
             let definition = this.definitions[i];
             let pluginId = resolveString(definition != null ? definition.pluginId : null);
             let instanceId = this.resolveInstanceId(definition);
             if (pluginId != null) {
-                this.definitionMap.set(pluginId, definition);
+                if (!buckets.has(pluginId)) {
+                    buckets.set(pluginId, []);
+                }
+                buckets.get(pluginId).push(definition);
             }
             if (instanceId != null) {
                 this.definitionInstanceMap.set(instanceId, definition);
             }
+        }
+
+        for (let [pluginId, definitions] of buckets.entries()) {
+            this.definitionMap.set(pluginId, definitions.length === 1 ? definitions[0] : null);
         }
     }
 

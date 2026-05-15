@@ -115,6 +115,11 @@ descriptor живого instance. Для deferred/catalog сценариев reg
 или `instanceId`; lookup по одному `pluginId` остается fallback и не должен
 использоваться там, где нужен конкретный instance.
 
+Если одному `pluginId` соответствует несколько definitions или deferred records,
+pluginId-only lookup не должен выбирать первый попавшийся record. В таких местах
+нужно использовать `instanceId` или list API (`getDefinitionsByPluginId`,
+`listByPluginId`) и затем явно выбрать нужный instance.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.
@@ -304,6 +309,11 @@ Surrogate должен быть привязан к `instanceId`, а не тол
 Loader и external plugin entry runtime должны назначить этот `instanceId` живому
 plugin instance до регистрации/replace, чтобы registry/router заменили именно тот
 surrogate endpoint, который был активирован.
+
+PluginId-only activation допустим только для единственного deferred instance.
+Если lazy plugin объявлен несколько раз под одним `pluginId`, activation,
+inspection, capability resolution и presentation/reference resolution должны идти
+через конкретный `instanceId`.
 
 ## Что нельзя закреплять
 

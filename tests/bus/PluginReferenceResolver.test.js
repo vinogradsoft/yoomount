@@ -124,4 +124,75 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("requires instance identity when requesting activation for repeated lazy plugin ids", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceName: "leftViewer"
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {
+                    COMMAND: {}
+                },
+                publish: [],
+                subscribe: []
+            }
+        }, {
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceName: "rightViewer"
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {
+                    COMMAND: {}
+                },
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(new PluginInstanceRegistry())
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.resolve("LazyViewer", {activateDeferred: true})).toBe(null);
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+
+        expect(resolver.resolve({
+            pluginId: "LazyViewer",
+            instanceName: "rightViewer"
+        }, {
+            activateDeferred: true
+        })).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer"
+                },
+                priority: 1
+            }
+        });
+    });
+
 });

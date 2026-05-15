@@ -290,6 +290,8 @@ describe("DeferredPluginRuntime", () => {
             "leftTabs",
             "rightTabs"
         ]);
+        expect(runtime.getByPluginId("LazyTabs")).toBe(null);
+        expect(runtime.listByPluginId("LazyTabs")).toHaveLength(2);
         expect(runtime.getByInstanceId("leftTabs")).toMatchObject({
             pluginId: "LazyTabs",
             instanceId: "leftTabs",
@@ -300,6 +302,9 @@ describe("DeferredPluginRuntime", () => {
             instanceId: "rightTabs",
             endpointState: "deferred"
         });
+        expect(runtime.getBufferedSummary("LazyTabs")).toBe(null);
+        expect(runtime.getBufferedMessages("LazyTabs")).toEqual([]);
+        expect(runtime.getTransitions("LazyTabs")).toEqual([]);
 
         router.dispatch({
             name: "SELECT_TAB",
@@ -318,6 +323,13 @@ describe("DeferredPluginRuntime", () => {
             bufferedCount: 1,
             activationState: "activating",
             activationTrigger: "SELECT_TAB"
+        });
+        expect(runtime.getBufferedSummary({
+            pluginId: "LazyTabs",
+            instanceId: "rightTabs"
+        })).toEqual({
+            bufferedCount: 1,
+            bufferedNames: ["SELECT_TAB"]
         });
         expect(sender.sendMessage).toHaveBeenCalledWith({
             head: "job",

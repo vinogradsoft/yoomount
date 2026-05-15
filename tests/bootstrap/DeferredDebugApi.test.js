@@ -20,6 +20,7 @@ describe("DeferredDebugApi", () => {
         expect(api.getInspector()).toBe(null);
         expect(api.list()).toEqual([]);
         expect(api.getByPluginId("plug.vis")).toBe(null);
+        expect(api.listByPluginId("plug.vis")).toEqual([]);
         expect(api.getByInstanceId("plug.vis#1")).toBe(null);
         expect(api.getBufferedSummary("plug.vis")).toBe(null);
         expect(api.getBufferedMessages("plug.vis")).toEqual([]);
@@ -50,6 +51,9 @@ describe("DeferredDebugApi", () => {
             },
             getByPluginId(pluginId) {
                 return pluginId === "plug.vis" ? descriptor : null;
+            },
+            listByPluginId(pluginId) {
+                return pluginId === "plug.vis" ? [descriptor] : [];
             },
             getByInstanceId(instanceId) {
                 return instanceId === "plug.vis#1" ? descriptor : null;
@@ -90,6 +94,7 @@ describe("DeferredDebugApi", () => {
 
         expect(api.list()).toEqual([descriptor]);
         expect(api.getByPluginId("plug.vis")).toBe(descriptor);
+        expect(api.listByPluginId("plug.vis")).toEqual([descriptor]);
         expect(api.getByInstanceId("plug.vis#1")).toBe(descriptor);
         expect(api.getBufferedSummary("plug.vis")).toEqual({
             bufferedCount: 1,

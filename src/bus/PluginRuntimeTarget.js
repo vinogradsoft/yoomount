@@ -39,7 +39,7 @@ export function normalizePluginRuntimeTarget(value = null) {
     }
 
     let pluginId = resolveString(target.pluginId);
-    let instanceId = resolveString(target.instanceId);
+    let instanceId = resolveString(target.instanceId) || resolveString(target.instanceName);
     if (pluginId == null && instanceId == null) {
         return null;
     }

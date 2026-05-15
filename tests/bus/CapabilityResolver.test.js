@@ -6,6 +6,7 @@ import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
 
 function createDefinition({
     pluginId,
+    instanceName = null,
     type = "hidden",
     lazyLoad = false,
     deferredEndpointAllowed = false,
@@ -16,7 +17,8 @@ function createDefinition({
         pluginType: type,
         runtime: {
             lazyLoad: lazyLoad,
-            deferredEndpointAllowed: deferredEndpointAllowed
+            deferredEndpointAllowed: deferredEndpointAllowed,
+            instanceName: instanceName
         },
         transport: {
             accept: {},
@@ -151,6 +153,99 @@ describe("CapabilityResolver", () => {
                 instanceId: null,
                 state: "deferred",
                 visual: true
+            },
+            ready: false,
+            deferred: true
+        }]);
+    });
+
+    it("keeps deferred capability providers scoped when one repeated plugin id instance is already live", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([
+            createDefinition({
+                pluginId: "style.panel",
+                instanceName: "leftStylePanel",
+                lazyLoad: true,
+                deferredEndpointAllowed: true,
+                capabilities: [{
+                    name: "style-control",
+                    scope: "workspace",
+                    room: "workspace.left",
+                    actions: ["set-color"]
+                }]
+            }),
+            createDefinition({
+                pluginId: "style.panel",
+                instanceName: "rightStylePanel",
+                lazyLoad: true,
+                deferredEndpointAllowed: true,
+                capabilities: [{
+                    name: "style-control",
+                    scope: "workspace",
+                    room: "workspace.right",
+                    actions: ["set-color"]
+                }]
+            })
+        ]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        let api = {
+            setColor() {
+            }
+        };
+        instanceRegistry.register(createPlugin({
+            pluginId: "style.panel",
+            instanceId: "leftStylePanel",
+            api: {
+                "style-control": api
+            }
+        }));
+        let resolver = new CapabilityResolver(definitionRegistry, new PluginInstanceResolver(instanceRegistry), {
+            getByInstanceId(instanceId) {
+                return instanceId === "rightStylePanel"
+                    ? {
+                        pluginId: "style.panel",
+                        instanceId: "rightStylePanel",
+                        definitionState: "deferred",
+                        endpointState: "deferred",
+                        activationState: "idle",
+                        ready: false
+                    }
+                    : null;
+            },
+            getByPluginId() {
+                return null;
+            }
+        });
+
+        expect(resolver.describe("style-control", {
+            requireReady: false,
+            allowDeferred: true
+        })).toEqual([{
+            capability: {
+                name: "style-control",
+                scope: "workspace",
+                room: "workspace.left",
+                actions: ["set-color"]
+            },
+            provider: {
+                pluginId: "style.panel",
+                instanceId: "leftStylePanel",
+                state: "active",
+                visual: false
+            },
+            ready: true,
+            deferred: false
+        }, {
+            capability: {
+                name: "style-control",
+                scope: "workspace",
+                room: "workspace.right",
+                actions: ["set-color"]
+            },
+            provider: {
+                pluginId: "style.panel",
+                instanceId: "rightStylePanel",
+                state: "deferred",
+                visual: false
             },
             ready: false,
             deferred: true
