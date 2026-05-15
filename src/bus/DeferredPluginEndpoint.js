@@ -1,6 +1,7 @@
 import {PLUGIN_RUNTIME_STATES} from "./PluginRuntimeDescriptor";
 import {
     resolveAcceptedMessageNames,
+    resolveDeferredMessageOptions,
     resolveDeferredPolicy,
     resolvePublishedMessageNames
 } from "./PluginDefinitionDescriptor";
@@ -92,6 +93,10 @@ export default class DeferredPluginEndpoint {
 
     getDeferredPolicy(messageName) {
         return resolveDeferredPolicy(this.getDefinitionDescriptor(), messageName);
+    }
+
+    getDeferredMessageOptions(messageName) {
+        return resolveDeferredMessageOptions(this.getDefinitionDescriptor(), messageName);
     }
 
     accept(message) {

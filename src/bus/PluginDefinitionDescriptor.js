@@ -8,6 +8,11 @@ import {
 } from "./VisualRuntimeProfile";
 
 const DEFAULT_DEFERRED_POLICY = "buffer";
+const DEFERRED_POLICIES = Object.freeze({
+    BUFFER: "buffer",
+    REJECT: "reject",
+    DROP: "drop"
+});
 
 function cloneDescriptorValue(value) {
     if (Array.isArray(value)) {
@@ -29,6 +34,37 @@ function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
         : null;
+}
+
+function resolveNonNegativeInteger(value) {
+    return typeof value === "number" && Number.isFinite(value) && value >= 0
+        ? Math.floor(value)
+        : null;
+}
+
+function resolveDeferredPolicyValue(value) {
+    let policy = resolveString(value);
+    if (policy === DEFERRED_POLICIES.BUFFER
+        || policy === DEFERRED_POLICIES.REJECT
+        || policy === DEFERRED_POLICIES.DROP) {
+        return policy;
+    }
+
+    return DEFAULT_DEFERRED_POLICY;
+}
+
+function normalizeDeferredAcceptDescriptor(descriptor) {
+    let normalized = {
+        ...descriptor,
+        deferredPolicy: resolveDeferredPolicyValue(descriptor.deferredPolicy)
+    };
+    let ttlMs = resolveNonNegativeInteger(descriptor.deferredTtlMs);
+    if (ttlMs == null) {
+        delete normalized.deferredTtlMs;
+    } else {
+        normalized.deferredTtlMs = ttlMs;
+    }
+    return normalized;
 }
 
 function resolveManifest(pluginConfig) {
@@ -54,10 +90,7 @@ function normalizeAcceptTransport(pluginConfig) {
     let transport = resolveTransportDescriptor(pluginConfig);
     return normalizeTransportMessageDescriptors(transport.accept, {
         applyDescriptor(descriptor) {
-            return {
-                ...descriptor,
-                deferredPolicy: resolveString(descriptor.deferredPolicy) || DEFAULT_DEFERRED_POLICY
-            };
+            return normalizeDeferredAcceptDescriptor(descriptor);
         }
     });
 }
@@ -83,10 +116,7 @@ function resolveMessageNames(input = null) {
 function resolveAcceptDescriptors(input = null) {
     return normalizeTransportMessageDescriptors(input, {
         applyDescriptor(descriptor) {
-            return {
-                ...descriptor,
-                deferredPolicy: resolveString(descriptor.deferredPolicy) || DEFAULT_DEFERRED_POLICY
-            };
+            return normalizeDeferredAcceptDescriptor(descriptor);
         }
     });
 }
@@ -369,7 +399,18 @@ export function resolveDeferredPolicy(definition = null, messageName = null) {
     }
 
     let descriptor = acceptDescriptors[messageName];
-    return resolveString(descriptor != null ? descriptor.deferredPolicy : null) || DEFAULT_DEFERRED_POLICY;
+    return resolveDeferredPolicyValue(descriptor != null ? descriptor.deferredPolicy : null);
+}
+
+export function resolveDeferredMessageOptions(definition = null, messageName = null) {
+    let acceptDescriptors = normalizeAcceptedDefinitionTransport(definition);
+    let descriptor = acceptDescriptors[messageName];
+    return {
+        policy: resolveDeferredPolicyValue(descriptor != null ? descriptor.deferredPolicy : null),
+        ttlMs: descriptor != null && Object.prototype.hasOwnProperty.call(descriptor, "deferredTtlMs")
+            ? resolveNonNegativeInteger(descriptor.deferredTtlMs)
+            : null
+    };
 }
 
 export function supportsDeferredEndpoint(definition = null) {

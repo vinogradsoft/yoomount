@@ -62,10 +62,13 @@ function cloneValue(value) {
     return value;
 }
 
-function createBufferedEntry(message) {
+function createBufferedEntry(message, {
+    ttlMs = null
+} = {}) {
     let bufferedAt = Date.now();
     return {
         bufferedAt: bufferedAt,
+        expiresAt: typeof ttlMs === "number" ? bufferedAt + ttlMs : null,
         message: cloneValue(message)
     };
 }
@@ -101,6 +104,9 @@ function createRecord(definition, instanceId = null) {
         activationState: DEFERRED_ACTIVATION_STATES.IDLE,
         activationTrigger: null,
         bufferedEntries: [],
+        droppedCount: 0,
+        expiredCount: 0,
+        rejectedCount: 0,
         lastActivationError: null,
         lastTransitionAt: Date.now(),
         transitions: []
@@ -234,20 +240,37 @@ export default class DeferredPluginRuntime {
             return;
         }
 
-        let policy = endpoint.getDeferredPolicy(message != null ? message.name : null);
+        let messageName = message != null ? message.name : null;
+        let options = endpoint != null && typeof endpoint.getDeferredMessageOptions === "function"
+            ? endpoint.getDeferredMessageOptions(messageName)
+            : {
+                policy: endpoint.getDeferredPolicy(messageName),
+                ttlMs: null
+            };
+        let policy = options.policy;
         if (policy === "reject") {
+            record.rejectedCount += 1;
             this.requestActivation({
                 pluginId: pluginId,
                 instanceId: instanceId
             }, {
                 trigger: "message",
-                messageName: message != null ? message.name : null
+                messageName: messageName
             });
-            throw new Error('Deferred plugin "' + pluginId + '" rejected message "' + message.name + '" while inactive');
+            throw new Error('Deferred plugin "' + pluginId + '" rejected message "' + messageName + '" while inactive');
+        }
+
+        if (policy === "drop") {
+            record.droppedCount += 1;
+            this.emitStateChanged(record);
+            return;
         }
 
         if (policy === "buffer") {
-            record.bufferedEntries.push(createBufferedEntry(message));
+            this.pruneExpiredEntries(record);
+            record.bufferedEntries.push(createBufferedEntry(message, {
+                ttlMs: options.ttlMs
+            }));
             this.emitStateChanged(record);
         }
 
@@ -256,7 +279,7 @@ export default class DeferredPluginRuntime {
             instanceId: instanceId
         }, {
             trigger: "message",
-            messageName: message != null ? message.name : null
+            messageName: messageName
         });
     }
 
@@ -334,6 +357,7 @@ export default class DeferredPluginRuntime {
             this.pluginRuntimeCoordinator.subscribeDeclaredMessages(plugin);
         }
 
+        this.pruneExpiredEntries(record);
         let bufferedEntries = record.bufferedEntries.slice();
         record.bufferedEntries.length = 0;
         this.emitStateChanged(record);
@@ -495,9 +519,13 @@ export default class DeferredPluginRuntime {
             return null;
         }
 
+        this.pruneExpiredEntries(record);
         return {
             bufferedCount: record.bufferedEntries.length,
-            bufferedNames: this.collectBufferedNames(record)
+            bufferedNames: this.collectBufferedNames(record),
+            droppedCount: record.droppedCount,
+            expiredCount: record.expiredCount,
+            rejectedCount: record.rejectedCount
         };
     }
 
@@ -507,11 +535,13 @@ export default class DeferredPluginRuntime {
             return [];
         }
 
+        this.pruneExpiredEntries(record);
         return record.bufferedEntries.map((entry, index) => ({
             index: index,
             name: entry.message != null ? entry.message.name : null,
             meta: cloneValue(entry.message != null ? entry.message.meta : null),
-            bufferedAt: entry.bufferedAt
+            bufferedAt: entry.bufferedAt,
+            expiresAt: entry.expiresAt
         }));
     }
 
@@ -556,7 +586,34 @@ export default class DeferredPluginRuntime {
         return names;
     }
 
+    pruneExpiredEntries(record) {
+        if (record == null || record.bufferedEntries.length === 0) {
+            return 0;
+        }
+
+        let now = Date.now();
+        let activeEntries = [];
+        let expiredCount = 0;
+        for (let i = 0; i < record.bufferedEntries.length; i++) {
+            let entry = record.bufferedEntries[i];
+            if (entry != null && typeof entry.expiresAt === "number" && entry.expiresAt <= now) {
+                expiredCount += 1;
+                continue;
+            }
+            activeEntries.push(entry);
+        }
+
+        if (expiredCount === 0) {
+            return 0;
+        }
+
+        record.bufferedEntries = activeEntries;
+        record.expiredCount += expiredCount;
+        return expiredCount;
+    }
+
     describeRecord(record) {
+        this.pruneExpiredEntries(record);
         let pluginId = record.pluginId;
         let plugin = this.pluginInstanceResolver != null && typeof this.pluginInstanceResolver.resolve === "function"
             ? this.pluginInstanceResolver.resolve(record.instanceId != null
@@ -583,6 +640,9 @@ export default class DeferredPluginRuntime {
             activationTrigger: record.activationTrigger,
             bufferedCount: record.bufferedEntries.length,
             bufferedNames: this.collectBufferedNames(record),
+            droppedCount: record.droppedCount,
+            expiredCount: record.expiredCount,
+            rejectedCount: record.rejectedCount,
             oldestBufferedAt: oldestBufferedAt,
             newestBufferedAt: newestBufferedAt,
             lastActivationError: cloneValue(record.lastActivationError),

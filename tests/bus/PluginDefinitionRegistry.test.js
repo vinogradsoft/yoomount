@@ -61,7 +61,8 @@ describe("PluginDefinitionRegistry", () => {
             transport: {
                 accept: {
                     PING: {
-                        deferredPolicy: "buffer"
+                        deferredPolicy: "buffer",
+                        deferredTtlMs: 250
                     }
                 },
                 publish: {
@@ -78,6 +79,7 @@ describe("PluginDefinitionRegistry", () => {
         expect(stored.runtime.lazyLoad).toBe(true);
         expect(stored.runtime.instanceName).toBe("alpha.left");
         expect(stored.transport.accept.PING.deferredPolicy).toBe("buffer");
+        expect(stored.transport.accept.PING.deferredTtlMs).toBe(250);
         expect(registry.requireDefinition("alpha")).toMatchObject({
             pluginId: "alpha",
             runtime: {

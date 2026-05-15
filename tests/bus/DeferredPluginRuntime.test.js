@@ -86,7 +86,10 @@ describe("DeferredPluginRuntime", () => {
         });
         expect(runtime.getBufferedSummary("LazyPlug")).toEqual({
             bufferedCount: 1,
-            bufferedNames: ["PING"]
+            bufferedNames: ["PING"],
+            droppedCount: 0,
+            expiredCount: 0,
+            rejectedCount: 0
         });
         expect(runtime.getByPluginId("LazyPlug")).toMatchObject({
             definitionState: "activating",
@@ -222,6 +225,156 @@ describe("DeferredPluginRuntime", () => {
         });
     });
 
+    it("drops inactive messages without activating plugins when deferred policy is drop", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyDrop",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/lazy-drop.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        NOTICE: {
+                            deferredPolicy: "drop"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "NOTICE",
+            meta: {
+                transient: true
+            }
+        });
+
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+        expect(runtime.getBufferedSummary("LazyDrop")).toEqual({
+            bufferedCount: 0,
+            bufferedNames: [],
+            droppedCount: 1,
+            expiredCount: 0,
+            rejectedCount: 0
+        });
+        expect(runtime.getByPluginId("LazyDrop")).toMatchObject({
+            activationState: "idle",
+            endpointState: "deferred"
+        });
+    });
+
+    it("expires buffered messages before replay when their deferred ttl elapses", () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(1000);
+            let definitionRegistry = new PluginDefinitionRegistry();
+            let instanceRegistry = new PluginInstanceRegistry();
+            let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+            let router = new BusRouter();
+            let sender = {
+                sendMessage: vi.fn()
+            };
+            let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+            let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+            router.setSender(sender);
+            runtime.setSender(sender);
+            runtime.declareDefinition({
+                meta: {
+                    pluginId: "LazyTtl",
+                    runtime: {
+                        lazyLoad: true
+                    },
+                    self: {
+                        src: "dist/lazy-ttl.js",
+                        type: "module"
+                    },
+                    transport: {
+                        accept: {
+                            PING: {
+                                deferredPolicy: "buffer",
+                                deferredTtlMs: 10
+                            }
+                        },
+                        publish: {},
+                        subscribe: {}
+                    }
+                }
+            });
+
+            router.dispatch({
+                name: "PING",
+                meta: {
+                    probe: true
+                }
+            });
+
+            expect(runtime.getBufferedSummary("LazyTtl")).toMatchObject({
+                bufferedCount: 1,
+                expiredCount: 0
+            });
+
+            vi.setSystemTime(1011);
+            registry.update({
+                getName() {
+                    return "LazyTtl";
+                },
+                getTransportMessageDescriptors() {
+                    return {
+                        accept: {
+                            PING: {}
+                        },
+                        publish: {},
+                        subscribe: {}
+                    };
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {
+                            PING() {
+                            }
+                        },
+                        subscribe: {}
+                    };
+                }
+            });
+            runtime.handleRegisterComplete({
+                meta: {
+                    pluginId: "LazyTtl"
+                }
+            });
+
+            expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+            expect(runtime.getBufferedSummary("LazyTtl")).toEqual({
+                bufferedCount: 0,
+                bufferedNames: [],
+                droppedCount: 0,
+                expiredCount: 1,
+                rejectedCount: 0
+            });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it("keeps deferred endpoints for repeated plugin ids scoped by runtime instance id", () => {
         let definitionRegistry = new PluginDefinitionRegistry();
         let instanceRegistry = new PluginInstanceRegistry();
@@ -329,7 +482,10 @@ describe("DeferredPluginRuntime", () => {
             instanceId: "rightTabs"
         })).toEqual({
             bufferedCount: 1,
-            bufferedNames: ["SELECT_TAB"]
+            bufferedNames: ["SELECT_TAB"],
+            droppedCount: 0,
+            expiredCount: 0,
+            rejectedCount: 0
         });
         expect(sender.sendMessage).toHaveBeenCalledWith({
             head: "job",
