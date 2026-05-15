@@ -6,18 +6,35 @@ import {
 
 function createPlugin({
     name,
+    pluginId = null,
+    instanceId = null,
+    room = null,
     type = "visible",
     accept = {},
     subscribe = {},
     publish = {},
-    runtimeProfile = null
+    runtimeProfile = null,
+    capabilities = [],
+    definition = null
 } = {}) {
     return {
+        getPluginId() {
+            return pluginId || name;
+        },
         getName() {
             return name;
         },
+        getInstanceId() {
+            return instanceId;
+        },
+        getRuntimeRoom() {
+            return room;
+        },
         getType() {
             return type;
+        },
+        getDefinitionDescriptor() {
+            return definition;
         },
         getTransportMessageDescriptors() {
             return {
@@ -28,6 +45,9 @@ function createPlugin({
         },
         getRuntimeProfile() {
             return runtimeProfile;
+        },
+        getCapabilityDeclarations() {
+            return capabilities;
         }
     };
 }
@@ -159,6 +179,7 @@ describe("PluginRuntimeDebugApi", () => {
         })).toEqual({
             pluginId: "TabbedPane",
             instanceId: null,
+            room: null,
             pluginType: "visible",
             runtimeState: "active",
             ready: null,
@@ -167,6 +188,20 @@ describe("PluginRuntimeDebugApi", () => {
                 subscribe: ["REGISTER_COMPLETE"],
                 publish: ["WORKSPACE_CONTEXT_OPENED"]
             },
+            transportDescriptors: {
+                accept: {
+                    WORKSPACE_OPEN_CONTEXT: {
+                        deferredPolicy: "buffer"
+                    }
+                },
+                subscribe: {
+                    REGISTER_COMPLETE: {}
+                },
+                publish: {
+                    WORKSPACE_CONTEXT_OPENED: {}
+                }
+            },
+            capabilities: [],
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
@@ -178,6 +213,7 @@ describe("PluginRuntimeDebugApi", () => {
         expect(api.listPlugins()).toEqual([{
             pluginId: "TabbedPane",
             instanceId: null,
+            room: null,
             pluginType: "visible",
             runtimeState: "active",
             ready: null,
@@ -186,6 +222,20 @@ describe("PluginRuntimeDebugApi", () => {
                 subscribe: ["REGISTER_COMPLETE"],
                 publish: ["WORKSPACE_CONTEXT_OPENED"]
             },
+            transportDescriptors: {
+                accept: {
+                    WORKSPACE_OPEN_CONTEXT: {
+                        deferredPolicy: "buffer"
+                    }
+                },
+                subscribe: {
+                    REGISTER_COMPLETE: {}
+                },
+                publish: {
+                    WORKSPACE_CONTEXT_OPENED: {}
+                }
+            },
+            capabilities: [],
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
@@ -194,6 +244,144 @@ describe("PluginRuntimeDebugApi", () => {
                 subscriptionsEnabled: null
             }
         }]);
+    });
+
+    it("shows instance-specific rooms, transport descriptors and capabilities for repeated plugin ids", () => {
+        function createTabsDefinition(room) {
+            return {
+                pluginId: "GenericTabs",
+                pluginType: "visible",
+                manifest: {
+                    identity: {
+                        id: "GenericTabs"
+                    },
+                    runtime: {
+                        visual: true
+                    },
+                    transport: {
+                        accept: {
+                            SELECT_TAB: {
+                                family: "command",
+                                room: room
+                            }
+                        },
+                        publish: {},
+                        subscribe: {}
+                    },
+                    capabilities: [{
+                        name: "tab-surface",
+                        scope: "room",
+                        room: room,
+                        actions: ["inspect"]
+                    }]
+                }
+            };
+        }
+
+        let left = createPlugin({
+            name: "leftTabs",
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs",
+            room: "workspace.left.tabs",
+            definition: createTabsDefinition("workspace.left.tabs")
+        });
+        let right = createPlugin({
+            name: "rightTabs",
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs",
+            room: "workspace.right.tabs",
+            definition: createTabsDefinition("workspace.right.tabs")
+        });
+        let plugins = [left, right];
+        let instanceResolver = {
+            resolve(ref) {
+                if (ref != null && ref.instanceId != null) {
+                    return plugins.find((plugin) => plugin.getInstanceId() === ref.instanceId) || null;
+                }
+                return ref != null && ref.pluginId === "GenericTabs" ? left : null;
+            }
+        };
+        let definitionRegistry = {
+            getDefinition(name) {
+                return name === "GenericTabs"
+                    ? createTabsDefinition("stale.global.definition")
+                    : null;
+            }
+        };
+        let instanceRegistry = {
+            getInstances() {
+                return plugins;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return definitionRegistry;
+            },
+            getPluginInstanceRegistry() {
+                return instanceRegistry;
+            },
+            getPluginInstanceResolver() {
+                return instanceResolver;
+            }
+        };
+        let api = createPluginRuntimeDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.listPlugins()).toEqual([
+            expect.objectContaining({
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs",
+                room: "workspace.left.tabs",
+                transportDescriptors: expect.objectContaining({
+                    accept: {
+                        SELECT_TAB: {
+                            family: "command",
+                            room: "workspace.left.tabs",
+                            deferredPolicy: "buffer"
+                        }
+                    }
+                }),
+                capabilities: [{
+                    name: "tab-surface",
+                    scope: "room",
+                    room: "workspace.left.tabs",
+                    actions: ["inspect"]
+                }]
+            }),
+            expect.objectContaining({
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs",
+                room: "workspace.right.tabs",
+                transportDescriptors: expect.objectContaining({
+                    accept: {
+                        SELECT_TAB: {
+                            family: "command",
+                            room: "workspace.right.tabs",
+                            deferredPolicy: "buffer"
+                        }
+                    }
+                }),
+                capabilities: [{
+                    name: "tab-surface",
+                    scope: "room",
+                    room: "workspace.right.tabs",
+                    actions: ["inspect"]
+                }]
+            })
+        ]);
+        expect(api.listPluginInstances("GenericTabs")).toEqual([left, right]);
+        expect(api.describePluginInstances("GenericTabs").map((descriptor) => descriptor.instanceId)).toEqual([
+            "leftTabs",
+            "rightTabs"
+        ]);
+        expect(api.describePlugin({
+            instanceId: "rightTabs"
+        })).toMatchObject({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs",
+            room: "workspace.right.tabs"
+        });
     });
 
     it("syncs the grouped plugins namespace against the bootstrap debug root", () => {

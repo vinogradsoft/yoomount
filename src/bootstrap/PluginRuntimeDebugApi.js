@@ -1,5 +1,6 @@
 import {createPluginRuntimeDescriptor} from "../bus/PluginRuntimeDescriptor";
 import {resolvePluginId} from "../bus/PluginIdentity";
+import {resolvePluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -33,11 +34,14 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
     function describePlugin(plugin, runtimeCoordinator = null) {
         let definitionRegistry = api.getPluginDefinitionRegistry();
         let pluginId = resolvePluginId(plugin);
-        let definition = pluginId != null
+        let instanceDefinition = resolvePluginDefinitionDescriptor(plugin);
+        let definition = instanceDefinition != null
+            ? instanceDefinition
+            : pluginId != null
             && definitionRegistry != null
             && typeof definitionRegistry.getDefinition === "function"
-            ? definitionRegistry.getDefinition(pluginId)
-            : null;
+                ? definitionRegistry.getDefinition(pluginId)
+                : null;
         return createPluginRuntimeDescriptor(plugin, {
             definition: definition,
             acceptingMessages: runtimeCoordinator != null && typeof runtimeCoordinator.isAcceptingMessages === "function"
@@ -132,13 +136,23 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
             let plugin = this.resolvePluginInstance(ref);
             return describePlugin(plugin, this.getRuntimeCoordinator());
         },
-        listPlugins() {
+        listPluginInstances(pluginId = null) {
             let registry = this.getPluginInstanceRegistry();
             let plugins = registry != null && typeof registry.getInstances === "function"
                 ? registry.getInstances()
                 : [];
+            if (typeof pluginId !== "string" || pluginId.length < 1) {
+                return plugins;
+            }
+
+            return plugins.filter((plugin) => resolvePluginId(plugin) === pluginId);
+        },
+        describePluginInstances(pluginId = null) {
             let runtimeCoordinator = this.getRuntimeCoordinator();
-            return plugins.map((plugin) => describePlugin(plugin, runtimeCoordinator)).filter(Boolean);
+            return this.listPluginInstances(pluginId).map((plugin) => describePlugin(plugin, runtimeCoordinator)).filter(Boolean);
+        },
+        listPlugins() {
+            return this.describePluginInstances();
         }
     };
 

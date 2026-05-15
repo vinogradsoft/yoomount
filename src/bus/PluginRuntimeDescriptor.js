@@ -1,6 +1,6 @@
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 import {
-    normalizeTransportMessageDescriptors,
+    normalizeTransportMessageDescriptors
 } from "./TransportMessageDescriptor";
 import {
     resolveAcceptedMessageDescriptors,
@@ -8,6 +8,7 @@ import {
     resolvePluginDefinitionDescriptor,
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
+import {resolveDeclaredCapabilities} from "./PluginCapabilityDescriptor";
 import {createVisualRuntimeProfileDescriptor} from "./VisualRuntimeProfile";
 import {resolvePluginId} from "./PluginIdentity";
 
@@ -27,6 +28,22 @@ function getMessageNames(map) {
     return Object.getOwnPropertyNames(map);
 }
 
+function cloneValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
 function resolveInstanceId(plugin) {
     return resolvePluginInstanceId(plugin);
 }
@@ -39,6 +56,23 @@ function resolvePluginType(plugin) {
     let pluginType = plugin.getType();
     return typeof pluginType === "string" && pluginType.length > 0
         ? pluginType
+        : null;
+}
+
+function resolveRuntimeRoom(plugin) {
+    if (plugin == null || typeof plugin !== "object") {
+        return null;
+    }
+
+    if (typeof plugin.getRuntimeRoom === "function") {
+        let room = plugin.getRuntimeRoom();
+        return typeof room === "string" && room.length > 0
+            ? room
+            : null;
+    }
+
+    return typeof plugin.runtimeRoom === "string" && plugin.runtimeRoom.length > 0
+        ? plugin.runtimeRoom
         : null;
 }
 
@@ -72,6 +106,22 @@ function resolveDeclaredTransport(plugin, key) {
         ? transport[key]
         : null;
     return normalizeTransportMessageDescriptors(descriptors);
+}
+
+function resolveDeclaredCapabilityDescriptors(plugin, definition = null) {
+    let definitionCapabilities = resolveDeclaredCapabilities(definition);
+    if (definitionCapabilities.length > 0) {
+        return definitionCapabilities;
+    }
+
+    if (plugin == null || typeof plugin.getCapabilityDeclarations !== "function") {
+        return [];
+    }
+
+    let capabilities = plugin.getCapabilityDeclarations();
+    return Array.isArray(capabilities)
+        ? cloneValue(capabilities)
+        : [];
 }
 
 function resolveRuntimeProfile(plugin) {
@@ -123,6 +173,7 @@ export function createPluginRuntimeDescriptor(plugin, {
     return {
         pluginId: pluginId || resolvePluginId(plugin),
         instanceId: instanceId || resolveInstanceId(plugin),
+        room: resolveRuntimeRoom(plugin),
         pluginType: pluginType || resolvePluginType(plugin),
         runtimeState: runtimeState || resolveRuntimeState(plugin) || PLUGIN_RUNTIME_STATES.ACTIVE,
         ready: ready != null ? ready : resolveReady(plugin),
@@ -131,6 +182,12 @@ export function createPluginRuntimeDescriptor(plugin, {
             subscribe: getMessageNames(subscribedDescriptors),
             publish: getMessageNames(publishedDescriptors)
         },
+        transportDescriptors: {
+            accept: cloneValue(acceptedDescriptors),
+            subscribe: cloneValue(subscribedDescriptors),
+            publish: cloneValue(publishedDescriptors)
+        },
+        capabilities: resolveDeclaredCapabilityDescriptors(plugin, resolvedDefinition),
         lifecycle: {
             profile: profileDescriptor.profile,
             defaultProfile: profileDescriptor.defaultProfile,

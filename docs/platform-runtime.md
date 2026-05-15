@@ -124,6 +124,11 @@ PluginId-only target в таких командах является неодн�
 операции, например session lifecycle sync, могут использовать `pluginId`, но тогда
 это должно означать все live instances этого `pluginId`.
 
+Debug API должен показывать repeated instances явно. В
+`__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и
+`describePluginInstances(pluginId)` descriptor содержит `pluginId`, `instanceId`,
+`room`, transport descriptors и capabilities конкретного live instance.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.

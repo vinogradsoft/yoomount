@@ -20,18 +20,35 @@ describe("PluginRuntimeDescriptor", () => {
             isReady() {
                 return true;
             },
+            getRuntimeRoom() {
+                return "workspace.panel";
+            },
             getTransportMessageDescriptors() {
                 return {
                     accept: {
-                        OPEN: {}
+                        OPEN: {
+                            family: "command",
+                            room: "workspace.panel"
+                        }
                     },
                     publish: {
-                        OPENED: {}
+                        OPENED: {
+                            family: "fact",
+                            room: "workspace.panel"
+                        }
                     },
                     subscribe: {
                         REGISTER_COMPLETE: {}
                     }
                 };
+            },
+            getCapabilityDeclarations() {
+                return [{
+                    name: "panel",
+                    scope: "room",
+                    room: "workspace.panel",
+                    actions: ["inspect"]
+                }];
             },
             getRuntimeProfile() {
                 return "panel-docked";
@@ -41,6 +58,7 @@ describe("PluginRuntimeDescriptor", () => {
         expect(createPluginRuntimeDescriptor(plugin)).toEqual({
             pluginId: "plug.vis",
             instanceId: "plug.vis#1",
+            room: "workspace.panel",
             pluginType: "visible",
             runtimeState: "active",
             ready: true,
@@ -49,6 +67,29 @@ describe("PluginRuntimeDescriptor", () => {
                 subscribe: ["REGISTER_COMPLETE"],
                 publish: ["OPENED"]
             },
+            transportDescriptors: {
+                accept: {
+                    OPEN: {
+                        family: "command",
+                        room: "workspace.panel"
+                    }
+                },
+                subscribe: {
+                    REGISTER_COMPLETE: {}
+                },
+                publish: {
+                    OPENED: {
+                        family: "fact",
+                        room: "workspace.panel"
+                    }
+                }
+            },
+            capabilities: [{
+                name: "panel",
+                scope: "room",
+                room: "workspace.panel",
+                actions: ["inspect"]
+            }],
             lifecycle: {
                 profile: "panel-docked",
                 defaultProfile: "dom-bound",
@@ -74,6 +115,7 @@ describe("PluginRuntimeDescriptor", () => {
         })).toEqual({
             pluginId: "plug.hidden",
             instanceId: null,
+            room: null,
             pluginType: null,
             runtimeState: "deferred",
             ready: false,
@@ -82,6 +124,12 @@ describe("PluginRuntimeDescriptor", () => {
                 subscribe: [],
                 publish: []
             },
+            transportDescriptors: {
+                accept: {},
+                subscribe: {},
+                publish: {}
+            },
+            capabilities: [],
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
