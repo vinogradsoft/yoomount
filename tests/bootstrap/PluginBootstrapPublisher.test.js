@@ -31,7 +31,9 @@ describe("PluginBootstrapPublisher", () => {
             }],
             assembly: [{
                 pluginId: "LazyPlug",
-                placementArea: "palettes",
+                presentation: {
+                    placementArea: "palettes"
+                },
                 menus: [{
                     path: "Window/Lazy"
                 }]
@@ -199,7 +201,9 @@ describe("PluginBootstrapPublisher", () => {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 },
-                placementArea: "palettes",
+                presentation: {
+                    placementArea: "palettes"
+                },
                 menus: [{
                     path: "Window/Left Panel"
                 }]
@@ -213,7 +217,9 @@ describe("PluginBootstrapPublisher", () => {
                         instanceName: "rightPanel"
                     }
                 },
-                placementArea: "instruments",
+                presentation: {
+                    placementArea: "instruments"
+                },
                 menus: [{
                     path: "Window/Right Panel"
                 }]
@@ -243,6 +249,10 @@ describe("PluginBootstrapPublisher", () => {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
             }
+        ]);
+        expect(menuMessages.map((message) => message.body.meta.placementArea)).toEqual([
+            "palettes",
+            "instruments"
         ]);
         expect(registerMessage.body.meta).toMatchObject({
             pluginId: "GenericPanel",

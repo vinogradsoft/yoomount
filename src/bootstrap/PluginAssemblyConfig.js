@@ -58,6 +58,22 @@ function createAssemblyTarget(pluginId, instanceId = null) {
     };
 }
 
+function normalizeAssemblyPresentation(entry = null) {
+    let presentation = entry != null && entry.presentation != null && typeof entry.presentation === "object"
+        ? cloneValue(entry.presentation)
+        : {};
+    let placementArea = resolveString(presentation.placementArea)
+        || resolveString(entry != null ? entry.placementArea : null);
+
+    if (placementArea != null) {
+        presentation.placementArea = placementArea;
+    } else {
+        delete presentation.placementArea;
+    }
+
+    return presentation;
+}
+
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     let pluginId = resolveString(entry != null ? entry.pluginId : null);
     if (pluginId == null) {
@@ -83,6 +99,7 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
         activation: {
             eager: eager
         },
+        presentation: normalizeAssemblyPresentation(entry),
         placementArea: resolveString(entry != null ? entry.placementArea : null),
         menus: Array.isArray(entry != null ? entry.menus : null)
             ? cloneValue(entry.menus)
@@ -109,6 +126,7 @@ function normalizeLegacyPluginAssembly(pluginConfigs) {
             activation: {
                 eager: definition.runtime.lazyLoad !== true
             },
+            presentation: normalizeAssemblyPresentation(rawEntry),
             placementArea: resolveString(rawEntry != null ? rawEntry.placementArea : null),
             menus: Array.isArray(rawEntry != null ? rawEntry.menus : null)
                 ? cloneValue(rawEntry.menus)
@@ -159,6 +177,7 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
                     eager: definition.runtime.lazyLoad !== true
                 },
                 placementArea: null,
+                presentation: {},
                 menus: [],
                 overrides: {}
             }))

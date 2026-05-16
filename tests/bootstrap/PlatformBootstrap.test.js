@@ -323,6 +323,7 @@ describe("PlatformBootstrap", () => {
                 eager: false
             },
             placementArea: null,
+            presentation: {},
             menus: [],
             overrides: {}
         }]);

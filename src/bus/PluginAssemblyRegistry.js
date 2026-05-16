@@ -68,6 +68,22 @@ function createEntryTarget(pluginId, instanceId = null) {
     };
 }
 
+function normalizeEntryPresentation(input = null) {
+    let presentation = input != null && input.presentation != null && typeof input.presentation === "object"
+        ? cloneValue(input.presentation)
+        : {};
+    let placementArea = resolveString(presentation.placementArea)
+        || resolveString(input != null ? input.placementArea : null);
+
+    if (placementArea != null) {
+        presentation.placementArea = placementArea;
+    } else {
+        delete presentation.placementArea;
+    }
+
+    return presentation;
+}
+
 function createEntryKey(input = null) {
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {
@@ -100,6 +116,7 @@ function normalizeAssemblyEntry(input = null) {
                 ? input.activation.eager
                 : true
         },
+        presentation: normalizeEntryPresentation(input),
         placementArea: resolveString(input.placementArea),
         menus: Array.isArray(input.menus)
             ? cloneValue(input.menus)

@@ -52,6 +52,14 @@ function resolveAssemblyInstanceId(entry = null, definition = null) {
         || resolvePluginDefinitionInstanceId(definition);
 }
 
+function resolveAssemblyPlacementArea(entry = null) {
+    let presentation = entry != null && entry.presentation != null && typeof entry.presentation === "object"
+        ? entry.presentation
+        : null;
+    return resolveString(presentation != null ? presentation.placementArea : null)
+        || resolveString(entry != null ? entry.placementArea : null);
+}
+
 export default class PluginBootstrapPublisher {
 
     constructor(sender) {
@@ -213,7 +221,7 @@ export default class PluginBootstrapPublisher {
         };
         return createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
             menus: cloneValue(menus),
-            placementArea: pluginAssemblyEntry != null ? pluginAssemblyEntry.placementArea : null,
+            placementArea: resolveAssemblyPlacementArea(pluginAssemblyEntry),
             target: target,
             pluginId: pluginId,
             instanceId: instanceId

@@ -32,6 +32,9 @@ describe("PluginAssemblyRegistry", () => {
             activation: {
                 eager: false
             },
+            presentation: {
+                placementArea: "palettes"
+            },
             placementArea: "palettes",
             menus: [{
                 path: "Window/Viewer"
@@ -52,18 +55,26 @@ describe("PluginAssemblyRegistry", () => {
                 pluginId: "GenericPanel",
                 instanceId: "leftPanel"
             },
-            placementArea: "palettes"
+            presentation: {
+                placementArea: "palettes"
+            }
         }, {
             pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
             },
-            placementArea: "instruments"
+            presentation: {
+                placementArea: "instruments"
+            }
         }]);
 
         expect(registry.getEntry("GenericPanel")).toBe(null);
         expect(registry.getEntriesByPluginId("GenericPanel")).toHaveLength(2);
+        expect(registry.getEntriesByPluginId("GenericPanel").map((entry) => entry.presentation.placementArea)).toEqual([
+            "palettes",
+            "instruments"
+        ]);
         expect(registry.getEntry({
             pluginId: "GenericPanel",
             instanceId: "rightPanel"
@@ -74,7 +85,10 @@ describe("PluginAssemblyRegistry", () => {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
             },
-            placementArea: "instruments"
+            presentation: {
+                placementArea: "instruments"
+            },
+            placementArea: null
         });
     });
 

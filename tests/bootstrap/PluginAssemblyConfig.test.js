@@ -49,6 +49,7 @@ describe("PluginAssemblyConfig", () => {
                 eager: false
             },
             placementArea: null,
+            presentation: {},
             menus: [{
                 path: "Window/Plug"
             }],
@@ -110,7 +111,9 @@ describe("PluginAssemblyConfig", () => {
                 activation: {
                     eager: false
                 },
-                placementArea: "palettes",
+                presentation: {
+                    placementArea: "palettes"
+                },
                 overrides: {
                     loader: {
                         mode: "dom-module"
@@ -148,7 +151,10 @@ describe("PluginAssemblyConfig", () => {
             activation: {
                 eager: false
             },
-            placementArea: "palettes",
+            placementArea: null,
+            presentation: {
+                placementArea: "palettes"
+            },
             menus: [],
             overrides: {
                 loader: {
@@ -184,7 +190,9 @@ describe("PluginAssemblyConfig", () => {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 },
-                placementArea: "palettes"
+                presentation: {
+                    placementArea: "palettes"
+                }
             }, {
                 pluginId: "GenericPanel",
                 overrides: {
@@ -192,7 +200,9 @@ describe("PluginAssemblyConfig", () => {
                         instanceName: "rightPanel"
                     }
                 },
-                placementArea: "instruments"
+                presentation: {
+                    placementArea: "instruments"
+                }
             }]
         });
 
@@ -204,7 +214,10 @@ describe("PluginAssemblyConfig", () => {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 },
-                placementArea: "palettes"
+                placementArea: null,
+                presentation: {
+                    placementArea: "palettes"
+                }
             }),
             expect.objectContaining({
                 pluginId: "GenericPanel",
@@ -213,7 +226,44 @@ describe("PluginAssemblyConfig", () => {
                     pluginId: "GenericPanel",
                     instanceId: "rightPanel"
                 },
-                placementArea: "instruments"
+                placementArea: null,
+                presentation: {
+                    placementArea: "instruments"
+                }
+            })
+        ]);
+    });
+
+    it("keeps legacy assembly placement as presentation fallback", () => {
+        let normalized = normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "LegacyPanel",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/legacy-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "LegacyPanel",
+                placementArea: "palettes"
+            }]
+        });
+
+        expect(normalized.assembly).toEqual([
+            expect.objectContaining({
+                pluginId: "LegacyPanel",
+                placementArea: "palettes",
+                presentation: {
+                    placementArea: "palettes"
+                }
             })
         ]);
     });
