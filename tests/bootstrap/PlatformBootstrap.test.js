@@ -12,6 +12,7 @@ import Bus from "../../src/bus/Bus.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
+import Frame from "../../src/components/Frame.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import ComponentTransportAdapter from "../../src/components/transport/ComponentTransportAdapter.js";
@@ -734,6 +735,109 @@ describe("PlatformBootstrap", () => {
                 room: "workspace.alias.panel"
             }
         });
+    });
+
+    it("preserves runtime config envelope while exporting current frame layout", () => {
+        let jsonObject = {
+            name: "layout-env",
+            title: "Layout Env",
+            description: "Runtime envelope",
+            mountSelector: "#app2",
+            platform: {
+                builtinDocumentWorkbench: {
+                    enabled: false
+                }
+            },
+            styles: {
+                css: [{
+                    href: "/src/style.css",
+                    rel: "stylesheet"
+                }]
+            },
+            plugins: {
+                catalog: [{
+                    manifestRef: "/dist/project.manifest.js",
+                    self: {
+                        src: "/dist/project.js",
+                        type: "text/javascript"
+                    }
+                }],
+                assembly: [{
+                    pluginId: "ProjectPlugin",
+                    activation: {
+                        eager: true
+                    }
+                }]
+            },
+            automation: {
+                recordReplay: {
+                    presets: [{
+                        id: "workspace"
+                    }]
+                }
+            },
+            children: [{
+                component: "ProjectPanel",
+                role: "left",
+                runtime: {
+                    pluginId: "LeftPanel",
+                    instanceName: "leftPanel",
+                    room: "workspace.left"
+                }
+            }]
+        };
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let frame = new Frame();
+        let runtimeConfig = new RuntimeConfig({
+            jsonObject: jsonObject
+        });
+        let environment = bootstrap.createEnvironment(jsonObject);
+        let rightPanel = new ProjectPanel();
+
+        frame.setRuntimeConfig(runtimeConfig);
+        frame.buildFromEnvironment(environment);
+        rightPanel.setComponentConfigName("ProjectPanel");
+        frame.addTo("right", rightPanel);
+
+        let exported = frame.toConfig();
+
+        expect(exported).toMatchObject({
+            name: "layout-env",
+            title: "Layout Env",
+            description: "Runtime envelope",
+            mountSelector: "#app2",
+            platform: jsonObject.platform,
+            styles: jsonObject.styles,
+            plugins: jsonObject.plugins,
+            automation: jsonObject.automation
+        });
+        expect(exported.children).toHaveLength(2);
+        expect(exported.children[0]).toMatchObject({
+            component: "ProjectPanel",
+            role: "left",
+            runtime: {
+                pluginId: "LeftPanel",
+                instanceName: "leftPanel",
+                room: "workspace.left"
+            }
+        });
+        expect(exported.children[1]).toMatchObject({
+            component: "ProjectPanel",
+            role: "right"
+        });
+
+        exported.plugins.catalog[0].self.src = "/dist/changed.js";
+        expect(jsonObject.plugins.catalog[0].self.src).toBe("/dist/project.js");
+        expect(jsonObject.children).toHaveLength(1);
     });
 
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {

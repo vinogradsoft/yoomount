@@ -236,6 +236,13 @@ environment не должен терять root/current definition, а `toConfig
 публичный API. Полезные вложенные компоненты при этом остаются в `children`;
 служебные `Slot`/`Tool` не протекают в дерево полезных компонентов.
 
+Frame-level export должен сохранять runtime envelope исходного конфига:
+`platform`, `mountSelector`, `styles`, `plugins`, `automation` и другие top-level
+секции не являются layout-деревом и не должны теряться при сохранении интерфейса.
+При `Frame.toConfig()` заменяются только поля, которыми владеет live frame:
+`name`, `title`, `description`, `runtime`, `roleOverrides` и актуальные
+`children`.
+
 ## Объявления плагина
 
 Плагин должен явно объявлять свой контракт участия в системе:
