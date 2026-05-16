@@ -840,6 +840,239 @@ describe("PlatformBootstrap", () => {
         expect(jsonObject.children).toHaveLength(1);
     });
 
+    it("roundtrips a runtime layout config through live frame export and rebuild", () => {
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            replayPresetCatalog: new ReplayPresetCatalog({
+                presets: [WORKSPACE_REPLAY_PRESET]
+            }),
+            queueTransportFactory() {
+                return {
+                    postMessage() {
+                    },
+                    addEventListener() {
+                    },
+                    removeEventListener() {
+                    }
+                };
+            },
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let initialConfig = {
+            name: "roundtrip-env",
+            title: "Roundtrip Env",
+            description: "Layout persistence",
+            mountSelector: "#app2",
+            platform: {
+                builtinDocumentWorkbench: {
+                    enabled: false
+                }
+            },
+            styles: {
+                css: [{
+                    href: "/src/style.css",
+                    rel: "stylesheet"
+                }]
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            automation: {
+                recordReplay: {
+                    presets: [{
+                        id: "workspace"
+                    }]
+                }
+            },
+            children: [{
+                component: "TabbedPane",
+                role: "center",
+                runtime: {
+                    pluginId: "WorkspaceTabs",
+                    instanceName: "workspaceTabs",
+                    room: "workspace.host"
+                },
+                state: {
+                    contentSwitchStrategy: "active-mounted",
+                    contexts: [{
+                        contextId: "ctx-home",
+                        title: "Home",
+                        content: {
+                            component: "ProjectPanel",
+                            runtime: {
+                                pluginId: "HomePane",
+                                instanceName: "homePane",
+                                room: "workspace.home"
+                            }
+                        }
+                    }],
+                    activeContextId: "ctx-home"
+                }
+            }, {
+                component: "Instruments",
+                role: "left",
+                state: {
+                    position: "left",
+                    items: [{
+                        id: "tool-home",
+                        target: {
+                            pluginId: "HomeTool",
+                            instanceId: "homeTool"
+                        }
+                    }]
+                }
+            }, {
+                component: "Palettes",
+                role: "right",
+                state: {
+                    position: "right",
+                    sizeMode: "normal",
+                    slots: [{
+                        id: "palette-home",
+                        target: {
+                            pluginId: "HomePalette",
+                            instanceId: "homePalette"
+                        }
+                    }]
+                }
+            }]
+        };
+        let first = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: initialConfig
+        }));
+        let workspaceTabs = first.frame.getChildrenInRole("center")[0];
+        let previewPane = new ProjectPanel();
+
+        previewPane.setComponentConfigName("ProjectPanel");
+        previewPane.setRuntimeContract({
+            pluginId: "PreviewPane",
+            instanceName: "previewPane",
+            room: "workspace.preview"
+        });
+        workspaceTabs.openContext({
+            contextId: "ctx-preview",
+            title: "Preview",
+            content: previewPane,
+            select: true
+        });
+
+        let exported = first.frame.toConfig();
+
+        expect(exported).toMatchObject({
+            name: "roundtrip-env",
+            title: "Roundtrip Env",
+            description: "Layout persistence",
+            mountSelector: "#app2",
+            platform: initialConfig.platform,
+            styles: initialConfig.styles,
+            plugins: initialConfig.plugins,
+            automation: initialConfig.automation
+        });
+        expect(exported.children).toHaveLength(3);
+        expect(exported.children[0]).toMatchObject({
+            component: "TabbedPane",
+            role: "center",
+            runtime: {
+                pluginId: "WorkspaceTabs",
+                instanceName: "workspaceTabs",
+                room: "workspace.host"
+            },
+            state: {
+                contentSwitchStrategy: "active-mounted",
+                activeContextId: "ctx-preview",
+                contexts: [{
+                    contextId: "ctx-home",
+                    title: "Home",
+                    content: {
+                        component: "ProjectPanel",
+                        runtime: {
+                            pluginId: "HomePane",
+                            instanceName: "homePane",
+                            room: "workspace.home"
+                        }
+                    }
+                }, {
+                    contextId: "ctx-preview",
+                    title: "Preview",
+                    content: {
+                        component: "ProjectPanel",
+                        runtime: {
+                            pluginId: "PreviewPane",
+                            instanceName: "previewPane",
+                            room: "workspace.preview"
+                        }
+                    }
+                }]
+            }
+        });
+        expect(exported.children[1]).toMatchObject({
+            component: "Instruments",
+            role: "left",
+            state: {
+                position: "left",
+                items: [{
+                    id: "tool-home",
+                    target: {
+                        pluginId: "HomeTool",
+                        instanceId: "homeTool"
+                    }
+                }]
+            }
+        });
+        expect(exported.children[2]).toMatchObject({
+            component: "Palettes",
+            role: "right",
+            state: {
+                position: "right",
+                sizeMode: "normal",
+                slots: [{
+                    id: "palette-home",
+                    target: {
+                        pluginId: "HomePalette",
+                        instanceId: "homePalette"
+                    }
+                }]
+            }
+        });
+
+        let second = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: exported
+        }));
+        let restoredTabs = second.frame.getChildrenInRole("center")[0];
+        let restoredInstruments = second.frame.getChildrenInRole("left")[0];
+        let restoredPalettes = second.frame.getChildrenInRole("right")[0];
+
+        expect(restoredTabs.getActiveContextId()).toBe("ctx-preview");
+        expect(restoredTabs.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-home",
+            "ctx-preview"
+        ]);
+        expect(restoredTabs.getContextComponent("ctx-home")).toBeInstanceOf(ProjectPanel);
+        expect(restoredTabs.getContextComponent("ctx-preview")).toBeInstanceOf(ProjectPanel);
+        expect(second.bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        })).toBeTruthy();
+        expect(second.bus.getPluginInstanceResolver().resolve({
+            pluginId: "HomePane",
+            instanceId: "homePane"
+        })).toBe(restoredTabs.getContextComponent("ctx-home"));
+        expect(second.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewPane",
+            instanceId: "previewPane"
+        })).toBe(restoredTabs.getContextComponent("ctx-preview"));
+        expect(restoredInstruments.getStateEnvironment()).toEqual(exported.children[1].state);
+        expect(restoredPalettes.getStateEnvironment()).toEqual(exported.children[2].state);
+        expect(second.frame.toConfig()).toEqual(exported);
+    });
+
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {
         let nodes = collectComponentNodes(loadDistEnv("studio"));
         let tabbedPaneNodes = nodes.filter((node) => node.component === "TabbedPane");
