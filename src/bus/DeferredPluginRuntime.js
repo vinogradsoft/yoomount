@@ -6,6 +6,7 @@ import {
 import {
     createPluginDefinitionDescriptor,
     resolveAcceptedMessageDescriptors,
+    resolveDeferredMessageOptions,
     resolvePluginDefinitionInstanceId,
     resolvePublishedMessageDescriptors,
     resolveSubscribedMessageDescriptors,
@@ -141,13 +142,30 @@ function createTransportDiagnostics(definition = null) {
 }
 
 function createDeferredMessageDiagnostics(definition = null) {
-    let accept = resolveAcceptedMessageDescriptors(definition);
     let result = {};
-    for (let messageName of Object.getOwnPropertyNames(accept)) {
-        let descriptor = accept[messageName];
+    appendDeferredMessageDiagnostics(result, definition, resolveAcceptedMessageDescriptors(definition));
+    appendDeferredMessageDiagnostics(result, definition, resolveSubscribedMessageDescriptors(definition), {
+        source: "subscribe"
+    });
+    return result;
+}
+
+function appendDeferredMessageDiagnostics(target, definition = null, descriptors = {}, {
+    source = null
+} = {}) {
+    for (let messageName of Object.getOwnPropertyNames(descriptors)) {
+        if (Object.prototype.hasOwnProperty.call(target, messageName)) {
+            continue;
+        }
+        let descriptor = descriptors[messageName];
+        let options = resolveDeferredMessageOptions(definition, messageName);
         let diagnostics = {
-            policy: resolveString(descriptor.deferredPolicy) || "buffer"
+            policy: options.policy
         };
+
+        if (source != null) {
+            diagnostics.source = source;
+        }
 
         let family = resolveString(descriptor.family);
         if (family != null) {
@@ -159,22 +177,30 @@ function createDeferredMessageDiagnostics(definition = null) {
             diagnostics.room = room;
         }
 
-        if (typeof descriptor.deferredTtlMs === "number") {
-            diagnostics.ttlMs = descriptor.deferredTtlMs;
+        let scope = resolveString(descriptor.scope);
+        if (scope != null) {
+            diagnostics.scope = scope;
         }
 
-        if (typeof descriptor.deferredBufferLimit === "number") {
-            diagnostics.bufferLimit = descriptor.deferredBufferLimit;
+        if (typeof options.ttlMs === "number") {
+            diagnostics.ttlMs = options.ttlMs;
         }
 
-        let overflowPolicy = resolveString(descriptor.deferredOverflowPolicy);
+        if (typeof options.bufferLimit === "number") {
+            diagnostics.bufferLimit = options.bufferLimit;
+        }
+
+        let overflowPolicy = resolveString(options.overflowPolicy);
         if (overflowPolicy != null) {
             diagnostics.overflowPolicy = overflowPolicy;
         }
 
-        result[messageName] = diagnostics;
+        target[messageName] = diagnostics;
     }
-    return result;
+}
+
+function hasSubscribedMessages(definition = null) {
+    return Object.getOwnPropertyNames(resolveSubscribedMessageDescriptors(definition)).length > 0;
 }
 
 export {
@@ -272,6 +298,14 @@ export default class DeferredPluginRuntime {
     }
 
     handleDeferredAccept(endpoint, message) {
+        return this.handleDeferredMessage(endpoint, message);
+    }
+
+    handleDeferredSubscribe(endpoint, message) {
+        return this.handleDeferredMessage(endpoint, message);
+    }
+
+    handleDeferredMessage(endpoint, message) {
         let pluginId = endpoint != null && typeof endpoint.getName === "function"
             ? endpoint.getName()
             : null;
@@ -456,6 +490,7 @@ export default class DeferredPluginRuntime {
         record.activationState = DEFERRED_ACTIVATION_STATES.ACTIVE;
         record.activationTrigger = null;
         record.lastActivationError = null;
+        this.unsubscribeDeferredEndpoint(record.endpoint);
         this.transitionRecord(record, DEFERRED_DEFINITION_STATES.ACTIVE, DEFERRED_ENDPOINT_STATES.DETACHED);
 
         if (this.pluginRuntimeCoordinator != null
@@ -508,8 +543,13 @@ export default class DeferredPluginRuntime {
 
     ensureEndpoint(record) {
         if (record.endpoint != null) {
+            this.unsubscribeDeferredEndpoint(record.endpoint);
+            if (typeof record.endpoint.setDefinitionDescriptor === "function") {
+                record.endpoint.setDefinitionDescriptor(record.definition);
+            }
             record.definitionState = DEFERRED_DEFINITION_STATES.DEFERRED;
             record.endpointState = DEFERRED_ENDPOINT_STATES.DEFERRED;
+            this.subscribeDeferredEndpoint(record.endpoint);
             this.emitStateChanged(record);
             return record.endpoint;
         }
@@ -522,8 +562,33 @@ export default class DeferredPluginRuntime {
         record.definitionState = DEFERRED_DEFINITION_STATES.DEFERRED;
         record.endpointState = DEFERRED_ENDPOINT_STATES.DEFERRED;
         this.pluginRegistry.register(endpoint);
+        this.subscribeDeferredEndpoint(endpoint);
         this.emitStateChanged(record);
         return endpoint;
+    }
+
+    subscribeDeferredEndpoint(endpoint) {
+        if (endpoint == null
+            || !hasSubscribedMessages(endpoint.getDefinitionDescriptor())
+            || this.pluginRuntimeCoordinator == null
+            || typeof this.pluginRuntimeCoordinator.subscribeDeclaredMessages !== "function") {
+            return false;
+        }
+
+        this.pluginRuntimeCoordinator.subscribeDeclaredMessages(endpoint);
+        return true;
+    }
+
+    unsubscribeDeferredEndpoint(endpoint) {
+        if (endpoint == null
+            || !hasSubscribedMessages(endpoint.getDefinitionDescriptor())
+            || this.pluginRuntimeCoordinator == null
+            || typeof this.pluginRuntimeCoordinator.unsubscribeDeclaredMessages !== "function") {
+            return false;
+        }
+
+        this.pluginRuntimeCoordinator.unsubscribeDeclaredMessages(endpoint);
+        return true;
     }
 
     transitionRecord(record, definitionState, endpointState) {

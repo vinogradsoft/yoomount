@@ -204,12 +204,12 @@ function resolveLazyLoad(pluginConfig) {
     return false;
 }
 
-function resolveDeferredEndpointAllowed(pluginConfig, lazyLoad, acceptNames) {
+function resolveDeferredEndpointAllowed(pluginConfig, lazyLoad, acceptNames, subscribeNames = []) {
     if (pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime.deferredEndpointAllowed === "boolean") {
         return pluginConfig.runtime.deferredEndpointAllowed;
     }
 
-    return lazyLoad && acceptNames.length > 0;
+    return lazyLoad && (acceptNames.length > 0 || subscribeNames.length > 0);
 }
 
 function resolveSupportedRuntimeProfiles(pluginConfig) {
@@ -314,8 +314,9 @@ export function createPluginDefinitionDescriptor(input = null) {
     let publish = normalizePublishTransport(input);
     let subscribe = normalizeSubscribeTransport(input);
     let acceptNames = Object.getOwnPropertyNames(accept);
+    let subscribeNames = Object.getOwnPropertyNames(subscribe);
     let lazyLoad = resolveLazyLoad(input);
-    let deferredEndpointAllowed = resolveDeferredEndpointAllowed(input, lazyLoad, acceptNames);
+    let deferredEndpointAllowed = resolveDeferredEndpointAllowed(input, lazyLoad, acceptNames, subscribeNames);
     let supportedProfiles = resolveSupportedRuntimeProfiles(input);
     let defaultProfile = resolveDefaultRuntimeProfile(input, supportedProfiles);
     let runtimeInput = resolveRuntimeDescriptor(input);
@@ -427,18 +428,12 @@ export function resolveSubscribedMessageDescriptors(definition = null) {
 }
 
 export function resolveDeferredPolicy(definition = null, messageName = null) {
-    let acceptDescriptors = normalizeAcceptedDefinitionTransport(definition);
-    if (Object.getOwnPropertyNames(acceptDescriptors).length === 0) {
-        return DEFAULT_DEFERRED_POLICY;
-    }
-
-    let descriptor = acceptDescriptors[messageName];
+    let descriptor = resolveDeferredMessageDescriptor(definition, messageName);
     return resolveDeferredPolicyValue(descriptor != null ? descriptor.deferredPolicy : null);
 }
 
 export function resolveDeferredMessageOptions(definition = null, messageName = null) {
-    let acceptDescriptors = normalizeAcceptedDefinitionTransport(definition);
-    let descriptor = acceptDescriptors[messageName];
+    let descriptor = resolveDeferredMessageDescriptor(definition, messageName);
     return {
         policy: resolveDeferredPolicyValue(descriptor != null ? descriptor.deferredPolicy : null),
         ttlMs: descriptor != null && Object.prototype.hasOwnProperty.call(descriptor, "deferredTtlMs")
@@ -453,6 +448,18 @@ export function resolveDeferredMessageOptions(definition = null, messageName = n
     };
 }
 
+function resolveDeferredMessageDescriptor(definition = null, messageName = null) {
+    let acceptDescriptors = normalizeAcceptedDefinitionTransport(definition);
+    if (Object.prototype.hasOwnProperty.call(acceptDescriptors, messageName)) {
+        return acceptDescriptors[messageName];
+    }
+
+    let subscribeDescriptors = normalizeSubscribedDefinitionTransport(definition);
+    return Object.prototype.hasOwnProperty.call(subscribeDescriptors, messageName)
+        ? subscribeDescriptors[messageName]
+        : null;
+}
+
 export function supportsDeferredEndpoint(definition = null) {
     if (definition == null || definition.runtime == null) {
         return false;
@@ -460,5 +467,5 @@ export function supportsDeferredEndpoint(definition = null) {
 
     return definition.runtime.lazyLoad === true
         && definition.runtime.deferredEndpointAllowed === true
-        && resolveAcceptedNames(definition).length > 0;
+        && (resolveAcceptedNames(definition).length > 0 || resolveSubscribedNames(definition).length > 0);
 }

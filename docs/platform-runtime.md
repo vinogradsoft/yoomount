@@ -524,6 +524,11 @@ plugin: `pluginId`, `runtime.instanceName`/`instanceId`, `room`,
 Именно этот descriptor заранее регистрирует accepted routes, subscribe scopes,
 deferred policy и debug identity до загрузки кода плагина.
 
+Если lazy plugin объявляет `transport.accept`, endpoint становится временным
+owner route для этих сообщений. Если lazy plugin объявляет `transport.subscribe`,
+endpoint подписывается как обычный observer по тем же `scope` правилам
+`exact/branch/global` и может буферизовать fan-out события до handoff.
+
 После загрузки реальный plugin instance должен получить только те buffered
 messages, которые еще допустимы. Устаревшие сообщения не должны выполняться
 случайно.

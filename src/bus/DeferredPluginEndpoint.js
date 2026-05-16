@@ -3,7 +3,7 @@ import {
     resolveAcceptedMessageNames,
     resolveDeferredMessageOptions,
     resolveDeferredPolicy,
-    resolvePublishedMessageNames
+    resolveSubscribedMessageNames
 } from "./PluginDefinitionDescriptor";
 
 export default class DeferredPluginEndpoint {
@@ -73,20 +73,33 @@ export default class DeferredPluginEndpoint {
             : null;
     }
 
+    setDefinitionDescriptor(definition = null) {
+        this.definitionDescriptor = definition != null && typeof definition === "object"
+            ? definition
+            : null;
+        this.transportHandlers = null;
+    }
+
     getTransportHandlers() {
         if (this.transportHandlers != null) {
             return this.transportHandlers;
         }
 
         let accept = {};
-        let messageNames = resolveAcceptedMessageNames(this.getDefinitionDescriptor());
-        for (let i = 0; i < messageNames.length; i++) {
-            accept[messageNames[i]] = this.accept;
+        let acceptedMessageNames = resolveAcceptedMessageNames(this.getDefinitionDescriptor());
+        for (let i = 0; i < acceptedMessageNames.length; i++) {
+            accept[acceptedMessageNames[i]] = this.accept;
+        }
+
+        let subscribe = {};
+        let subscribedMessageNames = resolveSubscribedMessageNames(this.getDefinitionDescriptor());
+        for (let i = 0; i < subscribedMessageNames.length; i++) {
+            subscribe[subscribedMessageNames[i]] = this.subscribe;
         }
 
         this.transportHandlers = {
             accept: accept,
-            subscribe: {}
+            subscribe: subscribe
         };
         return this.transportHandlers;
     }
@@ -104,5 +117,12 @@ export default class DeferredPluginEndpoint {
             return;
         }
         this.runtime.handleDeferredAccept(this, message);
+    }
+
+    subscribe(message) {
+        if (this.runtime == null || typeof this.runtime.handleDeferredSubscribe !== "function") {
+            return;
+        }
+        this.runtime.handleDeferredSubscribe(this, message);
     }
 }

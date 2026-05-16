@@ -5,6 +5,7 @@ import DeferredPluginRuntime from "../../src/bus/DeferredPluginRuntime.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
 import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
+import PluginRuntimeCoordinator from "../../src/bus/PluginRuntimeCoordinator.js";
 import {createPluginRuntimeDescriptor} from "../../src/bus/PluginRuntimeDescriptor.js";
 
 describe("DeferredPluginRuntime", () => {
@@ -156,6 +157,192 @@ describe("DeferredPluginRuntime", () => {
             bufferedCount: 0,
             ready: true
         });
+    });
+
+    it("subscribes deferred endpoints from manifest transport and buffers observed messages until handoff", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtimeCoordinator = new PluginRuntimeCoordinator(instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, runtimeCoordinator);
+        let liveHandler = vi.fn();
+        let publisher = {
+            getName() {
+                return "TopicPublisher";
+            },
+            getDefinitionDescriptor() {
+                return {
+                    pluginId: "TopicPublisher",
+                    transport: {
+                        accept: {},
+                        publish: {
+                            TOPIC_CHANGED: {
+                                family: "event",
+                                room: "workspace.editor"
+                            }
+                        },
+                        subscribe: {}
+                    }
+                };
+            }
+        };
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        router.registerPlugin(publisher);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyObserver",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/lazy-observer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        TOPIC_CHANGED: {
+                            family: "event",
+                            room: "workspace.editor",
+                            scope: "exact",
+                            deferredBufferLimit: 1
+                        }
+                    }
+                }
+            }
+        });
+
+        let endpoint = instanceRegistry.getInstanceByPluginId("LazyObserver");
+        expect(endpoint).toBeTruthy();
+        expect(createPluginRuntimeDescriptor(endpoint)).toMatchObject({
+            pluginId: "LazyObserver",
+            runtimeState: "deferred",
+            ready: false,
+            transport: {
+                accept: [],
+                subscribe: ["TOPIC_CHANGED"],
+                publish: []
+            }
+        });
+
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor",
+            meta: {
+                seq: 1
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(1, {
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyObserver",
+                    self: {
+                        src: "dist/lazy-observer.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+        expect(runtime.getBufferedSummary("LazyObserver")).toMatchObject({
+            bufferedCount: 1,
+            bufferedNames: ["TOPIC_CHANGED"]
+        });
+        expect(runtime.getMessageDiagnostics("LazyObserver")).toEqual({
+            TOPIC_CHANGED: {
+                policy: "buffer",
+                source: "subscribe",
+                family: "event",
+                room: "workspace.editor",
+                scope: "exact",
+                bufferLimit: 1,
+                overflowPolicy: "drop-oldest"
+            }
+        });
+
+        let livePlugin = {
+            getName() {
+                return "LazyObserver";
+            },
+            getType() {
+                return "hidden";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        TOPIC_CHANGED: {
+                            family: "event",
+                            room: "workspace.editor",
+                            scope: "exact"
+                        }
+                    }
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {},
+                    subscribe: {
+                        TOPIC_CHANGED: liveHandler
+                    }
+                };
+            }
+        };
+
+        registry.update(livePlugin);
+        runtime.handleRegisterComplete({
+            meta: {
+                pluginId: "LazyObserver"
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(2, {
+            head: "job",
+            body: {
+                name: "TOPIC_CHANGED",
+                family: "event",
+                room: "workspace.editor",
+                meta: {
+                    seq: 1
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor",
+            meta: {
+                seq: 2
+            }
+        });
+
+        expect(liveHandler).toHaveBeenCalledTimes(1);
+        expect(liveHandler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor",
+            meta: {
+                seq: 2
+            }
+        });
+        expect(sender.sendMessage).toHaveBeenCalledTimes(2);
     });
 
     it("keeps lazy definitions without direct accept routes inspectable and activates them explicitly", () => {
