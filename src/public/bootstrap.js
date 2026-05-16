@@ -1,5 +1,10 @@
 export {default as ConfigProvider} from "../bootstrap/ConfigProvider";
 export {default as ComponentFactory} from "../bootstrap/ComponentFactory";
+export {
+    normalizeComponentNodeConfig,
+    normalizeComponentNodeList,
+    normalizeComponentTreeDefinition
+} from "../bootstrap/ComponentNodeConfig";
 export {default as DocumentHeadAssetLoader} from "../bootstrap/DocumentHeadAssetLoader";
 export {default as FrameEnvironment} from "../bootstrap/FrameEnvironment";
 export {default as JsonUrlConfigProvider} from "../bootstrap/JsonUrlConfigProvider";

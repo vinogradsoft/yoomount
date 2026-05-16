@@ -1,3 +1,5 @@
+import {normalizeComponentNodeList, normalizeComponentTreeDefinition} from "./ComponentNodeConfig";
+
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneConfigValue(item));
@@ -39,6 +41,14 @@ function applyOptionalLayoutField(target, layout, fieldName) {
     }
 }
 
+function normalizeLayoutObject(layout, path = "layout") {
+    let normalized = cloneConfigValue(layout);
+    if (hasOwn(normalized, "children")) {
+        normalized.children = normalizeComponentNodeList(normalized.children, path + ".children");
+    }
+    return normalized;
+}
+
 export function hasRuntimeLayoutSection(jsonObject = null) {
     return resolveLayoutSource(jsonObject) != null;
 }
@@ -46,7 +56,7 @@ export function hasRuntimeLayoutSection(jsonObject = null) {
 export function normalizeRuntimeLayoutConfig(jsonObject = null) {
     let layout = resolveLayoutSource(jsonObject);
     if (layout != null) {
-        return cloneConfigValue(layout);
+        return normalizeLayoutObject(layout, "layout");
     }
 
     let result = {};
@@ -58,9 +68,7 @@ export function normalizeRuntimeLayoutConfig(jsonObject = null) {
             result.roleOverrides = cloneConfigValue(jsonObject.roleOverrides);
         }
         if (hasOwn(jsonObject, "children")) {
-            result.children = Array.isArray(jsonObject.children)
-                ? cloneConfigValue(jsonObject.children)
-                : [];
+            result.children = normalizeComponentNodeList(jsonObject.children, "children");
         }
     }
     return result;
@@ -72,19 +80,17 @@ export function createFrameEnvironmentDefinition(jsonObject = null) {
         : {};
     let layout = resolveLayoutSource(jsonObject);
     if (layout == null) {
-        return definition;
+        return normalizeComponentTreeDefinition(definition, "definition");
     }
 
     applyOptionalLayoutField(definition, layout, "runtime");
     applyOptionalLayoutField(definition, layout, "roleOverrides");
     if (hasOwn(layout, "children")) {
-        definition.children = Array.isArray(layout.children)
-            ? cloneConfigValue(layout.children)
-            : [];
+        definition.children = normalizeComponentNodeList(layout.children, "layout.children");
     } else {
         delete definition.children;
     }
-    return definition;
+    return normalizeComponentTreeDefinition(definition, "layout");
 }
 
 export function writeFrameLayoutConfig(jsonObject = {}, layoutState = {}) {
@@ -109,7 +115,10 @@ export function writeFrameLayoutConfig(jsonObject = {}, layoutState = {}) {
     }
 
     if (Array.isArray(layoutState.children) && layoutState.children.length > 0) {
-        target.children = cloneConfigValue(layoutState.children);
+        target.children = normalizeComponentNodeList(
+            layoutState.children,
+            useLayoutSection ? "layout.children" : "children"
+        );
     } else {
         delete target.children;
     }

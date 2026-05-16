@@ -1,4 +1,5 @@
 import ComponentFactory from "./ComponentFactory";
+import {normalizeComponentTreeDefinition} from "./ComponentNodeConfig";
 
 export default class FrameEnvironment {
 
@@ -13,9 +14,7 @@ export default class FrameEnvironment {
     }
 
     setDefinition(definition) {
-        this.definition = definition != null && typeof definition === "object"
-            ? definition
-            : {};
+        this.definition = normalizeComponentTreeDefinition(definition, "definition");
     }
 
     withDefinition(definition, callback) {

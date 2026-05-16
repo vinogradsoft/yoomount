@@ -244,13 +244,16 @@ Runtime config разделяет envelope и layout. Top-level `platform`, `mou
 интерфейса. Canonical место для дерева интерфейса - `layout.children`; legacy
 top-level `children` остается поддержанным входом/выходом для старых env.
 
-Component tree config должен быть полноценным контрактом сборки. `component` в
-узле хранит construction name из `ComponentFactory`, `role` задает прямую роль в
-родителе, `runtime` задает plugin identity/contract. При сборке вложенных узлов
-environment не должен терять root/current definition, а `toConfig()` должен
-возвращать тот же construction name, под которым component был создан из factory.
-`space` не является canonical полем component node; для component placement
-используется `role`.
+Component tree config должен быть полноценным контрактом сборки. Канонические
+поля component node: `component`, `role`, `runtime`, `roleOverrides`, `state`,
+`children`. `component` хранит construction name из `ComponentFactory`, `role`
+задает прямую роль в родителе, `runtime` задает plugin identity/contract.
+Нормализация требует непустые `component` и `role`; если `runtime` присутствует,
+в нем должен быть непустой `pluginId`. При сборке вложенных узлов environment не
+должен терять root/current definition, а `toConfig()` должен возвращать тот же
+construction name, под которым component был создан из factory. `space` не
+является canonical полем component node; для component placement используется
+`role`.
 
 `children` в component node описывает вложенные полезные component units. Оно не
 должно использоваться как дамп внутренних structural parts владельца. Если

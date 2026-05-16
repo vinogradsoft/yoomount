@@ -697,7 +697,7 @@ describe("PlatformBootstrap", () => {
 
         root.buildFromEnvironment(environment);
 
-        expect(environment.getDefinition()).toBe(rootDefinition);
+        expect(environment.getDefinition()).toEqual(rootDefinition);
         expect(root.toConfig().children[0].children[0]).toMatchObject({
             component: "TabbedPane",
             role: "details"
@@ -973,6 +973,91 @@ describe("PlatformBootstrap", () => {
             role: "right"
         });
         expect(jsonObject.layout.children).toHaveLength(2);
+    });
+
+    it("keeps visible component tree assembly independent from plugin assembly presentation", () => {
+        let jsonObject = {
+            name: "layout-only-visible-tree",
+            plugins: {
+                catalog: [],
+                assembly: [{
+                    pluginId: "AssemblyOnlyPanel",
+                    presentation: {
+                        placementArea: "right"
+                    }
+                }]
+            },
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "left",
+                    runtime: {
+                        pluginId: "GenericTabs",
+                        instanceName: "leftTabs",
+                        room: "workspace.left.tabs"
+                    }
+                }, {
+                    component: "TabbedPane",
+                    role: "right",
+                    runtime: {
+                        pluginId: "GenericTabs",
+                        instanceName: "rightTabs",
+                        room: "workspace.right.tabs"
+                    }
+                }, {
+                    component: "ExternalPluginHost",
+                    role: "right",
+                    runtime: {
+                        pluginId: "ReactEditorHost",
+                        instanceName: "reactEditorHost",
+                        room: "workspace.react.editor.host"
+                    },
+                    state: {
+                        target: {
+                            pluginId: "ReactEditor",
+                            instanceId: "reactEditor"
+                        }
+                    }
+                }]
+            }
+        };
+        let runtimeConfig = new RuntimeConfig({
+            jsonObject: jsonObject
+        });
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        expect(root.getComponents().map((component) => component.getName())).toEqual([
+            "TabbedPane",
+            "TabbedPane",
+            "ExternalPluginHost"
+        ]);
+        expect(root.getChildrenInRole("right").map((component) => component.getName())).toEqual([
+            "TabbedPane",
+            "ExternalPluginHost"
+        ]);
+        expect(bus.getPluginInstanceResolver().resolveAllByPluginId("GenericTabs").map((instance) => {
+            let component = typeof instance.getComponent === "function"
+                ? instance.getComponent()
+                : instance;
+            return component.getRuntimeInstanceName();
+        }).sort()).toEqual([
+            "leftTabs",
+            "rightTabs"
+        ]);
+        expect(bus.getPluginInstanceResolver().resolve("AssemblyOnlyPanel")).toBe(null);
+        expect(runtimeConfig.getFrameEnvironmentDefinition().children).toEqual(jsonObject.layout.children);
     });
 
     it("roundtrips a runtime layout config through live frame export and rebuild", () => {
