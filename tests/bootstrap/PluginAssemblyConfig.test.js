@@ -48,7 +48,6 @@ describe("PluginAssemblyConfig", () => {
             activation: {
                 eager: false
             },
-            placementArea: null,
             presentation: {},
             menus: [{
                 path: "Window/Plug"
@@ -151,7 +150,6 @@ describe("PluginAssemblyConfig", () => {
             activation: {
                 eager: false
             },
-            placementArea: null,
             presentation: {
                 placementArea: "palettes"
             },
@@ -214,7 +212,6 @@ describe("PluginAssemblyConfig", () => {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 },
-                placementArea: null,
                 presentation: {
                     placementArea: "palettes"
                 }
@@ -226,7 +223,6 @@ describe("PluginAssemblyConfig", () => {
                     pluginId: "GenericPanel",
                     instanceId: "rightPanel"
                 },
-                placementArea: null,
                 presentation: {
                     placementArea: "instruments"
                 }
@@ -234,7 +230,7 @@ describe("PluginAssemblyConfig", () => {
         ]);
     });
 
-    it("keeps legacy assembly placement as presentation fallback", () => {
+    it("ignores legacy top-level assembly placement", () => {
         let normalized = normalizePluginAssemblyConfig({
             catalog: [{
                 pluginId: "LegacyPanel",
@@ -260,12 +256,10 @@ describe("PluginAssemblyConfig", () => {
         expect(normalized.assembly).toEqual([
             expect.objectContaining({
                 pluginId: "LegacyPanel",
-                placementArea: "palettes",
-                presentation: {
-                    placementArea: "palettes"
-                }
+                presentation: {}
             })
         ]);
+        expect(normalized.assembly[0]).not.toHaveProperty("placementArea");
     });
 
 });

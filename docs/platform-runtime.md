@@ -142,8 +142,8 @@ Assembly entries тоже target-aware. Несколько assembly entries од
 допустимы, если они различаются `target.instanceId` или runtime override
 `instanceName`. Меню и presentation fallback из assembly должны адресовать тот же
 runtime target, что и definition/instance. Каноническая форма assembly placement
-fallback для старых panel/command hosts - `presentation.placementArea`; top-level
-`placementArea` остается только legacy-входом совместимости.
+fallback для panel/command hosts - `presentation.placementArea`. Top-level
+`placementArea` в assembly не является частью runtime config contract.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
@@ -214,8 +214,8 @@ legacy widget или любой другой runtime. Их нельзя свод
 
 `presentation.placementArea` остается механизмом команды/presentation для
 существующих panel hosts, но не является canonical способом описывать layout.
-Top-level `placementArea` в assembly - legacy-вход совместимости. Canonical
-размещение видимого external plugin - `layout.children` + `ExternalPluginHost`.
+Top-level `placementArea` в assembly не используется. Canonical размещение
+видимого external plugin - `layout.children` + `ExternalPluginHost`.
 
 ## Компонент как плагин
 

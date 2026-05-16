@@ -72,8 +72,7 @@ function normalizeEntryPresentation(input = null) {
     let presentation = input != null && input.presentation != null && typeof input.presentation === "object"
         ? cloneValue(input.presentation)
         : {};
-    let placementArea = resolveString(presentation.placementArea)
-        || resolveString(input != null ? input.placementArea : null);
+    let placementArea = resolveString(presentation.placementArea);
 
     if (placementArea != null) {
         presentation.placementArea = placementArea;
@@ -117,7 +116,6 @@ function normalizeAssemblyEntry(input = null) {
                 : true
         },
         presentation: normalizeEntryPresentation(input),
-        placementArea: resolveString(input.placementArea),
         menus: Array.isArray(input.menus)
             ? cloneValue(input.menus)
             : [],

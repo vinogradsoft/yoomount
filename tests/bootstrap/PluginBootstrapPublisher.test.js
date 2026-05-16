@@ -260,4 +260,49 @@ describe("PluginBootstrapPublisher", () => {
         });
     });
 
+    it("does not use legacy top-level assembly placement for menu messages", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let publisher = new PluginBootstrapPublisher(sender);
+
+        publisher.publishAll({
+            catalog: [{
+                pluginId: "LegacyPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/legacy-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "LegacyPanel",
+                placementArea: "palettes",
+                menus: [{
+                    path: "Window/Legacy"
+                }]
+            }]
+        });
+
+        let menuMessage = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .find((message) => message.body.name === "CREATE_MENU_ITEMS");
+
+        expect(menuMessage.body.meta).toMatchObject({
+            placementArea: null,
+            target: {
+                pluginId: "LegacyPanel",
+                instanceId: null
+            }
+        });
+    });
+
 });

@@ -11,7 +11,9 @@ describe("PluginAssemblyRegistry", () => {
             activation: {
                 eager: false
             },
-            placementArea: "palettes",
+            presentation: {
+                placementArea: "palettes"
+            },
             menus: [{
                 path: "Window/Viewer"
             }],
@@ -35,7 +37,6 @@ describe("PluginAssemblyRegistry", () => {
             presentation: {
                 placementArea: "palettes"
             },
-            placementArea: "palettes",
             menus: [{
                 path: "Window/Viewer"
             }],
@@ -87,9 +88,23 @@ describe("PluginAssemblyRegistry", () => {
             },
             presentation: {
                 placementArea: "instruments"
-            },
-            placementArea: null
+            }
         });
+    });
+
+    it("ignores legacy top-level placement on assembly entries", () => {
+        let registry = new PluginAssemblyRegistry([{
+            pluginId: "LegacyPanel",
+            placementArea: "palettes"
+        }]);
+
+        let entry = registry.getEntry("LegacyPanel");
+
+        expect(entry).toMatchObject({
+            pluginId: "LegacyPanel",
+            presentation: {}
+        });
+        expect(entry).not.toHaveProperty("placementArea");
     });
 
 });
