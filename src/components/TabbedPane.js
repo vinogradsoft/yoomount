@@ -1,6 +1,7 @@
 import Container from "./Container";
 import TabbedPaneUI from "./ui/TabbedPaneUI";
 import PropertyEvent from "./event/PropertyEvent";
+import ComponentEvent from "./event/ComponentEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
@@ -20,6 +21,32 @@ function isHostedComponent(component) {
 
 function normalizeNonEmptyString(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function isPlainConfigObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function resolveStateConfig(input = null) {
+    return isPlainConfigObject(input) && isPlainConfigObject(input.state)
+        ? input.state
+        : null;
 }
 
 function createOpenContextOptions(input = {}, select = true) {
@@ -49,6 +76,103 @@ function createOpenContextOptions(input = {}, select = true) {
     }
     options.select = select !== false;
     return options;
+}
+
+function hasConfigKeys(value) {
+    return value != null && typeof value === "object" && Object.keys(value).length > 0;
+}
+
+function createComponentNodeConfig(component = null) {
+    if (component == null || typeof component.toConfig !== "function") {
+        return null;
+    }
+
+    let config = component.toConfig();
+    if (!isPlainConfigObject(config)) {
+        return null;
+    }
+
+    let result = cloneConfigValue(config);
+    delete result.role;
+    return result;
+}
+
+function createContextStateConfig(descriptor = null, content = null) {
+    if (!isPlainConfigObject(descriptor) || normalizeNonEmptyString(descriptor.contextId) == null) {
+        return null;
+    }
+
+    let state = {
+        contextId: descriptor.contextId
+    };
+
+    let title = normalizeNonEmptyString(descriptor.label);
+    if (title != null) {
+        state.title = title;
+    }
+    if (Object.prototype.hasOwnProperty.call(descriptor, "icon") && descriptor.icon != null) {
+        state.icon = cloneConfigValue(descriptor.icon);
+    }
+    if (descriptor.closable === false) {
+        state.closable = false;
+    }
+    if (descriptor.dirty === true) {
+        state.dirty = true;
+    }
+    let tooltip = normalizeNonEmptyString(descriptor.tooltip);
+    if (tooltip != null && tooltip !== title) {
+        state.tooltip = tooltip;
+    }
+    if (hasConfigKeys(descriptor.contextData)) {
+        state.contextData = cloneConfigValue(descriptor.contextData);
+    }
+
+    let contentConfig = createComponentNodeConfig(content);
+    if (contentConfig != null) {
+        state.content = contentConfig;
+    }
+
+    return state;
+}
+
+function createOpenContextInputFromState(contextState = null, content = null) {
+    if (!isPlainConfigObject(contextState)) {
+        return null;
+    }
+
+    let contextId = normalizeNonEmptyString(contextState.contextId);
+    if (contextId == null) {
+        return null;
+    }
+
+    let input = {
+        contextId: contextId,
+        select: false
+    };
+
+    if (Object.prototype.hasOwnProperty.call(contextState, "title")) {
+        input.title = contextState.title;
+    }
+    if (Object.prototype.hasOwnProperty.call(contextState, "icon")) {
+        input.icon = contextState.icon;
+    }
+    if (Object.prototype.hasOwnProperty.call(contextState, "closable")) {
+        input.closable = contextState.closable;
+    }
+    if (Object.prototype.hasOwnProperty.call(contextState, "dirty")) {
+        input.dirty = contextState.dirty;
+    }
+    if (Object.prototype.hasOwnProperty.call(contextState, "tooltip")) {
+        input.tooltip = contextState.tooltip;
+    }
+    if (Object.prototype.hasOwnProperty.call(contextState, "contextData")) {
+        input.contextData = contextState.contextData;
+    }
+    if (content != null) {
+        input.content = content;
+    }
+
+    return input;
 }
 
 export default class TabbedPane extends Container {
@@ -325,6 +449,33 @@ export default class TabbedPane extends Container {
             return null;
         }
         return tabContainer.getSelectedTabId();
+    }
+
+    getDisabledContextIds() {
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.getDisabledTabIds !== "function") {
+            return [];
+        }
+        return tabContainer.getDisabledTabIds();
+    }
+
+    addDisabledContextIds(contextIds = []) {
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.addDisabledTabIds !== "function") {
+            return false;
+        }
+        return tabContainer.addDisabledTabIds(contextIds);
+    }
+
+    clearDisabledContextIds() {
+        let tabContainer = this.getTabContainer();
+        let selectedModel = tabContainer != null && typeof tabContainer.getSelectedModel === "function"
+            ? tabContainer.getSelectedModel()
+            : null;
+        if (selectedModel == null || typeof selectedModel.clearDisabled !== "function") {
+            return false;
+        }
+        return selectedModel.clearDisabled();
     }
 
     hasContext(contextId) {
@@ -677,6 +828,151 @@ export default class TabbedPane extends Container {
             }
             applySharedEditorContext(sharedEditor, syncState.sharedEditorContext || null);
         }
+    }
+
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object), environment);
+    }
+
+    applyStateConfig(state = null, environment = null) {
+        if (!isPlainConfigObject(state)) {
+            return false;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(state, "contentSwitchStrategy")) {
+            this.setContentSwitchStrategy(state.contentSwitchStrategy);
+        }
+
+        if (Array.isArray(state.contexts)) {
+            this.replaceContextsFromState(state.contexts, environment);
+        }
+
+        this.clearDisabledContextIds();
+        if (Array.isArray(state.disabledContextIds)) {
+            this.addDisabledContextIds(state.disabledContextIds);
+        }
+
+        let activeContextId = normalizeNonEmptyString(state.activeContextId);
+        if (activeContextId != null) {
+            this.selectContext(activeContextId);
+        }
+
+        this.syncContentHost();
+        return true;
+    }
+
+    replaceContextsFromState(contextStates = [], environment = null) {
+        let descriptors = this.getContextDescriptors().slice();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i] != null) {
+                this.closeContext(descriptors[i].contextId);
+            }
+        }
+
+        for (let i = 0; i < contextStates.length; i++) {
+            let contextState = contextStates[i];
+            let content = this.createContextContentFromState(contextState, environment);
+            let input = createOpenContextInputFromState(contextState, content);
+            if (input != null) {
+                this.openContext(input);
+            }
+        }
+        return true;
+    }
+
+    createContextContentFromState(contextState = null, environment = null) {
+        if (!isPlainConfigObject(contextState) || !isPlainConfigObject(contextState.content)) {
+            return null;
+        }
+        if (environment == null || typeof environment.createComponent !== "function") {
+            return null;
+        }
+
+        let contentConfig = contextState.content;
+        let componentName = normalizeNonEmptyString(contentConfig.component);
+        if (componentName == null) {
+            return null;
+        }
+
+        let componentConfig = Object.assign({}, contentConfig);
+        delete componentConfig.component;
+        delete componentConfig.role;
+
+        let component = environment.createComponent(componentName);
+        if (typeof environment.withDefinition === "function") {
+            environment.withDefinition(componentConfig, () => {
+                component.buildFromEnvironment(environment);
+            });
+        } else {
+            environment.setDefinition(componentConfig);
+            component.buildFromEnvironment(environment);
+        }
+
+        if (typeof environment.notifyComponentCreated === "function") {
+            let event = new ComponentEvent(environment, {parent: this}, "COMPONENT_CREATE", component);
+            environment.notifyComponentCreated(event);
+        }
+
+        return component;
+    }
+
+    getStateEnvironment() {
+        let state = {};
+        let contentSwitchStrategy = this.getContentSwitchStrategy();
+        if (contentSwitchStrategy != null) {
+            state.contentSwitchStrategy = contentSwitchStrategy;
+        }
+
+        let contentHost = this.getContentHost();
+        let contexts = this.getContextDescriptors()
+            .map((descriptor) => createContextStateConfig(
+                descriptor,
+                contentHost != null && typeof contentHost.get === "function"
+                    ? contentHost.get(descriptor.contextId)
+                    : null
+            ))
+            .filter(Boolean);
+        if (contexts.length > 0) {
+            state.contexts = contexts;
+        }
+
+        let activeContextId = this.getActiveContextId();
+        if (activeContextId != null) {
+            state.activeContextId = activeContextId;
+        }
+
+        let disabledContextIds = this.getDisabledContextIds();
+        if (disabledContextIds.length > 0) {
+            state.disabledContextIds = disabledContextIds;
+        }
+
+        return Object.keys(state).length > 0 ? state : null;
+    }
+
+    toConfig() {
+        let env = super.toConfig();
+        let hostedContent = new Set(this.getHostedContentComponents());
+        let sharedEditor = this.getSharedEditorComponent();
+        let children = this.components
+            .filter((component) => !(component instanceof TabContainer))
+            .filter((component) => !hostedContent.has(component))
+            .filter((component) => component !== sharedEditor)
+            .map((component) => component.toConfig());
+        if (children.length > 0) {
+            env.children = children;
+        } else {
+            delete env.children;
+        }
+
+        let state = this.getStateEnvironment();
+        if (state != null) {
+            env.state = state;
+        }
+        return env;
     }
 
     getContextApi(contextId = null) {

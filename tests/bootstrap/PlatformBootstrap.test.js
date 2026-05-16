@@ -920,6 +920,70 @@ describe("PlatformBootstrap", () => {
         })).not.toThrow();
     });
 
+    it("registers TabbedPane state content components as runtime plugins", () => {
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment({
+            children: [{
+                component: "TabbedPane",
+                role: "center",
+                runtime: {
+                    pluginId: "InspectorTabs",
+                    instanceName: "inspectorTabs",
+                    room: "workspace.inspector.tabs"
+                },
+                state: {
+                    contexts: [{
+                        contextId: "ctx-inspector",
+                        title: "Inspector",
+                        content: {
+                            component: "ProjectPanel",
+                            runtime: {
+                                pluginId: "InspectorPane",
+                                instanceName: "inspectorPane",
+                                room: "workspace.inspector"
+                            }
+                        }
+                    }],
+                    activeContextId: "ctx-inspector"
+                }
+            }]
+        });
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let tabbedPane = root.getChildrenInRole("center")[0];
+        let content = tabbedPane.getContextComponent("ctx-inspector");
+        let registeredContent = bus.getPluginInstanceResolver().resolve({
+            pluginId: "InspectorPane",
+            instanceId: "inspectorPane"
+        });
+
+        expect(content).toBeInstanceOf(ProjectPanel);
+        expect(registeredContent).toBe(content);
+        expect(bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "InspectorPane",
+            instanceId: "inspectorPane"
+        })).toMatchObject({
+            pluginId: "InspectorPane",
+            runtime: {
+                instanceName: "inspectorPane",
+                room: "workspace.inspector"
+            }
+        });
+    });
+
     it("uses configured project-level component transport participants during env bootstrap", () => {
         let componentFactory = new ComponentFactory({
             ProjectPanel: ProjectPanel

@@ -2,11 +2,44 @@
 
 import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import TopBar from "../../src/components/TopBar.js";
 import {
     WORKSPACE_HOST_CAPABILITY,
     WORKSPACE_HOST_CAPABILITY_DECLARATION
 } from "../../src/planning/WorkspaceCapabilityNames.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
+
+function createComponentTestEnvironment(config) {
+    let currentDefinition = config;
+    let createdComponents = [];
+
+    return {
+        createdComponents,
+        getDefinition() {
+            return currentDefinition;
+        },
+        setDefinition(definition) {
+            currentDefinition = definition;
+        },
+        withDefinition(definition, callback) {
+            let previousDefinition = currentDefinition;
+            currentDefinition = definition;
+            try {
+                callback();
+            } finally {
+                currentDefinition = previousDefinition;
+            }
+        },
+        createComponent(componentType) {
+            let component = new TopBar();
+            component.setComponentConfigName(componentType);
+            return component;
+        },
+        notifyComponentCreated(event) {
+            createdComponents.push(event.getValue());
+        }
+    };
+}
 
 describe("TabbedPane", () => {
 
@@ -203,5 +236,108 @@ describe("TabbedPane", () => {
         expect(tabbedPane.resolveContextId({
             index: 99
         })).toBe(null);
+    });
+
+    it("roundtrips context state without serializing tab container children", () => {
+        let tabbedPane = new TabbedPane();
+        let content = new TopBar();
+
+        content.setComponentConfigName("InspectorPane");
+        content.setRuntimeContract({
+            pluginId: "InspectorPane",
+            instanceName: "rightInspectorPane",
+            room: "workspace.inspector"
+        });
+        tabbedPane.setContentSwitchStrategy("active-mounted");
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Inspector",
+            icon: "<svg>i</svg>",
+            closable: false,
+            dirty: true,
+            tooltip: "Inspector context",
+            contextData: {
+                source: "layout"
+            },
+            content: content,
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "Preview",
+            select: true
+        });
+        tabbedPane.addDisabledContextIds(["ctx-a"]);
+
+        let config = tabbedPane.toConfig();
+
+        expect(config.children).toBeUndefined();
+        expect(config.state).toEqual({
+            contentSwitchStrategy: "active-mounted",
+            contexts: [{
+                contextId: "ctx-a",
+                title: "Inspector",
+                icon: "<svg>i</svg>",
+                closable: false,
+                dirty: true,
+                tooltip: "Inspector context",
+                contextData: {
+                    source: "layout"
+                },
+                content: {
+                    component: "InspectorPane",
+                    runtime: {
+                        pluginId: "InspectorPane",
+                        instanceName: "rightInspectorPane",
+                        room: "workspace.inspector"
+                    }
+                }
+            }, {
+                contextId: "ctx-b",
+                title: "Preview"
+            }],
+            activeContextId: "ctx-b",
+            disabledContextIds: ["ctx-a"]
+        });
+
+        let restored = new TabbedPane();
+        let environment = createComponentTestEnvironment(config);
+
+        restored.buildFromEnvironment(environment);
+
+        expect(restored.getContentSwitchStrategy()).toBe("active-mounted");
+        expect(restored.getContextDescriptors()).toEqual([{
+            contextId: "ctx-a",
+            label: "Inspector",
+            icon: "<svg>i</svg>",
+            active: false,
+            disabled: true,
+            closable: false,
+            dirty: true,
+            tooltip: "Inspector context",
+            contextData: {
+                source: "layout"
+            }
+        }, {
+            contextId: "ctx-b",
+            label: "Preview",
+            icon: null,
+            active: true,
+            disabled: false,
+            closable: true,
+            dirty: false,
+            tooltip: "Preview",
+            contextData: {}
+        }]);
+        expect(restored.getActiveContextId()).toBe("ctx-b");
+        expect(restored.getDisabledContextIds()).toEqual(["ctx-a"]);
+        expect(restored.getContextComponent("ctx-a")).toBeInstanceOf(TopBar);
+        expect(restored.getContextComponent("ctx-a").getComponentConfigName()).toBe("InspectorPane");
+        expect(restored.getContextComponent("ctx-a").getRuntimeIdentity()).toEqual({
+            pluginId: "InspectorPane",
+            instanceName: "rightInspectorPane",
+            room: "workspace.inspector"
+        });
+        expect(environment.createdComponents).toHaveLength(1);
     });
 });

@@ -236,6 +236,40 @@ environment не должен терять root/current definition, а `toConfig
 публичный API. Полезные вложенные компоненты при этом остаются в `children`;
 служебные `Slot`/`Tool` не протекают в дерево полезных компонентов.
 
+Для `TabbedPane` вкладки тоже являются state владельца, а не дочерними полезными
+component nodes. Каноническая форма - `state.contexts`; содержимое вкладки, если
+оно является компонентом, живет внутри конкретного context entry:
+
+```json
+{
+    "component": "TabbedPane",
+    "role": "right",
+    "state": {
+        "contentSwitchStrategy": "active-mounted",
+        "contexts": [
+            {
+                "contextId": "inspector",
+                "title": "Inspector",
+                "content": {
+                    "component": "InspectorPane",
+                    "runtime": {
+                        "pluginId": "InspectorPane",
+                        "instanceName": "rightInspectorPane",
+                        "room": "workspace.inspector"
+                    }
+                }
+            }
+        ],
+        "activeContextId": "inspector"
+    }
+}
+```
+
+`TabContainer`, `Tab` и mounted tab content не должны протекать как обычные
+`children` `TabbedPane`. Root `TabbedPane` восстанавливает contexts через свой
+public API и регистрирует созданные content components через component creation
+events.
+
 Frame-level export должен сохранять runtime envelope исходного конфига:
 `platform`, `mountSelector`, `styles`, `plugins`, `automation` и другие top-level
 секции не являются layout-деревом и не должны теряться при сохранении интерфейса.

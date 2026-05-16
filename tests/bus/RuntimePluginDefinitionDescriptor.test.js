@@ -183,16 +183,30 @@ describe("RuntimePluginDefinitionDescriptor", () => {
             },
             getType() {
                 return "system";
+            },
+            getRuntimeInstanceName() {
+                return "topBar";
+            },
+            getRuntimeRoom() {
+                return "platform.chrome";
             }
         });
 
         expect(descriptor).toMatchObject({
             pluginId: "TopBar",
             pluginType: "system",
+            runtime: {
+                instanceName: "topBar",
+                room: "platform.chrome"
+            },
             transport: {
                 accept: {},
                 publish: {},
                 subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "TopBar",
+                instanceName: "topBar"
             },
             manifest: {
                 identity: {

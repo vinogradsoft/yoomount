@@ -3,7 +3,10 @@ import {
     normalizeSupportedVisualRuntimeProfiles,
     normalizeVisualRuntimeProfile
 } from "./VisualRuntimeProfile";
-import {resolvePluginId} from "./PluginIdentity";
+import {
+    resolvePluginId,
+    resolvePluginInstanceName
+} from "./PluginIdentity";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -79,6 +82,21 @@ function resolveDefaultRuntimeProfile(plugin, supportedProfiles = []) {
     return supportedProfiles.length > 0 ? supportedProfiles[0] : null;
 }
 
+function resolveRuntimeRoom(plugin = null) {
+    if (plugin == null || typeof plugin !== "object") {
+        return null;
+    }
+
+    if (typeof plugin.getRuntimeRoom === "function") {
+        let room = resolveString(plugin.getRuntimeRoom());
+        if (room != null) {
+            return room;
+        }
+    }
+
+    return resolveString(plugin.runtimeRoom);
+}
+
 export function createRuntimePluginDefinitionDescriptor(plugin = null) {
     if (plugin == null || typeof plugin !== "object") {
         return null;
@@ -113,9 +131,30 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
         : {};
     let supportedProfiles = resolveSupportedRuntimeProfiles(plugin);
     let defaultProfile = resolveDefaultRuntimeProfile(plugin, supportedProfiles);
+    let instanceName = resolvePluginInstanceName(plugin);
+    let room = resolveRuntimeRoom(plugin);
     let capabilities = typeof plugin.getCapabilityDeclarations === "function"
         ? cloneValue(plugin.getCapabilityDeclarations() || [])
         : [];
+    let runtime = {
+        lazyLoad: false,
+        deferredEndpointAllowed: false,
+        supportedProfiles: cloneValue(supportedProfiles),
+        defaultProfile: defaultProfile
+    };
+    if (instanceName != null) {
+        runtime.instanceName = instanceName;
+    }
+    if (room != null) {
+        runtime.room = room;
+    }
+    let registerMeta = {
+        pluginId: pluginId,
+        self: null
+    };
+    if (instanceName != null) {
+        registerMeta.instanceName = instanceName;
+    }
     return {
         pluginId: pluginId,
         manifest: {
@@ -158,20 +197,12 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
             }
         },
         pluginType: pluginType,
-        runtime: {
-            lazyLoad: false,
-            deferredEndpointAllowed: false,
-            supportedProfiles: cloneValue(supportedProfiles),
-            defaultProfile: defaultProfile
-        },
+        runtime: runtime,
         transport: {
             accept: accept,
             publish: publish,
             subscribe: subscribe
         },
-        registerMeta: {
-            pluginId: pluginId,
-            self: null
-        }
+        registerMeta: registerMeta
     };
 }
