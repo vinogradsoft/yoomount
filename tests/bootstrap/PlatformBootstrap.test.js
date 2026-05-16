@@ -88,6 +88,13 @@ function collectComponentNodes(node, output = []) {
         collectComponentNodes(children[i], output);
     }
 
+    let layoutChildren = node.layout != null && Array.isArray(node.layout.children)
+        ? node.layout.children
+        : [];
+    for (let i = 0; i < layoutChildren.length; i++) {
+        collectComponentNodes(layoutChildren[i], output);
+    }
+
     return output;
 }
 
@@ -1315,13 +1322,24 @@ describe("PlatformBootstrap", () => {
     });
 
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {
-        let nodes = collectComponentNodes(loadDistEnv("studio"));
+        let env = loadDistEnv("studio");
+        let nodes = collectComponentNodes(env);
         let tabbedPaneNodes = nodes.filter((node) => node.component === "TabbedPane");
+        let externalHostNodes = nodes.filter((node) => node.component === "ExternalPluginHost");
 
+        expect(env).not.toHaveProperty("children");
+        expect(env.layout.children).toBeTruthy();
         expect(tabbedPaneNodes.map((node) => node.runtime.instanceName).sort()).toEqual([
             "inspectorTabs",
             "workspaceTabs"
         ]);
+        expect(externalHostNodes.map((node) => node.runtime.instanceName)).toEqual([
+            "plugVisHost"
+        ]);
+        expect(externalHostNodes[0].state.target).toEqual({
+            pluginId: "PlugVis",
+            instanceId: null
+        });
 
         for (let i = 0; i < nodes.length; i++) {
             expect(nodes[i]).not.toHaveProperty("space");
@@ -1339,7 +1357,10 @@ describe("PlatformBootstrap", () => {
             }
         });
         let bus = new Bus();
-        let environment = bootstrap.createEnvironment(loadDistEnv("studio"));
+        let runtimeConfig = new RuntimeConfig({
+            jsonObject: loadDistEnv("studio")
+        });
+        let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let root = new TestRoot();
 
         bootstrap.bindEnvironmentToRuntime(environment, bus);
@@ -1354,13 +1375,23 @@ describe("PlatformBootstrap", () => {
             pluginId: "InspectorTabs",
             instanceId: "inspectorTabs"
         });
+        let plugVisHost = bus.getPluginInstanceResolver().resolve({
+            pluginId: "PlugVisHost",
+            instanceId: "plugVisHost"
+        });
 
         expect(rightComponents.map((component) => component.getName())).toEqual([
             "Palettes",
+            "ExternalPluginHost",
             "TabbedPane"
         ]);
         expect(workspaceTabs).toBeTruthy();
         expect(inspectorTabs).toBeTruthy();
+        expect(plugVisHost).toBeTruthy();
+        expect(plugVisHost.getComponent().getTarget()).toEqual({
+            pluginId: "PlugVis",
+            instanceId: null
+        });
         expect(bus.getPluginReferenceResolver().getPresentation({
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"
