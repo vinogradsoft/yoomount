@@ -949,6 +949,7 @@ describe("PlatformBootstrap", () => {
         }));
         let workspaceTabs = first.frame.getChildrenInRole("center")[0];
         let previewPane = new ProjectPanel();
+        let previewDetailsTabs = new TabbedPane();
 
         previewPane.setComponentConfigName("ProjectPanel");
         previewPane.setRuntimeContract({
@@ -956,6 +957,13 @@ describe("PlatformBootstrap", () => {
             instanceName: "previewPane",
             room: "workspace.preview"
         });
+        previewDetailsTabs.setRuntimeContract({
+            pluginId: "PreviewDetailsTabs",
+            instanceName: "previewDetailsTabs",
+            room: "workspace.preview.details",
+            transport: {}
+        });
+        previewPane.addTo("details", previewDetailsTabs);
         workspaceTabs.openContext({
             contextId: "ctx-preview",
             title: "Preview",
@@ -967,6 +975,44 @@ describe("PlatformBootstrap", () => {
             pluginId: "PreviewPane",
             instanceId: "previewPane"
         })).toBe(previewPane);
+        expect(first.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "PreviewPane",
+            instanceId: "previewPane"
+        })).toBeTruthy();
+        expect(first.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewDetailsTabs",
+            instanceId: "previewDetailsTabs"
+        }).getComponent()).toBe(previewDetailsTabs);
+
+        workspaceTabs.closeContext("ctx-preview");
+
+        expect(first.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewPane",
+            instanceId: "previewPane"
+        })).toBe(null);
+        expect(first.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "PreviewPane",
+            instanceId: "previewPane"
+        })).toBe(null);
+        expect(first.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewDetailsTabs",
+            instanceId: "previewDetailsTabs"
+        })).toBe(null);
+        expect(first.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "PreviewDetailsTabs",
+            instanceId: "previewDetailsTabs"
+        })).toBe(null);
+
+        workspaceTabs.openContext({
+            contextId: "ctx-preview",
+            title: "Preview",
+            content: previewPane,
+            select: true
+        });
+        expect(first.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewDetailsTabs",
+            instanceId: "previewDetailsTabs"
+        }).getComponent()).toBe(previewDetailsTabs);
 
         let exported = first.frame.toConfig();
 
@@ -1073,9 +1119,71 @@ describe("PlatformBootstrap", () => {
             pluginId: "PreviewPane",
             instanceId: "previewPane"
         })).toBe(restoredTabs.getContextComponent("ctx-preview"));
+        let restoredPreviewDetailsTabs = restoredTabs
+            .getContextComponent("ctx-preview")
+            .getChildrenInRole("details")[0];
+        expect(second.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewDetailsTabs",
+            instanceId: "previewDetailsTabs"
+        }).getComponent()).toBe(restoredPreviewDetailsTabs);
         expect(restoredInstruments.getStateEnvironment()).toEqual(exported.children[1].state);
         expect(restoredPalettes.getStateEnvironment()).toEqual(exported.children[2].state);
         expect(second.frame.toConfig()).toEqual(exported);
+    });
+
+    it("tracks runtime components added directly to the live frame", () => {
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            queueTransportFactory() {
+                return {
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            },
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: {
+                name: "dynamic-frame-env",
+                children: []
+            }
+        }));
+        let panel = new ProjectPanel();
+        panel.setComponentConfigName("ProjectPanel");
+        panel.setRuntimeContract({
+            pluginId: "DynamicRootPanel",
+            instanceName: "dynamicRootPanel",
+            room: "workspace.dynamic.root"
+        });
+
+        runtime.frame.addTo("right", panel);
+
+        expect(runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "DynamicRootPanel",
+            instanceId: "dynamicRootPanel"
+        })).toBe(panel);
+        expect(runtime.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "DynamicRootPanel",
+            instanceId: "dynamicRootPanel"
+        })).toBeTruthy();
+
+        runtime.frame.removeComponent(panel);
+
+        expect(runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "DynamicRootPanel",
+            instanceId: "dynamicRootPanel"
+        })).toBe(null);
+        expect(runtime.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "DynamicRootPanel",
+            instanceId: "dynamicRootPanel"
+        })).toBe(null);
     });
 
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {

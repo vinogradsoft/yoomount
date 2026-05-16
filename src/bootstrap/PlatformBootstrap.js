@@ -16,7 +16,9 @@ import createQueueTransport from "../bus/QueueTransportFactory";
 import ComponentTransportParticipantFactory from "../components/transport/ComponentTransportParticipantFactory";
 
 const RUNTIME_PARTICIPANT_KEY = Symbol("platform-runtime-participant");
-const RUNTIME_CHILD_LISTENER_KEY = Symbol("platform-runtime-child-listener");
+const RUNTIME_CHILD_REGISTRATION_LISTENER_KEY = Symbol("platform-runtime-child-registration-listener");
+const RUNTIME_CHILD_REMOVAL_LISTENER_KEY = Symbol("platform-runtime-child-removal-listener");
+const RUNTIME_REGISTERED_COMPONENT_KEY = Symbol("platform-runtime-registered-component");
 
 function normalizeDescriptors(descriptors) {
     if (Array.isArray(descriptors)) {
@@ -133,7 +135,7 @@ export default class PlatformBootstrap {
         frame.setBus(bus);
         this.exposeDebugBus(bus);
         this.loadSystemStyles(config.getJsonObject().styles);
-        this.bindEnvironmentToRuntime(environment, bus);
+        this.bindEnvironmentToRuntime(environment, bus, frame);
         frame.buildFromEnvironment(environment);
         frame.setVisible(true);
         this.publishConfiguredPlugins(config, bus);
@@ -366,47 +368,99 @@ export default class PlatformBootstrap {
         return new ComponentTransportParticipantFactory(factory);
     }
 
-    bindEnvironmentToRuntime(environment, bus) {
+    bindEnvironmentToRuntime(environment, bus, rootComponent = null) {
         let componentTransportParticipantFactory = this.componentTransportParticipantFactory;
+        let unregisterRuntimeComponent = (component) => {
+            if (component == null
+                || typeof component !== "object"
+                || component[RUNTIME_REGISTERED_COMPONENT_KEY] !== true) {
+                return null;
+            }
+
+            let participant = component[RUNTIME_PARTICIPANT_KEY] || component;
+            if (typeof bus.unregisterPlugin !== "function") {
+                return null;
+            }
+            component[RUNTIME_REGISTERED_COMPONENT_KEY] = false;
+            let removed = bus.unregisterPlugin(participant);
+            let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
+                ? bus.getPluginDefinitionRegistry()
+                : null;
+            let definition = participant != null && typeof participant.getDefinitionDescriptor === "function"
+                ? participant.getDefinitionDescriptor()
+                : null;
+            if (definitionRegistry != null
+                && definition != null
+                && typeof definitionRegistry.remove === "function") {
+                definitionRegistry.remove(definition);
+            }
+            return removed;
+        };
+        let unregisterRuntimeComponentTree = (component) => {
+            let children = this.resolveRuntimeChildren(component);
+            for (let i = children.length - 1; i >= 0; i--) {
+                unregisterRuntimeComponentTree(children[i]);
+            }
+            return unregisterRuntimeComponent(component);
+        };
         let registerRuntimeComponent = (component, {requireRuntimeIdentity = false} = {}) => {
             if (component == null || typeof component !== "object") {
                 return null;
             }
-            if (requireRuntimeIdentity
-                && (typeof component.getRuntimePluginId !== "function" || component.getRuntimePluginId() == null)) {
-                return null;
+
+            if (typeof component.setBus === "function") {
+                component.setBus(bus);
             }
 
-            component.setBus(bus);
-            let participant = this.resolveRuntimeParticipant(component, componentTransportParticipantFactory);
-            let instanceRegistry = typeof bus.getPluginInstanceRegistry === "function"
-                ? bus.getPluginInstanceRegistry()
-                : null;
-            let participantInstanceId = instanceRegistry != null && typeof instanceRegistry.resolveInstanceId === "function"
-                ? instanceRegistry.resolveInstanceId(participant)
-                : null;
-            let registered = participantInstanceId != null
-                ? instanceRegistry.getInstanceById(participantInstanceId) != null
-                : instanceRegistry != null && typeof instanceRegistry.hasInstance === "function"
-                    ? instanceRegistry.hasInstance(participant)
-                    : false;
-            let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
-                ? bus.getPluginDefinitionRegistry()
-                : null;
-            let definition = createRuntimePluginDefinitionDescriptor(participant);
-            assignPluginDefinitionDescriptor(participant, definition);
-            if (definitionRegistry != null
-                && typeof definitionRegistry.upsert === "function"
-                && definition != null) {
-                definitionRegistry.upsert(definition);
-            }
-            if (definition != null && registered !== true) {
-                bus.registerPlugin(participant);
+            let participant = null;
+            if (this.shouldRegisterRuntimeParticipant(component, requireRuntimeIdentity)) {
+                participant = this.resolveRuntimeParticipant(component, componentTransportParticipantFactory);
+                let instanceRegistry = typeof bus.getPluginInstanceRegistry === "function"
+                    ? bus.getPluginInstanceRegistry()
+                    : null;
+                let participantInstanceId = instanceRegistry != null && typeof instanceRegistry.resolveInstanceId === "function"
+                    ? instanceRegistry.resolveInstanceId(participant)
+                    : null;
+                let registered = component[RUNTIME_REGISTERED_COMPONENT_KEY] === true
+                    ? true
+                    : participantInstanceId != null
+                        ? instanceRegistry.getInstanceById(participantInstanceId) != null
+                        : instanceRegistry != null && typeof instanceRegistry.hasInstance === "function"
+                            ? instanceRegistry.hasInstance(participant)
+                            : false;
+                let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
+                    ? bus.getPluginDefinitionRegistry()
+                    : null;
+                let definition = createRuntimePluginDefinitionDescriptor(participant);
+                assignPluginDefinitionDescriptor(participant, definition);
+                if (definitionRegistry != null
+                    && typeof definitionRegistry.upsert === "function"
+                    && definition != null) {
+                    definitionRegistry.upsert(definition);
+                }
+                if (definition != null) {
+                    if (registered !== true) {
+                        bus.registerPlugin(participant);
+                    }
+                    component[RUNTIME_REGISTERED_COMPONENT_KEY] = true;
+                }
             }
 
-            this.bindRuntimeChildRegistration(component, registerRuntimeComponent);
+            this.bindRuntimeChildLifecycle(component, registerRuntimeComponentTree, unregisterRuntimeComponentTree);
             return participant;
         };
+        let registerRuntimeComponentTree = (component, options = {}) => {
+            let participant = registerRuntimeComponent(component, options);
+            let children = this.resolveRuntimeChildren(component);
+            for (let i = 0; i < children.length; i++) {
+                registerRuntimeComponentTree(children[i], {
+                    requireRuntimeIdentity: true
+                });
+            }
+            return participant;
+        };
+
+        this.bindRuntimeChildLifecycle(rootComponent, registerRuntimeComponentTree, unregisterRuntimeComponentTree);
 
         environment.addCreationListener({
             componentCreated(event) {
@@ -414,6 +468,25 @@ export default class PlatformBootstrap {
                 registerRuntimeComponent(component);
             }
         });
+    }
+
+    hasRuntimePluginIdentity(component) {
+        return component != null
+            && typeof component.getRuntimePluginId === "function"
+            && component.getRuntimePluginId() != null;
+    }
+
+    shouldRegisterRuntimeParticipant(component, requireRuntimeIdentity = false) {
+        return requireRuntimeIdentity !== true
+            || this.hasRuntimePluginIdentity(component)
+            || component[RUNTIME_PARTICIPANT_KEY] != null;
+    }
+
+    resolveRuntimeChildren(component) {
+        if (component == null || !Array.isArray(component.components)) {
+            return [];
+        }
+        return component.components.filter((child) => child != null && typeof child === "object");
     }
 
     resolveRuntimeParticipant(component, componentTransportParticipantFactory) {
@@ -434,10 +507,16 @@ export default class PlatformBootstrap {
         return participant;
     }
 
-    bindRuntimeChildRegistration(component, registerRuntimeComponent) {
+    bindRuntimeChildLifecycle(component, registerRuntimeComponentTree, unregisterRuntimeComponentTree) {
+        let registered = this.bindRuntimeChildRegistration(component, registerRuntimeComponentTree);
+        let unregistered = this.bindRuntimeChildUnregistration(component, unregisterRuntimeComponentTree);
+        return registered || unregistered;
+    }
+
+    bindRuntimeChildRegistration(component, registerRuntimeComponentTree) {
         if (component == null
             || typeof component !== "object"
-            || component[RUNTIME_CHILD_LISTENER_KEY] != null
+            || component[RUNTIME_CHILD_REGISTRATION_LISTENER_KEY] != null
             || typeof component.addPropertyChangeListener !== "function") {
             return false;
         }
@@ -447,18 +526,44 @@ export default class PlatformBootstrap {
                 let child = event != null && typeof event.getNewValue === "function"
                     ? event.getNewValue()
                     : null;
-                registerRuntimeComponent(child, {
+                registerRuntimeComponentTree(child, {
                     requireRuntimeIdentity: true
                 });
             }
         };
-        Object.defineProperty(component, RUNTIME_CHILD_LISTENER_KEY, {
+        Object.defineProperty(component, RUNTIME_CHILD_REGISTRATION_LISTENER_KEY, {
             configurable: true,
             enumerable: false,
             writable: true,
             value: listener
         });
         component.addPropertyChangeListener(listener, component.contextSupport.COMPONENT_ADDED);
+        return true;
+    }
+
+    bindRuntimeChildUnregistration(component, unregisterRuntimeComponentTree) {
+        if (component == null
+            || typeof component !== "object"
+            || component[RUNTIME_CHILD_REMOVAL_LISTENER_KEY] != null
+            || typeof component.addPropertyChangeListener !== "function") {
+            return false;
+        }
+
+        let listener = {
+            firePropertyChange(event) {
+                let child = event != null && typeof event.getNewValue === "function"
+                    ? event.getNewValue()
+                    : null;
+                unregisterRuntimeComponentTree(child);
+            }
+        };
+        Object.defineProperty(component, RUNTIME_CHILD_REMOVAL_LISTENER_KEY, {
+            configurable: true,
+            enumerable: false,
+            writable: true,
+            value: listener
+        });
+        component.addPropertyChangeListener(listener, component.contextSupport.COMPONENT_REMOVED);
         return true;
     }
 
