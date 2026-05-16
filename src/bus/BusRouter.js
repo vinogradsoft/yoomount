@@ -10,7 +10,8 @@ import PluginTransportSender from "./PluginTransportSender";
 import {
     normalizeTransportMessageDescriptors,
     resolveTransportMessageFamily,
-    resolveTransportMessageRoom
+    resolveTransportMessageRoom,
+    resolveTransportMessageScope
 } from "./TransportMessageDescriptor";
 import {
     resolveBusMessageFamily,
@@ -372,6 +373,7 @@ export default class BusRouter {
             name: resolveString(messageName),
             family: resolveTransportMessageFamily(descriptor),
             room: resolveTransportMessageRoom(descriptor),
+            scope: resolveTransportMessageScope(descriptor),
             routing: descriptor != null && typeof descriptor === "object" && typeof descriptor.routing === "string"
                 ? descriptor.routing
                 : null

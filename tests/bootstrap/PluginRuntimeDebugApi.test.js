@@ -195,7 +195,9 @@ describe("PluginRuntimeDebugApi", () => {
                     }
                 },
                 subscribe: {
-                    REGISTER_COMPLETE: {}
+                    REGISTER_COMPLETE: {
+                        scope: "exact"
+                    }
                 },
                 publish: {
                     WORKSPACE_CONTEXT_OPENED: {}
@@ -229,7 +231,9 @@ describe("PluginRuntimeDebugApi", () => {
                     }
                 },
                 subscribe: {
-                    REGISTER_COMPLETE: {}
+                    REGISTER_COMPLETE: {
+                        scope: "exact"
+                    }
                 },
                 publish: {
                     WORKSPACE_CONTEXT_OPENED: {}

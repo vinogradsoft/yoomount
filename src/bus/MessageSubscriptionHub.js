@@ -5,6 +5,7 @@ import {
 } from "./BusMessageDescriptor";
 import {resolveSubscribedTransportHandlers} from "./TransportHandlerContract";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
+import {resolveTransportMessageScope, TRANSPORT_MESSAGE_SCOPES} from "./TransportMessageDescriptor";
 
 const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
 
@@ -23,7 +24,8 @@ function resolveRouteDescriptor(input = null, descriptor = null) {
                 : null,
             room: descriptor != null && typeof descriptor === "object"
                 ? resolveString(descriptor.room)
-                : null
+                : null,
+            scope: resolveTransportMessageScope(descriptor) || TRANSPORT_MESSAGE_SCOPES.EXACT
         };
     }
 
@@ -31,14 +33,16 @@ function resolveRouteDescriptor(input = null, descriptor = null) {
         return {
             name: resolveBusMessageName(input),
             family: resolveBusMessageFamily(input),
-            room: resolveBusMessageRoom(input)
+            room: resolveBusMessageRoom(input),
+            scope: resolveTransportMessageScope(input) || TRANSPORT_MESSAGE_SCOPES.EXACT
         };
     }
 
     return {
         name: null,
         family: null,
-        room: null
+        room: null,
+        scope: TRANSPORT_MESSAGE_SCOPES.EXACT
     };
 }
 
@@ -48,6 +52,14 @@ function resolveFamilyKey(family = null) {
 
 function resolveRoomKey(room = null) {
     return room == null ? UNSCOPED_ROUTE_KEY : room;
+}
+
+function resolveScopeKey(scope = null) {
+    let normalized = resolveString(scope);
+    if (normalized === TRANSPORT_MESSAGE_SCOPES.BRANCH || normalized === TRANSPORT_MESSAGE_SCOPES.GLOBAL) {
+        return normalized;
+    }
+    return TRANSPORT_MESSAGE_SCOPES.EXACT;
 }
 
 function appendSubscribers(target, subscribers = null) {
@@ -81,12 +93,21 @@ export default class MessageSubscriptionHub {
             subscribersByFamily.set(familyKey, new Map());
         }
 
-        let subscribersByRoom = subscribersByFamily.get(familyKey);
-        let roomKey = resolveRoomKey(routeDescriptor.room);
-        let subscribers = subscribersByRoom.get(roomKey);
+        let subscribersByScope = subscribersByFamily.get(familyKey);
+        let scopeKey = resolveScopeKey(routeDescriptor.scope);
+        let scopedSubscribers = subscribersByScope.get(scopeKey);
+        if (scopedSubscribers == null) {
+            scopedSubscribers = new Map();
+            subscribersByScope.set(scopeKey, scopedSubscribers);
+        }
+
+        let roomKey = scopeKey === TRANSPORT_MESSAGE_SCOPES.GLOBAL
+            ? UNSCOPED_ROUTE_KEY
+            : resolveRoomKey(routeDescriptor.room);
+        let subscribers = scopedSubscribers.get(roomKey);
         if (subscribers == null) {
             subscribers = [];
-            subscribersByRoom.set(roomKey, subscribers);
+            scopedSubscribers.set(roomKey, subscribers);
         }
 
         if (subscribers.indexOf(plugin) === -1) {
@@ -141,16 +162,25 @@ export default class MessageSubscriptionHub {
     }
 
     appendSubscribersForRoute(target, subscribersByFamily, family = null, room = null) {
-        let subscribersByRoom = subscribersByFamily.get(resolveFamilyKey(family));
-        if (!(subscribersByRoom instanceof Map) || subscribersByRoom.size === 0) {
+        let subscribersByScope = subscribersByFamily.get(resolveFamilyKey(family));
+        if (!(subscribersByScope instanceof Map) || subscribersByScope.size === 0) {
             return;
         }
 
-        let roomKeys = resolveRoomRouteKeys(room, {
-            includeUnscoped: true
-        });
+        let exactSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.EXACT);
+        if (exactSubscribers instanceof Map) {
+            appendSubscribers(target, exactSubscribers.get(resolveRoomKey(room)));
+        }
+
+        let branchSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.BRANCH);
+        let roomKeys = resolveRoomRouteKeys(room);
         for (let i = 0; i < roomKeys.length; i++) {
-            appendSubscribers(target, subscribersByRoom.get(roomKeys[i]));
+            appendSubscribers(target, branchSubscribers instanceof Map ? branchSubscribers.get(roomKeys[i]) : null);
+        }
+
+        let globalSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.GLOBAL);
+        if (globalSubscribers instanceof Map) {
+            appendSubscribers(target, globalSubscribers.get(UNSCOPED_ROUTE_KEY));
         }
     }
 
@@ -161,13 +191,21 @@ export default class MessageSubscriptionHub {
         }
 
         let familyKey = resolveFamilyKey(routeDescriptor.family);
-        let subscribersByRoom = subscribersByFamily.get(familyKey);
-        if (!(subscribersByRoom instanceof Map) || subscribersByRoom.size === 0) {
+        let subscribersByScope = subscribersByFamily.get(familyKey);
+        if (!(subscribersByScope instanceof Map) || subscribersByScope.size === 0) {
             return;
         }
 
-        let roomKey = resolveRoomKey(routeDescriptor.room);
-        let subscribers = subscribersByRoom.get(roomKey);
+        let scopeKey = resolveScopeKey(routeDescriptor.scope);
+        let scopedSubscribers = subscribersByScope.get(scopeKey);
+        if (!(scopedSubscribers instanceof Map) || scopedSubscribers.size === 0) {
+            return;
+        }
+
+        let roomKey = scopeKey === TRANSPORT_MESSAGE_SCOPES.GLOBAL
+            ? UNSCOPED_ROUTE_KEY
+            : resolveRoomKey(routeDescriptor.room);
+        let subscribers = scopedSubscribers.get(roomKey);
         if (!Array.isArray(subscribers) || subscribers.length === 0) {
             return;
         }
@@ -178,10 +216,14 @@ export default class MessageSubscriptionHub {
         }
 
         if (subscribers.length === 0) {
-            subscribersByRoom.delete(roomKey);
+            scopedSubscribers.delete(roomKey);
         }
 
-        if (subscribersByRoom.size === 0) {
+        if (scopedSubscribers.size === 0) {
+            subscribersByScope.delete(scopeKey);
+        }
+
+        if (subscribersByScope.size === 0) {
             subscribersByFamily.delete(familyKey);
         }
 

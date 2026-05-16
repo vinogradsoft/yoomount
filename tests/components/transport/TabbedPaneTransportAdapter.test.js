@@ -186,7 +186,8 @@ describe("TabbedPaneTransportAdapter", () => {
             },
             subscribe: {
                 WORKSPACE_CHANGED: {
-                    family: "event"
+                    family: "event",
+                    scope: "exact"
                 }
             }
         });

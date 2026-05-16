@@ -311,17 +311,20 @@ describe("BusRouter", () => {
         });
     });
 
-    it("matches room-scoped subscribers exactly and still includes unscoped subscribers as fallback observers", () => {
+    it("matches exact room subscribers only on the declared room and uses explicit global observers", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
         let roomSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
-            room: "workspace.editor"
+            room: "workspace.editor",
+            scope: "exact"
         });
-        let unscopedSubscriber = createSubscriber("TOPIC_CHANGED");
+        let globalSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            scope: "global"
+        });
 
         router.registerPlugin(publisher);
         router.subscribeDeclaredMessages(roomSubscriber);
-        router.subscribeDeclaredMessages(unscopedSubscriber);
+        router.subscribeDeclaredMessages(globalSubscriber);
 
         router.dispatch({name: "TOPIC_CHANGED", room: "workspace.editor", payload: {version: 1}});
         router.dispatch({name: "TOPIC_CHANGED", room: "workspace.preview", payload: {version: 2}});
@@ -333,14 +336,15 @@ describe("BusRouter", () => {
             room: "workspace.editor",
             payload: {version: 1}
         });
-        expect(unscopedSubscriber.handler).toHaveBeenCalledTimes(3);
+        expect(globalSubscriber.handler).toHaveBeenCalledTimes(3);
     });
 
-    it("includes parent-room subscribers for descendant published messages", () => {
+    it("includes branch subscribers for descendant published messages", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
         let parentSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
-            room: "workspace"
+            room: "workspace",
+            scope: "branch"
         });
 
         router.registerPlugin(publisher);
@@ -352,6 +356,40 @@ describe("BusRouter", () => {
             name: "TOPIC_CHANGED",
             room: "workspace.document.selection",
             payload: {version: 1}
+        });
+    });
+
+    it("does not include exact parent-room subscribers for descendant published messages", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let parentSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace",
+            scope: "exact"
+        });
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(parentSubscriber);
+        router.dispatch({name: "TOPIC_CHANGED", room: "workspace.document.selection", payload: {version: 1}});
+
+        expect(parentSubscriber.handler).not.toHaveBeenCalled();
+    });
+
+    it("does not use unscoped exact subscribers as room-wide observers", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let unscopedSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            scope: "exact"
+        });
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(unscopedSubscriber);
+        router.dispatch({name: "TOPIC_CHANGED", room: "workspace.editor", payload: {version: 1}});
+        router.dispatch({name: "TOPIC_CHANGED", payload: {version: 2}});
+
+        expect(unscopedSubscriber.handler).toHaveBeenCalledTimes(1);
+        expect(unscopedSubscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            payload: {version: 2}
         });
     });
 

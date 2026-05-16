@@ -1,3 +1,9 @@
+export const TRANSPORT_MESSAGE_SCOPES = Object.freeze({
+    EXACT: "exact",
+    BRANCH: "branch",
+    GLOBAL: "global"
+});
+
 function cloneDescriptorValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneDescriptorValue(item));
@@ -73,11 +79,30 @@ export function resolveTransportMessageFamily(descriptor = null) {
         : null;
 }
 
+function resolveTransportScopeValue(value = null) {
+    let scope = resolveString(value);
+    if (scope === TRANSPORT_MESSAGE_SCOPES.EXACT
+        || scope === TRANSPORT_MESSAGE_SCOPES.BRANCH
+        || scope === TRANSPORT_MESSAGE_SCOPES.GLOBAL) {
+        return scope;
+    }
+
+    return null;
+}
+
+export function resolveTransportMessageScope(descriptor = null) {
+    return descriptor != null && typeof descriptor === "object"
+        ? resolveTransportScopeValue(descriptor.scope)
+        : null;
+}
+
 export function normalizeTransportMessageDescriptors(input = null, {
-    applyDescriptor = null
+    applyDescriptor = null,
+    defaultScope = null
 } = {}) {
     let normalized = {};
     let messageNames = resolveMessageNames(input);
+    let resolvedDefaultScope = resolveTransportScopeValue(defaultScope);
 
     for (let i = 0; i < messageNames.length; i++) {
         let messageName = messageNames[i];
@@ -87,6 +112,7 @@ export function normalizeTransportMessageDescriptors(input = null, {
             : descriptor;
         let family = resolveTransportMessageFamily(nextDescriptor);
         let room = resolveTransportMessageRoom(nextDescriptor);
+        let scope = resolveTransportMessageScope(nextDescriptor) || resolvedDefaultScope;
 
         normalized[messageName] = {
             ...nextDescriptor
@@ -98,7 +124,13 @@ export function normalizeTransportMessageDescriptors(input = null, {
             normalized[messageName].family = family;
         }
 
-        if (room == null) {
+        if (scope == null) {
+            delete normalized[messageName].scope;
+        } else {
+            normalized[messageName].scope = scope;
+        }
+
+        if (scope === TRANSPORT_MESSAGE_SCOPES.GLOBAL || room == null) {
             delete normalized[messageName].room;
             continue;
         }

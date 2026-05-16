@@ -367,17 +367,18 @@ Room - это не DOM-позиция и не component ownership. Это лог
 - все они работают через одну semantic room выбора объекта
 
 Плагин может слушать:
-- только свою room
-- родительскую room
-- global/unscoped messages
+- точную room через `scope: "exact"`; это default для `transport.subscribe`
+- room и все дочерние rooms через `scope: "branch"`
+- все rooms через `scope: "global"`
 - явно адресованные ему сообщения
 
 Какие уровни он слушает, должно следовать из его объявления, а не из случайного
-места в DOM или из имени компонента.
+места в DOM или из имени компонента. Подписка без `scope: "global"` и без room
+ловит только unscoped messages, а не все сообщения системы.
 
 В component runtime contract descriptor без `room` по умолчанию относится к
-`runtime.room` этого экземпляра. Если plugin должен слушать или публиковать
-глобально, это нужно написать явно:
+`runtime.room` этого экземпляра. Если transport descriptor должен быть
+глобальным, это нужно написать явно:
 
 ```json
 {
@@ -400,6 +401,24 @@ Room - это не DOM-позиция и не component ownership. Это лог
 
 В этом примере `SELECTION_CHANGED` слушается в `editor.selection`, а
 `APPLICATION_THEME_CHANGED` слушается глобально.
+
+Если нужен observer всей ветки, используется `scope: "branch"`:
+
+```json
+{
+    "runtime": {
+        "room": "editor",
+        "transport": {
+            "subscribe": {
+                "EDITOR_FACT_CHANGED": {
+                    "family": "fact",
+                    "scope": "branch"
+                }
+            }
+        }
+    }
+}
+```
 
 ## Общение между плагинами
 
@@ -497,6 +516,13 @@ Worker не должен становиться владельцем домен�
 replay backlog. Activation все равно запрашивается. Значение
 `deferredBufferLimit: 0` означает activation без replay backlog для этого message
 name, если overflow policy не `reject`.
+
+Surrogate/deferred endpoint не получает отдельный параллельный контракт. Система
+знает его по тому же manifest/definition descriptor, что и будущий реальный
+plugin: `pluginId`, `runtime.instanceName`/`instanceId`, `room`,
+`transport.accept`, `transport.publish`, `transport.subscribe` и capabilities.
+Именно этот descriptor заранее регистрирует accepted routes, subscribe scopes,
+deferred policy и debug identity до загрузки кода плагина.
 
 После загрузки реальный plugin instance должен получить только те buffered
 messages, которые еще допустимы. Устаревшие сообщения не должны выполняться

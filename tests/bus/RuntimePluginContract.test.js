@@ -41,7 +41,8 @@ describe("RuntimePluginContract", () => {
             subscribe: {
                 LOCAL_FACT: {
                     family: "event",
-                    room: "editor.selection"
+                    room: "editor.selection",
+                    scope: "exact"
                 }
             }
         });
@@ -52,13 +53,14 @@ describe("RuntimePluginContract", () => {
             subscribe: {
                 SIBLING_FACT: {
                     family: "event",
-                    room: "editor.sibling"
+                    room: "editor.sibling",
+                    scope: "exact"
                 },
                 GLOBAL_FACT: {
                     family: "event",
                     scope: "global"
                 },
-                LEGACY_GLOBAL_FACT: {
+                UNSCOPED_FACT: {
                     family: "event",
                     room: null
                 }
@@ -71,14 +73,16 @@ describe("RuntimePluginContract", () => {
             subscribe: {
                 SIBLING_FACT: {
                     family: "event",
-                    room: "editor.sibling"
+                    room: "editor.sibling",
+                    scope: "exact"
                 },
                 GLOBAL_FACT: {
                     family: "event",
                     scope: "global"
                 },
-                LEGACY_GLOBAL_FACT: {
-                    family: "event"
+                UNSCOPED_FACT: {
+                    family: "event",
+                    scope: "exact"
                 }
             }
         });
@@ -93,6 +97,11 @@ describe("RuntimePluginContract", () => {
             {
                 name: "global-command-registry",
                 scope: "global"
+            },
+            {
+                name: "workspace-host",
+                scope: "global",
+                room: "workspace.host"
             }
         ], {
             room: "editor.selection"
@@ -105,6 +114,11 @@ describe("RuntimePluginContract", () => {
             {
                 name: "global-command-registry",
                 scope: "global"
+            },
+            {
+                name: "workspace-host",
+                scope: "global",
+                room: "workspace.host"
             }
         ]);
     });

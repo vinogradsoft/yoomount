@@ -1,6 +1,7 @@
 import {
     normalizeTransportMessageDescriptors,
-    resolveTransportMessageNames
+    resolveTransportMessageNames,
+    TRANSPORT_MESSAGE_SCOPES
 } from "./TransportMessageDescriptor";
 import {
     normalizeSupportedVisualRuntimeProfiles,
@@ -127,11 +128,19 @@ function normalizePublishTransport(pluginConfig) {
 
 function normalizeSubscribeTransport(pluginConfig) {
     let transport = resolveTransportDescriptor(pluginConfig);
-    return normalizeTransportMessageDescriptors(transport.subscribe);
+    return normalizeTransportMessageDescriptors(transport.subscribe, {
+        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT
+    });
 }
 
 function resolveMessageDescriptors(input = null) {
     return normalizeTransportMessageDescriptors(input);
+}
+
+function resolveSubscribeDescriptors(input = null) {
+    return normalizeTransportMessageDescriptors(input, {
+        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT
+    });
 }
 
 function resolveMessageNames(input = null) {
@@ -167,7 +176,7 @@ function normalizeSubscribedDefinitionTransport(definition = null) {
         return {};
     }
 
-    return resolveMessageDescriptors(definition.transport.subscribe);
+    return resolveSubscribeDescriptors(definition.transport.subscribe);
 }
 
 function resolveAcceptedNames(definition = null) {
@@ -288,7 +297,7 @@ export function createPluginDefinitionDescriptor(input = null) {
             transport: {
                 accept: resolveAcceptDescriptors(transport.accept),
                 publish: resolveMessageDescriptors(transport.publish),
-                subscribe: resolveMessageDescriptors(transport.subscribe)
+                subscribe: resolveSubscribeDescriptors(transport.subscribe)
             },
             registerMeta: cloneDescriptorValue(input.registerMeta)
         };

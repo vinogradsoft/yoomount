@@ -1,4 +1,8 @@
-import {normalizeTransportMessageDescriptors} from "./TransportMessageDescriptor";
+import {
+    normalizeTransportMessageDescriptors,
+    resolveTransportMessageScope,
+    TRANSPORT_MESSAGE_SCOPES
+} from "./TransportMessageDescriptor";
 
 export function cloneRuntimeContractValue(value) {
     if (Array.isArray(value)) {
@@ -24,18 +28,14 @@ function resolveString(value) {
 
 function applyDefaultRoom(descriptor = {}, room = null) {
     let defaultRoom = resolveString(room);
-    let scope = resolveString(descriptor.scope);
+    let scope = resolveTransportMessageScope(descriptor);
 
     if (Object.prototype.hasOwnProperty.call(descriptor, "room")) {
         return descriptor;
     }
 
-    if (scope === "global") {
-        let globalDescriptor = {
-            ...descriptor
-        };
-        delete globalDescriptor.room;
-        return globalDescriptor;
+    if (scope === TRANSPORT_MESSAGE_SCOPES.GLOBAL) {
+        return descriptor;
     }
 
     if (defaultRoom == null) {
@@ -48,8 +48,9 @@ function applyDefaultRoom(descriptor = {}, room = null) {
     };
 }
 
-function normalizeTransportSection(input = null, room = null) {
+function normalizeTransportSection(input = null, room = null, options = {}) {
     return normalizeTransportMessageDescriptors(input, {
+        defaultScope: options.defaultScope,
         applyDescriptor(descriptor) {
             return applyDefaultRoom(descriptor, room);
         }
@@ -66,7 +67,9 @@ export function normalizeRuntimeTransportDescriptors(input = null, {
     return {
         accept: normalizeTransportSection(input.accept, room),
         publish: normalizeTransportSection(input.publish, room),
-        subscribe: normalizeTransportSection(input.subscribe, room)
+        subscribe: normalizeTransportSection(input.subscribe, room, {
+            defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT
+        })
     };
 }
 
