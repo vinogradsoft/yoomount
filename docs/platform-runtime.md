@@ -270,6 +270,12 @@ component nodes. Каноническая форма - `state.contexts`; сод�
 public API и регистрирует созданные content components через component creation
 events.
 
+Компонент, динамически добавленный в уже зарегистрированный runtime component,
+становится runtime plugin только если у него есть явный `runtime.pluginId`.
+Это позволяет live layout API добавлять полезные компоненты без обхода runtime
+registry, но не превращает служебные `Slot`, `Tool`, `Tab` и другие structural
+parts в plugin instances случайно.
+
 Frame-level export должен сохранять runtime envelope исходного конфига:
 `platform`, `mountSelector`, `styles`, `plugins`, `automation` и другие top-level
 секции не являются layout-деревом и не должны теряться при сохранении интерфейса.

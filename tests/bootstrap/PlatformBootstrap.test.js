@@ -963,6 +963,11 @@ describe("PlatformBootstrap", () => {
             select: true
         });
 
+        expect(first.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewPane",
+            instanceId: "previewPane"
+        })).toBe(previewPane);
+
         let exported = first.frame.toConfig();
 
         expect(exported).toMatchObject({
