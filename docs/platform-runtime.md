@@ -175,6 +175,45 @@ Debug API должен показывать repeated instances явно. В
 `describePluginInstances(pluginId)` descriptor содержит `pluginId`, `instanceId`,
 `room`, transport descriptors и capabilities конкретного live instance.
 
+External plugins - это такой же runtime participation layer, как component
+plugins, но с пользовательской технологией внутри: React, jQuery, iframe,
+legacy widget или любой другой runtime. Их нельзя сводить к panel placement.
+Есть два основных режима:
+
+1. Visible external plugin размещается в component tree через платформенную
+   оболочку `ExternalPluginHost`. Host является обычным component plugin,
+   участвует в layout ownership, имеет parent/role/state, а сам external plugin
+   остается runtime target внутри `state.target`:
+
+```json
+{
+    "component": "ExternalPluginHost",
+    "role": "right",
+    "runtime": {
+        "pluginId": "ReactEditorHost",
+        "instanceName": "reactEditorHost",
+        "room": "workspace.react.editor.host"
+    },
+    "state": {
+        "target": {
+            "pluginId": "ReactEditor",
+            "instanceId": "reactEditor"
+        },
+        "runtimeProfile": "dom-bound"
+    }
+}
+```
+
+2. Headless external plugin не обязан появляться в `layout.children`. Он может
+   жить только в `plugins.assembly`, слушать bus, работать в room, логировать,
+   синхронизировать или интегрироваться с внешней системой. В component tree он
+   появляется только если ему действительно нужен component ownership: parent
+   lifecycle, UI slot, host API или сохранение state вместе с layout.
+
+`placementArea` остается механизмом команды/presentation для существующих panel
+hosts, но не является canonical способом описывать layout. Canonical размещение
+видимого external plugin - `layout.children` + `ExternalPluginHost`.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.

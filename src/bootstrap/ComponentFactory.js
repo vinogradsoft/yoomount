@@ -3,6 +3,7 @@ import MenuBar from "../components/MenuBar";
 import Instruments from "../components/Instruments";
 import Palettes from "../components/Palettes";
 import TabbedPane from "../components/TabbedPane";
+import ExternalPluginHost from "../components/ExternalPluginHost";
 
 export default class ComponentFactory {
 
@@ -18,6 +19,7 @@ export default class ComponentFactory {
         this.register('Instruments', Instruments);
         this.register('Palettes', Palettes);
         this.register('TabbedPane', TabbedPane);
+        this.register('ExternalPluginHost', ExternalPluginHost);
     }
 
     register(componentName, componentType = null) {

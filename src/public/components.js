@@ -3,6 +3,7 @@ export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
 export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
+export {default as ExternalPluginHost} from "../components/ExternalPluginHost";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";

@@ -2,10 +2,12 @@ import Instruments from "../Instruments";
 import MenuBar from "../MenuBar";
 import Palettes from "../Palettes";
 import TabbedPane from "../TabbedPane";
+import ExternalPluginHost from "../ExternalPluginHost";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
 import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
 import PalettesTransportAdapter from "./PalettesTransportAdapter";
 import TabbedPaneTransportAdapter from "./TabbedPaneTransportAdapter";
+import ExternalPluginHostTransportAdapter from "./ExternalPluginHostTransportAdapter";
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
@@ -74,6 +76,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(MenuBar, MenuBarTransportAdapter);
         this.register(Palettes, PalettesTransportAdapter);
         this.register(Instruments, InstrumentsTransportAdapter);
+        this.register(ExternalPluginHost, ExternalPluginHostTransportAdapter);
         return this;
     }
 

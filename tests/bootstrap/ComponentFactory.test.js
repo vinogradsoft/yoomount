@@ -1,6 +1,9 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Component from "../../src/components/Component.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 
 class ProjectPanel extends Component {
 }
@@ -19,6 +22,7 @@ describe("ComponentFactory", () => {
         factory.register(StaticNamedPanel);
 
         expect(factory.has("TabbedPane")).toBe(true);
+        expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
         expect(factory.has("ProjectPanel")).toBe(true);
         expect(factory.has("StaticNamedPanel")).toBe(true);
         expect(factory.create("ProjectPanel")).toBeInstanceOf(ProjectPanel);

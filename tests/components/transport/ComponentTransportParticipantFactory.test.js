@@ -5,6 +5,7 @@ import Instruments from "../../../src/components/Instruments.js";
 import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
+import ExternalPluginHost from "../../../src/components/ExternalPluginHost.js";
 import Component from "../../../src/components/Component.js";
 import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
 import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
@@ -12,6 +13,7 @@ import InstrumentsTransportAdapter from "../../../src/components/transport/Instr
 import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTransportAdapter.js";
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
+import ExternalPluginHostTransportAdapter from "../../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 
 class ProjectPanel extends Component {
 }
@@ -28,6 +30,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new MenuBar())).toBeInstanceOf(MenuBarTransportAdapter);
         expect(factory.create(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
+        expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
     });
 
     it("registers project-level component adapters without changing core defaults", () => {

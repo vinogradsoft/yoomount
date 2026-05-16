@@ -1,0 +1,265 @@
+import Container from "./Container";
+import ExternalPluginHostUI from "./ui/ExternalPluginHostUI";
+import Plugin from "./Plugin";
+import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
+import PropertyEvent from "./event/PropertyEvent";
+import {
+    isSameHostedPluginRef,
+    normalizeHostedPluginRef
+} from "./HostedPluginReference";
+import {normalizeVisualRuntimeProfile, VISUAL_RUNTIME_PROFILES} from "../bus/VisualRuntimeProfile";
+
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function resolveStateConfig(input = null) {
+    return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
+        ? input.state
+        : null;
+}
+
+export default class ExternalPluginHost extends Container {
+
+    constructor() {
+        super();
+        this.name = "ExternalPluginHost";
+        this.target = null;
+        this.hostedRuntimeProfile = null;
+        this.activateDeferred = true;
+        this.pluginContainer = null;
+        this.pluginEmbedding = new PluginEmbeddingSupport(this);
+        this.setUI(ExternalPluginHostUI.createUi(this));
+    }
+
+    getName() {
+        return this.name;
+    }
+
+    getType() {
+        return "system";
+    }
+
+    getPluginEmbedding() {
+        return this.pluginEmbedding;
+    }
+
+    getHostedPluginRuntimeProfile() {
+        return this.hostedRuntimeProfile || VISUAL_RUNTIME_PROFILES.DOM_BOUND;
+    }
+
+    setHostedRuntimeProfile(runtimeProfile = null) {
+        let oldValue = this.hostedRuntimeProfile;
+        this.hostedRuntimeProfile = normalizeVisualRuntimeProfile(runtimeProfile);
+        if (oldValue === this.hostedRuntimeProfile) {
+            return false;
+        }
+
+        let event = new PropertyEvent(this, "HOSTED_RUNTIME_PROFILE_CHANGED", oldValue, this.hostedRuntimeProfile);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        this.bindTarget();
+        return true;
+    }
+
+    getHostedRuntimeProfile() {
+        return this.hostedRuntimeProfile;
+    }
+
+    setActivateDeferred(activateDeferred = true) {
+        let oldValue = this.activateDeferred;
+        this.activateDeferred = activateDeferred !== false;
+        if (oldValue === this.activateDeferred) {
+            return false;
+        }
+
+        let event = new PropertyEvent(this, "HOSTED_ACTIVATE_DEFERRED_CHANGED", oldValue, this.activateDeferred);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getActivateDeferred() {
+        return this.activateDeferred;
+    }
+
+    setTarget(pluginRef, {activateDeferred = this.getActivateDeferred()} = {}) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return this.clearTarget();
+        }
+
+        let oldValue = this.target;
+        let changed = !isSameHostedPluginRef(oldValue, target);
+        this.target = target;
+        if (changed) {
+            let event = new PropertyEvent(this, "HOSTED_PLUGIN_TARGET_CHANGED", oldValue, this.getTarget());
+            this.contextSupport.getSupport(this).executeEvent(event);
+        }
+
+        let bound = this.bindTarget({activateDeferred: activateDeferred});
+        if (bound !== true && changed) {
+            this.clearHostedPlugin();
+        }
+        return changed || bound;
+    }
+
+    getTarget() {
+        return this.target != null ? cloneConfigValue(this.target) : null;
+    }
+
+    clearTarget() {
+        let oldValue = this.target;
+        if (oldValue == null) {
+            return false;
+        }
+
+        this.target = null;
+        this.clearHostedPlugin();
+        let event = new PropertyEvent(this, "HOSTED_PLUGIN_TARGET_CHANGED", oldValue, null);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    bindTarget({activateDeferred = this.getActivateDeferred()} = {}) {
+        let target = this.getTarget();
+        if (target == null) {
+            return false;
+        }
+
+        let pluginEmbedding = this.getPluginEmbedding();
+        let binding = pluginEmbedding != null && typeof pluginEmbedding.bindPlugin === "function"
+            ? pluginEmbedding.bindPlugin(target, {
+                activateDeferred: activateDeferred,
+                currentContainer: this.pluginContainer
+            })
+            : null;
+        if (binding == null || binding.bound !== true || !(binding.container instanceof Plugin)) {
+            return false;
+        }
+
+        this.attachPluginContainer(binding.container);
+        return true;
+    }
+
+    attachPluginContainer(container) {
+        if (!(container instanceof Plugin)) {
+            return false;
+        }
+
+        if (this.pluginContainer != null && this.pluginContainer !== container) {
+            this.clearHostedPlugin();
+        }
+
+        this.pluginContainer = container;
+        if (container.getParent() !== this) {
+            this.addTo("content", container);
+        }
+        return true;
+    }
+
+    clearHostedPlugin() {
+        let container = this.pluginContainer;
+        if (!(container instanceof Plugin)) {
+            this.pluginContainer = null;
+            return false;
+        }
+
+        let pluginEmbedding = this.getPluginEmbedding();
+        if (pluginEmbedding != null && typeof pluginEmbedding.clearPluginContainer === "function") {
+            pluginEmbedding.clearPluginContainer(container);
+        }
+        if (container.getParent() === this) {
+            this.removeComponent(container);
+        }
+        this.pluginContainer = null;
+        return true;
+    }
+
+    getPluginContainer() {
+        return this.pluginContainer;
+    }
+
+    handlePluginRegistered(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null || !isSameHostedPluginRef(this.target, target)) {
+            return false;
+        }
+
+        return this.bindTarget({activateDeferred: false});
+    }
+
+    setBus(bus) {
+        super.setBus(bus);
+        this.bindTarget();
+    }
+
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object));
+    }
+
+    applyStateConfig(state = null) {
+        if (state == null || typeof state !== "object") {
+            return false;
+        }
+
+        if (Object.prototype.hasOwnProperty.call(state, "runtimeProfile")) {
+            this.setHostedRuntimeProfile(state.runtimeProfile);
+        }
+        if (Object.prototype.hasOwnProperty.call(state, "activateDeferred")) {
+            this.setActivateDeferred(state.activateDeferred);
+        }
+        if (Object.prototype.hasOwnProperty.call(state, "target")) {
+            this.setTarget(state.target, {
+                activateDeferred: this.getActivateDeferred()
+            });
+        }
+        return true;
+    }
+
+    getStateEnvironment() {
+        let state = {};
+        let target = this.getTarget();
+        if (target != null) {
+            state.target = target;
+        }
+        let runtimeProfile = this.getHostedRuntimeProfile();
+        if (runtimeProfile != null) {
+            state.runtimeProfile = runtimeProfile;
+        }
+        if (this.getActivateDeferred() !== true) {
+            state.activateDeferred = false;
+        }
+        return Object.keys(state).length > 0 ? state : null;
+    }
+
+    toConfig() {
+        let env = super.toConfig();
+        if (Array.isArray(env.children)) {
+            env.children = env.children.filter((child) => child != null && child.component !== "Plugin");
+            if (env.children.length === 0) {
+                delete env.children;
+            }
+        }
+
+        let state = this.getStateEnvironment();
+        if (state != null) {
+            env.state = state;
+        }
+        return env;
+    }
+}

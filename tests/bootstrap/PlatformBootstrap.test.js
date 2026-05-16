@@ -12,6 +12,7 @@ import Bus from "../../src/bus/Bus.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
@@ -871,6 +872,20 @@ describe("PlatformBootstrap", () => {
                         instanceName: "leftPanel",
                         room: "workspace.left"
                     }
+                }, {
+                    component: "ExternalPluginHost",
+                    role: "center",
+                    runtime: {
+                        pluginId: "ReactEditorHost",
+                        instanceName: "reactEditorHost",
+                        room: "workspace.react.editor.host"
+                    },
+                    state: {
+                        target: {
+                            pluginId: "ReactEditor",
+                            instanceId: "reactEditor"
+                        }
+                    }
                 }]
             }
         };
@@ -907,6 +922,7 @@ describe("PlatformBootstrap", () => {
         let exported = runtime.frame.toConfig();
 
         expect(runtime.frame.getChildrenInRole("left")[0]).toBeInstanceOf(ProjectPanel);
+        expect(runtime.frame.getChildrenInRole("center")[0]).toBeInstanceOf(ExternalPluginHost);
         expect(runtime.frame.getRuntimePluginId()).toBe("RootFrame");
         expect(exported).toMatchObject({
             name: "layout-section-env",
@@ -920,7 +936,7 @@ describe("PlatformBootstrap", () => {
         expect(exported).not.toHaveProperty("roleOverrides");
         expect(exported.layout.runtime).toEqual(jsonObject.layout.runtime);
         expect(exported.layout.roleOverrides).toEqual(jsonObject.layout.roleOverrides);
-        expect(exported.layout.children).toHaveLength(2);
+        expect(exported.layout.children).toHaveLength(3);
         expect(exported.layout.children[0]).toMatchObject({
             component: "ProjectPanel",
             role: "left",
@@ -931,10 +947,25 @@ describe("PlatformBootstrap", () => {
             }
         });
         expect(exported.layout.children[1]).toMatchObject({
+            component: "ExternalPluginHost",
+            role: "center",
+            runtime: {
+                pluginId: "ReactEditorHost",
+                instanceName: "reactEditorHost",
+                room: "workspace.react.editor.host"
+            },
+            state: {
+                target: {
+                    pluginId: "ReactEditor",
+                    instanceId: "reactEditor"
+                }
+            }
+        });
+        expect(exported.layout.children[2]).toMatchObject({
             component: "ProjectPanel",
             role: "right"
         });
-        expect(jsonObject.layout.children).toHaveLength(1);
+        expect(jsonObject.layout.children).toHaveLength(2);
     });
 
     it("roundtrips a runtime layout config through live frame export and rebuild", () => {
