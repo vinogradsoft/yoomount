@@ -345,6 +345,203 @@ describe("DeferredPluginRuntime", () => {
         expect(sender.sendMessage).toHaveBeenCalledTimes(2);
     });
 
+    it("keeps repeated deferred subscription endpoints scoped by instance room", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtimeCoordinator = new PluginRuntimeCoordinator(instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, runtimeCoordinator);
+        let liveHandler = vi.fn();
+        let publisher = {
+            getName() {
+                return "TopicPublisher";
+            },
+            getDefinitionDescriptor() {
+                return {
+                    pluginId: "TopicPublisher",
+                    transport: {
+                        accept: {},
+                        publish: {
+                            TOPIC_CHANGED: {
+                                family: "event"
+                            }
+                        },
+                        subscribe: {}
+                    }
+                };
+            }
+        };
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        router.registerPlugin(publisher);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyObserver",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "leftObserver"
+                },
+                self: {
+                    src: "dist/lazy-observer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        TOPIC_CHANGED: {
+                            family: "event",
+                            room: "workspace.left",
+                            scope: "exact"
+                        }
+                    }
+                }
+            }
+        });
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyObserver",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "rightObserver"
+                },
+                self: {
+                    src: "dist/lazy-observer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        TOPIC_CHANGED: {
+                            family: "event",
+                            room: "workspace.right",
+                            scope: "exact"
+                        }
+                    }
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.right",
+            meta: {
+                seq: 1
+            }
+        });
+
+        expect(runtime.getByPluginId("LazyObserver")).toBe(null);
+        expect(runtime.getByInstanceId("leftObserver")).toMatchObject({
+            bufferedCount: 0,
+            activationState: "idle"
+        });
+        expect(runtime.getByInstanceId("rightObserver")).toMatchObject({
+            bufferedCount: 1,
+            activationState: "activating",
+            activationTrigger: "TOPIC_CHANGED"
+        });
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyObserver",
+                    instanceId: "rightObserver",
+                    self: {
+                        src: "dist/lazy-observer.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let livePlugin = {
+            getName() {
+                return "LazyObserver";
+            },
+            getInstanceId() {
+                return "rightObserver";
+            },
+            getType() {
+                return "hidden";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        TOPIC_CHANGED: {
+                            family: "event",
+                            room: "workspace.right",
+                            scope: "exact"
+                        }
+                    }
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {},
+                    subscribe: {
+                        TOPIC_CHANGED: liveHandler
+                    }
+                };
+            }
+        };
+
+        registry.update(livePlugin);
+        runtime.handleRegisterComplete({
+            meta: {
+                pluginId: "LazyObserver",
+                instanceId: "rightObserver"
+            }
+        });
+
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.right",
+            meta: {
+                seq: 2
+            }
+        });
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.left",
+            meta: {
+                seq: 3
+            }
+        });
+
+        expect(liveHandler).toHaveBeenCalledTimes(1);
+        expect(liveHandler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.right",
+            meta: {
+                seq: 2
+            }
+        });
+        expect(runtime.getByInstanceId("leftObserver")).toMatchObject({
+            bufferedCount: 1,
+            activationState: "activating",
+            activationTrigger: "TOPIC_CHANGED"
+        });
+    });
+
     it("keeps lazy definitions without direct accept routes inspectable and activates them explicitly", () => {
         let definitionRegistry = new PluginDefinitionRegistry();
         let instanceRegistry = new PluginInstanceRegistry();
