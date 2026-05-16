@@ -430,6 +430,12 @@ Routing должен различать хотя бы две ситуации:
 - `event` и `fact` являются fan-out сообщениями и должны объявляться в
   `transport.publish` плюс `transport.subscribe`
 
+Owner-routed dispatch не использует fallback по parent room, unscoped room или
+unclassified family. Если команда отправлена в `workspace.right`, она должна
+попасть в точный owner route `workspace.right` или быть отклонена. Parent/global
+fallback относится к fan-out/observer path, где несколько подписчиков осознанно
+слушают ветку rooms.
+
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:
 

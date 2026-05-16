@@ -167,7 +167,53 @@ describe("BusRouter", () => {
         expect(explicitOwnerHandler.handler).toHaveBeenCalledWith({name: "PING", family: "fact"});
     });
 
-    it("falls back from room-specific dispatch to an unscoped accepted route", () => {
+    it("does not fall back from room-specific owner dispatch to an unscoped accepted route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING", vi.fn(), {
+            family: "command"
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(() => router.dispatch({
+            name: "PING",
+            family: "command",
+            room: "workspace.editor"
+        })).toThrow("Messages with the name PING in family command and room workspace.editor is not registered!");
+        expect(plugin.handler).not.toHaveBeenCalled();
+    });
+
+    it("does not fall back from owner dispatch to the nearest declared parent room route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING", vi.fn(), {
+            family: "command",
+            room: "workspace"
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(() => router.dispatch({
+            name: "PING",
+            family: "command",
+            room: "workspace.document.selection"
+        })).toThrow("Messages with the name PING in family command and room workspace.document.selection is not registered!");
+        expect(plugin.handler).not.toHaveBeenCalled();
+    });
+
+    it("does not fall back from owner family dispatch to an unclassified accepted route", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING");
+
+        router.registerPlugin(plugin);
+
+        expect(() => router.dispatch({
+            name: "PING",
+            family: "command"
+        })).toThrow("Messages with the name PING in family command is not registered!");
+        expect(plugin.handler).not.toHaveBeenCalled();
+    });
+
+    it("keeps room fallback for unclassified accepted routes", () => {
         let router = new BusRouter();
         let plugin = createAcceptingPlugin("PING");
 
@@ -176,33 +222,6 @@ describe("BusRouter", () => {
 
         expect(plugin.handler).toHaveBeenCalledTimes(1);
         expect(plugin.handler).toHaveBeenCalledWith({name: "PING", room: "workspace.editor"});
-    });
-
-    it("falls back from a descendant room to the nearest declared parent room route", () => {
-        let router = new BusRouter();
-        let plugin = createAcceptingPlugin("PING", vi.fn(), {
-            room: "workspace"
-        });
-
-        router.registerPlugin(plugin);
-        router.dispatch({name: "PING", room: "workspace.document.selection"});
-
-        expect(plugin.handler).toHaveBeenCalledTimes(1);
-        expect(plugin.handler).toHaveBeenCalledWith({
-            name: "PING",
-            room: "workspace.document.selection"
-        });
-    });
-
-    it("falls back from family-specific dispatch to an unclassified accepted route", () => {
-        let router = new BusRouter();
-        let plugin = createAcceptingPlugin("PING");
-
-        router.registerPlugin(plugin);
-        router.dispatch({name: "PING", family: "command"});
-
-        expect(plugin.handler).toHaveBeenCalledTimes(1);
-        expect(plugin.handler).toHaveBeenCalledWith({name: "PING", family: "command"});
     });
 
     it("fans out published messages to subscribers and removes them through unsubscribe", () => {
@@ -336,24 +355,24 @@ describe("BusRouter", () => {
         });
     });
 
-    it("matches family-scoped subscribers exactly and still includes unclassified subscribers", () => {
+    it("matches fan-out family-scoped subscribers exactly and still includes unclassified subscribers", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
-        let commandSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
-            family: "command"
+        let eventSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "event"
         });
         let unclassifiedSubscriber = createSubscriber("TOPIC_CHANGED");
 
         router.registerPlugin(publisher);
-        router.subscribeDeclaredMessages(commandSubscriber);
+        router.subscribeDeclaredMessages(eventSubscriber);
         router.subscribeDeclaredMessages(unclassifiedSubscriber);
 
-        router.dispatch({name: "TOPIC_CHANGED", family: "command", payload: {version: 1}});
+        router.dispatch({name: "TOPIC_CHANGED", family: "event", payload: {version: 1}});
 
-        expect(commandSubscriber.handler).toHaveBeenCalledTimes(1);
-        expect(commandSubscriber.handler).toHaveBeenCalledWith({
+        expect(eventSubscriber.handler).toHaveBeenCalledTimes(1);
+        expect(eventSubscriber.handler).toHaveBeenCalledWith({
             name: "TOPIC_CHANGED",
-            family: "command",
+            family: "event",
             payload: {version: 1}
         });
         expect(unclassifiedSubscriber.handler).toHaveBeenCalledTimes(1);

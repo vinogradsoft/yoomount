@@ -110,13 +110,20 @@ export default class BusRouter {
         let messageName = typeof message === "string" ? resolveString(message) : resolveBusMessageName(message);
         let family = typeof message === "string" ? null : resolveBusMessageFamily(message);
         let room = typeof message === "string" ? null : resolveBusMessageRoom(message);
-        let route = this.resolveRoute(messageName, family, room, true);
+        let route = this.resolveRoute(messageName, family, room, this.shouldAllowRouteFallback({
+            family: family,
+            room: room
+        }));
 
         if (route == null) {
             throw new Error(this.createUnregisteredMessageError(messageName, family, room));
         }
 
         return route;
+    }
+
+    shouldAllowRouteFallback(descriptor = null) {
+        return !isOwnerRoutedMessage(descriptor);
     }
 
     attachPluginSender(plugin) {
@@ -269,9 +276,11 @@ export default class BusRouter {
     }
 
     resolveRoute(messageName, family = null, room = null, allowFallback = true) {
-        let roomKeys = resolveRoomRouteKeys(room, {
-            includeUnscoped: allowFallback === true
-        });
+        let roomKeys = allowFallback === true
+            ? resolveRoomRouteKeys(room, {
+                includeUnscoped: true
+            })
+            : [resolveRouteKey(room)];
         let families = family != null && allowFallback === true
             ? [family, null]
             : [family];
