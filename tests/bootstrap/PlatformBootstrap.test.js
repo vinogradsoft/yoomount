@@ -840,6 +840,103 @@ describe("PlatformBootstrap", () => {
         expect(jsonObject.children).toHaveLength(1);
     });
 
+    it("builds and exports component trees through the layout section", () => {
+        let jsonObject = {
+            name: "layout-section-env",
+            title: "Layout Section Env",
+            mountSelector: "#app2",
+            platform: {
+                builtinDocumentWorkbench: {
+                    enabled: false
+                }
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                runtime: {
+                    pluginId: "RootFrame",
+                    instanceName: "rootFrame",
+                    room: "workspace.frame"
+                },
+                roleOverrides: {
+                    right: "[data-ym-role='right']"
+                },
+                children: [{
+                    component: "ProjectPanel",
+                    role: "left",
+                    runtime: {
+                        pluginId: "LeftPanel",
+                        instanceName: "leftPanel",
+                        room: "workspace.left"
+                    }
+                }]
+            }
+        };
+        let runtimeConfig = new RuntimeConfig({
+            jsonObject: jsonObject
+        });
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            queueTransportFactory() {
+                return {
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            },
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+
+        expect(runtimeConfig.getLayoutConfig()).toEqual(jsonObject.layout);
+        expect(runtimeConfig.getFrameEnvironmentDefinition().children).toEqual(jsonObject.layout.children);
+        expect(runtimeConfig.getFrameEnvironmentDefinition().runtime).toEqual(jsonObject.layout.runtime);
+
+        let runtime = bootstrap.bootstrap(runtimeConfig);
+        let rightPanel = new ProjectPanel();
+        rightPanel.setComponentConfigName("ProjectPanel");
+        runtime.frame.addTo("right", rightPanel);
+
+        let exported = runtime.frame.toConfig();
+
+        expect(runtime.frame.getChildrenInRole("left")[0]).toBeInstanceOf(ProjectPanel);
+        expect(runtime.frame.getRuntimePluginId()).toBe("RootFrame");
+        expect(exported).toMatchObject({
+            name: "layout-section-env",
+            title: "Layout Section Env",
+            mountSelector: "#app2",
+            platform: jsonObject.platform,
+            plugins: jsonObject.plugins
+        });
+        expect(exported).not.toHaveProperty("children");
+        expect(exported).not.toHaveProperty("runtime");
+        expect(exported).not.toHaveProperty("roleOverrides");
+        expect(exported.layout.runtime).toEqual(jsonObject.layout.runtime);
+        expect(exported.layout.roleOverrides).toEqual(jsonObject.layout.roleOverrides);
+        expect(exported.layout.children).toHaveLength(2);
+        expect(exported.layout.children[0]).toMatchObject({
+            component: "ProjectPanel",
+            role: "left",
+            runtime: {
+                pluginId: "LeftPanel",
+                instanceName: "leftPanel",
+                room: "workspace.left"
+            }
+        });
+        expect(exported.layout.children[1]).toMatchObject({
+            component: "ProjectPanel",
+            role: "right"
+        });
+        expect(jsonObject.layout.children).toHaveLength(1);
+    });
+
     it("roundtrips a runtime layout config through live frame export and rebuild", () => {
         let bootstrap = new PlatformBootstrap({
             componentFactory: new ComponentFactory({

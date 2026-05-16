@@ -197,6 +197,11 @@ Transport adapter не владеет доменной логикой. Он пе
 тоже должен делать root component через публичный API, а не adapter через доступ
 к дочернему компоненту.
 
+Runtime config разделяет envelope и layout. Top-level `platform`, `mountSelector`,
+`styles`, `plugins`, `automation` и другие системные секции не являются деревом
+интерфейса. Canonical место для дерева интерфейса - `layout.children`; legacy
+top-level `children` остается поддержанным входом/выходом для старых env.
+
 Component tree config должен быть полноценным контрактом сборки. `component` в
 узле хранит construction name из `ComponentFactory`, `role` задает прямую роль в
 родителе, `runtime` задает plugin identity/contract. При сборке вложенных узлов
@@ -285,8 +290,9 @@ Frame-level export должен сохранять runtime envelope исходн
 `platform`, `mountSelector`, `styles`, `plugins`, `automation` и другие top-level
 секции не являются layout-деревом и не должны теряться при сохранении интерфейса.
 При `Frame.toConfig()` заменяются только поля, которыми владеет live frame:
-`name`, `title`, `description`, `runtime`, `roleOverrides` и актуальные
-`children`.
+`name`, `title`, `description` и актуальный layout state. Если исходный config
+содержал `layout`, то `runtime`, `roleOverrides` и `children` пишутся в
+`layout`; если config был legacy, они остаются на top-level.
 
 ## Объявления плагина
 

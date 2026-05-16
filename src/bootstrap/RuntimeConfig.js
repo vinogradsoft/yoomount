@@ -1,6 +1,10 @@
 import {normalizeRecordReplayConfig} from "./RecordReplayAssemblyConfig";
 import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
 import {cloneQueueTransportConfig, normalizeQueueTransportConfig} from "./QueueTransportConfig";
+import {
+    createFrameEnvironmentDefinition,
+    normalizeRuntimeLayoutConfig
+} from "./RuntimeLayoutConfig";
 
 export default class RuntimeConfig {
 
@@ -11,6 +15,8 @@ export default class RuntimeConfig {
         this.jsonObject = this.resolveJsonObject(jsonObject);
         this.queueTransportConfig = normalizeQueueTransportConfig(queueTransport);
         this.pluginAssemblyConfig = null;
+        this.layoutConfig = null;
+        this.frameEnvironmentDefinition = null;
     }
 
     getJsonObject() {
@@ -39,6 +45,20 @@ export default class RuntimeConfig {
             this.pluginAssemblyConfig = normalizePluginAssemblyConfig(this.jsonObject.plugins);
         }
         return this.pluginAssemblyConfig;
+    }
+
+    getLayoutConfig() {
+        if (this.layoutConfig == null) {
+            this.layoutConfig = normalizeRuntimeLayoutConfig(this.jsonObject);
+        }
+        return this.layoutConfig;
+    }
+
+    getFrameEnvironmentDefinition() {
+        if (this.frameEnvironmentDefinition == null) {
+            this.frameEnvironmentDefinition = createFrameEnvironmentDefinition(this.jsonObject);
+        }
+        return this.frameEnvironmentDefinition;
     }
 
     resolveJsonObject(jsonObject) {

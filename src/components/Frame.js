@@ -2,22 +2,7 @@ import Container from "./Container";
 import FrameUI from "./ui/FrameUI";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
-
-function cloneConfigValue(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => cloneConfigValue(item));
-    }
-
-    if (value != null && typeof value === "object") {
-        let result = {};
-        for (let key of Object.getOwnPropertyNames(value)) {
-            result[key] = cloneConfigValue(value[key]);
-        }
-        return result;
-    }
-
-    return value;
-}
+import {writeFrameLayoutConfig} from "../bootstrap/RuntimeLayoutConfig";
 
 export default class Frame extends Container {
 
@@ -83,37 +68,31 @@ export default class Frame extends Container {
         let runtimeConfigObject = runtimeConfig != null && typeof runtimeConfig.getJsonObject === "function"
             ? runtimeConfig.getJsonObject()
             : null;
-        let env = runtimeConfigObject != null && typeof runtimeConfigObject === "object"
-            ? cloneConfigValue(runtimeConfigObject)
-            : {};
+        let layoutState = {};
 
-        env.name = this.name;
-        env.title = this.title;
-        env.description = this.description;
         let runtime = this.getRuntimeContractEnvironment();
         if (runtime != null) {
-            env.runtime = runtime;
-        } else {
-            delete env.runtime;
+            layoutState.runtime = runtime;
         }
         let overrides = this.getRoleOverridesEnvironment();
         if (overrides != null) {
-            env.roleOverrides = overrides;
-        } else {
-            delete env.roleOverrides;
+            layoutState.roleOverrides = overrides;
         }
         let max = this.components.length;
         if (max > 0) {
-            env.children = [];
+            layoutState.children = [];
             for (let i = 0; i < max; i++) {
                 let component = this.components[i];
                 let componentEnv = component.toConfig();
                 componentEnv.role = component.getRole() || 'default';
-                env.children.push(componentEnv);
+                layoutState.children.push(componentEnv);
             }
-        } else {
-            delete env.children;
         }
+
+        let env = writeFrameLayoutConfig(runtimeConfigObject, layoutState);
+        env.name = this.name;
+        env.title = this.title;
+        env.description = this.description;
         return env;
     }
 

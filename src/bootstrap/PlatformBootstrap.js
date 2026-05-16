@@ -128,7 +128,11 @@ export default class PlatformBootstrap {
     bootstrap(config) {
         let frame = this.frameFactory();
         let bus = this.createBus(config.getQueueTransportConfig());
-        let environment = this.createEnvironment(config.getJsonObject());
+        let environment = this.createEnvironment(
+            typeof config.getFrameEnvironmentDefinition === "function"
+                ? config.getFrameEnvironmentDefinition()
+                : config.getJsonObject()
+        );
 
         this.applyRecordReplayAssembly(config, bus);
         frame.setRuntimeConfig(config);
