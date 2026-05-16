@@ -2,8 +2,39 @@
 
 import {describe, expect, it, vi} from "vitest";
 import Instruments from "../../src/components/Instruments.js";
+import TopBar from "../../src/components/TopBar.js";
 import InstrumentsTransportAdapter from "../../src/components/transport/InstrumentsTransportAdapter.js";
 import {INSTRUMENTS_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
+
+function createComponentTestEnvironment(config) {
+    let currentDefinition = config;
+
+    return {
+        getDefinition() {
+            return currentDefinition;
+        },
+        setDefinition(definition) {
+            currentDefinition = definition;
+        },
+        withDefinition(definition, callback) {
+            let previousDefinition = currentDefinition;
+            currentDefinition = definition;
+            try {
+                callback();
+            } finally {
+                currentDefinition = previousDefinition;
+            }
+        },
+        createComponent(componentType) {
+            let component = new TopBar();
+            component.setComponentConfigName(componentType);
+            return component;
+        },
+        notifyComponentCreated() {
+            return true;
+        }
+    };
+}
 
 describe("Instruments", () => {
 
@@ -146,6 +177,77 @@ describe("Instruments", () => {
             "tool-c"
         ]);
         expect(instruments.getSelected()).toBe(0);
+    });
+
+    it("roundtrips panel layout state without serializing tool children", () => {
+        let instruments = new Instruments();
+        let usefulChild = new TopBar();
+
+        instruments.setPosition("right");
+        usefulChild.setComponentConfigName("InspectorPane");
+        instruments.addTo("body", usefulChild);
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "leftInspectorTool"
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        }]);
+        instruments.addDisabledIds(["tool-b"]);
+        instruments.selectItemById("tool-a");
+
+        let config = instruments.toConfig();
+
+        expect(config.children).toEqual([{
+            component: "InspectorPane",
+            role: "body"
+        }]);
+        expect(config.state).toEqual({
+            position: "right",
+            items: [{
+                id: "tool-a",
+                target: {
+                    pluginId: "InspectorTool",
+                    instanceId: "leftInspectorTool"
+                }
+            }, {
+                id: "tool-b",
+                target: {
+                    pluginId: "InspectorTool",
+                    instanceId: "rightInspectorTool"
+                }
+            }],
+            selectedItemId: "tool-a",
+            disabledIds: ["tool-b"]
+        });
+
+        let restored = new Instruments();
+        restored.buildFromEnvironment(createComponentTestEnvironment(config));
+
+        expect(restored.getPosition()).toBe("right");
+        expect(restored.getModel().items).toEqual([{
+            id: "tool-a",
+            name: "InspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "leftInspectorTool"
+            }
+        }, {
+            id: "tool-b",
+            name: "InspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        }]);
+        expect(restored.getSelectedItemId()).toBe("tool-a");
+        expect(restored.getDisabledIds()).toEqual(["tool-b"]);
     });
 
     it("projects model items into tool children with fallback icon markup", () => {

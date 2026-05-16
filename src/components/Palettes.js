@@ -10,6 +10,61 @@ import {
     resolveHostedPluginLabel
 } from "./HostedPluginReference";
 
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveStateConfig(input = null) {
+    return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
+        ? input.state
+        : null;
+}
+
+function createSlotTargetConfig(slot = null) {
+    let target = slot != null && typeof slot.getPluginRef === "function"
+        ? slot.getPluginRef()
+        : null;
+    return target != null
+        ? cloneConfigValue(target)
+        : null;
+}
+
+function createSlotStateConfig(slot = null) {
+    let target = createSlotTargetConfig(slot);
+    if (target == null) {
+        return null;
+    }
+
+    let result = {
+        target: target
+    };
+    let id = slot != null && typeof slot.getId === "function"
+        ? resolveString(slot.getId())
+        : null;
+    if (id != null) {
+        result.id = id;
+    }
+    return result;
+}
+
 export default class Palettes extends Panel {
 
     constructor(data = {position: 'right', sizeMode: 'normal'}) {
@@ -127,6 +182,87 @@ export default class Palettes extends Panel {
         return this.bindSlotPlugin(slot, target, {activateDeferred: false});
     }
 
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object));
+    }
+
+    applyStateConfig(state = null) {
+        if (state == null || typeof state !== "object") {
+            return false;
+        }
+
+        let position = resolveString(state.position);
+        if (position != null) {
+            this.setPosition(position);
+        }
+
+        let sizeMode = resolveString(state.sizeMode);
+        if (sizeMode != null) {
+            this.setSizeMode(sizeMode);
+        }
+
+        if (Array.isArray(state.slots)) {
+            this.replaceSlotsFromState(state.slots, resolveString(state.selectedSlotId));
+        } else if (resolveString(state.selectedSlotId) == null) {
+            this.clearSelection();
+        }
+
+        return true;
+    }
+
+    replaceSlotsFromState(slotConfigs = [], selectedSlotId = null) {
+        this.clearSlots();
+
+        for (let i = 0; i < slotConfigs.length; i++) {
+            let config = slotConfigs[i];
+            let target = normalizeHostedPluginRef(config != null && config.target != null
+                ? config.target
+                : config);
+            if (target == null) {
+                continue;
+            }
+
+            let slot = new Slot();
+            let slotId = resolveString(config != null ? config.id : null);
+            if (slotId != null) {
+                slot.setId(slotId);
+            }
+
+            if (selectedSlotId != null && slotId === selectedSlotId) {
+                this.bindSlotPlugin(slot, target, {activateDeferred: true});
+            } else {
+                this.applySlotPresentation(slot, target);
+            }
+            this.add(slot);
+        }
+
+        if (selectedSlotId != null) {
+            this.selectSlotById(selectedSlotId);
+        } else {
+            this.clearSelection();
+        }
+        return true;
+    }
+
+    clearSlots() {
+        let slots = this.getSlots().slice();
+        let pluginEmbedding = this.getPluginEmbedding();
+        for (let i = 0; i < slots.length; i++) {
+            let slot = slots[i];
+            if (pluginEmbedding != null && typeof pluginEmbedding.clearPluginContainer === "function") {
+                pluginEmbedding.clearPluginContainer(slot.getPlugin());
+            }
+            slot.setPlugin(null);
+            this.removeComponent(slot);
+        }
+        this.clearSelection();
+        return true;
+    }
+
     add(slot) {
         if (slot instanceof Slot) {
             super.add(slot);
@@ -146,7 +282,7 @@ export default class Palettes extends Panel {
             return false;
         }
 
-        let index = this.getIndexOf(slotId);
+        let index = this.getSlotIndexById(slotId);
         if (index === -1) {
             return false;
         }
@@ -308,6 +444,51 @@ export default class Palettes extends Panel {
 
         this.transform(this); //TODO:  что ui на модель не подписан?? метод отстой
         return true;
+    }
+
+    getStateEnvironment() {
+        let state = {};
+        let position = resolveString(this.getPosition());
+        if (position != null) {
+            state.position = position;
+        }
+
+        let sizeMode = resolveString(this.getSizeMode());
+        if (sizeMode != null) {
+            state.sizeMode = sizeMode;
+        }
+
+        let slots = this.getSlots()
+            .map((slot) => createSlotStateConfig(slot))
+            .filter(Boolean);
+        if (slots.length > 0) {
+            state.slots = slots;
+        }
+
+        let selectedSlotId = this.getSelectedSlotId();
+        if (selectedSlotId != null) {
+            state.selectedSlotId = selectedSlotId;
+        }
+
+        return Object.keys(state).length > 0 ? state : null;
+    }
+
+    toConfig() {
+        let env = super.toConfig();
+        let children = this.components
+            .filter((component) => !(component instanceof Slot))
+            .map((component) => component.toConfig());
+        if (children.length > 0) {
+            env.children = children;
+        } else {
+            delete env.children;
+        }
+
+        let state = this.getStateEnvironment();
+        if (state != null) {
+            env.state = state;
+        }
+        return env;
     }
 
     setPosition(position) {

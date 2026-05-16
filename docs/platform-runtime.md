@@ -205,6 +205,37 @@ environment не должен терять root/current definition, а `toConfig
 `space` не является canonical полем component node; для component placement
 используется `role`.
 
+`children` в component node описывает вложенные полезные component units. Оно не
+должно использоваться как дамп внутренних structural parts владельца. Если
+компонент сам управляет своими прямыми служебными частями, например `Palettes`
+управляет `Slot`, а `Instruments` управляет `Tool`, их layout/UI-состояние
+сохраняется в `state` владельца:
+
+```json
+{
+    "component": "Palettes",
+    "role": "right",
+    "state": {
+        "position": "right",
+        "sizeMode": "normal",
+        "slots": [
+            {
+                "id": "palette-inspector",
+                "target": {
+                    "pluginId": "InspectorPanel",
+                    "instanceId": "rightInspector"
+                }
+            }
+        ],
+        "selectedSlotId": "palette-inspector"
+    }
+}
+```
+
+Такой `state` принадлежит root component и должен восстанавливаться через его
+публичный API. Полезные вложенные компоненты при этом остаются в `children`;
+служебные `Slot`/`Tool` не протекают в дерево полезных компонентов.
+
 ## Объявления плагина
 
 Плагин должен явно объявлять свой контракт участия в системе:

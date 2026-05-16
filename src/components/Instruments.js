@@ -12,6 +12,76 @@ import {
     resolveHostedPluginLabel
 } from "./HostedPluginReference";
 
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveStateConfig(input = null) {
+    return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
+        ? input.state
+        : null;
+}
+
+function resolveItemTarget(item = null) {
+    if (item == null || typeof item !== "object") {
+        return null;
+    }
+
+    return normalizeHostedPluginRef(item.target || {
+        pluginId: item.name || item.pluginId,
+        instanceId: item.instanceId
+    });
+}
+
+function normalizeStateItem(input = null, index = 0) {
+    let target = normalizeHostedPluginRef(input != null && input.target != null
+        ? input.target
+        : input);
+    if (target == null) {
+        return null;
+    }
+
+    return {
+        id: resolveString(input != null ? input.id : null) || "tool-" + index,
+        name: target.pluginId,
+        target: cloneConfigValue(target)
+    };
+}
+
+function createItemStateConfig(item = null) {
+    let target = resolveItemTarget(item);
+    if (target == null) {
+        return null;
+    }
+
+    let result = {
+        target: cloneConfigValue(target)
+    };
+    let id = resolveString(item != null ? item.id : null);
+    if (id != null) {
+        result.id = id;
+    }
+    return result;
+}
+
 function createFallbackIcon(pluginName) {
     let label = typeof pluginName === "string" && pluginName.length > 0
         ? pluginName
@@ -327,6 +397,123 @@ export default class Instruments extends Panel {
         }
 
         return this.modelHandler.handlePluginRegistered(pluginRef);
+    }
+
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object));
+    }
+
+    applyStateConfig(state = null) {
+        if (state == null || typeof state !== "object") {
+            return false;
+        }
+
+        let position = resolveString(state.position);
+        if (position != null) {
+            this.setPosition(position);
+        }
+
+        if (Array.isArray(state.items)) {
+            this.replaceItemsFromState(state.items);
+        }
+
+        let selectedModel = this.getSelectedModel();
+        if (selectedModel != null && typeof selectedModel.clearDisabled === "function") {
+            selectedModel.clearDisabled();
+        }
+
+        if (Array.isArray(state.disabledIds)) {
+            this.addDisabledIds(state.disabledIds);
+        }
+
+        let selectedItemId = resolveString(state.selectedItemId);
+        if (selectedItemId != null) {
+            this.selectItemById(selectedItemId);
+        } else {
+            this.clearSelection();
+        }
+
+        return true;
+    }
+
+    replaceItemsFromState(itemConfigs = []) {
+        let model = new DefaultInstrumentsModel();
+        for (let i = 0; i < itemConfigs.length; i++) {
+            let item = normalizeStateItem(itemConfigs[i], i);
+            if (item != null) {
+                model.items.push(item);
+            }
+        }
+
+        this.setModel(model);
+        this.clearSelection();
+        return true;
+    }
+
+    getSelectedItemId() {
+        let model = this.getModel();
+        let selectedIndex = this.getSelected();
+        let item = model != null && typeof model.getItemAt === "function"
+            ? model.getItemAt(selectedIndex)
+            : null;
+        return resolveString(item != null ? item.id : null);
+    }
+
+    getStateEnvironment() {
+        let state = {};
+        let position = resolveString(this.getPosition());
+        if (position != null) {
+            state.position = position;
+        }
+
+        let model = this.getModel();
+        let count = model != null && typeof model.getCount === "function"
+            ? model.getCount()
+            : 0;
+        let items = [];
+        for (let i = 0; i < count; i++) {
+            let item = createItemStateConfig(model.getItemAt(i));
+            if (item != null) {
+                items.push(item);
+            }
+        }
+        if (items.length > 0) {
+            state.items = items;
+        }
+
+        let selectedItemId = this.getSelectedItemId();
+        if (selectedItemId != null) {
+            state.selectedItemId = selectedItemId;
+        }
+
+        let disabledIds = this.getDisabledIds();
+        if (Array.isArray(disabledIds) && disabledIds.length > 0) {
+            state.disabledIds = disabledIds.slice();
+        }
+
+        return Object.keys(state).length > 0 ? state : null;
+    }
+
+    toConfig() {
+        let env = super.toConfig();
+        let children = this.components
+            .filter((component) => !(component instanceof Tool))
+            .map((component) => component.toConfig());
+        if (children.length > 0) {
+            env.children = children;
+        } else {
+            delete env.children;
+        }
+
+        let state = this.getStateEnvironment();
+        if (state != null) {
+            env.state = state;
+        }
+        return env;
     }
 }
 

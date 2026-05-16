@@ -4,8 +4,39 @@ import {describe, expect, it, vi} from "vitest";
 import Palettes from "../../src/components/Palettes.js";
 import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
+import TopBar from "../../src/components/TopBar.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import {PALETTES_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
+
+function createComponentTestEnvironment(config) {
+    let currentDefinition = config;
+
+    return {
+        getDefinition() {
+            return currentDefinition;
+        },
+        setDefinition(definition) {
+            currentDefinition = definition;
+        },
+        withDefinition(definition, callback) {
+            let previousDefinition = currentDefinition;
+            currentDefinition = definition;
+            try {
+                callback();
+            } finally {
+                currentDefinition = previousDefinition;
+            }
+        },
+        createComponent(componentType) {
+            let component = new TopBar();
+            component.setComponentConfigName(componentType);
+            return component;
+        },
+        notifyComponentCreated() {
+            return true;
+        }
+    };
+}
 
 describe("Palettes", () => {
 
@@ -199,6 +230,54 @@ describe("Palettes", () => {
         if (root != null) {
             root.remove();
         }
+    });
+
+    it("roundtrips panel layout state without serializing slot children", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+        let usefulChild = new TopBar();
+
+        palettes.setPosition("left");
+        usefulChild.setComponentConfigName("InspectorPane");
+        palettes.addTo("body", usefulChild);
+        slot.setId("slot-a");
+        palettes.applySlotPresentation(slot, {
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        });
+        palettes.add(slot);
+        palettes.selectSlotById("slot-a");
+
+        let config = palettes.toConfig();
+
+        expect(config.children).toEqual([{
+            component: "InspectorPane",
+            role: "body"
+        }]);
+        expect(config.state).toEqual({
+            position: "left",
+            sizeMode: "normal",
+            slots: [{
+                id: "slot-a",
+                target: {
+                    pluginId: "InspectorPanel",
+                    instanceId: "leftInspector"
+                }
+            }],
+            selectedSlotId: "slot-a"
+        });
+
+        let restored = new Palettes();
+        restored.buildFromEnvironment(createComponentTestEnvironment(config));
+
+        expect(restored.getPosition()).toBe("left");
+        expect(restored.getSizeMode()).toBe("normal");
+        expect(restored.getSlots()).toHaveLength(1);
+        expect(restored.getSelectedSlotId()).toBe("slot-a");
+        expect(restored.getSlotByPluginRef({
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        })).not.toBe(null);
     });
 
     it("projects reordered slot DOM in panel-slots order", () => {
