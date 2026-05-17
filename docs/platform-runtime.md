@@ -383,6 +383,11 @@ providers и статус `ready`, `deferred`, `not-ready`, `missing`, `ambiguou
 optional requirements конкретного plugin instance. Для deferred/surrogate
 instances тот же смысл доступен через
 `__CH_BOOTSTRAP_DEBUG__.deferred.getRequirementDiagnostics(ref)`.
+`__CH_BOOTSTRAP_DEBUG__.deferred.listRequirementIssues()` возвращает deferred
+instances, у которых required requirements сейчас неразрешимы: `missing`,
+`ambiguous`, `not-ready` или `unknown`. Optional requirements включаются явно:
+`listRequirementIssues({ includeOptional: true })`. Deferred provider по умолчанию
+не считается issue, потому что он уже известен системе и может быть активирован.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
@@ -585,8 +590,9 @@ counters буфера и состояние activation/handoff конкретн�
 `requirementSummary` нужен для list/detail views: он показывает счетчики
 ready/deferred/not-ready/missing/ambiguous/unknown без раскрытия providers.
 Подробная диагностика providers остается в
-`getRequirementDiagnostics({ pluginId, instanceId })`. Для repeated `pluginId`
-нужно использовать `listByPluginId`, `getByInstanceId`,
+`getRequirementDiagnostics({ pluginId, instanceId })`. Быстрый список unresolved
+required requirements доступен через `listRequirementIssues()`. Для repeated
+`pluginId` нужно использовать `listByPluginId`, `getByInstanceId`,
 `getMessageDiagnostics({ pluginId, instanceId })` или
 `getRequirementDiagnostics({ pluginId, instanceId })`.
 

@@ -1,3 +1,10 @@
+const REQUIREMENT_ISSUE_STATUSES = Object.freeze([
+    "missing",
+    "ambiguous",
+    "not-ready",
+    "unknown"
+]);
+
 function cloneValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneValue(item));
@@ -67,6 +74,40 @@ export function describeCapabilityRequirements(requirements = {}, capabilityReso
     return {
         required: required.map((requirement) => describeCapabilityRequirement(requirement, capabilityResolver, options)),
         optional: optional.map((requirement) => describeCapabilityRequirement(requirement, capabilityResolver, options))
+    };
+}
+
+function normalizeIssueOptions(options = {}) {
+    return {
+        includeOptional: options != null && options.includeOptional === true,
+        includeDeferred: options != null && options.includeDeferred === true
+    };
+}
+
+export function isCapabilityRequirementIssue(diagnostic = null, options = {}) {
+    let normalized = normalizeIssueOptions(options);
+    let status = diagnostic != null ? diagnostic.status : null;
+    if (REQUIREMENT_ISSUE_STATUSES.indexOf(status) !== -1) {
+        return true;
+    }
+
+    return normalized.includeDeferred === true && status === "deferred";
+}
+
+export function filterCapabilityRequirementIssues(diagnostics = {}, options = {}) {
+    let normalized = normalizeIssueOptions(options);
+    let required = diagnostics != null && Array.isArray(diagnostics.required)
+        ? diagnostics.required
+        : [];
+    let optional = diagnostics != null && Array.isArray(diagnostics.optional)
+        ? diagnostics.optional
+        : [];
+
+    return {
+        required: required.filter((diagnostic) => isCapabilityRequirementIssue(diagnostic, normalized)),
+        optional: normalized.includeOptional === true
+            ? optional.filter((diagnostic) => isCapabilityRequirementIssue(diagnostic, normalized))
+            : []
     };
 }
 

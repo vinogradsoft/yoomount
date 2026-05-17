@@ -1296,4 +1296,110 @@ describe("DeferredPluginRuntime", () => {
         });
     });
 
+    it("lists unresolved deferred requirement issues without expanding every descriptor manually", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, new BusRouter());
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+        let capabilityResolver = new CapabilityResolver(definitionRegistry, instanceResolver, runtime);
+
+        runtime.setCapabilityResolver(capabilityResolver);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyBrokenConsumer",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    deferredEndpointAllowed: true,
+                    instanceName: "brokenConsumer",
+                    room: "workspace.left"
+                },
+                self: {
+                    src: "dist/lazy-broken-consumer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                },
+                manifest: {
+                    requires: {
+                        capabilities: [{
+                            name: "selection-provider",
+                            scope: "room"
+                        }],
+                        optionalCapabilities: [{
+                            name: "theme-registry",
+                            scope: "global"
+                        }]
+                    }
+                }
+            }
+        });
+
+        expect(runtime.listRequirementIssues()).toMatchObject([{
+            pluginId: "LazyBrokenConsumer",
+            instanceId: "brokenConsumer",
+            definitionState: "deferred",
+            endpointState: "deferred",
+            activationState: "idle",
+            requirementSummary: {
+                required: {
+                    total: 1,
+                    missing: 1
+                },
+                optional: {
+                    total: 1,
+                    missing: 1
+                }
+            },
+            issueSummary: {
+                required: {
+                    total: 1,
+                    missing: 1
+                },
+                optional: {
+                    total: 0
+                }
+            },
+            required: [{
+                requirement: {
+                    name: "selection-provider",
+                    scope: "room",
+                    room: "workspace.left"
+                },
+                status: "missing",
+                providers: []
+            }],
+            optional: []
+        }]);
+
+        expect(runtime.listRequirementIssues({
+            includeOptional: true
+        })).toMatchObject([{
+            issueSummary: {
+                required: {
+                    total: 1,
+                    missing: 1
+                },
+                optional: {
+                    total: 1,
+                    missing: 1
+                }
+            },
+            optional: [{
+                requirement: {
+                    name: "theme-registry",
+                    scope: "global"
+                },
+                status: "missing",
+                providers: []
+            }]
+        }]);
+    });
+
 });

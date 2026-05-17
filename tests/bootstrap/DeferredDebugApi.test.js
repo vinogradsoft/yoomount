@@ -27,6 +27,7 @@ describe("DeferredDebugApi", () => {
         expect(api.getTransitions("plug.vis")).toEqual([]);
         expect(api.getMessageDiagnostics("plug.vis")).toEqual({});
         expect(api.getRequirementDiagnostics("plug.vis")).toBe(null);
+        expect(api.listRequirementIssues()).toEqual([]);
         expect(api.unsubscribe(() => {
         })).toBe(false);
     });
@@ -99,6 +100,18 @@ describe("DeferredDebugApi", () => {
                     optional: []
                 };
             },
+            listRequirementIssues(options = {}) {
+                return options.includeOptional === true
+                    ? [{
+                        pluginId: "plug.vis",
+                        instanceId: "plug.vis#1",
+                        required: [],
+                        optional: [{
+                            status: "missing"
+                        }]
+                    }]
+                    : [];
+            },
             subscribe: vi.fn(() => "subscribed"),
             unsubscribe: vi.fn(() => true)
         };
@@ -148,6 +161,17 @@ describe("DeferredDebugApi", () => {
             }],
             optional: []
         });
+        expect(api.listRequirementIssues()).toEqual([]);
+        expect(api.listRequirementIssues({
+            includeOptional: true
+        })).toEqual([{
+            pluginId: "plug.vis",
+            instanceId: "plug.vis#1",
+            required: [],
+            optional: [{
+                status: "missing"
+            }]
+        }]);
         expect(api.subscribe(() => {
         })).toBe("subscribed");
         expect(api.unsubscribe(() => {

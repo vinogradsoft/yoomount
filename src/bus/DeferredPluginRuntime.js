@@ -18,6 +18,7 @@ import {
 } from "./PluginCapabilityDescriptor";
 import {
     describeCapabilityRequirements,
+    filterCapabilityRequirementIssues,
     summarizeCapabilityRequirementDiagnostics
 } from "./CapabilityRequirementDiagnostics";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
@@ -763,6 +764,32 @@ export default class DeferredPluginRuntime {
         return record != null
             ? describeCapabilityRequirements(createRequirementDescriptors(record.definition), this.capabilityResolver)
             : null;
+    }
+
+    listRequirementIssues(options = {}) {
+        let issues = [];
+        for (let record of this.records.values()) {
+            let requirements = createRequirementDescriptors(record.definition);
+            let diagnostics = describeCapabilityRequirements(requirements, this.capabilityResolver);
+            let requirementIssues = filterCapabilityRequirementIssues(diagnostics, options);
+            if (requirementIssues.required.length < 1 && requirementIssues.optional.length < 1) {
+                continue;
+            }
+
+            issues.push({
+                pluginId: record.pluginId,
+                instanceId: record.instanceId,
+                definitionState: record.definitionState,
+                endpointState: record.endpointState,
+                activationState: record.activationState,
+                requirementSummary: summarizeCapabilityRequirementDiagnostics(diagnostics),
+                issueSummary: summarizeCapabilityRequirementDiagnostics(requirementIssues),
+                required: requirementIssues.required,
+                optional: requirementIssues.optional
+            });
+        }
+
+        return issues;
     }
 
     subscribe(listener) {
