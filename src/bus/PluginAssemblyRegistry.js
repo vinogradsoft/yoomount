@@ -162,6 +162,12 @@ function assertNoTopLevelPlacement(input = null) {
     }
 }
 
+function assertEntryTargetPluginId(input = null) {
+    if (resolveEntryTargetPluginId(input) == null) {
+        throw new Error("Plugin assembly target.pluginId is required");
+    }
+}
+
 function createEntryKey(input = null) {
     assertEntryTargetPluginIdMatches(input, resolveEntryOwnPluginId(input));
     assertEntryInstanceIdentityMatches(input);
@@ -184,11 +190,9 @@ function normalizeAssemblyEntry(input = null) {
 
     assertNoTopLevelPlacement(input);
     assertNoTopLevelEntryIdentity(input);
+    assertEntryTargetPluginId(input);
 
     let pluginId = resolveEntryPluginId(input);
-    if (pluginId == null) {
-        return null;
-    }
     assertEntryInstanceIdentityMatches(input);
     let instanceId = resolveEntryInstanceId(input);
 

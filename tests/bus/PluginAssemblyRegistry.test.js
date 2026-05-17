@@ -117,6 +117,31 @@ describe("PluginAssemblyRegistry", () => {
         expect(registry.getEntriesByPluginId("GenericPanel")).toHaveLength(1);
     });
 
+    it("rejects entries without target plugin id", () => {
+        expect(() => new PluginAssemblyRegistry([{
+            activation: {
+                eager: true
+            }
+        }])).toThrow("Plugin assembly target.pluginId is required");
+
+        let registry = new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        }]);
+
+        expect(registry.getEntry({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel"
+        })).toMatchObject({
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        });
+    });
+
     it("rejects top-level placement on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
             target: {
