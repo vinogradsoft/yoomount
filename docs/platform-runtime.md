@@ -380,7 +380,9 @@ Debug API дополнительно диагностирует эти треб�
 `__CH_BOOTSTRAP_DEBUG__.plugins.describeRequirement(requirement)` показывает
 providers и статус `ready`, `deferred`, `not-ready`, `missing`, `ambiguous` или
 `unknown`; `describePluginRequirements(ref)` делает то же для всех required и
-optional requirements конкретного plugin instance.
+optional requirements конкретного plugin instance. Для deferred/surrogate
+instances тот же смысл доступен через
+`__CH_BOOTSTRAP_DEBUG__.deferred.getRequirementDiagnostics(ref)`.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
@@ -578,9 +580,11 @@ inspection, capability resolution и presentation/reference resolution долж�
 через конкретный `instanceId`.
 
 Deferred debug descriptor должен показывать `transportDescriptors`,
-`deferredMessages`, counters буфера и состояние activation/handoff конкретного
-surrogate instance. Для repeated `pluginId` нужно использовать `listByPluginId`,
-`getByInstanceId` или `getMessageDiagnostics({ pluginId, instanceId })`.
+`deferredMessages`, capability `requirements`, counters буфера и состояние
+activation/handoff конкретного surrogate instance. Для repeated `pluginId` нужно
+использовать `listByPluginId`, `getByInstanceId`,
+`getMessageDiagnostics({ pluginId, instanceId })` или
+`getRequirementDiagnostics({ pluginId, instanceId })`.
 
 ## Что нельзя закреплять
 

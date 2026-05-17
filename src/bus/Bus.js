@@ -64,6 +64,7 @@ export default class Bus {
             this.pluginInstanceResolver,
             this.deferredPluginRuntime
         );
+        this.deferredPluginRuntime.setCapabilityResolver(this.capabilityResolver);
         this.pluginReferenceResolver = new PluginReferenceResolver(
             this.pluginDefinitionRegistry,
             this.pluginInstanceResolver,

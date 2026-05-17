@@ -1,4 +1,8 @@
 import {createPluginRuntimeDescriptor} from "../bus/PluginRuntimeDescriptor";
+import {
+    describeCapabilityRequirement,
+    describeCapabilityRequirements
+} from "../bus/CapabilityRequirementDiagnostics";
 import {resolvePluginId} from "../bus/PluginIdentity";
 import {resolvePluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
 import {resolvePluginInstanceId} from "../bus/PluginInstanceIdentity";
@@ -29,45 +33,6 @@ function resolvePluginInstanceResolver(getRuntime = null) {
     return bus != null && typeof bus.getPluginInstanceResolver === "function"
         ? bus.getPluginInstanceResolver()
         : null;
-}
-
-function cloneValue(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => cloneValue(item));
-    }
-
-    if (value != null && typeof value === "object") {
-        let result = {};
-        for (let key of Object.getOwnPropertyNames(value)) {
-            result[key] = cloneValue(value[key]);
-        }
-        return result;
-    }
-
-    return value;
-}
-
-function createRequirementDiagnostic(requirement = null, providers = [], {
-    resolverAvailable = true
-} = {}) {
-    let status = "missing";
-    if (resolverAvailable !== true) {
-        status = "unknown";
-    } else if (providers.length > 1) {
-        status = "ambiguous";
-    } else if (providers.length === 1) {
-        status = providers[0].ready === true
-            ? "ready"
-            : providers[0].deferred === true
-                ? "deferred"
-                : "not-ready";
-    }
-
-    return {
-        requirement: cloneValue(requirement),
-        status: status,
-        providers: cloneValue(providers)
-    };
 }
 
 export function createPluginRuntimeDebugApi(getRuntime = null) {
@@ -183,19 +148,7 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
             return describePlugin(plugin, this.getRuntimeCoordinator());
         },
         describeRequirement(requirement, options = {}) {
-            let resolver = this.getCapabilityResolver();
-            if (resolver == null || typeof resolver.describe !== "function") {
-                return createRequirementDiagnostic(requirement, [], {
-                    resolverAvailable: false
-                });
-            }
-
-            let providers = resolver.describe(requirement, {
-                requireReady: false,
-                allowDeferred: true,
-                ...options
-            });
-            return createRequirementDiagnostic(requirement, Array.isArray(providers) ? providers : []);
+            return describeCapabilityRequirement(requirement, this.getCapabilityResolver(), options);
         },
         describePluginRequirements(ref, options = {}) {
             let descriptor = this.describePlugin(ref);
@@ -203,17 +156,13 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
                 return null;
             }
 
-            let requirements = descriptor.requirements != null && typeof descriptor.requirements === "object"
-                ? descriptor.requirements
-                : {};
-            let required = Array.isArray(requirements.required) ? requirements.required : [];
-            let optional = Array.isArray(requirements.optional) ? requirements.optional : [];
+            let diagnostics = describeCapabilityRequirements(descriptor.requirements, this.getCapabilityResolver(), options);
 
             return {
                 pluginId: descriptor.pluginId,
                 instanceId: descriptor.instanceId,
-                required: required.map((requirement) => this.describeRequirement(requirement, options)),
-                optional: optional.map((requirement) => this.describeRequirement(requirement, options))
+                required: diagnostics.required,
+                optional: diagnostics.optional
             };
         },
         listPluginInstances(pluginId = null) {

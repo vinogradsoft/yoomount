@@ -61,6 +61,9 @@ export function createDeferredDebugApi(getRuntime = null) {
         getMessageDiagnostics(ref) {
             return callInspectorMethod(this.getInspector(), "getMessageDiagnostics", [ref], {});
         },
+        getRequirementDiagnostics(ref) {
+            return callInspectorMethod(this.getInspector(), "getRequirementDiagnostics", [ref], null);
+        },
         subscribe(listener) {
             return callInspectorMethod(this.getInspector(), "subscribe", [listener], null);
         },

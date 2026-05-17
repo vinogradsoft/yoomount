@@ -12,6 +12,11 @@ import {
     resolveSubscribedMessageDescriptors,
     supportsDeferredEndpoint
 } from "./PluginDefinitionDescriptor";
+import {
+    resolveOptionalCapabilities,
+    resolveRequiredCapabilities
+} from "./PluginCapabilityDescriptor";
+import {describeCapabilityRequirements} from "./CapabilityRequirementDiagnostics";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 import {
     resolveProvisioningInstanceId,
@@ -203,6 +208,13 @@ function hasSubscribedMessages(definition = null) {
     return Object.getOwnPropertyNames(resolveSubscribedMessageDescriptors(definition)).length > 0;
 }
 
+function createRequirementDescriptors(definition = null) {
+    return {
+        required: resolveRequiredCapabilities(definition),
+        optional: resolveOptionalCapabilities(definition)
+    };
+}
+
 export {
     DEFERRED_ACTIVATION_STATES,
     DEFERRED_DEFINITION_STATES,
@@ -216,6 +228,7 @@ export default class DeferredPluginRuntime {
         this.pluginDefinitionRegistry = pluginDefinitionRegistry;
         this.pluginInstanceResolver = pluginInstanceResolver;
         this.pluginRuntimeCoordinator = pluginRuntimeCoordinator;
+        this.capabilityResolver = null;
         this.sender = null;
         this.records = new Map();
         this.listeners = new Set();
@@ -227,6 +240,11 @@ export default class DeferredPluginRuntime {
 
     setSender(sender) {
         this.sender = sender;
+    }
+
+    setCapabilityResolver(capabilityResolver = null) {
+        this.capabilityResolver = capabilityResolver;
+        return this.capabilityResolver;
     }
 
     getTransportMessageDescriptors() {
@@ -737,6 +755,13 @@ export default class DeferredPluginRuntime {
             : {};
     }
 
+    getRequirementDiagnostics(ref) {
+        let record = this.resolveRecord(ref);
+        return record != null
+            ? describeCapabilityRequirements(createRequirementDescriptors(record.definition), this.capabilityResolver)
+            : null;
+    }
+
     subscribe(listener) {
         if (typeof listener !== "function") {
             return false;
@@ -835,6 +860,7 @@ export default class DeferredPluginRuntime {
             ready: plugin != null ? resolveReady(plugin) : false,
             activationTrigger: record.activationTrigger,
             transportDescriptors: createTransportDiagnostics(record.definition),
+            requirements: createRequirementDescriptors(record.definition),
             deferredMessages: createDeferredMessageDiagnostics(record.definition),
             bufferedCount: record.bufferedEntries.length,
             bufferedNames: this.collectBufferedNames(record),

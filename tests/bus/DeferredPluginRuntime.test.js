@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest";
 import BusPluginRegistry from "../../src/bus/BusPluginRegistry.js";
 import BusRouter from "../../src/bus/BusRouter.js";
+import CapabilityResolver from "../../src/bus/CapabilityResolver.js";
 import DeferredPluginRuntime from "../../src/bus/DeferredPluginRuntime.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
@@ -1124,6 +1125,154 @@ describe("DeferredPluginRuntime", () => {
                 },
                 priority: 1
             }
+        });
+    });
+
+    it("exposes deferred capability requirements and provider diagnostics", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+        let capabilityResolver = new CapabilityResolver(definitionRegistry, instanceResolver, runtime);
+        let rightProvider = {
+            getPluginId() {
+                return "SelectionProvider";
+            },
+            getName() {
+                return "SelectionProvider";
+            },
+            getInstanceId() {
+                return "rightProvider";
+            },
+            getType() {
+                return "hidden";
+            }
+        };
+
+        definitionRegistry.upsert({
+            pluginId: "SelectionProvider",
+            pluginType: "hidden",
+            runtime: {
+                instanceName: "rightProvider",
+                room: "workspace.right"
+            },
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "SelectionProvider",
+                instanceId: "rightProvider"
+            },
+            manifest: {
+                capabilities: [{
+                    name: "selection-provider",
+                    scope: "room",
+                    room: "workspace.right",
+                    actions: ["read-selection"]
+                }],
+                requires: {
+                    capabilities: [],
+                    optionalCapabilities: []
+                }
+            }
+        });
+        instanceRegistry.register(rightProvider);
+        runtime.setSender(sender);
+        runtime.setCapabilityResolver(capabilityResolver);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyConsumer",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    deferredEndpointAllowed: true,
+                    instanceName: "rightConsumer",
+                    room: "workspace.right"
+                },
+                self: {
+                    src: "dist/lazy-consumer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                },
+                manifest: {
+                    requires: {
+                        capabilities: [{
+                            name: "selection-provider",
+                            scope: "room"
+                        }],
+                        optionalCapabilities: [{
+                            name: "theme-registry",
+                            scope: "global"
+                        }]
+                    }
+                }
+            }
+        });
+
+        expect(runtime.getByInstanceId("rightConsumer")).toMatchObject({
+            pluginId: "LazyConsumer",
+            instanceId: "rightConsumer",
+            requirements: {
+                required: [{
+                    name: "selection-provider",
+                    scope: "room",
+                    room: "workspace.right"
+                }],
+                optional: [{
+                    name: "theme-registry",
+                    scope: "global"
+                }]
+            }
+        });
+        expect(runtime.getRequirementDiagnostics({
+            pluginId: "LazyConsumer",
+            instanceId: "rightConsumer"
+        })).toEqual({
+            required: [{
+                requirement: {
+                    name: "selection-provider",
+                    scope: "room",
+                    room: "workspace.right"
+                },
+                status: "ready",
+                providers: [{
+                    capability: {
+                        name: "selection-provider",
+                        scope: "room",
+                        actions: ["read-selection"],
+                        room: "workspace.right"
+                    },
+                    provider: {
+                        pluginId: "SelectionProvider",
+                        instanceId: "rightProvider",
+                        state: "active",
+                        visual: false
+                    },
+                    ready: true,
+                    deferred: false
+                }]
+            }],
+            optional: [{
+                requirement: {
+                    name: "theme-registry",
+                    scope: "global"
+                },
+                status: "missing",
+                providers: []
+            }]
         });
     });
 
