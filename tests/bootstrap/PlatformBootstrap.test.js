@@ -784,15 +784,17 @@ describe("PlatformBootstrap", () => {
                     }]
                 }
             },
-            children: [{
-                component: "ProjectPanel",
-                role: "left",
-                runtime: {
-                    pluginId: "LeftPanel",
-                    instanceName: "leftPanel",
-                    room: "workspace.left"
-                }
-            }]
+            layout: {
+                children: [{
+                    component: "ProjectPanel",
+                    role: "left",
+                    runtime: {
+                        pluginId: "LeftPanel",
+                        instanceName: "leftPanel",
+                        room: "workspace.left"
+                    }
+                }]
+            }
         };
         let bootstrap = new PlatformBootstrap({
             componentFactory: new ComponentFactory({
@@ -808,7 +810,7 @@ describe("PlatformBootstrap", () => {
         let runtimeConfig = new RuntimeConfig({
             jsonObject: jsonObject
         });
-        let environment = bootstrap.createEnvironment(jsonObject);
+        let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let rightPanel = new ProjectPanel();
 
         frame.setRuntimeConfig(runtimeConfig);
@@ -828,8 +830,9 @@ describe("PlatformBootstrap", () => {
             plugins: jsonObject.plugins,
             automation: jsonObject.automation
         });
-        expect(exported.children).toHaveLength(2);
-        expect(exported.children[0]).toMatchObject({
+        expect(exported).not.toHaveProperty("children");
+        expect(exported.layout.children).toHaveLength(2);
+        expect(exported.layout.children[0]).toMatchObject({
             component: "ProjectPanel",
             role: "left",
             runtime: {
@@ -838,14 +841,14 @@ describe("PlatformBootstrap", () => {
                 room: "workspace.left"
             }
         });
-        expect(exported.children[1]).toMatchObject({
+        expect(exported.layout.children[1]).toMatchObject({
             component: "ProjectPanel",
             role: "right"
         });
 
         exported.plugins.catalog[0].self.src = "/dist/changed.js";
         expect(jsonObject.plugins.catalog[0].self.src).toBe("/dist/project.js");
-        expect(jsonObject.children).toHaveLength(1);
+        expect(jsonObject.layout.children).toHaveLength(1);
     });
 
     it("builds and exports component trees through the layout section", () => {
@@ -1111,58 +1114,60 @@ describe("PlatformBootstrap", () => {
                     }]
                 }
             },
-            children: [{
-                component: "TabbedPane",
-                role: "center",
-                runtime: {
-                    pluginId: "WorkspaceTabs",
-                    instanceName: "workspaceTabs",
-                    room: "workspace.host"
-                },
-                state: {
-                    contentSwitchStrategy: "active-mounted",
-                    contexts: [{
-                        contextId: "ctx-home",
-                        title: "Home",
-                        content: {
-                            component: "ProjectPanel",
-                            runtime: {
-                                pluginId: "HomePane",
-                                instanceName: "homePane",
-                                room: "workspace.home"
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceTabs",
+                        instanceName: "workspaceTabs",
+                        room: "workspace.host"
+                    },
+                    state: {
+                        contentSwitchStrategy: "active-mounted",
+                        contexts: [{
+                            contextId: "ctx-home",
+                            title: "Home",
+                            content: {
+                                component: "ProjectPanel",
+                                runtime: {
+                                    pluginId: "HomePane",
+                                    instanceName: "homePane",
+                                    room: "workspace.home"
+                                }
                             }
-                        }
-                    }],
-                    activeContextId: "ctx-home"
-                }
-            }, {
-                component: "Instruments",
-                role: "left",
-                state: {
-                    position: "left",
-                    items: [{
-                        id: "tool-home",
-                        target: {
-                            pluginId: "HomeTool",
-                            instanceId: "homeTool"
-                        }
-                    }]
-                }
-            }, {
-                component: "Palettes",
-                role: "right",
-                state: {
-                    position: "right",
-                    sizeMode: "normal",
-                    slots: [{
-                        id: "palette-home",
-                        target: {
-                            pluginId: "HomePalette",
-                            instanceId: "homePalette"
-                        }
-                    }]
-                }
-            }]
+                        }],
+                        activeContextId: "ctx-home"
+                    }
+                }, {
+                    component: "Instruments",
+                    role: "left",
+                    state: {
+                        position: "left",
+                        items: [{
+                            id: "tool-home",
+                            target: {
+                                pluginId: "HomeTool",
+                                instanceId: "homeTool"
+                            }
+                        }]
+                    }
+                }, {
+                    component: "Palettes",
+                    role: "right",
+                    state: {
+                        position: "right",
+                        sizeMode: "normal",
+                        slots: [{
+                            id: "palette-home",
+                            target: {
+                                pluginId: "HomePalette",
+                                instanceId: "homePalette"
+                            }
+                        }]
+                    }
+                }]
+            }
         };
         let first = bootstrap.bootstrap(new RuntimeConfig({
             jsonObject: initialConfig
@@ -1246,8 +1251,9 @@ describe("PlatformBootstrap", () => {
             plugins: initialConfig.plugins,
             automation: initialConfig.automation
         });
-        expect(exported.children).toHaveLength(3);
-        expect(exported.children[0]).toMatchObject({
+        expect(exported).not.toHaveProperty("children");
+        expect(exported.layout.children).toHaveLength(3);
+        expect(exported.layout.children[0]).toMatchObject({
             component: "TabbedPane",
             role: "center",
             runtime: {
@@ -1283,7 +1289,7 @@ describe("PlatformBootstrap", () => {
                 }]
             }
         });
-        expect(exported.children[1]).toMatchObject({
+        expect(exported.layout.children[1]).toMatchObject({
             component: "Instruments",
             role: "left",
             state: {
@@ -1297,7 +1303,7 @@ describe("PlatformBootstrap", () => {
                 }]
             }
         });
-        expect(exported.children[2]).toMatchObject({
+        expect(exported.layout.children[2]).toMatchObject({
             component: "Palettes",
             role: "right",
             state: {
@@ -1346,8 +1352,8 @@ describe("PlatformBootstrap", () => {
             pluginId: "PreviewDetailsTabs",
             instanceId: "previewDetailsTabs"
         }).getComponent()).toBe(restoredPreviewDetailsTabs);
-        expect(restoredInstruments.getStateEnvironment()).toEqual(exported.children[1].state);
-        expect(restoredPalettes.getStateEnvironment()).toEqual(exported.children[2].state);
+        expect(restoredInstruments.getStateEnvironment()).toEqual(exported.layout.children[1].state);
+        expect(restoredPalettes.getStateEnvironment()).toEqual(exported.layout.children[2].state);
         expect(second.frame.toConfig()).toEqual(exported);
     });
 
@@ -1372,7 +1378,9 @@ describe("PlatformBootstrap", () => {
         let runtime = bootstrap.bootstrap(new RuntimeConfig({
             jsonObject: {
                 name: "dynamic-frame-env",
-                children: []
+                layout: {
+                    children: []
+                }
             }
         }));
         let panel = new ProjectPanel();

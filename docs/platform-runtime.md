@@ -269,8 +269,9 @@ Transport adapter не владеет доменной логикой. Он пе
 
 Runtime config разделяет envelope и layout. Top-level `platform`, `mountSelector`,
 `styles`, `plugins`, `automation` и другие системные секции не являются деревом
-интерфейса. Canonical место для дерева интерфейса - `layout.children`; legacy
-top-level `children` остается поддержанным входом/выходом для старых env.
+интерфейса. Canonical место для дерева интерфейса - `layout.children`;
+top-level `children`, `runtime` и `roleOverrides` не являются входом runtime
+config и не используются как layout.
 
 Component tree config должен быть полноценным контрактом сборки. Канонические
 поля component node: `component`, `role`, `runtime`, `roleOverrides`, `state`,
@@ -363,9 +364,9 @@ Frame-level export должен сохранять runtime envelope исходн
 `platform`, `mountSelector`, `styles`, `plugins`, `automation` и другие top-level
 секции не являются layout-деревом и не должны теряться при сохранении интерфейса.
 При `Frame.toConfig()` заменяются только поля, которыми владеет live frame:
-`name`, `title`, `description` и актуальный layout state. Если исходный config
-содержал `layout`, то `runtime`, `roleOverrides` и `children` пишутся в
-`layout`; если config был legacy, они остаются на top-level.
+`name`, `title`, `description` и актуальный layout state. `runtime`,
+`roleOverrides` и `children` всегда пишутся в `layout`; legacy top-level поля
+при сохранении удаляются.
 
 ## Объявления плагина
 

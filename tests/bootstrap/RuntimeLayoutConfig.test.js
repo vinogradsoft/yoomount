@@ -50,16 +50,32 @@ describe("RuntimeLayoutConfig", () => {
         }]);
     });
 
-    it("rejects non-array children in canonical and legacy layout inputs", () => {
+    it("rejects non-array children in canonical layout input", () => {
         expect(() => normalizeRuntimeLayoutConfig({
             layout: {
                 children: {}
             }
         })).toThrow("layout.children must be an array");
+    });
 
-        expect(() => createFrameEnvironmentDefinition({
-            children: {}
-        })).toThrow("definition.children must be an array");
+    it("ignores top-level layout-owned fields in runtime config input", () => {
+        let jsonObject = {
+            runtime: {
+                pluginId: "LegacyRootFrame"
+            },
+            roleOverrides: {
+                right: "[data-legacy-right]"
+            },
+            children: [{
+                component: "TabbedPane",
+                role: "center"
+            }]
+        };
+
+        expect(normalizeRuntimeLayoutConfig(jsonObject)).toEqual({});
+        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("runtime");
+        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("roleOverrides");
+        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("children");
     });
 
 });

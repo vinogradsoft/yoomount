@@ -49,29 +49,13 @@ function normalizeLayoutObject(layout, path = "layout") {
     return normalized;
 }
 
-export function hasRuntimeLayoutSection(jsonObject = null) {
-    return resolveLayoutSource(jsonObject) != null;
-}
-
 export function normalizeRuntimeLayoutConfig(jsonObject = null) {
     let layout = resolveLayoutSource(jsonObject);
     if (layout != null) {
         return normalizeLayoutObject(layout, "layout");
     }
 
-    let result = {};
-    if (isPlainObject(jsonObject)) {
-        if (hasOwn(jsonObject, "runtime")) {
-            result.runtime = cloneConfigValue(jsonObject.runtime);
-        }
-        if (hasOwn(jsonObject, "roleOverrides")) {
-            result.roleOverrides = cloneConfigValue(jsonObject.roleOverrides);
-        }
-        if (hasOwn(jsonObject, "children")) {
-            result.children = normalizeComponentNodeList(jsonObject.children, "children");
-        }
-    }
-    return result;
+    return {};
 }
 
 export function createFrameEnvironmentDefinition(jsonObject = null) {
@@ -80,6 +64,9 @@ export function createFrameEnvironmentDefinition(jsonObject = null) {
         : {};
     let layout = resolveLayoutSource(jsonObject);
     if (layout == null) {
+        delete definition.children;
+        delete definition.runtime;
+        delete definition.roleOverrides;
         return normalizeComponentTreeDefinition(definition, "definition");
     }
 
@@ -97,10 +84,9 @@ export function writeFrameLayoutConfig(jsonObject = {}, layoutState = {}) {
     let result = isPlainObject(jsonObject)
         ? cloneConfigValue(jsonObject)
         : {};
-    let useLayoutSection = hasRuntimeLayoutSection(jsonObject);
-    let target = useLayoutSection
+    let target = isPlainObject(result.layout)
         ? cloneConfigValue(result.layout)
-        : result;
+        : {};
 
     if (layoutState.runtime != null) {
         target.runtime = cloneConfigValue(layoutState.runtime);
@@ -117,18 +103,16 @@ export function writeFrameLayoutConfig(jsonObject = {}, layoutState = {}) {
     if (Array.isArray(layoutState.children) && layoutState.children.length > 0) {
         target.children = normalizeComponentNodeList(
             layoutState.children,
-            useLayoutSection ? "layout.children" : "children"
+            "layout.children"
         );
     } else {
         delete target.children;
     }
 
-    if (useLayoutSection) {
-        result.layout = target;
-        delete result.children;
-        delete result.runtime;
-        delete result.roleOverrides;
-    }
+    result.layout = target;
+    delete result.children;
+    delete result.runtime;
+    delete result.roleOverrides;
 
     return result;
 }
