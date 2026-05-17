@@ -1,3 +1,5 @@
+import {assertPluginRuntimeTargetIdentityConsistent} from "./PluginRuntimeTarget";
+
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
@@ -26,11 +28,18 @@ function resolveMeta(input = null) {
         : input;
 }
 
+export function assertProvisioningTargetIdentityConsistent(input = null) {
+    let meta = resolveMeta(input);
+    return assertPluginRuntimeTargetIdentityConsistent(meta, "Provisioning target identity fields must agree");
+}
+
 export function resolveProvisioningPluginId(input = null) {
     let meta = resolveMeta(input);
     if (meta == null || typeof meta !== "object") {
         return null;
     }
+
+    assertProvisioningTargetIdentityConsistent(meta);
 
     let target = meta.target != null && typeof meta.target === "object"
         ? meta.target
@@ -44,6 +53,8 @@ export function resolveProvisioningInstanceId(input = null) {
     if (meta == null || typeof meta !== "object") {
         return null;
     }
+
+    assertProvisioningTargetIdentityConsistent(meta);
 
     let target = meta.target != null && typeof meta.target === "object"
         ? meta.target

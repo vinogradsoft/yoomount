@@ -57,6 +57,7 @@ export {
     PLUGIN_RUNTIME_STATES
 } from "../bus/PluginRuntimeDescriptor";
 export {
+    assertProvisioningTargetIdentityConsistent,
     createProvisioningTarget,
     createProvisioningTargetKey,
     normalizeProvisioningMeta,

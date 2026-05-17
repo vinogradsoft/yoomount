@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+    assertProvisioningTargetIdentityConsistent,
     createProvisioningTarget,
     createProvisioningTargetKey,
     normalizeProvisioningMeta,
@@ -28,7 +29,7 @@ describe("PluginProvisioningMeta", () => {
         expect(createProvisioningTargetKey(meta)).toBe("instance:rightLazyPanel");
     });
 
-    it("ignores top-level identity when resolving provisioning targets", () => {
+    it("rejects top-level identity that conflicts with the canonical target", () => {
         let meta = {
             pluginId: "LazyPanel",
             instanceName: "leftLazyPanel",
@@ -38,14 +39,43 @@ describe("PluginProvisioningMeta", () => {
             }
         };
 
-        expect(resolveProvisioningPluginId(meta)).toBe("OtherPanel");
-        expect(resolveProvisioningInstanceId(meta)).toBe("otherPanel");
+        expect(() => resolveProvisioningPluginId(meta))
+            .toThrow("Provisioning target identity fields must agree");
+        expect(() => resolveProvisioningInstanceId(meta))
+            .toThrow("Provisioning target identity fields must agree");
+        expect(() => createProvisioningTarget(meta))
+            .toThrow("Provisioning target identity fields must agree");
+        expect(() => normalizeProvisioningMeta(meta))
+            .toThrow("Provisioning target identity fields must agree");
         expect(resolveProvisioningPluginId({
             pluginId: "LegacyOnly"
         })).toBe(null);
         expect(resolveProvisioningInstanceId({
             instanceId: "legacyOnly"
         })).toBe(null);
+    });
+
+    it("allows matching legacy identity beside the canonical target", () => {
+        let meta = {
+            pluginId: "LazyPanel",
+            instanceId: "rightLazyPanel",
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "rightLazyPanel"
+            }
+        };
+
+        expect(assertProvisioningTargetIdentityConsistent({meta: meta})).toBe(true);
+        expect(createProvisioningTarget(meta)).toEqual({
+            pluginId: "LazyPanel",
+            instanceId: "rightLazyPanel"
+        });
+        expect(normalizeProvisioningMeta(meta)).toEqual({
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "rightLazyPanel"
+            }
+        });
     });
 
     it("preserves canonical target and loader provisioning fields", () => {
