@@ -77,7 +77,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyPlug",
                     target: {
                         pluginId: "LazyPlug",
                         instanceId: null
@@ -139,7 +138,10 @@ describe("DeferredPluginRuntime", () => {
         registry.update(livePlugin);
         runtime.handleRegisterComplete({
             meta: {
-                pluginId: "LazyPlug"
+                target: {
+                    pluginId: "LazyPlug",
+                    instanceId: null
+                }
             }
         });
 
@@ -255,7 +257,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyObserver",
                     target: {
                         pluginId: "LazyObserver",
                         instanceId: null
@@ -317,7 +318,10 @@ describe("DeferredPluginRuntime", () => {
         registry.update(livePlugin);
         runtime.handleRegisterComplete({
             meta: {
-                pluginId: "LazyObserver"
+                target: {
+                    pluginId: "LazyObserver",
+                    instanceId: null
+                }
             }
         });
 
@@ -466,8 +470,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyObserver",
-                    instanceId: "rightObserver",
                     target: {
                         pluginId: "LazyObserver",
                         instanceId: "rightObserver"
@@ -517,8 +519,10 @@ describe("DeferredPluginRuntime", () => {
         registry.update(livePlugin);
         runtime.handleRegisterComplete({
             meta: {
-                pluginId: "LazyObserver",
-                instanceId: "rightObserver"
+                target: {
+                    pluginId: "LazyObserver",
+                    instanceId: "rightObserver"
+                }
             }
         });
 
@@ -608,8 +612,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer",
-                    instanceId: "rightViewer",
                     target: {
                         pluginId: "LazyViewer",
                         instanceId: "rightViewer"
@@ -714,7 +716,10 @@ describe("DeferredPluginRuntime", () => {
 
         runtime.activateDefinition({
             meta: {
-                pluginId: "LazyViewer"
+                target: {
+                    pluginId: "LazyViewer",
+                    instanceId: null
+                }
             }
         });
 
@@ -725,7 +730,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer",
                     target: {
                         pluginId: "LazyViewer",
                         instanceId: null
@@ -881,7 +885,10 @@ describe("DeferredPluginRuntime", () => {
             });
             runtime.handleRegisterComplete({
                 meta: {
-                    pluginId: "LazyTtl"
+                    target: {
+                        pluginId: "LazyTtl",
+                        instanceId: null
+                    }
                 }
             });
 
@@ -1105,7 +1112,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyNoReplay",
                     target: {
                         pluginId: "LazyNoReplay",
                         instanceId: null
@@ -1254,8 +1260,6 @@ describe("DeferredPluginRuntime", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyTabs",
-                    instanceId: "rightTabs",
                     target: {
                         pluginId: "LazyTabs",
                         instanceId: "rightTabs"
@@ -1659,7 +1663,10 @@ describe("DeferredPluginRuntime", () => {
 
         runtime.handleLoadError({
             meta: {
-                pluginId: "LazyReady",
+                target: {
+                    pluginId: "LazyReady",
+                    instanceId: null
+                },
                 loadError: {
                     code: "SCRIPT_LOAD_ERROR"
                 }
@@ -1671,7 +1678,10 @@ describe("DeferredPluginRuntime", () => {
             issues: [{
                 code: "activation-failed",
                 details: {
-                    pluginId: "LazyReady",
+                    target: {
+                        pluginId: "LazyReady",
+                        instanceId: null
+                    },
                     loadError: {
                         code: "SCRIPT_LOAD_ERROR"
                     }

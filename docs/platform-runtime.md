@@ -621,6 +621,8 @@ messages, но новые provisioning messages, которые создает r
 передавать `meta.target.pluginId` и `meta.target.instanceId`. Это канонический
 способ передать runtime target в `ACTIVATE_DEFERRED_PLUGIN`, `REGISTER_PLUGIN`,
 `REGISTER_START`, `REGISTER_COMPLETE` и `LOAD_ERROR`.
+`normalizeProvisioningMeta()` удаляет top-level identity из output и оставляет
+identity только в `meta.target`.
 
 Deferred debug descriptor должен показывать `transportDescriptors`,
 `deferredMessages`, capability `requirements`, компактный `requirementSummary`,

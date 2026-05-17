@@ -152,7 +152,10 @@ describe("PluginLoader", () => {
         loader.setSender(sender);
         loader.processRegister(null, {
             meta: {
-                pluginId: "LazyPlug",
+                target: {
+                    pluginId: "LazyPlug",
+                    instanceId: null
+                },
                 self: {
                     src: "dist/lazy.js",
                     type: "text/javascript"
@@ -178,7 +181,6 @@ describe("PluginLoader", () => {
                 family: "runtime",
                 room: "platform.lifecycle",
                 meta: {
-                    pluginId: "LazyPlug",
                     target: {
                         pluginId: "LazyPlug",
                         instanceId: null
@@ -317,8 +319,10 @@ describe("PluginLoader", () => {
 
         loader.processRegister(null, {
             meta: {
-                pluginId: "LazyTabs",
-                instanceId: "rightTabs",
+                target: {
+                    pluginId: "LazyTabs",
+                    instanceId: "rightTabs"
+                },
                 self: {
                     src: "dist/lazy-tabs.js",
                     type: "module"
@@ -349,8 +353,6 @@ describe("PluginLoader", () => {
                 family: "runtime",
                 room: "platform.lifecycle",
                 meta: {
-                    pluginId: "LazyTabs",
-                    instanceId: "rightTabs",
                     target: {
                         pluginId: "LazyTabs",
                         instanceId: "rightTabs"

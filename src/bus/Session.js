@@ -6,8 +6,7 @@ import {
 import {
     createProvisioningTarget,
     createProvisioningTargetKey,
-    normalizeProvisioningMeta,
-    resolveProvisioningPluginId
+    normalizeProvisioningMeta
 } from "./PluginProvisioningMeta";
 
 export default class Session {
@@ -42,7 +41,6 @@ export default class Session {
 
         this.tasks.delete(targetKey);
         this.pluginHistory.push({
-            pluginId: resolveProvisioningPluginId(event),
             target: createProvisioningTarget(event),
             activity: event.name
         });

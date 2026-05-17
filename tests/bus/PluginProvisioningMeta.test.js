@@ -51,8 +51,6 @@ describe("PluginProvisioningMeta", () => {
                 type: "module"
             }
         })).toEqual({
-            pluginId: "LazyPanel",
-            instanceId: "rightLazyPanel",
             target: {
                 pluginId: "LazyPanel",
                 instanceId: "rightLazyPanel"

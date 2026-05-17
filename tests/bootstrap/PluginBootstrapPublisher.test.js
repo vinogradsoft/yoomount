@@ -188,7 +188,6 @@ describe("PluginBootstrapPublisher", () => {
             room: "platform.provisioning"
         });
         expect(sender.sendMessage.mock.calls[2][0].body.meta).toEqual({
-            pluginId: "EagerPlug",
             target: {
                 pluginId: "EagerPlug",
                 instanceId: null
@@ -285,8 +284,10 @@ describe("PluginBootstrapPublisher", () => {
             "instruments"
         ]);
         expect(registerMessage.body.meta).toMatchObject({
-            pluginId: "GenericPanel",
-            instanceId: "rightPanel"
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
         });
     });
 

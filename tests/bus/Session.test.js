@@ -60,14 +60,12 @@ describe("Session", () => {
                 meta: {
                     sessionId: "session-1",
                     history: [{
-                        pluginId: "LazyPanel",
                         target: {
                             pluginId: "LazyPanel",
                             instanceId: "leftPanel"
                         },
                         activity: "REGISTER_COMPLETE"
                     }, {
-                        pluginId: "LazyPanel",
                         target: {
                             pluginId: "LazyPanel",
                             instanceId: "rightPanel"

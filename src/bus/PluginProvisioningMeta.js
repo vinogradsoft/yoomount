@@ -106,5 +106,8 @@ export function normalizeProvisioningMeta(input = null) {
         pluginId: target.pluginId,
         instanceId: target.instanceId
     };
+    delete normalized.pluginId;
+    delete normalized.instanceId;
+    delete normalized.instanceName;
     return normalized;
 }
