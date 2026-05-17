@@ -260,6 +260,98 @@ describe("PluginBootstrapPublisher", () => {
         });
     });
 
+    it("applies assembly runtime rooms to repeated external definition transport descriptors", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let publisher = new PluginBootstrapPublisher(sender);
+
+        publisher.publishAll({
+            catalog: [{
+                manifest: {
+                    identity: {
+                        id: "GenericPanel",
+                        version: "0.1.0",
+                        title: "Generic Panel"
+                    },
+                    runtime: {
+                        visual: true,
+                        lazyLoad: true,
+                        room: "catalog.default.panel"
+                    },
+                    transport: {
+                        accept: {
+                            OPEN: {
+                                family: "command"
+                            }
+                        },
+                        publish: {
+                            PANEL_CHANGED: {
+                                family: "event"
+                            }
+                        },
+                        subscribe: {
+                            THEME_CHANGED: {
+                                family: "event",
+                                scope: "global"
+                            }
+                        }
+                    }
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                overrides: {
+                    runtime: {
+                        room: "workspace.left.panel"
+                    }
+                }
+            }, {
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
+                overrides: {
+                    runtime: {
+                        room: "workspace.right.panel"
+                    }
+                }
+            }]
+        });
+
+        let definitionMessages = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .filter((message) => message.body.name === DECLARE_PLUGIN_DEFINITION);
+
+        expect(definitionMessages.map((message) => message.body.meta.transport.accept.OPEN.room)).toEqual([
+            "workspace.left.panel",
+            "workspace.right.panel"
+        ]);
+        expect(definitionMessages.map((message) => message.body.meta.transport.publish.PANEL_CHANGED.room)).toEqual([
+            "workspace.left.panel",
+            "workspace.right.panel"
+        ]);
+        expect(definitionMessages.map((message) => message.body.meta.transport.subscribe.THEME_CHANGED)).toEqual([
+            {
+                family: "event",
+                scope: "global"
+            },
+            {
+                family: "event",
+                scope: "global"
+            }
+        ]);
+    });
+
     it("does not use legacy top-level assembly placement for menu messages", () => {
         let sender = {
             sendMessage: vi.fn()

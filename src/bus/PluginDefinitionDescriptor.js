@@ -1,5 +1,6 @@
 import {
     normalizeTransportMessageDescriptors,
+    resolveTransportMessageScope,
     resolveTransportMessageNames,
     TRANSPORT_MESSAGE_SCOPES
 } from "./TransportMessageDescriptor";
@@ -93,6 +94,26 @@ function normalizeDeferredAcceptDescriptor(descriptor) {
     return normalized;
 }
 
+function applyDefaultRuntimeRoom(descriptor = {}, room = null) {
+    let defaultRoom = resolveString(room);
+    if (Object.prototype.hasOwnProperty.call(descriptor, "room")) {
+        return descriptor;
+    }
+
+    if (resolveTransportMessageScope(descriptor) === TRANSPORT_MESSAGE_SCOPES.GLOBAL) {
+        return descriptor;
+    }
+
+    if (defaultRoom == null) {
+        return descriptor;
+    }
+
+    return {
+        ...descriptor,
+        room: defaultRoom
+    };
+}
+
 function resolveManifest(pluginConfig) {
     let manifest = pluginConfig != null && pluginConfig.manifest != null && typeof pluginConfig.manifest === "object"
         ? pluginConfig.manifest
@@ -114,32 +135,48 @@ function resolveTransportDescriptor(pluginConfig) {
 
 function normalizeAcceptTransport(pluginConfig) {
     let transport = resolveTransportDescriptor(pluginConfig);
+    let room = resolveRuntimeRoom(pluginConfig);
     return normalizeTransportMessageDescriptors(transport.accept, {
         applyDescriptor(descriptor) {
-            return normalizeDeferredAcceptDescriptor(descriptor);
+            return applyDefaultRuntimeRoom(normalizeDeferredAcceptDescriptor(descriptor), room);
         }
     });
 }
 
 function normalizePublishTransport(pluginConfig) {
     let transport = resolveTransportDescriptor(pluginConfig);
-    return normalizeTransportMessageDescriptors(transport.publish);
+    return normalizeTransportMessageDescriptors(transport.publish, {
+        applyDescriptor(descriptor) {
+            return applyDefaultRuntimeRoom(descriptor, resolveRuntimeRoom(pluginConfig));
+        }
+    });
 }
 
 function normalizeSubscribeTransport(pluginConfig) {
     let transport = resolveTransportDescriptor(pluginConfig);
+    let room = resolveRuntimeRoom(pluginConfig);
     return normalizeTransportMessageDescriptors(transport.subscribe, {
-        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT
+        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT,
+        applyDescriptor(descriptor) {
+            return applyDefaultRuntimeRoom(descriptor, room);
+        }
     });
 }
 
-function resolveMessageDescriptors(input = null) {
-    return normalizeTransportMessageDescriptors(input);
+function resolveMessageDescriptors(input = null, room = null) {
+    return normalizeTransportMessageDescriptors(input, {
+        applyDescriptor(descriptor) {
+            return applyDefaultRuntimeRoom(descriptor, room);
+        }
+    });
 }
 
-function resolveSubscribeDescriptors(input = null) {
+function resolveSubscribeDescriptors(input = null, room = null) {
     return normalizeTransportMessageDescriptors(input, {
-        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT
+        defaultScope: TRANSPORT_MESSAGE_SCOPES.EXACT,
+        applyDescriptor(descriptor) {
+            return applyDefaultRuntimeRoom(descriptor, room);
+        }
     });
 }
 
@@ -147,10 +184,10 @@ function resolveMessageNames(input = null) {
     return resolveTransportMessageNames(input);
 }
 
-function resolveAcceptDescriptors(input = null) {
+function resolveAcceptDescriptors(input = null, room = null) {
     return normalizeTransportMessageDescriptors(input, {
         applyDescriptor(descriptor) {
-            return normalizeDeferredAcceptDescriptor(descriptor);
+            return applyDefaultRuntimeRoom(normalizeDeferredAcceptDescriptor(descriptor), room);
         }
     });
 }
@@ -160,7 +197,7 @@ function normalizeAcceptedDefinitionTransport(definition = null) {
         return {};
     }
 
-    return resolveAcceptDescriptors(definition.transport.accept);
+    return resolveAcceptDescriptors(definition.transport.accept, resolveRuntimeRoom(definition));
 }
 
 function normalizePublishedDefinitionTransport(definition = null) {
@@ -168,7 +205,7 @@ function normalizePublishedDefinitionTransport(definition = null) {
         return {};
     }
 
-    return resolveMessageDescriptors(definition.transport.publish);
+    return resolveMessageDescriptors(definition.transport.publish, resolveRuntimeRoom(definition));
 }
 
 function normalizeSubscribedDefinitionTransport(definition = null) {
@@ -176,7 +213,7 @@ function normalizeSubscribedDefinitionTransport(definition = null) {
         return {};
     }
 
-    return resolveSubscribeDescriptors(definition.transport.subscribe);
+    return resolveSubscribeDescriptors(definition.transport.subscribe, resolveRuntimeRoom(definition));
 }
 
 function resolveAcceptedNames(definition = null) {
@@ -248,6 +285,18 @@ function resolveRuntimeDescriptor(pluginConfig) {
         : {};
 }
 
+function resolveRuntimeRoom(pluginConfig) {
+    let runtime = resolveRuntimeDescriptor(pluginConfig);
+    return resolveString(runtime != null ? runtime.room : null);
+}
+
+function resolveInlineRuntimeRoom(pluginConfig) {
+    let runtime = pluginConfig != null && pluginConfig.runtime != null && typeof pluginConfig.runtime === "object"
+        ? pluginConfig.runtime
+        : null;
+    return resolveString(runtime != null ? runtime.room : null);
+}
+
 export function resolvePluginDefinitionInstanceId(input = null) {
     let definition = input != null && typeof input === "object" && input.meta != null
         ? input.meta
@@ -282,9 +331,8 @@ export function createPluginDefinitionDescriptor(input = null) {
     }
 
     if (input.pluginId != null && input.runtime != null && input.transport != null && input.registerMeta != null) {
-        let transport = input.transport != null && typeof input.transport === "object"
-            ? input.transport
-            : {};
+        let transport = resolveTransportDescriptor(input);
+        let runtimeRoom = resolveInlineRuntimeRoom(input);
         return {
             pluginId: resolveString(input.pluginId),
             manifest: input.manifest != null ? cloneDescriptorValue(input.manifest) : null,
@@ -295,9 +343,9 @@ export function createPluginDefinitionDescriptor(input = null) {
                 defaultProfile: resolveDefaultRuntimeProfile(input, normalizeSupportedVisualRuntimeProfiles(input.runtime != null ? input.runtime.supportedProfiles : null))
             },
             transport: {
-                accept: resolveAcceptDescriptors(transport.accept),
-                publish: resolveMessageDescriptors(transport.publish),
-                subscribe: resolveSubscribeDescriptors(transport.subscribe)
+                accept: resolveAcceptDescriptors(transport.accept, runtimeRoom),
+                publish: resolveMessageDescriptors(transport.publish, runtimeRoom),
+                subscribe: resolveSubscribeDescriptors(transport.subscribe, runtimeRoom)
             },
             registerMeta: cloneDescriptorValue(input.registerMeta)
         };

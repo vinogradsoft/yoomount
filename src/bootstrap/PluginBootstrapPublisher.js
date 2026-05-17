@@ -6,7 +6,10 @@ import {
     SESSION_FINAL,
     SESSION_INIT
 } from "../bus/RuntimeMessageNames";
-import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
+import {
+    createPluginDefinitionDescriptor,
+    resolvePluginDefinitionInstanceId
+} from "../bus/PluginDefinitionDescriptor";
 import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
 
@@ -129,7 +132,7 @@ export default class PluginBootstrapPublisher {
             : null;
         if (overrides == null) {
             this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
-            return resolvedDefinition;
+            return this.finalizeAssemblyDefinition(resolvedDefinition);
         }
 
         if (overrides.runtime != null && typeof overrides.runtime === "object") {
@@ -156,7 +159,11 @@ export default class PluginBootstrapPublisher {
         }
 
         this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
-        return resolvedDefinition;
+        return this.finalizeAssemblyDefinition(resolvedDefinition);
+    }
+
+    finalizeAssemblyDefinition(definition) {
+        return createPluginDefinitionDescriptor(definition) || definition;
     }
 
     applyAssemblyInstanceIdentity(definition, pluginAssemblyEntry) {

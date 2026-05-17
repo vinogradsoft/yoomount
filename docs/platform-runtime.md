@@ -223,6 +223,13 @@ Top-level `placementArea` в assembly не используется. Canonical �
 metadata до сборки layout, поэтому host может запросить activation по target даже
 до того, как `DECLARE_PLUGIN_DEFINITION` уже обработан deferred runtime.
 
+Если один catalog definition используется несколькими assembly entries, каждый
+entry может задать свою `overrides.runtime.room`. Эта room становится default
+для `transport.accept`, `transport.publish` и `transport.subscribe` descriptor без
+явного `room`. Descriptor с `scope: "global"` room не наследует. Это позволяет
+нескольким external plugin instances одного `pluginId` иметь одинаковые message
+names, но работать в разных rooms.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.
