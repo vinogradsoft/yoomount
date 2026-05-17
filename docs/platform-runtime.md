@@ -137,7 +137,8 @@ definition descriptor потеряют instance-specific transport/capabilities.
 Menu/free-command bindings, которые выводят family/room из plugin definition,
 тоже должны хранить runtime target. Если несколько definitions одного `pluginId`
 принимают одинаковый command message, descriptor lookup по одному `pluginId`
-считается неоднозначным.
+считается неоднозначным. Внутренний command spec меню хранит владельца команды в
+`target`, а не дублирует `pluginId`/`instanceId` рядом с ним.
 
 Assembly entries тоже target-aware. Несколько assembly entries одного `pluginId`
 допустимы, если они различаются `target.instanceId` или runtime override

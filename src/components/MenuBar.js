@@ -411,8 +411,6 @@ class MenuHandler {
             return {
                 type: "free-command",
                 target: target,
-                pluginId: target != null ? target.pluginId : null,
-                instanceId: target != null ? target.instanceId : null,
                 command: params.command
             };
         }
@@ -432,8 +430,6 @@ class MenuHandler {
         return {
             type: "plugin-placement",
             target: target,
-            pluginId: target.pluginId,
-            instanceId: target.instanceId,
             placementArea: placementArea
         };
     }

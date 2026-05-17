@@ -553,8 +553,6 @@ describe("MenuBar", () => {
                 pluginId: "EntryOwner",
                 instanceId: null
             },
-            pluginId: "EntryOwner",
-            instanceId: null,
             command: {
                 message: "ENTRY_COMMAND"
             }
@@ -592,8 +590,6 @@ describe("MenuBar", () => {
         expect(executor.executeMenuCommand).toHaveBeenCalledWith({
             type: "free-command",
             target: target,
-            pluginId: "InspectorTool",
-            instanceId: "rightInspectorTool",
             command: {
                 message: "INSPECT"
             }
@@ -646,8 +642,6 @@ describe("MenuBar", () => {
                 pluginId: "PlugVis",
                 instanceId: null
             },
-            pluginId: "PlugVis",
-            instanceId: null,
             command: {
                 message: "COMMAND1"
             }
