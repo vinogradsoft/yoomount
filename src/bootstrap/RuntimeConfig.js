@@ -1,5 +1,8 @@
 import {normalizeRecordReplayConfig} from "./RecordReplayAssemblyConfig";
-import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
+import {
+    diagnosePluginAssemblyConfig,
+    normalizePluginAssemblyConfig
+} from "./PluginAssemblyConfig";
 import {cloneQueueTransportConfig, normalizeQueueTransportConfig} from "./QueueTransportConfig";
 import {
     createFrameEnvironmentDefinition,
@@ -45,6 +48,10 @@ export default class RuntimeConfig {
             this.pluginAssemblyConfig = normalizePluginAssemblyConfig(this.jsonObject.plugins);
         }
         return this.pluginAssemblyConfig;
+    }
+
+    getPluginAssemblyDiagnostics() {
+        return diagnosePluginAssemblyConfig(this.jsonObject.plugins);
     }
 
     getLayoutConfig() {

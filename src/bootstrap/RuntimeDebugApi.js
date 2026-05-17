@@ -1,3 +1,5 @@
+import {diagnosePluginAssemblyConfig} from "./PluginAssemblyConfig";
+
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
         return null;
@@ -103,6 +105,16 @@ export function createRuntimeDebugApi(getRuntime = null) {
             return registry != null && typeof registry.getEntry === "function"
                 ? registry.getEntry(ref)
                 : null;
+        },
+        getPluginAssemblyDiagnostics() {
+            let config = this.getConfig();
+            if (config != null && typeof config.getPluginAssemblyDiagnostics === "function") {
+                return config.getPluginAssemblyDiagnostics();
+            }
+
+            return diagnosePluginAssemblyConfig(config != null && typeof config.getJsonObject === "function"
+                ? config.getJsonObject().plugins
+                : null);
         },
         describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();

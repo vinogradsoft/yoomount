@@ -1,5 +1,8 @@
 import {describe, expect, it} from "vitest";
-import {normalizePluginAssemblyConfig} from "../../src/bootstrap/PluginAssemblyConfig.js";
+import {
+    diagnosePluginAssemblyConfig,
+    normalizePluginAssemblyConfig
+} from "../../src/bootstrap/PluginAssemblyConfig.js";
 
 describe("PluginAssemblyConfig", () => {
 
@@ -226,6 +229,153 @@ describe("PluginAssemblyConfig", () => {
                 presentation: {
                     placementArea: "instruments"
                 }
+            })
+        ]);
+    });
+
+    it("diagnoses assembly config targets before bootstrap publishing", () => {
+        let healthy = diagnosePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        OPEN: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                }
+            }, {
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
+                overrides: {
+                    self: {
+                        src: "dist/generic-panel-right.js",
+                        type: "module"
+                    }
+                }
+            }]
+        });
+
+        expect(healthy).toEqual({
+            healthy: true,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 2,
+                issues: 0,
+                errors: 0,
+                warnings: 0
+            },
+            issues: []
+        });
+
+        let diagnostics = diagnosePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "DeclaredViewer",
+                manifest: {
+                    identity: {
+                        id: "ManifestViewer"
+                    },
+                    runtime: {
+                        lazyLoad: true
+                    },
+                    transport: {
+                        accept: {
+                            OPEN: {}
+                        },
+                        publish: {},
+                        subscribe: {}
+                    }
+                }
+            }, {
+                pluginId: "LazyMissingSelf",
+                runtime: {
+                    lazyLoad: true
+                },
+                transport: {
+                    accept: {
+                        OPEN: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "DeclaredViewer"
+            }, {
+                pluginId: "MissingDefinition"
+            }, {
+                pluginId: "LazyMissingSelf"
+            }, {
+                pluginId: "LazyMissingSelf"
+            }]
+        });
+
+        expect(diagnostics.healthy).toBe(false);
+        expect(diagnostics.summary).toEqual({
+            catalogDefinitions: 2,
+            assemblyEntries: 4,
+            issues: 6,
+            errors: 6,
+            warnings: 0
+        });
+        expect(diagnostics.issues.map((issue) => issue.code)).toEqual([
+            "manifest-plugin-id-mismatch",
+            "missing-catalog-definition",
+            "missing-catalog-definition",
+            "missing-lazy-self-src",
+            "duplicate-assembly-target",
+            "missing-lazy-self-src"
+        ]);
+        expect(diagnostics.issues).toEqual([
+            expect.objectContaining({
+                code: "manifest-plugin-id-mismatch",
+                pluginId: "DeclaredViewer",
+                manifestPluginId: "ManifestViewer",
+                definitionIndex: 0
+            }),
+            expect.objectContaining({
+                code: "missing-catalog-definition",
+                pluginId: "DeclaredViewer",
+                entryIndex: 0
+            }),
+            expect.objectContaining({
+                code: "missing-catalog-definition",
+                pluginId: "MissingDefinition",
+                entryIndex: 1
+            }),
+            expect.objectContaining({
+                code: "missing-lazy-self-src",
+                pluginId: "LazyMissingSelf",
+                entryIndex: 2
+            }),
+            expect.objectContaining({
+                code: "duplicate-assembly-target",
+                pluginId: "LazyMissingSelf",
+                entryIndex: 3,
+                firstEntryIndex: 2
+            }),
+            expect.objectContaining({
+                code: "missing-lazy-self-src",
+                pluginId: "LazyMissingSelf",
+                entryIndex: 3
             })
         ]);
     });

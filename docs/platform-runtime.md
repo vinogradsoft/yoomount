@@ -145,6 +145,15 @@ runtime target, что и definition/instance. Каноническая форм
 fallback для panel/command hosts - `presentation.placementArea`. Top-level
 `placementArea` в assembly не является частью runtime config contract.
 
+Assembly config можно диагностировать до bootstrap/publish через
+`diagnosePluginAssemblyConfig(pluginsConfig)` или
+`RuntimeConfig.getPluginAssemblyDiagnostics()`. После запуска тот же смысл
+доступен в debug API как
+`__CH_BOOTSTRAP_DEBUG__.runtime.getPluginAssemblyDiagnostics()`. Диагностика
+показывает повторяющиеся assembly targets, assembly entries без catalog
+definition, mismatch между `pluginId` и `manifest.identity.id`, а также lazy
+targets без `self.src`/`overrides.self.src`.
+
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
 правилом для component type.

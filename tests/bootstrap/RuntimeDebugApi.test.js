@@ -88,6 +88,17 @@ describe("RuntimeDebugApi", () => {
         expect(api.describePluginReference("TabbedPane")).toEqual({
             pluginId: "TabbedPane"
         });
+        expect(api.getPluginAssemblyDiagnostics()).toEqual({
+            healthy: true,
+            summary: {
+                catalogDefinitions: 0,
+                assemblyEntries: 0,
+                issues: 0,
+                errors: 0,
+                warnings: 0
+            },
+            issues: []
+        });
 
         api.sendMessage({
             head: "job",

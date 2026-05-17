@@ -14,6 +14,7 @@ export {default as PluginDefinitionCatalog} from "../bootstrap/PluginDefinitionC
 export {default as PluginManifestModuleLoader} from "../bootstrap/PluginManifestModuleLoader";
 export {default as ReplayPresetCatalog} from "../bootstrap/ReplayPresetCatalog";
 export {
+    diagnosePluginAssemblyConfig,
     normalizePluginAssemblyConfig
 } from "../bootstrap/PluginAssemblyConfig";
 export {

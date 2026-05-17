@@ -1,5 +1,8 @@
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
-import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
+import {
+    createPluginDefinitionDescriptor,
+    resolvePluginDefinitionInstanceId
+} from "../bus/PluginDefinitionDescriptor";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -21,6 +24,18 @@ function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
         : null;
+}
+
+function resolveManifestPluginId(input = null) {
+    return resolveString(input != null
+        && input.manifest != null
+        && input.manifest.identity != null
+        ? input.manifest.identity.id
+        : null);
+}
+
+function resolveCatalogPluginId(input = null) {
+    return resolveManifestPluginId(input) || resolveString(input != null ? input.pluginId : null);
 }
 
 function resolveAssemblyEntryInstanceId(entry = null) {
@@ -56,6 +71,16 @@ function createAssemblyTarget(pluginId, instanceId = null) {
         pluginId: pluginId,
         instanceId: instanceId
     };
+}
+
+function createAssemblyTargetKey(pluginId, instanceId = null) {
+    let resolvedInstanceId = resolveString(instanceId);
+    if (resolvedInstanceId != null) {
+        return "instance:" + resolvedInstanceId;
+    }
+
+    let resolvedPluginId = resolveString(pluginId);
+    return resolvedPluginId != null ? "plugin:" + resolvedPluginId : null;
 }
 
 function normalizeAssemblyPresentation(entry = null) {
@@ -160,6 +185,262 @@ function resolveAssemblyInputs(pluginsConfig) {
     return Array.isArray(pluginsConfig.assembly)
         ? pluginsConfig.assembly
         : [];
+}
+
+function createDiagnosticIssue(code, message, extra = {}) {
+    return {
+        code: code,
+        severity: "error",
+        message: message,
+        ...extra
+    };
+}
+
+function countIssuesBySeverity(issues = [], severity) {
+    return issues.filter((issue) => issue.severity === severity).length;
+}
+
+function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
+    let seen = new Map();
+    for (let i = 0; i < catalogInputs.length; i++) {
+        let input = catalogInputs[i];
+        let declaredPluginId = resolveString(input != null ? input.pluginId : null);
+        let manifestPluginId = resolveManifestPluginId(input);
+        let pluginId = resolveCatalogPluginId(input);
+
+        if (declaredPluginId != null && manifestPluginId != null && declaredPluginId !== manifestPluginId) {
+            issues.push(createDiagnosticIssue(
+                "manifest-plugin-id-mismatch",
+                'Catalog entry declares pluginId "' + declaredPluginId + '" but manifest identity id is "' + manifestPluginId + '"',
+                {
+                    pluginId: declaredPluginId,
+                    manifestPluginId: manifestPluginId,
+                    definitionIndex: i
+                }
+            ));
+        }
+
+        if (pluginId == null) {
+            issues.push(createDiagnosticIssue(
+                "missing-catalog-plugin-id",
+                "Catalog entry must declare pluginId or manifest.identity.id",
+                {
+                    definitionIndex: i
+                }
+            ));
+            continue;
+        }
+
+        if (seen.has(pluginId)) {
+            issues.push(createDiagnosticIssue(
+                "duplicate-catalog-plugin-id",
+                'Catalog contains duplicate pluginId "' + pluginId + '"',
+                {
+                    pluginId: pluginId,
+                    definitionIndex: i,
+                    firstDefinitionIndex: seen.get(pluginId)
+                }
+            ));
+            continue;
+        }
+
+        seen.set(pluginId, i);
+    }
+}
+
+function appendRawAssemblyDiagnostics(issues, assemblyInputs = []) {
+    for (let i = 0; i < assemblyInputs.length; i++) {
+        if (resolveString(assemblyInputs[i] != null ? assemblyInputs[i].pluginId : null) == null) {
+            issues.push(createDiagnosticIssue(
+                "missing-assembly-plugin-id",
+                "Assembly entry must declare pluginId",
+                {
+                    entryIndex: i
+                }
+            ));
+        }
+    }
+}
+
+function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
+    let instanceId = resolveAssemblyEntryInstanceId(assemblyEntry) || resolvePluginDefinitionInstanceId(definition);
+    if (instanceId == null) {
+        return definition;
+    }
+
+    if (definition.runtime == null || typeof definition.runtime !== "object") {
+        definition.runtime = {};
+    }
+    if (definition.registerMeta == null || typeof definition.registerMeta !== "object") {
+        definition.registerMeta = {};
+    }
+
+    if (typeof definition.runtime.instanceId !== "string"
+        && typeof definition.runtime.instanceName !== "string") {
+        definition.runtime.instanceName = instanceId;
+    }
+    definition.registerMeta.instanceId = instanceId;
+    return definition;
+}
+
+function createEffectiveAssemblyDefinition(definition = null, assemblyEntry = null) {
+    if (definition == null) {
+        return null;
+    }
+
+    let resolvedDefinition = cloneValue(definition);
+    let eager = assemblyEntry != null
+        && assemblyEntry.activation != null
+        && assemblyEntry.activation.eager === true;
+
+    if (resolvedDefinition.runtime == null || typeof resolvedDefinition.runtime !== "object") {
+        resolvedDefinition.runtime = {};
+    }
+
+    if (eager) {
+        resolvedDefinition.runtime.lazyLoad = false;
+    }
+
+    let overrides = assemblyEntry != null && assemblyEntry.overrides != null && typeof assemblyEntry.overrides === "object"
+        ? assemblyEntry.overrides
+        : null;
+
+    if (overrides != null) {
+        if (overrides.runtime != null && typeof overrides.runtime === "object") {
+            resolvedDefinition.runtime = {
+                ...resolvedDefinition.runtime,
+                ...cloneValue(overrides.runtime)
+            };
+        }
+
+        if (resolvedDefinition.registerMeta == null || typeof resolvedDefinition.registerMeta !== "object") {
+            resolvedDefinition.registerMeta = {};
+        }
+
+        if (overrides.loader != null && typeof overrides.loader === "object") {
+            resolvedDefinition.registerMeta.loader = cloneValue(overrides.loader);
+        }
+
+        if (overrides.self != null && typeof overrides.self === "object") {
+            resolvedDefinition.registerMeta.self = cloneValue(overrides.self);
+        }
+
+        if (overrides.dependency != null && typeof overrides.dependency === "object") {
+            resolvedDefinition.registerMeta.dependency = cloneValue(overrides.dependency);
+        }
+    }
+
+    applyAssemblyInstanceIdentity(resolvedDefinition, assemblyEntry);
+    return createPluginDefinitionDescriptor(resolvedDefinition) || resolvedDefinition;
+}
+
+function resolveRegisterSelfSrc(definition = null) {
+    return resolveString(definition != null
+        && definition.registerMeta != null
+        && definition.registerMeta.self != null
+        ? definition.registerMeta.self.src
+        : null);
+}
+
+function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
+    let catalog = normalized.catalog instanceof PluginDefinitionCatalog
+        ? normalized.catalog
+        : new PluginDefinitionCatalog();
+    let assembly = Array.isArray(normalized.assembly) ? normalized.assembly : [];
+    let seenTargets = new Map();
+
+    for (let i = 0; i < assembly.length; i++) {
+        let entry = assembly[i];
+        let targetKey = createAssemblyTargetKey(entry.pluginId, entry.instanceId);
+        if (targetKey != null && seenTargets.has(targetKey)) {
+            issues.push(createDiagnosticIssue(
+                "duplicate-assembly-target",
+                'Assembly contains duplicate target "' + targetKey + '"',
+                {
+                    pluginId: entry.pluginId,
+                    instanceId: entry.instanceId,
+                    target: cloneValue(entry.target),
+                    entryIndex: i,
+                    firstEntryIndex: seenTargets.get(targetKey)
+                }
+            ));
+        } else if (targetKey != null) {
+            seenTargets.set(targetKey, i);
+        }
+
+        let definition = catalog.getDefinition(entry.pluginId);
+        if (definition == null) {
+            issues.push(createDiagnosticIssue(
+                "missing-catalog-definition",
+                'Assembly entry references pluginId "' + entry.pluginId + '" but catalog has no matching definition',
+                {
+                    pluginId: entry.pluginId,
+                    instanceId: entry.instanceId,
+                    target: cloneValue(entry.target),
+                    entryIndex: i
+                }
+            ));
+            continue;
+        }
+
+        let effectiveDefinition = createEffectiveAssemblyDefinition(definition, entry);
+        if (effectiveDefinition != null
+            && effectiveDefinition.runtime != null
+            && effectiveDefinition.runtime.lazyLoad === true
+            && resolveRegisterSelfSrc(effectiveDefinition) == null) {
+            issues.push(createDiagnosticIssue(
+                "missing-lazy-self-src",
+                'Lazy assembly target "' + targetKey + '" requires self.src or overrides.self.src',
+                {
+                    pluginId: entry.pluginId,
+                    instanceId: entry.instanceId,
+                    target: cloneValue(entry.target),
+                    entryIndex: i
+                }
+            ));
+        }
+    }
+}
+
+export function diagnosePluginAssemblyConfig(pluginsConfig = null) {
+    let issues = [];
+    let catalogInputs = Array.isArray(pluginsConfig) ? pluginsConfig : resolveCatalogInputs(pluginsConfig);
+    let assemblyInputs = Array.isArray(pluginsConfig) ? [] : resolveAssemblyInputs(pluginsConfig);
+
+    appendRawCatalogDiagnostics(issues, catalogInputs);
+    appendRawAssemblyDiagnostics(issues, assemblyInputs);
+
+    let normalized = null;
+    try {
+        normalized = normalizePluginAssemblyConfig(pluginsConfig);
+        appendNormalizedAssemblyDiagnostics(issues, normalized);
+    } catch (error) {
+        issues.push(createDiagnosticIssue(
+            "assembly-normalization-failed",
+            error != null && typeof error.message === "string"
+                ? error.message
+                : String(error),
+            {
+                errorName: error != null && typeof error.name === "string" ? error.name : null
+            }
+        ));
+    }
+
+    return {
+        healthy: issues.length === 0,
+        summary: {
+            catalogDefinitions: normalized != null && normalized.catalog instanceof PluginDefinitionCatalog
+                ? normalized.catalog.getDefinitions().length
+                : catalogInputs.length,
+            assemblyEntries: normalized != null && Array.isArray(normalized.assembly)
+                ? normalized.assembly.length
+                : assemblyInputs.length,
+            issues: issues.length,
+            errors: countIssuesBySeverity(issues, "error"),
+            warnings: countIssuesBySeverity(issues, "warning")
+        },
+        issues: issues
+    };
 }
 
 export function normalizePluginAssemblyConfig(pluginsConfig = null) {
