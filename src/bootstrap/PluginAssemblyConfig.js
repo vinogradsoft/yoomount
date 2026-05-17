@@ -180,15 +180,18 @@ function assertNoTopLevelAssemblyPlacement(entry = null) {
     }
 }
 
+function assertAssemblyEntryTargetPluginId(entry = null) {
+    if (resolvePluginAssemblyEntryPluginId(entry) == null) {
+        throw new Error("Assembly entry target.pluginId is required");
+    }
+}
+
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     assertNoTopLevelAssemblyPlacement(entry);
     assertNoTopLevelAssemblyIdentity(entry);
+    assertAssemblyEntryTargetPluginId(entry);
 
     let pluginId = resolvePluginAssemblyEntryPluginId(entry);
-    if (pluginId == null) {
-        return null;
-    }
-
     assertAssemblyEntryInstanceIdentityMatches(entry);
 
     let instanceId = resolveAssemblyEntryInstanceId(entry);
@@ -335,24 +338,6 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
 
         if (targetKey != null) {
             seen.set(targetKey, i);
-        }
-    }
-}
-
-function appendRawAssemblyDiagnostics(issues, assemblyInputs = []) {
-    for (let i = 0; i < assemblyInputs.length; i++) {
-        if (hasTopLevelAssemblyIdentity(assemblyInputs[i])) {
-            continue;
-        }
-
-        if (resolvePluginAssemblyEntryPluginId(assemblyInputs[i]) == null) {
-            issues.push(createDiagnosticIssue(
-                "missing-assembly-plugin-id",
-                "Assembly entry must declare target.pluginId",
-                {
-                    entryIndex: i
-                }
-            ));
         }
     }
 }
@@ -530,7 +515,6 @@ export function diagnosePluginAssemblyConfig(pluginsConfig = null) {
     let assemblyInputs = resolveAssemblyInputs(pluginsConfig);
 
     appendRawCatalogDiagnostics(issues, catalogInputs);
-    appendRawAssemblyDiagnostics(issues, assemblyInputs);
 
     let normalized = null;
     try {
@@ -586,9 +570,7 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
     let catalog = new PluginDefinitionCatalog(resolveCatalogInputs(pluginsConfig));
     let assemblyInputs = resolveAssemblyInputs(pluginsConfig);
     let assembly = assemblyInputs.length > 0
-        ? assemblyInputs
-            .map((entry) => normalizeAssemblyEntry(entry, catalog))
-            .filter(Boolean)
+        ? assemblyInputs.map((entry) => normalizeAssemblyEntry(entry, catalog))
         : catalog.getDefinitions().map((definition) => normalizeAssemblyEntry({
             target: createAssemblyTarget(definition.pluginId, resolvePluginDefinitionInstanceId(definition))
         }, catalog));

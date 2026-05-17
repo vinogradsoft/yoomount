@@ -331,6 +331,36 @@ describe("PluginAssemblyConfig", () => {
         })]);
     });
 
+    it("rejects assembly entries without target plugin id", () => {
+        let config = {
+            catalog: [],
+            assembly: [{
+                activation: {
+                    eager: true
+                }
+            }]
+        };
+
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Assembly entry target.pluginId is required");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 0,
+                assemblyEntries: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Assembly entry target.pluginId is required"
+                })
+            ]
+        });
+    });
+
     it("rejects top-level assembly identity", () => {
         let config = {
             catalog: [{
