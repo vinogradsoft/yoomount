@@ -139,10 +139,10 @@ export default class PlatformBootstrap {
         frame.setBus(bus);
         this.exposeDebugBus(bus);
         this.loadSystemStyles(config.getJsonObject().styles);
+        this.publishConfiguredPlugins(config, bus);
         this.bindEnvironmentToRuntime(environment, bus, frame);
         frame.buildFromEnvironment(environment);
         frame.setVisible(true);
-        this.publishConfiguredPlugins(config, bus);
 
         return {
             frame: frame,
@@ -578,14 +578,16 @@ export default class PlatformBootstrap {
         return this.assetLoader.appendAll(normalizeDescriptors(styles.css), "link");
     }
 
-    publishConfiguredPlugins(config, bus) {
-        let sender = bus.getSender();
-        let publisher = this.pluginPublisherFactory(sender);
-        let pluginAssemblyConfig = config != null && typeof config.getPluginAssemblyConfig === "function"
+    resolvePluginAssemblyConfig(config = null) {
+        return config != null && typeof config.getPluginAssemblyConfig === "function"
             ? config.getPluginAssemblyConfig()
             : normalizePluginAssemblyConfig(config != null && typeof config.getJsonObject === "function"
                 ? config.getJsonObject().plugins
                 : null);
+    }
+
+    syncConfiguredPluginAssembly(config, bus) {
+        let pluginAssemblyConfig = this.resolvePluginAssemblyConfig(config);
         let assemblyRegistry = bus != null && typeof bus.getPluginAssemblyRegistry === "function"
             ? bus.getPluginAssemblyRegistry()
             : null;
@@ -593,6 +595,14 @@ export default class PlatformBootstrap {
         if (assemblyRegistry != null && typeof assemblyRegistry.replaceAll === "function") {
             assemblyRegistry.replaceAll(pluginAssemblyConfig != null ? pluginAssemblyConfig.assembly : []);
         }
+
+        return pluginAssemblyConfig;
+    }
+
+    publishConfiguredPlugins(config, bus) {
+        let sender = bus.getSender();
+        let publisher = this.pluginPublisherFactory(sender);
+        let pluginAssemblyConfig = this.syncConfiguredPluginAssembly(config, bus);
 
         return publisher.publishAll(pluginAssemblyConfig);
     }

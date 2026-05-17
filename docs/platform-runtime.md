@@ -217,6 +217,12 @@ legacy widget или любой другой runtime. Их нельзя свод
 Top-level `placementArea` в assembly не используется. Canonical размещение
 видимого external plugin - `layout.children` + `ExternalPluginHost`.
 
+Если visible external plugin ленивый, его definition все равно должен быть в
+`plugins.catalog`, а assembly entry должен хранить тот же runtime target, который
+использует `ExternalPluginHost.state.target`. Bootstrap синхронизирует assembly
+metadata до сборки layout, поэтому host может запросить activation по target даже
+до того, как `DECLARE_PLUGIN_DEFINITION` уже обработан deferred runtime.
+
 ## Компонент как плагин
 
 Компонент в этой платформе - это иерархическая MVC-единица любой глубины.

@@ -91,6 +91,12 @@ function normalizeReference(ref = null) {
         : normalizePluginRuntimeTarget(ref);
 }
 
+function isDeferredAssemblyEntry(assemblyEntry = null) {
+    return assemblyEntry != null
+        && assemblyEntry.activation != null
+        && assemblyEntry.activation.eager !== true;
+}
+
 export default class PluginReferenceResolver {
 
     constructor(pluginDefinitionRegistry, pluginInstanceResolver, deferredPluginRuntime = null, pluginAssemblyRegistry = null) {
@@ -217,7 +223,8 @@ export default class PluginReferenceResolver {
         let deferredRecord = this.getDeferredRecord(resolvedTarget);
         let deferred = deferredRecord != null || (definition != null
             && definition.runtime != null
-            && definition.runtime.lazyLoad === true);
+            && definition.runtime.lazyLoad === true)
+            || (definition == null && isDeferredAssemblyEntry(assembly));
         let ready = instance != null && typeof instance.isReady === "function"
             ? instance.isReady() === true
             : instance != null;
@@ -262,7 +269,12 @@ export default class PluginReferenceResolver {
 
     requestActivation(ref) {
         let target = normalizeReference(ref);
+        if (target == null) {
+            return false;
+        }
+
         let definition = this.getDefinition(target);
+        let assembly = this.getAssemblyEntry(target);
         let resolvedPluginId = target != null && target.pluginId != null
             ? target.pluginId
             : definition != null
@@ -272,7 +284,10 @@ export default class PluginReferenceResolver {
             return false;
         }
 
-        if (definition == null || definition.runtime == null || definition.runtime.lazyLoad !== true) {
+        let canActivateDefinition = definition != null
+            && definition.runtime != null
+            && definition.runtime.lazyLoad === true;
+        if (canActivateDefinition !== true && !isDeferredAssemblyEntry(assembly)) {
             return false;
         }
 
@@ -281,7 +296,9 @@ export default class PluginReferenceResolver {
             return false;
         }
 
-        let instanceId = target.instanceId || resolvePluginDefinitionInstanceId(definition);
+        let instanceId = target.instanceId
+            || resolvePluginDefinitionInstanceId(definition)
+            || resolveString(assembly != null ? assembly.instanceId : null);
         let meta = {
             pluginId: resolvedPluginId
         };

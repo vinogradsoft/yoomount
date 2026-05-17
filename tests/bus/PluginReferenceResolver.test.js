@@ -179,6 +179,65 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("can request deferred activation from assembly metadata before the definition is declared", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let assemblyRegistry = new PluginAssemblyRegistry([{
+            pluginId: "LazyViewer",
+            target: {
+                pluginId: "LazyViewer",
+                instanceId: "rightViewer"
+            },
+            activation: {
+                eager: false
+            },
+            menus: [{
+                path: "Window/Right Viewer",
+                icon: "<svg>right</svg>"
+            }]
+        }]);
+        let resolver = new PluginReferenceResolver(
+            new PluginDefinitionRegistry(),
+            new PluginInstanceResolver(new PluginInstanceRegistry()),
+            null,
+            assemblyRegistry
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.getPresentation({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer"
+        })).toMatchObject({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer",
+            icon: "<svg>right</svg>",
+            deferred: true,
+            ready: false,
+            instanceAvailable: false
+        });
+
+        expect(resolver.resolve({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer"
+        }, {
+            activateDeferred: true
+        })).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer"
+                },
+                priority: 1
+            }
+        });
+    });
+
     it("requires instance identity when requesting activation for repeated lazy plugin ids", () => {
         let definitionRegistry = new PluginDefinitionRegistry([{
             pluginId: "LazyViewer",

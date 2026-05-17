@@ -1882,4 +1882,113 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("activates lazy external host targets from resolved manifest assembly", async () => {
+        let postedMessages = [];
+        let queueTransport = {
+            postMessage(message) {
+                postedMessages.push(message);
+            },
+            addEventListener() {
+            },
+            removeEventListener() {
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            queueTransportFactory() {
+                return queueTransport;
+            },
+            pluginCatalogManifestResolver: new PluginCatalogManifestResolver({
+                manifestLoader: new PluginManifestModuleLoader({
+                    loadModule: async () => ({
+                        default: {
+                            identity: {
+                                id: "plug.viewer",
+                                version: "0.1.0",
+                                title: "Viewer"
+                            },
+                            runtime: {
+                                visual: true,
+                                lazyLoad: true,
+                                deferredEndpointAllowed: true
+                            },
+                            transport: {
+                                accept: {
+                                    OPEN: {
+                                        family: "command",
+                                        room: "workspace.viewer"
+                                    }
+                                },
+                                publish: {},
+                                subscribe: {}
+                            },
+                            capabilities: [],
+                            requires: {
+                                capabilities: [],
+                                optionalCapabilities: []
+                            }
+                        }
+                    })
+                })
+            })
+        });
+        let prepared = await bootstrap.prepareConfig(new RuntimeConfig({
+            jsonObject: {
+                plugins: {
+                    catalog: [{
+                        manifestRef: "dist/plug.viewer.manifest.js",
+                        self: {
+                            src: "dist/plug.viewer.js",
+                            type: "module"
+                        }
+                    }],
+                    assembly: [{
+                        pluginId: "plug.viewer",
+                        target: {
+                            pluginId: "plug.viewer",
+                            instanceId: "viewerA"
+                        },
+                        activation: {
+                            eager: false
+                        }
+                    }]
+                },
+                layout: {
+                    children: [{
+                        component: "ExternalPluginHost",
+                        role: "center",
+                        runtime: {
+                            pluginId: "ViewerHost",
+                            instanceName: "viewerHost",
+                            room: "workspace.viewer.host"
+                        },
+                        state: {
+                            target: {
+                                pluginId: "plug.viewer",
+                                instanceId: "viewerA"
+                            }
+                        }
+                    }]
+                }
+            }
+        }));
+
+        bootstrap.bootstrap(prepared);
+
+        let messageNames = postedMessages.map((message) => message.body.name);
+        let declareIndex = messageNames.indexOf("DECLARE_PLUGIN_DEFINITION");
+        let activateIndex = messageNames.indexOf("ACTIVATE_DEFERRED_PLUGIN");
+
+        expect(declareIndex).toBeGreaterThanOrEqual(0);
+        expect(activateIndex).toBeGreaterThan(declareIndex);
+        expect(postedMessages[activateIndex].body.meta).toEqual({
+            pluginId: "plug.viewer",
+            instanceId: "viewerA"
+        });
+    });
+
 });
