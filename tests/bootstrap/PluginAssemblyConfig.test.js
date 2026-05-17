@@ -331,7 +331,7 @@ describe("PluginAssemblyConfig", () => {
         })]);
     });
 
-    it("rejects assembly entries with mismatched target plugin ids", () => {
+    it("rejects top-level assembly identity", () => {
         let config = {
             catalog: [{
                 pluginId: "GenericPanel",
@@ -352,14 +352,14 @@ describe("PluginAssemblyConfig", () => {
             assembly: [{
                 pluginId: "GenericPanel",
                 target: {
-                    pluginId: "OtherPanel",
+                    pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 }
             }]
         };
 
         expect(() => normalizePluginAssemblyConfig(config))
-            .toThrow("Assembly entry target.pluginId must match pluginId");
+            .toThrow("Assembly entry identity must be declared in target");
         expect(diagnosePluginAssemblyConfig(config)).toEqual({
             healthy: false,
             summary: {
@@ -372,7 +372,7 @@ describe("PluginAssemblyConfig", () => {
             issues: [
                 expect.objectContaining({
                     code: "assembly-normalization-failed",
-                    message: "Assembly entry target.pluginId must match pluginId"
+                    message: "Assembly entry identity must be declared in target"
                 })
             ]
         });
@@ -473,14 +473,17 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
-    it("diagnoses pluginId-only assembly references against repeated catalog definitions as ambiguous", () => {
+    it("diagnoses target pluginId-only assembly references against repeated catalog definitions as ambiguous", () => {
         let diagnostics = diagnosePluginAssemblyConfig({
             catalog: [
                 createTabbedPaneDefinition("leftTabs", "workspace.left.tabs"),
                 createTabbedPaneDefinition("rightTabs", "workspace.right.tabs")
             ],
             assembly: [{
-                pluginId: "TabbedPane"
+                target: {
+                    pluginId: "TabbedPane",
+                    instanceId: null
+                }
             }]
         });
 

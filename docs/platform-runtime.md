@@ -145,21 +145,22 @@ Menu/free-command bindings, которые выводят family/room из plugi
 считается неоднозначным. Внутренний command spec меню хранит владельца команды в
 `target`, а не дублирует `pluginId`/`instanceId` рядом с ним.
 
-Assembly entries тоже target-aware. Несколько assembly entries одного `pluginId`
-допустимы, если они различаются `target.instanceId` или runtime override
-`instanceName`. Если catalog содержит несколько definitions одного `pluginId`,
-assembly entry должен указать instance target; pluginId-only entry считается
-неоднозначным. Меню и presentation fallback из assembly должны адресовать тот же
-runtime target, что и definition/instance. Каноническая форма assembly placement
-fallback для panel/command hosts - `presentation.placementArea`. Top-level
-`placementArea` в assembly не является частью runtime config contract и
-отклоняется как неоднозначный legacy input. Если `target.pluginId` указан, он
-обязан совпадать с `pluginId` entry. Все instance identity поля внутри одного
-assembly entry (`target.instanceId`, `runtime.instanceName`,
-`overrides.runtime.instanceName`, legacy top-level `instanceId`) должны указывать
-на один и тот же runtime participant. Normalized assembly entries хранят identity
-только в `target`; downstream assembly consumers должны читать их через runtime
-target helpers, а не напрямую из дублирующих top-level `pluginId`/`instanceId`.
+Assembly entries тоже target-aware. Identity assembly entry объявляется только в
+`target`: `target.pluginId` обязателен, `target.instanceId` нужен для конкретного
+runtime instance. Несколько assembly entries одного `pluginId` допустимы, если
+они различаются `target.instanceId`. Если catalog содержит несколько definitions
+одного `pluginId`, assembly entry должен указать instance target; target с одним
+`pluginId` без `instanceId` считается неоднозначным. Меню и presentation fallback
+из assembly должны адресовать тот же runtime target, что и definition/instance.
+Каноническая форма assembly placement fallback для panel/command hosts -
+`presentation.placementArea`. Top-level `placementArea` в assembly не является
+частью runtime config contract и отклоняется как неоднозначный legacy input.
+Top-level `pluginId`/`instanceId`/`instanceName` в assembly entry тоже не являются
+canonical input и отклоняются. Все instance identity поля внутри одного assembly
+entry (`target.instanceId`, `runtime.instanceName`, `overrides.runtime.instanceName`)
+должны указывать на один и тот же runtime participant. Normalized assembly entries
+хранят identity только в `target`; downstream assembly consumers должны читать их
+через runtime target helpers.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит

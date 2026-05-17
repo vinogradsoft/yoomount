@@ -7,7 +7,10 @@ describe("PluginAssemblyRegistry", () => {
         let registry = new PluginAssemblyRegistry();
 
         registry.replaceAll([{
-            pluginId: "plug.viewer",
+            target: {
+                pluginId: "plug.viewer",
+                instanceId: null
+            },
             activation: {
                 eager: false
             },
@@ -49,7 +52,6 @@ describe("PluginAssemblyRegistry", () => {
 
     it("keeps repeated plugin id entries separated by runtime target", () => {
         let registry = new PluginAssemblyRegistry([{
-            pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "leftPanel"
@@ -58,7 +60,6 @@ describe("PluginAssemblyRegistry", () => {
                 placementArea: "palettes"
             }
         }, {
-            pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
@@ -118,22 +119,26 @@ describe("PluginAssemblyRegistry", () => {
 
     it("rejects top-level placement on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
-            pluginId: "LegacyPanel",
+            target: {
+                pluginId: "LegacyPanel",
+                instanceId: null
+            },
             placementArea: "palettes"
         }])).toThrow("Plugin assembly placement must be declared as presentation.placementArea");
     });
 
-    it("rejects entries with inconsistent runtime targets", () => {
+    it("rejects top-level identity on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
             pluginId: "GenericPanel",
             target: {
-                pluginId: "OtherPanel",
+                pluginId: "GenericPanel",
                 instanceId: "leftPanel"
             }
-        }])).toThrow("Plugin assembly target.pluginId must match pluginId");
+        }])).toThrow("Plugin assembly identity must be declared in target");
+    });
 
+    it("rejects entries with inconsistent instance identity", () => {
         expect(() => new PluginAssemblyRegistry([{
-            pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "leftPanel"

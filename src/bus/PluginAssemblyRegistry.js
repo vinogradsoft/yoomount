@@ -121,6 +121,20 @@ function createEntryTarget(pluginId, instanceId = null) {
     };
 }
 
+function hasTopLevelEntryIdentity(input = null) {
+    return input != null
+        && typeof input === "object"
+        && (Object.prototype.hasOwnProperty.call(input, "pluginId")
+            || Object.prototype.hasOwnProperty.call(input, "instanceId")
+            || Object.prototype.hasOwnProperty.call(input, "instanceName"));
+}
+
+function assertNoTopLevelEntryIdentity(input = null) {
+    if (hasTopLevelEntryIdentity(input)) {
+        throw new Error("Plugin assembly identity must be declared in target");
+    }
+}
+
 function normalizeEntryPresentation(input = null) {
     let presentation = input != null && input.presentation != null && typeof input.presentation === "object"
         ? cloneValue(input.presentation)
@@ -169,13 +183,12 @@ function normalizeAssemblyEntry(input = null) {
     }
 
     assertNoTopLevelPlacement(input);
+    assertNoTopLevelEntryIdentity(input);
 
-    let ownPluginId = resolveEntryOwnPluginId(input);
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {
         return null;
     }
-    assertEntryTargetPluginIdMatches(input, ownPluginId);
     assertEntryInstanceIdentityMatches(input);
     let instanceId = resolveEntryInstanceId(input);
 

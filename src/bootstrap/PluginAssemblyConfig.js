@@ -46,31 +46,9 @@ function resolveAssemblyEntryInstanceId(entry = null) {
     let target = entry.target != null && typeof entry.target === "object"
         ? entry.target
         : null;
-    let runtime = entry.runtime != null && typeof entry.runtime === "object"
-        ? entry.runtime
-        : null;
-    let overrides = entry.overrides != null && typeof entry.overrides === "object"
-        ? entry.overrides
-        : null;
-    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
-        ? overrides.runtime
-        : null;
 
-    return resolveString(entry.instanceId)
-        || resolveString(entry.instanceName)
-        || resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null)
-        || resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(runtime != null ? runtime.instanceName : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null);
-}
-
-function resolveAssemblyEntryTargetPluginId(entry = null) {
-    let target = entry != null && typeof entry === "object" && entry.target != null && typeof entry.target === "object"
-        ? entry.target
-        : null;
-    return resolveString(target != null ? target.pluginId : null);
+    return resolveString(target != null ? target.instanceId : null)
+        || resolveString(target != null ? target.instanceName : null);
 }
 
 function collectAssemblyEntryInstanceIdentityValues(entry = null) {
@@ -92,8 +70,6 @@ function collectAssemblyEntryInstanceIdentityValues(entry = null) {
         : null;
 
     return [
-        resolveString(entry.instanceId),
-        resolveString(entry.instanceName),
         resolveString(target != null ? target.instanceId : null),
         resolveString(target != null ? target.instanceName : null),
         resolveString(runtime != null ? runtime.instanceId : null),
@@ -101,13 +77,6 @@ function collectAssemblyEntryInstanceIdentityValues(entry = null) {
         resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
         resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
     ].filter((value) => value != null);
-}
-
-function assertAssemblyEntryTargetPluginIdMatches(entry = null, pluginId = null) {
-    let targetPluginId = resolveAssemblyEntryTargetPluginId(entry);
-    if (pluginId != null && targetPluginId != null && pluginId !== targetPluginId) {
-        throw new Error("Assembly entry target.pluginId must match pluginId");
-    }
 }
 
 function assertAssemblyEntryInstanceIdentityMatches(entry = null) {
@@ -125,6 +94,20 @@ function createAssemblyTarget(pluginId, instanceId = null) {
     };
 }
 
+function hasTopLevelAssemblyIdentity(entry = null) {
+    return entry != null
+        && typeof entry === "object"
+        && (Object.prototype.hasOwnProperty.call(entry, "pluginId")
+            || Object.prototype.hasOwnProperty.call(entry, "instanceId")
+            || Object.prototype.hasOwnProperty.call(entry, "instanceName"));
+}
+
+function assertNoTopLevelAssemblyIdentity(entry = null) {
+    if (hasTopLevelAssemblyIdentity(entry)) {
+        throw new Error("Assembly entry identity must be declared in target");
+    }
+}
+
 export function resolvePluginAssemblyEntryPluginId(entry = null) {
     if (entry == null || typeof entry !== "object") {
         return null;
@@ -133,8 +116,7 @@ export function resolvePluginAssemblyEntryPluginId(entry = null) {
     let target = entry.target != null && typeof entry.target === "object"
         ? entry.target
         : null;
-    return resolveString(target != null ? target.pluginId : null)
-        || resolveString(entry.pluginId);
+    return resolveString(target != null ? target.pluginId : null);
 }
 
 export function resolvePluginAssemblyEntryInstanceId(entry = null, definition = null) {
@@ -147,8 +129,6 @@ export function resolvePluginAssemblyEntryInstanceId(entry = null, definition = 
         : null;
     return resolveString(target != null ? target.instanceId : null)
         || resolveString(target != null ? target.instanceName : null)
-        || resolveString(entry.instanceId)
-        || resolveString(entry.instanceName)
         || resolvePluginDefinitionInstanceId(definition);
 }
 
@@ -202,14 +182,13 @@ function assertNoTopLevelAssemblyPlacement(entry = null) {
 
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     assertNoTopLevelAssemblyPlacement(entry);
+    assertNoTopLevelAssemblyIdentity(entry);
 
-    let ownPluginId = resolveString(entry != null ? entry.pluginId : null);
     let pluginId = resolvePluginAssemblyEntryPluginId(entry);
     if (pluginId == null) {
         return null;
     }
 
-    assertAssemblyEntryTargetPluginIdMatches(entry, ownPluginId);
     assertAssemblyEntryInstanceIdentityMatches(entry);
 
     let instanceId = resolveAssemblyEntryInstanceId(entry);
@@ -362,10 +341,14 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
 
 function appendRawAssemblyDiagnostics(issues, assemblyInputs = []) {
     for (let i = 0; i < assemblyInputs.length; i++) {
+        if (hasTopLevelAssemblyIdentity(assemblyInputs[i])) {
+            continue;
+        }
+
         if (resolvePluginAssemblyEntryPluginId(assemblyInputs[i]) == null) {
             issues.push(createDiagnosticIssue(
                 "missing-assembly-plugin-id",
-                "Assembly entry must declare pluginId or target.pluginId",
+                "Assembly entry must declare target.pluginId",
                 {
                     entryIndex: i
                 }

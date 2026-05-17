@@ -14,7 +14,10 @@ describe("PluginReferenceResolver", () => {
             pluginType: "visible"
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             presentation: {
                 placementArea: "palettes"
             },
@@ -61,7 +64,10 @@ describe("PluginReferenceResolver", () => {
             pluginType: "visible"
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             presentation: {
                 placementArea: "palettes"
             },
@@ -104,7 +110,6 @@ describe("PluginReferenceResolver", () => {
             }
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
-            pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "leftPanel"
@@ -114,7 +119,6 @@ describe("PluginReferenceResolver", () => {
                 icon: "<svg>left</svg>"
             }]
         }, {
-            pluginId: "GenericPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
@@ -191,7 +195,6 @@ describe("PluginReferenceResolver", () => {
             sendMessage: vi.fn()
         };
         let assemblyRegistry = new PluginAssemblyRegistry([{
-            pluginId: "LazyViewer",
             target: {
                 pluginId: "LazyViewer",
                 instanceId: "rightViewer"
