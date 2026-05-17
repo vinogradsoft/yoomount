@@ -9,8 +9,11 @@ import {
 import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
 import {normalizeProvisioningMeta} from "../bus/PluginProvisioningMeta";
 import {
+    createPluginAssemblyEntryTarget,
     createEffectivePluginAssemblyDefinition,
-    normalizePluginAssemblyConfig
+    normalizePluginAssemblyConfig,
+    resolvePluginAssemblyEntryInstanceId,
+    resolvePluginAssemblyEntryPluginId
 } from "./PluginAssemblyConfig";
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
 
@@ -38,35 +41,6 @@ function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
         : null;
-}
-
-function resolveAssemblyInstanceId(entry = null, definition = null) {
-    if (entry == null || typeof entry !== "object") {
-        return resolvePluginDefinitionInstanceId(definition);
-    }
-
-    let target = entry.target != null && typeof entry.target === "object"
-        ? entry.target
-        : null;
-    let runtime = entry.runtime != null && typeof entry.runtime === "object"
-        ? entry.runtime
-        : null;
-    let overrides = entry.overrides != null && typeof entry.overrides === "object"
-        ? entry.overrides
-        : null;
-    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
-        ? overrides.runtime
-        : null;
-
-    return resolveString(entry.instanceId)
-        || resolveString(entry.instanceName)
-        || resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null)
-        || resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(runtime != null ? runtime.instanceName : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
-        || resolvePluginDefinitionInstanceId(definition);
 }
 
 function resolveAssemblyPlacementArea(entry = null) {
@@ -123,8 +97,8 @@ export default class PluginBootstrapPublisher {
             throw new Error("PluginBootstrapPublisher requires PluginDefinitionCatalog for assembly publishing");
         }
 
-        let pluginId = pluginAssemblyEntry != null ? pluginAssemblyEntry.pluginId : null;
-        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry);
+        let pluginId = resolvePluginAssemblyEntryPluginId(pluginAssemblyEntry);
+        let instanceId = resolvePluginAssemblyEntryInstanceId(pluginAssemblyEntry);
         return definitionCatalog.requireDefinition(instanceId != null
             ? {
                 pluginId: pluginId,
@@ -175,12 +149,7 @@ export default class PluginBootstrapPublisher {
             return null;
         }
 
-        let pluginId = definition != null ? definition.pluginId : null;
-        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry, definition);
-        let target = {
-            pluginId: pluginId,
-            instanceId: instanceId
-        };
+        let target = createPluginAssemblyEntryTarget(pluginAssemblyEntry, definition);
         return createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
             menus: cloneValue(menus),
             placementArea: resolveAssemblyPlacementArea(pluginAssemblyEntry),

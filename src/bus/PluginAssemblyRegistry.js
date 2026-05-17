@@ -38,7 +38,7 @@ function resolveEntryTargetPluginId(input = null) {
 }
 
 function resolveEntryPluginId(input = null) {
-    return resolveEntryOwnPluginId(input) || resolveEntryTargetPluginId(input);
+    return resolveEntryTargetPluginId(input) || resolveEntryOwnPluginId(input);
 }
 
 function resolveEntryInstanceId(input = null) {
@@ -59,10 +59,10 @@ function resolveEntryInstanceId(input = null) {
         ? overrides.runtime
         : null;
 
-    return resolveString(input.instanceId)
-        || resolveString(input.instanceName)
-        || resolveString(target != null ? target.instanceId : null)
+    return resolveString(target != null ? target.instanceId : null)
         || resolveString(target != null ? target.instanceName : null)
+        || resolveString(input.instanceId)
+        || resolveString(input.instanceName)
         || resolveString(runtime != null ? runtime.instanceId : null)
         || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
@@ -149,6 +149,9 @@ function assertNoTopLevelPlacement(input = null) {
 }
 
 function createEntryKey(input = null) {
+    assertEntryTargetPluginIdMatches(input, resolveEntryOwnPluginId(input));
+    assertEntryInstanceIdentityMatches(input);
+
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {
         return null;
@@ -167,11 +170,12 @@ function normalizeAssemblyEntry(input = null) {
 
     assertNoTopLevelPlacement(input);
 
+    let ownPluginId = resolveEntryOwnPluginId(input);
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {
         return null;
     }
-    assertEntryTargetPluginIdMatches(input, pluginId);
+    assertEntryTargetPluginIdMatches(input, ownPluginId);
     assertEntryInstanceIdentityMatches(input);
     let instanceId = resolveEntryInstanceId(input);
 
@@ -254,7 +258,7 @@ export default class PluginAssemblyRegistry {
             return [];
         }
 
-        return this.entries.filter((entry) => entry.pluginId === resolvedPluginId);
+        return this.entries.filter((entry) => resolveEntryPluginId(entry) === resolvedPluginId);
     }
 
     getEntries() {

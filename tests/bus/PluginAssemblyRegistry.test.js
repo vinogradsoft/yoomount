@@ -92,6 +92,36 @@ describe("PluginAssemblyRegistry", () => {
         });
     });
 
+    it("indexes target-only entries by their runtime target", () => {
+        let registry = new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            presentation: {
+                placementArea: "palettes"
+            }
+        }]);
+
+        expect(registry.getEntry({
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            }
+        })).toMatchObject({
+            pluginId: "GenericPanel",
+            instanceId: "leftPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            presentation: {
+                placementArea: "palettes"
+            }
+        });
+        expect(registry.getEntriesByPluginId("GenericPanel")).toHaveLength(1);
+    });
+
     it("rejects top-level placement on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
             pluginId: "LegacyPanel",

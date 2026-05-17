@@ -125,6 +125,44 @@ function createAssemblyTarget(pluginId, instanceId = null) {
     };
 }
 
+export function resolvePluginAssemblyEntryPluginId(entry = null) {
+    if (entry == null || typeof entry !== "object") {
+        return null;
+    }
+
+    let target = entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+    return resolveString(target != null ? target.pluginId : null)
+        || resolveString(entry.pluginId);
+}
+
+export function resolvePluginAssemblyEntryInstanceId(entry = null, definition = null) {
+    if (entry == null || typeof entry !== "object") {
+        return resolvePluginDefinitionInstanceId(definition);
+    }
+
+    let target = entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+    return resolveString(target != null ? target.instanceId : null)
+        || resolveString(target != null ? target.instanceName : null)
+        || resolveString(entry.instanceId)
+        || resolveString(entry.instanceName)
+        || resolvePluginDefinitionInstanceId(definition);
+}
+
+export function createPluginAssemblyEntryTarget(entry = null, definition = null) {
+    let pluginId = resolvePluginAssemblyEntryPluginId(entry)
+        || resolveString(definition != null ? definition.pluginId : null);
+    let instanceId = resolvePluginAssemblyEntryInstanceId(entry, definition);
+    if (pluginId == null && instanceId == null) {
+        return null;
+    }
+
+    return createAssemblyTarget(pluginId, instanceId);
+}
+
 function createAssemblyTargetKey(pluginId, instanceId = null) {
     let resolvedInstanceId = resolveString(instanceId);
     if (resolvedInstanceId != null) {
@@ -338,7 +376,7 @@ function appendRawAssemblyDiagnostics(issues, assemblyInputs = []) {
 }
 
 function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
-    let instanceId = resolveAssemblyEntryInstanceId(assemblyEntry) || resolvePluginDefinitionInstanceId(definition);
+    let instanceId = resolvePluginAssemblyEntryInstanceId(assemblyEntry, definition);
     if (instanceId == null) {
         return definition;
     }
@@ -427,15 +465,18 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
 
     for (let i = 0; i < assembly.length; i++) {
         let entry = assembly[i];
-        let targetKey = createAssemblyTargetKey(entry.pluginId, entry.instanceId);
+        let target = createPluginAssemblyEntryTarget(entry);
+        let pluginId = target != null ? target.pluginId : null;
+        let instanceId = target != null ? target.instanceId : null;
+        let targetKey = createAssemblyTargetKey(pluginId, instanceId);
         if (targetKey != null && seenTargets.has(targetKey)) {
             issues.push(createDiagnosticIssue(
                 "duplicate-assembly-target",
                 'Assembly contains duplicate target "' + targetKey + '"',
                 {
-                    pluginId: entry.pluginId,
-                    instanceId: entry.instanceId,
-                    target: cloneValue(entry.target),
+                    pluginId: pluginId,
+                    instanceId: instanceId,
+                    target: cloneValue(target),
                     entryIndex: i,
                     firstEntryIndex: seenTargets.get(targetKey)
                 }
@@ -444,25 +485,25 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
             seenTargets.set(targetKey, i);
         }
 
-        let definitionRef = entry.instanceId != null
+        let definitionRef = instanceId != null
             ? {
-                pluginId: entry.pluginId,
-                instanceId: entry.instanceId
+                pluginId: pluginId,
+                instanceId: instanceId
             }
-            : entry.pluginId;
+            : pluginId;
         let definition = catalog.getDefinition(definitionRef);
         if (definition == null) {
             let definitionsByPluginId = typeof catalog.getDefinitionsByPluginId === "function"
-                ? catalog.getDefinitionsByPluginId(entry.pluginId)
+                ? catalog.getDefinitionsByPluginId(pluginId)
                 : [];
-            if (entry.instanceId == null && definitionsByPluginId.length > 1) {
+            if (instanceId == null && definitionsByPluginId.length > 1) {
                 issues.push(createDiagnosticIssue(
                     "ambiguous-catalog-definition",
-                    'Assembly entry references pluginId "' + entry.pluginId + '" but catalog has multiple matching definitions; use instanceId',
+                    'Assembly entry references pluginId "' + pluginId + '" but catalog has multiple matching definitions; use instanceId',
                     {
-                        pluginId: entry.pluginId,
-                        instanceId: entry.instanceId,
-                        target: cloneValue(entry.target),
+                        pluginId: pluginId,
+                        instanceId: instanceId,
+                        target: cloneValue(target),
                         entryIndex: i
                     }
                 ));
@@ -471,11 +512,11 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
 
             issues.push(createDiagnosticIssue(
                 "missing-catalog-definition",
-                'Assembly entry references pluginId "' + entry.pluginId + '" but catalog has no matching definition',
+                'Assembly entry references pluginId "' + pluginId + '" but catalog has no matching definition',
                 {
-                    pluginId: entry.pluginId,
-                    instanceId: entry.instanceId,
-                    target: cloneValue(entry.target),
+                    pluginId: pluginId,
+                    instanceId: instanceId,
+                    target: cloneValue(target),
                     entryIndex: i
                 }
             ));
@@ -491,9 +532,9 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
                 "missing-lazy-self-src",
                 'Lazy assembly target "' + targetKey + '" requires self.src or overrides.self.src',
                 {
-                    pluginId: entry.pluginId,
-                    instanceId: entry.instanceId,
-                    target: cloneValue(entry.target),
+                    pluginId: pluginId,
+                    instanceId: instanceId,
+                    target: cloneValue(target),
                     entryIndex: i
                 }
             ));

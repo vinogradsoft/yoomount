@@ -1,8 +1,11 @@
 import {describe, expect, it} from "vitest";
 import {
+    createPluginAssemblyEntryTarget,
     createEffectivePluginAssemblyDefinition,
     diagnosePluginAssemblyConfig,
-    normalizePluginAssemblyConfig
+    normalizePluginAssemblyConfig,
+    resolvePluginAssemblyEntryInstanceId,
+    resolvePluginAssemblyEntryPluginId
 } from "../../src/bootstrap/PluginAssemblyConfig.js";
 
 function createTabbedPaneDefinition(instanceName, room, src = "dist/tabbed-pane.js") {
@@ -252,6 +255,42 @@ describe("PluginAssemblyConfig", () => {
                 }
             })
         ]);
+    });
+
+    it("resolves normalized assembly identity from the runtime target", () => {
+        let normalized = normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                }
+            }]
+        });
+        let entry = normalized.assembly[0];
+
+        expect(resolvePluginAssemblyEntryPluginId(entry)).toBe("GenericPanel");
+        expect(resolvePluginAssemblyEntryInstanceId(entry)).toBe("leftPanel");
+        expect(createPluginAssemblyEntryTarget(entry)).toEqual({
+            pluginId: "GenericPanel",
+            instanceId: "leftPanel"
+        });
     });
 
     it("rejects assembly entries with mismatched target plugin ids", () => {
