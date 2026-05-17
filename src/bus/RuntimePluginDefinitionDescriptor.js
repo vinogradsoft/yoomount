@@ -181,16 +181,6 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
                 capabilities: [],
                 optionalCapabilities: []
             },
-            replay: {
-                recordPolicy: {
-                    includeFamilies: [],
-                    excludeNames: []
-                },
-                replayPolicy: {
-                    readinessChecks: [],
-                    aliasGroups: []
-                }
-            },
             config: {
                 schema: {},
                 defaults: {}

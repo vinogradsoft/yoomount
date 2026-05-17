@@ -41,10 +41,6 @@ describe("PluginLoader", () => {
                     capabilities: [],
                     optionalCapabilities: []
                 },
-                replay: {
-                    recordPolicy: {},
-                    replayPolicy: {}
-                },
                 config: {
                     schema: {},
                     defaults: {}

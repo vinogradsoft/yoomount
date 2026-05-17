@@ -118,10 +118,6 @@ describe("PluginAssemblyConfig", () => {
                         capabilities: [],
                         optionalCapabilities: []
                     },
-                    replay: {
-                        recordPolicy: {},
-                        replayPolicy: {}
-                    },
                     config: {
                         schema: {},
                         defaults: {}

@@ -147,10 +147,6 @@ describe("PluginBootstrapPublisher", () => {
                         capabilities: [],
                         optionalCapabilities: []
                     },
-                    replay: {
-                        recordPolicy: {},
-                        replayPolicy: {}
-                    },
                     config: {
                         schema: {},
                         defaults: {}

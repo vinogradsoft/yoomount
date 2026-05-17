@@ -1826,10 +1826,6 @@ describe("PlatformBootstrap", () => {
                                 capabilities: [],
                                 optionalCapabilities: []
                             },
-                            replay: {
-                                recordPolicy: {},
-                                replayPolicy: {}
-                            },
                             config: {
                                 schema: {},
                                 defaults: {}

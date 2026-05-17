@@ -554,6 +554,12 @@ correlation/causation при необходимости.
 Replay/macro должен работать с semantic messages, а не с DOM noise. Цепочка может
 быть записана, изменена и переисполнена, чтобы получить похожий результат.
 
+Сейчас рабочая runtime-настройка record/replay находится в
+`automation.recordReplay` env config. `manifest.replay` является необязательным
+будущим plugin-level contract и не должен добавляться пустой секцией
+`recordPolicy`/`replayPolicy`: пустая секция не меняет поведение и только
+создает ложное ощущение активной политики.
+
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
 сообщения шины.

@@ -30,10 +30,6 @@ function createManifest(id = "plug.viewer") {
             capabilities: [],
             optionalCapabilities: []
         },
-        replay: {
-            recordPolicy: {},
-            replayPolicy: {}
-        },
         config: {
             schema: {},
             defaults: {}
