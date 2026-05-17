@@ -172,7 +172,10 @@ describe("PluginReferenceResolver", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer"
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: null
+                    }
                 },
                 priority: 1
             }
@@ -230,8 +233,10 @@ describe("PluginReferenceResolver", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer",
-                    instanceId: "rightViewer"
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    }
                 },
                 priority: 1
             }
@@ -301,8 +306,10 @@ describe("PluginReferenceResolver", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer",
-                    instanceId: "rightViewer"
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    }
                 },
                 priority: 1
             }
@@ -368,8 +375,10 @@ describe("PluginReferenceResolver", () => {
                 family: "runtime",
                 room: "platform.provisioning",
                 meta: {
-                    pluginId: "LazyViewer",
-                    instanceId: "rightViewer"
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    }
                 },
                 priority: 1
             }

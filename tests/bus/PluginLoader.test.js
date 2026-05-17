@@ -179,6 +179,10 @@ describe("PluginLoader", () => {
                 room: "platform.lifecycle",
                 meta: {
                     pluginId: "LazyPlug",
+                    target: {
+                        pluginId: "LazyPlug",
+                        instanceId: null
+                    },
                     self: {
                         src: "dist/lazy.js",
                         type: "text/javascript"
@@ -347,6 +351,10 @@ describe("PluginLoader", () => {
                 meta: {
                     pluginId: "LazyTabs",
                     instanceId: "rightTabs",
+                    target: {
+                        pluginId: "LazyTabs",
+                        instanceId: "rightTabs"
+                    },
                     self: {
                         src: "dist/lazy-tabs.js",
                         type: "module"

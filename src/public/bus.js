@@ -57,6 +57,13 @@ export {
     PLUGIN_RUNTIME_STATES
 } from "../bus/PluginRuntimeDescriptor";
 export {
+    createProvisioningTarget,
+    createProvisioningTargetKey,
+    normalizeProvisioningMeta,
+    resolveProvisioningInstanceId,
+    resolveProvisioningPluginId
+} from "../bus/PluginProvisioningMeta";
+export {
     createPluginDefinitionDescriptor,
     resolveAcceptedMessageDescriptors,
     resolveAcceptedMessageNames,

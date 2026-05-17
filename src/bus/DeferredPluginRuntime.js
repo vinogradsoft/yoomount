@@ -23,6 +23,7 @@ import {
 } from "./CapabilityRequirementDiagnostics";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 import {
+    normalizeProvisioningMeta,
     resolveProvisioningInstanceId,
     resolveProvisioningPluginId
 } from "./PluginProvisioningMeta";
@@ -557,7 +558,7 @@ export default class DeferredPluginRuntime {
             registerMeta.instanceId = record.instanceId;
         }
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_PLUGIN, registerMeta, {
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_PLUGIN, normalizeProvisioningMeta(registerMeta), {
             priority: 1
         }));
 

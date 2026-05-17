@@ -7,6 +7,7 @@ import {
     SESSION_INIT
 } from "../bus/RuntimeMessageNames";
 import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
+import {normalizeProvisioningMeta} from "../bus/PluginProvisioningMeta";
 import {
     createEffectivePluginAssemblyDefinition,
     normalizePluginAssemblyConfig
@@ -151,7 +152,7 @@ export default class PluginBootstrapPublisher {
             return null;
         }
 
-        let meta = cloneValue(definition.registerMeta);
+        let meta = normalizeProvisioningMeta(cloneValue(definition.registerMeta));
 
         return createRuntimeJobMessage(REGISTER_PLUGIN, meta, {
             sessionId: sessionId,

@@ -2,6 +2,7 @@ import SessionManager from "./SessionManager";
 import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 import {createExternalPluginInstance} from "./ExternalPluginEntryRuntime";
 import {
+    normalizeProvisioningMeta,
     resolveProvisioningInstanceId,
     resolveProvisioningPluginId
 } from "./PluginProvisioningMeta";
@@ -98,9 +99,9 @@ export default class PluginLoader {
     }
 
     emitLoadError(event, details) {
-        let meta = details == null
+        let meta = normalizeProvisioningMeta(details == null
             ? event.meta
-            : Object.assign({}, event.meta, {loadError: details});
+            : Object.assign({}, event.meta, {loadError: details}));
         this.sender.sendMessage(createRuntimeJobMessage(LOAD_ERROR, meta, {
             priority: 1
         }));
@@ -198,7 +199,7 @@ export default class PluginLoader {
             this.pluginRegistry.register(plugin);
         }
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_COMPLETE, event.meta, {
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_COMPLETE, normalizeProvisioningMeta(event.meta), {
             priority: 1
         }));
         this.sessionManager.activity(event);
@@ -211,7 +212,7 @@ export default class PluginLoader {
 
         this.sessionManager.addTask(event);
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_START, event.meta, {
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_START, normalizeProvisioningMeta(event.meta), {
             priority: 1
         }));
     }

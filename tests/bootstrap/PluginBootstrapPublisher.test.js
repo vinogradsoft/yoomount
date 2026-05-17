@@ -189,6 +189,10 @@ describe("PluginBootstrapPublisher", () => {
         });
         expect(sender.sendMessage.mock.calls[2][0].body.meta).toEqual({
             pluginId: "EagerPlug",
+            target: {
+                pluginId: "EagerPlug",
+                instanceId: null
+            },
             self: {
                 src: "dist/eager.js",
                 type: "module"

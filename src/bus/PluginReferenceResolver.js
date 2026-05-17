@@ -5,6 +5,7 @@ import {
     ACTIVATE_DEFERRED_PLUGIN,
     createRuntimeJobMessage
 } from "./RuntimeMessageNames";
+import {normalizeProvisioningMeta} from "./PluginProvisioningMeta";
 
 function cloneValue(value) {
     if (Array.isArray(value)) {
@@ -299,12 +300,12 @@ export default class PluginReferenceResolver {
         let instanceId = target.instanceId
             || resolvePluginDefinitionInstanceId(definition)
             || resolveString(assembly != null ? assembly.instanceId : null);
-        let meta = {
-            pluginId: resolvedPluginId
-        };
-        if (instanceId != null) {
-            meta.instanceId = instanceId;
-        }
+        let meta = normalizeProvisioningMeta({
+            target: {
+                pluginId: resolvedPluginId,
+                instanceId: instanceId
+            }
+        });
 
         sender.sendMessage(createRuntimeJobMessage(ACTIVATE_DEFERRED_PLUGIN, meta, {
             priority: 1

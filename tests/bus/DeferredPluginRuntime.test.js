@@ -78,6 +78,10 @@ describe("DeferredPluginRuntime", () => {
                 room: "platform.provisioning",
                 meta: {
                     pluginId: "LazyPlug",
+                    target: {
+                        pluginId: "LazyPlug",
+                        instanceId: null
+                    },
                     self: {
                         src: "dist/lazy.js",
                         type: "text/javascript"
@@ -252,6 +256,10 @@ describe("DeferredPluginRuntime", () => {
                 room: "platform.provisioning",
                 meta: {
                     pluginId: "LazyObserver",
+                    target: {
+                        pluginId: "LazyObserver",
+                        instanceId: null
+                    },
                     self: {
                         src: "dist/lazy-observer.js",
                         type: "module"
@@ -460,6 +468,10 @@ describe("DeferredPluginRuntime", () => {
                 meta: {
                     pluginId: "LazyObserver",
                     instanceId: "rightObserver",
+                    target: {
+                        pluginId: "LazyObserver",
+                        instanceId: "rightObserver"
+                    },
                     self: {
                         src: "dist/lazy-observer.js",
                         type: "module"
@@ -598,6 +610,10 @@ describe("DeferredPluginRuntime", () => {
                 meta: {
                     pluginId: "LazyViewer",
                     instanceId: "rightViewer",
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    },
                     self: {
                         src: "dist/lazy-viewer.js",
                         type: "module"
@@ -710,6 +726,10 @@ describe("DeferredPluginRuntime", () => {
                 room: "platform.provisioning",
                 meta: {
                     pluginId: "LazyViewer",
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: null
+                    },
                     self: {
                         src: "dist/lazy-viewer.js",
                         type: "module"
@@ -1086,6 +1106,10 @@ describe("DeferredPluginRuntime", () => {
                 room: "platform.provisioning",
                 meta: {
                     pluginId: "LazyNoReplay",
+                    target: {
+                        pluginId: "LazyNoReplay",
+                        instanceId: null
+                    },
                     self: {
                         src: "dist/lazy-no-replay.js",
                         type: "module"
@@ -1232,6 +1256,10 @@ describe("DeferredPluginRuntime", () => {
                 meta: {
                     pluginId: "LazyTabs",
                     instanceId: "rightTabs",
+                    target: {
+                        pluginId: "LazyTabs",
+                        instanceId: "rightTabs"
+                    },
                     self: {
                         src: "dist/lazy-tabs.js",
                         type: "module"

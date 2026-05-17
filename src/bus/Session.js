@@ -3,7 +3,12 @@ import {
     SESSION_END,
     SESSION_START
 } from "./RuntimeMessageNames";
-import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
+import {
+    createProvisioningTarget,
+    createProvisioningTargetKey,
+    normalizeProvisioningMeta,
+    resolveProvisioningPluginId
+} from "./PluginProvisioningMeta";
 
 export default class Session {
 
@@ -20,23 +25,27 @@ export default class Session {
     }
 
     addTask(event) {
-        let pluginId = resolveProvisioningPluginId(event);
-        if (pluginId == null) {
+        let targetKey = createProvisioningTargetKey(event);
+        if (targetKey == null) {
             return false;
         }
 
-        this.tasks.set(pluginId, event.meta);
+        this.tasks.set(targetKey, normalizeProvisioningMeta(event));
         return true;
     }
 
     activity(event) {
-        let pluginId = resolveProvisioningPluginId(event);
-        if (pluginId == null) {
+        let targetKey = createProvisioningTargetKey(event);
+        if (targetKey == null) {
             return true;
         }
 
-        this.tasks.delete(pluginId);
-        this.pluginHistory.push({pluginId: pluginId, activity: event.name});
+        this.tasks.delete(targetKey);
+        this.pluginHistory.push({
+            pluginId: resolveProvisioningPluginId(event),
+            target: createProvisioningTarget(event),
+            activity: event.name
+        });
 
         if (this.tasks.size === 0 && this.flagFinal) {
             this.sender.sendMessage(createRuntimeJobMessage(SESSION_END, {
