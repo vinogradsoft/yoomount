@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import CapabilityResolver from "../../src/bus/CapabilityResolver.js";
+import {resolveRequiredCapabilities} from "../../src/bus/PluginCapabilityDescriptor.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
 import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
@@ -331,6 +332,97 @@ describe("CapabilityResolver", () => {
                 pluginId: "workspace.b",
                 instanceId: "workspace.b#1"
             }]
+        });
+    });
+
+    it("resolves requirement objects by inherited room when providers repeat a capability", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([
+            createDefinition({
+                pluginId: "style.panel",
+                instanceName: "leftStylePanel",
+                capabilities: [{
+                    name: "style-control",
+                    scope: "room",
+                    room: "workspace.left",
+                    actions: ["set-color"]
+                }]
+            }),
+            createDefinition({
+                pluginId: "style.panel",
+                instanceName: "rightStylePanel",
+                capabilities: [{
+                    name: "style-control",
+                    scope: "room",
+                    room: "workspace.right",
+                    actions: ["set-color"]
+                }]
+            })
+        ]);
+        let leftApi = {
+            setColor() {
+            }
+        };
+        let rightApi = {
+            setColor() {
+            }
+        };
+        let instanceRegistry = new PluginInstanceRegistry();
+        instanceRegistry.register(createPlugin({
+            pluginId: "style.panel",
+            instanceId: "leftStylePanel",
+            api: {
+                "style-control": leftApi
+            }
+        }));
+        instanceRegistry.register(createPlugin({
+            pluginId: "style.panel",
+            instanceId: "rightStylePanel",
+            api: {
+                "style-control": rightApi
+            }
+        }));
+        let consumerDefinition = {
+            pluginId: "style.consumer",
+            runtime: {
+                room: "workspace.right"
+            },
+            manifest: {
+                requires: {
+                    capabilities: [{
+                        name: "style-control",
+                        scope: "room"
+                    }],
+                    optionalCapabilities: []
+                }
+            }
+        };
+        let requirement = resolveRequiredCapabilities(consumerDefinition)[0];
+        let resolver = new CapabilityResolver(definitionRegistry, new PluginInstanceResolver(instanceRegistry));
+
+        expect(requirement).toEqual({
+            name: "style-control",
+            scope: "room",
+            room: "workspace.right"
+        });
+        expect(resolver.describe(requirement).map((descriptor) => descriptor.provider.instanceId)).toEqual([
+            "rightStylePanel"
+        ]);
+        expect(resolver.resolve(requirement)).toMatchObject({
+            capability: {
+                name: "style-control",
+                scope: "room",
+                room: "workspace.right",
+                actions: ["set-color"]
+            },
+            provider: {
+                pluginId: "style.panel",
+                instanceId: "rightStylePanel",
+                state: "active",
+                visual: false
+            },
+            ready: true,
+            deferred: false,
+            api: rightApi
         });
     });
 

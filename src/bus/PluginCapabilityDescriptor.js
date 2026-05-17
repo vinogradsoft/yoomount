@@ -87,7 +87,9 @@ function normalizeCapabilityDeclaration(input = null, {
     return descriptor;
 }
 
-function normalizeCapabilityRef(input = null) {
+function normalizeCapabilityRef(input = null, {
+    room = null
+} = {}) {
     if (input == null || typeof input !== "object") {
         return null;
     }
@@ -98,10 +100,20 @@ function normalizeCapabilityRef(input = null) {
         return null;
     }
 
-    return {
+    let descriptor = {
         name: name,
         scope: scope
     };
+    let declaredRoom = resolveString(input.room);
+    let defaultRoom = resolveString(room);
+
+    if (declaredRoom != null) {
+        descriptor.room = declaredRoom;
+    } else if (!Object.prototype.hasOwnProperty.call(input, "room") && scope !== "global" && defaultRoom != null) {
+        descriptor.room = defaultRoom;
+    }
+
+    return descriptor;
 }
 
 export function resolveDeclaredCapabilities(definition = null) {
@@ -133,9 +145,12 @@ export function resolveRequiredCapabilities(definition = null) {
         ? requires.capabilities
         : [];
     let normalized = [];
+    let runtimeRoom = resolveRuntimeRoom(definition);
 
     for (let i = 0; i < values.length; i++) {
-        let descriptor = normalizeCapabilityRef(values[i]);
+        let descriptor = normalizeCapabilityRef(values[i], {
+            room: runtimeRoom
+        });
         if (descriptor != null) {
             normalized.push(descriptor);
         }
@@ -153,9 +168,12 @@ export function resolveOptionalCapabilities(definition = null) {
         ? requires.optionalCapabilities
         : [];
     let normalized = [];
+    let runtimeRoom = resolveRuntimeRoom(definition);
 
     for (let i = 0; i < values.length; i++) {
-        let descriptor = normalizeCapabilityRef(values[i]);
+        let descriptor = normalizeCapabilityRef(values[i], {
+            room: runtimeRoom
+        });
         if (descriptor != null) {
             normalized.push(descriptor);
         }

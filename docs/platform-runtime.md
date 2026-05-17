@@ -226,10 +226,10 @@ metadata до сборки layout, поэтому host может запроси
 Если один catalog definition используется несколькими assembly entries, каждый
 entry может задать свою `overrides.runtime.room`. Эта room становится default
 для `transport.accept`, `transport.publish`, `transport.subscribe` и capability
-declarations без явного `room`. Descriptor/declaration с `scope: "global"` room
-не наследует. Это позволяет нескольким external plugin instances одного
-`pluginId` иметь одинаковые message names/capabilities, но работать в разных
-rooms.
+declarations/requirements без явного `room`. Descriptor/declaration/requirement
+с `scope: "global"` room не наследует. Это позволяет нескольким external plugin
+instances одного `pluginId` иметь одинаковые message names/capabilities, но
+работать в разных rooms.
 
 ## Компонент как плагин
 
@@ -360,10 +360,19 @@ Frame-level export должен сохранять runtime envelope исходн
 - какие сообщения он может публиковать
 - какие сообщения он слушает
 - какие capabilities он предоставляет
+- какие capabilities ему нужны
 - в какой room или группе он работает, если это важно
 
 Эти объявления нужны не только для маршрутизации. Они также нужны для debug,
 record/replay, lazy loading, surrogate plugins и будущей автоматизации.
+
+Capability declaration и `requires.capabilities` без явного `room` наследуют
+`runtime.room`, если их `scope` не `global`. `scope: "global"` не наследует room.
+`CapabilityResolver` принимает нормализованный requirement object
+`{name, scope, room}` так же, как строковое имя capability, и фильтрует provider
+по `scope` и `room`. Это важно для repeated providers: два плагина могут
+предоставлять одну capability в разных rooms, а consumer выбирает свою room через
+собственный runtime contract.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.

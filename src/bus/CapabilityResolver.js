@@ -59,6 +59,33 @@ function normalizeOptions(options = {}) {
     return normalized;
 }
 
+function resolveCapabilityQuery(input = null, options = {}) {
+    let rawOptions = options != null && typeof options === "object" ? options : {};
+    if (input != null && typeof input === "object") {
+        let requirementOptions = {};
+        let scope = resolveString(input.scope);
+        let room = resolveString(input.room);
+        if (scope != null) {
+            requirementOptions.scope = scope;
+        }
+        if (room != null) {
+            requirementOptions.room = room;
+        }
+        return {
+            name: resolveString(input.name),
+            options: normalizeOptions({
+                ...requirementOptions,
+                ...rawOptions
+            })
+        };
+    }
+
+    return {
+        name: resolveString(input),
+        options: normalizeOptions(rawOptions)
+    };
+}
+
 function createCapabilityError(code, capabilityName, descriptors = [], extra = {}) {
     let error = new Error(code + ': ' + capabilityName);
     error.code = code;
@@ -110,7 +137,8 @@ export default class CapabilityResolver {
     }
 
     describe(capabilityName, options = {}) {
-        return this.applyFilters(this.collectDescriptors(capabilityName), normalizeOptions(options));
+        let query = resolveCapabilityQuery(capabilityName, options);
+        return this.applyFilters(this.collectDescriptors(query.name), query.options);
     }
 
     has(capabilityName, options = {}) {
@@ -118,22 +146,23 @@ export default class CapabilityResolver {
     }
 
     resolve(capabilityName, options = {}) {
-        let normalizedOptions = normalizeOptions(options);
-        let descriptors = this.applyFilters(this.collectDescriptors(capabilityName), normalizedOptions);
+        let query = resolveCapabilityQuery(capabilityName, options);
+        let descriptors = this.applyFilters(this.collectDescriptors(query.name), query.options);
 
         if (descriptors.length === 0) {
             return null;
         }
 
         if (descriptors.length > 1) {
-            throw createCapabilityError("CAPABILITY_AMBIGUOUS", capabilityName, descriptors);
+            throw createCapabilityError("CAPABILITY_AMBIGUOUS", query.name, descriptors);
         }
 
         return this.createResolution(descriptors[0]);
     }
 
     resolveAll(capabilityName, options = {}) {
-        let descriptors = this.applyFilters(this.collectDescriptors(capabilityName), normalizeOptions(options));
+        let query = resolveCapabilityQuery(capabilityName, options);
+        let descriptors = this.applyFilters(this.collectDescriptors(query.name), query.options);
         let resolutions = [];
 
         for (let i = 0; i < descriptors.length; i++) {
@@ -147,24 +176,24 @@ export default class CapabilityResolver {
     }
 
     require(capabilityName, options = {}) {
-        let normalizedOptions = normalizeOptions(options);
-        let descriptors = this.collectDescriptors(capabilityName);
+        let query = resolveCapabilityQuery(capabilityName, options);
+        let descriptors = this.collectDescriptors(query.name);
         if (descriptors.length === 0) {
-            throw createCapabilityError("CAPABILITY_NOT_FOUND", capabilityName);
+            throw createCapabilityError("CAPABILITY_NOT_FOUND", query.name);
         }
 
-        let filtered = this.applyFilters(descriptors, normalizedOptions);
+        let filtered = this.applyFilters(descriptors, query.options);
         if (filtered.length === 0) {
-            throw createCapabilityError("CAPABILITY_NOT_READY", capabilityName, descriptors);
+            throw createCapabilityError("CAPABILITY_NOT_READY", query.name, descriptors);
         }
 
         if (filtered.length > 1) {
-            throw createCapabilityError("CAPABILITY_AMBIGUOUS", capabilityName, filtered);
+            throw createCapabilityError("CAPABILITY_AMBIGUOUS", query.name, filtered);
         }
 
         let resolution = this.createResolution(filtered[0]);
         if (resolution == null) {
-            throw createCapabilityError("CAPABILITY_NOT_READY", capabilityName, filtered);
+            throw createCapabilityError("CAPABILITY_NOT_READY", query.name, filtered);
         }
 
         return resolution;

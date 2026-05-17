@@ -100,4 +100,52 @@ describe("PluginCapabilityDescriptor", () => {
         }]);
     });
 
+    it("defaults required and optional capability rooms from runtime room unless scope is global", () => {
+        let definition = {
+            runtime: {
+                room: "workspace.right.panel"
+            },
+            manifest: {
+                runtime: {
+                    room: "catalog.default.panel"
+                },
+                requires: {
+                    capabilities: [{
+                        name: "style-control",
+                        scope: "room"
+                    }, {
+                        name: "theme-registry",
+                        scope: "global"
+                    }, {
+                        name: "workspace-host",
+                        scope: "global",
+                        room: "workspace.host"
+                    }],
+                    optionalCapabilities: [{
+                        name: "preview-provider",
+                        scope: "room"
+                    }]
+                }
+            }
+        };
+
+        expect(resolveRequiredCapabilities(definition)).toEqual([{
+            name: "style-control",
+            scope: "room",
+            room: "workspace.right.panel"
+        }, {
+            name: "theme-registry",
+            scope: "global"
+        }, {
+            name: "workspace-host",
+            scope: "global",
+            room: "workspace.host"
+        }]);
+        expect(resolveOptionalCapabilities(definition)).toEqual([{
+            name: "preview-provider",
+            scope: "room",
+            room: "workspace.right.panel"
+        }]);
+    });
+
 });
