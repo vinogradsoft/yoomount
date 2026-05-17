@@ -557,6 +557,10 @@ export default class DeferredPluginRuntime {
         if (record.instanceId != null) {
             registerMeta.instanceId = record.instanceId;
         }
+        registerMeta.target = {
+            pluginId: record.pluginId,
+            instanceId: record.instanceId
+        };
 
         this.sender.sendMessage(createRuntimeJobMessage(REGISTER_PLUGIN, normalizeProvisioningMeta(registerMeta), {
             priority: 1

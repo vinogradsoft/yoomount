@@ -152,7 +152,13 @@ export default class PluginBootstrapPublisher {
             return null;
         }
 
-        let meta = normalizeProvisioningMeta(cloneValue(definition.registerMeta));
+        let meta = normalizeProvisioningMeta({
+            ...cloneValue(definition.registerMeta),
+            target: {
+                pluginId: definition.pluginId,
+                instanceId: resolvePluginDefinitionInstanceId(definition)
+            }
+        });
 
         return createRuntimeJobMessage(REGISTER_PLUGIN, meta, {
             sessionId: sessionId,

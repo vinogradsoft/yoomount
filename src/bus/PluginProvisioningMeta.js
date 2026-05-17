@@ -27,10 +27,6 @@ function resolveMeta(input = null) {
 }
 
 export function resolveProvisioningPluginId(input = null) {
-    if (typeof input === "string") {
-        return resolveString(input);
-    }
-
     let meta = resolveMeta(input);
     if (meta == null || typeof meta !== "object") {
         return null;
@@ -40,8 +36,7 @@ export function resolveProvisioningPluginId(input = null) {
         ? meta.target
         : null;
 
-    return resolveString(meta.pluginId)
-        || resolveString(target != null ? target.pluginId : null);
+    return resolveString(target != null ? target.pluginId : null);
 }
 
 export function resolveProvisioningInstanceId(input = null) {
@@ -54,10 +49,7 @@ export function resolveProvisioningInstanceId(input = null) {
         ? meta.target
         : null;
 
-    return resolveString(meta.instanceId)
-        || resolveString(meta.instanceName)
-        || resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null);
+    return resolveString(target != null ? target.instanceId : null);
 }
 
 export function createProvisioningTarget(input = null) {
@@ -94,6 +86,9 @@ export function normalizeProvisioningMeta(input = null) {
 
     let normalized = cloneValue(meta);
     let target = createProvisioningTarget(normalized);
+    delete normalized.pluginId;
+    delete normalized.instanceId;
+    delete normalized.instanceName;
     if (target == null) {
         return normalized;
     }
@@ -106,8 +101,5 @@ export function normalizeProvisioningMeta(input = null) {
         pluginId: target.pluginId,
         instanceId: target.instanceId
     };
-    delete normalized.pluginId;
-    delete normalized.instanceId;
-    delete normalized.instanceName;
     return normalized;
 }
