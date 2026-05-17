@@ -291,6 +291,27 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
+    it("does not infer assembly entry target plugin id from definition fallback", () => {
+        let definition = {
+            pluginId: "GenericPanel",
+            runtime: {
+                instanceName: "rightPanel"
+            }
+        };
+
+        expect(resolvePluginAssemblyEntryPluginId({})).toBe(null);
+        expect(resolvePluginAssemblyEntryInstanceId({}, definition)).toBe(null);
+        expect(createPluginAssemblyEntryTarget({}, definition)).toBe(null);
+        expect(createPluginAssemblyEntryTarget({
+            target: {
+                pluginId: "GenericPanel"
+            }
+        }, definition)).toEqual({
+            pluginId: "GenericPanel",
+            instanceId: "rightPanel"
+        });
+    });
+
     it("accepts target-only assembly entries", () => {
         let normalized = normalizePluginAssemblyConfig({
             catalog: [{
@@ -718,7 +739,10 @@ describe("PluginAssemblyConfig", () => {
             }]
         }).catalog.getDefinition("GenericPanel");
         let effective = createEffectivePluginAssemblyDefinition(definition, {
-            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            },
             activation: {
                 eager: true
             },

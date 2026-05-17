@@ -119,27 +119,30 @@ export function resolvePluginAssemblyEntryPluginId(entry = null) {
     return resolveString(target != null ? target.pluginId : null);
 }
 
-export function resolvePluginAssemblyEntryInstanceId(entry = null, definition = null) {
-    if (entry == null || typeof entry !== "object") {
-        return resolvePluginDefinitionInstanceId(definition);
+export function resolvePluginAssemblyEntryInstanceId(entry = null) {
+    return resolveAssemblyEntryInstanceId(entry);
+}
+
+function resolvePluginAssemblyEntryEffectiveInstanceId(entry = null, definition = null) {
+    if (entry != null && typeof entry !== "object") {
+        return null;
     }
 
-    let target = entry.target != null && typeof entry.target === "object"
-        ? entry.target
-        : null;
-    return resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null)
+    if (entry != null && resolvePluginAssemblyEntryPluginId(entry) == null) {
+        return null;
+    }
+
+    return resolvePluginAssemblyEntryInstanceId(entry)
         || resolvePluginDefinitionInstanceId(definition);
 }
 
 export function createPluginAssemblyEntryTarget(entry = null, definition = null) {
-    let pluginId = resolvePluginAssemblyEntryPluginId(entry)
-        || resolveString(definition != null ? definition.pluginId : null);
-    let instanceId = resolvePluginAssemblyEntryInstanceId(entry, definition);
-    if (pluginId == null && instanceId == null) {
+    let pluginId = resolvePluginAssemblyEntryPluginId(entry);
+    if (pluginId == null) {
         return null;
     }
 
+    let instanceId = resolvePluginAssemblyEntryEffectiveInstanceId(entry, definition);
     return createAssemblyTarget(pluginId, instanceId);
 }
 
@@ -343,7 +346,7 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
 }
 
 function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
-    let instanceId = resolvePluginAssemblyEntryInstanceId(assemblyEntry, definition);
+    let instanceId = resolvePluginAssemblyEntryEffectiveInstanceId(assemblyEntry, definition);
     if (instanceId == null) {
         return definition;
     }
