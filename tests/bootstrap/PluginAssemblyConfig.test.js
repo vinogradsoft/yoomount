@@ -552,8 +552,8 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
-    it("ignores legacy top-level assembly placement", () => {
-        let normalized = normalizePluginAssemblyConfig({
+    it("rejects top-level assembly placement", () => {
+        let config = {
             catalog: [{
                 pluginId: "LegacyPanel",
                 runtime: {
@@ -573,15 +573,59 @@ describe("PluginAssemblyConfig", () => {
                 pluginId: "LegacyPanel",
                 placementArea: "palettes"
             }]
+        };
+
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Assembly entry placement must be declared as presentation.placementArea");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Assembly entry placement must be declared as presentation.placementArea"
+                })
+            ]
+        });
+    });
+
+    it("normalizes canonical assembly presentation placement", () => {
+        let normalized = normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "Panel",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "Panel",
+                presentation: {
+                    placementArea: "palettes"
+                }
+            }]
         });
 
-        expect(normalized.assembly).toEqual([
-            expect.objectContaining({
-                pluginId: "LegacyPanel",
-                presentation: {}
-            })
-        ]);
-        expect(normalized.assembly[0]).not.toHaveProperty("placementArea");
+        expect(normalized.assembly[0]).toMatchObject({
+            pluginId: "Panel",
+            presentation: {
+                placementArea: "palettes"
+            }
+        });
     });
 
 });

@@ -83,6 +83,18 @@ function normalizeEntryPresentation(input = null) {
     return presentation;
 }
 
+function hasTopLevelPlacement(input = null) {
+    return input != null
+        && typeof input === "object"
+        && Object.prototype.hasOwnProperty.call(input, "placementArea");
+}
+
+function assertNoTopLevelPlacement(input = null) {
+    if (hasTopLevelPlacement(input)) {
+        throw new Error("Plugin assembly placement must be declared as presentation.placementArea");
+    }
+}
+
 function createEntryKey(input = null) {
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {
@@ -99,6 +111,8 @@ function normalizeAssemblyEntry(input = null) {
     if (input == null || typeof input !== "object") {
         return null;
     }
+
+    assertNoTopLevelPlacement(input);
 
     let pluginId = resolveEntryPluginId(input);
     if (pluginId == null) {

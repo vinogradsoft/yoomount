@@ -146,7 +146,8 @@ assembly entry должен указать instance target; pluginId-only entry 
 неоднозначным. Меню и presentation fallback из assembly должны адресовать тот же
 runtime target, что и definition/instance. Каноническая форма assembly placement
 fallback для panel/command hosts - `presentation.placementArea`. Top-level
-`placementArea` в assembly не является частью runtime config contract.
+`placementArea` в assembly не является частью runtime config contract и
+отклоняется как неоднозначный legacy input.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит
@@ -233,8 +234,8 @@ legacy widget или любой другой runtime. Их нельзя свод
 
 `presentation.placementArea` остается механизмом команды/presentation для
 существующих panel hosts, но не является canonical способом описывать layout.
-Top-level `placementArea` в assembly не используется. Canonical размещение
-видимого external plugin - `layout.children` + `ExternalPluginHost`.
+Top-level `placementArea` в assembly отклоняется. Canonical размещение видимого
+external plugin - `layout.children` + `ExternalPluginHost`.
 
 Если visible external plugin ленивый, его definition все равно должен быть в
 `plugins.catalog`, а assembly entry должен хранить тот же runtime target, который

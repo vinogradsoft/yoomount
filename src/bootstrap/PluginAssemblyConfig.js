@@ -98,7 +98,21 @@ function normalizeAssemblyPresentation(entry = null) {
     return presentation;
 }
 
+function hasTopLevelAssemblyPlacement(entry = null) {
+    return entry != null
+        && typeof entry === "object"
+        && Object.prototype.hasOwnProperty.call(entry, "placementArea");
+}
+
+function assertNoTopLevelAssemblyPlacement(entry = null) {
+    if (hasTopLevelAssemblyPlacement(entry)) {
+        throw new Error("Assembly entry placement must be declared as presentation.placementArea");
+    }
+}
+
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
+    assertNoTopLevelAssemblyPlacement(entry);
+
     let pluginId = resolveString(entry != null ? entry.pluginId : null);
     if (pluginId == null) {
         return null;

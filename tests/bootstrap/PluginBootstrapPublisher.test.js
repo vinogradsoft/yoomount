@@ -473,13 +473,13 @@ describe("PluginBootstrapPublisher", () => {
         ]);
     });
 
-    it("does not use legacy top-level assembly placement for menu messages", () => {
+    it("rejects top-level assembly placement for menu messages", () => {
         let sender = {
             sendMessage: vi.fn()
         };
         let publisher = new PluginBootstrapPublisher(sender);
 
-        publisher.publishAll({
+        expect(() => publisher.publishAll({
             catalog: [{
                 pluginId: "LegacyPanel",
                 pluginType: "visible",
@@ -503,19 +503,9 @@ describe("PluginBootstrapPublisher", () => {
                     path: "Window/Legacy"
                 }]
             }]
-        });
+        })).toThrow("Assembly entry placement must be declared as presentation.placementArea");
 
-        let menuMessage = sender.sendMessage.mock.calls
-            .map((call) => call[0])
-            .find((message) => message.body.name === "CREATE_MENU_ITEMS");
-
-        expect(menuMessage.body.meta).toMatchObject({
-            placementArea: null,
-            target: {
-                pluginId: "LegacyPanel",
-                instanceId: null
-            }
-        });
+        expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
 });

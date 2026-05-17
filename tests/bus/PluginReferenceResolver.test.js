@@ -15,7 +15,9 @@ describe("PluginReferenceResolver", () => {
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
             pluginId: "PlugVis",
-            placementArea: "palettes",
+            presentation: {
+                placementArea: "palettes"
+            },
             menus: [{
                 path: "Window/Show",
                 icon: "<svg>menu</svg>"
@@ -60,7 +62,9 @@ describe("PluginReferenceResolver", () => {
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
             pluginId: "PlugVis",
-            placementArea: "palettes",
+            presentation: {
+                placementArea: "palettes"
+            },
             menus: [{
                 path: "Window/Show",
                 icon: "<svg>menu</svg>"

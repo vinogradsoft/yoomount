@@ -92,19 +92,11 @@ describe("PluginAssemblyRegistry", () => {
         });
     });
 
-    it("ignores legacy top-level placement on assembly entries", () => {
-        let registry = new PluginAssemblyRegistry([{
+    it("rejects top-level placement on assembly entries", () => {
+        expect(() => new PluginAssemblyRegistry([{
             pluginId: "LegacyPanel",
             placementArea: "palettes"
-        }]);
-
-        let entry = registry.getEntry("LegacyPanel");
-
-        expect(entry).toMatchObject({
-            pluginId: "LegacyPanel",
-            presentation: {}
-        });
-        expect(entry).not.toHaveProperty("placementArea");
+        }])).toThrow("Plugin assembly placement must be declared as presentation.placementArea");
     });
 
 });
