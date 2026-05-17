@@ -22,8 +22,6 @@ export default class PluginPlacementCommunicator {
 
         this.sender.sendMessage(createPlatformUiJobMessage(messageName, {
             target: target,
-            pluginId: target.pluginId,
-            instanceId: target.instanceId,
             placementArea: data.placementArea
         }, {
             priority: 1

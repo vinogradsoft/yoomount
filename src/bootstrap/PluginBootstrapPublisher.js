@@ -184,9 +184,7 @@ export default class PluginBootstrapPublisher {
         return createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
             menus: cloneValue(menus),
             placementArea: resolveAssemblyPlacementArea(pluginAssemblyEntry),
-            target: target,
-            pluginId: pluginId,
-            instanceId: instanceId
+            target: target
         }, {
             priority: 1
         });

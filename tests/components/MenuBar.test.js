@@ -462,8 +462,6 @@ describe("MenuBar", () => {
                 room: "platform.ui.placement",
                 meta: {
                     target: target,
-                    pluginId: "InspectorTool",
-                    instanceId: "rightInspectorTool",
                     placementArea: "instruments"
                 },
                 priority: 1

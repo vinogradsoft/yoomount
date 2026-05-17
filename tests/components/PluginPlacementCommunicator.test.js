@@ -27,8 +27,6 @@ describe("PluginPlacementCommunicator", () => {
                         pluginId: "PeenTool",
                         instanceId: "peenToolLeft"
                     },
-                    pluginId: "PeenTool",
-                    instanceId: "peenToolLeft",
                     placementArea: "instruments"
                 },
                 priority: 1

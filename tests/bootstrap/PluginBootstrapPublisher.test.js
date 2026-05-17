@@ -111,9 +111,7 @@ describe("PluginBootstrapPublisher", () => {
             target: {
                 pluginId: "LazyPlug",
                 instanceId: null
-            },
-            pluginId: "LazyPlug",
-            instanceId: null
+            }
         });
     });
 
