@@ -2,6 +2,7 @@ import SessionManager from "./SessionManager";
 import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 import {createExternalPluginInstance} from "./ExternalPluginEntryRuntime";
 import {
+    createProvisioningTarget,
     normalizeProvisioningMeta,
     resolveProvisioningInstanceId,
     resolveProvisioningPluginId
@@ -114,7 +115,7 @@ export default class PluginLoader {
         return Object.assign({
             code: code,
             phase: phase,
-            pluginId: resolveProvisioningPluginId(event),
+            target: createProvisioningTarget(event),
             strategyName: strategyRecord != null ? strategyRecord.name : null,
             requestedStrategyName: strategyRecord != null ? strategyRecord.requestedName : null,
             strategyFallback: strategyRecord != null ? strategyRecord.fallback : false,

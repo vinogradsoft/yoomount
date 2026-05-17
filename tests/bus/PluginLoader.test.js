@@ -497,4 +497,85 @@ describe("PluginLoader", () => {
         });
     });
 
+    it("emits target-addressed load error diagnostics", () => {
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(
+            instanceRegistry,
+            instanceResolver,
+            new BusRouter()
+        );
+        let strategyRecord = {
+            name: "module",
+            requestedName: "module",
+            fallback: false,
+            strategy: {
+                clear: vi.fn()
+            }
+        };
+        let loader = new PluginLoader(registry, {
+            select() {
+                return strategyRecord;
+            }
+        }, new PluginDefinitionRegistry());
+
+        loader.setSender(sender);
+        loader.processLoadError({
+            type: "error"
+        }, {
+            meta: {
+                target: {
+                    pluginId: "LazyPanel",
+                    instanceId: "rightPanel"
+                },
+                self: {
+                    src: "dist/lazy-panel.js",
+                    type: "module"
+                }
+            }
+        }, {
+            getAttribute() {
+                return "dist/lazy-panel.js";
+            },
+            tagName: "SCRIPT"
+        }, "register", strategyRecord);
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "LOAD_ERROR",
+                family: "runtime",
+                room: "platform.lifecycle",
+                meta: {
+                    target: {
+                        pluginId: "LazyPanel",
+                        instanceId: "rightPanel"
+                    },
+                    self: {
+                        src: "dist/lazy-panel.js",
+                        type: "module"
+                    },
+                    loadError: {
+                        code: "SCRIPT_LOAD_ERROR",
+                        phase: "register",
+                        target: {
+                            pluginId: "LazyPanel",
+                            instanceId: "rightPanel"
+                        },
+                        strategyName: "module",
+                        requestedStrategyName: "module",
+                        strategyFallback: false,
+                        assetSrc: "dist/lazy-panel.js",
+                        assetTag: "script",
+                        eventType: "error"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
 });
