@@ -8,7 +8,11 @@ import {
     resolvePluginDefinitionDescriptor,
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
-import {resolveDeclaredCapabilities} from "./PluginCapabilityDescriptor";
+import {
+    resolveDeclaredCapabilities,
+    resolveOptionalCapabilities,
+    resolveRequiredCapabilities
+} from "./PluginCapabilityDescriptor";
 import {createVisualRuntimeProfileDescriptor} from "./VisualRuntimeProfile";
 import {resolvePluginId} from "./PluginIdentity";
 
@@ -124,6 +128,13 @@ function resolveDeclaredCapabilityDescriptors(plugin, definition = null) {
         : [];
 }
 
+function resolveRequirementDescriptors(definition = null) {
+    return {
+        required: resolveRequiredCapabilities(definition),
+        optional: resolveOptionalCapabilities(definition)
+    };
+}
+
 function resolveRuntimeProfile(plugin) {
     if (plugin == null || typeof plugin.getRuntimeProfile !== "function") {
         return null;
@@ -188,6 +199,7 @@ export function createPluginRuntimeDescriptor(plugin, {
             publish: cloneValue(publishedDescriptors)
         },
         capabilities: resolveDeclaredCapabilityDescriptors(plugin, resolvedDefinition),
+        requirements: resolveRequirementDescriptors(resolvedDefinition),
         lifecycle: {
             profile: profileDescriptor.profile,
             defaultProfile: profileDescriptor.defaultProfile,

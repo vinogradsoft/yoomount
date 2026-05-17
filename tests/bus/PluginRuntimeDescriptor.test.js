@@ -90,6 +90,10 @@ describe("PluginRuntimeDescriptor", () => {
                 room: "workspace.panel",
                 actions: ["inspect"]
             }],
+            requirements: {
+                required: [],
+                optional: []
+            },
             lifecycle: {
                 profile: "panel-docked",
                 defaultProfile: "dom-bound",
@@ -130,6 +134,10 @@ describe("PluginRuntimeDescriptor", () => {
                 publish: {}
             },
             capabilities: [],
+            requirements: {
+                required: [],
+                optional: []
+            },
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
@@ -176,6 +184,53 @@ describe("PluginRuntimeDescriptor", () => {
         expect(createPluginRuntimeDescriptor(plugin)).toMatchObject({
             pluginId: "TabbedPane",
             instanceId: "inspectorTabs"
+        });
+    });
+
+    it("shows normalized capability requirements from the instance definition", () => {
+        let plugin = {
+            getName() {
+                return "style.consumer";
+            },
+            getRuntimeRoom() {
+                return "workspace.right";
+            }
+        };
+        let definition = {
+            pluginId: "style.consumer",
+            runtime: {
+                room: "workspace.right"
+            },
+            manifest: {
+                requires: {
+                    capabilities: [{
+                        name: "style-control",
+                        scope: "room"
+                    }],
+                    optionalCapabilities: [{
+                        name: "theme-registry",
+                        scope: "global"
+                    }]
+                }
+            }
+        };
+
+        expect(createPluginRuntimeDescriptor(plugin, {
+            definition: definition
+        })).toMatchObject({
+            pluginId: "style.consumer",
+            room: "workspace.right",
+            requirements: {
+                required: [{
+                    name: "style-control",
+                    scope: "room",
+                    room: "workspace.right"
+                }],
+                optional: [{
+                    name: "theme-registry",
+                    scope: "global"
+                }]
+            }
         });
     });
 

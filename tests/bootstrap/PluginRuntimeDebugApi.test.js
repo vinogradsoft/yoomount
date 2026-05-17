@@ -204,6 +204,10 @@ describe("PluginRuntimeDebugApi", () => {
                 }
             },
             capabilities: [],
+            requirements: {
+                required: [],
+                optional: []
+            },
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
@@ -240,6 +244,10 @@ describe("PluginRuntimeDebugApi", () => {
                 }
             },
             capabilities: [],
+            requirements: {
+                required: [],
+                optional: []
+            },
             lifecycle: {
                 profile: "dom-bound",
                 defaultProfile: "dom-bound",
@@ -255,12 +263,16 @@ describe("PluginRuntimeDebugApi", () => {
             return {
                 pluginId: "GenericTabs",
                 pluginType: "visible",
+                runtime: {
+                    room: room
+                },
                 manifest: {
                     identity: {
                         id: "GenericTabs"
                     },
                     runtime: {
-                        visual: true
+                        visual: true,
+                        room: room
                     },
                     transport: {
                         accept: {
@@ -277,7 +289,17 @@ describe("PluginRuntimeDebugApi", () => {
                         scope: "room",
                         room: room,
                         actions: ["inspect"]
-                    }]
+                    }],
+                    requires: {
+                        capabilities: [{
+                            name: "selection-provider",
+                            scope: "room"
+                        }],
+                        optionalCapabilities: [{
+                            name: "theme-registry",
+                            scope: "global"
+                        }]
+                    }
                 }
             };
         }
@@ -351,7 +373,18 @@ describe("PluginRuntimeDebugApi", () => {
                     scope: "room",
                     room: "workspace.left.tabs",
                     actions: ["inspect"]
-                }]
+                }],
+                requirements: {
+                    required: [{
+                        name: "selection-provider",
+                        scope: "room",
+                        room: "workspace.left.tabs"
+                    }],
+                    optional: [{
+                        name: "theme-registry",
+                        scope: "global"
+                    }]
+                }
             }),
             expect.objectContaining({
                 pluginId: "GenericTabs",
@@ -371,7 +404,18 @@ describe("PluginRuntimeDebugApi", () => {
                     scope: "room",
                     room: "workspace.right.tabs",
                     actions: ["inspect"]
-                }]
+                }],
+                requirements: {
+                    required: [{
+                        name: "selection-provider",
+                        scope: "room",
+                        room: "workspace.right.tabs"
+                    }],
+                    optional: [{
+                        name: "theme-registry",
+                        scope: "global"
+                    }]
+                }
             })
         ]);
         expect(api.listPluginInstances("GenericTabs")).toEqual([left, right]);

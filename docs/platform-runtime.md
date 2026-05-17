@@ -175,7 +175,8 @@ PluginId-only placement допустим только как короткая ф
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и
 `describePluginInstances(pluginId)` descriptor содержит `pluginId`, `instanceId`,
-`room`, transport descriptors и capabilities конкретного live instance.
+`room`, transport descriptors, capabilities и capability requirements конкретного
+live instance.
 
 External plugins - это такой же runtime participation layer, как component
 plugins, но с пользовательской технологией внутри: React, jQuery, iframe,
@@ -372,7 +373,8 @@ Capability declaration и `requires.capabilities` без явного `room` н�
 `{name, scope, room}` так же, как строковое имя capability, и фильтрует provider
 по `scope` и `room`. Это важно для repeated providers: два плагина могут
 предоставлять одну capability в разных rooms, а consumer выбирает свою room через
-собственный runtime contract.
+собственный runtime contract. Runtime debug descriptor показывает эти требования
+в `requirements.required` и `requirements.optional`.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
