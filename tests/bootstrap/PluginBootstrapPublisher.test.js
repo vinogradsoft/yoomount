@@ -56,7 +56,10 @@ describe("PluginBootstrapPublisher", () => {
                 }
             }],
             assembly: [{
-                pluginId: "LazyPlug",
+                target: {
+                    pluginId: "LazyPlug",
+                    instanceId: null
+                },
                 presentation: {
                     placementArea: "palettes"
                 },
@@ -156,7 +159,10 @@ describe("PluginBootstrapPublisher", () => {
                 }
             }],
             assembly: [{
-                pluginId: "EagerPlug",
+                target: {
+                    pluginId: "EagerPlug",
+                    instanceId: null
+                },
                 activation: {
                     eager: true
                 }
@@ -219,7 +225,6 @@ describe("PluginBootstrapPublisher", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -231,7 +236,10 @@ describe("PluginBootstrapPublisher", () => {
                     path: "Window/Left Panel"
                 }]
             }, {
-                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
                 activation: {
                     eager: true
                 },
@@ -297,13 +305,11 @@ describe("PluginBootstrapPublisher", () => {
                 createTabbedPaneDefinition("rightTabs", "workspace.right.tabs", "dist/right-tabs.js")
             ],
             assembly: [{
-                pluginId: "TabbedPane",
                 target: {
                     pluginId: "TabbedPane",
                     instanceId: "leftTabs"
                 }
             }, {
-                pluginId: "TabbedPane",
                 target: {
                     pluginId: "TabbedPane",
                     instanceId: "rightTabs"
@@ -391,7 +397,6 @@ describe("PluginBootstrapPublisher", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -402,7 +407,6 @@ describe("PluginBootstrapPublisher", () => {
                     }
                 }
             }, {
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "rightPanel"
@@ -495,7 +499,10 @@ describe("PluginBootstrapPublisher", () => {
                 }
             }],
             assembly: [{
-                pluginId: "LegacyPanel",
+                target: {
+                    pluginId: "LegacyPanel",
+                    instanceId: null
+                },
                 placementArea: "palettes",
                 menus: [{
                     path: "Window/Legacy"

@@ -59,7 +59,10 @@ describe("PluginCatalogManifestResolver", () => {
                     }
                 }],
                 assembly: [{
-                    pluginId: "plug.viewer",
+                    target: {
+                        pluginId: "plug.viewer",
+                        instanceId: null
+                    },
                     activation: {
                         eager: false
                     }

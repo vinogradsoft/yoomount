@@ -133,7 +133,10 @@ describe("PluginAssemblyConfig", () => {
                 type: "visible"
             }],
             assembly: [{
-                pluginId: "plug.viewer",
+                target: {
+                    pluginId: "plug.viewer",
+                    instanceId: null
+                },
                 activation: {
                     eager: false
                 },
@@ -208,7 +211,6 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -217,7 +219,10 @@ describe("PluginAssemblyConfig", () => {
                     placementArea: "palettes"
                 }
             }, {
-                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
                 overrides: {
                     runtime: {
                         instanceName: "rightPanel"
@@ -270,7 +275,6 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -393,7 +397,6 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -519,13 +522,11 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
                 }
             }, {
-                pluginId: "GenericPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "rightPanel"
@@ -583,13 +584,25 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "DeclaredViewer"
+                target: {
+                    pluginId: "DeclaredViewer",
+                    instanceId: null
+                }
             }, {
-                pluginId: "MissingDefinition"
+                target: {
+                    pluginId: "MissingDefinition",
+                    instanceId: null
+                }
             }, {
-                pluginId: "LazyMissingSelf"
+                target: {
+                    pluginId: "LazyMissingSelf",
+                    instanceId: null
+                }
             }, {
-                pluginId: "LazyMissingSelf"
+                target: {
+                    pluginId: "LazyMissingSelf",
+                    instanceId: null
+                }
             }]
         });
 
@@ -738,7 +751,10 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "LegacyPanel",
+                target: {
+                    pluginId: "LegacyPanel",
+                    instanceId: null
+                },
                 placementArea: "palettes"
             }]
         };
@@ -781,7 +797,10 @@ describe("PluginAssemblyConfig", () => {
                 }
             }],
             assembly: [{
-                pluginId: "Panel",
+                target: {
+                    pluginId: "Panel",
+                    instanceId: null
+                },
                 presentation: {
                     placementArea: "palettes"
                 }

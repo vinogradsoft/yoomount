@@ -284,7 +284,10 @@ describe("PlatformBootstrap", () => {
                         }
                     }],
                     assembly: [{
-                        pluginId: "plug.viewer",
+                        target: {
+                            pluginId: "plug.viewer",
+                            instanceId: null
+                        },
                         activation: {
                             eager: false
                         }
@@ -769,7 +772,10 @@ describe("PlatformBootstrap", () => {
                     }
                 }],
                 assembly: [{
-                    pluginId: "ProjectPlugin",
+                    target: {
+                        pluginId: "ProjectPlugin",
+                        instanceId: null
+                    },
                     activation: {
                         eager: true
                     }
@@ -982,7 +988,10 @@ describe("PlatformBootstrap", () => {
             plugins: {
                 catalog: [],
                 assembly: [{
-                    pluginId: "AssemblyOnlyPanel",
+                    target: {
+                        pluginId: "AssemblyOnlyPanel",
+                        instanceId: null
+                    },
                     presentation: {
                         placementArea: "right"
                     }
@@ -1844,7 +1853,10 @@ describe("PlatformBootstrap", () => {
                         }
                     }],
                     assembly: [{
-                        pluginId: "plug.viewer",
+                        target: {
+                            pluginId: "plug.viewer",
+                            instanceId: null
+                        },
                         activation: {
                             eager: false
                         }
@@ -1949,7 +1961,6 @@ describe("PlatformBootstrap", () => {
                         }
                     }],
                     assembly: [{
-                        pluginId: "plug.viewer",
                         target: {
                             pluginId: "plug.viewer",
                             instanceId: "viewerA"

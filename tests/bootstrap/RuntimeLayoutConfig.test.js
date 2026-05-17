@@ -10,7 +10,10 @@ describe("RuntimeLayoutConfig", () => {
         let jsonObject = {
             plugins: {
                 assembly: [{
-                    pluginId: "AssemblyOnlyPanel",
+                    target: {
+                        pluginId: "AssemblyOnlyPanel",
+                        instanceId: null
+                    },
                     presentation: {
                         placementArea: "right"
                     }
