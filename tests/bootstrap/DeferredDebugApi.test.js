@@ -30,6 +30,7 @@ describe("DeferredDebugApi", () => {
         expect(api.getActivationDiagnostics("plug.vis")).toBe(null);
         expect(api.listActivationIssues()).toEqual([]);
         expect(api.listRequirementIssues()).toEqual([]);
+        expect(api.getHealth()).toBe(null);
         expect(api.unsubscribe(() => {
         })).toBe(false);
     });
@@ -136,6 +137,24 @@ describe("DeferredDebugApi", () => {
                     }]
                     : [];
             },
+            getHealth(options = {}) {
+                return {
+                    healthy: options.includeOptional !== true,
+                    summary: {
+                        total: 1
+                    },
+                    issues: {
+                        activation: 0,
+                        requirements: options.includeOptional === true ? 1 : 0
+                    },
+                    activationIssues: [],
+                    requirementIssues: options.includeOptional === true
+                        ? [{
+                            pluginId: "plug.vis"
+                        }]
+                        : []
+                };
+            },
             subscribe: vi.fn(() => "subscribed"),
             unsubscribe: vi.fn(() => true)
         };
@@ -215,6 +234,34 @@ describe("DeferredDebugApi", () => {
                 status: "missing"
             }]
         }]);
+        expect(api.getHealth()).toEqual({
+            healthy: true,
+            summary: {
+                total: 1
+            },
+            issues: {
+                activation: 0,
+                requirements: 0
+            },
+            activationIssues: [],
+            requirementIssues: []
+        });
+        expect(api.getHealth({
+            includeOptional: true
+        })).toEqual({
+            healthy: false,
+            summary: {
+                total: 1
+            },
+            issues: {
+                activation: 0,
+                requirements: 1
+            },
+            activationIssues: [],
+            requirementIssues: [{
+                pluginId: "plug.vis"
+            }]
+        });
         expect(api.subscribe(() => {
         })).toBe("subscribed");
         expect(api.unsubscribe(() => {

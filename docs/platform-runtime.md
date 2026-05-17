@@ -392,6 +392,9 @@ instances, у которых required requirements сейчас неразреш
 preflight загрузки lazy definition: есть ли `registerMeta.self.src`, какой loader
 mode будет выбран и были ли load/activation failures. Быстрый список проблемных
 lazy definitions доступен через `listActivationIssues()`.
+`__CH_BOOTSTRAP_DEBUG__.deferred.getHealth()` возвращает общий снимок deferred
+runtime: количество records, состояние definition/endpoint/activation, buffered
+counters и списки activation/requirement issues.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
@@ -598,8 +601,9 @@ ready/deferred/not-ready/missing/ambiguous/unknown без раскрытия pro
 `getRequirementDiagnostics({ pluginId, instanceId })`. Быстрый список unresolved
 required requirements доступен через `listRequirementIssues()`. Быстрый список
 lazy definitions, которые не смогут быть загружены из-за activation descriptor,
-доступен через `listActivationIssues()`. Для repeated `pluginId` нужно
-использовать `listByPluginId`, `getByInstanceId`,
+доступен через `listActivationIssues()`. Общий health snapshot доступен через
+`getHealth()`. Для repeated `pluginId` нужно использовать `listByPluginId`,
+`getByInstanceId`,
 `getMessageDiagnostics({ pluginId, instanceId })`,
 `getActivationDiagnostics({ pluginId, instanceId })` или
 `getRequirementDiagnostics({ pluginId, instanceId })`.

@@ -279,6 +279,28 @@ function createActivationDiagnostics(definition = null, record = null) {
     };
 }
 
+function incrementCounter(target, key = null) {
+    let counterKey = resolveString(key) || "none";
+    target[counterKey] = (target[counterKey] || 0) + 1;
+}
+
+function createEmptyHealthSummary() {
+    return {
+        total: 0,
+        bufferedCount: 0,
+        droppedCount: 0,
+        expiredCount: 0,
+        overflowDroppedCount: 0,
+        overflowRejectedCount: 0,
+        rejectedCount: 0,
+        states: {
+            definition: {},
+            endpoint: {},
+            activation: {}
+        }
+    };
+}
+
 export {
     DEFERRED_ACTIVATION_STATES,
     DEFERRED_DEFINITION_STATES,
@@ -884,6 +906,37 @@ export default class DeferredPluginRuntime {
         }
 
         return issues;
+    }
+
+    getHealth(options = {}) {
+        let summary = createEmptyHealthSummary();
+        for (let record of this.records.values()) {
+            this.pruneExpiredEntries(record);
+            summary.total += 1;
+            summary.bufferedCount += record.bufferedEntries.length;
+            summary.droppedCount += record.droppedCount;
+            summary.expiredCount += record.expiredCount;
+            summary.overflowDroppedCount += record.overflowDroppedCount;
+            summary.overflowRejectedCount += record.overflowRejectedCount;
+            summary.rejectedCount += record.rejectedCount;
+            incrementCounter(summary.states.definition, record.definitionState);
+            incrementCounter(summary.states.endpoint, record.endpointState);
+            incrementCounter(summary.states.activation, record.activationState);
+        }
+
+        let activationIssues = this.listActivationIssues(options);
+        let requirementIssues = this.listRequirementIssues(options);
+
+        return {
+            healthy: activationIssues.length === 0 && requirementIssues.length === 0,
+            summary: summary,
+            issues: {
+                activation: activationIssues.length,
+                requirements: requirementIssues.length
+            },
+            activationIssues: activationIssues,
+            requirementIssues: requirementIssues
+        };
     }
 
     subscribe(listener) {

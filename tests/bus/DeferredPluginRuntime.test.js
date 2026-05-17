@@ -1536,6 +1536,38 @@ describe("DeferredPluginRuntime", () => {
                 }
             }]
         });
+        expect(runtime.getHealth()).toMatchObject({
+            healthy: false,
+            summary: {
+                total: 3,
+                bufferedCount: 0,
+                states: {
+                    definition: {
+                        deferred: 2,
+                        failed: 1
+                    },
+                    endpoint: {
+                        deferred: 3
+                    },
+                    activation: {
+                        idle: 2,
+                        failed: 1
+                    }
+                }
+            },
+            issues: {
+                activation: 3,
+                requirements: 0
+            },
+            activationIssues: [{
+                pluginId: "LazyMissingSelf"
+            }, {
+                pluginId: "LazyMissingSrc"
+            }, {
+                pluginId: "LazyReady"
+            }],
+            requirementIssues: []
+        });
     });
 
 });

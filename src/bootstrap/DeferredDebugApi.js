@@ -73,6 +73,9 @@ export function createDeferredDebugApi(getRuntime = null) {
         listRequirementIssues(options = {}) {
             return callInspectorMethod(this.getInspector(), "listRequirementIssues", [options], []);
         },
+        getHealth(options = {}) {
+            return callInspectorMethod(this.getInspector(), "getHealth", [options], null);
+        },
         subscribe(listener) {
             return callInspectorMethod(this.getInspector(), "subscribe", [listener], null);
         },
