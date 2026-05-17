@@ -20,53 +20,67 @@ function resolveString(value) {
         : null;
 }
 
-function resolveEntryOwnPluginId(input = null) {
-    if (typeof input === "string") {
-        return resolveString(input);
-    }
-
-    return input != null && typeof input === "object"
-        ? resolveString(input.pluginId)
-        : null;
-}
-
-function resolveEntryTargetPluginId(input = null) {
-    let target = input != null && typeof input === "object" && input.target != null && typeof input.target === "object"
-        ? input.target
-        : null;
-    return resolveString(target != null ? target.pluginId : null);
-}
-
-function resolveEntryPluginId(input = null) {
-    return resolveEntryTargetPluginId(input) || resolveEntryOwnPluginId(input);
-}
-
-function resolveEntryInstanceId(input = null) {
-    if (input == null || typeof input !== "object") {
+function normalizeTargetObject(target = null) {
+    if (target == null || typeof target !== "object") {
         return null;
     }
 
-    let target = input.target != null && typeof input.target === "object"
-        ? input.target
-        : null;
-    let runtime = input.runtime != null && typeof input.runtime === "object"
-        ? input.runtime
-        : null;
-    let overrides = input.overrides != null && typeof input.overrides === "object"
-        ? input.overrides
-        : null;
-    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
-        ? overrides.runtime
-        : null;
+    let pluginId = resolveString(target.pluginId);
+    let instanceId = resolveString(target.instanceId) || resolveString(target.instanceName);
+    if (pluginId == null && instanceId == null) {
+        return null;
+    }
 
-    return resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null)
-        || resolveString(input.instanceId)
-        || resolveString(input.instanceName)
-        || resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(runtime != null ? runtime.instanceName : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
-        || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null);
+    return {
+        pluginId: pluginId,
+        instanceId: instanceId
+    };
+}
+
+function normalizeReference(ref = null) {
+    if (typeof ref === "string") {
+        let pluginId = resolveString(ref);
+        return pluginId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: null
+            }
+            : null;
+    }
+
+    if (ref == null || typeof ref !== "object") {
+        return null;
+    }
+
+    let target = ref.target != null && typeof ref.target === "object"
+        ? normalizeTargetObject(ref.target)
+        : null;
+    let ownPluginId = resolveString(ref.pluginId);
+    let ownInstanceId = resolveString(ref.instanceId) || resolveString(ref.instanceName);
+
+    if (target != null && ownPluginId != null && target.pluginId != null && ownPluginId !== target.pluginId) {
+        throw new Error("Plugin assembly reference target.pluginId must match pluginId");
+    }
+    if (target != null && ownInstanceId != null && target.instanceId != null && ownInstanceId !== target.instanceId) {
+        throw new Error("Plugin assembly reference target.instanceId must match instanceId");
+    }
+
+    let pluginId = target != null && target.pluginId != null ? target.pluginId : ownPluginId;
+    let instanceId = target != null && target.instanceId != null ? target.instanceId : ownInstanceId;
+    if (pluginId == null && instanceId == null) {
+        return null;
+    }
+
+    return {
+        pluginId: pluginId,
+        instanceId: instanceId
+    };
+}
+
+function resolveEntryTarget(input = null) {
+    return input != null && typeof input === "object"
+        ? normalizeTargetObject(input.target)
+        : null;
 }
 
 function collectEntryInstanceIdentityValues(input = null) {
@@ -88,8 +102,6 @@ function collectEntryInstanceIdentityValues(input = null) {
         : null;
 
     return [
-        resolveString(input.instanceId),
-        resolveString(input.instanceName),
         resolveString(target != null ? target.instanceId : null),
         resolveString(target != null ? target.instanceName : null),
         resolveString(runtime != null ? runtime.instanceId : null),
@@ -97,13 +109,6 @@ function collectEntryInstanceIdentityValues(input = null) {
         resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
         resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
     ].filter((value) => value != null);
-}
-
-function assertEntryTargetPluginIdMatches(input = null, pluginId = null) {
-    let targetPluginId = resolveEntryTargetPluginId(input);
-    if (pluginId != null && targetPluginId != null && pluginId !== targetPluginId) {
-        throw new Error("Plugin assembly target.pluginId must match pluginId");
-    }
 }
 
 function assertEntryInstanceIdentityMatches(input = null) {
@@ -163,24 +168,23 @@ function assertNoTopLevelPlacement(input = null) {
 }
 
 function assertEntryTargetPluginId(input = null) {
-    if (resolveEntryTargetPluginId(input) == null) {
+    let target = resolveEntryTarget(input);
+    if (target == null || target.pluginId == null) {
         throw new Error("Plugin assembly target.pluginId is required");
     }
 }
 
-function createEntryKey(input = null) {
-    assertEntryTargetPluginIdMatches(input, resolveEntryOwnPluginId(input));
-    assertEntryInstanceIdentityMatches(input);
-
-    let pluginId = resolveEntryPluginId(input);
-    if (pluginId == null) {
+function createReferenceKey(ref = null) {
+    let target = normalizeReference(ref);
+    if (target == null) {
         return null;
     }
 
-    let instanceId = resolveEntryInstanceId(input);
-    return instanceId != null
-        ? "instance:" + instanceId
-        : "plugin:" + pluginId;
+    return target.instanceId != null
+        ? "instance:" + target.instanceId
+        : target.pluginId != null
+            ? "plugin:" + target.pluginId
+            : null;
 }
 
 function normalizeAssemblyEntry(input = null) {
@@ -192,12 +196,11 @@ function normalizeAssemblyEntry(input = null) {
     assertNoTopLevelEntryIdentity(input);
     assertEntryTargetPluginId(input);
 
-    let pluginId = resolveEntryPluginId(input);
+    let target = resolveEntryTarget(input);
     assertEntryInstanceIdentityMatches(input);
-    let instanceId = resolveEntryInstanceId(input);
 
     return {
-        target: createEntryTarget(pluginId, instanceId),
+        target: createEntryTarget(target.pluginId, target.instanceId),
         activation: {
             eager: input.activation != null && typeof input.activation.eager === "boolean"
                 ? input.activation.eager
@@ -242,7 +245,7 @@ export default class PluginAssemblyRegistry {
 
     upsert(input) {
         let entry = this.normalizeEntry(input);
-        let key = createEntryKey(entry);
+        let key = createReferenceKey(entry);
         let idx = this.resolveEntryIndex(entry);
         if (idx === -1) {
             this.entries.push(entry);
@@ -254,7 +257,7 @@ export default class PluginAssemblyRegistry {
     }
 
     getEntry(ref) {
-        let key = createEntryKey(ref);
+        let key = createReferenceKey(ref);
         if (key == null) {
             return null;
         }
@@ -263,7 +266,8 @@ export default class PluginAssemblyRegistry {
             return this.entryMap.get(key) || null;
         }
 
-        let matches = this.getEntriesByPluginId(resolveEntryPluginId(ref));
+        let target = normalizeReference(ref);
+        let matches = this.getEntriesByPluginId(target != null ? target.pluginId : null);
         return matches.length === 1 ? matches[0] : null;
     }
 
@@ -273,7 +277,10 @@ export default class PluginAssemblyRegistry {
             return [];
         }
 
-        return this.entries.filter((entry) => resolveEntryPluginId(entry) === resolvedPluginId);
+        return this.entries.filter((entry) => {
+            let target = resolveEntryTarget(entry);
+            return target != null && target.pluginId === resolvedPluginId;
+        });
     }
 
     getEntries() {
@@ -290,11 +297,11 @@ export default class PluginAssemblyRegistry {
     }
 
     resolveEntryIndex(ref) {
-        let key = createEntryKey(ref);
+        let key = createReferenceKey(ref);
         if (key == null) {
             return -1;
         }
 
-        return this.entries.findIndex((item) => createEntryKey(item) === key);
+        return this.entries.findIndex((item) => createReferenceKey(item) === key);
     }
 }

@@ -115,6 +115,14 @@ describe("PluginAssemblyRegistry", () => {
             }
         });
         expect(registry.getEntriesByPluginId("GenericPanel")).toHaveLength(1);
+        expect(registry.getEntry({
+            instanceId: "leftPanel"
+        })).toMatchObject({
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            }
+        });
     });
 
     it("rejects entries without target plugin id", () => {
@@ -140,6 +148,31 @@ describe("PluginAssemblyRegistry", () => {
                 instanceId: "rightPanel"
             }
         });
+    });
+
+    it("rejects inconsistent lookup references without treating them as entries", () => {
+        let registry = new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        }]);
+
+        expect(() => registry.getEntry({
+            pluginId: "OtherPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        })).toThrow("Plugin assembly reference target.pluginId must match pluginId");
+
+        expect(() => registry.getEntry({
+            instanceId: "leftPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        })).toThrow("Plugin assembly reference target.instanceId must match instanceId");
     });
 
     it("rejects top-level placement on assembly entries", () => {
