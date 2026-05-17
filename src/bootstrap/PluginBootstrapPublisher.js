@@ -47,11 +47,24 @@ function resolveAssemblyInstanceId(entry = null, definition = null) {
     let target = entry.target != null && typeof entry.target === "object"
         ? entry.target
         : null;
+    let runtime = entry.runtime != null && typeof entry.runtime === "object"
+        ? entry.runtime
+        : null;
+    let overrides = entry.overrides != null && typeof entry.overrides === "object"
+        ? entry.overrides
+        : null;
+    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
+        ? overrides.runtime
+        : null;
 
     return resolveString(entry.instanceId)
         || resolveString(entry.instanceName)
         || resolveString(target != null ? target.instanceId : null)
         || resolveString(target != null ? target.instanceName : null)
+        || resolveString(runtime != null ? runtime.instanceId : null)
+        || resolveString(runtime != null ? runtime.instanceName : null)
+        || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
+        || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
         || resolvePluginDefinitionInstanceId(definition);
 }
 
@@ -110,7 +123,13 @@ export default class PluginBootstrapPublisher {
         }
 
         let pluginId = pluginAssemblyEntry != null ? pluginAssemblyEntry.pluginId : null;
-        return definitionCatalog.requireDefinition(pluginId);
+        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry);
+        return definitionCatalog.requireDefinition(instanceId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: instanceId
+            }
+            : pluginId);
     }
 
     resolveAssemblyDefinition(definition, pluginAssemblyEntry) {

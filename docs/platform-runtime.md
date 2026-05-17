@@ -110,10 +110,11 @@ Runtime contract живого component instance принадлежит само
 `PluginDefinitionRegistry` не должен быть единственным источником instance-specific
 `room`, `transport` и `capabilities`: несколько экземпляров одного `pluginId`
 могут иметь разные rooms. Поэтому router и capability resolver сначала используют
-descriptor живого instance. Для deferred/catalog сценариев registry может хранить
-несколько definitions одного `pluginId`, если у них есть `runtime.instanceName`
-или `instanceId`; lookup по одному `pluginId` остается fallback и не должен
-использоваться там, где нужен конкретный instance.
+descriptor живого instance. Для deferred/catalog сценариев registry и bootstrap
+`PluginDefinitionCatalog` могут хранить несколько definitions одного `pluginId`,
+если у них есть `runtime.instanceName` или `instanceId`; lookup по одному
+`pluginId` остается fallback и не должен использоваться там, где нужен конкретный
+instance.
 
 Если одному `pluginId` соответствует несколько definitions или deferred records,
 pluginId-only lookup не должен выбирать первый попавшийся record. В таких местах
@@ -140,7 +141,9 @@ Menu/free-command bindings, которые выводят family/room из plugi
 
 Assembly entries тоже target-aware. Несколько assembly entries одного `pluginId`
 допустимы, если они различаются `target.instanceId` или runtime override
-`instanceName`. Меню и presentation fallback из assembly должны адресовать тот же
+`instanceName`. Если catalog содержит несколько definitions одного `pluginId`,
+assembly entry должен указать instance target; pluginId-only entry считается
+неоднозначным. Меню и presentation fallback из assembly должны адресовать тот же
 runtime target, что и definition/instance. Каноническая форма assembly placement
 fallback для panel/command hosts - `presentation.placementArea`. Top-level
 `placementArea` в assembly не является частью runtime config contract.
@@ -150,9 +153,10 @@ Assembly config можно диагностировать до bootstrap/publish
 `RuntimeConfig.getPluginAssemblyDiagnostics()`. После запуска тот же смысл
 доступен в debug API как
 `__CH_BOOTSTRAP_DEBUG__.runtime.getPluginAssemblyDiagnostics()`. Диагностика
-показывает повторяющиеся assembly targets, assembly entries без catalog
-definition, mismatch между `pluginId` и `manifest.identity.id`, а также lazy
-targets без `self.src`/`overrides.self.src`.
+показывает повторяющиеся catalog/assembly targets, assembly entries без catalog
+definition, неоднозначные pluginId-only ссылки на catalog, mismatch между
+`pluginId` и `manifest.identity.id`, а также lazy targets без
+`self.src`/`overrides.self.src`.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не

@@ -5,6 +5,31 @@ import {
     normalizePluginAssemblyConfig
 } from "../../src/bootstrap/PluginAssemblyConfig.js";
 
+function createTabbedPaneDefinition(instanceName, room, src = "dist/tabbed-pane.js") {
+    return {
+        pluginId: "TabbedPane",
+        pluginType: "visible",
+        runtime: {
+            lazyLoad: true,
+            instanceName: instanceName,
+            room: room
+        },
+        self: {
+            src: src,
+            type: "module"
+        },
+        transport: {
+            accept: {
+                SELECT_TAB: {
+                    family: "command"
+                }
+            },
+            publish: {},
+            subscribe: {}
+        }
+    };
+}
+
 describe("PluginAssemblyConfig", () => {
 
     it("normalizes array shorthand definitions into a definition catalog plus assembly references", () => {
@@ -230,6 +255,82 @@ describe("PluginAssemblyConfig", () => {
                 presentation: {
                     placementArea: "instruments"
                 }
+            })
+        ]);
+    });
+
+    it("normalizes repeated catalog definitions into instance-targeted default assembly entries", () => {
+        let config = {
+            catalog: [
+                createTabbedPaneDefinition("leftTabs", "workspace.left.tabs", "dist/left-tabs.js"),
+                createTabbedPaneDefinition("rightTabs", "workspace.right.tabs", "dist/right-tabs.js")
+            ]
+        };
+        let normalized = normalizePluginAssemblyConfig(config);
+
+        expect(normalized.catalog.getDefinition("TabbedPane")).toBe(null);
+        expect(normalized.catalog.getDefinitionsByPluginId("TabbedPane")).toHaveLength(2);
+        expect(normalized.assembly).toEqual([
+            expect.objectContaining({
+                pluginId: "TabbedPane",
+                instanceId: "leftTabs",
+                target: {
+                    pluginId: "TabbedPane",
+                    instanceId: "leftTabs"
+                },
+                activation: {
+                    eager: false
+                }
+            }),
+            expect.objectContaining({
+                pluginId: "TabbedPane",
+                instanceId: "rightTabs",
+                target: {
+                    pluginId: "TabbedPane",
+                    instanceId: "rightTabs"
+                },
+                activation: {
+                    eager: false
+                }
+            })
+        ]);
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: true,
+            summary: {
+                catalogDefinitions: 2,
+                assemblyEntries: 2,
+                issues: 0,
+                errors: 0,
+                warnings: 0
+            },
+            issues: []
+        });
+    });
+
+    it("diagnoses pluginId-only assembly references against repeated catalog definitions as ambiguous", () => {
+        let diagnostics = diagnosePluginAssemblyConfig({
+            catalog: [
+                createTabbedPaneDefinition("leftTabs", "workspace.left.tabs"),
+                createTabbedPaneDefinition("rightTabs", "workspace.right.tabs")
+            ],
+            assembly: [{
+                pluginId: "TabbedPane"
+            }]
+        });
+
+        expect(diagnostics.healthy).toBe(false);
+        expect(diagnostics.summary).toEqual({
+            catalogDefinitions: 2,
+            assemblyEntries: 1,
+            issues: 1,
+            errors: 1,
+            warnings: 0
+        });
+        expect(diagnostics.issues).toEqual([
+            expect.objectContaining({
+                code: "ambiguous-catalog-definition",
+                pluginId: "TabbedPane",
+                entryIndex: 0
             })
         ]);
     });

@@ -104,8 +104,14 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
         return null;
     }
 
+    let instanceId = resolveAssemblyEntryInstanceId(entry);
     let definition = definitionCatalog instanceof PluginDefinitionCatalog
-        ? definitionCatalog.getDefinition(pluginId)
+        ? definitionCatalog.getDefinition(instanceId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: instanceId
+            }
+            : pluginId)
         : null;
     let eager = entry != null
         && entry.activation != null
@@ -114,12 +120,12 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
         : definition != null
             ? definition.runtime.lazyLoad !== true
             : true;
-    let instanceId = resolveAssemblyEntryInstanceId(entry) || resolvePluginDefinitionInstanceId(definition);
+    let resolvedInstanceId = instanceId || resolvePluginDefinitionInstanceId(definition);
 
     return {
         pluginId: pluginId,
-        instanceId: instanceId,
-        target: createAssemblyTarget(pluginId, instanceId),
+        instanceId: resolvedInstanceId,
+        target: createAssemblyTarget(pluginId, resolvedInstanceId),
         activation: {
             eager: eager
         },
@@ -207,6 +213,9 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
         let declaredPluginId = resolveString(input != null ? input.pluginId : null);
         let manifestPluginId = resolveManifestPluginId(input);
         let pluginId = resolveCatalogPluginId(input);
+        let descriptor = createPluginDefinitionDescriptor(input);
+        let instanceId = resolvePluginDefinitionInstanceId(descriptor) || resolvePluginDefinitionInstanceId(input);
+        let targetKey = createAssemblyTargetKey(pluginId, instanceId);
 
         if (declaredPluginId != null && manifestPluginId != null && declaredPluginId !== manifestPluginId) {
             issues.push(createDiagnosticIssue(
@@ -231,20 +240,24 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
             continue;
         }
 
-        if (seen.has(pluginId)) {
+        if (targetKey != null && seen.has(targetKey)) {
             issues.push(createDiagnosticIssue(
-                "duplicate-catalog-plugin-id",
-                'Catalog contains duplicate pluginId "' + pluginId + '"',
+                "duplicate-catalog-target",
+                'Catalog contains duplicate definition target "' + targetKey + '"',
                 {
                     pluginId: pluginId,
+                    instanceId: instanceId,
+                    target: createAssemblyTarget(pluginId, instanceId),
                     definitionIndex: i,
-                    firstDefinitionIndex: seen.get(pluginId)
+                    firstDefinitionIndex: seen.get(targetKey)
                 }
             ));
             continue;
         }
 
-        seen.set(pluginId, i);
+        if (targetKey != null) {
+            seen.set(targetKey, i);
+        }
     }
 }
 
@@ -369,8 +382,31 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
             seenTargets.set(targetKey, i);
         }
 
-        let definition = catalog.getDefinition(entry.pluginId);
+        let definitionRef = entry.instanceId != null
+            ? {
+                pluginId: entry.pluginId,
+                instanceId: entry.instanceId
+            }
+            : entry.pluginId;
+        let definition = catalog.getDefinition(definitionRef);
         if (definition == null) {
+            let definitionsByPluginId = typeof catalog.getDefinitionsByPluginId === "function"
+                ? catalog.getDefinitionsByPluginId(entry.pluginId)
+                : [];
+            if (entry.instanceId == null && definitionsByPluginId.length > 1) {
+                issues.push(createDiagnosticIssue(
+                    "ambiguous-catalog-definition",
+                    'Assembly entry references pluginId "' + entry.pluginId + '" but catalog has multiple matching definitions; use instanceId',
+                    {
+                        pluginId: entry.pluginId,
+                        instanceId: entry.instanceId,
+                        target: cloneValue(entry.target),
+                        entryIndex: i
+                    }
+                ));
+                continue;
+            }
+
             issues.push(createDiagnosticIssue(
                 "missing-catalog-definition",
                 'Assembly entry references pluginId "' + entry.pluginId + '" but catalog has no matching definition',
@@ -473,7 +509,8 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
             .map((entry) => normalizeAssemblyEntry(entry, catalog))
             .filter(Boolean)
         : catalog.getDefinitions().map((definition) => normalizeAssemblyEntry({
-            pluginId: definition.pluginId
+            pluginId: definition.pluginId,
+            instanceId: resolvePluginDefinitionInstanceId(definition)
         }, catalog));
 
     return {

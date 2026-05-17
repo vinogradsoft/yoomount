@@ -3,6 +3,31 @@ import PluginBootstrapPublisher from "../../src/bootstrap/PluginBootstrapPublish
 import {DECLARE_PLUGIN_DEFINITION} from "../../src/bus/DeferredPluginMessageNames.js";
 import {resolveDeclaredCapabilities} from "../../src/bus/PluginCapabilityDescriptor.js";
 
+function createTabbedPaneDefinition(instanceName, room, src) {
+    return {
+        pluginId: "TabbedPane",
+        pluginType: "visible",
+        runtime: {
+            lazyLoad: true,
+            instanceName: instanceName,
+            room: room
+        },
+        self: {
+            src: src,
+            type: "module"
+        },
+        transport: {
+            accept: {
+                SELECT_TAB: {
+                    family: "command"
+                }
+            },
+            publish: {},
+            subscribe: {}
+        }
+    };
+}
+
 describe("PluginBootstrapPublisher", () => {
 
     it("publishes lazy plugin definitions from catalog + assembly references", () => {
@@ -259,6 +284,50 @@ describe("PluginBootstrapPublisher", () => {
             pluginId: "GenericPanel",
             instanceId: "rightPanel"
         });
+    });
+
+    it("publishes repeated catalog definitions by assembly instance target", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let publisher = new PluginBootstrapPublisher(sender);
+
+        publisher.publishAll({
+            catalog: [
+                createTabbedPaneDefinition("leftTabs", "workspace.left.tabs", "dist/left-tabs.js"),
+                createTabbedPaneDefinition("rightTabs", "workspace.right.tabs", "dist/right-tabs.js")
+            ],
+            assembly: [{
+                pluginId: "TabbedPane",
+                target: {
+                    pluginId: "TabbedPane",
+                    instanceId: "leftTabs"
+                }
+            }, {
+                pluginId: "TabbedPane",
+                target: {
+                    pluginId: "TabbedPane",
+                    instanceId: "rightTabs"
+                }
+            }]
+        });
+
+        let definitionMessages = sender.sendMessage.mock.calls
+            .map((call) => call[0])
+            .filter((message) => message.body.name === DECLARE_PLUGIN_DEFINITION);
+
+        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceName)).toEqual([
+            "leftTabs",
+            "rightTabs"
+        ]);
+        expect(definitionMessages.map((message) => message.body.meta.registerMeta.self.src)).toEqual([
+            "dist/left-tabs.js",
+            "dist/right-tabs.js"
+        ]);
+        expect(definitionMessages.map((message) => message.body.meta.transport.accept.SELECT_TAB.room)).toEqual([
+            "workspace.left.tabs",
+            "workspace.right.tabs"
+        ]);
     });
 
     it("applies assembly runtime rooms to repeated external definition transport descriptors", () => {
