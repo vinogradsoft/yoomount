@@ -283,7 +283,7 @@ function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
     return definition;
 }
 
-function createEffectiveAssemblyDefinition(definition = null, assemblyEntry = null) {
+export function createEffectivePluginAssemblyDefinition(definition = null, assemblyEntry = null) {
     if (definition == null) {
         return null;
     }
@@ -299,6 +299,7 @@ function createEffectiveAssemblyDefinition(definition = null, assemblyEntry = nu
 
     if (eager) {
         resolvedDefinition.runtime.lazyLoad = false;
+        resolvedDefinition.runtime.deferredEndpointAllowed = false;
     }
 
     let overrides = assemblyEntry != null && assemblyEntry.overrides != null && typeof assemblyEntry.overrides === "object"
@@ -383,7 +384,7 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
             continue;
         }
 
-        let effectiveDefinition = createEffectiveAssemblyDefinition(definition, entry);
+        let effectiveDefinition = createEffectivePluginAssemblyDefinition(definition, entry);
         if (effectiveDefinition != null
             && effectiveDefinition.runtime != null
             && effectiveDefinition.runtime.lazyLoad === true

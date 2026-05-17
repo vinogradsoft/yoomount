@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+    createEffectivePluginAssemblyDefinition,
     diagnosePluginAssemblyConfig,
     normalizePluginAssemblyConfig
 } from "../../src/bootstrap/PluginAssemblyConfig.js";
@@ -378,6 +379,81 @@ describe("PluginAssemblyConfig", () => {
                 entryIndex: 3
             })
         ]);
+    });
+
+    it("creates effective assembly definitions with runtime, loader and self overrides", () => {
+        let definition = normalizePluginAssemblyConfig({
+            catalog: [{
+                manifest: {
+                    identity: {
+                        id: "GenericPanel"
+                    },
+                    runtime: {
+                        visual: true,
+                        lazyLoad: true,
+                        room: "catalog.panel"
+                    },
+                    transport: {
+                        accept: {
+                            OPEN: {}
+                        },
+                        publish: {},
+                        subscribe: {}
+                    }
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                }
+            }]
+        }).catalog.getDefinition("GenericPanel");
+        let effective = createEffectivePluginAssemblyDefinition(definition, {
+            pluginId: "GenericPanel",
+            activation: {
+                eager: true
+            },
+            overrides: {
+                runtime: {
+                    instanceName: "rightPanel",
+                    room: "workspace.right.panel"
+                },
+                loader: {
+                    mode: "dom-module"
+                },
+                self: {
+                    src: "dist/right-panel.js",
+                    type: "module"
+                }
+            }
+        });
+
+        expect(effective).toMatchObject({
+            pluginId: "GenericPanel",
+            runtime: {
+                lazyLoad: false,
+                deferredEndpointAllowed: false,
+                instanceName: "rightPanel",
+                room: "workspace.right.panel"
+            },
+            registerMeta: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel",
+                loader: {
+                    mode: "dom-module"
+                },
+                self: {
+                    src: "dist/right-panel.js",
+                    type: "module"
+                }
+            },
+            transport: {
+                accept: {
+                    OPEN: {
+                        room: "workspace.right.panel"
+                    }
+                }
+            }
+        });
     });
 
     it("ignores legacy top-level assembly placement", () => {

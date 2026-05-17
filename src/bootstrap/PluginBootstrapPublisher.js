@@ -6,11 +6,11 @@ import {
     SESSION_FINAL,
     SESSION_INIT
 } from "../bus/RuntimeMessageNames";
+import {resolvePluginDefinitionInstanceId} from "../bus/PluginDefinitionDescriptor";
 import {
-    createPluginDefinitionDescriptor,
-    resolvePluginDefinitionInstanceId
-} from "../bus/PluginDefinitionDescriptor";
-import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
+    createEffectivePluginAssemblyDefinition,
+    normalizePluginAssemblyConfig
+} from "./PluginAssemblyConfig";
 import PluginDefinitionCatalog from "./PluginDefinitionCatalog";
 
 function cloneValue(value) {
@@ -114,77 +114,7 @@ export default class PluginBootstrapPublisher {
     }
 
     resolveAssemblyDefinition(definition, pluginAssemblyEntry) {
-        let resolvedDefinition = cloneValue(definition);
-        let eager = pluginAssemblyEntry != null
-            && pluginAssemblyEntry.activation != null
-            && pluginAssemblyEntry.activation.eager === true;
-
-        if (resolvedDefinition.runtime == null || typeof resolvedDefinition.runtime !== "object") {
-            resolvedDefinition.runtime = {};
-        }
-
-        if (eager) {
-            resolvedDefinition.runtime.lazyLoad = false;
-        }
-
-        let overrides = pluginAssemblyEntry != null && pluginAssemblyEntry.overrides != null && typeof pluginAssemblyEntry.overrides === "object"
-            ? pluginAssemblyEntry.overrides
-            : null;
-        if (overrides == null) {
-            this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
-            return this.finalizeAssemblyDefinition(resolvedDefinition);
-        }
-
-        if (overrides.runtime != null && typeof overrides.runtime === "object") {
-            resolvedDefinition.runtime = {
-                ...resolvedDefinition.runtime,
-                ...cloneValue(overrides.runtime)
-            };
-        }
-
-        if (resolvedDefinition.registerMeta == null || typeof resolvedDefinition.registerMeta !== "object") {
-            resolvedDefinition.registerMeta = {};
-        }
-
-        if (overrides.loader != null && typeof overrides.loader === "object") {
-            resolvedDefinition.registerMeta.loader = cloneValue(overrides.loader);
-        }
-
-        if (overrides.self != null && typeof overrides.self === "object") {
-            resolvedDefinition.registerMeta.self = cloneValue(overrides.self);
-        }
-
-        if (overrides.dependency != null && typeof overrides.dependency === "object") {
-            resolvedDefinition.registerMeta.dependency = cloneValue(overrides.dependency);
-        }
-
-        this.applyAssemblyInstanceIdentity(resolvedDefinition, pluginAssemblyEntry);
-        return this.finalizeAssemblyDefinition(resolvedDefinition);
-    }
-
-    finalizeAssemblyDefinition(definition) {
-        return createPluginDefinitionDescriptor(definition) || definition;
-    }
-
-    applyAssemblyInstanceIdentity(definition, pluginAssemblyEntry) {
-        let instanceId = resolveAssemblyInstanceId(pluginAssemblyEntry, definition);
-        if (instanceId == null) {
-            return definition;
-        }
-
-        if (definition.runtime == null || typeof definition.runtime !== "object") {
-            definition.runtime = {};
-        }
-        if (definition.registerMeta == null || typeof definition.registerMeta !== "object") {
-            definition.registerMeta = {};
-        }
-
-        if (typeof definition.runtime.instanceId !== "string"
-            && typeof definition.runtime.instanceName !== "string") {
-            definition.runtime.instanceName = instanceId;
-        }
-        definition.registerMeta.instanceId = instanceId;
-        return definition;
+        return createEffectivePluginAssemblyDefinition(definition, pluginAssemblyEntry);
     }
 
     createDefinitionMessage(definition) {
