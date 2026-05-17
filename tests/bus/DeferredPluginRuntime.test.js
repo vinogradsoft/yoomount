@@ -1402,4 +1402,140 @@ describe("DeferredPluginRuntime", () => {
         }]);
     });
 
+    it("diagnoses deferred activation descriptors before the loader runs", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, new BusRouter());
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyMissingSelf",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    room: "activation.missing-self"
+                },
+                transport: {
+                    accept: {
+                        PING: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyMissingSrc",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    room: "activation.missing-src"
+                },
+                self: {
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyReady",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    room: "activation.ready"
+                },
+                self: {
+                    src: "dist/lazy-ready.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        PING: {}
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        expect(runtime.getActivationDiagnostics("LazyMissingSelf")).toEqual({
+            canActivate: false,
+            endpointSupported: true,
+            loaderMode: "legacy-dom",
+            selfSrc: null,
+            issues: [{
+                code: "missing-self",
+                message: "Deferred plugin activation requires registerMeta.self"
+            }]
+        });
+        expect(runtime.getActivationDiagnostics("LazyMissingSrc")).toEqual({
+            canActivate: false,
+            endpointSupported: true,
+            loaderMode: "dom-module",
+            selfSrc: null,
+            issues: [{
+                code: "missing-self-src",
+                message: "Deferred plugin activation requires registerMeta.self.src"
+            }]
+        });
+        expect(runtime.getByPluginId("LazyReady")).toMatchObject({
+            activationDiagnostics: {
+                canActivate: true,
+                endpointSupported: true,
+                loaderMode: "dom-module",
+                selfSrc: "dist/lazy-ready.js",
+                issues: []
+            }
+        });
+        expect(runtime.listActivationIssues()).toMatchObject([{
+            pluginId: "LazyMissingSelf",
+            activationDiagnostics: {
+                canActivate: false,
+                issues: [{
+                    code: "missing-self"
+                }]
+            }
+        }, {
+            pluginId: "LazyMissingSrc",
+            activationDiagnostics: {
+                canActivate: false,
+                issues: [{
+                    code: "missing-self-src"
+                }]
+            }
+        }]);
+
+        runtime.handleLoadError({
+            meta: {
+                pluginId: "LazyReady",
+                loadError: {
+                    code: "SCRIPT_LOAD_ERROR"
+                }
+            }
+        });
+
+        expect(runtime.getActivationDiagnostics("LazyReady")).toMatchObject({
+            canActivate: false,
+            issues: [{
+                code: "activation-failed",
+                details: {
+                    pluginId: "LazyReady",
+                    loadError: {
+                        code: "SCRIPT_LOAD_ERROR"
+                    }
+                }
+            }]
+        });
+    });
+
 });

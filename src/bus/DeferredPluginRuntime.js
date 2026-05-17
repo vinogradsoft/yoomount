@@ -219,6 +219,66 @@ function createRequirementDescriptors(definition = null) {
     };
 }
 
+function resolveRegisterMeta(definition = null) {
+    return definition != null && definition.registerMeta != null && typeof definition.registerMeta === "object"
+        ? definition.registerMeta
+        : null;
+}
+
+function resolveSelfDescriptor(registerMeta = null) {
+    return registerMeta != null && registerMeta.self != null && typeof registerMeta.self === "object"
+        ? registerMeta.self
+        : null;
+}
+
+function resolveLoaderMode(registerMeta = null, self = null) {
+    let loader = registerMeta != null && registerMeta.loader != null && typeof registerMeta.loader === "object"
+        ? registerMeta.loader
+        : null;
+    return resolveString(loader != null ? loader.mode : null)
+        || (self != null && self.type === "module" ? "dom-module" : "legacy-dom");
+}
+
+function createActivationIssue(code, message, details = null) {
+    let issue = {
+        code: code,
+        message: message
+    };
+    if (details != null) {
+        issue.details = cloneValue(details);
+    }
+    return issue;
+}
+
+function createActivationDiagnostics(definition = null, record = null) {
+    let registerMeta = resolveRegisterMeta(definition);
+    let self = resolveSelfDescriptor(registerMeta);
+    let selfSrc = resolveString(self != null ? self.src : null);
+    let issues = [];
+
+    if (registerMeta == null) {
+        issues.push(createActivationIssue("missing-register-meta", "Deferred plugin activation requires registerMeta"));
+    } else if (self == null) {
+        issues.push(createActivationIssue("missing-self", "Deferred plugin activation requires registerMeta.self"));
+    } else if (selfSrc == null) {
+        issues.push(createActivationIssue("missing-self-src", "Deferred plugin activation requires registerMeta.self.src"));
+    }
+
+    if (record != null
+        && (record.definitionState === DEFERRED_DEFINITION_STATES.FAILED
+            || record.activationState === DEFERRED_ACTIVATION_STATES.FAILED)) {
+        issues.push(createActivationIssue("activation-failed", "Deferred plugin activation failed", record.lastActivationError));
+    }
+
+    return {
+        canActivate: issues.length === 0,
+        endpointSupported: supportsDeferredEndpoint(definition),
+        loaderMode: resolveLoaderMode(registerMeta, self),
+        selfSrc: selfSrc,
+        issues: issues
+    };
+}
+
 export {
     DEFERRED_ACTIVATION_STATES,
     DEFERRED_DEFINITION_STATES,
@@ -766,6 +826,40 @@ export default class DeferredPluginRuntime {
             : null;
     }
 
+    getActivationDiagnostics(ref) {
+        let record = this.resolveRecord(ref);
+        return record != null ? createActivationDiagnostics(record.definition, record) : null;
+    }
+
+    listActivationIssues(options = {}) {
+        let includeNonLazy = options != null && options.includeNonLazy === true;
+        let issues = [];
+        for (let record of this.records.values()) {
+            if (includeNonLazy !== true
+                && (record.definition == null
+                    || record.definition.runtime == null
+                    || record.definition.runtime.lazyLoad !== true)) {
+                continue;
+            }
+
+            let diagnostics = createActivationDiagnostics(record.definition, record);
+            if (diagnostics.issues.length < 1) {
+                continue;
+            }
+
+            issues.push({
+                pluginId: record.pluginId,
+                instanceId: record.instanceId,
+                definitionState: record.definitionState,
+                endpointState: record.endpointState,
+                activationState: record.activationState,
+                activationDiagnostics: diagnostics
+            });
+        }
+
+        return issues;
+    }
+
     listRequirementIssues(options = {}) {
         let issues = [];
         for (let record of this.records.values()) {
@@ -894,6 +988,7 @@ export default class DeferredPluginRuntime {
             activationState: record.activationState,
             ready: plugin != null ? resolveReady(plugin) : false,
             activationTrigger: record.activationTrigger,
+            activationDiagnostics: createActivationDiagnostics(record.definition, record),
             transportDescriptors: createTransportDiagnostics(record.definition),
             requirements: requirements,
             requirementSummary: summarizeCapabilityRequirementDiagnostics(requirementDiagnostics),

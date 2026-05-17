@@ -27,6 +27,8 @@ describe("DeferredDebugApi", () => {
         expect(api.getTransitions("plug.vis")).toEqual([]);
         expect(api.getMessageDiagnostics("plug.vis")).toEqual({});
         expect(api.getRequirementDiagnostics("plug.vis")).toBe(null);
+        expect(api.getActivationDiagnostics("plug.vis")).toBe(null);
+        expect(api.listActivationIssues()).toEqual([]);
         expect(api.listRequirementIssues()).toEqual([]);
         expect(api.unsubscribe(() => {
         })).toBe(false);
@@ -100,6 +102,28 @@ describe("DeferredDebugApi", () => {
                     optional: []
                 };
             },
+            getActivationDiagnostics() {
+                return {
+                    canActivate: false,
+                    issues: [{
+                        code: "missing-self-src"
+                    }]
+                };
+            },
+            listActivationIssues(options = {}) {
+                return options.includeNonLazy === true
+                    ? [{
+                        pluginId: "plug.vis",
+                        instanceId: "plug.vis#1",
+                        activationDiagnostics: {
+                            canActivate: false,
+                            issues: [{
+                                code: "missing-self-src"
+                            }]
+                        }
+                    }]
+                    : [];
+            },
             listRequirementIssues(options = {}) {
                 return options.includeOptional === true
                     ? [{
@@ -161,6 +185,25 @@ describe("DeferredDebugApi", () => {
             }],
             optional: []
         });
+        expect(api.getActivationDiagnostics("plug.vis")).toEqual({
+            canActivate: false,
+            issues: [{
+                code: "missing-self-src"
+            }]
+        });
+        expect(api.listActivationIssues()).toEqual([]);
+        expect(api.listActivationIssues({
+            includeNonLazy: true
+        })).toEqual([{
+            pluginId: "plug.vis",
+            instanceId: "plug.vis#1",
+            activationDiagnostics: {
+                canActivate: false,
+                issues: [{
+                    code: "missing-self-src"
+                }]
+            }
+        }]);
         expect(api.listRequirementIssues()).toEqual([]);
         expect(api.listRequirementIssues({
             includeOptional: true

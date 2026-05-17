@@ -388,6 +388,10 @@ instances, у которых required requirements сейчас неразреш
 `ambiguous`, `not-ready` или `unknown`. Optional requirements включаются явно:
 `listRequirementIssues({ includeOptional: true })`. Deferred provider по умолчанию
 не считается issue, потому что он уже известен системе и может быть активирован.
+`__CH_BOOTSTRAP_DEBUG__.deferred.getActivationDiagnostics(ref)` показывает
+preflight загрузки lazy definition: есть ли `registerMeta.self.src`, какой loader
+mode будет выбран и были ли load/activation failures. Быстрый список проблемных
+lazy definitions доступен через `listActivationIssues()`.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
@@ -586,14 +590,18 @@ inspection, capability resolution и presentation/reference resolution долж�
 
 Deferred debug descriptor должен показывать `transportDescriptors`,
 `deferredMessages`, capability `requirements`, компактный `requirementSummary`,
-counters буфера и состояние activation/handoff конкретного surrogate instance.
+counters буфера, `activationDiagnostics` и состояние activation/handoff
+конкретного surrogate instance.
 `requirementSummary` нужен для list/detail views: он показывает счетчики
 ready/deferred/not-ready/missing/ambiguous/unknown без раскрытия providers.
 Подробная диагностика providers остается в
 `getRequirementDiagnostics({ pluginId, instanceId })`. Быстрый список unresolved
-required requirements доступен через `listRequirementIssues()`. Для repeated
-`pluginId` нужно использовать `listByPluginId`, `getByInstanceId`,
-`getMessageDiagnostics({ pluginId, instanceId })` или
+required requirements доступен через `listRequirementIssues()`. Быстрый список
+lazy definitions, которые не смогут быть загружены из-за activation descriptor,
+доступен через `listActivationIssues()`. Для repeated `pluginId` нужно
+использовать `listByPluginId`, `getByInstanceId`,
+`getMessageDiagnostics({ pluginId, instanceId })`,
+`getActivationDiagnostics({ pluginId, instanceId })` или
 `getRequirementDiagnostics({ pluginId, instanceId })`.
 
 ## Что нельзя закреплять
