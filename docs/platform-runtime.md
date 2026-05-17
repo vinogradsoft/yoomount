@@ -271,7 +271,8 @@ Runtime config разделяет envelope и layout. Top-level `platform`, `mou
 `styles`, `plugins`, `automation` и другие системные секции не являются деревом
 интерфейса. Canonical место для дерева интерфейса - `layout.children`;
 top-level `children`, `runtime` и `roleOverrides` не являются входом runtime
-config и не используются как layout.
+config и не используются как layout. Runtime config с такими top-level полями
+отклоняется как неоднозначный.
 
 Component tree config должен быть полноценным контрактом сборки. Канонические
 поля component node: `component`, `role`, `runtime`, `roleOverrides`, `state`,

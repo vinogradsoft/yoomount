@@ -1,5 +1,7 @@
 import {normalizeComponentNodeList, normalizeComponentTreeDefinition} from "./ComponentNodeConfig";
 
+const TOP_LEVEL_LAYOUT_FIELD_NAMES = ["runtime", "roleOverrides", "children"];
+
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneConfigValue(item));
@@ -49,7 +51,27 @@ function normalizeLayoutObject(layout, path = "layout") {
     return normalized;
 }
 
+function resolveTopLevelLayoutFieldNames(jsonObject = null) {
+    if (!isPlainObject(jsonObject)) {
+        return [];
+    }
+
+    return TOP_LEVEL_LAYOUT_FIELD_NAMES.filter((fieldName) => hasOwn(jsonObject, fieldName));
+}
+
+function assertNoTopLevelLayoutFields(jsonObject = null) {
+    let fieldNames = resolveTopLevelLayoutFieldNames(jsonObject);
+    if (fieldNames.length > 0) {
+        throw new Error(
+            "Runtime config layout fields must be declared under layout; found top-level "
+            + fieldNames.join(", ")
+        );
+    }
+}
+
 export function normalizeRuntimeLayoutConfig(jsonObject = null) {
+    assertNoTopLevelLayoutFields(jsonObject);
+
     let layout = resolveLayoutSource(jsonObject);
     if (layout != null) {
         return normalizeLayoutObject(layout, "layout");
@@ -59,14 +81,13 @@ export function normalizeRuntimeLayoutConfig(jsonObject = null) {
 }
 
 export function createFrameEnvironmentDefinition(jsonObject = null) {
+    assertNoTopLevelLayoutFields(jsonObject);
+
     let definition = isPlainObject(jsonObject)
         ? cloneConfigValue(jsonObject)
         : {};
     let layout = resolveLayoutSource(jsonObject);
     if (layout == null) {
-        delete definition.children;
-        delete definition.runtime;
-        delete definition.roleOverrides;
         return normalizeComponentTreeDefinition(definition, "definition");
     }
 

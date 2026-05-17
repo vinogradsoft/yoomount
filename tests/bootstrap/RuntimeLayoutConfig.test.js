@@ -58,7 +58,7 @@ describe("RuntimeLayoutConfig", () => {
         })).toThrow("layout.children must be an array");
     });
 
-    it("ignores top-level layout-owned fields in runtime config input", () => {
+    it("rejects top-level layout-owned fields in runtime config input", () => {
         let jsonObject = {
             runtime: {
                 pluginId: "LegacyRootFrame"
@@ -72,10 +72,28 @@ describe("RuntimeLayoutConfig", () => {
             }]
         };
 
-        expect(normalizeRuntimeLayoutConfig(jsonObject)).toEqual({});
-        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("runtime");
-        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("roleOverrides");
-        expect(createFrameEnvironmentDefinition(jsonObject)).not.toHaveProperty("children");
+        expect(() => normalizeRuntimeLayoutConfig(jsonObject))
+            .toThrow("Runtime config layout fields must be declared under layout; found top-level runtime, roleOverrides, children");
+        expect(() => createFrameEnvironmentDefinition(jsonObject))
+            .toThrow("Runtime config layout fields must be declared under layout; found top-level runtime, roleOverrides, children");
+    });
+
+    it("rejects ambiguous top-level layout-owned fields even when layout exists", () => {
+        let jsonObject = {
+            children: [{
+                component: "LegacyPanel",
+                role: "left"
+            }],
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "center"
+                }]
+            }
+        };
+
+        expect(() => normalizeRuntimeLayoutConfig(jsonObject))
+            .toThrow("Runtime config layout fields must be declared under layout; found top-level children");
     });
 
 });
