@@ -150,7 +150,7 @@ describe("PluginAssemblyRegistry", () => {
         });
     });
 
-    it("rejects inconsistent lookup references without treating them as entries", () => {
+    it("rejects lookup references with split identity", () => {
         let registry = new PluginAssemblyRegistry([{
             target: {
                 pluginId: "GenericPanel",
@@ -164,15 +164,15 @@ describe("PluginAssemblyRegistry", () => {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
             }
-        })).toThrow("Plugin assembly reference target.pluginId must match pluginId");
+        })).toThrow("Plugin assembly reference identity must use either target or top-level fields");
 
         expect(() => registry.getEntry({
-            instanceId: "leftPanel",
+            instanceId: "rightPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
             }
-        })).toThrow("Plugin assembly reference target.instanceId must match instanceId");
+        })).toThrow("Plugin assembly reference identity must use either target or top-level fields");
     });
 
     it("rejects top-level placement on assembly entries", () => {

@@ -37,6 +37,14 @@ function normalizeTargetObject(target = null) {
     };
 }
 
+function hasOwnIdentity(input = null) {
+    return input != null
+        && typeof input === "object"
+        && (Object.prototype.hasOwnProperty.call(input, "pluginId")
+            || Object.prototype.hasOwnProperty.call(input, "instanceId")
+            || Object.prototype.hasOwnProperty.call(input, "instanceName"));
+}
+
 function normalizeReference(ref = null) {
     if (typeof ref === "string") {
         let pluginId = resolveString(ref);
@@ -55,16 +63,13 @@ function normalizeReference(ref = null) {
     let target = ref.target != null && typeof ref.target === "object"
         ? normalizeTargetObject(ref.target)
         : null;
+
+    if (ref.target != null && typeof ref.target === "object" && hasOwnIdentity(ref)) {
+        throw new Error("Plugin assembly reference identity must use either target or top-level fields");
+    }
+
     let ownPluginId = resolveString(ref.pluginId);
     let ownInstanceId = resolveString(ref.instanceId) || resolveString(ref.instanceName);
-
-    if (target != null && ownPluginId != null && target.pluginId != null && ownPluginId !== target.pluginId) {
-        throw new Error("Plugin assembly reference target.pluginId must match pluginId");
-    }
-    if (target != null && ownInstanceId != null && target.instanceId != null && ownInstanceId !== target.instanceId) {
-        throw new Error("Plugin assembly reference target.instanceId must match instanceId");
-    }
-
     let pluginId = target != null && target.pluginId != null ? target.pluginId : ownPluginId;
     let instanceId = target != null && target.instanceId != null ? target.instanceId : ownInstanceId;
     if (pluginId == null && instanceId == null) {
@@ -126,16 +131,8 @@ function createEntryTarget(pluginId, instanceId = null) {
     };
 }
 
-function hasTopLevelEntryIdentity(input = null) {
-    return input != null
-        && typeof input === "object"
-        && (Object.prototype.hasOwnProperty.call(input, "pluginId")
-            || Object.prototype.hasOwnProperty.call(input, "instanceId")
-            || Object.prototype.hasOwnProperty.call(input, "instanceName"));
-}
-
 function assertNoTopLevelEntryIdentity(input = null) {
-    if (hasTopLevelEntryIdentity(input)) {
+    if (hasOwnIdentity(input)) {
         throw new Error("Plugin assembly identity must be declared in target");
     }
 }

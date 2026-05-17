@@ -160,7 +160,9 @@ canonical input и отклоняются. Все instance identity поля в�
 entry (`target.instanceId`, `runtime.instanceName`, `overrides.runtime.instanceName`)
 должны указывать на один и тот же runtime participant. Normalized assembly entries
 хранят identity только в `target`; downstream assembly consumers должны читать их
-через runtime target helpers.
+через runtime target helpers. Assembly lookup references могут использовать
+короткую форму `{pluginId, instanceId}` или wrapper `{target: {...}}`, но не обе
+формы в одном объекте.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит
