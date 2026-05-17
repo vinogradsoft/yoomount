@@ -55,7 +55,7 @@ describe("PluginProvisioningMeta", () => {
         })).toBe(null);
     });
 
-    it("allows matching legacy identity beside the canonical target", () => {
+    it("rejects top-level identity beside the canonical target", () => {
         let meta = {
             pluginId: "LazyPanel",
             instanceId: "rightLazyPanel",
@@ -65,17 +65,12 @@ describe("PluginProvisioningMeta", () => {
             }
         };
 
-        expect(assertProvisioningTargetIdentityConsistent({meta: meta})).toBe(true);
-        expect(createProvisioningTarget(meta)).toEqual({
-            pluginId: "LazyPanel",
-            instanceId: "rightLazyPanel"
-        });
-        expect(normalizeProvisioningMeta(meta)).toEqual({
-            target: {
-                pluginId: "LazyPanel",
-                instanceId: "rightLazyPanel"
-            }
-        });
+        expect(() => assertProvisioningTargetIdentityConsistent({meta: meta}))
+            .toThrow("Provisioning target identity fields must agree");
+        expect(() => createProvisioningTarget(meta))
+            .toThrow("Provisioning target identity fields must agree");
+        expect(() => normalizeProvisioningMeta(meta))
+            .toThrow("Provisioning target identity fields must agree");
     });
 
     it("preserves canonical target and loader provisioning fields", () => {

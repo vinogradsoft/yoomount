@@ -29,28 +29,25 @@ describe("PluginRuntimeTarget", () => {
         })).toBe("instance:rightInspectorTool");
     });
 
-    it("allows matching legacy identity beside target while normalizing to target", () => {
-        expect(normalizePluginRuntimeTarget({
+    it("rejects top-level identity beside canonical target", () => {
+        expect(() => normalizePluginRuntimeTarget({
             pluginId: "InspectorTool",
             instanceId: "rightInspectorTool",
             target: {
                 pluginId: "InspectorTool",
                 instanceId: "rightInspectorTool"
             }
-        })).toEqual({
-            pluginId: "InspectorTool",
-            instanceId: "rightInspectorTool"
-        });
-        expect(assertPluginRuntimeTargetIdentityConsistent({
+        })).toThrow("Plugin runtime target identity fields must agree");
+        expect(() => assertPluginRuntimeTargetIdentityConsistent({
             pluginId: "InspectorTool",
             target: {
                 pluginId: "InspectorTool",
                 instanceId: "rightInspectorTool"
             }
-        })).toBe(true);
+        })).toThrow("Plugin runtime target identity fields must agree");
     });
 
-    it("rejects inconsistent legacy identity beside target", () => {
+    it("rejects split identity beside target", () => {
         expect(() => normalizePluginRuntimeTarget({
             pluginId: "OtherTool",
             target: {

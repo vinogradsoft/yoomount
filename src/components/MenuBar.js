@@ -67,22 +67,15 @@ export default class MenuBar extends Container {
                     pluginId: execParams.pluginId,
                     instanceId: execParams.instanceId
                 }) || sourceTarget;
-            if (entryTarget != null && execParams.target == null) {
+            if (entryTarget != null) {
                 execParams.target = entryTarget;
+                delete execParams.pluginId;
+                delete execParams.instanceId;
+                delete execParams.instanceName;
             }
             if ((typeof execParams.placementArea !== "string" || execParams.placementArea.length < 1)
                 && typeof placementArea === "string") {
                 execParams.placementArea = placementArea;
-            }
-            if ((typeof execParams.pluginId !== "string" || execParams.pluginId.length < 1)
-                && entryTarget != null
-                && typeof entryTarget.pluginId === "string") {
-                execParams.pluginId = entryTarget.pluginId;
-            }
-            if ((typeof execParams.instanceId !== "string" || execParams.instanceId.length < 1)
-                && entryTarget != null
-                && typeof entryTarget.instanceId === "string") {
-                execParams.instanceId = entryTarget.instanceId;
             }
 
             this.menuMutationAssistant.setExecutionParams(execParams);

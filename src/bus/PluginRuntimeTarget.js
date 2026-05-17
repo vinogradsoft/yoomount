@@ -37,26 +37,22 @@ function normalizeTargetObject(target = null) {
     };
 }
 
+function hasOwnRuntimeTargetIdentity(value = null) {
+    return value != null
+        && typeof value === "object"
+        && (Object.prototype.hasOwnProperty.call(value, "pluginId")
+            || Object.prototype.hasOwnProperty.call(value, "instanceId")
+            || Object.prototype.hasOwnProperty.call(value, "instanceName"));
+}
+
 export function assertPluginRuntimeTargetIdentityConsistent(value = null, message = "Plugin runtime target identity fields must agree") {
     if (value == null || typeof value !== "object" || value.target == null || typeof value.target !== "object") {
         return true;
     }
 
-    let target = normalizeTargetObject(value.target);
-    if (target == null) {
-        return true;
-    }
-
-    let pluginId = resolveString(value.pluginId);
-    if (pluginId != null && target.pluginId != null && pluginId !== target.pluginId) {
+    if (hasOwnRuntimeTargetIdentity(value)) {
         throw new Error(message);
     }
-
-    let instanceId = resolveString(value.instanceId) || resolveString(value.instanceName);
-    if (instanceId != null && target.instanceId != null && instanceId !== target.instanceId) {
-        throw new Error(message);
-    }
-
     return true;
 }
 

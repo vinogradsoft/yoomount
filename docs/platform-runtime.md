@@ -106,10 +106,10 @@ Project-level transport adapters должны добавляться через
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 
-Generic runtime target normalizer принимает canonical `target` и старую короткую
-форму только когда они не противоречат друг другу. Объект, где nested `target`
-указывает на одного участника, а top-level `pluginId`/`instanceId` на другого,
-отклоняется.
+Generic runtime target normalizer принимает canonical `target` и прямую короткую
+форму `{pluginId, instanceId}` только как разные входные формы. Объект, где
+nested `target` задан вместе с top-level `pluginId`/`instanceId`/`instanceName`,
+отклоняется: identity не должна жить в двух местах сразу.
 
 Runtime contract живого component instance принадлежит самому instance. Global
 `PluginDefinitionRegistry` не должен быть единственным источником instance-specific
@@ -204,9 +204,8 @@ Placement-команды, которые просят panel/host показат�
 PluginId-only placement допустим только как короткая форма для заведомо
 однозначного plugin definition. Runtime-created menu/placement messages должны
 передавать identity только через `meta.target`; top-level `pluginId` и
-`instanceId` рядом с `target` не являются canonical output. Если старый вход все
-же передает top-level identity рядом с `target`, эти поля обязаны совпадать с
-`target`.
+`instanceId` рядом с `target` не являются canonical output. Если вход передает
+top-level identity рядом с `target`, такой input отклоняется как раздвоенный.
 
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и
@@ -653,8 +652,8 @@ fallback для provisioning messages. Это правило действует 
 `ACTIVATE_DEFERRED_PLUGIN`, `REGISTER_PLUGIN`, `REGISTER_START`,
 `REGISTER_COMPLETE` и `LOAD_ERROR`. `normalizeProvisioningMeta()` удаляет
 top-level identity из output и оставляет identity только в `meta.target`.
-Если вход все же содержит top-level identity рядом с `meta.target`, эти поля
-должны совпадать с `meta.target`; конфликтующий input отклоняется.
+Если вход содержит top-level identity рядом с `meta.target`, такой input
+отклоняется независимо от совпадения значений.
 Diagnostic payloads внутри lifecycle messages, например `loadError`, тоже должны
 использовать `target`, если им нужно сослаться на runtime participant.
 

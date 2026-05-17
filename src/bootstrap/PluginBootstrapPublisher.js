@@ -126,8 +126,15 @@ export default class PluginBootstrapPublisher {
             return null;
         }
 
+        let registerMeta = definition.registerMeta != null && typeof definition.registerMeta === "object"
+            ? cloneValue(definition.registerMeta)
+            : {};
+        delete registerMeta.pluginId;
+        delete registerMeta.instanceId;
+        delete registerMeta.instanceName;
+
         let meta = normalizeProvisioningMeta({
-            ...cloneValue(definition.registerMeta),
+            ...registerMeta,
             target: {
                 pluginId: definition.pluginId,
                 instanceId: resolvePluginDefinitionInstanceId(definition)
