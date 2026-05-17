@@ -25,8 +25,6 @@ describe("PluginAssemblyRegistry", () => {
         }]);
 
         expect(registry.getEntry("plug.viewer")).toEqual({
-            pluginId: "plug.viewer",
-            instanceId: null,
             target: {
                 pluginId: "plug.viewer",
                 instanceId: null
@@ -80,8 +78,6 @@ describe("PluginAssemblyRegistry", () => {
             pluginId: "GenericPanel",
             instanceId: "rightPanel"
         })).toMatchObject({
-            pluginId: "GenericPanel",
-            instanceId: "rightPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "rightPanel"
@@ -109,8 +105,6 @@ describe("PluginAssemblyRegistry", () => {
                 instanceId: "leftPanel"
             }
         })).toMatchObject({
-            pluginId: "GenericPanel",
-            instanceId: "leftPanel",
             target: {
                 pluginId: "GenericPanel",
                 instanceId: "leftPanel"

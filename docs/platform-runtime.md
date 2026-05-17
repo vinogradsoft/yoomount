@@ -156,10 +156,10 @@ fallback для panel/command hosts - `presentation.placementArea`. Top-level
 отклоняется как неоднозначный legacy input. Если `target.pluginId` указан, он
 обязан совпадать с `pluginId` entry. Все instance identity поля внутри одного
 assembly entry (`target.instanceId`, `runtime.instanceName`,
-`overrides.runtime.instanceName`, normalized `instanceId`) должны указывать на
-один и тот же runtime participant. Downstream assembly consumers должны читать
-normalized entries через runtime target helpers, а не напрямую из дублирующих
-top-level `pluginId`/`instanceId`.
+`overrides.runtime.instanceName`, legacy top-level `instanceId`) должны указывать
+на один и тот же runtime participant. Normalized assembly entries хранят identity
+только в `target`; downstream assembly consumers должны читать их через runtime
+target helpers, а не напрямую из дублирующих top-level `pluginId`/`instanceId`.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит

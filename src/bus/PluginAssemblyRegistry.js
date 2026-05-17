@@ -180,8 +180,6 @@ function normalizeAssemblyEntry(input = null) {
     let instanceId = resolveEntryInstanceId(input);
 
     return {
-        pluginId: pluginId,
-        instanceId: instanceId,
         target: createEntryTarget(pluginId, instanceId),
         activation: {
             eager: input.activation != null && typeof input.activation.eager === "boolean"

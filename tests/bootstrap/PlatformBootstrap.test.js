@@ -313,8 +313,6 @@ describe("PlatformBootstrap", () => {
             }
         });
         expect(published.assembly).toEqual([{
-            pluginId: "plug.viewer",
-            instanceId: null,
             target: {
                 pluginId: "plug.viewer",
                 instanceId: null

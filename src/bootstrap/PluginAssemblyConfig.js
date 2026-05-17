@@ -203,12 +203,13 @@ function assertNoTopLevelAssemblyPlacement(entry = null) {
 function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     assertNoTopLevelAssemblyPlacement(entry);
 
-    let pluginId = resolveString(entry != null ? entry.pluginId : null);
+    let ownPluginId = resolveString(entry != null ? entry.pluginId : null);
+    let pluginId = resolvePluginAssemblyEntryPluginId(entry);
     if (pluginId == null) {
         return null;
     }
 
-    assertAssemblyEntryTargetPluginIdMatches(entry, pluginId);
+    assertAssemblyEntryTargetPluginIdMatches(entry, ownPluginId);
     assertAssemblyEntryInstanceIdentityMatches(entry);
 
     let instanceId = resolveAssemblyEntryInstanceId(entry);
@@ -230,8 +231,6 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     let resolvedInstanceId = instanceId || resolvePluginDefinitionInstanceId(definition);
 
     return {
-        pluginId: pluginId,
-        instanceId: resolvedInstanceId,
         target: createAssemblyTarget(pluginId, resolvedInstanceId),
         activation: {
             eager: eager
@@ -363,10 +362,10 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
 
 function appendRawAssemblyDiagnostics(issues, assemblyInputs = []) {
     for (let i = 0; i < assemblyInputs.length; i++) {
-        if (resolveString(assemblyInputs[i] != null ? assemblyInputs[i].pluginId : null) == null) {
+        if (resolvePluginAssemblyEntryPluginId(assemblyInputs[i]) == null) {
             issues.push(createDiagnosticIssue(
                 "missing-assembly-plugin-id",
-                "Assembly entry must declare pluginId",
+                "Assembly entry must declare pluginId or target.pluginId",
                 {
                     entryIndex: i
                 }
@@ -588,8 +587,6 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
         return {
             catalog: pluginsConfig,
             assembly: pluginsConfig.getDefinitions().map((definition) => ({
-                pluginId: definition.pluginId,
-                instanceId: resolvePluginDefinitionInstanceId(definition),
                 target: createAssemblyTarget(definition.pluginId, resolvePluginDefinitionInstanceId(definition)),
                 activation: {
                     eager: definition.runtime.lazyLoad !== true
@@ -610,8 +607,7 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
             .map((entry) => normalizeAssemblyEntry(entry, catalog))
             .filter(Boolean)
         : catalog.getDefinitions().map((definition) => normalizeAssemblyEntry({
-            pluginId: definition.pluginId,
-            instanceId: resolvePluginDefinitionInstanceId(definition)
+            target: createAssemblyTarget(definition.pluginId, resolvePluginDefinitionInstanceId(definition))
         }, catalog));
 
     return {

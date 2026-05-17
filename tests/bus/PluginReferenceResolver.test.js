@@ -247,6 +247,59 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("uses a unique target-only assembly entry to complete plugin-only activation references", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let assemblyRegistry = new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "LazyViewer",
+                instanceId: "rightViewer"
+            },
+            activation: {
+                eager: false
+            },
+            menus: [{
+                path: "Window/Right Viewer",
+                icon: "<svg>right</svg>"
+            }]
+        }]);
+        let resolver = new PluginReferenceResolver(
+            new PluginDefinitionRegistry(),
+            new PluginInstanceResolver(new PluginInstanceRegistry()),
+            null,
+            assemblyRegistry
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.getPresentation("LazyViewer")).toMatchObject({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer",
+            deferred: true,
+            ready: false,
+            instanceAvailable: false
+        });
+
+        expect(resolver.resolve("LazyViewer", {
+            activateDeferred: true
+        })).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
     it("requires instance identity when requesting activation for repeated lazy plugin ids", () => {
         let definitionRegistry = new PluginDefinitionRegistry([{
             pluginId: "LazyViewer",

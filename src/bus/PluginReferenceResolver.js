@@ -98,6 +98,10 @@ function isDeferredAssemblyEntry(assemblyEntry = null) {
         && assemblyEntry.activation.eager !== true;
 }
 
+function resolveAssemblyEntryTarget(assemblyEntry = null) {
+    return normalizePluginRuntimeTarget(assemblyEntry);
+}
+
 export default class PluginReferenceResolver {
 
     constructor(pluginDefinitionRegistry, pluginInstanceResolver, deferredPluginRuntime = null, pluginAssemblyRegistry = null) {
@@ -204,23 +208,35 @@ export default class PluginReferenceResolver {
 
         let instance = this.getInstance(target);
         let initialDefinition = this.getDefinition(target);
+        let initialAssembly = this.getAssemblyEntry(target);
+        let initialAssemblyTarget = resolveAssemblyEntryTarget(initialAssembly);
         let resolvedPluginId = target.pluginId != null
             ? target.pluginId
             : this.resolvePluginId(instance)
-                || (initialDefinition != null ? initialDefinition.pluginId : null);
+                || (initialDefinition != null ? initialDefinition.pluginId : null)
+                || (initialAssemblyTarget != null ? initialAssemblyTarget.pluginId : null);
         if (resolvedPluginId == null) {
             return null;
         }
 
         let resolvedInstanceId = target.instanceId
             || resolvePluginInstanceId(instance)
-            || resolvePluginDefinitionInstanceId(initialDefinition);
+            || resolvePluginDefinitionInstanceId(initialDefinition)
+            || (initialAssemblyTarget != null ? initialAssemblyTarget.instanceId : null);
         let resolvedTarget = {
             pluginId: resolvedPluginId,
             instanceId: resolvedInstanceId
         };
         let definition = initialDefinition != null ? initialDefinition : this.getDefinition(resolvedTarget);
-        let assembly = this.getAssemblyEntry(resolvedTarget);
+        let assembly = initialAssembly != null ? initialAssembly : this.getAssemblyEntry(resolvedTarget);
+        let assemblyTarget = resolveAssemblyEntryTarget(assembly);
+        if (resolvedInstanceId == null && assemblyTarget != null && assemblyTarget.instanceId != null) {
+            resolvedInstanceId = assemblyTarget.instanceId;
+            resolvedTarget.instanceId = resolvedInstanceId;
+            if (definition == null) {
+                definition = this.getDefinition(resolvedTarget);
+            }
+        }
         let deferredRecord = this.getDeferredRecord(resolvedTarget);
         let deferred = deferredRecord != null || (definition != null
             && definition.runtime != null
@@ -276,11 +292,14 @@ export default class PluginReferenceResolver {
 
         let definition = this.getDefinition(target);
         let assembly = this.getAssemblyEntry(target);
+        let assemblyTarget = resolveAssemblyEntryTarget(assembly);
         let resolvedPluginId = target != null && target.pluginId != null
             ? target.pluginId
             : definition != null
                 ? definition.pluginId
-                : null;
+                : assemblyTarget != null
+                    ? assemblyTarget.pluginId
+                    : null;
         if (resolvedPluginId == null) {
             return false;
         }
@@ -299,7 +318,7 @@ export default class PluginReferenceResolver {
 
         let instanceId = target.instanceId
             || resolvePluginDefinitionInstanceId(definition)
-            || resolveString(assembly != null ? assembly.instanceId : null);
+            || (assemblyTarget != null ? assemblyTarget.instanceId : null);
         let meta = normalizeProvisioningMeta({
             target: {
                 pluginId: resolvedPluginId,

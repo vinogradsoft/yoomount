@@ -168,8 +168,6 @@ describe("PluginAssemblyConfig", () => {
             }
         });
         expect(normalized.assembly).toEqual([{
-            pluginId: "plug.viewer",
-            instanceId: null,
             target: {
                 pluginId: "plug.viewer",
                 instanceId: null
@@ -233,8 +231,6 @@ describe("PluginAssemblyConfig", () => {
 
         expect(normalized.assembly).toEqual([
             expect.objectContaining({
-                pluginId: "GenericPanel",
-                instanceId: "leftPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "leftPanel"
@@ -244,8 +240,6 @@ describe("PluginAssemblyConfig", () => {
                 }
             }),
             expect.objectContaining({
-                pluginId: "GenericPanel",
-                instanceId: "rightPanel",
                 target: {
                     pluginId: "GenericPanel",
                     instanceId: "rightPanel"
@@ -291,6 +285,46 @@ describe("PluginAssemblyConfig", () => {
             pluginId: "GenericPanel",
             instanceId: "leftPanel"
         });
+    });
+
+    it("accepts target-only assembly entries", () => {
+        let normalized = normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                presentation: {
+                    placementArea: "palettes"
+                }
+            }]
+        });
+
+        expect(normalized.assembly).toEqual([expect.objectContaining({
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            presentation: {
+                placementArea: "palettes"
+            }
+        })]);
     });
 
     it("rejects assembly entries with mismatched target plugin ids", () => {
@@ -405,8 +439,6 @@ describe("PluginAssemblyConfig", () => {
         expect(normalized.catalog.getDefinitionsByPluginId("TabbedPane")).toHaveLength(2);
         expect(normalized.assembly).toEqual([
             expect.objectContaining({
-                pluginId: "TabbedPane",
-                instanceId: "leftTabs",
                 target: {
                     pluginId: "TabbedPane",
                     instanceId: "leftTabs"
@@ -416,8 +448,6 @@ describe("PluginAssemblyConfig", () => {
                 }
             }),
             expect.objectContaining({
-                pluginId: "TabbedPane",
-                instanceId: "rightTabs",
                 target: {
                     pluginId: "TabbedPane",
                     instanceId: "rightTabs"
@@ -759,7 +789,10 @@ describe("PluginAssemblyConfig", () => {
         });
 
         expect(normalized.assembly[0]).toMatchObject({
-            pluginId: "Panel",
+            target: {
+                pluginId: "Panel",
+                instanceId: null
+            },
             presentation: {
                 placementArea: "palettes"
             }
