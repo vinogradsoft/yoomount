@@ -1235,6 +1235,26 @@ describe("DeferredPluginRuntime", () => {
                     name: "theme-registry",
                     scope: "global"
                 }]
+            },
+            requirementSummary: {
+                required: {
+                    total: 1,
+                    ready: 1,
+                    deferred: 0,
+                    notReady: 0,
+                    missing: 0,
+                    ambiguous: 0,
+                    unknown: 0
+                },
+                optional: {
+                    total: 1,
+                    ready: 0,
+                    deferred: 0,
+                    notReady: 0,
+                    missing: 1,
+                    ambiguous: 0,
+                    unknown: 0
+                }
             }
         });
         expect(runtime.getRequirementDiagnostics({

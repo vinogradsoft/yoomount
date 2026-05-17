@@ -580,9 +580,13 @@ inspection, capability resolution и presentation/reference resolution долж�
 через конкретный `instanceId`.
 
 Deferred debug descriptor должен показывать `transportDescriptors`,
-`deferredMessages`, capability `requirements`, counters буфера и состояние
-activation/handoff конкретного surrogate instance. Для repeated `pluginId` нужно
-использовать `listByPluginId`, `getByInstanceId`,
+`deferredMessages`, capability `requirements`, компактный `requirementSummary`,
+counters буфера и состояние activation/handoff конкретного surrogate instance.
+`requirementSummary` нужен для list/detail views: он показывает счетчики
+ready/deferred/not-ready/missing/ambiguous/unknown без раскрытия providers.
+Подробная диагностика providers остается в
+`getRequirementDiagnostics({ pluginId, instanceId })`. Для repeated `pluginId`
+нужно использовать `listByPluginId`, `getByInstanceId`,
 `getMessageDiagnostics({ pluginId, instanceId })` или
 `getRequirementDiagnostics({ pluginId, instanceId })`.
 

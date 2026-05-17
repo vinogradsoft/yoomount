@@ -16,7 +16,10 @@ import {
     resolveOptionalCapabilities,
     resolveRequiredCapabilities
 } from "./PluginCapabilityDescriptor";
-import {describeCapabilityRequirements} from "./CapabilityRequirementDiagnostics";
+import {
+    describeCapabilityRequirements,
+    summarizeCapabilityRequirementDiagnostics
+} from "./CapabilityRequirementDiagnostics";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 import {
     resolveProvisioningInstanceId,
@@ -850,6 +853,11 @@ export default class DeferredPluginRuntime {
         let newestBufferedAt = record.bufferedEntries.length > 0
             ? record.bufferedEntries[record.bufferedEntries.length - 1].bufferedAt
             : null;
+        let requirements = createRequirementDescriptors(record.definition);
+        let requirementDiagnostics = describeCapabilityRequirements(
+            requirements,
+            this.capabilityResolver
+        );
 
         return {
             pluginId: pluginId,
@@ -860,7 +868,8 @@ export default class DeferredPluginRuntime {
             ready: plugin != null ? resolveReady(plugin) : false,
             activationTrigger: record.activationTrigger,
             transportDescriptors: createTransportDiagnostics(record.definition),
-            requirements: createRequirementDescriptors(record.definition),
+            requirements: requirements,
+            requirementSummary: summarizeCapabilityRequirementDiagnostics(requirementDiagnostics),
             deferredMessages: createDeferredMessageDiagnostics(record.definition),
             bufferedCount: record.bufferedEntries.length,
             bufferedNames: this.collectBufferedNames(record),

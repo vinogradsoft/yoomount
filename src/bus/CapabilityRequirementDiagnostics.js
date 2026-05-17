@@ -69,3 +69,45 @@ export function describeCapabilityRequirements(requirements = {}, capabilityReso
         optional: optional.map((requirement) => describeCapabilityRequirement(requirement, capabilityResolver, options))
     };
 }
+
+function summarizeRequirementList(diagnostics = []) {
+    let summary = {
+        total: diagnostics.length,
+        ready: 0,
+        deferred: 0,
+        notReady: 0,
+        missing: 0,
+        ambiguous: 0,
+        unknown: 0
+    };
+
+    for (let i = 0; i < diagnostics.length; i++) {
+        let status = diagnostics[i] != null ? diagnostics[i].status : null;
+        if (status === "ready") {
+            summary.ready += 1;
+        } else if (status === "deferred") {
+            summary.deferred += 1;
+        } else if (status === "not-ready") {
+            summary.notReady += 1;
+        } else if (status === "ambiguous") {
+            summary.ambiguous += 1;
+        } else if (status === "unknown") {
+            summary.unknown += 1;
+        } else {
+            summary.missing += 1;
+        }
+    }
+
+    return summary;
+}
+
+export function summarizeCapabilityRequirementDiagnostics(diagnostics = {}) {
+    return {
+        required: summarizeRequirementList(Array.isArray(diagnostics != null ? diagnostics.required : null)
+            ? diagnostics.required
+            : []),
+        optional: summarizeRequirementList(Array.isArray(diagnostics != null ? diagnostics.optional : null)
+            ? diagnostics.optional
+            : [])
+    };
+}
