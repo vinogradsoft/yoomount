@@ -20,20 +20,7 @@ export function createPluginRuntimeTarget(plugin = null) {
     };
 }
 
-export function normalizePluginRuntimeTarget(value = null) {
-    if (typeof value === "string") {
-        let pluginId = resolveString(value);
-        return pluginId != null
-            ? {
-                pluginId: pluginId,
-                instanceId: null
-            }
-            : null;
-    }
-
-    let target = value != null && typeof value === "object" && value.target != null
-        ? value.target
-        : value;
+function normalizeTargetObject(target = null) {
     if (target == null || typeof target !== "object") {
         return null;
     }
@@ -48,6 +35,49 @@ export function normalizePluginRuntimeTarget(value = null) {
         pluginId: pluginId,
         instanceId: instanceId
     };
+}
+
+export function assertPluginRuntimeTargetIdentityConsistent(value = null, message = "Plugin runtime target identity fields must agree") {
+    if (value == null || typeof value !== "object" || value.target == null || typeof value.target !== "object") {
+        return true;
+    }
+
+    let target = normalizeTargetObject(value.target);
+    if (target == null) {
+        return true;
+    }
+
+    let pluginId = resolveString(value.pluginId);
+    if (pluginId != null && target.pluginId != null && pluginId !== target.pluginId) {
+        throw new Error(message);
+    }
+
+    let instanceId = resolveString(value.instanceId) || resolveString(value.instanceName);
+    if (instanceId != null && target.instanceId != null && instanceId !== target.instanceId) {
+        throw new Error(message);
+    }
+
+    return true;
+}
+
+export function normalizePluginRuntimeTarget(value = null) {
+    if (typeof value === "string") {
+        let pluginId = resolveString(value);
+        return pluginId != null
+            ? {
+                pluginId: pluginId,
+                instanceId: null
+            }
+            : null;
+    }
+
+    assertPluginRuntimeTargetIdentityConsistent(value);
+
+    let target = value != null && typeof value === "object" && value.target != null
+        ? value.target
+        : value;
+
+    return normalizeTargetObject(target);
 }
 
 export function createPluginRuntimeTargetKey(target = null) {

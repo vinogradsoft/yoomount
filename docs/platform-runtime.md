@@ -106,6 +106,11 @@ Project-level transport adapters должны добавляться через
 `getName()` нельзя считать canonical identity. Если нужен тип плагина, используется
 `pluginId`. Если нужен конкретный участник, используется `instanceId`.
 
+Generic runtime target normalizer принимает canonical `target` и старую короткую
+форму только когда они не противоречат друг другу. Объект, где nested `target`
+указывает на одного участника, а top-level `pluginId`/`instanceId` на другого,
+отклоняется.
+
 Runtime contract живого component instance принадлежит самому instance. Global
 `PluginDefinitionRegistry` не должен быть единственным источником instance-specific
 `room`, `transport` и `capabilities`: несколько экземпляров одного `pluginId`

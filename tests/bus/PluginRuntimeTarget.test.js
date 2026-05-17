@@ -1,0 +1,71 @@
+import {describe, expect, it} from "vitest";
+import {
+    assertPluginRuntimeTargetIdentityConsistent,
+    createPluginRuntimeTargetKey,
+    normalizePluginRuntimeTarget
+} from "../../src/bus/PluginRuntimeTarget.js";
+
+describe("PluginRuntimeTarget", () => {
+
+    it("normalizes canonical runtime targets", () => {
+        expect(normalizePluginRuntimeTarget("PlugVis")).toEqual({
+            pluginId: "PlugVis",
+            instanceId: null
+        });
+        expect(normalizePluginRuntimeTarget({
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toEqual({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        });
+        expect(createPluginRuntimeTargetKey({
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toBe("instance:rightInspectorTool");
+    });
+
+    it("allows matching legacy identity beside target while normalizing to target", () => {
+        expect(normalizePluginRuntimeTarget({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toEqual({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        });
+        expect(assertPluginRuntimeTargetIdentityConsistent({
+            pluginId: "InspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toBe(true);
+    });
+
+    it("rejects inconsistent legacy identity beside target", () => {
+        expect(() => normalizePluginRuntimeTarget({
+            pluginId: "OtherTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toThrow("Plugin runtime target identity fields must agree");
+
+        expect(() => createPluginRuntimeTargetKey({
+            instanceId: "leftInspectorTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toThrow("Plugin runtime target identity fields must agree");
+    });
+
+});
