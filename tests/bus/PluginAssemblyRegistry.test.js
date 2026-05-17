@@ -99,4 +99,27 @@ describe("PluginAssemblyRegistry", () => {
         }])).toThrow("Plugin assembly placement must be declared as presentation.placementArea");
     });
 
+    it("rejects entries with inconsistent runtime targets", () => {
+        expect(() => new PluginAssemblyRegistry([{
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "OtherPanel",
+                instanceId: "leftPanel"
+            }
+        }])).toThrow("Plugin assembly target.pluginId must match pluginId");
+
+        expect(() => new PluginAssemblyRegistry([{
+            pluginId: "GenericPanel",
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            overrides: {
+                runtime: {
+                    instanceName: "rightPanel"
+                }
+            }
+        }])).toThrow("Plugin assembly instance identity fields must agree");
+    });
+
 });

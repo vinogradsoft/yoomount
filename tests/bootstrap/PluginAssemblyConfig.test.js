@@ -254,6 +254,105 @@ describe("PluginAssemblyConfig", () => {
         ]);
     });
 
+    it("rejects assembly entries with mismatched target plugin ids", () => {
+        let config = {
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "OtherPanel",
+                    instanceId: "leftPanel"
+                }
+            }]
+        };
+
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Assembly entry target.pluginId must match pluginId");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Assembly entry target.pluginId must match pluginId"
+                })
+            ]
+        });
+    });
+
+    it("rejects assembly entries with split instance identity", () => {
+        let config = {
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                pluginId: "GenericPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                overrides: {
+                    runtime: {
+                        instanceName: "rightPanel"
+                    }
+                }
+            }]
+        };
+
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Assembly entry instance identity fields must agree");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Assembly entry instance identity fields must agree"
+                })
+            ]
+        });
+    });
+
     it("normalizes repeated catalog definitions into instance-targeted default assembly entries", () => {
         let config = {
             catalog: [

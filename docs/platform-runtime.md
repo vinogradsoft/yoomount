@@ -147,7 +147,11 @@ assembly entry должен указать instance target; pluginId-only entry 
 runtime target, что и definition/instance. Каноническая форма assembly placement
 fallback для panel/command hosts - `presentation.placementArea`. Top-level
 `placementArea` в assembly не является частью runtime config contract и
-отклоняется как неоднозначный legacy input.
+отклоняется как неоднозначный legacy input. Если `target.pluginId` указан, он
+обязан совпадать с `pluginId` entry. Все instance identity поля внутри одного
+assembly entry (`target.instanceId`, `runtime.instanceName`,
+`overrides.runtime.instanceName`, normalized `instanceId`) должны указывать на
+один и тот же runtime participant.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит
@@ -161,8 +165,8 @@ Assembly config можно диагностировать до bootstrap/publish
 `__CH_BOOTSTRAP_DEBUG__.runtime.getPluginAssemblyDiagnostics()`. Диагностика
 показывает повторяющиеся catalog/assembly targets, assembly entries без catalog
 definition, неоднозначные pluginId-only ссылки на catalog, mismatch между
-`pluginId` и `manifest.identity.id`, а также lazy targets без
-`self.src`/`overrides.self.src`.
+`pluginId` и `manifest.identity.id`, mismatch внутри assembly runtime target, а
+также lazy targets без `self.src`/`overrides.self.src`.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не

@@ -66,6 +66,58 @@ function resolveAssemblyEntryInstanceId(entry = null) {
         || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null);
 }
 
+function resolveAssemblyEntryTargetPluginId(entry = null) {
+    let target = entry != null && typeof entry === "object" && entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+    return resolveString(target != null ? target.pluginId : null);
+}
+
+function collectAssemblyEntryInstanceIdentityValues(entry = null) {
+    if (entry == null || typeof entry !== "object") {
+        return [];
+    }
+
+    let target = entry.target != null && typeof entry.target === "object"
+        ? entry.target
+        : null;
+    let runtime = entry.runtime != null && typeof entry.runtime === "object"
+        ? entry.runtime
+        : null;
+    let overrides = entry.overrides != null && typeof entry.overrides === "object"
+        ? entry.overrides
+        : null;
+    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
+        ? overrides.runtime
+        : null;
+
+    return [
+        resolveString(entry.instanceId),
+        resolveString(entry.instanceName),
+        resolveString(target != null ? target.instanceId : null),
+        resolveString(target != null ? target.instanceName : null),
+        resolveString(runtime != null ? runtime.instanceId : null),
+        resolveString(runtime != null ? runtime.instanceName : null),
+        resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
+        resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
+    ].filter((value) => value != null);
+}
+
+function assertAssemblyEntryTargetPluginIdMatches(entry = null, pluginId = null) {
+    let targetPluginId = resolveAssemblyEntryTargetPluginId(entry);
+    if (pluginId != null && targetPluginId != null && pluginId !== targetPluginId) {
+        throw new Error("Assembly entry target.pluginId must match pluginId");
+    }
+}
+
+function assertAssemblyEntryInstanceIdentityMatches(entry = null) {
+    let values = collectAssemblyEntryInstanceIdentityValues(entry);
+    let uniqueValues = new Set(values);
+    if (uniqueValues.size > 1) {
+        throw new Error("Assembly entry instance identity fields must agree");
+    }
+}
+
 function createAssemblyTarget(pluginId, instanceId = null) {
     return {
         pluginId: pluginId,
@@ -117,6 +169,9 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     if (pluginId == null) {
         return null;
     }
+
+    assertAssemblyEntryTargetPluginIdMatches(entry, pluginId);
+    assertAssemblyEntryInstanceIdentityMatches(entry);
 
     let instanceId = resolveAssemblyEntryInstanceId(entry);
     let definition = definitionCatalog instanceof PluginDefinitionCatalog

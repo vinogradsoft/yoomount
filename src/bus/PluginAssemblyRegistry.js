@@ -20,17 +20,25 @@ function resolveString(value) {
         : null;
 }
 
-function resolveEntryPluginId(input = null) {
+function resolveEntryOwnPluginId(input = null) {
     if (typeof input === "string") {
         return resolveString(input);
     }
 
-    let target = input != null && typeof input === "object" && input.target != null
-        ? input.target
-        : input;
-    return target != null && typeof target === "object"
-        ? resolveString(target.pluginId)
+    return input != null && typeof input === "object"
+        ? resolveString(input.pluginId)
         : null;
+}
+
+function resolveEntryTargetPluginId(input = null) {
+    let target = input != null && typeof input === "object" && input.target != null && typeof input.target === "object"
+        ? input.target
+        : null;
+    return resolveString(target != null ? target.pluginId : null);
+}
+
+function resolveEntryPluginId(input = null) {
+    return resolveEntryOwnPluginId(input) || resolveEntryTargetPluginId(input);
 }
 
 function resolveEntryInstanceId(input = null) {
@@ -59,6 +67,51 @@ function resolveEntryInstanceId(input = null) {
         || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
         || resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null);
+}
+
+function collectEntryInstanceIdentityValues(input = null) {
+    if (input == null || typeof input !== "object") {
+        return [];
+    }
+
+    let target = input.target != null && typeof input.target === "object"
+        ? input.target
+        : null;
+    let runtime = input.runtime != null && typeof input.runtime === "object"
+        ? input.runtime
+        : null;
+    let overrides = input.overrides != null && typeof input.overrides === "object"
+        ? input.overrides
+        : null;
+    let overrideRuntime = overrides != null && overrides.runtime != null && typeof overrides.runtime === "object"
+        ? overrides.runtime
+        : null;
+
+    return [
+        resolveString(input.instanceId),
+        resolveString(input.instanceName),
+        resolveString(target != null ? target.instanceId : null),
+        resolveString(target != null ? target.instanceName : null),
+        resolveString(runtime != null ? runtime.instanceId : null),
+        resolveString(runtime != null ? runtime.instanceName : null),
+        resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
+        resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
+    ].filter((value) => value != null);
+}
+
+function assertEntryTargetPluginIdMatches(input = null, pluginId = null) {
+    let targetPluginId = resolveEntryTargetPluginId(input);
+    if (pluginId != null && targetPluginId != null && pluginId !== targetPluginId) {
+        throw new Error("Plugin assembly target.pluginId must match pluginId");
+    }
+}
+
+function assertEntryInstanceIdentityMatches(input = null) {
+    let values = collectEntryInstanceIdentityValues(input);
+    let uniqueValues = new Set(values);
+    if (uniqueValues.size > 1) {
+        throw new Error("Plugin assembly instance identity fields must agree");
+    }
 }
 
 function createEntryTarget(pluginId, instanceId = null) {
@@ -118,6 +171,8 @@ function normalizeAssemblyEntry(input = null) {
     if (pluginId == null) {
         return null;
     }
+    assertEntryTargetPluginIdMatches(input, pluginId);
+    assertEntryInstanceIdentityMatches(input);
     let instanceId = resolveEntryInstanceId(input);
 
     return {
