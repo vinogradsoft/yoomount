@@ -357,4 +357,134 @@ describe("PluginLoader", () => {
         });
     });
 
+    it("registers target-addressed provisioning messages against the matching deferred endpoint", () => {
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyPanel",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                deferredEndpointAllowed: true,
+                instanceName: "rightPanel"
+            },
+            self: {
+                src: "dist/lazy-panel.js",
+                type: "module"
+            },
+            transport: {
+                accept: {
+                    OPEN: {
+                        family: "command",
+                        room: "workspace.right.panel"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                pluginId: "LazyPanel",
+                self: {
+                    src: "dist/lazy-panel.js",
+                    type: "module"
+                }
+            }
+        }]);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let definition = definitionRegistry.getDefinition({
+            pluginId: "LazyPanel",
+            instanceId: "rightPanel"
+        });
+        let endpoint = new DeferredPluginEndpoint("LazyPanel", {
+            getDefinition() {
+                return null;
+            },
+            handleDeferredAccept() {
+            }
+        }, {
+            instanceId: "rightPanel",
+            definition: definition
+        });
+        let entryPoint = {
+            createPlugin: vi.fn((context) => {
+                expect(context.pluginId).toBe("LazyPanel");
+                expect(context.instanceId).toBe("rightPanel");
+                expect(context.definition.runtime.instanceName).toBe("rightPanel");
+                return {
+                    getName() {
+                        return "LazyPanel";
+                    }
+                };
+            })
+        };
+        let strategyRecord = {
+            name: "module",
+            requestedName: "module",
+            fallback: false,
+            strategy: {
+                clear: vi.fn(),
+                resolve: vi.fn(() => entryPoint)
+            }
+        };
+        let loader = new PluginLoader(registry, {
+            select() {
+                return strategyRecord;
+            }
+        }, definitionRegistry);
+
+        router.setSender(sender);
+        router.setPluginDefinitionRegistry(definitionRegistry);
+        registry.register(endpoint);
+        loader.setSender(sender);
+
+        loader.processRegister(null, {
+            meta: {
+                target: {
+                    pluginId: "LazyPanel",
+                    instanceId: "rightPanel"
+                },
+                self: {
+                    src: "dist/lazy-panel.js",
+                    type: "module"
+                }
+            }
+        }, {
+            getAttribute() {
+                return "dist/lazy-panel.js";
+            },
+            tagName: "SCRIPT"
+        }, strategyRecord);
+
+        let livePlugin = instanceResolver.resolve({
+            pluginId: "LazyPanel",
+            instanceId: "rightPanel"
+        });
+        expect(livePlugin).not.toBe(endpoint);
+        expect(livePlugin.getInstanceId()).toBe("rightPanel");
+        expect(livePlugin.definitionDescriptor.runtime.instanceName).toBe("rightPanel");
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_COMPLETE",
+                family: "runtime",
+                room: "platform.lifecycle",
+                meta: {
+                    target: {
+                        pluginId: "LazyPanel",
+                        instanceId: "rightPanel"
+                    },
+                    self: {
+                        src: "dist/lazy-panel.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
 });

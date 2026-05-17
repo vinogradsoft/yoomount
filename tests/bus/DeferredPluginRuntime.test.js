@@ -543,6 +543,120 @@ describe("DeferredPluginRuntime", () => {
         });
     });
 
+    it("activates and completes deferred instances from canonical target meta", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, null);
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyViewer",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "rightViewer"
+                },
+                self: {
+                    src: "dist/lazy-viewer.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        OPEN: {
+                            family: "command",
+                            room: "workspace.right.viewer"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            }
+        });
+
+        expect(runtime.activateDefinition({
+            meta: {
+                target: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer"
+                }
+            }
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer",
+                    self: {
+                        src: "dist/lazy-viewer.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let livePlugin = {
+            getName() {
+                return "LazyViewer";
+            },
+            getInstanceId() {
+                return "rightViewer";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {
+                        OPEN: {
+                            family: "command",
+                            room: "workspace.right.viewer"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {
+                        OPEN() {
+                        }
+                    },
+                    subscribe: {}
+                };
+            }
+        };
+
+        registry.update(livePlugin);
+        runtime.handleRegisterComplete({
+            meta: {
+                target: {
+                    pluginId: "LazyViewer",
+                    instanceId: "rightViewer"
+                }
+            }
+        });
+
+        expect(runtime.getByInstanceId("rightViewer")).toMatchObject({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer",
+            definitionState: "active",
+            endpointState: "detached",
+            activationState: "active",
+            ready: true
+        });
+    });
+
     it("keeps lazy definitions without direct accept routes inspectable and activates them explicitly", () => {
         let definitionRegistry = new PluginDefinitionRegistry();
         let instanceRegistry = new PluginInstanceRegistry();

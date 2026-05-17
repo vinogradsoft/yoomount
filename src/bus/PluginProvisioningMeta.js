@@ -16,7 +16,12 @@ export function resolveProvisioningPluginId(input = null) {
         return null;
     }
 
-    return resolveString(meta.pluginId);
+    let target = meta.target != null && typeof meta.target === "object"
+        ? meta.target
+        : null;
+
+    return resolveString(meta.pluginId)
+        || resolveString(target != null ? target.pluginId : null);
 }
 
 export function resolveProvisioningInstanceId(input = null) {

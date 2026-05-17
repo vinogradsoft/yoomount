@@ -604,6 +604,23 @@ PluginId-only activation допустим только для единствен
 inspection, capability resolution и presentation/reference resolution должны идти
 через конкретный `instanceId`.
 
+Provisioning messages для lazy lifecycle должны понимать тот же target envelope,
+что и runtime/component messages:
+
+```json
+{
+    "target": {
+        "pluginId": "LazyInspector",
+        "instanceId": "rightLazyInspector"
+    }
+}
+```
+
+Top-level `pluginId`/`instanceId` остается короткой формой для старых и простых
+messages, но `meta.target.pluginId` и `meta.target.instanceId` являются
+каноническим способом передать runtime target в `ACTIVATE_DEFERRED_PLUGIN`,
+`REGISTER_PLUGIN`, `REGISTER_COMPLETE` и `LOAD_ERROR`.
+
 Deferred debug descriptor должен показывать `transportDescriptors`,
 `deferredMessages`, capability `requirements`, компактный `requirementSummary`,
 counters буфера, `activationDiagnostics` и состояние activation/handoff
