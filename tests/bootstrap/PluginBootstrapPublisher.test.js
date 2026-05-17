@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from "vitest";
 import PluginBootstrapPublisher from "../../src/bootstrap/PluginBootstrapPublisher.js";
 import {DECLARE_PLUGIN_DEFINITION} from "../../src/bus/DeferredPluginMessageNames.js";
+import {resolveDeclaredCapabilities} from "../../src/bus/PluginCapabilityDescriptor.js";
 
 describe("PluginBootstrapPublisher", () => {
 
@@ -296,6 +297,24 @@ describe("PluginBootstrapPublisher", () => {
                                 scope: "global"
                             }
                         }
+                    },
+                    capabilities: [{
+                        name: "panel-control",
+                        scope: "room",
+                        actions: ["open"]
+                    }, {
+                        name: "theme-registry",
+                        scope: "global",
+                        actions: ["read-theme"]
+                    }, {
+                        name: "workspace-host",
+                        scope: "global",
+                        room: "workspace.host",
+                        actions: ["open-context"]
+                    }],
+                    requires: {
+                        capabilities: [],
+                        optionalCapabilities: []
                     }
                 },
                 self: {
@@ -349,6 +368,38 @@ describe("PluginBootstrapPublisher", () => {
                 family: "event",
                 scope: "global"
             }
+        ]);
+        expect(definitionMessages.map((message) => resolveDeclaredCapabilities(message.body.meta))).toEqual([
+            [{
+                name: "panel-control",
+                scope: "room",
+                actions: ["open"],
+                room: "workspace.left.panel"
+            }, {
+                name: "theme-registry",
+                scope: "global",
+                actions: ["read-theme"]
+            }, {
+                name: "workspace-host",
+                scope: "global",
+                actions: ["open-context"],
+                room: "workspace.host"
+            }],
+            [{
+                name: "panel-control",
+                scope: "room",
+                actions: ["open"],
+                room: "workspace.right.panel"
+            }, {
+                name: "theme-registry",
+                scope: "global",
+                actions: ["read-theme"]
+            }, {
+                name: "workspace-host",
+                scope: "global",
+                actions: ["open-context"],
+                room: "workspace.host"
+            }]
         ]);
     });
 

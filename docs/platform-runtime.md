@@ -225,10 +225,11 @@ metadata до сборки layout, поэтому host может запроси
 
 Если один catalog definition используется несколькими assembly entries, каждый
 entry может задать свою `overrides.runtime.room`. Эта room становится default
-для `transport.accept`, `transport.publish` и `transport.subscribe` descriptor без
-явного `room`. Descriptor с `scope: "global"` room не наследует. Это позволяет
-нескольким external plugin instances одного `pluginId` иметь одинаковые message
-names, но работать в разных rooms.
+для `transport.accept`, `transport.publish`, `transport.subscribe` и capability
+declarations без явного `room`. Descriptor/declaration с `scope: "global"` room
+не наследует. Это позволяет нескольким external plugin instances одного
+`pluginId` иметь одинаковые message names/capabilities, но работать в разных
+rooms.
 
 ## Компонент как плагин
 

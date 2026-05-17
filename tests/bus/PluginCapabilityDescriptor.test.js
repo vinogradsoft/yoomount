@@ -31,6 +31,49 @@ describe("PluginCapabilityDescriptor", () => {
         }]);
     });
 
+    it("defaults declared capability rooms from runtime room unless scope is global", () => {
+        let definition = {
+            runtime: {
+                room: "workspace.left.panel"
+            },
+            manifest: {
+                runtime: {
+                    room: "catalog.default.panel"
+                },
+                capabilities: [{
+                    name: "style-control",
+                    scope: "room",
+                    actions: ["set-color"]
+                }, {
+                    name: "theme-registry",
+                    scope: "global",
+                    actions: ["read-theme"]
+                }, {
+                    name: "workspace-host",
+                    scope: "global",
+                    actions: ["open-context"],
+                    room: "workspace.host"
+                }]
+            }
+        };
+
+        expect(resolveDeclaredCapabilities(definition)).toEqual([{
+            name: "style-control",
+            scope: "room",
+            actions: ["set-color"],
+            room: "workspace.left.panel"
+        }, {
+            name: "theme-registry",
+            scope: "global",
+            actions: ["read-theme"]
+        }, {
+            name: "workspace-host",
+            scope: "global",
+            actions: ["open-context"],
+            room: "workspace.host"
+        }]);
+    });
+
     it("resolves required and optional capability refs from manifest requires", () => {
         let definition = {
             manifest: {

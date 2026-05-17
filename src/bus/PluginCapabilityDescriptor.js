@@ -42,7 +42,22 @@ function resolveManifest(definition = null) {
         : null;
 }
 
-function normalizeCapabilityDeclaration(input = null) {
+function resolveRuntimeRoom(definition = null) {
+    let runtime = definition != null && definition.runtime != null && typeof definition.runtime === "object"
+        ? definition.runtime
+        : null;
+    let manifest = resolveManifest(definition);
+    let manifestRuntime = manifest != null && manifest.runtime != null && typeof manifest.runtime === "object"
+        ? manifest.runtime
+        : null;
+
+    return resolveString(runtime != null ? runtime.room : null)
+        || resolveString(manifestRuntime != null ? manifestRuntime.room : null);
+}
+
+function normalizeCapabilityDeclaration(input = null, {
+    room = null
+} = {}) {
     if (input == null || typeof input !== "object") {
         return null;
     }
@@ -55,19 +70,21 @@ function normalizeCapabilityDeclaration(input = null) {
         return null;
     }
 
-    let room = resolveString(input.room);
-    return room != null
-        ? {
-            name: name,
-            scope: scope,
-            actions: actions,
-            room: room
-        }
-        : {
-            name: name,
-            scope: scope,
-            actions: actions
-        };
+    let descriptor = {
+        name: name,
+        scope: scope,
+        actions: actions
+    };
+    let declaredRoom = resolveString(input.room);
+    let defaultRoom = resolveString(room);
+
+    if (declaredRoom != null) {
+        descriptor.room = declaredRoom;
+    } else if (!Object.prototype.hasOwnProperty.call(input, "room") && scope !== "global" && defaultRoom != null) {
+        descriptor.room = defaultRoom;
+    }
+
+    return descriptor;
 }
 
 function normalizeCapabilityRef(input = null) {
@@ -93,9 +110,12 @@ export function resolveDeclaredCapabilities(definition = null) {
         ? manifest.capabilities
         : [];
     let normalized = [];
+    let runtimeRoom = resolveRuntimeRoom(definition);
 
     for (let i = 0; i < values.length; i++) {
-        let descriptor = normalizeCapabilityDeclaration(values[i]);
+        let descriptor = normalizeCapabilityDeclaration(values[i], {
+            room: runtimeRoom
+        });
         if (descriptor != null) {
             normalized.push(cloneValue(descriptor));
         }
