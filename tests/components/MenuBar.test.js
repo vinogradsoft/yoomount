@@ -596,6 +596,45 @@ describe("MenuBar", () => {
         });
     });
 
+    it("rejects menu payloads with inconsistent runtime targets", () => {
+        let menuBar = new MenuBar();
+        let adapter = new MenuBarTransportAdapter(menuBar);
+
+        expect(() => menuBar.createMenuItems({
+            pluginId: "OtherTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            },
+            menus: [{
+                path: "Tools/Inspector"
+            }]
+        })).toThrow("Menu runtime target identity fields must agree");
+
+        expect(() => menuBar.createMenuItems({
+            menus: [{
+                path: "Tools/Inspector",
+                instanceId: "leftInspectorTool",
+                target: {
+                    pluginId: "InspectorTool",
+                    instanceId: "rightInspectorTool"
+                }
+            }]
+        })).toThrow("Menu runtime target identity fields must agree");
+
+        expect(() => adapter.executeMenuCommand({
+            type: "free-command",
+            pluginId: "OtherTool",
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            },
+            command: {
+                message: "INSPECT"
+            }
+        })).toThrow("Menu command target identity fields must agree");
+    });
+
     it("updates menu item presentation without rebinding its command", () => {
         let menuBar = new MenuBar();
         let executor = {

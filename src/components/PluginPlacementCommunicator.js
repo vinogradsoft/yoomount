@@ -2,7 +2,10 @@ import {
     createPlatformUiJobMessage,
     resolvePluginPlacementToggleMessageName
 } from "../bus/PlatformUiMessageNames";
-import {normalizeHostedPluginRef} from "./HostedPluginReference";
+import {
+    assertHostedPluginRefIdentityConsistent,
+    normalizeHostedPluginRef
+} from "./HostedPluginReference";
 
 export default class PluginPlacementCommunicator {
 
@@ -12,6 +15,7 @@ export default class PluginPlacementCommunicator {
 
     communication(command, data) {
         let messageName = resolvePluginPlacementToggleMessageName(data != null ? data.placementArea : null);
+        assertHostedPluginRefIdentityConsistent(data, "Plugin placement target identity fields must agree");
         let target = normalizeHostedPluginRef(data != null && data.target != null ? data.target : data);
         if (messageName == null
             || target == null

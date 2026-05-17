@@ -6,7 +6,10 @@ import InsertMenuMutation from "./menu/InsertMenuMutation";
 import RemoveMenuMutation from "./menu/RemoveMenuMutation";
 import UpdateMenuMutation from "./menu/UpdateMenuMutation";
 import SingleSelectedModel from "./SingleSelectedModel";
-import {normalizeHostedPluginRef} from "./HostedPluginReference";
+import {
+    assertHostedPluginRefIdentityConsistent,
+    normalizeHostedPluginRef
+} from "./HostedPluginReference";
 
 export default class MenuBar extends Container {
 
@@ -37,6 +40,7 @@ export default class MenuBar extends Container {
 
     createMenuItems(input = {}) {
         let source = input != null && typeof input === "object" ? input : {};
+        assertHostedPluginRefIdentityConsistent(source, "Menu runtime target identity fields must agree");
         let menus = Array.isArray(source.menus) ? source.menus : [];
         let pluginId = source.pluginId;
         let instanceId = source.instanceId;
@@ -48,6 +52,10 @@ export default class MenuBar extends Container {
             });
         let placementArea = source.placementArea;
         let max = menus.length;
+
+        for (let i = 0; i < max; i++) {
+            assertHostedPluginRefIdentityConsistent(menus[i], "Menu runtime target identity fields must agree");
+        }
 
         this.menuMutationAssistant.setStrategy(new InsertMenuMutation());
 
@@ -401,6 +409,7 @@ class MenuHandler {
     }
 
     createCommandSpec(params) {
+        assertHostedPluginRefIdentityConsistent(params, "Menu runtime target identity fields must agree");
         if (params != null && Reflect.has(params, 'command')) {
             let target = normalizeHostedPluginRef(params.target != null
                 ? params.target

@@ -196,7 +196,9 @@ Placement-команды, которые просят panel/host показат�
 PluginId-only placement допустим только как короткая форма для заведомо
 однозначного plugin definition. Runtime-created menu/placement messages должны
 передавать identity только через `meta.target`; top-level `pluginId` и
-`instanceId` рядом с `target` не являются canonical output.
+`instanceId` рядом с `target` не являются canonical output. Если старый вход все
+же передает top-level identity рядом с `target`, эти поля обязаны совпадать с
+`target`.
 
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и

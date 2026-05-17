@@ -1,7 +1,10 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import FreeCommandCommunicator from "../FreeCommandCommunicator";
 import PluginPlacementCommunicator from "../PluginPlacementCommunicator";
-import {normalizeHostedPluginRef} from "../HostedPluginReference";
+import {
+    assertHostedPluginRefIdentityConsistent,
+    normalizeHostedPluginRef
+} from "../HostedPluginReference";
 import {resolveAcceptedMessageDescriptors} from "../../bus/PluginDefinitionDescriptor";
 import {
     CREATE_MENU_ITEMS,
@@ -88,6 +91,8 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
         if (commandSpec == null || typeof commandSpec !== "object") {
             return false;
         }
+
+        assertHostedPluginRefIdentityConsistent(commandSpec, "Menu command target identity fields must agree");
 
         if (commandSpec.type === "plugin-placement") {
             return this.pluginPlacementCommunicator.communication(null, {

@@ -47,4 +47,21 @@ describe("PluginPlacementCommunicator", () => {
         expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
+    it("rejects placement commands with inconsistent runtime targets", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let communicator = new PluginPlacementCommunicator(sender);
+
+        expect(() => communicator.communication("ignored", {
+            pluginId: "OtherTool",
+            target: {
+                pluginId: "PeenTool",
+                instanceId: "peenToolLeft"
+            },
+            placementArea: "instruments"
+        })).toThrow("Plugin placement target identity fields must agree");
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+    });
+
 });
