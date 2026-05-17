@@ -31,6 +31,45 @@ function resolvePluginInstanceResolver(getRuntime = null) {
         : null;
 }
 
+function cloneValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function createRequirementDiagnostic(requirement = null, providers = [], {
+    resolverAvailable = true
+} = {}) {
+    let status = "missing";
+    if (resolverAvailable !== true) {
+        status = "unknown";
+    } else if (providers.length > 1) {
+        status = "ambiguous";
+    } else if (providers.length === 1) {
+        status = providers[0].ready === true
+            ? "ready"
+            : providers[0].deferred === true
+                ? "deferred"
+                : "not-ready";
+    }
+
+    return {
+        requirement: cloneValue(requirement),
+        status: status,
+        providers: cloneValue(providers)
+    };
+}
+
 export function createPluginRuntimeDebugApi(getRuntime = null) {
     function describePlugin(plugin, runtimeCoordinator = null) {
         let definitionRegistry = api.getPluginDefinitionRegistry();
@@ -142,6 +181,40 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
         describePlugin(ref) {
             let plugin = this.resolvePluginInstance(ref);
             return describePlugin(plugin, this.getRuntimeCoordinator());
+        },
+        describeRequirement(requirement, options = {}) {
+            let resolver = this.getCapabilityResolver();
+            if (resolver == null || typeof resolver.describe !== "function") {
+                return createRequirementDiagnostic(requirement, [], {
+                    resolverAvailable: false
+                });
+            }
+
+            let providers = resolver.describe(requirement, {
+                requireReady: false,
+                allowDeferred: true,
+                ...options
+            });
+            return createRequirementDiagnostic(requirement, Array.isArray(providers) ? providers : []);
+        },
+        describePluginRequirements(ref, options = {}) {
+            let descriptor = this.describePlugin(ref);
+            if (descriptor == null) {
+                return null;
+            }
+
+            let requirements = descriptor.requirements != null && typeof descriptor.requirements === "object"
+                ? descriptor.requirements
+                : {};
+            let required = Array.isArray(requirements.required) ? requirements.required : [];
+            let optional = Array.isArray(requirements.optional) ? requirements.optional : [];
+
+            return {
+                pluginId: descriptor.pluginId,
+                instanceId: descriptor.instanceId,
+                required: required.map((requirement) => this.describeRequirement(requirement, options)),
+                optional: optional.map((requirement) => this.describeRequirement(requirement, options))
+            };
         },
         listPluginInstances(pluginId = null) {
             let registry = this.getPluginInstanceRegistry();

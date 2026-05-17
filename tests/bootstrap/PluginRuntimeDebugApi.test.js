@@ -3,6 +3,10 @@ import {
     createPluginRuntimeDebugApi,
     syncPluginRuntimeDebugApi
 } from "../../src/bootstrap/PluginRuntimeDebugApi.js";
+import CapabilityResolver from "../../src/bus/CapabilityResolver.js";
+import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
+import PluginInstanceRegistry from "../../src/bus/PluginInstanceRegistry.js";
+import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
 
 function createPlugin({
     name,
@@ -540,6 +544,156 @@ describe("PluginRuntimeDebugApi", () => {
             "workspace.left.tabs",
             "workspace.right.tabs"
         ]);
+    });
+
+    it("diagnoses capability requirements against available providers", () => {
+        function createProviderDefinition(instanceId, room) {
+            return {
+                pluginId: "SelectionProvider",
+                pluginType: "hidden",
+                runtime: {
+                    instanceName: instanceId,
+                    room: room
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                },
+                registerMeta: {
+                    pluginId: "SelectionProvider",
+                    instanceId: instanceId
+                },
+                manifest: {
+                    capabilities: [{
+                        name: "selection-provider",
+                        scope: "room",
+                        actions: ["read-selection"],
+                        room: room
+                    }],
+                    requires: {
+                        capabilities: [],
+                        optionalCapabilities: []
+                    }
+                }
+            };
+        }
+
+        let rightConsumer = createPlugin({
+            name: "rightConsumer",
+            pluginId: "SelectionConsumer",
+            instanceId: "rightConsumer",
+            room: "workspace.right.tabs",
+            definition: {
+                pluginId: "SelectionConsumer",
+                pluginType: "visible",
+                runtime: {
+                    instanceName: "rightConsumer",
+                    room: "workspace.right.tabs"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                },
+                registerMeta: {
+                    pluginId: "SelectionConsumer",
+                    instanceId: "rightConsumer"
+                },
+                manifest: {
+                    requires: {
+                        capabilities: [{
+                            name: "selection-provider",
+                            scope: "room"
+                        }],
+                        optionalCapabilities: [{
+                            name: "theme-registry",
+                            scope: "global"
+                        }]
+                    }
+                }
+            }
+        });
+        let leftProvider = createPlugin({
+            name: "leftProvider",
+            pluginId: "SelectionProvider",
+            instanceId: "leftProvider",
+            room: "workspace.left.tabs",
+            type: "hidden"
+        });
+        let rightProvider = createPlugin({
+            name: "rightProvider",
+            pluginId: "SelectionProvider",
+            instanceId: "rightProvider",
+            room: "workspace.right.tabs",
+            type: "hidden"
+        });
+        let definitionRegistry = new PluginDefinitionRegistry([
+            createProviderDefinition("leftProvider", "workspace.left.tabs"),
+            createProviderDefinition("rightProvider", "workspace.right.tabs")
+        ]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        instanceRegistry.register(leftProvider);
+        instanceRegistry.register(rightProvider);
+        instanceRegistry.register(rightConsumer);
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let capabilityResolver = new CapabilityResolver(definitionRegistry, instanceResolver);
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return definitionRegistry;
+            },
+            getPluginInstanceRegistry() {
+                return instanceRegistry;
+            },
+            getPluginInstanceResolver() {
+                return instanceResolver;
+            },
+            getCapabilityResolver() {
+                return capabilityResolver;
+            }
+        };
+        let api = createPluginRuntimeDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.describePluginRequirements({
+            instanceId: "rightConsumer"
+        })).toEqual({
+            pluginId: "SelectionConsumer",
+            instanceId: "rightConsumer",
+            required: [{
+                requirement: {
+                    name: "selection-provider",
+                    scope: "room",
+                    room: "workspace.right.tabs"
+                },
+                status: "ready",
+                providers: [{
+                    capability: {
+                        name: "selection-provider",
+                        scope: "room",
+                        actions: ["read-selection"],
+                        room: "workspace.right.tabs"
+                    },
+                    provider: {
+                        pluginId: "SelectionProvider",
+                        instanceId: "rightProvider",
+                        state: "active",
+                        visual: false
+                    },
+                    ready: true,
+                    deferred: false
+                }]
+            }],
+            optional: [{
+                requirement: {
+                    name: "theme-registry",
+                    scope: "global"
+                },
+                status: "missing",
+                providers: []
+            }]
+        });
     });
 
     it("syncs the grouped plugins namespace against the bootstrap debug root", () => {

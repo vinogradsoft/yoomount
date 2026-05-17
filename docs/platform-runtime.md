@@ -376,6 +376,12 @@ Capability declaration и `requires.capabilities` без явного `room` н�
 собственный runtime contract. Runtime debug descriptor показывает эти требования
 в `requirements.required` и `requirements.optional`.
 
+Debug API дополнительно диагностирует эти требования:
+`__CH_BOOTSTRAP_DEBUG__.plugins.describeRequirement(requirement)` показывает
+providers и статус `ready`, `deferred`, `not-ready`, `missing`, `ambiguous` или
+`unknown`; `describePluginRequirements(ref)` делает то же для всех required и
+optional requirements конкретного plugin instance.
+
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.
 
