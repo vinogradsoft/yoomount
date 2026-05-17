@@ -32,8 +32,8 @@ function createTabbedPaneDefinition(instanceName, room, src = "dist/tabbed-pane.
 
 describe("PluginAssemblyConfig", () => {
 
-    it("normalizes array shorthand definitions into a definition catalog plus assembly references", () => {
-        let normalized = normalizePluginAssemblyConfig([{
+    it("rejects array shorthand plugin definitions", () => {
+        let config = [{
             pluginId: "Plug",
             pluginType: "hidden",
             runtime: {
@@ -53,36 +53,35 @@ describe("PluginAssemblyConfig", () => {
             menus: [{
                 path: "Window/Plug"
             }]
-        }]);
+        }];
 
-        expect(normalized.catalog.getDefinition("Plug")).toMatchObject({
-            pluginId: "Plug",
-            runtime: {
-                lazyLoad: true,
-                deferredEndpointAllowed: true
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Plugin config must be an object with catalog and assembly; array shorthand is not supported");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 0,
+                assemblyEntries: 0,
+                issues: 1,
+                errors: 1,
+                warnings: 0
             },
-            transport: {
-                publish: {
-                    PONG: {}
-                }
-            }
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Plugin config must be an object with catalog and assembly; array shorthand is not supported"
+                })
+            ]
         });
-        expect(normalized.assembly).toEqual([{
-            pluginId: "Plug",
-            instanceId: null,
-            target: {
-                pluginId: "Plug",
-                instanceId: null
-            },
-            activation: {
-                eager: false
-            },
-            presentation: {},
-            menus: [{
-                path: "Window/Plug"
-            }],
-            overrides: {}
-        }]);
+    });
+
+    it("rejects non-array catalog and assembly fields", () => {
+        expect(() => normalizePluginAssemblyConfig({
+            catalog: {}
+        })).toThrow("plugins.catalog must be an array");
+        expect(() => normalizePluginAssemblyConfig({
+            assembly: {}
+        })).toThrow("plugins.assembly must be an array");
     });
 
     it("supports canonical catalog + assembly shape and manifest-based definitions", () => {

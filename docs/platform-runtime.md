@@ -148,6 +148,11 @@ runtime target, что и definition/instance. Каноническая форм
 fallback для panel/command hosts - `presentation.placementArea`. Top-level
 `placementArea` в assembly не является частью runtime config contract.
 
+Plugin config в runtime config имеет только canonical форму объекта:
+`plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит
+runtime assembly entries. Array shorthand, где весь `plugins` config является
+списком definitions, не является частью runtime contract и отклоняется.
+
 Assembly config можно диагностировать до bootstrap/publish через
 `diagnosePluginAssemblyConfig(pluginsConfig)` или
 `RuntimeConfig.getPluginAssemblyDiagnostics()`. После запуска тот же смысл

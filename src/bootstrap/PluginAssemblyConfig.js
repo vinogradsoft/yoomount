@@ -139,36 +139,6 @@ function normalizeAssemblyEntry(entry, definitionCatalog = null) {
     };
 }
 
-function normalizeLegacyPluginAssembly(pluginConfigs) {
-    let catalog = new PluginDefinitionCatalog(pluginConfigs);
-    let definitions = catalog.getDefinitions();
-    let assembly = [];
-
-    for (let i = 0; i < pluginConfigs.length; i++) {
-        let definition = definitions[i];
-        let rawEntry = pluginConfigs[i];
-        let instanceId = resolveAssemblyEntryInstanceId(rawEntry) || resolvePluginDefinitionInstanceId(definition);
-        assembly.push({
-            pluginId: definition.pluginId,
-            instanceId: instanceId,
-            target: createAssemblyTarget(definition.pluginId, instanceId),
-            activation: {
-                eager: definition.runtime.lazyLoad !== true
-            },
-            presentation: normalizeAssemblyPresentation(rawEntry),
-            menus: Array.isArray(rawEntry != null ? rawEntry.menus : null)
-                ? cloneValue(rawEntry.menus)
-                : [],
-            overrides: {}
-        });
-    }
-
-    return {
-        catalog: catalog,
-        assembly: assembly
-    };
-}
-
 function resolveCatalogInputs(pluginsConfig) {
     if (pluginsConfig == null || typeof pluginsConfig !== "object") {
         return [];
@@ -204,6 +174,29 @@ function createDiagnosticIssue(code, message, extra = {}) {
 
 function countIssuesBySeverity(issues = [], severity) {
     return issues.filter((issue) => issue.severity === severity).length;
+}
+
+function assertPluginAssemblyConfigShape(pluginsConfig = null) {
+    if (pluginsConfig == null || pluginsConfig instanceof PluginDefinitionCatalog) {
+        return;
+    }
+
+    if (Array.isArray(pluginsConfig)) {
+        throw new Error("Plugin config must be an object with catalog and assembly; array shorthand is not supported");
+    }
+
+    if (typeof pluginsConfig !== "object") {
+        throw new Error("Plugin config must be an object with catalog and assembly");
+    }
+
+    if (pluginsConfig.catalog != null
+        && !(Array.isArray(pluginsConfig.catalog) || pluginsConfig.catalog instanceof PluginDefinitionCatalog)) {
+        throw new Error("plugins.catalog must be an array");
+    }
+
+    if (pluginsConfig.assembly != null && !Array.isArray(pluginsConfig.assembly)) {
+        throw new Error("plugins.assembly must be an array");
+    }
 }
 
 function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
@@ -441,8 +434,8 @@ function appendNormalizedAssemblyDiagnostics(issues, normalized = {}) {
 
 export function diagnosePluginAssemblyConfig(pluginsConfig = null) {
     let issues = [];
-    let catalogInputs = Array.isArray(pluginsConfig) ? pluginsConfig : resolveCatalogInputs(pluginsConfig);
-    let assemblyInputs = Array.isArray(pluginsConfig) ? [] : resolveAssemblyInputs(pluginsConfig);
+    let catalogInputs = resolveCatalogInputs(pluginsConfig);
+    let assemblyInputs = resolveAssemblyInputs(pluginsConfig);
 
     appendRawCatalogDiagnostics(issues, catalogInputs);
     appendRawAssemblyDiagnostics(issues, assemblyInputs);
@@ -498,9 +491,7 @@ export function normalizePluginAssemblyConfig(pluginsConfig = null) {
         };
     }
 
-    if (Array.isArray(pluginsConfig)) {
-        return normalizeLegacyPluginAssembly(pluginsConfig);
-    }
+    assertPluginAssemblyConfigShape(pluginsConfig);
 
     let catalog = new PluginDefinitionCatalog(resolveCatalogInputs(pluginsConfig));
     let assemblyInputs = resolveAssemblyInputs(pluginsConfig);
