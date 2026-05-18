@@ -20,6 +20,22 @@ export function assertHostedPluginRefIdentityConsistent(ref = null, message = "H
     return assertPluginRuntimeTargetIdentityConsistent(ref, message);
 }
 
+export function hasHostedPluginTopLevelIdentity(ref = null) {
+    return ref != null
+        && typeof ref === "object"
+        && (Object.prototype.hasOwnProperty.call(ref, "pluginId")
+            || Object.prototype.hasOwnProperty.call(ref, "instanceId")
+            || Object.prototype.hasOwnProperty.call(ref, "instanceName"));
+}
+
+export function assertHostedPluginRefUsesTarget(ref = null, message = "Hosted plugin identity must be declared in target") {
+    if (hasHostedPluginTopLevelIdentity(ref)) {
+        throw new Error(message);
+    }
+
+    return true;
+}
+
 export function createHostedPluginRefKey(ref = null) {
     return createPluginRuntimeTargetKey(ref);
 }

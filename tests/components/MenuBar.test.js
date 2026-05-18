@@ -111,7 +111,10 @@ describe("MenuBar", () => {
         let adapter = new MenuBarTransportAdapter(menuBar);
         let handlers = adapter.getTransportHandlers().accept;
         let createPayload = {
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             placementArea: "workspace.palette",
             menus: [{path: "View/Palette"}]
         };
@@ -164,7 +167,10 @@ describe("MenuBar", () => {
 
         let menuItem = createFakeMenuItem();
         menuBar.menuHandler.menuItemCreated(createCreateEvent(menuItem, {
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             command: {
                 message: "COMMAND1",
                 data: {
@@ -238,7 +244,10 @@ describe("MenuBar", () => {
         let instrumentItem = createFakeMenuItem();
 
         menuBar.menuHandler.menuItemCreated(createCreateEvent(paletteItem, {
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             command: {
                 message: "COMMAND1",
                 data: {
@@ -247,7 +256,10 @@ describe("MenuBar", () => {
             }
         }));
         menuBar.menuHandler.menuItemCreated(createCreateEvent(instrumentItem, {
-            pluginId: "PeenTool2",
+            target: {
+                pluginId: "PeenTool2",
+                instanceId: null
+            },
             command: {
                 message: "COMMAND1",
                 data: {
@@ -397,7 +409,10 @@ describe("MenuBar", () => {
 
         let menuItem = createFakeMenuItem();
         menuBar.menuHandler.menuItemCreated(createCreateEvent(menuItem, {
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             command: {
                 message: "COMMAND1",
                 family: "request",
@@ -477,7 +492,10 @@ describe("MenuBar", () => {
 
         menuBar.setCommandExecutor(executor);
         menuBar.createMenuItems({
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             placementArea: "workspace.palette",
             menus: [{
                 path: "File/Open",
@@ -513,14 +531,17 @@ describe("MenuBar", () => {
         expect(executor.executeMenuCommand).not.toHaveBeenCalled();
     });
 
-    it("uses top-level menu owner fields as defaults without mutating menu entries", () => {
+    it("uses canonical menu entry targets without mutating menu entries", () => {
         let menuBar = new MenuBar();
         let executor = {
             executeMenuCommand: vi.fn(() => true)
         };
         let menuEntry = {
             path: "View/Palette",
-            pluginId: "EntryOwner",
+            target: {
+                pluginId: "EntryOwner",
+                instanceId: null
+            },
             command: {
                 message: "ENTRY_COMMAND"
             }
@@ -528,7 +549,10 @@ describe("MenuBar", () => {
 
         menuBar.setCommandExecutor(executor);
         menuBar.createMenuItems({
-            pluginId: "DefaultOwner",
+            target: {
+                pluginId: "DefaultOwner",
+                instanceId: null
+            },
             placementArea: "workspace.palette",
             menus: [menuEntry]
         });
@@ -542,7 +566,10 @@ describe("MenuBar", () => {
 
         expect(menuEntry).toEqual({
             path: "View/Palette",
-            pluginId: "EntryOwner",
+            target: {
+                pluginId: "EntryOwner",
+                instanceId: null
+            },
             command: {
                 message: "ENTRY_COMMAND"
             }
@@ -559,7 +586,7 @@ describe("MenuBar", () => {
         });
     });
 
-    it("uses top-level menu runtime target as command default", () => {
+    it("uses menu runtime target as command default", () => {
         let menuBar = new MenuBar();
         let executor = {
             executeMenuCommand: vi.fn(() => true)
@@ -596,43 +623,31 @@ describe("MenuBar", () => {
         });
     });
 
-    it("rejects menu payloads with inconsistent runtime targets", () => {
+    it("rejects menu payloads with top-level runtime identity", () => {
         let menuBar = new MenuBar();
         let adapter = new MenuBarTransportAdapter(menuBar);
 
         expect(() => menuBar.createMenuItems({
             pluginId: "OtherTool",
-            target: {
-                pluginId: "InspectorTool",
-                instanceId: "rightInspectorTool"
-            },
             menus: [{
                 path: "Tools/Inspector"
             }]
-        })).toThrow("Menu runtime target identity fields must agree");
+        })).toThrow("Menu runtime target identity must be declared in target");
 
         expect(() => menuBar.createMenuItems({
             menus: [{
                 path: "Tools/Inspector",
-                instanceId: "leftInspectorTool",
-                target: {
-                    pluginId: "InspectorTool",
-                    instanceId: "rightInspectorTool"
-                }
+                instanceId: "leftInspectorTool"
             }]
-        })).toThrow("Menu runtime target identity fields must agree");
+        })).toThrow("Menu runtime target identity must be declared in target");
 
         expect(() => adapter.executeMenuCommand({
             type: "free-command",
             pluginId: "OtherTool",
-            target: {
-                pluginId: "InspectorTool",
-                instanceId: "rightInspectorTool"
-            },
             command: {
                 message: "INSPECT"
             }
-        })).toThrow("Menu command target identity fields must agree");
+        })).toThrow("Menu command target identity must be declared in target");
     });
 
     it("updates menu item presentation without rebinding its command", () => {
@@ -643,7 +658,10 @@ describe("MenuBar", () => {
 
         menuBar.setCommandExecutor(executor);
         menuBar.createMenuItems({
-            pluginId: "PlugVis",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
             placementArea: "workspace.palette",
             menus: [{
                 path: "File/Open",

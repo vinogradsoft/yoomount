@@ -7,7 +7,7 @@ import RemoveMenuMutation from "./menu/RemoveMenuMutation";
 import UpdateMenuMutation from "./menu/UpdateMenuMutation";
 import SingleSelectedModel from "./SingleSelectedModel";
 import {
-    assertHostedPluginRefIdentityConsistent,
+    assertHostedPluginRefUsesTarget,
     normalizeHostedPluginRef
 } from "./HostedPluginReference";
 
@@ -40,33 +40,21 @@ export default class MenuBar extends Container {
 
     createMenuItems(input = {}) {
         let source = input != null && typeof input === "object" ? input : {};
-        assertHostedPluginRefIdentityConsistent(source, "Menu runtime target identity fields must agree");
+        assertHostedPluginRefUsesTarget(source, "Menu runtime target identity must be declared in target");
         let menus = Array.isArray(source.menus) ? source.menus : [];
-        let pluginId = source.pluginId;
-        let instanceId = source.instanceId;
-        let sourceTarget = normalizeHostedPluginRef(source.target != null
-            ? source.target
-            : {
-                pluginId: pluginId,
-                instanceId: instanceId
-            });
+        let sourceTarget = normalizeHostedPluginRef(source.target);
         let placementArea = source.placementArea;
         let max = menus.length;
 
         for (let i = 0; i < max; i++) {
-            assertHostedPluginRefIdentityConsistent(menus[i], "Menu runtime target identity fields must agree");
+            assertHostedPluginRefUsesTarget(menus[i], "Menu runtime target identity must be declared in target");
         }
 
         this.menuMutationAssistant.setStrategy(new InsertMenuMutation());
 
         for (let i = 0; i < max; i++) {
             let execParams = Object.assign({}, menus[i]);
-            let entryTarget = normalizeHostedPluginRef(execParams.target != null
-                ? execParams.target
-                : {
-                    pluginId: execParams.pluginId,
-                    instanceId: execParams.instanceId
-                }) || sourceTarget;
+            let entryTarget = normalizeHostedPluginRef(execParams.target) || sourceTarget;
             if (entryTarget != null) {
                 execParams.target = entryTarget;
                 delete execParams.pluginId;
@@ -402,14 +390,9 @@ class MenuHandler {
     }
 
     createCommandSpec(params) {
-        assertHostedPluginRefIdentityConsistent(params, "Menu runtime target identity fields must agree");
+        assertHostedPluginRefUsesTarget(params, "Menu runtime target identity must be declared in target");
         if (params != null && Reflect.has(params, 'command')) {
-            let target = normalizeHostedPluginRef(params.target != null
-                ? params.target
-                : {
-                    pluginId: params.pluginId,
-                    instanceId: params.instanceId
-                });
+            let target = normalizeHostedPluginRef(params.target);
             return {
                 type: "free-command",
                 target: target,
@@ -417,14 +400,8 @@ class MenuHandler {
             };
         }
 
-        let pluginId = params != null ? params.pluginId : null;
         let placementArea = params != null ? params.placementArea : null;
-        let target = normalizeHostedPluginRef(params != null && params.target != null
-            ? params.target
-            : {
-                pluginId: pluginId,
-                instanceId: params != null ? params.instanceId : null
-            });
+        let target = normalizeHostedPluginRef(params != null ? params.target : null);
         if (target == null || typeof placementArea !== "string" || placementArea.length < 1) {
             return null;
         }

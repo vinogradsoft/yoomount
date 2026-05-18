@@ -2,7 +2,7 @@ import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import FreeCommandCommunicator from "../FreeCommandCommunicator";
 import PluginPlacementCommunicator from "../PluginPlacementCommunicator";
 import {
-    assertHostedPluginRefIdentityConsistent,
+    assertHostedPluginRefUsesTarget,
     normalizeHostedPluginRef
 } from "../HostedPluginReference";
 import {resolveAcceptedMessageDescriptors} from "../../bus/PluginDefinitionDescriptor";
@@ -92,14 +92,11 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             return false;
         }
 
-        assertHostedPluginRefIdentityConsistent(commandSpec, "Menu command target identity fields must agree");
+        assertHostedPluginRefUsesTarget(commandSpec, "Menu command target identity must be declared in target");
 
         if (commandSpec.type === "plugin-placement") {
             return this.pluginPlacementCommunicator.communication(null, {
-                target: commandSpec.target || {
-                    pluginId: commandSpec.pluginId,
-                    instanceId: commandSpec.instanceId
-                },
+                target: commandSpec.target,
                 placementArea: commandSpec.placementArea
             });
         }
@@ -123,12 +120,7 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
     }
 
     resolveCommandTarget(commandSpec = null) {
-        return normalizeHostedPluginRef(commandSpec != null && commandSpec.target != null
-            ? commandSpec.target
-            : {
-                pluginId: commandSpec != null ? commandSpec.pluginId : null,
-                instanceId: commandSpec != null ? commandSpec.instanceId : null
-            });
+        return normalizeHostedPluginRef(commandSpec != null ? commandSpec.target : null);
     }
 
     resolveFreeCommandData(command) {

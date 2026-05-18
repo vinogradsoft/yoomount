@@ -261,6 +261,11 @@ external plugin - `layout.children` + `ExternalPluginHost`.
 metadata до сборки layout, поэтому host может запросить activation по target даже
 до того, как `DECLARE_PLUGIN_DEFINITION` уже обработан deferred runtime.
 
+Menu payloads use the same target rule: `CREATE_MENU_ITEMS` and menu command
+entries must declare plugin identity in `target`. Top-level
+`pluginId`/`instanceId` on menu payloads or entries are rejected as ambiguous
+legacy identity.
+
 Если один catalog definition используется несколькими assembly entries, каждый
 entry может задать свою `overrides.runtime.room`. Эта room становится default
 для `transport.accept`, `transport.publish`, `transport.subscribe` и capability
