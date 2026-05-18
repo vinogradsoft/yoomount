@@ -18,7 +18,10 @@ import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import ComponentTransportAdapter from "../../src/components/transport/ComponentTransportAdapter.js";
 import ComponentTransportParticipantFactory from "../../src/components/transport/ComponentTransportParticipantFactory.js";
-import {WORKSPACE_HOST_CAPABILITY_DECLARATION} from "../../src/planning/WorkspaceCapabilityNames.js";
+import {
+    WORKSPACE_HOST_CAPABILITY,
+    WORKSPACE_HOST_CAPABILITY_DECLARATION
+} from "../../src/planning/WorkspaceCapabilityNames.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
 class TestRoot extends Container {
@@ -534,6 +537,63 @@ describe("PlatformBootstrap", () => {
         expect(registeredPlugins[1].getPluginId()).toBe("InspectorTabs");
         expect(registeredPlugins[0].getInstanceId()).toBe("workspaceTabs");
         expect(registeredPlugins[1].getInstanceId()).toBe("inspectorTabs");
+    });
+
+    it("resolves workspace-host capability from the configured tabbed pane runtime participant", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let environment = bootstrap.createEnvironment({
+            children: [{
+                component: "TabbedPane",
+                role: "center",
+                runtime: {
+                    pluginId: "WorkspaceTabs",
+                    instanceName: "workspaceTabs",
+                    room: "workspace.host",
+                    capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+                }
+            }, {
+                component: "TabbedPane",
+                role: "right",
+                runtime: {
+                    pluginId: "InspectorTabs",
+                    instanceName: "inspectorTabs",
+                    room: "workspace.inspector.tabs",
+                    capabilities: []
+                }
+            }]
+        });
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let resolution = bus.getCapabilityResolver().resolve(WORKSPACE_HOST_CAPABILITY, {
+            scope: "global"
+        });
+        let inspector = bus.getPluginInstanceResolver().resolve({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        });
+
+        expect(resolution.provider).toMatchObject({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        });
+        expect(resolution.api.openContext({
+            contextId: "ctx-a",
+            title: "A"
+        })).toEqual({
+            index: 0,
+            contextId: "ctx-a"
+        });
+        expect(inspector.getCapabilityApi(WORKSPACE_HOST_CAPABILITY)).toBe(null);
     });
 
     it("builds a runtime plugin tree from env with project components and repeated component classes", () => {

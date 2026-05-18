@@ -5,6 +5,10 @@ import BusRouter from "../../../src/bus/BusRouter.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
 import {
+    WORKSPACE_HOST_CAPABILITY,
+    WORKSPACE_HOST_CAPABILITY_DECLARATION
+} from "../../../src/planning/WorkspaceCapabilityNames.js";
+import {
     TABBED_PANE_INTENT_FAMILY,
     TABBED_PANE_INTENT_ROOM,
     resolveTabbedPaneIntentDescriptor,
@@ -192,6 +196,49 @@ describe("TabbedPaneTransportAdapter", () => {
             }
         });
         expect(adapter.getCapabilityDeclarations()).toEqual([]);
+    });
+
+    it("exposes workspace-host capability through the runtime adapter contribution", () => {
+        let tabbedPane = new TabbedPane();
+        let adapter = new TabbedPaneTransportAdapter(tabbedPane);
+        let contextComponent = {id: "component-a"};
+        let contextApi = {id: "context-api-a"};
+        tabbedPane.setRuntimeContract({
+            pluginId: "WorkspaceTabs",
+            instanceName: "workspaceTabs",
+            room: "workspace.host",
+            capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
+        });
+
+        vi.spyOn(tabbedPane, "openContext").mockReturnValue({
+            index: 0,
+            contextId: "ctx-a"
+        });
+        vi.spyOn(tabbedPane, "getContextDescriptors").mockReturnValue([{
+            contextId: "ctx-a"
+        }]);
+        vi.spyOn(tabbedPane, "getContextComponent").mockReturnValue(contextComponent);
+        vi.spyOn(tabbedPane, "getContextApi").mockReturnValue(contextApi);
+
+        expect(adapter.getCapabilityDeclarations()).toEqual([WORKSPACE_HOST_CAPABILITY_DECLARATION]);
+
+        let api = adapter.getCapabilityApi(WORKSPACE_HOST_CAPABILITY);
+        expect(api).toBeTruthy();
+        expect(api.openContext({
+            title: "A"
+        })).toEqual({
+            index: 0,
+            contextId: "ctx-a"
+        });
+        expect(api.getContextDescriptors()).toEqual([{
+            contextId: "ctx-a"
+        }]);
+        expect(api.getContextComponent("ctx-a")).toBe(contextComponent);
+        expect(api.getContextApi("ctx-a")).toBe(contextApi);
+        expect(tabbedPane.openContext).toHaveBeenCalledWith({
+            title: "A"
+        });
+        expect(adapter.getCapabilityApi("unknown-capability")).toBe(null);
     });
 
 });

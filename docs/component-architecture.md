@@ -267,6 +267,8 @@ For tab systems:
 - `TabContainer` owns tab state
 - `TabbedPane` is a shell/coordinator for the logical unit
 - content lifecycle must not live inside `Tab`
+- workspace/editor capabilities must be attached to a concrete runtime
+  participant, not to the generic `TabbedPane` class
 - overflow presentation belongs to the tab container rendering/interactivity layer
 - hidden tab calculation must not become a second owner of tab state
 
@@ -291,4 +293,3 @@ Platform users should be able to:
 - plug in custom child components where the contract allows it
 - extend models by preserving expected methods
 - use the public logical unit API without depending on hidden internal helpers
-

@@ -1,10 +1,12 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
+import {createTabbedPaneWorkspaceHostCapabilityApi} from "../capabilities/TabbedPaneWorkspaceHostCapability";
 import {
     TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
 } from "../TabbedPaneIntentNames";
+import {WORKSPACE_HOST_CAPABILITY} from "../../planning/WorkspaceCapabilityNames";
 
 function resolveContextIdFromReference(component, reference) {
     return component != null && typeof component.resolveContextId === "function"
@@ -35,6 +37,29 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
             },
             subscribe: {}
         };
+    }
+
+    getCapabilityApi(capabilityName) {
+        if (capabilityName === WORKSPACE_HOST_CAPABILITY && this.hasCapabilityDeclaration(capabilityName)) {
+            return createTabbedPaneWorkspaceHostCapabilityApi(this.getComponent());
+        }
+
+        return super.getCapabilityApi(capabilityName);
+    }
+
+    hasCapabilityDeclaration(capabilityName) {
+        let declarations = this.getCapabilityDeclarations();
+        if (!Array.isArray(declarations)) {
+            return false;
+        }
+
+        for (let i = 0; i < declarations.length; i++) {
+            if (declarations[i] != null && declarations[i].name === capabilityName) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     acceptSelectTab(event) {

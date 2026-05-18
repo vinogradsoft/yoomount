@@ -5,7 +5,6 @@ import ComponentEvent from "./event/ComponentEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
-import {WORKSPACE_HOST_CAPABILITY} from "../planning/WorkspaceCapabilityNames";
 
 export const TABBED_PANE_CONTENT_SWITCH_STRATEGIES = Object.freeze({
     RETAIN_MOUNTED: "retain-mounted",
@@ -356,80 +355,6 @@ export default class TabbedPane extends Container {
 
     getType() {
         return "system";
-    }
-
-    hasWorkspaceHostCapabilityDeclaration() {
-        let declarations = this.getRuntimeCapabilityDeclarations();
-        if (!Array.isArray(declarations)) {
-            return false;
-        }
-
-        for (let i = 0; i < declarations.length; i++) {
-            if (declarations[i] != null && declarations[i].name === WORKSPACE_HOST_CAPABILITY) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    getCapabilityDeclarations() {
-        return this.getRuntimeCapabilityDeclarations() || [];
-    }
-
-    getCapabilityApi(capabilityName) {
-        if (capabilityName !== WORKSPACE_HOST_CAPABILITY) {
-            return null;
-        }
-        if (!this.hasWorkspaceHostCapabilityDeclaration()) {
-            return null;
-        }
-
-        let tabbedPane = this;
-        return {
-            openContext(input = {}) {
-                return tabbedPane.openContext(input);
-            },
-            closeContext(contextId) {
-                return tabbedPane.closeContext(contextId);
-            },
-            selectContext(contextId) {
-                return tabbedPane.selectContext(contextId);
-            },
-            moveContext(sourceContextId, targetContextId, position = "before") {
-                return tabbedPane.moveContext(sourceContextId, targetContextId, position);
-            },
-            updateContext(contextId, patch) {
-                return tabbedPane.updateContext(contextId, patch);
-            },
-            getContextDescriptors() {
-                return tabbedPane.getContextDescriptors();
-            },
-            getContextApi(contextId = null) {
-                return tabbedPane.getContextApi(contextId);
-            },
-            getActiveContextId() {
-                return tabbedPane.getActiveContextId();
-            },
-            getContextComponent(contextId) {
-                return tabbedPane.getContextComponent(contextId);
-            },
-            getSnapshotHistoryRuntime() {
-                return typeof tabbedPane.getSnapshotHistoryRuntime === "function"
-                    ? tabbedPane.getSnapshotHistoryRuntime()
-                    : null;
-            },
-            getEditorViews() {
-                if (typeof tabbedPane.getEditorViews !== "function") {
-                    return [];
-                }
-                let views = tabbedPane.getEditorViews();
-                return Array.isArray(views) ? views : [];
-            },
-            hasContext(contextId) {
-                return tabbedPane.hasContext(contextId);
-            }
-        };
     }
 
     setTabSpaceOverride(selector) {

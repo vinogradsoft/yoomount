@@ -683,6 +683,10 @@ lazy definitions, которые не смогут быть загружены �
 Нельзя привязывать workspace/editor смысл к базовому `TabbedPane`. `TabbedPane` -
 generic tab component. Workspace-host должен быть ролью, profile, adapter или
 capability конкретного экземпляра.
+В текущей реализации workspace-host API для `TabbedPane` живет в runtime adapter
+contribution: сам компонент хранит generic contexts/tabs/content API, а
+конкретный зарегистрированный runtime participant выдает workspace capability
+только если она явно объявлена в runtime contract instance.
 
 Нельзя строить кооперацию через глубокое доставание дочерних компонентов.
 
