@@ -1,4 +1,7 @@
-import {WORKSPACE_HOST_CAPABILITY} from "./WorkspaceCapabilityNames";
+import {
+    normalizeWorkspaceHostCapabilityQuery,
+    resolveWorkspaceHostCapability
+} from "./WorkspaceHostCapabilityResolution";
 
 function normalizeNullableString(value) {
     return typeof value === 'string' && value.length > 0 ? value : null;
@@ -72,9 +75,14 @@ function readContextData(descriptor) {
 
 export default class ExecutionContextResolver {
 
-    constructor({workspaceHost = null, capabilityResolver = null} = {}) {
+    constructor({
+        workspaceHost = null,
+        capabilityResolver = null,
+        workspaceHostCapabilityQuery = null
+    } = {}) {
         this.workspaceHost = workspaceHost;
         this.capabilityResolver = capabilityResolver;
+        this.workspaceHostCapabilityQuery = normalizeWorkspaceHostCapabilityQuery(workspaceHostCapabilityQuery);
     }
 
     setWorkspaceHost(workspaceHost) {
@@ -93,21 +101,24 @@ export default class ExecutionContextResolver {
         return this.capabilityResolver;
     }
 
+    setWorkspaceHostCapabilityQuery(query = null) {
+        this.workspaceHostCapabilityQuery = normalizeWorkspaceHostCapabilityQuery(query);
+    }
+
+    getWorkspaceHostCapabilityQuery() {
+        return normalizeWorkspaceHostCapabilityQuery(this.workspaceHostCapabilityQuery);
+    }
+
     resolveWorkspaceHost() {
         let workspaceHost = this.getWorkspaceHost();
         if (workspaceHost != null) {
             return workspaceHost;
         }
 
-        let capabilityResolver = this.getCapabilityResolver();
-        if (capabilityResolver == null || typeof capabilityResolver.resolve !== 'function') {
-            return null;
-        }
-
-        let resolution = capabilityResolver.resolve(WORKSPACE_HOST_CAPABILITY, {
-            scope: 'global'
-        });
-        return resolution != null && resolution.api != null ? resolution.api : null;
+        return resolveWorkspaceHostCapability(
+            this.getCapabilityResolver(),
+            this.getWorkspaceHostCapabilityQuery()
+        );
     }
 
     getSnapshotHistoryRuntime() {

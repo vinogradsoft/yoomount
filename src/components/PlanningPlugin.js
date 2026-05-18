@@ -109,6 +109,7 @@ export default class PlanningPlugin {
         workspaceHost = null,
         capabilityResolver = null,
         resolver = null,
+        workspaceHostCapabilityQuery = null,
         requestBuilder = null,
         validator = null,
         executor = null,
@@ -121,7 +122,8 @@ export default class PlanningPlugin {
         this.remoteAdapter = null;
         this.resolver = resolver || new ExecutionContextResolver({
             workspaceHost: workspaceHost,
-            capabilityResolver: capabilityResolver
+            capabilityResolver: capabilityResolver,
+            workspaceHostCapabilityQuery: workspaceHostCapabilityQuery
         });
         this.requestBuilder = requestBuilder || new PlanRequestBuilder({
             resolver: this.resolver
@@ -191,9 +193,22 @@ export default class PlanningPlugin {
             : null;
     }
 
+    setWorkspaceHostCapabilityQuery(query = null) {
+        if (this.resolver != null && typeof this.resolver.setWorkspaceHostCapabilityQuery === "function") {
+            this.resolver.setWorkspaceHostCapabilityQuery(query);
+        }
+    }
+
+    getWorkspaceHostCapabilityQuery() {
+        return this.resolver != null && typeof this.resolver.getWorkspaceHostCapabilityQuery === "function"
+            ? this.resolver.getWorkspaceHostCapabilityQuery()
+            : null;
+    }
+
     setResolver(resolver) {
         let workspaceHost = this.getWorkspaceHost();
         let capabilityResolver = this.getCapabilityResolver();
+        let workspaceHostCapabilityQuery = this.getWorkspaceHostCapabilityQuery();
         this.resolver = resolver;
 
         if (this.resolver != null && typeof this.resolver.setWorkspaceHost === "function") {
@@ -201,6 +216,9 @@ export default class PlanningPlugin {
         }
         if (this.resolver != null && typeof this.resolver.setCapabilityResolver === "function") {
             this.resolver.setCapabilityResolver(capabilityResolver);
+        }
+        if (this.resolver != null && typeof this.resolver.setWorkspaceHostCapabilityQuery === "function") {
+            this.resolver.setWorkspaceHostCapabilityQuery(workspaceHostCapabilityQuery);
         }
 
         if (this.requestBuilder != null && typeof this.requestBuilder.setResolver === "function") {

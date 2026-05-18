@@ -12,7 +12,7 @@ import {
     isOpenContextAlias,
     isWorkspaceReplayAlias
 } from "./WorkspaceReplayAliases";
-import {WORKSPACE_HOST_CAPABILITY} from "../planning/WorkspaceCapabilityNames";
+import {resolveWorkspaceHostCapability} from "../planning/WorkspaceHostCapabilityResolution";
 
 const MACRO_RECORD_MODE = "macro-record";
 
@@ -48,10 +48,7 @@ function getWorkspaceHost(bus) {
         return null;
     }
 
-    let resolution = resolver.resolve(WORKSPACE_HOST_CAPABILITY, {
-        scope: "global"
-    });
-    return resolution != null ? resolution.api : null;
+    return resolveWorkspaceHostCapability(resolver);
 }
 
 function getSelectedContextId(workspaceHost) {

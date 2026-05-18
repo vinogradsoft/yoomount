@@ -1,6 +1,7 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import ExecutionContextResolver from "../../src/planning/ExecutionContextResolver.js";
 import Snapshot from "../../src/components/Snapshot.js";
+import {WORKSPACE_HOST_CAPABILITY} from "../../src/planning/WorkspaceCapabilityNames.js";
 
 function createResolverFixture() {
     let hostedMap = new Map();
@@ -134,6 +135,29 @@ function createResolverFixture() {
 }
 
 describe("ExecutionContextResolver", () => {
+
+    it("resolves workspace host through a configured capability query", () => {
+        let workspaceHost = {id: "right-workspace"};
+        let capabilityResolver = {
+            resolve: vi.fn(() => ({
+                api: workspaceHost
+            }))
+        };
+        let resolver = new ExecutionContextResolver({
+            capabilityResolver: capabilityResolver,
+            workspaceHostCapabilityQuery: {
+                room: "workspace.right",
+                preferInstanceId: "rightWorkspace"
+            }
+        });
+
+        expect(resolver.resolveWorkspaceHost()).toBe(workspaceHost);
+        expect(capabilityResolver.resolve).toHaveBeenCalledWith(WORKSPACE_HOST_CAPABILITY, {
+            scope: "global",
+            room: "workspace.right",
+            preferInstanceId: "rightWorkspace"
+        });
+    });
 
     it("resolves context details from descriptors, hosted components and snapshot history", () => {
         let resolver = createResolverFixture();

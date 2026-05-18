@@ -89,6 +89,41 @@ describe("PlanningPlugin", () => {
         ]);
     });
 
+    it("passes a configured workspace-host capability query to planning resolution", () => {
+        let workspaceHost = createWorkspaceHost();
+        let capabilityResolver = {
+            resolve: vi.fn(() => ({
+                api: workspaceHost
+            }))
+        };
+        let sender = {
+            getBus() {
+                return {
+                    getCapabilityResolver() {
+                        return capabilityResolver;
+                    }
+                };
+            }
+        };
+        let plugin = new PlanningPlugin({
+            workspaceHostCapabilityQuery: {
+                room: "workspace.right",
+                preferInstanceId: "rightWorkspace"
+            }
+        });
+
+        plugin.setSender(sender);
+        plugin.buildRequest({
+            goal: "Inspect current document"
+        });
+
+        expect(capabilityResolver.resolve).toHaveBeenCalledWith(WORKSPACE_HOST_CAPABILITY, {
+            scope: "global",
+            room: "workspace.right",
+            preferInstanceId: "rightWorkspace"
+        });
+    });
+
     it("declares and emits planning messages with request/fact descriptors", () => {
         let sender = {
             sendMessage: vi.fn(() => true)

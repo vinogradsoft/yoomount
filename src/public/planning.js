@@ -34,6 +34,11 @@ export {
     WORKSPACE_HOST_CAPABILITY_DECLARATION
 } from "../planning/WorkspaceCapabilityNames";
 export {
+    DEFAULT_WORKSPACE_HOST_CAPABILITY_QUERY,
+    normalizeWorkspaceHostCapabilityQuery,
+    resolveWorkspaceHostCapability
+} from "../planning/WorkspaceHostCapabilityResolution";
+export {
     WORKSPACE_CLOSE_ACTIVE_CONTEXT,
     WORKSPACE_CLOSE_CONTEXT,
     WORKSPACE_HOST_ROOM,
