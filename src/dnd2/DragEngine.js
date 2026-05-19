@@ -98,7 +98,11 @@ export default class DragEngine {
 
         for (let key = 0; key < dropzones.length; key++) {
             let dropzone = dropzones[key];
-            let role = dropzone.dataset.hasOwnProperty('ymRole') ? dropzone.dataset['ymRole'] : null;
+            let role = dropzone.dataset.hasOwnProperty('dndRole')
+                ? dropzone.dataset['dndRole']
+                : dropzone.dataset.hasOwnProperty('ymRole')
+                    ? dropzone.dataset['ymRole']
+                    : null;
 
             if (role) {
                 let dropzoneName = dropzone.dataset['dndDropzone'];

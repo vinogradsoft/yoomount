@@ -227,6 +227,29 @@ describe("DragEngine", () => {
         expect(engine.currentContext).toBeUndefined();
     });
 
+    it("prefers dnd role over dom role for dropzone component children", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.dndRole = "default";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            }
+        };
+
+        engine.detectAndInstall(component);
+
+        expect(engine.contexts.get(dropzone).role).toBe("default");
+    });
+
     it("uses child DOM elements for dragover hit testing", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");

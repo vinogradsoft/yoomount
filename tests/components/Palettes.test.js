@@ -5,6 +5,7 @@ import Palettes from "../../src/components/Palettes.js";
 import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
 import TopBar from "../../src/components/TopBar.js";
+import PalettesDropZone from "../../src/dnd2/PalettesDropZone.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import {PALETTES_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
 
@@ -173,6 +174,36 @@ describe("Palettes", () => {
         palettes.setSelected(1);
 
         expect(palettes.moveSlotById("slot-a", "slot-c", "after")).toBe(true);
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-b",
+            "slot-c",
+            "slot-a"
+        ]);
+        expect(palettes.getSelectedSlotId()).toBe("slot-b");
+    });
+
+    it("drops slot reorder through palettes public api and preserves selection", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+        let dropZone = new PalettesDropZone();
+
+        first.setId("slot-a");
+        first.setPluginId("Alpha");
+        second.setId("slot-b");
+        second.setPluginId("Beta");
+        third.setId("slot-c");
+        third.setPluginId("Gamma");
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.add(third);
+        palettes.selectSlotById("slot-b");
+
+        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, 99, "default")).toBe(true);
+        expect(dropZone.drop(first, palettes, 0, "default", palettes, 99, "default")).toBe(true);
+
         expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
             "slot-b",
             "slot-c",
