@@ -96,6 +96,23 @@ describe("DragEngine", () => {
         expect(program.dragCondition(element, {})).toBe(false);
     });
 
+    it("does not mutate component trees from the base dropzone program", () => {
+        let program = new DropZoneProgram();
+        let dragged = {};
+        let fromComponent = {
+            removeComponent: vi.fn()
+        };
+        let toComponent = {
+            insertChild: vi.fn()
+        };
+
+        expect(program.getAcceptable()).toEqual([]);
+        expect(program.dropCondition(dragged, fromComponent, 1, "from", toComponent, 2, "to")).toBe(false);
+        expect(program.drop(dragged, fromComponent, 1, "from", toComponent, 2, "to")).toBe(false);
+        expect(fromComponent.removeComponent).not.toHaveBeenCalled();
+        expect(toComponent.insertChild).not.toHaveBeenCalled();
+    });
+
     it("makes drag ghost elements inert for pointer hit testing", () => {
         let engine = new DragEngine();
         let rootGhost = document.createElement("div");

@@ -57,7 +57,8 @@ export default class DropZoneProgram {
     }
 
     /**
-     *
+     * Базовая drop zone ничего не меняет. Компонент, который реально поддерживает drop,
+     * должен переопределить этот метод и работать через публичный API целевого компонента.
      * @param draggableComponent компонент который перетаскивается
      * @param fromDropzoneComponent компонент из которого перетаскивается
      * @param oldIndex индекс присвоенный в компоненте из которого перетаскивается
@@ -65,15 +66,10 @@ export default class DropZoneProgram {
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
      * @param newIndex валидный индекс вставки в компонентной модели
      * @param newRole слот в который будет положен компонент в новом местоположении
+     * @returns {boolean}
      */
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
-
-        if (fromDropzoneComponent === toDropzoneComponent) {
-            fromDropzoneComponent.removeComponent(draggableComponent);
-            toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
-        } else {
-            toDropzoneComponent.insertChild(draggableComponent, newRole, newIndex);
-        }
+        return false;
     }
 
     /**

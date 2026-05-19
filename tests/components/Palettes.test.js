@@ -201,9 +201,12 @@ describe("Palettes", () => {
         palettes.add(third);
         palettes.selectSlotById("slot-b");
 
+        let moveSlotToIndex = vi.spyOn(palettes, "moveSlotToIndex");
+
         expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, 2, "default")).toBe(true);
         expect(dropZone.drop(first, palettes, 0, "default", palettes, 2, "default")).toBe(true);
 
+        expect(moveSlotToIndex).toHaveBeenCalledWith("slot-a", 2);
         expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
             "slot-b",
             "slot-c",
