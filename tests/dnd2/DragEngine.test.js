@@ -89,6 +89,31 @@ describe("DragEngine", () => {
         expect(ghost.default).not.toBe(element);
     });
 
+    it("makes drag ghost elements inert for pointer hit testing", () => {
+        let engine = new DragEngine();
+        let rootGhost = document.createElement("div");
+        let nestedGhostPart = document.createElement("button");
+        let secondaryGhost = document.createElement("div");
+
+        rootGhost.setAttribute("draggable", "true");
+        nestedGhostPart.setAttribute("draggable", "true");
+        nestedGhostPart.style.pointerEvents = "auto";
+        rootGhost.appendChild(nestedGhostPart);
+
+        engine.prepareGhost({
+            default: rootGhost,
+            draggable: rootGhost,
+            secondary: secondaryGhost
+        });
+
+        expect(rootGhost.style.pointerEvents).toBe("none");
+        expect(nestedGhostPart.style.pointerEvents).toBe("none");
+        expect(secondaryGhost.style.pointerEvents).toBe("none");
+        expect(rootGhost.getAttribute("draggable")).toBe(null);
+        expect(nestedGhostPart.getAttribute("draggable")).toBe(null);
+        expect(rootGhost.getAttribute("aria-hidden")).toBe("true");
+    });
+
     it("binds draggable program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDraggableProgram();

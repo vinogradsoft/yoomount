@@ -405,6 +405,39 @@ export default class DragEngine {
         return payload;
     }
 
+    makeGhostElementInert(element) {
+        if (!isDomElement(element)) {
+            return;
+        }
+
+        let elements = [element].concat(Array.from(element.querySelectorAll("*")));
+        for (let i = 0; i < elements.length; i++) {
+            let item = elements[i];
+            item.style.pointerEvents = "none";
+            item.removeAttribute("draggable");
+        }
+        element.setAttribute("aria-hidden", "true");
+    }
+
+    prepareGhost(ghost) {
+        let elements = [];
+        if (isDomElement(ghost)) {
+            elements.push(ghost);
+        } else if (ghost != null && typeof ghost === "object") {
+            let keys = Object.keys(ghost);
+            for (let i = 0; i < keys.length; i++) {
+                let element = ghost[keys[i]];
+                if (isDomElement(element) && elements.indexOf(element) === -1) {
+                    elements.push(element);
+                }
+            }
+        }
+
+        for (let i = 0; i < elements.length; i++) {
+            this.makeGhostElementInert(elements[i]);
+        }
+    }
+
     resolveComponentElement(component) {
         if (component == null || typeof component.getHtml !== "function") {
             return null;
@@ -874,6 +907,7 @@ export default class DragEngine {
         e.dataTransfer.setData(this.component.draggableFormat, value);
         this.manager.currentDragged = this.component;
         this.manager.demoGhost = this.manager.normalizeGhost(this.createDemoFragment(this.component));
+        this.manager.prepareGhost(this.manager.demoGhost);
         this.manager.demoFragment = this.manager.resolveGhostElement(this.manager.demoGhost);
         if (!isDomElement(this.manager.demoFragment)) {
             e.preventDefault();
