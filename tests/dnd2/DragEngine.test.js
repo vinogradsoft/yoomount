@@ -2,6 +2,7 @@
 
 import {describe, expect, it, vi} from "vitest";
 import DragEngine from "../../src/dnd2/DragEngine.js";
+import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 import SpaceOrientation from "../../src/dnd2/geometry/SpaceOrientation.js";
 import $ from "../../src/utils/DOMUtils.js";
@@ -15,6 +16,43 @@ class AcceptingDropZoneProgram extends DropZoneProgram {
 
     getAcceptable() {
         return this.acceptedNames;
+    }
+
+}
+
+class BoundDraggableProgram extends DraggableProgram {
+
+    constructor() {
+        super("bound-draggable");
+        this.marker = "draggable-program";
+    }
+
+    dragCondition() {
+        if (this.marker !== "draggable-program") {
+            throw new Error("unbound draggable program");
+        }
+        return false;
+    }
+
+}
+
+class BoundDropZoneProgram extends DropZoneProgram {
+
+    constructor() {
+        super();
+        this.marker = "dropzone-program";
+    }
+
+    getAcceptable() {
+        return ["Slot"];
+    }
+
+    dropCondition() {
+        return this.marker === "dropzone-program";
+    }
+
+    drop() {
+        return this.marker === "dropzone-program";
     }
 
 }
@@ -34,6 +72,75 @@ describe("DragEngine", () => {
 
         expect(engine.horizontalDirection(1, {side: SpaceOrientation.RIGHT}, 0, 2)).toBe(1);
         expect(engine.horizontalDirection(1, {side: SpaceOrientation.LEFT}, 3, 3)).toBe(0);
+    });
+
+    it("creates role-keyed ghost objects by default", () => {
+        let element = document.createElement("div");
+        let program = new DraggableProgram("slot-root");
+        let ghost = program.createGhost({
+            getHtml() {
+                return $(element);
+            }
+        });
+
+        expect(ghost.default).toBeInstanceOf(Element);
+        expect(ghost.draggable).toBe(ghost.default);
+        expect(ghost.default).not.toBe(element);
+    });
+
+    it("binds draggable program callbacks to the program instance", () => {
+        let engine = new DragEngine();
+        let program = new BoundDraggableProgram();
+        let root = document.createElement("div");
+        let listeners = {};
+        root.dataset.dndDraggable = "bound-draggable";
+        root.addEventListener = function(type, listener) {
+            listeners[type] = listener;
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            }
+        };
+        let event = {
+            preventDefault: vi.fn(),
+            dataTransfer: {
+                setData: vi.fn(),
+                setDragImage: vi.fn()
+            }
+        };
+
+        engine.detectAndInstall(component);
+
+        expect(() => listeners.dragstart.handleEvent.call(listeners.dragstart, event)).not.toThrow();
+        expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it("binds dropzone program callbacks to the program instance", () => {
+        let engine = new DragEngine();
+        let program = new BoundDropZoneProgram();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            }
+        };
+
+        engine.detectAndInstall(component);
+        let context = engine.contexts.get(dropzone);
+
+        expect(context.dropCondition(null, null, -1, null, null, 0, null)).toBe(true);
+        expect(context.drop(null, null, -1, null, null, 0, null)).toBe(true);
     });
 
     it("resolves dragenter context by draggable component identity", () => {

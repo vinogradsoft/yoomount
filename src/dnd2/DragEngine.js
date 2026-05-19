@@ -5,6 +5,11 @@ import {DomElement} from "../utils/DOMUtils";
 import Container from "../components/Container.js";
 
 var engine = null;
+
+function isDomElement(value) {
+    return typeof Element !== "undefined" && value instanceof Element;
+}
+
 export default class DragEngine {
 
 
@@ -44,10 +49,10 @@ export default class DragEngine {
                     let removeActiveDraggableSelectors = this.emptyRemoveActiveDraggableSelectors;
                     let addDemoDraggableSelectors = this.defaultAddDemoDraggableSelectors;
                     let dragEnd = this.userDragEnd;
-                    let draggableCondition = draggableProgram.dragCondition;
-                    let convertFormat = draggableProgram.convertFormat;
-                    let dragImage = draggableProgram.dragImage;
-                    let createDemoFragment = draggableProgram.createGhost;
+                    let draggableCondition = draggableProgram.dragCondition.bind(draggableProgram);
+                    let convertFormat = draggableProgram.convertFormat.bind(draggableProgram);
+                    let dragImage = draggableProgram.dragImage.bind(draggableProgram);
+                    let createDemoFragment = draggableProgram.createGhost.bind(draggableProgram);
 
                     fragment.addEventListener('dragstart', {
                         handleEvent: this.dragstart,
@@ -140,8 +145,9 @@ export default class DragEngine {
                 let removeSelectorsActive = this.removeEmptySelectorsActive;
 
                 this.contexts.set(dropzone, new DnDContext(component, role, this, dropZoneProgram,
-                    acceptableComponentNames, dropzone, direction, threshold, getIndex, dropZoneProgram.dropCondition, addSelectorsActive,
-                    removeSelectorsActive, dropZoneProgram.drop));
+                    acceptableComponentNames, dropzone, direction, threshold, getIndex,
+                    dropZoneProgram.dropCondition.bind(dropZoneProgram), addSelectorsActive,
+                    removeSelectorsActive, dropZoneProgram.drop.bind(dropZoneProgram)));
             }
         }
     }
@@ -339,6 +345,62 @@ export default class DragEngine {
         return null;
     }
 
+    normalizeGhost(ghost, fallbackRole = "default") {
+        if (isDomElement(ghost)) {
+            let result = {};
+            result[fallbackRole] = ghost;
+            result.default = ghost;
+            result.draggable = ghost;
+            return result;
+        }
+
+        if (ghost != null && typeof ghost === "object") {
+            return ghost;
+        }
+
+        return {};
+    }
+
+    resolveGhostElement(ghost, role = null) {
+        if (isDomElement(ghost)) {
+            return ghost;
+        }
+
+        if (ghost == null || typeof ghost !== "object") {
+            return null;
+        }
+
+        if (role != null && isDomElement(ghost[role])) {
+            return ghost[role];
+        }
+        if (isDomElement(ghost.default)) {
+            return ghost.default;
+        }
+        if (isDomElement(ghost.draggable)) {
+            return ghost.draggable;
+        }
+
+        let keys = Object.keys(ghost);
+        for (let i = 0; i < keys.length; i++) {
+            if (isDomElement(ghost[keys[i]])) {
+                return ghost[keys[i]];
+            }
+        }
+        return null;
+    }
+
+    createDropGhostPayload(context) {
+        let ghost = this.normalizeGhost(this.demoGhost || this.demoFragment, context != null ? context.role : "default");
+        let payload = Object.assign({}, ghost);
+        if (!isDomElement(payload.draggable)) {
+            payload.draggable = this.resolveGhostElement(payload, context != null ? context.role : null);
+        }
+        if (context != null) {
+            payload.dropzoneElement = context.dropzoneElement;
+        }
+        return payload;
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -397,8 +459,17 @@ export default class DragEngine {
                         ) {
                             e.preventDefault();
                             context.addSelectorsActive(context);
-                            //TODO: надо вставлять DropZoneProgram.insertGhost
-                            context.component.ui.insertElement(context.dropzoneElement, this.manager.demoFragment, idx);
+                            context.dropzoneSettings.insertGhost(
+                                this.manager.currentDragged,
+                                this.manager.oldParentCurrentDragged,
+                                this.manager.oldIndexCurrentDragged,
+                                this.manager.oldRoleName,
+                                context.component,
+                                checkIdx,
+                                context.role,
+                                this.manager.createDropGhostPayload(context),
+                                idx
+                            );
                             this.manager.demoFragmentIndex = checkIdx;
                         }
                         if (
@@ -430,13 +501,22 @@ export default class DragEngine {
                         context.component,
                         checkIdx,
                         context.role
-                    )
-                ) {
+                )
+            ) {
                     e.preventDefault();
                     if (checkIdx !== demoIndex) {
                         context.addSelectorsActive(context);
-                        //TODO: надо вставлять DropZoneProgram.insertGhost
-                        context.component.ui.insertElement(context.dropzoneElement, this.manager.demoFragment, idx);
+                        context.dropzoneSettings.insertGhost(
+                            this.manager.currentDragged,
+                            this.manager.oldParentCurrentDragged,
+                            this.manager.oldIndexCurrentDragged,
+                            this.manager.oldRoleName,
+                            context.component,
+                            checkIdx,
+                            context.role,
+                            this.manager.createDropGhostPayload(context),
+                            idx
+                        );
                         this.manager.demoFragmentIndex = checkIdx;
                     }
                 } else {
@@ -465,8 +545,17 @@ export default class DragEngine {
                     let demoIndex = Array.from(childrenElements).indexOf(this.manager.demoFragment);
                     if (demoIndex === -1) {
                         context.addSelectorsActive(context);
-                        //TODO: надо вставлять DropZoneProgram.insertGhost
-                        context.component.ui.insertElement(context.dropzoneElement, this.manager.demoFragment, 0);
+                        context.dropzoneSettings.insertGhost(
+                            this.manager.currentDragged,
+                            this.manager.oldParentCurrentDragged,
+                            this.manager.oldIndexCurrentDragged,
+                            this.manager.oldRoleName,
+                            context.component,
+                            0,
+                            context.role,
+                            this.manager.createDropGhostPayload(context),
+                            0
+                        );
                         this.manager.demoFragmentIndex = 0;
                     }
                 }
@@ -483,7 +572,7 @@ export default class DragEngine {
             (e.clientX <= rect.left || e.clientX >= rect.right) ||
             (e.clientY <= rect.top || e.clientY >= rect.bottom)
         ) {
-            if (this.demoFragment.parentElement !== null) {
+            if (this.demoFragment != null && this.demoFragment.parentElement !== null) {
                 this.demoFragment.parentElement.removeChild(this.demoFragment);
             }
             context.removeSelectorsActive(context);
@@ -563,7 +652,15 @@ export default class DragEngine {
 
         e.dataTransfer.setData(this.component.draggableFormat, value);
         this.manager.currentDragged = this.component;
-        this.manager.demoFragment = this.createDemoFragment(this.component);
+        this.manager.demoGhost = this.manager.normalizeGhost(this.createDemoFragment(this.component));
+        this.manager.demoFragment = this.manager.resolveGhostElement(this.manager.demoGhost);
+        if (!isDomElement(this.manager.demoFragment)) {
+            e.preventDefault();
+            delete this.manager.currentDragged;
+            delete this.manager.demoGhost;
+            delete this.manager.demoFragment;
+            return;
+        }
 
         this.addActiveDraggableSelectors(draggable, this.component);
         this.addDemoDraggableSelectors(draggable, this.manager.demoFragment);
@@ -577,6 +674,10 @@ export default class DragEngine {
             this.manager.oldRoleName = roleName;
             this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexInRole(this.component, roleName);
             let roleElement = this.manager.oldParentCurrentDragged.getRoleTarget(roleName);
+            let roleGhostElement = this.manager.resolveGhostElement(this.manager.demoGhost, roleName);
+            if (isDomElement(roleGhostElement)) {
+                this.manager.demoFragment = roleGhostElement;
+            }
             this.manager.currentDragged.unmountFromDom();
             this.manager.oldParentCurrentDragged.ui.insertElement(
                 roleElement, this.manager.demoFragment, this.manager.oldIndexCurrentDragged);
@@ -587,6 +688,7 @@ export default class DragEngine {
         if (this.component !== this.manager.currentDragged) {
             delete this.manager.handleUuid;
             delete this.manager.demoFragment;
+            delete this.manager.demoGhost;
             delete this.manager.currentContext;
             delete this.manager.oldParentCurrentDragged;
             delete this.manager.oldRoleName;
@@ -607,6 +709,7 @@ export default class DragEngine {
 
         this.userDragEnd(draggableProgram, this.component);
         delete this.manager.demoFragment;
+        delete this.manager.demoGhost;
 
         if (this.manager.aborted) {
             this.manager.currentDragged.mountToDom(this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
@@ -629,7 +732,9 @@ export default class DragEngine {
     }
 
     defaultAddDemoDraggableSelectors(draggable, demoFragment) {
-        demoFragment.style.opacity = 0.4;
+        if (isDomElement(demoFragment)) {
+            demoFragment.style.opacity = 0.4;
+        }
     }
 
     userAddDemoDraggableSelectors(draggable, demoFragment) {
@@ -664,7 +769,11 @@ export default class DragEngine {
     }
 
     createDemoFragment(component) {
-        return component.getHtml().get().cloneNode(true);
+        let element = component.getHtml().get().cloneNode(true);
+        return {
+            default: element,
+            draggable: element
+        };
     }
 
 }

@@ -40,10 +40,14 @@ export default class DraggableProgram {
     /**
      * По умолчанию создает клон html перетаскиваемого компонента и помещает его в объект с ключом по роли
      * @param draggableComponent
-     * @returns {*}
+     * @returns {Object<string, Element>}
      */
     createGhost(draggableComponent) {
-        return draggableComponent.getHtml().get().cloneNode(true);
+        let element = draggableComponent.getHtml().get().cloneNode(true);
+        return {
+            default: element,
+            draggable: element
+        };
     }
 
     /**
