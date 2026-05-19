@@ -632,7 +632,14 @@ describe("DragEngine", () => {
             width: 100,
             height: 20
         }));
-        program.dropCondition = vi.fn(() => true);
+        program.dropCondition = vi.fn((
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex
+        ) => newIndex !== oldIndex);
         program.drop = vi.fn(() => true);
         program.insertGhost = vi.fn();
         dragged.name = "Slot";
@@ -710,15 +717,7 @@ describe("DragEngine", () => {
         let lastInsertGhostCall = program.insertGhost.mock.calls[program.insertGhost.mock.calls.length - 1];
         expect(lastInsertGhostCall[5]).toBe(2);
         expect(lastInsertGhostCall[8]).toBe(2);
-        expect(program.drop).toHaveBeenCalledWith(
-            dragged,
-            component,
-            2,
-            "panel-slots",
-            component,
-            2,
-            "panel-slots"
-        );
+        expect(program.drop).not.toHaveBeenCalled();
     });
 
 });

@@ -518,6 +518,14 @@ export default class DragEngine {
         return this.normalizeDropIndex(index, this.resolveDropzoneInsertionLimit(context, children));
     }
 
+    isOriginalDropPosition(context, index) {
+        return context != null
+            && context.component === this.oldParentCurrentDragged
+            && context.role === this.oldRoleName
+            && Number.isInteger(index)
+            && index === this.oldIndexCurrentDragged;
+    }
+
     resolveSideDropIndex(itemIndex, side, insertionLimit) {
         if (!Number.isInteger(itemIndex) || side == null) {
             return null;
@@ -621,7 +629,7 @@ export default class DragEngine {
                             childIdx,
                             insertionLimit,
                             rect,
-                            e,
+                            e
                         );
 
                         if (side === null) {
@@ -632,7 +640,7 @@ export default class DragEngine {
                             );
                             if (typeof this.manager.demoFragmentIndex !== "undefined" &&
                                 currentIndex !== null &&
-                                context.dropCondition(
+                                (context.dropCondition(
                                     this.manager.currentDragged,
                                     this.manager.oldParentCurrentDragged,
                                     this.manager.oldIndexCurrentDragged,
@@ -640,7 +648,7 @@ export default class DragEngine {
                                     context.component,
                                     currentIndex,
                                     context.role
-                                )
+                                ) || this.manager.isOriginalDropPosition(context, currentIndex))
                             ) {
                                 e.preventDefault();
                             }
@@ -663,7 +671,7 @@ export default class DragEngine {
                                 context.component,
                                 checkIdx,
                                 context.role
-                            )
+                            ) || this.manager.isOriginalDropPosition(context, checkIdx)
                         ) {
                             e.preventDefault();
                             context.addSelectorsActive(context);
@@ -710,7 +718,7 @@ export default class DragEngine {
                         context.component,
                         checkIdx,
                         context.role
-                )
+                ) || this.manager.isOriginalDropPosition(context, checkIdx)
             ) {
                     e.preventDefault();
                     if (checkIdx !== demoIndex) {
