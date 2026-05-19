@@ -534,6 +534,24 @@ export default class DragEngine {
         return this.normalizeDropIndex(index, this.resolveDropzoneInsertionLimit(context, children));
     }
 
+    resolveSideDropIndex(itemIndex, side, demoIndex, insertionLimit) {
+        if (!Number.isInteger(itemIndex) || side == null) {
+            return null;
+        }
+
+        let after = side.side === SpaceOrientation.BOTTOM || side.side === SpaceOrientation.RIGHT;
+        let before = side.side === SpaceOrientation.TOP || side.side === SpaceOrientation.LEFT;
+        if (!after && !before) {
+            return null;
+        }
+
+        let index = after ? itemIndex + 1 : itemIndex;
+        if (demoIndex !== -1 && demoIndex < index) {
+            index--;
+        }
+        return this.normalizeDropIndex(index, insertionLimit);
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -665,15 +683,7 @@ export default class DragEngine {
                 }
 
                 let idx = Array.from(childrenElements).indexOf(side.element);
-                let length = dropzoneItems.length;
-                if (length > 0) {
-                    length--;
-                }
-                idx = context.direction(idx, side, demoIndex, length);
-                let checkIdx = this.manager.normalizeDropIndex(
-                    demoIndex < idx && demoIndex !== -1 ? idx - 1 : idx,
-                    insertionLimit
-                );
+                let checkIdx = this.manager.resolveSideDropIndex(idx, side, demoIndex, insertionLimit);
                 if (checkIdx === null) {
                     return;
                 }

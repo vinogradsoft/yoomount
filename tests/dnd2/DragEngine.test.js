@@ -586,4 +586,120 @@ describe("DragEngine", () => {
         expect(program.insertGhost.mock.calls[0][8]).toBe(1);
     });
 
+    it("moves a raised bottom item ghost back to the end of the list", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let firstElement = document.createElement("div");
+        let secondElement = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        dropzone.appendChild(firstElement);
+        dropzone.appendChild(demoFragment);
+        dropzone.appendChild(secondElement);
+        root.appendChild(dropzone);
+        firstElement.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 20,
+            width: 100,
+            height: 20
+        }));
+        demoFragment.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 20,
+            right: 100,
+            bottom: 40,
+            width: 100,
+            height: 20
+        }));
+        secondElement.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 40,
+            right: 100,
+            bottom: 60,
+            width: 100,
+            height: 20
+        }));
+        program.dropCondition = vi.fn(() => true);
+        program.drop = vi.fn(() => true);
+        program.insertGhost = vi.fn();
+        dragged.name = "Slot";
+
+        let firstComponent = {
+            getHtml() {
+                return $(firstElement);
+            }
+        };
+        let secondComponent = {
+            getHtml() {
+                return $(secondElement);
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [firstComponent, secondComponent, dragged] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = component;
+        engine.oldIndexCurrentDragged = 2;
+        engine.oldRoleName = "panel-slots";
+        engine.demoFragment = demoFragment;
+        engine.demoFragmentIndex = 1;
+        engine.demoGhost = {
+            default: demoFragment,
+            draggable: demoFragment
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 70,
+                preventDefault: vi.fn()
+            });
+            engine.drop.call({manager: engine}, {
+                clientX: 10,
+                clientY: 70
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            component,
+            2,
+            "panel-slots",
+            component,
+            2,
+            "panel-slots"
+        );
+        expect(program.insertGhost.mock.calls[0][5]).toBe(2);
+        expect(program.insertGhost.mock.calls[0][8]).toBe(2);
+        expect(program.drop).toHaveBeenCalledWith(
+            dragged,
+            component,
+            2,
+            "panel-slots",
+            component,
+            2,
+            "panel-slots"
+        );
+    });
+
 });
