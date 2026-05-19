@@ -244,6 +244,24 @@ describe("DragEngine", () => {
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("program-format", "converted");
     });
 
+    it("requires a non-empty draggable program name when a template marks a draggable root", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        root.setAttribute("data-dnd-draggable", "");
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return new DraggableProgram("   ");
+            }
+        };
+
+        expect(() => engine.detectAndInstall(component)).toThrow(
+            "DraggableProgram.getName() must return a non-empty string."
+        );
+    });
+
     it("binds dropzone program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDropZoneProgram();
@@ -266,6 +284,63 @@ describe("DragEngine", () => {
 
         expect(context.dropCondition(null, null, -1, null, null, 0, null)).toBe(true);
         expect(context.drop(null, null, -1, null, null, 0, null)).toBe(true);
+    });
+
+    it("falls back to ym role when a dropzone template has no dnd role", () => {
+        let engine = new DragEngine();
+        let program = new BoundDropZoneProgram();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            }
+        };
+
+        engine.detectAndInstall(component);
+
+        expect(engine.contexts.get(dropzone).role).toBe("panel-slots");
+    });
+
+    it("requires a non-empty dropzone program name from the template", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        dropzone.setAttribute("data-dnd-dropzone", "");
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram() {
+                return new BoundDropZoneProgram();
+            }
+        };
+
+        expect(() => engine.detectAndInstall(component)).toThrow(
+            "data-dnd-dropzone must contain a non-empty program name."
+        );
+    });
+
+    it("normalizes dropzone threshold settings", () => {
+        let engine = new DragEngine();
+        let program = new DropZoneProgram();
+
+        program.setThreshold(1.7);
+        expect(engine.normalizeDropzoneThreshold(program)).toBe(1);
+
+        program.setThreshold(-0.4);
+        expect(engine.normalizeDropzoneThreshold(program)).toBe(0.4);
+
+        program.setThreshold("bad");
+        expect(engine.normalizeDropzoneThreshold(program)).toBe(0);
     });
 
     it("resolves dragenter context by draggable component identity", () => {

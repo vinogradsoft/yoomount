@@ -46,128 +46,178 @@ export default class DragEngine {
         return name.trim();
     }
 
-    detectAndInstall(component) {
+    resolveComponentRootElement(component) {
         let fragment = component.getHtml();
         if (fragment instanceof DomElement) {
             fragment = fragment.get();
         }
-        if (fragment.dataset) {
-            if (this.hasDndDraggableMarker(fragment)) {
-                let draggableProgram = component.getDraggableProgram();
-                if (draggableProgram instanceof DraggableProgram) {
-                    let draggableFormat = this.resolveDraggableFormat(draggableProgram);
-                    let handle = fragment.querySelector('[data-dnd-draghandle]');
-                    fragment.setAttribute("draggable", true);
+        return isDomElement(fragment) ? fragment : null;
+    }
 
-                    let addActiveDraggableSelectors = this.emptyAddActiveDraggableSelectors;
-                    let removeActiveDraggableSelectors = this.emptyRemoveActiveDraggableSelectors;
-                    let addDemoDraggableSelectors = this.defaultAddDemoDraggableSelectors;
-                    let dragEnd = this.userDragEnd;
-                    let draggableCondition = draggableProgram.dragCondition.bind(draggableProgram);
-                    let convertFormat = draggableProgram.convertFormat.bind(draggableProgram);
-                    let dragImage = draggableProgram.dragImage.bind(draggableProgram);
-                    let createDemoFragment = draggableProgram.createGhost.bind(draggableProgram);
-
-                    fragment.addEventListener('dragstart', {
-                        handleEvent: this.dragstart,
-                        component: component,
-                        addActiveDraggableSelectors: addActiveDraggableSelectors,
-                        addDemoDraggableSelectors: addDemoDraggableSelectors,
-                        draggableCondition: draggableCondition,
-                        convertFormat: convertFormat,
-                        dragImage: dragImage,
-                        createDemoFragment: createDemoFragment,
-                        manager: this
-                    });
-
-                    fragment.addEventListener('dragend', {
-                        handleEvent: this.dragend,
-                        component: component,
-                        userDragEnd: dragEnd,
-                        removeActiveDraggableSelectors: removeActiveDraggableSelectors,
-                        manager: this
-                    });
-
-                    if (handle) {
-                        handle.addEventListener('mousedown', {
-                            handleEvent: this.mousedown,
-                            component: component,
-                            manager: this
-                        });
-                        handle.addEventListener('mouseup', {
-                            handleEvent: this.mouseup,
-                            component: component,
-                            manager: this
-                        });
-                        component.draghandleElement = handle;
-                    }
-
-                    component.draggableFormat = draggableFormat;
-                    component.draggableElement = fragment;
-                }
-            }
+    installDraggable(component, fragment) {
+        if (!this.hasDndDraggableMarker(fragment)) {
+            return false;
         }
 
+        let draggableProgram = component.getDraggableProgram();
+        if (!(draggableProgram instanceof DraggableProgram)) {
+            return false;
+        }
+
+        let draggableFormat = this.resolveDraggableFormat(draggableProgram);
+        let handle = fragment.querySelector('[data-dnd-draghandle]');
+        fragment.setAttribute("draggable", true);
+
+        let addActiveDraggableSelectors = this.emptyAddActiveDraggableSelectors;
+        let removeActiveDraggableSelectors = this.emptyRemoveActiveDraggableSelectors;
+        let addDemoDraggableSelectors = this.defaultAddDemoDraggableSelectors;
+        let dragEnd = this.userDragEnd;
+        let draggableCondition = draggableProgram.dragCondition.bind(draggableProgram);
+        let convertFormat = draggableProgram.convertFormat.bind(draggableProgram);
+        let dragImage = draggableProgram.dragImage.bind(draggableProgram);
+        let createDemoFragment = draggableProgram.createGhost.bind(draggableProgram);
+
+        fragment.addEventListener('dragstart', {
+            handleEvent: this.dragstart,
+            component: component,
+            addActiveDraggableSelectors: addActiveDraggableSelectors,
+            addDemoDraggableSelectors: addDemoDraggableSelectors,
+            draggableCondition: draggableCondition,
+            convertFormat: convertFormat,
+            dragImage: dragImage,
+            createDemoFragment: createDemoFragment,
+            manager: this
+        });
+
+        fragment.addEventListener('dragend', {
+            handleEvent: this.dragend,
+            component: component,
+            userDragEnd: dragEnd,
+            removeActiveDraggableSelectors: removeActiveDraggableSelectors,
+            manager: this
+        });
+
+        if (handle) {
+            handle.addEventListener('mousedown', {
+                handleEvent: this.mousedown,
+                component: component,
+                manager: this
+            });
+            handle.addEventListener('mouseup', {
+                handleEvent: this.mouseup,
+                component: component,
+                manager: this
+            });
+            component.draghandleElement = handle;
+        }
+
+        component.draggableFormat = draggableFormat;
+        component.draggableElement = fragment;
+        return true;
+    }
+
+    resolveDropzoneRole(dropzone) {
+        if (dropzone.dataset.hasOwnProperty('dndRole')) {
+            return typeof dropzone.dataset['dndRole'] === "string" && dropzone.dataset['dndRole'].length > 0
+                ? dropzone.dataset['dndRole']
+                : null;
+        }
+        if (dropzone.dataset.hasOwnProperty('ymRole')) {
+            return typeof dropzone.dataset['ymRole'] === "string" && dropzone.dataset['ymRole'].length > 0
+                ? dropzone.dataset['ymRole']
+                : null;
+        }
+        return null;
+    }
+
+    resolveDropzoneProgramName(dropzone) {
+        let name = dropzone.dataset['dndDropzone'];
+        if (typeof name !== "string" || name.trim().length < 1) {
+            throw new Error("data-dnd-dropzone must contain a non-empty program name.");
+        }
+        return name.trim();
+    }
+
+    resolveDropzoneAcceptable(dropZoneProgram) {
+        let acceptableComponentNames = dropZoneProgram.getAcceptable();
+        if (!Array.isArray(acceptableComponentNames) || acceptableComponentNames.length < 1) {
+            throw new Error('An unexpected value is acceptable. An array of component names is expected.');
+        }
+        return acceptableComponentNames;
+    }
+
+    resolveDropzoneDirection(dropZoneProgram) {
+        let dropZoneProgramDirection = dropZoneProgram.getDirection();
+        if (dropZoneProgramDirection === 'vertical') {
+            return {
+                direction: this.verticalDirection.bind(this),
+                getIndex: this.getIndexWithVerticalDirection.bind(this)
+            };
+        }
+        if (dropZoneProgramDirection === 'horizontal') {
+            return {
+                direction: this.horizontalDirection.bind(this),
+                getIndex: this.getIndexWithHorizontalDirection.bind(this)
+            };
+        }
+        throw new Error('Incorrect direction setting. "vertical" or "horizontal" is expected.');
+    }
+
+    normalizeDropzoneThreshold(dropZoneProgram) {
+        let customThreshold = Math.abs(dropZoneProgram.getThreshold());
+        if (isNaN(customThreshold)) {
+            customThreshold = 0
+        }
+        if (customThreshold > 1) {
+            customThreshold = 1;
+        }
+        return customThreshold;
+    }
+
+    createDropzoneContext(component, dropzone) {
+        let role = this.resolveDropzoneRole(dropzone);
+        if (role == null) {
+            return null;
+        }
+
+        let dropzoneName = this.resolveDropzoneProgramName(dropzone);
+        let dropZoneProgram = component.getDropZoneProgram(dropzoneName);
+        if (dropZoneProgram == null) {
+            return null;
+        }
+
+        let acceptableComponentNames = this.resolveDropzoneAcceptable(dropZoneProgram);
+        let direction = this.resolveDropzoneDirection(dropZoneProgram);
+        let threshold = this.normalizeDropzoneThreshold(dropZoneProgram);
+        let addSelectorsActive = this.addEmptySelectorsActive;
+        let removeSelectorsActive = this.removeEmptySelectorsActive;
+
+        return new DnDContext(component, role, this, dropZoneProgram,
+            acceptableComponentNames, dropzone, direction.direction, threshold, direction.getIndex,
+            dropZoneProgram.dropCondition.bind(dropZoneProgram), addSelectorsActive,
+            removeSelectorsActive, dropZoneProgram.drop.bind(dropZoneProgram));
+    }
+
+    installDropzones(component, fragment) {
         let dropzones = fragment.querySelectorAll(`[data-dnd-dropzone]`);
 
         for (let key = 0; key < dropzones.length; key++) {
             let dropzone = dropzones[key];
-            let role = dropzone.dataset.hasOwnProperty('dndRole')
-                ? dropzone.dataset['dndRole']
-                : dropzone.dataset.hasOwnProperty('ymRole')
-                    ? dropzone.dataset['ymRole']
-                    : null;
-
-            if (role) {
-                let dropzoneName = dropzone.dataset['dndDropzone'];
-                let dropZoneProgram = component.getDropZoneProgram(dropzoneName);
-
-                if (dropZoneProgram === null) {
-                    continue;
-                }
-
-                let acceptableComponentNames = dropZoneProgram.getAcceptable();
-                if (!Array.isArray(acceptableComponentNames) || acceptableComponentNames.length < 1) {
-                    throw new Error('An unexpected value is acceptable. An array of component names is expected.');
-                }
-
-                let direction = null;
-                let getIndex = null;
-
-
-                let dropZoneProgramDirection = dropZoneProgram.getDirection();
-                if (dropZoneProgramDirection === 'vertical') {
-                    direction = this.verticalDirection.bind(this);
-                    getIndex = this.getIndexWithVerticalDirection.bind(this);
-                } else if (dropZoneProgramDirection === 'horizontal') {
-                    direction = this.horizontalDirection.bind(this);
-                    getIndex = this.getIndexWithHorizontalDirection.bind(this);
-                } else {
-                    throw new Error('Incorrect direction setting. "vertical" or "horizontal" is expected.');
-                }
-
-                let threshold = null;
-
-                let customThreshold = Math.abs(dropZoneProgram.getThreshold());
-                if (isNaN(customThreshold)) {
-                    customThreshold = 0
-                }
-
-                if (customThreshold > 1) {
-                    customThreshold = 1;
-                }
-
-                threshold = customThreshold;
-
-                let addSelectorsActive = this.addEmptySelectorsActive;
-                let removeSelectorsActive = this.removeEmptySelectorsActive;
-
-                this.contexts.set(dropzone, new DnDContext(component, role, this, dropZoneProgram,
-                    acceptableComponentNames, dropzone, direction, threshold, getIndex,
-                    dropZoneProgram.dropCondition.bind(dropZoneProgram), addSelectorsActive,
-                    removeSelectorsActive, dropZoneProgram.drop.bind(dropZoneProgram)));
+            let context = this.createDropzoneContext(component, dropzone);
+            if (context != null) {
+                this.contexts.set(dropzone, context);
             }
         }
+    }
+
+    detectAndInstall(component) {
+        let fragment = this.resolveComponentRootElement(component);
+        if (fragment == null) {
+            return;
+        }
+
+        this.installDraggable(component, fragment);
+        this.installDropzones(component, fragment);
     }
 
     executeAfterCreatingAll(topAncestor) {
@@ -219,16 +269,6 @@ export default class DragEngine {
 
     removeEmptySelectorsActive(context) {
 
-    }
-
-    defaultDropCondition(draggableComponent, oldDropzoneComponent, oldIndex, oldRoleName,
-                         newDropzoneComponent, index, newRoleName) {
-        return true;
-    }
-
-    defaultDrop(draggableComponent, oldDropzoneComponent, oldIndex,
-                oldRoleName, newDropzoneComponent, newIndex, newRoleName) {
-        newDropzoneComponent.insertChild(draggableComponent, newRoleName, newIndex);
     }
 
     getIndexWithVerticalDirection(idx, e, rect, threshold, demoIndex) {
