@@ -89,6 +89,13 @@ describe("DragEngine", () => {
         expect(ghost.default).not.toBe(element);
     });
 
+    it("denies dragging from the base draggable program by default", () => {
+        let program = new DraggableProgram("base-handle");
+        let element = document.createElement("div");
+
+        expect(program.dragCondition(element, {})).toBe(false);
+    });
+
     it("makes drag ghost elements inert for pointer hit testing", () => {
         let engine = new DragEngine();
         let rootGhost = document.createElement("div");

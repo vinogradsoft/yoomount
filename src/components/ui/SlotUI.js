@@ -3,7 +3,7 @@ import container from '../html/slot-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import DraggableProgram from "../../dnd2/DraggableProgram";
+import SlotDraggableProgram from "../../dnd2/SlotDraggableProgram";
 
 var ui = null;
 
@@ -76,7 +76,7 @@ export default class SlotUI extends ComponentUI {
 
     createHtml(component) {
         super.createHtml(component);
-        component.setDraggableProgram(new DraggableProgram('slot-root'));
+        component.setDraggableProgram(new SlotDraggableProgram());
         this.dragEngine.detectAndInstall(component);
     }
 

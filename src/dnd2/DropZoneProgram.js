@@ -27,6 +27,7 @@ export default class DropZoneProgram {
 
     /**
      * Имена компонентов, которые может принять drop zone.
+     * Сравниваются с draggableComponent.getName(), а не с DraggableProgram.getName().
      * @returns {string[]}
      */
     getAcceptable() {
@@ -39,7 +40,7 @@ export default class DropZoneProgram {
      * @param oldIndex индекс присвоенный в компоненте из которого перетаскивается
      * @param oldRole слот компонента из которого перетаскивается
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
-     * @param newIndex индекс который должен получить в моменте drop
+     * @param newIndex валидный индекс вставки в компонентной модели; движок нормализует его до вызова
      * @param newRole слот в который будет положен компонент в новом местоположении
      * @returns {boolean}
      */
@@ -62,7 +63,7 @@ export default class DropZoneProgram {
      * @param oldIndex индекс присвоенный в компоненте из которого перетаскивается
      * @param oldRole слот компонента из которого перетаскивается
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
-     * @param newIndex индекс который должен получить в моменте drop
+     * @param newIndex валидный индекс вставки в компонентной модели
      * @param newRole слот в который будет положен компонент в новом местоположении
      */
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
@@ -105,9 +106,8 @@ export default class DropZoneProgram {
     }
 
     /**
-     * надо продумать тот вариант когда уходит курсор с объекта чтобы венуть style обратно
      * Этот метод должен вызываться когда dropCondition() == false чтобы как то модифицировать компоненты или как то по
-     * другому, если надо показать, что перетаскивать сюда запрещено
+     * другому, если надо показать, что перетаскивать сюда запрещено.
      * @param draggableComponent
      * @param fromDropzoneComponent
      * @param oldIndex
@@ -129,7 +129,6 @@ export default class DropZoneProgram {
         ghost,
         targetIndexHtml
     ) {
-        toDropzoneComponent.getHtml().get().children[targetIndexHtml].style.backgroundColor = 'red';
     }
 
 }

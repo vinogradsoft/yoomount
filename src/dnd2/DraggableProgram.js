@@ -13,13 +13,15 @@ export default class DraggableProgram {
     }
 
     /**
-     * По умолчанию не дает стартовать перетаскиванию
+     * Имя drag handle/program, которое кладется в dataTransfer format.
+     * DropZoneProgram.getAcceptable() сравнивается не с этим именем, а с именем компонента.
+     * По умолчанию не дает стартовать перетаскиванию.
      * @param draggableHtmlElement html за который тащат
      * @param draggableComponent перетаскиваемы компонент
      * @returns {boolean} true - можно тащить, иначе false
      */
     dragCondition(draggableHtmlElement, draggableComponent) {
-        return true;
+        return false;
     }
 
     /**
@@ -38,7 +40,9 @@ export default class DraggableProgram {
     }
 
     /**
-     * По умолчанию создает клон html перетаскиваемого компонента и помещает его в объект с ключом по роли
+     * По умолчанию создает клон html перетаскиваемого компонента и помещает его в объект с ключом по роли.
+     * Сложный компонент может вернуть несколько частей ghost-а:
+     * {head: HTMLElement, body: HTMLElement, control: HTMLElement}.
      * @param draggableComponent
      * @returns {Object<string, Element>}
      */
