@@ -574,12 +574,41 @@ export default class DragEngine {
         return this.normalizeDropIndex(index, insertionLimit);
     }
 
-    resolvePointerSide(context, itemIndex, insertionLimit, rect, e) {
-        let direction = context != null
+    getDropzoneDirection(context) {
+        return context != null
             && context.dropzoneSettings != null
             && typeof context.dropzoneSettings.getDirection === "function"
             ? context.dropzoneSettings.getDirection()
             : "vertical";
+    }
+
+    resolveAxisDropSide(context, side, rect, e) {
+        if (side == null || rect == null || e == null) {
+            return side;
+        }
+
+        let direction = this.getDropzoneDirection(context);
+        if (direction === "horizontal") {
+            if (side.side === SpaceOrientation.LEFT || side.side === SpaceOrientation.RIGHT) {
+                return side;
+            }
+            let horizontal = SpaceOrientation.beginningOrEnd(e.clientX, rect.left, rect.width);
+            return horizontal.beginning
+                ? {side: SpaceOrientation.LEFT}
+                : {side: SpaceOrientation.RIGHT};
+        }
+
+        if (side.side === SpaceOrientation.TOP || side.side === SpaceOrientation.BOTTOM) {
+            return side;
+        }
+        let vertical = SpaceOrientation.beginningOrEnd(e.clientY, rect.top, rect.height);
+        return vertical.beginning
+            ? {side: SpaceOrientation.TOP}
+            : {side: SpaceOrientation.BOTTOM};
+    }
+
+    resolvePointerSide(context, itemIndex, insertionLimit, rect, e) {
+        let direction = this.getDropzoneDirection(context);
 
         let result;
         let side;
@@ -738,6 +767,8 @@ export default class DragEngine {
                 }
 
                 let idx = Array.from(childrenElements).indexOf(side.element);
+                let rect = side.element.getBoundingClientRect();
+                side = this.manager.resolveAxisDropSide(context, side, rect, e);
                 let checkIdx = this.manager.resolveSideDropIndex(idx, side, insertionLimit);
                 if (checkIdx === null) {
                     return;
