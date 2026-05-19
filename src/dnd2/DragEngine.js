@@ -635,6 +635,92 @@ export default class DragEngine {
         return side;
     }
 
+    callDropCondition(context, index) {
+        return context.dropCondition(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            context.component,
+            index,
+            context.role
+        );
+    }
+
+    canPreviewDrop(context, index, {allowOriginalPosition = true} = {}) {
+        return this.callDropCondition(context, index)
+            || (allowOriginalPosition && this.isOriginalDropPosition(context, index));
+    }
+
+    insertDropGhost(context, index, targetIndexHtml = index) {
+        context.addSelectorsActive(context);
+        context.dropzoneSettings.insertGhost(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            context.component,
+            index,
+            context.role,
+            this.createDropGhostPayload(context),
+            targetIndexHtml
+        );
+        this.demoFragmentIndex = index;
+    }
+
+    previewDropAtIndex(context, index, targetIndexHtml, e, {
+        allowOriginalPosition = true,
+        skipIndex = null
+    } = {}) {
+        if (!this.canPreviewDrop(context, index, {allowOriginalPosition})) {
+            return false;
+        }
+
+        e.preventDefault();
+        if (index !== skipIndex) {
+            this.insertDropGhost(context, index, targetIndexHtml);
+        }
+        return true;
+    }
+
+    preventDefaultForCurrentPreview(context, index, e) {
+        if (typeof this.demoFragmentIndex === "undefined" || index === null) {
+            return false;
+        }
+        if (!this.canPreviewDrop(context, index)) {
+            return false;
+        }
+
+        e.preventDefault();
+        return true;
+    }
+
+    preventDefaultForMountedPreview(e) {
+        if (
+            this.demoFragment &&
+            this.demoFragment.parentElement !== null &&
+            this.demoFragmentIndex > 0
+        ) {
+            e.preventDefault();
+            return true;
+        }
+        return false;
+    }
+
+    previewEmptyDropzone(context, e) {
+        if (!this.canPreviewDrop(context, 0, {allowOriginalPosition: false})) {
+            return false;
+        }
+
+        e.preventDefault();
+        let childrenElements = context.dropzoneElement.children;
+        let demoIndex = Array.from(childrenElements).indexOf(this.demoFragment);
+        if (demoIndex === -1) {
+            this.insertDropGhost(context, 0, 0);
+        }
+        return true;
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -650,32 +736,13 @@ export default class DragEngine {
                 let childrenElements = dropzoneItems.map((item) => item.element);
                 let demoIndex = this.manager.resolveDropzoneGhostIndex(context, dropzoneItems.length);
                 if (dropzoneItems.length < 1) {
-                    if (
-                        context.dropCondition(
-                            this.manager.currentDragged,
-                            this.manager.oldParentCurrentDragged,
-                            this.manager.oldIndexCurrentDragged,
-                            this.manager.oldRoleName,
-                            context.component,
-                            0,
-                            context.role
-                        )
-                    ) {
-                        e.preventDefault();
-                        context.addSelectorsActive(context);
-                        context.dropzoneSettings.insertGhost(
-                            this.manager.currentDragged,
-                            this.manager.oldParentCurrentDragged,
-                            this.manager.oldIndexCurrentDragged,
-                            this.manager.oldRoleName,
-                            context.component,
-                            0,
-                            context.role,
-                            this.manager.createDropGhostPayload(context),
-                            0
-                        );
-                        this.manager.demoFragmentIndex = 0;
-                    }
+                    this.manager.previewDropAtIndex(
+                        context,
+                        0,
+                        0,
+                        e,
+                        {allowOriginalPosition: false}
+                    );
                     return;
                 }
 
@@ -700,20 +767,7 @@ export default class DragEngine {
                                 this.manager.demoFragmentIndex,
                                 childs
                             );
-                            if (typeof this.manager.demoFragmentIndex !== "undefined" &&
-                                currentIndex !== null &&
-                                (context.dropCondition(
-                                    this.manager.currentDragged,
-                                    this.manager.oldParentCurrentDragged,
-                                    this.manager.oldIndexCurrentDragged,
-                                    this.manager.oldRoleName,
-                                    context.component,
-                                    currentIndex,
-                                    context.role
-                                ) || this.manager.isOriginalDropPosition(context, currentIndex))
-                            ) {
-                                e.preventDefault();
-                            }
+                            this.manager.preventDefaultForCurrentPreview(context, currentIndex, e);
                             return;
                         }
                         let checkIdx = this.manager.resolveSideDropIndex(
@@ -724,39 +778,8 @@ export default class DragEngine {
                         if (checkIdx === null) {
                             return;
                         }
-                        if (
-                            context.dropCondition(
-                                this.manager.currentDragged,
-                                this.manager.oldParentCurrentDragged,
-                                this.manager.oldIndexCurrentDragged,
-                                this.manager.oldRoleName,
-                                context.component,
-                                checkIdx,
-                                context.role
-                            ) || this.manager.isOriginalDropPosition(context, checkIdx)
-                        ) {
-                            e.preventDefault();
-                            context.addSelectorsActive(context);
-                            context.dropzoneSettings.insertGhost(
-                                this.manager.currentDragged,
-                                this.manager.oldParentCurrentDragged,
-                                this.manager.oldIndexCurrentDragged,
-                                this.manager.oldRoleName,
-                                context.component,
-                                checkIdx,
-                                context.role,
-                                this.manager.createDropGhostPayload(context),
-                                checkIdx
-                            );
-                            this.manager.demoFragmentIndex = checkIdx;
-                        }
-                        if (
-                            this.manager.demoFragment &&
-                            this.manager.demoFragment.parentElement !== null &&
-                            this.manager.demoFragmentIndex > 0
-                        ) {
-                            e.preventDefault();
-                        }
+                        this.manager.previewDropAtIndex(context, checkIdx, checkIdx, e);
+                        this.manager.preventDefaultForMountedPreview(e);
                         return;
                     }
                 }
@@ -773,73 +796,18 @@ export default class DragEngine {
                 if (checkIdx === null) {
                     return;
                 }
-                if (
-                    context.dropCondition(
-                        this.manager.currentDragged,
-                        this.manager.oldParentCurrentDragged,
-                        this.manager.oldIndexCurrentDragged,
-                        this.manager.oldRoleName,
-                        context.component,
-                        checkIdx,
-                        context.role
-                ) || this.manager.isOriginalDropPosition(context, checkIdx)
-            ) {
-                    e.preventDefault();
-                    if (checkIdx !== demoIndex) {
-                        context.addSelectorsActive(context);
-                        context.dropzoneSettings.insertGhost(
-                            this.manager.currentDragged,
-                            this.manager.oldParentCurrentDragged,
-                            this.manager.oldIndexCurrentDragged,
-                            this.manager.oldRoleName,
-                            context.component,
-                            checkIdx,
-                            context.role,
-                            this.manager.createDropGhostPayload(context),
-                            checkIdx
-                        );
-                        this.manager.demoFragmentIndex = checkIdx;
-                    }
-                } else {
-                    if (
-                        this.manager.demoFragment &&
-                        this.manager.demoFragment.parentElement !== null &&
-                        this.manager.demoFragmentIndex > 0
-                    ) {
-                        e.preventDefault();
-                    }
+                let previewed = this.manager.previewDropAtIndex(
+                    context,
+                    checkIdx,
+                    checkIdx,
+                    e,
+                    {skipIndex: demoIndex}
+                );
+                if (!previewed) {
+                    this.manager.preventDefaultForMountedPreview(e);
                 }
             } else {
-                if (
-                    context.dropCondition(
-                        this.manager.currentDragged,
-                        this.manager.oldParentCurrentDragged,
-                        this.manager.oldIndexCurrentDragged,
-                        this.manager.oldRoleName,
-                        context.component,
-                        0,
-                        context.role
-                    )
-                ) {
-                    e.preventDefault();
-                    let childrenElements = context.dropzoneElement.children;
-                    let demoIndex = Array.from(childrenElements).indexOf(this.manager.demoFragment);
-                    if (demoIndex === -1) {
-                        context.addSelectorsActive(context);
-                        context.dropzoneSettings.insertGhost(
-                            this.manager.currentDragged,
-                            this.manager.oldParentCurrentDragged,
-                            this.manager.oldIndexCurrentDragged,
-                            this.manager.oldRoleName,
-                            context.component,
-                            0,
-                            context.role,
-                            this.manager.createDropGhostPayload(context),
-                            0
-                        );
-                        this.manager.demoFragmentIndex = 0;
-                    }
-                }
+                this.manager.previewEmptyDropzone(context, e);
             }
         }
     }

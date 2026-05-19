@@ -617,6 +617,79 @@ describe("DragEngine", () => {
         expect(program.insertGhost.mock.calls[0][8]).toBe(1);
     });
 
+    it("previews a drop into an empty dropzone only once", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+        let firstPreventDefault = vi.fn();
+        let secondPreventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        program.dropCondition = vi.fn(() => true);
+        program.insertGhost = vi.fn((
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole,
+            ghost
+        ) => {
+            dropzone.appendChild(ghost.draggable);
+        });
+        dragged.name = "Slot";
+
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = component;
+        engine.oldIndexCurrentDragged = 0;
+        engine.oldRoleName = "panel-slots";
+        engine.demoFragment = demoFragment;
+        engine.demoGhost = {
+            default: demoFragment,
+            draggable: demoFragment
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                preventDefault: firstPreventDefault
+            });
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                preventDefault: secondPreventDefault
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(firstPreventDefault).toHaveBeenCalled();
+        expect(secondPreventDefault).toHaveBeenCalled();
+        expect(program.insertGhost).toHaveBeenCalledTimes(1);
+        expect(engine.demoFragmentIndex).toBe(0);
+    });
+
     it("moves a raised bottom item ghost back to the end of the list", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");
