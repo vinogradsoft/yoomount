@@ -5,6 +5,7 @@ import DragEngine from "../../src/dnd2/DragEngine.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 import SpaceOrientation from "../../src/dnd2/geometry/SpaceOrientation.js";
+import Container from "../../src/components/Container.js";
 import $ from "../../src/utils/DOMUtils.js";
 
 class AcceptingDropZoneProgram extends DropZoneProgram {
@@ -224,6 +225,88 @@ describe("DragEngine", () => {
 
         expect(engine.getCurrentDraggableComponentName()).toBe("Slot");
         expect(engine.currentContext).toBeUndefined();
+    });
+
+    it("uses child DOM elements for dragover hit testing", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let childElement = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+        let preventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        dropzone.appendChild(childElement);
+        root.appendChild(dropzone);
+        childElement.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 20,
+            width: 100,
+            height: 20
+        }));
+        program.dropCondition = vi.fn(() => true);
+        program.insertGhost = vi.fn();
+        dragged.name = "Slot";
+
+        let childComponent = {
+            containsPoint: vi.fn(() => {
+                throw new Error("component containsPoint must not be used by dragover");
+            }),
+            getHtml() {
+                return $(childElement);
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [childComponent] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => childElement);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = component;
+        engine.oldIndexCurrentDragged = 0;
+        engine.oldRoleName = "panel-slots";
+        engine.demoFragment = demoFragment;
+        engine.demoGhost = {
+            default: demoFragment,
+            draggable: demoFragment
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            expect(() => engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                preventDefault
+            })).not.toThrow();
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(childComponent.containsPoint).not.toHaveBeenCalled();
+        expect(preventDefault).toHaveBeenCalled();
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            component,
+            0,
+            "panel-slots",
+            component,
+            0,
+            "panel-slots"
+        );
+        expect(program.insertGhost).toHaveBeenCalled();
     });
 
 });

@@ -401,6 +401,35 @@ export default class DragEngine {
         return payload;
     }
 
+    resolveComponentElement(component) {
+        if (component == null || typeof component.getHtml !== "function") {
+            return null;
+        }
+
+        let html = component.getHtml();
+        if (html instanceof DomElement) {
+            return html.get();
+        }
+        if (isDomElement(html)) {
+            return html;
+        }
+        if (html != null && typeof html.get === "function") {
+            let element = html.get();
+            return isDomElement(element) ? element : null;
+        }
+
+        return null;
+    }
+
+    containsElementPoint(element, x, y) {
+        if (!isDomElement(element)) {
+            return false;
+        }
+
+        let rect = element.getBoundingClientRect();
+        return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -416,10 +445,14 @@ export default class DragEngine {
 
                 for (let i = 0; i < childs.length; i++) {
                     let child = childs[i];
+                    let childElement = this.manager.resolveComponentElement(child);
 
-                    if (child.containsPoint(e.clientX, e.clientY)) {
-                        let rect = child.getHtml().get().getBoundingClientRect();
-                        let childIdx = Array.from(childrenElements).indexOf(child.getHtml().get());
+                    if (this.manager.containsElementPoint(childElement, e.clientX, e.clientY)) {
+                        let rect = childElement.getBoundingClientRect();
+                        let childIdx = Array.from(childrenElements).indexOf(childElement);
+                        if (childIdx === -1) {
+                            return;
+                        }
 
                         let idx = context.getIndex(
                             childIdx,
