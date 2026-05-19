@@ -181,7 +181,7 @@ export default class ComponentUI {
         let selector = this.getRoleSelector(component, defaultRole);
         let html = component.getHtml().get();
         let element = selector ? html.querySelector(selector) : html;
-        let children = Array.from(element.children);
+        let children = Array.from(element.children).filter((child) => child !== node);
         if (Number.isInteger(index) && index >= 0 && index < children.length) {
             element.insertBefore(node, children[index]);
         } else {

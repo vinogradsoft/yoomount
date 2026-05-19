@@ -307,6 +307,35 @@ describe("Palettes", () => {
         expect(slotsContainer.children[2]).toBe(initialChildren[2]);
     });
 
+    it("moves an existing ghost by target index without counting the ghost itself", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+        let ghost = document.createElement("div");
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+        third.setId("slot-c");
+        ghost.id = "slot-ghost";
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.add(third);
+
+        let slotsContainer = palettes.getHtml().get().querySelector('[data-ym-role="panel-slots"]');
+        slotsContainer.insertBefore(ghost, second.getHtml().get());
+
+        palettes.getUI().insertGhost(palettes, ghost, "default", 2);
+
+        expect(Array.from(slotsContainer.children).map((element) => element.id)).toEqual([
+            "slot-a",
+            "slot-b",
+            "slot-ghost",
+            "slot-c"
+        ]);
+    });
+
     it("binds dnd2 drag sources to slot roots", () => {
         let palettes = new Palettes();
         let first = new Slot();

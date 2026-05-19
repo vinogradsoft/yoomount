@@ -501,7 +501,7 @@ export default class DragEngine {
                                 checkIdx,
                                 context.role,
                                 this.manager.createDropGhostPayload(context),
-                                idx
+                                checkIdx
                             );
                             this.manager.demoFragmentIndex = checkIdx;
                         }
@@ -548,7 +548,7 @@ export default class DragEngine {
                             checkIdx,
                             context.role,
                             this.manager.createDropGhostPayload(context),
-                            idx
+                            checkIdx
                         );
                         this.manager.demoFragmentIndex = checkIdx;
                     }
