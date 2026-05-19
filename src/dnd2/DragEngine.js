@@ -471,32 +471,16 @@ export default class DragEngine {
 
     resolveDropzoneItems(context, children = []) {
         let items = [];
-        let containsCurrentDragged = false;
 
         for (let i = 0; i < children.length; i++) {
             let child = children[i];
             if (child === this.currentDragged) {
-                containsCurrentDragged = true;
                 continue;
             }
 
             let element = this.resolveComponentElement(child);
             if (isDomElement(element)) {
                 items.push({component: child, element: element, ghost: false});
-            }
-        }
-
-        let ghostIsInContext = this.demoFragment != null
-            && context != null
-            && this.demoFragment.parentElement === context.dropzoneElement;
-        if ((containsCurrentDragged || ghostIsInContext) && isDomElement(this.demoFragment)) {
-            let ghostIndex = this.resolveDropzoneGhostIndex(context, items.length);
-            if (ghostIndex !== -1) {
-                items.splice(ghostIndex, 0, {
-                    component: this.currentDragged,
-                    element: this.demoFragment,
-                    ghost: true
-                });
             }
         }
 
@@ -534,7 +518,7 @@ export default class DragEngine {
         return this.normalizeDropIndex(index, this.resolveDropzoneInsertionLimit(context, children));
     }
 
-    resolveSideDropIndex(itemIndex, side, demoIndex, insertionLimit) {
+    resolveSideDropIndex(itemIndex, side, insertionLimit) {
         if (!Number.isInteger(itemIndex) || side == null) {
             return null;
         }
@@ -546,10 +530,39 @@ export default class DragEngine {
         }
 
         let index = after ? itemIndex + 1 : itemIndex;
-        if (demoIndex !== -1 && demoIndex < index) {
-            index--;
-        }
         return this.normalizeDropIndex(index, insertionLimit);
+    }
+
+    resolvePointerSide(context, itemIndex, insertionLimit, rect, e) {
+        let direction = context != null
+            && context.dropzoneSettings != null
+            && typeof context.dropzoneSettings.getDirection === "function"
+            ? context.dropzoneSettings.getDirection()
+            : "vertical";
+
+        let result;
+        let side;
+        let max;
+        if (direction === "horizontal") {
+            result = SpaceOrientation.beginningOrEnd(e.clientX, rect.left, rect.width);
+            side = result.beginning
+                ? {side: SpaceOrientation.LEFT}
+                : {side: SpaceOrientation.RIGHT};
+            max = (rect.width / 2) * context.threshold;
+        } else {
+            result = SpaceOrientation.beginningOrEnd(e.clientY, rect.top, rect.height);
+            side = result.beginning
+                ? {side: SpaceOrientation.TOP}
+                : {side: SpaceOrientation.BOTTOM};
+            max = (rect.height / 2) * context.threshold;
+        }
+
+        let targetIndex = this.resolveSideDropIndex(itemIndex, side, insertionLimit);
+        let isBoundary = targetIndex === 0 || targetIndex === insertionLimit;
+        if (result.distance < max && !isBoundary) {
+            return null;
+        }
+        return side;
     }
 
     dragover(e) {
@@ -565,7 +578,7 @@ export default class DragEngine {
             if (childs.length > 0) {
                 let dropzoneItems = this.manager.resolveDropzoneItems(context, childs);
                 let childrenElements = dropzoneItems.map((item) => item.element);
-                let demoIndex = dropzoneItems.findIndex((item) => item.ghost);
+                let demoIndex = this.manager.resolveDropzoneGhostIndex(context, dropzoneItems.length);
                 if (dropzoneItems.length < 1) {
                     if (
                         context.dropCondition(
@@ -603,15 +616,15 @@ export default class DragEngine {
                         let rect = childElement.getBoundingClientRect();
                         let childIdx = i;
 
-                        let idx = context.getIndex(
+                        let side = this.manager.resolvePointerSide(
+                            context,
                             childIdx,
-                            e,
+                            insertionLimit,
                             rect,
-                            context.threshold,
-                            demoIndex
+                            e,
                         );
 
-                        if (idx === null) {
+                        if (side === null) {
                             let currentIndex = this.manager.resolveDropIndex(
                                 context,
                                 this.manager.demoFragmentIndex,
@@ -633,8 +646,9 @@ export default class DragEngine {
                             }
                             return;
                         }
-                        let checkIdx = this.manager.normalizeDropIndex(
-                            demoIndex < idx ? idx - 1 : idx,
+                        let checkIdx = this.manager.resolveSideDropIndex(
+                            childIdx,
+                            side,
                             insertionLimit
                         );
                         if (checkIdx === null) {
@@ -683,7 +697,7 @@ export default class DragEngine {
                 }
 
                 let idx = Array.from(childrenElements).indexOf(side.element);
-                let checkIdx = this.manager.resolveSideDropIndex(idx, side, demoIndex, insertionLimit);
+                let checkIdx = this.manager.resolveSideDropIndex(idx, side, insertionLimit);
                 if (checkIdx === null) {
                     return;
                 }

@@ -491,19 +491,25 @@ describe("DragEngine", () => {
 
         try {
             engine.detectAndInstall(component);
-            let context = engine.contexts.get(dropzone);
-            context.getIndex = vi.fn(() => 1);
 
             engine.dragover.call({manager: engine}, {
                 clientX: 10,
                 clientY: 50,
                 preventDefault: vi.fn()
             });
-
-            expect(context.getIndex.mock.calls[0][0]).toBe(1);
         } finally {
             document.elementFromPoint = oldElementFromPoint;
         }
+
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            component,
+            0,
+            "panel-slots",
+            component,
+            1,
+            "panel-slots"
+        );
     });
 
     it("normalizes hover drop indexes before calling user dropzone programs", () => {
@@ -559,14 +565,14 @@ describe("DragEngine", () => {
             draggable: demoFragment
         };
 
+        expect(engine.normalizeDropIndex(10, 1)).toBe(1);
+        expect(engine.normalizeDropIndex(-10, 1)).toBe(0);
+
         try {
             engine.detectAndInstall(component);
-            let context = engine.contexts.get(dropzone);
-            context.getIndex = vi.fn(() => 10);
-
             engine.dragover.call({manager: engine}, {
                 clientX: 10,
-                clientY: 10,
+                clientY: 19,
                 preventDefault: vi.fn()
             });
         } finally {
@@ -653,7 +659,7 @@ describe("DragEngine", () => {
             }
         };
         let oldElementFromPoint = document.elementFromPoint;
-        document.elementFromPoint = vi.fn(() => dropzone);
+        document.elementFromPoint = vi.fn(() => secondElement);
         engine.currentDragged = dragged;
         engine.oldParentCurrentDragged = component;
         engine.oldIndexCurrentDragged = 2;
@@ -669,12 +675,24 @@ describe("DragEngine", () => {
             engine.detectAndInstall(component);
             engine.dragover.call({manager: engine}, {
                 clientX: 10,
+                clientY: 59,
+                preventDefault: vi.fn()
+            });
+            document.elementFromPoint = vi.fn(() => dropzone);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
                 clientY: 70,
+                preventDefault: vi.fn()
+            });
+            document.elementFromPoint = vi.fn(() => secondElement);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 59,
                 preventDefault: vi.fn()
             });
             engine.drop.call({manager: engine}, {
                 clientX: 10,
-                clientY: 70
+                clientY: 59
             });
         } finally {
             document.elementFromPoint = oldElementFromPoint;
@@ -689,8 +707,9 @@ describe("DragEngine", () => {
             2,
             "panel-slots"
         );
-        expect(program.insertGhost.mock.calls[0][5]).toBe(2);
-        expect(program.insertGhost.mock.calls[0][8]).toBe(2);
+        let lastInsertGhostCall = program.insertGhost.mock.calls[program.insertGhost.mock.calls.length - 1];
+        expect(lastInsertGhostCall[5]).toBe(2);
+        expect(lastInsertGhostCall[8]).toBe(2);
         expect(program.drop).toHaveBeenCalledWith(
             dragged,
             component,
