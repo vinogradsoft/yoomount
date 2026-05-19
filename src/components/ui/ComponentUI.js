@@ -267,6 +267,9 @@ export default class ComponentUI {
 
     unmountFromDom(component) {
         let el = this.resolveElement(component);
+        if (el != null) {
+            component.html = $(el);
+        }
         if (el != null && el.parentNode != null) {
             el.parentNode.removeChild(el);
         }
@@ -416,7 +419,11 @@ export default class ComponentUI {
     getHtml(component) {
         let topAncestor = component.getTopAncestor();
         if (component.isDocumentInserted()) {
-            return $("#" + component.getId());
+            let html = $("#" + component.getId());
+            if (html != null && html.get() != null) {
+                return html;
+            }
+            return component.html != null ? component.html : html;
         }
         if (topAncestor === component) {
             return component.html;

@@ -355,6 +355,44 @@ describe("Palettes", () => {
         expect(slotsContainer.children[2]).toBe(initialChildren[2]);
     });
 
+    it("keeps a temporarily unmounted dragged slot visible after reorder", () => {
+        let root = document.createElement("div");
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+        let ghost = document.createElement("div");
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+        third.setId("slot-c");
+        ghost.id = "slot-ghost";
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.add(third);
+        root.appendChild(palettes.getHtml().get());
+        document.body.appendChild(root);
+        palettes.insertToDocument();
+
+        let slotsContainer = document
+            .getElementById(palettes.getId())
+            .querySelector('[data-ym-role="panel-slots"]');
+
+        first.unmountFromDom();
+        slotsContainer.insertBefore(ghost, slotsContainer.children[2]);
+
+        expect(palettes.moveSlotToIndex("slot-a", 2)).toBe(true);
+
+        let ids = Array.from(slotsContainer.children)
+            .map((element) => element.id)
+            .filter((id) => id !== "slot-ghost");
+        expect(ids).toEqual(["slot-b", "slot-c", "slot-a"]);
+
+        palettes.removeFromDocument();
+        root.remove();
+    });
+
     it("moves an existing ghost by target index without counting the ghost itself", () => {
         let palettes = new Palettes();
         let first = new Slot();
