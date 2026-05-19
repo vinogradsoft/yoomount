@@ -201,8 +201,8 @@ describe("Palettes", () => {
         palettes.add(third);
         palettes.selectSlotById("slot-b");
 
-        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, 99, "default")).toBe(true);
-        expect(dropZone.drop(first, palettes, 0, "default", palettes, 99, "default")).toBe(true);
+        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, 2, "default")).toBe(true);
+        expect(dropZone.drop(first, palettes, 0, "default", palettes, 2, "default")).toBe(true);
 
         expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
             "slot-b",
@@ -210,6 +210,23 @@ describe("Palettes", () => {
             "slot-a"
         ]);
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
+    });
+
+    it("rejects invalid palette dnd indexes instead of clamping them", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let dropZone = new PalettesDropZone();
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+
+        palettes.add(first);
+        palettes.add(second);
+
+        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, -1, "default")).toBe(false);
+        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, 10, "default")).toBe(false);
+        expect(dropZone.dropCondition(first, palettes, 0, "default", palettes, null, "default")).toBe(false);
     });
 
     it("toggles selected slot off when the same slot is requested again", () => {

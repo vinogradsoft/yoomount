@@ -506,4 +506,84 @@ describe("DragEngine", () => {
         }
     });
 
+    it("normalizes hover drop indexes before calling user dropzone programs", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let childElement = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        dropzone.appendChild(childElement);
+        root.appendChild(dropzone);
+        childElement.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 20,
+            width: 100,
+            height: 20
+        }));
+        program.dropCondition = vi.fn(() => true);
+        program.insertGhost = vi.fn();
+        dragged.name = "Slot";
+
+        let childComponent = {
+            getHtml() {
+                return $(childElement);
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [dragged, childComponent] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => childElement);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = component;
+        engine.oldIndexCurrentDragged = 0;
+        engine.oldRoleName = "panel-slots";
+        engine.demoFragment = demoFragment;
+        engine.demoGhost = {
+            default: demoFragment,
+            draggable: demoFragment
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            let context = engine.contexts.get(dropzone);
+            context.getIndex = vi.fn(() => 10);
+
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                preventDefault: vi.fn()
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            component,
+            0,
+            "panel-slots",
+            component,
+            1,
+            "panel-slots"
+        );
+        expect(program.insertGhost.mock.calls[0][5]).toBe(1);
+        expect(program.insertGhost.mock.calls[0][8]).toBe(1);
+    });
+
 });

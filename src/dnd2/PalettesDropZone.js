@@ -13,11 +13,8 @@ export default class PalettesDropZone extends DropZoneProgram {
         if (!Number.isInteger(index) || slots.length < 1) {
             return -1;
         }
-        if (index < 0) {
-            return 0;
-        }
-        if (index >= slots.length) {
-            return slots.length - 1;
+        if (index < 0 || index >= slots.length) {
+            return -1;
         }
         return index;
     }

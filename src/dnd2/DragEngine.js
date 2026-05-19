@@ -503,6 +503,37 @@ export default class DragEngine {
         return items;
     }
 
+    resolveDropzoneInsertionLimit(context, children = null) {
+        let resolvedChildren = Array.isArray(children)
+            ? children
+            : this.resolveDropzoneChildren(context);
+        let limit = 0;
+        for (let i = 0; i < resolvedChildren.length; i++) {
+            if (resolvedChildren[i] !== this.currentDragged) {
+                limit++;
+            }
+        }
+        return limit;
+    }
+
+    normalizeDropIndex(index, insertionLimit) {
+        if (!Number.isInteger(index) || !Number.isInteger(insertionLimit) || insertionLimit < 0) {
+            return null;
+        }
+
+        if (index < 0) {
+            return 0;
+        }
+        if (index > insertionLimit) {
+            return insertionLimit;
+        }
+        return index;
+    }
+
+    resolveDropIndex(context, index, children = null) {
+        return this.normalizeDropIndex(index, this.resolveDropzoneInsertionLimit(context, children));
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -511,6 +542,7 @@ export default class DragEngine {
         let context = this.manager.findContext(el);
         if (context) {
             let childs = this.manager.resolveDropzoneChildren(context);
+            let insertionLimit = this.manager.resolveDropzoneInsertionLimit(context, childs);
 
             if (childs.length > 0) {
                 let dropzoneItems = this.manager.resolveDropzoneItems(context, childs);
@@ -562,14 +594,20 @@ export default class DragEngine {
                         );
 
                         if (idx === null) {
+                            let currentIndex = this.manager.resolveDropIndex(
+                                context,
+                                this.manager.demoFragmentIndex,
+                                childs
+                            );
                             if (typeof this.manager.demoFragmentIndex !== "undefined" &&
+                                currentIndex !== null &&
                                 context.dropCondition(
                                     this.manager.currentDragged,
                                     this.manager.oldParentCurrentDragged,
                                     this.manager.oldIndexCurrentDragged,
                                     this.manager.oldRoleName,
                                     context.component,
-                                    this.manager.demoFragmentIndex,
+                                    currentIndex,
                                     context.role
                                 )
                             ) {
@@ -577,7 +615,13 @@ export default class DragEngine {
                             }
                             return;
                         }
-                        let checkIdx = demoIndex < idx ? idx - 1 : idx;
+                        let checkIdx = this.manager.normalizeDropIndex(
+                            demoIndex < idx ? idx - 1 : idx,
+                            insertionLimit
+                        );
+                        if (checkIdx === null) {
+                            return;
+                        }
                         if (
                             context.dropCondition(
                                 this.manager.currentDragged,
@@ -626,7 +670,13 @@ export default class DragEngine {
                     length--;
                 }
                 idx = context.direction(idx, side, demoIndex, length);
-                let checkIdx = demoIndex < idx && demoIndex !== -1 ? idx - 1 : idx;
+                let checkIdx = this.manager.normalizeDropIndex(
+                    demoIndex < idx && demoIndex !== -1 ? idx - 1 : idx,
+                    insertionLimit
+                );
+                if (checkIdx === null) {
+                    return;
+                }
                 if (
                     context.dropCondition(
                         this.manager.currentDragged,
@@ -726,6 +776,10 @@ export default class DragEngine {
         let el = document.elementFromPoint(e.clientX, e.clientY);
         let context = this.manager.findContext(el);
         if (context) {
+            let dropIndex = this.manager.resolveDropIndex(context, this.manager.demoFragmentIndex);
+            if (dropIndex === null) {
+                return;
+            }
             if (this.manager.demoFragment.parentElement) {
                 this.manager.demoFragment.parentElement.removeChild(this.manager.demoFragment);
             }
@@ -737,7 +791,7 @@ export default class DragEngine {
                     this.manager.oldIndexCurrentDragged,
                     this.manager.oldRoleName,
                     context.component,
-                    this.manager.demoFragmentIndex,
+                    dropIndex,
                     context.role
                 )
             ) {
@@ -748,7 +802,7 @@ export default class DragEngine {
                     this.manager.oldIndexCurrentDragged,
                     this.manager.oldRoleName,
                     context.component,
-                    this.manager.demoFragmentIndex,
+                    dropIndex,
                     context.role
                 );
                 this.manager.aborted = false;
