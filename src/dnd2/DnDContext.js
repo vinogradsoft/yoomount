@@ -1,6 +1,6 @@
 export default class DndContext {
 
-    constructor(component, role, manager, dropzoneSettings, dropzoneAcceptable, dropzone,
+    constructor(component, role, manager, dropzoneSettings, acceptableComponentNames, dropzoneElement,
                 direction, threshold, getIndex, dropCondition, addSelectorsActive,
                 removeSelectorsActive, drop) {
         this.addSelectorsActive = addSelectorsActive;
@@ -9,8 +9,8 @@ export default class DndContext {
         this.role = role;
         this.manager = manager;
         this.dropzoneSettings = dropzoneSettings;
-        this.dropzoneAcceptable = dropzoneAcceptable;
-        this.dropzoneElement = dropzone;
+        this.dropzoneAcceptable = acceptableComponentNames;
+        this.dropzoneElement = dropzoneElement;
         this.direction = direction;
         this.threshold = threshold;
         this.getIndex = getIndex;
@@ -19,7 +19,10 @@ export default class DndContext {
     }
 
     isAvailable() {
-        return this.dropzoneAcceptable.indexOf(this.manager.currentDragged.getName()) !== -1;
+        let draggableName = this.manager != null && typeof this.manager.getCurrentDraggableComponentName === "function"
+            ? this.manager.getCurrentDraggableComponentName()
+            : null;
+        return draggableName != null && this.dropzoneAcceptable.indexOf(draggableName) !== -1;
     }
 
 }

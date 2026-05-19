@@ -26,8 +26,8 @@ export default class DropZoneProgram {
     }
 
     /**
-     * роли которые может принять
-     * @returns {*[]}
+     * Имена компонентов, которые может принять drop zone.
+     * @returns {string[]}
      */
     getAcceptable() {
         return [];

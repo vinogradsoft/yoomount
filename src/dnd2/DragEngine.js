@@ -19,6 +19,12 @@ export default class DragEngine {
         return engine;
     }
 
+    getCurrentDraggableComponentName() {
+        return this.currentDragged != null && typeof this.currentDragged.getName === "function"
+            ? this.currentDragged.getName()
+            : null;
+    }
+
     detectAndInstall(component) {
         let fragment = component.getHtml();
         if (fragment instanceof DomElement) {
@@ -97,8 +103,8 @@ export default class DragEngine {
                     continue;
                 }
 
-                let dropZoneAcceptable = dropZoneProgram.getAcceptable();
-                if (!Array.isArray(dropZoneAcceptable) || dropZoneAcceptable.length < 1) {
+                let acceptableComponentNames = dropZoneProgram.getAcceptable();
+                if (!Array.isArray(acceptableComponentNames) || acceptableComponentNames.length < 1) {
                     throw new Error('An unexpected value is acceptable. An array of component names is expected.');
                 }
 
@@ -134,7 +140,7 @@ export default class DragEngine {
                 let removeSelectorsActive = this.removeEmptySelectorsActive;
 
                 this.contexts.set(dropzone, new DnDContext(component, role, this, dropZoneProgram,
-                    dropZoneAcceptable, dropzone, direction, threshold, getIndex, dropZoneProgram.dropCondition, addSelectorsActive,
+                    acceptableComponentNames, dropzone, direction, threshold, getIndex, dropZoneProgram.dropCondition, addSelectorsActive,
                     removeSelectorsActive, dropZoneProgram.drop));
             }
         }
@@ -192,7 +198,7 @@ export default class DragEngine {
     }
 
     defaultDropCondition(draggableComponent, oldDropzoneComponent, oldIndex, oldRoleName,
-                         newDropzoneComponent, index, spaceName) {
+                         newDropzoneComponent, index, newRoleName) {
         return true;
     }
 
