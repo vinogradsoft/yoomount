@@ -278,6 +278,23 @@ Menus and popups may be attached UI objects.
 Positioning and visibility are interaction/rendering concerns.
 Menu attachment does not automatically mean domain child ownership.
 
+### DnD template markers
+
+DnD template attributes are wiring markers, not domain identity.
+
+For draggable roots:
+- `data-dnd-draggable` marks the DOM node where native drag listeners are installed
+- the drag format/name comes from `DraggableProgram.getName()`
+- the component identity used by drop zones comes from `draggableComponent.getName()`
+
+For drop zones:
+- `data-dnd-dropzone="name"` selects the drop-zone program through `component.getDropZoneProgram(name)`
+- `data-dnd-role="role"` defines the component child role used by DnD
+- when `data-dnd-role` is absent, DnD falls back to `data-ym-role`
+
+Changing a template may move these markers, but must not rename runtime roles or program
+names unless the component contract is changed at the same time.
+
 ### Overflow and layout helpers
 
 Overflow/layout helpers are allowed when they:

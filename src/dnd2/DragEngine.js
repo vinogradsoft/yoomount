@@ -30,18 +30,32 @@ export default class DragEngine {
             : null;
     }
 
+    hasDndDraggableMarker(element) {
+        return element != null
+            && element.dataset != null
+            && element.dataset.hasOwnProperty('dndDraggable');
+    }
+
+    resolveDraggableFormat(draggableProgram) {
+        let name = draggableProgram != null && typeof draggableProgram.getName === "function"
+            ? draggableProgram.getName()
+            : null;
+        if (typeof name !== "string" || name.trim().length < 1) {
+            throw new Error("DraggableProgram.getName() must return a non-empty string.");
+        }
+        return name.trim();
+    }
+
     detectAndInstall(component) {
         let fragment = component.getHtml();
         if (fragment instanceof DomElement) {
             fragment = fragment.get();
         }
         if (fragment.dataset) {
-            let draggable = fragment.dataset.hasOwnProperty('dndDraggable') ? fragment.dataset['dndDraggable'] : null;
-
-
-            if (draggable) {
+            if (this.hasDndDraggableMarker(fragment)) {
                 let draggableProgram = component.getDraggableProgram();
                 if (draggableProgram instanceof DraggableProgram) {
+                    let draggableFormat = this.resolveDraggableFormat(draggableProgram);
                     let handle = fragment.querySelector('[data-dnd-draghandle]');
                     fragment.setAttribute("draggable", true);
 
@@ -88,7 +102,7 @@ export default class DragEngine {
                         component.draghandleElement = handle;
                     }
 
-                    component.draggableFormat = draggable;
+                    component.draggableFormat = draggableFormat;
                     component.draggableElement = fragment;
                 }
             }

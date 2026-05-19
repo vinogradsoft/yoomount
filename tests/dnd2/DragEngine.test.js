@@ -37,6 +37,30 @@ class BoundDraggableProgram extends DraggableProgram {
 
 }
 
+class FormatDraggableProgram extends DraggableProgram {
+
+    constructor() {
+        super("program-format");
+    }
+
+    dragCondition() {
+        return true;
+    }
+
+    convertFormat() {
+        return "converted";
+    }
+
+    createGhost() {
+        let element = document.createElement("div");
+        return {
+            default: element,
+            draggable: element
+        };
+    }
+
+}
+
 class BoundDropZoneProgram extends DropZoneProgram {
 
     constructor() {
@@ -167,6 +191,57 @@ describe("DragEngine", () => {
 
         expect(() => listeners.dragstart.handleEvent.call(listeners.dragstart, event)).not.toThrow();
         expect(event.preventDefault).toHaveBeenCalled();
+    });
+
+    it("uses the draggable program name as format instead of the template marker", () => {
+        vi.useFakeTimers();
+        let engine = new DragEngine();
+        let program = new FormatDraggableProgram();
+        let root = document.createElement("div");
+        let listeners = {};
+        let parent = {
+            getChildRoleName: vi.fn(() => "default"),
+            getChildIndexInRole: vi.fn(() => 0),
+            getRoleTarget: vi.fn(() => root),
+            ui: {
+                insertElement: vi.fn()
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            },
+            getParent() {
+                return parent;
+            },
+            unmountFromDom: vi.fn()
+        };
+        let event = {
+            preventDefault: vi.fn(),
+            dataTransfer: {
+                setData: vi.fn(),
+                setDragImage: vi.fn()
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        root.addEventListener = function(type, listener) {
+            listeners[type] = listener;
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            listeners.dragstart.handleEvent.call(listeners.dragstart, event);
+            vi.runOnlyPendingTimers();
+        } finally {
+            vi.useRealTimers();
+        }
+
+        expect(component.draggableFormat).toBe("program-format");
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("program-format", "converted");
     });
 
     it("binds dropzone program callbacks to the program instance", () => {

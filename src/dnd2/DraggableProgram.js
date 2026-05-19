@@ -14,6 +14,7 @@ export default class DraggableProgram {
 
     /**
      * Имя drag handle/program, которое кладется в dataTransfer format.
+     * Шаблонный data-dnd-draggable только включает DnD для корневого DOM-узла.
      * DropZoneProgram.getAcceptable() сравнивается не с этим именем, а с именем компонента.
      * По умолчанию не дает стартовать перетаскиванию.
      * @param draggableHtmlElement html за который тащат
