@@ -434,6 +434,75 @@ export default class DragEngine {
         return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
     }
 
+    resolveDropzoneChildren(context) {
+        if (context == null
+            || context.component == null
+            || typeof context.component.getChildrenInRole !== "function") {
+            return [];
+        }
+
+        let children = context.component.getChildrenInRole(context.role);
+        return Array.isArray(children) ? children : [];
+    }
+
+    resolveDropzoneGhostIndex(context, itemCount) {
+        let index = null;
+        if (Number.isInteger(this.demoFragmentIndex)) {
+            index = this.demoFragmentIndex;
+        } else if (context != null
+            && context.component === this.oldParentCurrentDragged
+            && context.role === this.oldRoleName
+            && Number.isInteger(this.oldIndexCurrentDragged)) {
+            index = this.oldIndexCurrentDragged;
+        }
+
+        if (!Number.isInteger(index)) {
+            return -1;
+        }
+
+        if (index < 0) {
+            return 0;
+        }
+        if (index > itemCount) {
+            return itemCount;
+        }
+        return index;
+    }
+
+    resolveDropzoneItems(context, children = []) {
+        let items = [];
+        let containsCurrentDragged = false;
+
+        for (let i = 0; i < children.length; i++) {
+            let child = children[i];
+            if (child === this.currentDragged) {
+                containsCurrentDragged = true;
+                continue;
+            }
+
+            let element = this.resolveComponentElement(child);
+            if (isDomElement(element)) {
+                items.push({component: child, element: element, ghost: false});
+            }
+        }
+
+        let ghostIsInContext = this.demoFragment != null
+            && context != null
+            && this.demoFragment.parentElement === context.dropzoneElement;
+        if ((containsCurrentDragged || ghostIsInContext) && isDomElement(this.demoFragment)) {
+            let ghostIndex = this.resolveDropzoneGhostIndex(context, items.length);
+            if (ghostIndex !== -1) {
+                items.splice(ghostIndex, 0, {
+                    component: this.currentDragged,
+                    element: this.demoFragment,
+                    ghost: true
+                });
+            }
+        }
+
+        return items;
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -441,22 +510,48 @@ export default class DragEngine {
         let el = document.elementFromPoint(e.clientX, e.clientY);
         let context = this.manager.findContext(el);
         if (context) {
-            let childs = context.component.getChildrenInRole(context.role);
+            let childs = this.manager.resolveDropzoneChildren(context);
 
-            if (childs) {
-                let childrenElements = context.dropzoneElement.children;
-                let demoIndex = Array.from(childrenElements).indexOf(this.manager.demoFragment);
+            if (childs.length > 0) {
+                let dropzoneItems = this.manager.resolveDropzoneItems(context, childs);
+                let childrenElements = dropzoneItems.map((item) => item.element);
+                let demoIndex = dropzoneItems.findIndex((item) => item.ghost);
+                if (dropzoneItems.length < 1) {
+                    if (
+                        context.dropCondition(
+                            this.manager.currentDragged,
+                            this.manager.oldParentCurrentDragged,
+                            this.manager.oldIndexCurrentDragged,
+                            this.manager.oldRoleName,
+                            context.component,
+                            0,
+                            context.role
+                        )
+                    ) {
+                        e.preventDefault();
+                        context.addSelectorsActive(context);
+                        context.dropzoneSettings.insertGhost(
+                            this.manager.currentDragged,
+                            this.manager.oldParentCurrentDragged,
+                            this.manager.oldIndexCurrentDragged,
+                            this.manager.oldRoleName,
+                            context.component,
+                            0,
+                            context.role,
+                            this.manager.createDropGhostPayload(context),
+                            0
+                        );
+                        this.manager.demoFragmentIndex = 0;
+                    }
+                    return;
+                }
 
-                for (let i = 0; i < childs.length; i++) {
-                    let child = childs[i];
-                    let childElement = this.manager.resolveComponentElement(child);
+                for (let i = 0; i < dropzoneItems.length; i++) {
+                    let childElement = dropzoneItems[i].element;
 
                     if (this.manager.containsElementPoint(childElement, e.clientX, e.clientY)) {
                         let rect = childElement.getBoundingClientRect();
-                        let childIdx = Array.from(childrenElements).indexOf(childElement);
-                        if (childIdx === -1) {
-                            return;
-                        }
+                        let childIdx = i;
 
                         let idx = context.getIndex(
                             childIdx,
@@ -521,9 +616,12 @@ export default class DragEngine {
                 }
 
                 let side = SpaceOrientation.getElementWithMinDistance(childrenElements, e.clientX, e.clientY);
+                if (side == null) {
+                    return;
+                }
 
                 let idx = Array.from(childrenElements).indexOf(side.element);
-                let length = childs.length;
+                let length = dropzoneItems.length;
                 if (length > 0) {
                     length--;
                 }
