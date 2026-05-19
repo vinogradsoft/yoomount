@@ -690,6 +690,78 @@ describe("DragEngine", () => {
         expect(engine.demoFragmentIndex).toBe(0);
     });
 
+    it("executes final drop with the resolved component index", () => {
+        let engine = new DragEngine();
+        let ghostParent = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let dragged = new Container();
+        let fromComponent = {name: "from"};
+        let toComponent = {name: "to"};
+        let context = {
+            component: toComponent,
+            role: "default",
+            dropCondition: vi.fn(() => true),
+            drop: vi.fn(),
+            removeSelectorsActive: vi.fn()
+        };
+
+        ghostParent.appendChild(demoFragment);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = fromComponent;
+        engine.oldIndexCurrentDragged = 1;
+        engine.oldRoleName = "default";
+        engine.demoFragment = demoFragment;
+        engine.aborted = true;
+
+        expect(engine.executeDropAtIndex(context, 2)).toBe(true);
+
+        expect(demoFragment.parentElement).toBe(null);
+        expect(context.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            fromComponent,
+            1,
+            "default",
+            toComponent,
+            2,
+            "default"
+        );
+        expect(context.drop).toHaveBeenCalledWith(
+            dragged,
+            fromComponent,
+            1,
+            "default",
+            toComponent,
+            2,
+            "default"
+        );
+        expect(context.removeSelectorsActive).toHaveBeenCalledWith(context);
+        expect(engine.aborted).toBe(false);
+    });
+
+    it("keeps final drop aborted when dropCondition rejects the index", () => {
+        let engine = new DragEngine();
+        let ghostParent = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let context = {
+            component: {},
+            role: "default",
+            dropCondition: vi.fn(() => false),
+            drop: vi.fn(),
+            removeSelectorsActive: vi.fn()
+        };
+
+        ghostParent.appendChild(demoFragment);
+        engine.demoFragment = demoFragment;
+        engine.aborted = true;
+
+        expect(engine.executeDropAtIndex(context, 0)).toBe(false);
+
+        expect(demoFragment.parentElement).toBe(null);
+        expect(context.drop).not.toHaveBeenCalled();
+        expect(context.removeSelectorsActive).not.toHaveBeenCalled();
+        expect(engine.aborted).toBe(true);
+    });
+
     it("moves a raised bottom item ghost back to the end of the list", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");

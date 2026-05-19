@@ -721,6 +721,34 @@ export default class DragEngine {
         return true;
     }
 
+    removeDropGhost() {
+        if (this.demoFragment != null && this.demoFragment.parentElement != null) {
+            this.demoFragment.parentElement.removeChild(this.demoFragment);
+            return true;
+        }
+        return false;
+    }
+
+    executeDropAtIndex(context, index) {
+        this.removeDropGhost();
+        if (!this.callDropCondition(context, index)) {
+            return false;
+        }
+
+        context.removeSelectorsActive(context);
+        context.drop(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            context.component,
+            index,
+            context.role
+        );
+        this.aborted = false;
+        return true;
+    }
+
     dragover(e) {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
@@ -844,33 +872,7 @@ export default class DragEngine {
             if (dropIndex === null) {
                 return;
             }
-            if (this.manager.demoFragment.parentElement) {
-                this.manager.demoFragment.parentElement.removeChild(this.manager.demoFragment);
-            }
-
-            if (
-                context.dropCondition(
-                    this.manager.currentDragged,
-                    this.manager.oldParentCurrentDragged,
-                    this.manager.oldIndexCurrentDragged,
-                    this.manager.oldRoleName,
-                    context.component,
-                    dropIndex,
-                    context.role
-                )
-            ) {
-                context.removeSelectorsActive(context);
-                context.drop(
-                    this.manager.currentDragged,
-                    this.manager.oldParentCurrentDragged,
-                    this.manager.oldIndexCurrentDragged,
-                    this.manager.oldRoleName,
-                    context.component,
-                    dropIndex,
-                    context.role
-                );
-                this.manager.aborted = false;
-            }
+            this.manager.executeDropAtIndex(context, dropIndex);
         }
     }
 
