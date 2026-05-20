@@ -397,16 +397,22 @@ export default class ComponentUI {
         let oldParent = oldElement instanceof Element ? oldElement.parentNode : null;
         let oldNextSibling = oldElement instanceof Element ? oldElement.nextSibling : null;
         let childEntries = [];
+        let dndRuntimeSuspended = false;
+        let domListenersSuspended = false;
 
         try {
+            childEntries = this.collectChildrenForRebuild(component);
+            this.createHtml(component);
+            this.validateRebuildChildTargets(component, childEntries);
+
             if (wasInserted) {
                 this.uninstallDomListeners(component);
+                domListenersSuspended = true;
             }
             this.uninstallDndRuntime(component);
+            dndRuntimeSuspended = true;
 
-            childEntries = this.detachChildrenForRebuild(component);
-
-            this.createHtml(component);
+            this.detachRebuildChildren(childEntries);
 
             if (wasInserted) {
                 let oldEl = oldElement != null ? oldElement
@@ -433,13 +439,21 @@ export default class ComponentUI {
                 oldParent: oldParent,
                 oldNextSibling: oldNextSibling,
                 oldHtml: oldHtml,
-                childEntries: childEntries
+                childEntries: childEntries,
+                dndRuntimeSuspended: dndRuntimeSuspended,
+                domListenersSuspended: domListenersSuspended
             });
             throw error;
         }
     }
 
     detachChildrenForRebuild(component) {
+        let entries = this.collectChildrenForRebuild(component);
+        this.detachRebuildChildren(entries);
+        return entries;
+    }
+
+    collectChildrenForRebuild(component) {
         let entries = [];
         if (component == null || typeof component.getComponents !== 'function') {
             return entries;
@@ -451,16 +465,28 @@ export default class ComponentUI {
             let el = childHtml != null && typeof childHtml.get === 'function' ? childHtml.get() : childHtml;
             let parent = el instanceof Element ? el.parentNode : null;
             let nextSibling = el instanceof Element ? el.nextSibling : null;
-            if (el instanceof Element && el.parentNode) {
-                el.parentNode.removeChild(el);
-            }
             entries.push({child, element: el, parent: parent, nextSibling: nextSibling});
         }
         return entries;
     }
 
+    detachRebuildChildren(entries) {
+        if (!Array.isArray(entries)) {
+            return;
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+            let element = entries[i].element;
+            if (element instanceof Element && element.parentNode != null) {
+                element.parentNode.removeChild(element);
+            }
+        }
+    }
+
     restoreFailedRebuild(component, state) {
-        this.uninstallDndRuntime(component);
+        if (state.dndRuntimeSuspended) {
+            this.uninstallDndRuntime(component);
+        }
 
         let currentElement = component.html != null && typeof component.html.get === "function"
             ? component.html.get()
@@ -483,8 +509,10 @@ export default class ComponentUI {
 
         this.restoreDetachedChildren(state.childEntries);
 
-        if (state.wasInserted) {
+        if (state.dndRuntimeSuspended) {
             this.installDndRuntime(component);
+        }
+        if (state.wasInserted && state.domListenersSuspended) {
             this.installDomListeners(component);
         }
     }
@@ -523,6 +551,21 @@ export default class ComponentUI {
             let target = this.resolveRebuildChildRoleTarget(component, role);
             target.appendChild(element);
         }
+    }
+
+    validateRebuildChildTargets(component, entries) {
+        if (!Array.isArray(entries)) {
+            return true;
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+            let {child, element} = entries[i];
+            if (!(element instanceof Element)) {
+                continue;
+            }
+            this.resolveRebuildChildRoleTarget(component, child.getRole());
+        }
+        return true;
     }
 
     resolveRebuildChildRoleTarget(component, role) {
