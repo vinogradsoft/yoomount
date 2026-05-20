@@ -299,6 +299,25 @@ describe("DragEngine", () => {
         expect(component.draggableFormat).toBeUndefined();
     });
 
+    it("does not create component dnd runtime when the template has no dnd markers", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram: vi.fn(() => new BoundDraggableProgram()),
+            getDropZoneProgram: vi.fn(() => new BoundDropZoneProgram())
+        };
+
+        expect(engine.hasDndMarkers(root)).toBe(false);
+        expect(engine.detectAndInstall(component)).toBe(false);
+        expect(component.getDraggableProgram).not.toHaveBeenCalled();
+        expect(component.getDropZoneProgram).not.toHaveBeenCalled();
+        expect(component.draggableFormat).toBeUndefined();
+        expect(engine.contexts.size).toBe(0);
+    });
+
     it("binds dropzone program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDropZoneProgram();

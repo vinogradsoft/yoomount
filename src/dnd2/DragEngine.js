@@ -38,6 +38,15 @@ export default class DragEngine {
             && element.dataset.hasOwnProperty('dndDraggable');
     }
 
+    hasDndDropzoneMarkers(element) {
+        return isDomElement(element)
+            && element.querySelector('[data-dnd-dropzone]') != null;
+    }
+
+    hasDndMarkers(element) {
+        return this.hasDndDraggableMarker(element) || this.hasDndDropzoneMarkers(element);
+    }
+
     resolveDraggableFormat(draggableProgram) {
         let name = draggableProgram != null && typeof draggableProgram.getName === "function"
             ? draggableProgram.getName()
@@ -306,6 +315,7 @@ export default class DragEngine {
 
     installDropzones(component, fragment) {
         let dropzones = fragment.querySelectorAll(`[data-dnd-dropzone]`);
+        let installed = false;
 
         for (let key = 0; key < dropzones.length; key++) {
             let dropzone = dropzones[key];
@@ -313,19 +323,26 @@ export default class DragEngine {
             if (context != null) {
                 this.contexts.set(dropzone, context);
                 this.getOrCreateComponentRuntime(component).dropzoneElements.push(dropzone);
+                installed = true;
             }
         }
+        return installed;
     }
 
     detectAndInstall(component) {
         this.unregister(component);
         let fragment = this.resolveComponentRootElement(component);
         if (fragment == null) {
-            return;
+            return false;
         }
 
-        this.installDraggable(component, fragment);
-        this.installDropzones(component, fragment);
+        if (!this.hasDndMarkers(fragment)) {
+            return false;
+        }
+
+        let draggableInstalled = this.installDraggable(component, fragment);
+        let dropzonesInstalled = this.installDropzones(component, fragment);
+        return draggableInstalled || dropzonesInstalled;
     }
 
     executeAfterCreatingAll(topAncestor) {
