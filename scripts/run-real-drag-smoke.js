@@ -399,6 +399,7 @@ const REAL_DRAG_SUITES = {
         't10-real-dnd2-palettes-reject-then-reorder-fixture',
         't10-real-dnd2-horizontal-strip-reorder-fixture',
         't10-real-dnd2-horizontal-strip-transfer-fixture',
+        't10-real-dnd2-horizontal-strip-empty-transfer-fixture',
         't10-real-dnd2-tab-reorder-fixture'
     ]
 };
@@ -423,6 +424,7 @@ function isDnd2Scenario(scenario) {
         scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture' ||
         scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture' ||
         scenario === 't10-real-dnd2-horizontal-strip-transfer-fixture' ||
+        scenario === 't10-real-dnd2-horizontal-strip-empty-transfer-fixture' ||
         scenario === 't10-real-dnd2-tab-reorder-fixture';
 }
 
@@ -445,6 +447,15 @@ function getDnd2ExpectedLabels(scenario) {
             'target:Echo',
             'target:Target Alpha',
             'target:Target Bravo'
+        ];
+    }
+    if (scenario === 't10-real-dnd2-horizontal-strip-empty-transfer-fixture') {
+        return [
+            'source:Alpha',
+            'source:Bravo',
+            'source:Charlie',
+            'source:Delta',
+            'target:Echo'
         ];
     }
     if (scenario === 't10-real-dnd2-tab-reorder-fixture') {

@@ -163,6 +163,7 @@ component index, движок передает `targetIndexHtml` отдельн�
   выполнять drop
 - horizontal same-container reorder на `HorizontalDndStrip`
 - horizontal transfer между двумя `HorizontalDndStrip`
+- horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - role-keyed ghost object
 - template rebuild/reinsert без утечек DnD listeners
@@ -178,13 +179,12 @@ npm run smoke:drag
 
 Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
 `Palettes`, forbidden-position `Palettes`, `HorizontalDndStrip`,
-`HorizontalDndStrip` transfer, `TabbedPane`.
+`HorizontalDndStrip` transfer, empty `HorizontalDndStrip` transfer, `TabbedPane`.
 
 Старые real-drag проверки старого DnD runtime оставлены только под явным
 префиксом `smoke:drag:legacy:*`. Они не являются acceptance-критерием для
 `src/dnd2`.
 
 Следующие этапы:
-- первый insert в пустую drop zone
 - composite ghost для сложных компонентов
 - semantic command/replay слой поверх итогового drop
