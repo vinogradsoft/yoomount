@@ -368,13 +368,21 @@ export default class DragEngine {
         return draggableInstalled || dropzonesInstalled;
     }
 
-    executeAfterCreatingAll(topAncestor) {
-        this.unregisterFrame(topAncestor);
-        let fragment = topAncestor.getHtml();
+    resolveFrameRootElement(topAncestor) {
+        let fragment = topAncestor != null ? topAncestor.html : null;
+        if (fragment == null && topAncestor != null && typeof topAncestor.getHtml === "function") {
+            fragment = topAncestor.getHtml();
+        }
         if (fragment instanceof DomElement) {
             fragment = fragment.get();
         }
-        if (!isDomElement(fragment)) {
+        return isDomElement(fragment) ? fragment : null;
+    }
+
+    executeAfterCreatingAll(topAncestor) {
+        this.unregisterFrame(topAncestor);
+        let fragment = this.resolveFrameRootElement(topAncestor);
+        if (fragment == null) {
             return false;
         }
 

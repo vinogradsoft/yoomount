@@ -2,7 +2,10 @@
 
 import {describe, expect, it} from "vitest";
 import Component from "../../src/components/Component.js";
+import Frame from "../../src/components/Frame.js";
+import TopBar from "../../src/components/TopBar.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
+import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 
 describe("Component template contract", () => {
 
@@ -31,6 +34,63 @@ describe("Component template contract", () => {
         expect(component.html.attr("id")).toBe("component-1");
         expect(ui.getTemplate(component)).toBe("<div class=\"component-root\"></div>");
         expect(html).toBe(component.html);
+    });
+
+    it("keeps frame children in their roles after inserted template rebuild", () => {
+        let frame = new Frame();
+        let top = new TopBar();
+        let center = new TopBar();
+        let right = new TopBar();
+        let mount = document.createElement("div");
+        let alternateTemplate = createRoleTemplate({
+            html: `
+                <main class="custom-frame" data-ym-role="frame-root">
+                    <aside class="custom-right" data-ym-role="frame-right"></aside>
+                    <header class="custom-top" data-ym-role="frame-top"></header>
+                    <section class="custom-center" data-ym-role="frame-center"></section>
+                    <aside class="custom-left" data-ym-role="frame-left"></aside>
+                    <footer class="custom-bottom" data-ym-role="frame-bottom"></footer>
+                </main>
+            `,
+            roles: {
+                top:    '[data-ym-role="frame-top"]',
+                left:   '[data-ym-role="frame-left"]',
+                center: '[data-ym-role="frame-center"]',
+                right:  '[data-ym-role="frame-right"]',
+                bottom: '[data-ym-role="frame-bottom"]'
+            },
+            defaultRole: "center",
+            requiredRoles: [
+                "frame-root",
+                "frame-top",
+                "frame-left",
+                "frame-center",
+                "frame-right",
+                "frame-bottom"
+            ]
+        });
+
+        frame.addTo("top", top);
+        frame.addTo("center", center);
+        frame.addTo("right", right);
+        mount.appendChild(frame.getHtml().get());
+        document.body.appendChild(mount);
+        frame.insertToDocument();
+
+        let oldRoot = document.getElementById(frame.getId());
+
+        frame.setRoleTemplate(alternateTemplate);
+
+        let newRoot = document.getElementById(frame.getId());
+
+        expect(newRoot).not.toBe(oldRoot);
+        expect(newRoot.classList.contains("custom-frame")).toBe(true);
+        expect(newRoot.querySelector('[data-ym-role="frame-top"] #' + top.getId())).toBe(top.getHtml().get());
+        expect(newRoot.querySelector('[data-ym-role="frame-center"] #' + center.getId())).toBe(center.getHtml().get());
+        expect(newRoot.querySelector('[data-ym-role="frame-right"] #' + right.getId())).toBe(right.getHtml().get());
+
+        frame.removeFromDocument();
+        mount.remove();
     });
 
 });
