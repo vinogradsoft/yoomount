@@ -12,8 +12,8 @@ function logStep(label, value) {
 function parseArgs(argv) {
     let args = {
         chromePath: process.env.CHROME_BIN || 'google-chrome',
-        scenario: 't10-real-drag-palette-workspace-fixture',
-        suite: null
+        scenario: null,
+        suite: 'dnd2-current'
     };
 
     for (let i = 0; i < argv.length; i++) {
@@ -25,11 +25,13 @@ function parseArgs(argv) {
         }
         if (value === '--scenario' && typeof argv[i + 1] === 'string') {
             args.scenario = argv[i + 1];
+            args.suite = null;
             i += 1;
             continue;
         }
         if (value === '--suite' && typeof argv[i + 1] === 'string') {
             args.suite = argv[i + 1];
+            args.scenario = null;
             i += 1;
         }
     }

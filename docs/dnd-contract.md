@@ -164,6 +164,21 @@ component index, движок передает `targetIndexHtml` отдельн�
 - template rebuild/reinsert без утечек DnD listeners
 - индексы считаются по component children, а не по raw DOM children
 
+## Smoke
+
+Актуальная real-browser проверка DnD2:
+
+```sh
+npm run smoke:drag
+```
+
+Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
+`Palettes`, `HorizontalDndStrip`, `TabbedPane`.
+
+Старые real-drag проверки старого DnD runtime оставлены только под явным
+префиксом `smoke:drag:legacy:*`. Они не являются acceptance-критерием для
+`src/dnd2`.
+
 Следующие этапы:
 - transfer между разными drop zones
 - первый insert в пустую drop zone
