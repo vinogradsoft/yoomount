@@ -465,6 +465,12 @@ describe("Palettes", () => {
         expect(engine.contexts.has(dropzone)).toBe(false);
         expect(slot.draggableFormat).toBeUndefined();
 
+        frame.add(palettes);
+        let restoredDropzone = palettes.getHtml().get().querySelector("[data-dnd-dropzone]");
+
+        expect(engine.contexts.has(restoredDropzone)).toBe(true);
+        expect(slot.draggableFormat).toBe("slot-root");
+
         engine.unregisterFrame(frame);
     });
 

@@ -216,6 +216,7 @@ export default class ComponentUI {
                 let container = this.resolveInsertTarget(component, {role});
                 if (container) {
                     container.append(childHtml);
+                    this.registerDndSubtree(child);
                 }
             }
             return;
@@ -223,6 +224,7 @@ export default class ComponentUI {
 
         if (parentEl && childHtml) {
             parentEl.append(childHtml);
+            this.registerDndSubtree(child);
         }
     }
 
@@ -283,6 +285,27 @@ export default class ComponentUI {
 
         for (let i = 0; i < children.length; i++) {
             this.unregisterDndSubtree(children[i]);
+        }
+    }
+
+    registerDndSubtree(component) {
+        if (component == null) {
+            return;
+        }
+
+        this.dragEngine.detectAndInstall(component);
+
+        if (typeof component.getComponents !== "function") {
+            return;
+        }
+
+        let children = component.getComponents();
+        if (!Array.isArray(children)) {
+            return;
+        }
+
+        for (let i = 0; i < children.length; i++) {
+            this.registerDndSubtree(children[i]);
         }
     }
 

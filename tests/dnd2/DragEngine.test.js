@@ -318,6 +318,36 @@ describe("DragEngine", () => {
         expect(engine.contexts.size).toBe(0);
     });
 
+    it("does not register nested child dropzones as parent dropzones", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let childRoot = document.createElement("section");
+        let childDropzone = document.createElement("div");
+        childDropzone.dataset.dndDropzone = "slots";
+        childDropzone.dataset.ymRole = "panel-slots";
+        childRoot.appendChild(childDropzone);
+        root.appendChild(childRoot);
+
+        let child = {
+            getHtml() {
+                return $(childRoot);
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getComponents() {
+                return [child];
+            },
+            getDropZoneProgram: vi.fn(() => new BoundDropZoneProgram())
+        };
+
+        expect(engine.detectAndInstall(component)).toBe(false);
+        expect(component.getDropZoneProgram).not.toHaveBeenCalled();
+        expect(engine.contexts.has(childDropzone)).toBe(false);
+    });
+
     it("binds dropzone program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDropZoneProgram();

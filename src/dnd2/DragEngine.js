@@ -313,12 +313,35 @@ export default class DragEngine {
             removeSelectorsActive, dropZoneProgram.drop.bind(dropZoneProgram));
     }
 
+    isInsideChildComponent(component, element) {
+        if (component == null || typeof component.getComponents !== "function" || !isDomElement(element)) {
+            return false;
+        }
+
+        let children = component.getComponents();
+        if (!Array.isArray(children)) {
+            return false;
+        }
+
+        for (let i = 0; i < children.length; i++) {
+            let childElement = this.resolveComponentElement(children[i]);
+            if (isDomElement(childElement)
+                && (childElement === element || childElement.contains(element))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     installDropzones(component, fragment) {
         let dropzones = fragment.querySelectorAll(`[data-dnd-dropzone]`);
         let installed = false;
 
         for (let key = 0; key < dropzones.length; key++) {
             let dropzone = dropzones[key];
+            if (this.isInsideChildComponent(component, dropzone)) {
+                continue;
+            }
             let context = this.createDropzoneContext(component, dropzone);
             if (context != null) {
                 this.contexts.set(dropzone, context);
