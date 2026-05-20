@@ -5,6 +5,7 @@ import {DomElement} from "../utils/DOMUtils";
 import Container from "../components/Container.js";
 
 var engine = null;
+const DND_RUNTIME = Symbol("platform-dnd-runtime");
 
 function isDomElement(value) {
     return typeof Element !== "undefined" && value instanceof Element;
@@ -54,6 +55,63 @@ export default class DragEngine {
         return isDomElement(fragment) ? fragment : null;
     }
 
+    getOrCreateComponentRuntime(component) {
+        if (component[DND_RUNTIME] == null) {
+            component[DND_RUNTIME] = {
+                draggableListeners: [],
+                draghandleListeners: [],
+                dropzoneElements: [],
+                rootElement: null
+            };
+        }
+        return component[DND_RUNTIME];
+    }
+
+    removeComponentDropzoneContexts(component) {
+        let entries = Array.from(this.contexts.entries());
+        for (let i = 0; i < entries.length; i++) {
+            let [element, context] = entries[i];
+            if (context != null && context.component === component) {
+                this.contexts.delete(element);
+            }
+        }
+    }
+
+    unregister(component) {
+        if (component == null) {
+            return false;
+        }
+
+        let runtime = component[DND_RUNTIME];
+        if (runtime != null) {
+            let rootElement = runtime.rootElement;
+            if (isDomElement(rootElement)) {
+                for (let i = 0; i < runtime.draggableListeners.length; i++) {
+                    let item = runtime.draggableListeners[i];
+                    rootElement.removeEventListener(item.type, item.listener);
+                }
+            }
+
+            for (let i = 0; i < runtime.draghandleListeners.length; i++) {
+                let item = runtime.draghandleListeners[i];
+                if (isDomElement(item.element)) {
+                    item.element.removeEventListener(item.type, item.listener);
+                }
+            }
+
+            for (let i = 0; i < runtime.dropzoneElements.length; i++) {
+                this.contexts.delete(runtime.dropzoneElements[i]);
+            }
+        }
+
+        this.removeComponentDropzoneContexts(component);
+        delete component[DND_RUNTIME];
+        delete component.draghandleElement;
+        delete component.draggableElement;
+        delete component.draggableFormat;
+        return true;
+    }
+
     installDraggable(component, fragment) {
         if (!this.hasDndDraggableMarker(fragment)) {
             return false;
@@ -77,7 +135,7 @@ export default class DragEngine {
         let dragImage = draggableProgram.dragImage.bind(draggableProgram);
         let createDemoFragment = draggableProgram.createGhost.bind(draggableProgram);
 
-        fragment.addEventListener('dragstart', {
+        let dragstartListener = {
             handleEvent: this.dragstart,
             component: component,
             addActiveDraggableSelectors: addActiveDraggableSelectors,
@@ -87,27 +145,43 @@ export default class DragEngine {
             dragImage: dragImage,
             createDemoFragment: createDemoFragment,
             manager: this
-        });
+        };
 
-        fragment.addEventListener('dragend', {
+        let dragendListener = {
             handleEvent: this.dragend,
             component: component,
             userDragEnd: dragEnd,
             removeActiveDraggableSelectors: removeActiveDraggableSelectors,
             manager: this
-        });
+        };
+
+        fragment.addEventListener('dragstart', dragstartListener);
+        fragment.addEventListener('dragend', dragendListener);
+
+        let runtime = this.getOrCreateComponentRuntime(component);
+        runtime.rootElement = fragment;
+        runtime.draggableListeners.push(
+            {type: 'dragstart', listener: dragstartListener},
+            {type: 'dragend', listener: dragendListener}
+        );
 
         if (handle) {
-            handle.addEventListener('mousedown', {
+            let mousedownListener = {
                 handleEvent: this.mousedown,
                 component: component,
                 manager: this
-            });
-            handle.addEventListener('mouseup', {
+            };
+            let mouseupListener = {
                 handleEvent: this.mouseup,
                 component: component,
                 manager: this
-            });
+            };
+            handle.addEventListener('mousedown', mousedownListener);
+            handle.addEventListener('mouseup', mouseupListener);
+            runtime.draghandleListeners.push(
+                {element: handle, type: 'mousedown', listener: mousedownListener},
+                {element: handle, type: 'mouseup', listener: mouseupListener}
+            );
             component.draghandleElement = handle;
         }
 
@@ -180,6 +254,10 @@ export default class DragEngine {
             return null;
         }
 
+        if (typeof component.getDropZoneProgram !== "function") {
+            return null;
+        }
+
         let dropzoneName = this.resolveDropzoneProgramName(dropzone);
         let dropZoneProgram = component.getDropZoneProgram(dropzoneName);
         if (dropZoneProgram == null) {
@@ -206,11 +284,13 @@ export default class DragEngine {
             let context = this.createDropzoneContext(component, dropzone);
             if (context != null) {
                 this.contexts.set(dropzone, context);
+                this.getOrCreateComponentRuntime(component).dropzoneElements.push(dropzone);
             }
         }
     }
 
     detectAndInstall(component) {
+        this.unregister(component);
         let fragment = this.resolveComponentRootElement(component);
         if (fragment == null) {
             return;
@@ -249,10 +329,6 @@ export default class DragEngine {
             contexts: this.contexts,
             manager: this
         });
-    }
-
-    unregister() {
-
     }
 
     addNotEmptySelectorsActive(context) {

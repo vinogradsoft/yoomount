@@ -39,7 +39,6 @@ export default class PalettesUI extends AbstractPanelUI {
     createHtml(component) {
         super.createHtml(component);
         component.setDropZoneProgram('slots', new PalettesDropZone())
-        this.dragEngine.detectAndInstall(component);
         if (typeof component.getSizeMode === "function") {
             setUiValue(component.html, "size-mode", component.getSizeMode());
         }

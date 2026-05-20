@@ -77,7 +77,6 @@ export default class SlotUI extends ComponentUI {
     createHtml(component) {
         super.createHtml(component);
         component.setDraggableProgram(new SlotDraggableProgram());
-        this.dragEngine.detectAndInstall(component);
     }
 
     transform(component) {

@@ -262,6 +262,43 @@ describe("DragEngine", () => {
         );
     });
 
+    it("reinstalls draggable listeners without duplicates", () => {
+        let engine = new DragEngine();
+        let program = new BoundDraggableProgram();
+        let root = document.createElement("div");
+        let listeners = {};
+        root.setAttribute("data-dnd-draggable", "");
+        root.addEventListener = function(type, listener) {
+            if (!Array.isArray(listeners[type])) {
+                listeners[type] = [];
+            }
+            listeners[type].push(listener);
+        };
+        root.removeEventListener = function(type, listener) {
+            listeners[type] = (listeners[type] || []).filter((item) => item !== listener);
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            }
+        };
+
+        engine.detectAndInstall(component);
+        engine.detectAndInstall(component);
+
+        expect(listeners.dragstart).toHaveLength(1);
+        expect(listeners.dragend).toHaveLength(1);
+
+        engine.unregister(component);
+
+        expect(listeners.dragstart).toHaveLength(0);
+        expect(listeners.dragend).toHaveLength(0);
+        expect(component.draggableFormat).toBeUndefined();
+    });
+
     it("binds dropzone program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDropZoneProgram();
@@ -306,6 +343,30 @@ describe("DragEngine", () => {
         engine.detectAndInstall(component);
 
         expect(engine.contexts.get(dropzone).role).toBe("panel-slots");
+    });
+
+    it("unregisters dropzone contexts owned by a component", () => {
+        let engine = new DragEngine();
+        let program = new BoundDropZoneProgram();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            }
+        };
+
+        engine.detectAndInstall(component);
+        expect(engine.contexts.has(dropzone)).toBe(true);
+
+        engine.unregister(component);
+        expect(engine.contexts.has(dropzone)).toBe(false);
     });
 
     it("requires a non-empty dropzone program name from the template", () => {

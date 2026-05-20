@@ -310,10 +310,12 @@ export default class ComponentUI {
     }
 
     htmlInserted(component) {
+        this.dragEngine.detectAndInstall(component);
         this.installDomListeners(component);
     }
 
     htmlRemoved(component) {
+        this.dragEngine.unregister(component);
         this.uninstallDomListeners(component);
     }
 
@@ -329,11 +331,13 @@ export default class ComponentUI {
         if (wasInserted) {
             this.uninstallDomListeners(component);
         }
+        this.dragEngine.unregister(component);
 
         let childEntries = this.detachChildrenForRebuild(component);
         let oldHtml = component.html;
 
         this.createHtml(component);
+        this.dragEngine.detectAndInstall(component);
 
         if (wasInserted) {
             let oldEl = oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
@@ -474,6 +478,7 @@ export default class ComponentUI {
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);
         this.createHtml(component);
+        this.dragEngine.detectAndInstall(component);
         this.subscribeToTheme(component);
         if (component.visible) {
             component.fireComponentVisible();
@@ -528,6 +533,7 @@ export default class ComponentUI {
     }
 
     uninstallUI(component) {
+        this.dragEngine.unregister(component);
         this.unsubscribeFromTheme(component);
         component.removeComponentChangeListener(this);
         component.removePropertyChangeListener(this.compHandler);

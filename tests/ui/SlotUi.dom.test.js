@@ -32,4 +32,12 @@ describe("SlotUI", () => {
         expect(slot.getDraggableProgram().dragCondition(slot.getHtml().get(), slot)).toBe(true);
     });
 
+    it("installs draggable runtime through the component UI lifecycle", () => {
+        let slot = new Slot();
+
+        expect(slot.getDraggableProgram()).toBeInstanceOf(SlotDraggableProgram);
+        expect(slot.draggableFormat).toBe("slot-root");
+        expect(slot.draggableElement).toBe(slot.getHtml().get());
+    });
+
 });

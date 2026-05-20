@@ -295,6 +295,9 @@ For drop zones:
 Changing a template may move these markers, but must not rename runtime roles or program
 names unless the component contract is changed at the same time.
 
+Component UIs may configure draggable/drop-zone programs, but DnD DOM registration is owned by
+the shared `ComponentUI` lifecycle (`install`, `insert`, `rebuild`, `remove`, `uninstall`).
+
 ### Overflow and layout helpers
 
 Overflow/layout helpers are allowed when they:
