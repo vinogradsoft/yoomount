@@ -432,11 +432,36 @@ export default class ComponentUI {
                 continue;
             }
             let role = child.getRole();
-            let target = this.resolveRoleTarget(component, role);
-            if (target != null) {
-                target.appendChild(element);
-            }
+            let target = this.resolveRebuildChildRoleTarget(component, role);
+            target.appendChild(element);
         }
+    }
+
+    resolveRebuildChildRoleTarget(component, role) {
+        let selector = this.getRoleSelector(component, role);
+        if (typeof role === "string" && role.length > 0 && selector == null) {
+            let componentName = this.getComponentTypeName(component) || component.constructor.name;
+            throw new Error(componentName + ' role template missing target selector for child role "' + role + '".');
+        }
+
+        let root = component.html != null && typeof component.html.get === "function"
+            ? component.html.get()
+            : component.html;
+        if (!(root instanceof Element)) {
+            let componentName = this.getComponentTypeName(component) || component.constructor.name;
+            throw new Error(componentName + " rebuild html root is not available.");
+        }
+
+        if (selector == null || selector === "") {
+            return root;
+        }
+
+        let target = root.querySelector(selector);
+        if (!(target instanceof Element)) {
+            let componentName = this.getComponentTypeName(component) || component.constructor.name;
+            throw new Error(componentName + ' role template selector "' + selector + '" did not match child role "' + role + '".');
+        }
+        return target;
     }
 
     // --- Element resolution ---

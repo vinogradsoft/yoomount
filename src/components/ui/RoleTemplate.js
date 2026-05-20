@@ -13,7 +13,9 @@ export function getTemplateRoleSelector(roleTemplate, role) {
     if (roleTemplate == null || roleTemplate.roles == null) {
         return null;
     }
-    return roleTemplate.roles[role] || null;
+    return Object.prototype.hasOwnProperty.call(roleTemplate.roles, role)
+        ? roleTemplate.roles[role]
+        : null;
 }
 
 export function validateRoleTemplate(roleTemplate, html, componentName) {

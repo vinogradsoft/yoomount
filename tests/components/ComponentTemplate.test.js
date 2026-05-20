@@ -93,4 +93,41 @@ describe("Component template contract", () => {
         mount.remove();
     });
 
+    it("rejects inserted template rebuild when a child role has no target selector", () => {
+        let frame = new Frame();
+        let right = new TopBar();
+        let mount = document.createElement("div");
+        let invalidTemplate = createRoleTemplate({
+            html: `
+                <main data-ym-role="frame-root">
+                    <section data-ym-role="frame-center"></section>
+                    <aside data-ym-role="frame-right"></aside>
+                </main>
+            `,
+            roles: {
+                center: '[data-ym-role="frame-center"]'
+            },
+            defaultRole: "center",
+            requiredRoles: [
+                "frame-root",
+                "frame-center",
+                "frame-right"
+            ]
+        });
+
+        frame.addTo("right", right);
+        mount.appendChild(frame.getHtml().get());
+        document.body.appendChild(mount);
+        frame.insertToDocument();
+
+        try {
+            expect(() => frame.setRoleTemplate(invalidTemplate)).toThrow(
+                'Frame role template missing target selector for child role "right".'
+            );
+        } finally {
+            frame.getUI().getDragEngine().unregisterFrame(frame);
+            mount.remove();
+        }
+    });
+
 });
