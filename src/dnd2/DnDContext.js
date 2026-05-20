@@ -19,6 +19,7 @@ export default class DndContext {
     }
 
     isAvailable() {
+        // Acceptability is based on component identity, not on draggable program format.
         let draggableName = this.manager != null && typeof this.manager.getCurrentDraggableComponentName === "function"
             ? this.manager.getCurrentDraggableComponentName()
             : null;

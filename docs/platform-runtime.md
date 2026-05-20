@@ -713,4 +713,5 @@ Popup может быть прикреплен к UI-элементу для п�
 - разрешить много экземпляров одного component type
 - сделать component plugins полноценными runtime participants
 - затем перейти к конфигурируемому дереву полезных компонентов из `dist/env`
-- DnD и детальную модель popup/menu attachment не трогать до стабилизации plugin runtime
+- DnD вести отдельным контрактом (`docs/dnd-contract.md`), не смешивая pointer
+  noise с plugin runtime/replay

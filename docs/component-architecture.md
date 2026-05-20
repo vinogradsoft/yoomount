@@ -281,6 +281,7 @@ Menu attachment does not automatically mean domain child ownership.
 ### DnD template markers
 
 DnD template attributes are wiring markers, not domain identity.
+The detailed user-facing DnD program contract lives in `docs/dnd-contract.md`.
 
 For draggable roots:
 - `data-dnd-draggable` marks the DOM node where native drag listeners are installed

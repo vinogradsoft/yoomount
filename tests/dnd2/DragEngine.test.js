@@ -1349,6 +1349,87 @@ describe("DragEngine", () => {
         expect(engine.aborted).toBe(false);
     });
 
+    it("normalizes the final drop index before calling user dropzone programs", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let firstElement = document.createElement("div");
+        let secondElement = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        dropzone.appendChild(firstElement);
+        dropzone.appendChild(secondElement);
+        dropzone.appendChild(demoFragment);
+        root.appendChild(dropzone);
+        program.dropCondition = vi.fn(() => true);
+        program.drop = vi.fn(() => true);
+        dragged.name = "Slot";
+
+        let firstComponent = {
+            getHtml() {
+                return $(firstElement);
+            }
+        };
+        let secondComponent = {
+            getHtml() {
+                return $(secondElement);
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [firstComponent, secondComponent] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = {name: "source"};
+        engine.oldIndexCurrentDragged = 1;
+        engine.oldRoleName = "source-role";
+        engine.demoFragment = demoFragment;
+        engine.demoFragmentIndex = 99;
+        engine.aborted = true;
+
+        try {
+            engine.detectAndInstall(component);
+            engine.drop.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            engine.oldParentCurrentDragged,
+            1,
+            "source-role",
+            component,
+            2,
+            "panel-slots"
+        );
+        expect(program.drop).toHaveBeenCalledWith(
+            dragged,
+            engine.oldParentCurrentDragged,
+            1,
+            "source-role",
+            component,
+            2,
+            "panel-slots"
+        );
+    });
+
     it("keeps final drop aborted when dropCondition rejects the index", () => {
         let engine = new DragEngine();
         let ghostParent = document.createElement("div");

@@ -1,5 +1,10 @@
 export default class DropZoneProgram {
 
+    /**
+     * @param threshold доля размера элемента по оси drop zone, после которой preview
+     * переключается на соседнюю позицию. Движок нормализует значение в диапазон 0..1.
+     * @param direction направление сортировки: "vertical" или "horizontal".
+     */
     constructor(threshold = 0.3, direction = 'vertical') {
         this._threshold = threshold;
         this._direction = direction;
@@ -18,7 +23,7 @@ export default class DropZoneProgram {
     }
 
     /**
-     * переместился в другое место и получил горизонтальное положение
+     * Направление сортировки. Допустимые значения: "vertical" или "horizontal".
      * @param value
      */
     setDirection(value) {
@@ -28,6 +33,7 @@ export default class DropZoneProgram {
     /**
      * Имена компонентов, которые может принять drop zone.
      * Сравниваются с draggableComponent.getName(), а не с DraggableProgram.getName().
+     * Это вопрос "какой компонент я умею принять?", а не "какой handle летит?".
      * @returns {string[]}
      */
     getAcceptable() {
@@ -35,13 +41,20 @@ export default class DropZoneProgram {
     }
 
     /**
+     * Проверка возможности drop в уже нормализованную позицию.
+     *
+     * Метод не должен менять component tree, model или DOM. Он отвечает только
+     * на вопрос "можно ли показать preview/drop здесь?". Реальные изменения
+     * выполняются в drop().
+     *
      * @param draggableComponent компонент который перетаскивается
      * @param fromDropzoneComponent компонент из которого перетаскивается
-     * @param oldIndex индекс присвоенный в компоненте из которого перетаскивается
-     * @param oldRole слот компонента из которого перетаскивается
+     * @param oldIndex индекс компонента в oldRole на момент dragstart
+     * @param oldRole роль компонента из которого перетаскивается
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
-     * @param newIndex валидный индекс вставки в компонентной модели; движок нормализует его до вызова
-     * @param newRole слот в который будет положен компонент в новом местоположении
+     * @param newIndex валидный индекс вставки в компонентной модели; движок нормализует его до вызова.
+     * Для same-container reorder это индекс после исключения текущего dragged из hit-test списка.
+     * @param newRole роль в которую будет положен компонент в новом местоположении
      * @returns {boolean}
      */
     dropCondition(
@@ -59,13 +72,17 @@ export default class DropZoneProgram {
     /**
      * Базовая drop zone ничего не меняет. Компонент, который реально поддерживает drop,
      * должен переопределить этот метод и работать через публичный API целевого компонента.
+     *
+     * Метод может менять component/model state, но не должен править DOM напрямую.
+     * DOM должен обновиться через публичный API компонента и его UI.
+     *
      * @param draggableComponent компонент который перетаскивается
      * @param fromDropzoneComponent компонент из которого перетаскивается
-     * @param oldIndex индекс присвоенный в компоненте из которого перетаскивается
-     * @param oldRole слот компонента из которого перетаскивается
+     * @param oldIndex индекс компонента в oldRole на момент dragstart
+     * @param oldRole роль компонента из которого перетаскивается
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
      * @param newIndex валидный индекс вставки в компонентной модели
-     * @param newRole слот в который будет положен компонент в новом местоположении
+     * @param newRole роль в которую будет положен компонент в новом местоположении
      * @returns {boolean}
      */
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
@@ -74,18 +91,22 @@ export default class DropZoneProgram {
 
     /**
      *
-     * важно то что этот метод должен вызываться если он строго dropCondition() == true, т.е. перед вызовом проверять
-     * и важно не клонировать html elems из ghost в закромах DnD, чтобы они при insert покидали свою прежнюю локацию.
+     * Визуальная вставка ghost-а. Этот метод должен вызываться только если
+     * dropCondition() == true или движок показывает исходную позицию dragged.
+     *
+     * Нельзя клонировать элементы ghost внутри insertGhost: один и тот же ghost
+     * должен физически переезжать между позициями preview.
      *
      * @param draggableComponent
      * @param fromDropzoneComponent
      * @param oldIndex
      * @param oldRole
      * @param toDropzoneComponent
-     * @param newIndex это индекс как он виден в компоненте
+     * @param newIndex это индекс как он виден в компонентной модели
      * @param newRole
-     * @param ghost объект с шаблонами
-     * @param targetIndexHtml это тот index который будет в html. это может отличаться newIndex в некоторых случаях
+     * @param ghost объект с role-keyed Element values из DraggableProgram.createGhost()
+     * @param targetIndexHtml это index для DOM preview. Он может отличаться от newIndex,
+     * когда DOM содержит ghost/decorations или не повторяет component order один к одному.
      */
     insertGhost(
         draggableComponent,
@@ -102,8 +123,8 @@ export default class DropZoneProgram {
     }
 
     /**
-     * Этот метод должен вызываться когда dropCondition() == false чтобы как то модифицировать компоненты или как то по
-     * другому, если надо показать, что перетаскивать сюда запрещено.
+     * Reserved hook для visual feedback, когда dropCondition() == false.
+     * Не должен менять model/component tree.
      * @param draggableComponent
      * @param fromDropzoneComponent
      * @param oldIndex

@@ -1,0 +1,171 @@
+# DnD contract
+
+Этот документ фиксирует контракт `src/dnd2` для авторов компонентов. DnD сейчас
+стабилизируется как interaction/runtime слой, а не как доменная модель редактора.
+
+## Границы
+
+Pointer-события `dragover`, hover, enter/leave и визуальное preview не идут через
+worker/bus/replay. Это interaction noise.
+
+Итоговое действие после `drop` может стать semantic command/message, если
+конкретный компонент или transport adapter так решит. Пример: `MOVE_COMPONENT_NODE`,
+`MOVE_PLUGIN_SLOT`, будущий `MOVE_TAB_CONTEXT`.
+
+DnD не должен ломать component boundaries:
+- `DragEngine` вычисляет hit testing, роли, индексы и lifecycle listeners
+- `DraggableProgram` описывает, можно ли тащить компонент и какой ghost создать
+- `DropZoneProgram` описывает, что drop zone принимает и как применить drop
+- component owner меняет model/component tree только через свой публичный API
+- UI делает DOM projection и visual ghost placement
+
+## Template markers
+
+DnD-атрибуты в шаблоне являются wiring markers, не domain identity.
+
+Draggable root:
+
+```html
+<div data-dnd-draggable></div>
+```
+
+Drop zone:
+
+```html
+<div data-dnd-dropzone="items" data-dnd-role="items"></div>
+```
+
+Правила:
+- `data-dnd-draggable` только включает native drag listeners на root DOM node
+- `data-dnd-dropzone="items"` выбирает program через `component.getDropZoneProgram("items")`
+- `data-dnd-role="items"` задает component child role для индексов и drop
+- если `data-dnd-role` отсутствует, используется fallback `data-ym-role`
+- смена шаблона может переносить markers, но не должна менять role/program names
+  без изменения component contract
+
+## DraggableProgram
+
+`DraggableProgram` принадлежит перетаскиваемому компоненту.
+
+`DraggableProgram.getName()` возвращает dataTransfer format / имя drag handle
+program. Это не имя компонента и не acceptance identity.
+
+Drop zones сравнивают `DropZoneProgram.getAcceptable()` с
+`draggableComponent.getName()`.
+
+`dragCondition(draggableHtmlElement, draggableComponent)` отвечает только на
+вопрос, можно ли начать drag. Базовая реализация возвращает `false`.
+
+`createGhost(draggableComponent)` возвращает объект с DOM elements:
+
+```js
+{
+    default: HTMLElement,
+    draggable: HTMLElement,
+    items: HTMLElement
+}
+```
+
+`default` и `draggable` покрывают простой случай. Role-specific ключи нужны
+сложным компонентам, когда разные части ghost должны попадать в разные DOM места.
+Движок делает ghost pointer-inert и дальше перемещает эти же elements. Он не
+должен повторно клонировать ghost при hover.
+
+## DropZoneProgram
+
+`DropZoneProgram` принадлежит owner component drop zone, а не leaf item.
+
+`getAcceptable()` возвращает имена компонентов, которые drop zone умеет принять:
+
+```js
+getAcceptable() {
+    return ["HorizontalDndItem"];
+}
+```
+
+Это сравнивается с `draggableComponent.getName()`, а не с
+`DraggableProgram.getName()`.
+
+`direction` может быть `vertical` или `horizontal`. `threshold` нормализуется
+движком в диапазон `0..1` и управляет тем, насколько далеко курсор должен пройти
+по оси drop zone, чтобы preview перешел на соседнюю позицию.
+
+## Индексы
+
+`dropCondition(...)` и `drop(...)` получают component-model индексы, а не raw DOM
+child indexes.
+
+Сигнатура:
+
+```js
+dropCondition(
+    draggableComponent,
+    fromDropzoneComponent,
+    oldIndex,
+    oldRole,
+    toDropzoneComponent,
+    newIndex,
+    newRole
+)
+```
+
+Гарантии:
+- `oldIndex` - индекс dragged component в `oldRole` на момент `dragstart`
+- `oldRole` - component role, из которой начали drag
+- `newRole` - target component role, куда предлагается drop
+- `newIndex` нормализован движком перед вызовом user program
+- `newIndex` не должен быть отрицательным
+- `newIndex` не должен выходить за границы target insertion range
+- DOM decorations, whitespace, pseudo-elements и текущий ghost не входят в
+  component-model индекс
+
+Для same-container reorder target range считается после исключения текущего
+dragged из hit-test списка. Поэтому при `N` текущих child components пользователь
+получает индекс в диапазоне `0..N-1`.
+
+Для будущего transfer между разными drop zones target range будет `0..N`, где
+`N` - число существующих child components в target role.
+
+Пустая drop zone может дать preview с `newIndex = 0`, но конкретная program сама
+решает, поддерживает ли первый insert. Текущие built-in reorder programs
+(`PalettesDropZone`, `HorizontalDndStripDropZone`) поддерживают только
+same-container reorder и поэтому reject пустой target.
+
+## dropCondition и drop
+
+`dropCondition(...)` не должен менять component tree, model или DOM. Это чистая
+проверка возможности preview/drop.
+
+`drop(...)` выполняет реальную операцию через публичный API owner component:
+
+```js
+drop(draggable, from, oldIndex, oldRole, to, newIndex, newRole) {
+    return to.moveItemToIndex(draggable.getId(), newIndex);
+}
+```
+
+`drop(...)` не должен вручную взъерошивать DOM. После изменения component/model
+состояния UI должен сам спроецировать результат.
+
+`insertGhost(...)` - visual hook. Он вызывается только для разрешенной позиции
+или для показа исходной позиции dragged. Если DOM preview index отличается от
+component index, движок передает `targetIndexHtml` отдельно.
+
+`insertProhibitedFeedback(...)` зарезервирован для visual feedback при запрете.
+Он не должен менять model/component tree.
+
+## Текущий scope
+
+Стабилизированные сценарии:
+- vertical same-container reorder на `Palettes`
+- horizontal same-container reorder на `HorizontalDndStrip`
+- role-keyed ghost object
+- template rebuild/reinsert без утечек DnD listeners
+- индексы считаются по component children, а не по raw DOM children
+
+Следующие этапы:
+- transfer между разными drop zones
+- первый insert в пустую drop zone
+- composite ghost для сложных компонентов
+- TabbedPane horizontal reorder после закрепления simple stand
+- semantic command/replay слой поверх итогового drop
