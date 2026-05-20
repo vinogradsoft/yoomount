@@ -3,6 +3,8 @@
 import {describe, expect, it} from "vitest";
 import Component from "../../src/components/Component.js";
 import Frame from "../../src/components/Frame.js";
+import Palettes from "../../src/components/Palettes.js";
+import Slot from "../../src/components/Slot.js";
 import TopBar from "../../src/components/TopBar.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
@@ -134,6 +136,63 @@ describe("Component template contract", () => {
             frame.getUI().getDragEngine().unregisterFrame(frame);
             mount.remove();
         }
+    });
+
+    it("rebuilds nested detached component templates inside ancestor html", () => {
+        let frame = new Frame();
+        let palettes = new Palettes();
+        let slot = new Slot();
+        let alternateTemplate = createRoleTemplate({
+            html: `
+                <div class="custom-palettes" data-ym-role="panel-root">
+                    <button data-ym-role="panel-expand-trigger"></button>
+                    <button data-ym-role="panel-collapse-trigger"></button>
+                    <button data-ym-role="panel-minimize-trigger"></button>
+                    <section class="custom-slots"
+                             data-ym-role="panel-slots"
+                             data-dnd-dropzone="slots"
+                             data-dnd-role="default"></section>
+                </div>
+            `,
+            roles: {
+                default: '[data-ym-role="panel-slots"]'
+            },
+            defaultRole: "default",
+            requiredRoles: [
+                "panel-root",
+                "panel-slots",
+                "panel-expand-trigger",
+                "panel-collapse-trigger",
+                "panel-minimize-trigger"
+            ]
+        });
+
+        slot.setId("slot-a");
+        palettes.add(slot);
+        frame.addTo("right", palettes);
+
+        let engine = palettes.getUI().getDragEngine();
+        let oldRoot = palettes.getHtml().get();
+        let oldDropzone = oldRoot.querySelector("[data-dnd-dropzone]");
+
+        expect(engine.contexts.has(oldDropzone)).toBe(true);
+        expect(slot.draggableFormat).toBe("slot-root");
+
+        palettes.setRoleTemplate(alternateTemplate);
+
+        let frameRoot = frame.getHtml().get();
+        let newRoot = frameRoot.querySelector("#" + palettes.getId());
+        let newDropzone = newRoot.querySelector("[data-dnd-dropzone]");
+
+        expect(newRoot).not.toBe(oldRoot);
+        expect(newRoot.classList.contains("custom-palettes")).toBe(true);
+        expect(frameRoot.querySelector('[data-ym-role="frame-right"] #' + palettes.getId())).toBe(newRoot);
+        expect(newDropzone.querySelector("#slot-a")).toBe(slot.getHtml().get());
+        expect(engine.contexts.has(oldDropzone)).toBe(false);
+        expect(engine.contexts.has(newDropzone)).toBe(true);
+        expect(slot.draggableFormat).toBe("slot-root");
+
+        engine.unregisterFrame(frame);
     });
 
 });

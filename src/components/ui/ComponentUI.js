@@ -414,15 +414,7 @@ export default class ComponentUI {
 
             this.detachRebuildChildren(childEntries);
 
-            if (wasInserted) {
-                let oldEl = oldElement != null ? oldElement
-                    : oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
-                let newEl = component.html != null && typeof component.html.get === 'function'
-                    ? component.html.get() : component.html;
-                if (oldEl instanceof Element && oldEl.parentNode && newEl instanceof Element) {
-                    oldEl.parentNode.replaceChild(newEl, oldEl);
-                }
-            }
+            this.replaceRebuildRoot(component, oldElement, oldHtml);
 
             this.reattachChildrenAfterRebuild(component, childEntries);
             this.installDndRuntime(component);
@@ -493,7 +485,7 @@ export default class ComponentUI {
             : component.html;
         component.html = state.oldHtml;
 
-        if (state.wasInserted && state.oldElement instanceof Element) {
+        if (state.oldElement instanceof Element) {
             if (currentElement instanceof Element
                 && currentElement !== state.oldElement
                 && currentElement.parentNode != null) {
@@ -539,6 +531,18 @@ export default class ComponentUI {
                 parent.appendChild(element);
             }
         }
+    }
+
+    replaceRebuildRoot(component, oldElement, oldHtml) {
+        let oldEl = oldElement != null ? oldElement
+            : oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
+        let newEl = component.html != null && typeof component.html.get === 'function'
+            ? component.html.get() : component.html;
+        if (oldEl instanceof Element && oldEl.parentNode != null && newEl instanceof Element) {
+            oldEl.parentNode.replaceChild(newEl, oldEl);
+            return true;
+        }
+        return false;
     }
 
     reattachChildrenAfterRebuild(component, entries) {
