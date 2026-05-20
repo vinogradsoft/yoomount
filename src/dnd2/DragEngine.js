@@ -739,30 +739,60 @@ export default class DragEngine {
 
     resolvePointerSide(context, itemIndex, insertionLimit, rect, e) {
         let direction = this.getDropzoneDirection(context);
-
-        let result;
-        let side;
-        let max;
+        let cursor;
+        let beginning;
+        let distance;
+        let beforeSide;
+        let afterSide;
         if (direction === "horizontal") {
-            result = SpaceOrientation.beginningOrEnd(e.clientX, rect.left, rect.width);
-            side = result.beginning
-                ? {side: SpaceOrientation.LEFT}
-                : {side: SpaceOrientation.RIGHT};
-            max = (rect.width / 2) * context.threshold;
+            cursor = e.clientX;
+            beginning = rect.left;
+            distance = rect.width;
+            beforeSide = SpaceOrientation.LEFT;
+            afterSide = SpaceOrientation.RIGHT;
         } else {
-            result = SpaceOrientation.beginningOrEnd(e.clientY, rect.top, rect.height);
-            side = result.beginning
-                ? {side: SpaceOrientation.TOP}
-                : {side: SpaceOrientation.BOTTOM};
-            max = (rect.height / 2) * context.threshold;
+            cursor = e.clientY;
+            beginning = rect.top;
+            distance = rect.height;
+            beforeSide = SpaceOrientation.TOP;
+            afterSide = SpaceOrientation.BOTTOM;
         }
 
-        let targetIndex = this.resolveSideDropIndex(itemIndex, side, insertionLimit);
-        let isBoundary = targetIndex === 0 || targetIndex === insertionLimit;
-        if (result.distance < max && !isBoundary) {
+        if (!Number.isFinite(distance) || distance <= 0) {
             return null;
         }
-        return side;
+
+        let offset = cursor - beginning;
+        if (offset < 0) {
+            offset = 0;
+        } else if (offset > distance) {
+            offset = distance;
+        }
+
+        let threshold = Number.isFinite(context.threshold) ? context.threshold : 0;
+        if (threshold < 0) {
+            threshold = 0;
+        } else if (threshold > 1) {
+            threshold = 1;
+        }
+        let thresholdDistance = distance * threshold;
+        let demoIndex = this.resolveDropzoneGhostIndex(context, insertionLimit);
+
+        if (demoIndex === -1) {
+            return offset < distance / 2
+                ? {side: beforeSide}
+                : {side: afterSide};
+        }
+
+        if (demoIndex <= itemIndex) {
+            return offset > thresholdDistance
+                ? {side: afterSide}
+                : {side: beforeSide};
+        }
+
+        return distance - offset > thresholdDistance
+            ? {side: beforeSide}
+            : {side: afterSide};
     }
 
     callDropCondition(context, index) {

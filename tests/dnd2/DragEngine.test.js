@@ -534,6 +534,7 @@ describe("DragEngine", () => {
         }));
         program.dropCondition = vi.fn(() => true);
         program.insertGhost = vi.fn();
+        program.setThreshold(0.5);
         dragged.name = "Slot";
 
         let childComponent = {
@@ -626,6 +627,7 @@ describe("DragEngine", () => {
         }));
         program.dropCondition = vi.fn(() => true);
         program.insertGhost = vi.fn();
+        program.setThreshold(0.5);
         dragged.name = "Slot";
 
         let firstComponent = {
@@ -714,6 +716,7 @@ describe("DragEngine", () => {
         }));
         program.dropCondition = vi.fn(() => true);
         program.insertGhost = vi.fn();
+        program.setThreshold(0.5);
         dragged.name = "Slot";
 
         let firstComponent = {
@@ -850,6 +853,79 @@ describe("DragEngine", () => {
         );
         expect(program.insertGhost.mock.calls[0][5]).toBe(1);
         expect(program.insertGhost.mock.calls[0][8]).toBe(1);
+    });
+
+    it("uses dropzone threshold to switch indexes before the item midpoint", () => {
+        function hoverWithThreshold(threshold, clientY) {
+            let engine = new DragEngine();
+            let root = document.createElement("div");
+            let dropzone = document.createElement("div");
+            let childElement = document.createElement("div");
+            let demoFragment = document.createElement("div");
+            let program = new AcceptingDropZoneProgram(["Slot"]);
+            let dragged = new Container();
+
+            program.setThreshold(threshold);
+            program.dropCondition = vi.fn(() => true);
+            program.insertGhost = vi.fn();
+            dragged.name = "Slot";
+            dropzone.dataset.dndDropzone = "slots";
+            dropzone.dataset.ymRole = "panel-slots";
+            dropzone.appendChild(childElement);
+            root.appendChild(dropzone);
+            childElement.getBoundingClientRect = vi.fn(() => ({
+                left: 0,
+                top: 0,
+                right: 100,
+                bottom: 100,
+                width: 100,
+                height: 100
+            }));
+
+            let childComponent = {
+                getHtml() {
+                    return $(childElement);
+                }
+            };
+            let component = {
+                getHtml() {
+                    return $(root);
+                },
+                getDropZoneProgram(name) {
+                    return name === "slots" ? program : null;
+                },
+                getChildrenInRole(role) {
+                    return role === "panel-slots" ? [dragged, childComponent] : [];
+                }
+            };
+            let oldElementFromPoint = document.elementFromPoint;
+            document.elementFromPoint = vi.fn(() => childElement);
+            engine.currentDragged = dragged;
+            engine.oldParentCurrentDragged = component;
+            engine.oldIndexCurrentDragged = 0;
+            engine.oldRoleName = "panel-slots";
+            engine.demoFragment = demoFragment;
+            engine.demoGhost = {
+                default: demoFragment,
+                draggable: demoFragment
+            };
+
+            try {
+                engine.detectAndInstall(component);
+                engine.dragover.call({manager: engine}, {
+                    clientX: 10,
+                    clientY,
+                    preventDefault: vi.fn()
+                });
+            } finally {
+                document.elementFromPoint = oldElementFromPoint;
+            }
+
+            return program.insertGhost.mock.calls[0][5];
+        }
+
+        expect(hoverWithThreshold(0.5, 20)).toBe(0);
+        expect(hoverWithThreshold(0.1, 20)).toBe(1);
     });
 
     it("previews a drop into an empty dropzone only once", () => {
