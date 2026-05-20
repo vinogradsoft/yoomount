@@ -532,6 +532,19 @@ export default class TabbedPane extends Container {
         return moved;
     }
 
+    moveContextToIndex(contextId, index) {
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.moveTabToIndex !== "function") {
+            return false;
+        }
+
+        let moved = tabContainer.moveTabToIndex(contextId, index);
+        if (moved) {
+            this.syncContentHost();
+        }
+        return moved;
+    }
+
     updateContext(contextId, patch) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null

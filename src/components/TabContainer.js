@@ -260,6 +260,20 @@ export default class TabContainer extends Container {
         return this._moveTabToIndex(sourceIndex, destinationIndex);
     }
 
+    moveTabToIndex(tabId, index) {
+        let sourceIndex = this.getTabIndexById(tabId);
+        if (sourceIndex === -1 || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let normalizedIndex = this.normalizeTabIndex(index, false);
+        if (normalizedIndex !== index) {
+            return false;
+        }
+
+        return this._moveTabToIndex(sourceIndex, normalizedIndex);
+    }
+
     updateTabById(tabId, patch) {
         let tab = this.getTabById(tabId);
         if (tab == null) {

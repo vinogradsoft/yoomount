@@ -4,6 +4,7 @@ import TabOverflowController from "./TabOverflowController";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+import TabContainerDropZone from "../../dnd2/TabContainerDropZone";
 
 const TAB_CONTAINER_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -45,6 +46,7 @@ export default class TabContainerUI extends ComponentUI {
 
     createHtml(component) {
         super.createHtml(component);
+        component.setDropZoneProgram("tabs", new TabContainerDropZone());
     }
 
     installDomListeners(component) {

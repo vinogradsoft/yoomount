@@ -159,6 +159,7 @@ component index, движок передает `targetIndexHtml` отдельн�
 Стабилизированные сценарии:
 - vertical same-container reorder на `Palettes`
 - horizontal same-container reorder на `HorizontalDndStrip`
+- horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - role-keyed ghost object
 - template rebuild/reinsert без утечек DnD listeners
 - индексы считаются по component children, а не по raw DOM children
@@ -167,5 +168,4 @@ component index, движок передает `targetIndexHtml` отдельн�
 - transfer между разными drop zones
 - первый insert в пустую drop zone
 - composite ghost для сложных компонентов
-- TabbedPane horizontal reorder после закрепления simple stand
 - semantic command/replay слой поверх итогового drop

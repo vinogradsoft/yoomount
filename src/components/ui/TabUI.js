@@ -5,6 +5,7 @@ import ToolUI from "./ToolUI";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
+import TabDraggableProgram from "../../dnd2/TabDraggableProgram";
 
 const TAB_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -35,6 +36,7 @@ export default class TabUI extends ToolUI {
 
     createHtml(component) {
         super.createHtml(component);
+        component.setDraggableProgram(new TabDraggableProgram());
     }
 
     createModel(component) {
