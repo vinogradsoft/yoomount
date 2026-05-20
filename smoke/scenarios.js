@@ -6755,6 +6755,57 @@
         };
     }
 
+    function completeDnd2ForbiddenThenAllowedDrop(fixture, direction, targetErrorMessage) {
+        let elements = fixture.getElements();
+        let forbiddenTarget = elements.forbiddenTarget;
+        let allowedTarget = elements.allowedTarget;
+        if (!(forbiddenTarget instanceof Element) || !(allowedTarget instanceof Element)) {
+            throw new Error(targetErrorMessage || 'DnD2 restricted target element not found');
+        }
+
+        let dataTransfer = createDnd2DataTransfer('move');
+        let forbiddenRect = getRectSnapshot(forbiddenTarget);
+        let forbiddenPoint = getDnd2BeforePoint(forbiddenRect, direction);
+        dispatchDrag(forbiddenTarget, 'dragenter', dataTransfer, {
+            clientX: forbiddenPoint.centerX,
+            clientY: forbiddenPoint.centerY
+        });
+        dispatchDrag(forbiddenTarget, 'dragover', dataTransfer, {
+            clientX: forbiddenPoint.centerX,
+            clientY: forbiddenPoint.centerY
+        });
+        let forbidden = fixture.getReport();
+
+        let allowedRect = getRectSnapshot(allowedTarget);
+        let allowedPoint = getDnd2AfterPoint(allowedRect, direction);
+        dispatchDrag(allowedTarget, 'dragover', dataTransfer, {
+            clientX: allowedPoint.centerX,
+            clientY: allowedPoint.centerY
+        });
+        let hover = fixture.getReport();
+
+        dispatchDrag(allowedTarget, 'drop', dataTransfer, {
+            clientX: allowedPoint.centerX,
+            clientY: allowedPoint.centerY
+        });
+
+        let afterDropElement = fixture.getElements().source || elements.source;
+        if (afterDropElement instanceof Element) {
+            dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
+                clientX: allowedPoint.centerX,
+                clientY: allowedPoint.centerY
+            });
+        }
+
+        return {
+            hover: hover,
+            afterDrop: fixture.getReport(),
+            extraReports: {
+                forbidden: forbidden
+            }
+        };
+    }
+
     function createRealDnd2FixtureApi({
         type,
         frame,
@@ -7050,54 +7101,11 @@
         });
 
         fixture.completeDrop = function () {
-            let elements = this.getElements();
-            let forbiddenTarget = elements.forbiddenTarget;
-            let allowedTarget = elements.allowedTarget;
-            if (!(forbiddenTarget instanceof Element) || !(allowedTarget instanceof Element)) {
-                throw new Error('DnD2 restricted palette target element not found');
-            }
-
-            let dataTransfer = createDnd2DataTransfer('move');
-            let forbiddenRect = getRectSnapshot(forbiddenTarget);
-            let forbiddenPoint = getDnd2BeforePoint(forbiddenRect, 'vertical');
-            dispatchDrag(forbiddenTarget, 'dragenter', dataTransfer, {
-                clientX: forbiddenPoint.centerX,
-                clientY: forbiddenPoint.centerY
-            });
-            dispatchDrag(forbiddenTarget, 'dragover', dataTransfer, {
-                clientX: forbiddenPoint.centerX,
-                clientY: forbiddenPoint.centerY
-            });
-            let forbidden = this.getReport();
-
-            let allowedRect = getRectSnapshot(allowedTarget);
-            let allowedPoint = getDnd2AfterPoint(allowedRect, 'vertical');
-            dispatchDrag(allowedTarget, 'dragover', dataTransfer, {
-                clientX: allowedPoint.centerX,
-                clientY: allowedPoint.centerY
-            });
-            let hover = this.getReport();
-
-            dispatchDrag(allowedTarget, 'drop', dataTransfer, {
-                clientX: allowedPoint.centerX,
-                clientY: allowedPoint.centerY
-            });
-
-            let afterDropElement = this.getElements().source || elements.source;
-            if (afterDropElement instanceof Element) {
-                dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
-                    clientX: allowedPoint.centerX,
-                    clientY: allowedPoint.centerY
-                });
-            }
-
-            return {
-                hover: hover,
-                afterDrop: this.getReport(),
-                extraReports: {
-                    forbidden: forbidden
-                }
-            };
+            return completeDnd2ForbiddenThenAllowedDrop(
+                this,
+                'vertical',
+                'DnD2 restricted palette target element not found'
+            );
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
@@ -7156,6 +7164,101 @@
                 strip.clearItems();
             }
         });
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2HorizontalStripRejectThenReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reject-then-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let strip = new yoomount.components.HorizontalDndStrip({
+            items: [
+                {id: 'dnd2-strip-restricted-alpha', label: 'Alpha'},
+                {id: 'dnd2-strip-restricted-bravo', label: 'Bravo'},
+                {id: 'dnd2-strip-restricted-charlie', label: 'Charlie'},
+                {id: 'dnd2-strip-restricted-delta', label: 'Delta'},
+                {id: 'dnd2-strip-restricted-echo', label: 'Echo'}
+            ]
+        });
+
+        let baseDropZone = strip.getDropZoneProgram('items');
+        let restrictedDropZone = Object.create(baseDropZone);
+        restrictedDropZone.dropCondition = function (
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole
+        ) {
+            if (newIndex === 0) {
+                return false;
+            }
+
+            return baseDropZone.dropCondition(
+                draggableComponent,
+                fromDropzoneComponent,
+                oldIndex,
+                oldRole,
+                toDropzoneComponent,
+                newIndex,
+                newRole
+            );
+        };
+        strip.setDropZoneProgram('items', restrictedDropZone);
+
+        frame.addTo('bottom', strip);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+
+        await waitFor(function () {
+            let source = document.getElementById('dnd2-strip-restricted-echo');
+            let target = document.getElementById('dnd2-strip-restricted-alpha');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 horizontal strip reject then reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-horizontal-strip-reject-then-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'horizontal-strip-reject/items',
+            direction: 'horizontal',
+            getElements() {
+                let target = document.getElementById('dnd2-strip-restricted-alpha');
+                return {
+                    source: document.getElementById('dnd2-strip-restricted-echo'),
+                    target: target,
+                    forbiddenTarget: target,
+                    allowedTarget: target
+                };
+            },
+            getLabels() {
+                return strip.getItems().map(function (item) {
+                    return item.getLabel();
+                });
+            },
+            cleanup() {
+                strip.clearItems();
+            }
+        });
+
+        fixture.completeDrop = function () {
+            return completeDnd2ForbiddenThenAllowedDrop(
+                this,
+                'horizontal',
+                'DnD2 restricted horizontal strip target element not found'
+            );
+        };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
@@ -8067,6 +8170,7 @@
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
+        't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': t10RealDnd2HorizontalStripRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
