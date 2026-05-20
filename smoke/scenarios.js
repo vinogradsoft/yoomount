@@ -964,7 +964,9 @@
         document.body.append(root);
 
         let frame = new yoomount.components.Frame();
-        frame.setInsertSpaceSelector('#' + rootId);
+        if (typeof frame.setInsertSpaceSelector === 'function') {
+            frame.setInsertSpaceSelector('#' + rootId);
+        }
 
         return {
             root: root,
@@ -6561,6 +6563,445 @@
         return report;
     }
 
+    function createDnd2DataTransfer(effect = 'move') {
+        let data = {};
+        return {
+            effectAllowed: effect,
+            dropEffect: effect,
+            types: ['text/plain'],
+            setData(type, value) {
+                data[type] = String(value);
+                return true;
+            },
+            getData(type) {
+                return Object.prototype.hasOwnProperty.call(data, type) ? data[type] : '';
+            },
+            setDragImage() {
+                return true;
+            }
+        };
+    }
+
+    function getDnd2Engine(component) {
+        let ui = component != null && typeof component.getUI === 'function'
+            ? component.getUI()
+            : null;
+        return ui != null && ui.dragEngine != null ? ui.dragEngine : null;
+    }
+
+    function readDnd2EngineBody(engine, targetName) {
+        let active = engine != null && engine.currentDragged != null;
+        let ghostVisible = engine != null &&
+            engine.demoFragment instanceof Element &&
+            engine.demoFragment.parentElement instanceof Element;
+        let previewIndex = engine != null && Number.isInteger(engine.demoFragmentIndex)
+            ? engine.demoFragmentIndex
+            : null;
+
+        return {
+            active: active,
+            accept: active && ghostVisible && previewIndex !== null,
+            reject: false,
+            state: active ? 'active' : null,
+            effect: active ? 'move' : null,
+            target: active && previewIndex !== null ? targetName : null
+        };
+    }
+
+    function readDnd2EngineOverlay(engine) {
+        let active = engine != null && engine.currentDragged != null;
+        let visible = engine != null &&
+            engine.demoFragment instanceof Element &&
+            engine.demoFragment.parentElement instanceof Element;
+        let previewIndex = engine != null && Number.isInteger(engine.demoFragmentIndex)
+            ? engine.demoFragmentIndex
+            : null;
+
+        return {
+            present: active || visible,
+            visible: visible,
+            accept: active && visible && previewIndex !== null,
+            reject: false,
+            state: active ? 'active' : null,
+            sourceType: engine != null && engine.currentDragged != null && typeof engine.currentDragged.getName === 'function'
+                ? engine.currentDragged.getName()
+                : null,
+            targetId: active && previewIndex !== null ? 'dnd2-preview' : null,
+            effectValue: active ? 'move' : null,
+            positionMode: active ? 'cursor' : null,
+            left: null,
+            top: null,
+            statusText: null,
+            sourceText: null,
+            targetText: null,
+            effectText: active ? 'Move' : null
+        };
+    }
+
+    function getDnd2PreviewIndex(engine) {
+        return engine != null && Number.isInteger(engine.demoFragmentIndex)
+            ? engine.demoFragmentIndex
+            : null;
+    }
+
+    function createDnd2Report(engine, labels, targetName, extra = {}) {
+        let report = {
+            tabCount: labels.length,
+            labels: labels,
+            body: readDnd2EngineBody(engine, targetName),
+            overlay: readDnd2EngineOverlay(engine),
+            previewIndex: getDnd2PreviewIndex(engine)
+        };
+        return Object.assign(report, extra);
+    }
+
+    function getDnd2BeforePoint(rect, direction) {
+        if (rect == null) {
+            return null;
+        }
+
+        if (direction === 'horizontal') {
+            return {
+                centerX: rect.left + Math.max(4, Math.min(12, rect.width / 4)),
+                centerY: rect.centerY
+            };
+        }
+
+        return {
+            centerX: rect.centerX,
+            centerY: rect.top + Math.max(4, Math.min(12, rect.height / 4))
+        };
+    }
+
+    function styleDnd2Frame(frame, options = {}) {
+        let frameElement = document.getElementById(frame.getId());
+        if (!(frameElement instanceof Element)) {
+            return null;
+        }
+
+        frameElement.style.position = 'fixed';
+        frameElement.style.left = options.left || '24px';
+        frameElement.style.top = options.top || '24px';
+        frameElement.style.width = options.width || '760px';
+        frameElement.style.height = options.height || '420px';
+        frameElement.style.minHeight = options.height || '420px';
+        frameElement.style.zIndex = '1000';
+        frameElement.style.background = '#2f3236';
+        frameElement.style.overflow = 'hidden';
+
+        let bottom = frameElement.querySelector('[data-ym-role="frame-bottom"]');
+        if (bottom instanceof Element) {
+            bottom.style.minHeight = options.bottomHeight || '64px';
+        }
+
+        return frameElement;
+    }
+
+    function completeDnd2Drop(fixture) {
+        let elements = fixture.getElements();
+        let target = elements.target;
+        if (!(target instanceof Element)) {
+            throw new Error('DnD2 target element not found');
+        }
+
+        let targetRect = getRectSnapshot(target);
+        let targetPoint = fixture.resolveTargetPoint(targetRect);
+        let dataTransfer = createDnd2DataTransfer('move');
+        dispatchDrag(target, 'dragenter', dataTransfer, {
+            clientX: targetPoint.centerX,
+            clientY: targetPoint.centerY
+        });
+        dispatchDrag(target, 'dragover', dataTransfer, {
+            clientX: targetPoint.centerX,
+            clientY: targetPoint.centerY
+        });
+
+        let hover = fixture.getReport();
+
+        dispatchDrag(target, 'drop', dataTransfer, {
+            clientX: targetPoint.centerX,
+            clientY: targetPoint.centerY
+        });
+
+        let afterDropElement = fixture.getElements().source || elements.source;
+        if (afterDropElement instanceof Element) {
+            dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
+                clientX: targetPoint.centerX,
+                clientY: targetPoint.centerY
+            });
+        }
+
+        return {
+            hover: hover,
+            afterDrop: fixture.getReport()
+        };
+    }
+
+    function createRealDnd2FixtureApi({
+        type,
+        frame,
+        root,
+        engine,
+        getElements,
+        getLabels,
+        targetName,
+        direction,
+        cleanup
+    }) {
+        let fixture = {
+            ready: true,
+            type: type,
+            getElements: getElements,
+            getGeometry() {
+                let elements = getElements();
+                let targetRect = getRectSnapshot(elements.target);
+                return {
+                    sourceId: elements.source ? elements.source.id : null,
+                    targetSelector: targetName,
+                    source: getRectSnapshot(elements.source),
+                    target: targetRect,
+                    targetPoint: this.resolveTargetPoint(targetRect)
+                };
+            },
+            resolveTargetPoint(targetRect) {
+                return getDnd2BeforePoint(targetRect, direction);
+            },
+            getReport() {
+                return createDnd2Report(engine, getLabels(), targetName, {
+                    source: getRectSnapshot(getElements().source),
+                    target: getRectSnapshot(getElements().target)
+                });
+            },
+            completeDrop() {
+                return completeDnd2Drop(this);
+            },
+            cleanup() {
+                cleanup();
+                if (frame != null && typeof frame.setVisible === 'function') {
+                    frame.setVisible(false);
+                }
+                if (root instanceof Element) {
+                    root.remove();
+                }
+                delete window.__CH_REAL_DRAG_FIXTURE__;
+                return true;
+            }
+        };
+
+        window.__CH_REAL_DRAG_FIXTURE__ = fixture;
+        return fixture;
+    }
+
+    async function t10RealDnd2PalettesReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let factory = new yoomount.bootstrap.ComponentFactory();
+        let palettes = factory.create('Palettes');
+        let slots = [];
+
+        palettes.setSizeMode('normal');
+        palettes.setPosition('right');
+
+        for (let i = 1; i <= 5; i++) {
+            let slot = new yoomount.components.Slot();
+            slot.setId('dnd2-palette-slot-' + i);
+            slot.setPluginId('PalettePlugin' + i);
+            slot.setLabel('Palette ' + i);
+            slots.push(slot);
+            palettes.add(slot);
+        }
+
+        frame.addTo('right', palettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+
+        await waitFor(function () {
+            let source = document.getElementById(slots[4].getId());
+            let target = document.getElementById(slots[0].getId());
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 palettes reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-palettes-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'palettes/default',
+            direction: 'vertical',
+            getElements() {
+                return {
+                    source: document.getElementById('dnd2-palette-slot-5'),
+                    target: document.getElementById('dnd2-palette-slot-1')
+                };
+            },
+            getLabels() {
+                return palettes.getSlots().map(function (slot) {
+                    return slot.getLabel();
+                });
+            },
+            cleanup() {
+                palettes.clearSlots();
+            }
+        });
+
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
+    async function t10RealDnd2HorizontalStripReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let strip = new yoomount.components.HorizontalDndStrip({
+            items: [
+                {id: 'dnd2-strip-alpha', label: 'Alpha'},
+                {id: 'dnd2-strip-bravo', label: 'Bravo'},
+                {id: 'dnd2-strip-charlie', label: 'Charlie'},
+                {id: 'dnd2-strip-delta', label: 'Delta'},
+                {id: 'dnd2-strip-echo', label: 'Echo'}
+            ]
+        });
+
+        frame.addTo('bottom', strip);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+
+        await waitFor(function () {
+            let source = document.getElementById('dnd2-strip-echo');
+            let target = document.getElementById('dnd2-strip-alpha');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 horizontal strip reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-horizontal-strip-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'horizontal-strip/items',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: document.getElementById('dnd2-strip-echo'),
+                    target: document.getElementById('dnd2-strip-alpha')
+                };
+            },
+            getLabels() {
+                return strip.getItems().map(function (item) {
+                    return item.getLabel();
+                });
+            },
+            cleanup() {
+                strip.clearItems();
+            }
+        });
+
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
+    async function t10RealDnd2TabReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let tabbedPane = new yoomount.components.TabbedPane();
+
+        tabbedPane.setSender({
+            sendMessage() {
+                return true;
+            }
+        });
+
+        frame.addTo('center', tabbedPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '260px'});
+
+        addSmokeTab(tabbedPane, null, {title: 'Tab 1'});
+        addSmokeTab(tabbedPane, null, {title: 'Tab 2'});
+        let third = addSmokeTab(tabbedPane, null, {title: 'Tab 3'});
+        selectSmokeTabById(tabbedPane, third.tabId);
+
+        await waitFor(function () {
+            let tabs = getSmokeTabs(tabbedPane);
+            let source = tabs[2] ? document.getElementById(tabs[2].getId()) : null;
+            let target = tabs[0] ? document.getElementById(tabs[0].getId()) : null;
+            return tabs.length === 3 &&
+                source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-container/tabs',
+            direction: 'horizontal',
+            getElements() {
+                let tabs = getSmokeTabs(tabbedPane);
+                return {
+                    source: tabs[2] ? document.getElementById(tabs[2].getId()) : null,
+                    target: tabs[0] ? document.getElementById(tabs[0].getId()) : null
+                };
+            },
+            getLabels() {
+                return getSmokeTabDescriptors(tabbedPane).map(function (descriptor) {
+                    return descriptor.label;
+                });
+            },
+            cleanup() {
+                clearTabbedPane(tabbedPane);
+            }
+        });
+
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
     async function t10RealDragPaletteWorkspaceFixture() {
         let yoomount = await getYoomount();
         let rootId = 't10-real-drag-palette-workspace-root';
@@ -7352,6 +7793,14 @@
         't4-demo-editor-workflow': t4DemoEditorWorkflow,
         't4-palette-resource-workflow': t4PaletteResourceWorkflow,
         't4-json-menu-resource-workflow': t4JsonMenuResourceWorkflow,
+        't10-palette-workspace': t10PaletteWorkspace,
+        't10-real-drag-palette-workspace-fixture': t10RealDragPaletteWorkspaceFixture,
+        't10-real-drag-reject-fixture': t10RealDragRejectFixture,
+        't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
+        't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
+        't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
+        't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
+        't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
         't8-plain-host-slot-policy': t8PlainHostSlotPolicy,

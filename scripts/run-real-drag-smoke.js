@@ -12,7 +12,8 @@ function logStep(label, value) {
 function parseArgs(argv) {
     let args = {
         chromePath: process.env.CHROME_BIN || 'google-chrome',
-        scenario: 't10-real-drag-palette-workspace-fixture'
+        scenario: 't10-real-drag-palette-workspace-fixture',
+        suite: null
     };
 
     for (let i = 0; i < argv.length; i++) {
@@ -24,6 +25,11 @@ function parseArgs(argv) {
         }
         if (value === '--scenario' && typeof argv[i + 1] === 'string') {
             args.scenario = argv[i + 1];
+            i += 1;
+            continue;
+        }
+        if (value === '--suite' && typeof argv[i + 1] === 'string') {
+            args.suite = argv[i + 1];
             i += 1;
         }
     }
@@ -385,6 +391,16 @@ function dispatchMouse(client, type, x, y, extra = {}) {
     }, extra));
 }
 
+const REAL_DRAG_SUITES = {
+    'dnd2-current': [
+        't10-real-dnd2-palettes-reorder-fixture',
+        't10-real-dnd2-horizontal-strip-reorder-fixture',
+        't10-real-dnd2-tab-reorder-fixture'
+    ]
+};
+
+REAL_DRAG_SUITES.dnd2 = REAL_DRAG_SUITES['dnd2-current'];
+
 function isPaletteWorkspaceScenario(scenario) {
     return scenario === 't10-real-drag-palette-workspace-fixture';
 }
@@ -396,6 +412,60 @@ function isRejectScenario(scenario) {
 function isTabReorderScenario(scenario) {
     return scenario === 't10-real-drag-tab-reorder-fixture' ||
         scenario === 't10-real-drag-tab-reorder-hit-area-fixture';
+}
+
+function isDnd2Scenario(scenario) {
+    return scenario === 't10-real-dnd2-palettes-reorder-fixture' ||
+        scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture' ||
+        scenario === 't10-real-dnd2-tab-reorder-fixture';
+}
+
+function getDnd2ExpectedLabels(scenario) {
+    if (scenario === 't10-real-dnd2-palettes-reorder-fixture') {
+        return ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'];
+    }
+    if (scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture') {
+        return ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'];
+    }
+    if (scenario === 't10-real-dnd2-tab-reorder-fixture') {
+        return ['Tab 3', 'Tab 1', 'Tab 2'];
+    }
+    return [];
+}
+
+function labelsEqual(actual, expected) {
+    if (!Array.isArray(actual) || !Array.isArray(expected) || actual.length !== expected.length) {
+        return false;
+    }
+
+    for (let i = 0; i < expected.length; i++) {
+        if (actual[i] !== expected[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function resolveScenarioNames(args) {
+    if (args.suite == null) {
+        return [args.scenario];
+    }
+
+    let scenarios = REAL_DRAG_SUITES[args.suite];
+    if (!Array.isArray(scenarios) || scenarios.length < 1) {
+        throw new Error('Unknown real drag suite "' + args.suite + '"');
+    }
+    return scenarios.slice();
+}
+
+function isStartReportReady(scenario, report) {
+    if (report == null || report.body == null || report.body.active !== true) {
+        return false;
+    }
+    if (!isDnd2Scenario(scenario)) {
+        return true;
+    }
+    return report.overlay != null && report.overlay.visible === true;
 }
 
 function isFinalReportReady(scenario, report) {
@@ -421,6 +491,14 @@ function isFinalReportReady(scenario, report) {
             report.labels[0] === 'Tab 3' &&
             report.labels[1] === 'Tab 1' &&
             report.labels[2] === 'Tab 2';
+    }
+
+    if (isDnd2Scenario(scenario)) {
+        return labelsEqual(report.labels, getDnd2ExpectedLabels(scenario)) &&
+            report.body != null &&
+            report.body.active === false &&
+            report.overlay != null &&
+            report.overlay.visible === false;
     }
 
     return false;
@@ -496,6 +574,18 @@ function isSuccessfulResult(scenario, result) {
             report.afterDrop.activeContextId.length > 0;
     }
 
+    if (isDnd2Scenario(scenario)) {
+        return report.hover.body.accept === true &&
+            report.hover.body.target != null &&
+            report.hover.overlay.visible === true &&
+            report.hover.overlay.accept === true &&
+            report.hover.overlay.positionMode === 'cursor' &&
+            report.hover.body.effect === 'move' &&
+            report.hover.overlay.effectValue === 'move' &&
+            report.hover.previewIndex === 0 &&
+            labelsEqual(report.afterDrop.labels, getDnd2ExpectedLabels(scenario));
+    }
+
     return false;
 }
 
@@ -537,7 +627,7 @@ async function runRealDrag(client, scenario, geometry) {
             client,
             'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
         );
-        return report && report.body && report.body.active === true ? report : null;
+        return isStartReportReady(scenario, report) ? report : null;
     }, {
         timeoutMs: 2000,
         label: 'real mouse-driven drag start'
@@ -602,16 +692,14 @@ async function runRealDrag(client, scenario, geometry) {
     };
 }
 
-async function main() {
-    let args = parseArgs(process.argv.slice(2));
-    let rootDir = process.cwd();
-    let serverRef = await createStaticServer(rootDir);
+async function runScenario(args, serverRef, scenario) {
     let chromeRef = null;
     let client = null;
+    let fixtureReady = false;
 
     try {
-        let url = serverRef.origin + '/smoke/runner.html?scenario=' + encodeURIComponent(args.scenario);
-        logStep('server:ready', {origin: serverRef.origin, scenario: args.scenario});
+        let url = serverRef.origin + '/smoke/runner.html?scenario=' + encodeURIComponent(scenario);
+        logStep('scenario:start', {origin: serverRef.origin, scenario: scenario});
         chromeRef = await launchChrome(args.chromePath, url);
         logStep('chrome:ready', {browserWsUrl: chromeRef.browserWsUrl});
         let targetWsUrl = await getTargetWebSocketUrl(chromeRef.browserWsUrl, url);
@@ -633,6 +721,7 @@ async function main() {
             timeoutMs: 10000,
             label: 'real drag fixture ready'
         });
+        fixtureReady = true;
 
         logStep('fixture:ready');
 
@@ -643,13 +732,13 @@ async function main() {
 
         logStep('fixture:geometry', geometry);
 
-        let run = await runRealDrag(client, args.scenario, geometry);
+        let run = await runRealDrag(client, scenario, geometry);
         let startReport = run.startReport;
         let hoverReport = run.hoverReport;
         let finalReport = run.finalReport;
         let dragData = run.drag && run.drag.data ? run.drag.data : {};
         let result = {
-            scenario: args.scenario,
+            scenario: scenario,
             ok: false,
             report: {
                 mouseStarted: !!(startReport && startReport.body && startReport.body.active === true),
@@ -660,13 +749,17 @@ async function main() {
                 targetPoint: geometry.targetPoint,
                 start: {
                     tabCount: startReport.tabCount,
+                    labels: startReport.labels,
                     body: startReport.body,
-                    overlay: startReport.overlay
+                    overlay: startReport.overlay,
+                    previewIndex: startReport.previewIndex
                 },
                 hover: {
                     tabCount: hoverReport.tabCount,
+                    labels: hoverReport.labels,
                     body: hoverReport.body,
                     overlay: hoverReport.overlay,
+                    previewIndex: hoverReport.previewIndex,
                     targetReject: hoverReport.targetReject,
                     targetAccept: hoverReport.targetAccept,
                     dropCalls: hoverReport.dropCalls,
@@ -681,6 +774,7 @@ async function main() {
                     activeContextId: finalReport.activeContextId,
                     body: finalReport.body,
                     overlay: finalReport.overlay,
+                    previewIndex: finalReport.previewIndex,
                     targetReject: finalReport.targetReject,
                     targetAccept: finalReport.targetAccept,
                     dropCalls: finalReport.dropCalls,
@@ -689,16 +783,21 @@ async function main() {
             }
         };
 
-        result.ok = isSuccessfulResult(args.scenario, result);
-
-        process.stdout.write(JSON.stringify(result, null, 2) + '\n');
-        if (!result.ok) {
-            process.exitCode = 1;
-        }
+        result.ok = isSuccessfulResult(scenario, result);
 
         logStep('fixture:cleanup');
         await evaluateValue(client, 'window.__CH_REAL_DRAG_FIXTURE__.cleanup()');
+        fixtureReady = false;
+        return result;
     } finally {
+        if (client != null && fixtureReady) {
+            try {
+                logStep('fixture:cleanup');
+                await evaluateValue(client, 'window.__CH_REAL_DRAG_FIXTURE__.cleanup()');
+            } catch (error) {
+                logStep('fixture:cleanup-failed', String(error && error.message ? error.message : error));
+            }
+        }
         if (client != null) {
             logStep('cdp:close');
             client.close();
@@ -707,6 +806,43 @@ async function main() {
             logStep('chrome:cleanup');
             await cleanupChrome(chromeRef);
         }
+    }
+}
+
+async function main() {
+    let args = parseArgs(process.argv.slice(2));
+    let rootDir = process.cwd();
+    let serverRef = await createStaticServer(rootDir);
+    let scenarios = resolveScenarioNames(args);
+
+    try {
+        logStep('server:ready', {origin: serverRef.origin, scenarios: scenarios});
+        let results = [];
+        for (let i = 0; i < scenarios.length; i++) {
+            results.push(await runScenario(args, serverRef, scenarios[i]));
+        }
+
+        if (results.length === 1 && args.suite == null) {
+            process.stdout.write(JSON.stringify(results[0], null, 2) + '\n');
+            if (!results[0].ok) {
+                process.exitCode = 1;
+            }
+            return;
+        }
+
+        let suiteResult = {
+            suite: args.suite,
+            ok: results.every(function (result) {
+                return result.ok === true;
+            }),
+            results: results
+        };
+
+        process.stdout.write(JSON.stringify(suiteResult, null, 2) + '\n');
+        if (!suiteResult.ok) {
+            process.exitCode = 1;
+        }
+    } finally {
         logStep('server:close');
         await new Promise(function (resolve) {
             serverRef.server.close(function () {
