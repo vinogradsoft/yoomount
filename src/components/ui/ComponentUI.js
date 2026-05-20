@@ -418,8 +418,8 @@ export default class ComponentUI {
                 }
             }
 
-            this.installDndRuntime(component);
             this.reattachChildrenAfterRebuild(component, childEntries);
+            this.installDndRuntime(component);
 
             if (wasInserted) {
                 this.installDomListeners(component);
