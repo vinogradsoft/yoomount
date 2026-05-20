@@ -158,6 +158,9 @@ component index, движок передает `targetIndexHtml` отдельн�
 
 Стабилизированные сценарии:
 - vertical same-container reorder на `Palettes`
+- forbidden vertical preview на `Palettes`: если `dropCondition` запрещает одну
+  позицию, следующая разрешенная позиция все равно должна показывать ghost и
+  выполнять drop
 - horizontal same-container reorder на `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - role-keyed ghost object
@@ -173,7 +176,7 @@ npm run smoke:drag
 ```
 
 Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
-`Palettes`, `HorizontalDndStrip`, `TabbedPane`.
+`Palettes`, forbidden-position `Palettes`, `HorizontalDndStrip`, `TabbedPane`.
 
 Старые real-drag проверки старого DnD runtime оставлены только под явным
 префиксом `smoke:drag:legacy:*`. Они не являются acceptance-критерием для

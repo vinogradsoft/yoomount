@@ -6673,6 +6673,24 @@
         };
     }
 
+    function getDnd2AfterPoint(rect, direction) {
+        if (rect == null) {
+            return null;
+        }
+
+        if (direction === 'horizontal') {
+            return {
+                centerX: rect.right - Math.max(4, Math.min(12, rect.width / 4)),
+                centerY: rect.centerY
+            };
+        }
+
+        return {
+            centerX: rect.centerX,
+            centerY: rect.bottom - Math.max(4, Math.min(12, rect.height / 4))
+        };
+    }
+
     function styleDnd2Frame(frame, options = {}) {
         let frameElement = document.getElementById(frame.getId());
         if (!(frameElement instanceof Element)) {
@@ -6851,6 +6869,159 @@
                 palettes.clearSlots();
             }
         });
+
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
+    async function t10RealDnd2PalettesRejectThenReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reject-then-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let factory = new yoomount.bootstrap.ComponentFactory();
+        let palettes = factory.create('Palettes');
+        let slots = [];
+
+        palettes.setSizeMode('normal');
+        palettes.setPosition('right');
+
+        for (let i = 1; i <= 5; i++) {
+            let slot = new yoomount.components.Slot();
+            slot.setId('dnd2-palette-restricted-slot-' + i);
+            slot.setPluginId('RestrictedPalettePlugin' + i);
+            slot.setLabel('Palette ' + i);
+            slots.push(slot);
+            palettes.add(slot);
+        }
+
+        let baseDropZone = palettes.getDropZoneProgram('slots');
+        let restrictedDropZone = Object.create(baseDropZone);
+        restrictedDropZone.dropCondition = function (
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole
+        ) {
+            if (newIndex === 0) {
+                return false;
+            }
+
+            return baseDropZone.dropCondition(
+                draggableComponent,
+                fromDropzoneComponent,
+                oldIndex,
+                oldRole,
+                toDropzoneComponent,
+                newIndex,
+                newRole
+            );
+        };
+        palettes.setDropZoneProgram('slots', restrictedDropZone);
+
+        frame.addTo('right', palettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+
+        await waitFor(function () {
+            let source = document.getElementById(slots[4].getId());
+            let target = document.getElementById(slots[0].getId());
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 palettes reject then reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-palettes-reject-then-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'palettes/default',
+            direction: 'vertical',
+            getElements() {
+                let target = document.getElementById('dnd2-palette-restricted-slot-1');
+                return {
+                    source: document.getElementById('dnd2-palette-restricted-slot-5'),
+                    target: target,
+                    forbiddenTarget: target,
+                    allowedTarget: target
+                };
+            },
+            getLabels() {
+                return palettes.getSlots().map(function (slot) {
+                    return slot.getLabel();
+                });
+            },
+            cleanup() {
+                palettes.clearSlots();
+            }
+        });
+
+        fixture.completeDrop = function () {
+            let elements = this.getElements();
+            let forbiddenTarget = elements.forbiddenTarget;
+            let allowedTarget = elements.allowedTarget;
+            if (!(forbiddenTarget instanceof Element) || !(allowedTarget instanceof Element)) {
+                throw new Error('DnD2 restricted palette target element not found');
+            }
+
+            let dataTransfer = createDnd2DataTransfer('move');
+            let forbiddenRect = getRectSnapshot(forbiddenTarget);
+            let forbiddenPoint = getDnd2BeforePoint(forbiddenRect, 'vertical');
+            dispatchDrag(forbiddenTarget, 'dragenter', dataTransfer, {
+                clientX: forbiddenPoint.centerX,
+                clientY: forbiddenPoint.centerY
+            });
+            dispatchDrag(forbiddenTarget, 'dragover', dataTransfer, {
+                clientX: forbiddenPoint.centerX,
+                clientY: forbiddenPoint.centerY
+            });
+            let forbidden = this.getReport();
+
+            let allowedRect = getRectSnapshot(allowedTarget);
+            let allowedPoint = getDnd2AfterPoint(allowedRect, 'vertical');
+            dispatchDrag(allowedTarget, 'dragover', dataTransfer, {
+                clientX: allowedPoint.centerX,
+                clientY: allowedPoint.centerY
+            });
+            let hover = this.getReport();
+
+            dispatchDrag(allowedTarget, 'drop', dataTransfer, {
+                clientX: allowedPoint.centerX,
+                clientY: allowedPoint.centerY
+            });
+
+            let afterDropElement = this.getElements().source || elements.source;
+            if (afterDropElement instanceof Element) {
+                dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
+                    clientX: allowedPoint.centerX,
+                    clientY: allowedPoint.centerY
+                });
+            }
+
+            return {
+                hover: hover,
+                afterDrop: this.getReport(),
+                extraReports: {
+                    forbidden: forbidden
+                }
+            };
+        };
 
         let geometry = fixture.getGeometry();
         return {
@@ -7799,6 +7970,7 @@
         't10-real-drag-tab-reorder-fixture': t10RealDragTabReorderFixture,
         't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
+        't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't8-container-slot-schema': t8ContainerSlotSchema,

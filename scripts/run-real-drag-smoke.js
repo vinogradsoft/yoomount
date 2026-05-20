@@ -396,6 +396,7 @@ function dispatchMouse(client, type, x, y, extra = {}) {
 const REAL_DRAG_SUITES = {
     'dnd2-current': [
         't10-real-dnd2-palettes-reorder-fixture',
+        't10-real-dnd2-palettes-reject-then-reorder-fixture',
         't10-real-dnd2-horizontal-strip-reorder-fixture',
         't10-real-dnd2-tab-reorder-fixture'
     ]
@@ -418,6 +419,7 @@ function isTabReorderScenario(scenario) {
 
 function isDnd2Scenario(scenario) {
     return scenario === 't10-real-dnd2-palettes-reorder-fixture' ||
+        scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture' ||
         scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture' ||
         scenario === 't10-real-dnd2-tab-reorder-fixture';
 }
@@ -426,6 +428,9 @@ function getDnd2ExpectedLabels(scenario) {
     if (scenario === 't10-real-dnd2-palettes-reorder-fixture') {
         return ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'];
     }
+    if (scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture') {
+        return ['Palette 1', 'Palette 5', 'Palette 2', 'Palette 3', 'Palette 4'];
+    }
     if (scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture') {
         return ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'];
     }
@@ -433,6 +438,10 @@ function getDnd2ExpectedLabels(scenario) {
         return ['Tab 3', 'Tab 1', 'Tab 2'];
     }
     return [];
+}
+
+function getDnd2ExpectedPreviewIndex(scenario) {
+    return scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture' ? 1 : 0;
 }
 
 function labelsEqual(actual, expected) {
@@ -577,14 +586,22 @@ function isSuccessfulResult(scenario, result) {
     }
 
     if (isDnd2Scenario(scenario)) {
-        return report.hover.body.accept === true &&
+        let forbidden = report.extraReports != null ? report.extraReports.forbidden : null;
+        let forbiddenOk = scenario !== 't10-real-dnd2-palettes-reject-then-reorder-fixture' ||
+            (forbidden != null &&
+                forbidden.body != null &&
+                forbidden.body.accept === false &&
+                forbidden.previewIndex === null);
+
+        return forbiddenOk &&
+            report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
             report.hover.overlay.accept === true &&
             report.hover.overlay.positionMode === 'cursor' &&
             report.hover.body.effect === 'move' &&
             report.hover.overlay.effectValue === 'move' &&
-            report.hover.previewIndex === 0 &&
+            report.hover.previewIndex === getDnd2ExpectedPreviewIndex(scenario) &&
             labelsEqual(report.afterDrop.labels, getDnd2ExpectedLabels(scenario));
     }
 
@@ -651,6 +668,7 @@ async function runRealDrag(client, scenario, geometry) {
         'window.__CH_REAL_DRAG_FIXTURE__.completeDrop()'
     );
     let hoverReport = completion.hover;
+    let extraReports = completion.extraReports || null;
 
     logStep('drag:hover', {
         body: hoverReport.body,
@@ -690,7 +708,8 @@ async function runRealDrag(client, scenario, geometry) {
         drag: drag,
         startReport: startReport,
         hoverReport: hoverReport,
-        finalReport: finalReport
+        finalReport: finalReport,
+        extraReports: extraReports
     };
 }
 
@@ -781,7 +800,8 @@ async function runScenario(args, serverRef, scenario) {
                     targetAccept: finalReport.targetAccept,
                     dropCalls: finalReport.dropCalls,
                     lastCompletedSession: finalReport.lastCompletedSession
-                }
+                },
+                extraReports: run.extraReports
             }
         };
 
