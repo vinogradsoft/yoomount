@@ -34,9 +34,12 @@ export default class FrameUI extends ComponentUI {
 
     createHtml(component) {
         super.createHtml(component);
-        this.dragEngine.executeAfterCreatingAll(component);
     }
 
+    installDndRuntime(component) {
+        let installed = super.installDndRuntime(component);
+        return this.dragEngine.executeAfterCreatingAll(component) || installed;
+    }
 
     installListeners(component) {
         component.addPropertyChangeListener(this);

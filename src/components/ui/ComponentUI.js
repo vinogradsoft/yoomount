@@ -271,8 +271,13 @@ export default class ComponentUI {
             return;
         }
 
-        this.dragEngine.unregisterFrame(component);
-        this.dragEngine.unregister(component);
+        let ui = component != null && typeof component.getUI === "function" ? component.getUI() : this;
+        if (ui != null && typeof ui.uninstallDndRuntime === "function") {
+            ui.uninstallDndRuntime(component);
+        } else {
+            this.dragEngine.unregisterFrame(component);
+            this.dragEngine.unregister(component);
+        }
 
         if (typeof component.getComponents !== "function") {
             return;
@@ -293,7 +298,12 @@ export default class ComponentUI {
             return;
         }
 
-        this.dragEngine.detectAndInstall(component);
+        let ui = component != null && typeof component.getUI === "function" ? component.getUI() : this;
+        if (ui != null && typeof ui.installDndRuntime === "function") {
+            ui.installDndRuntime(component);
+        } else {
+            this.dragEngine.detectAndInstall(component);
+        }
 
         if (typeof component.getComponents !== "function") {
             return;
@@ -355,14 +365,22 @@ export default class ComponentUI {
     uninstallDomListeners(component) {
     }
 
+    installDndRuntime(component) {
+        return this.dragEngine.detectAndInstall(component);
+    }
+
+    uninstallDndRuntime(component) {
+        this.dragEngine.unregisterFrame(component);
+        this.dragEngine.unregister(component);
+    }
+
     htmlInserted(component) {
-        this.dragEngine.detectAndInstall(component);
+        this.installDndRuntime(component);
         this.installDomListeners(component);
     }
 
     htmlRemoved(component) {
-        this.dragEngine.unregisterFrame(component);
-        this.dragEngine.unregister(component);
+        this.uninstallDndRuntime(component);
         this.uninstallDomListeners(component);
     }
 
@@ -375,36 +393,50 @@ export default class ComponentUI {
         }
 
         let wasInserted = component.isDocumentInserted();
-
-        if (wasInserted) {
-            this.uninstallDomListeners(component);
-        }
-        this.dragEngine.unregisterFrame(component);
-        this.dragEngine.unregister(component);
-
-        let childEntries = this.detachChildrenForRebuild(component);
         let oldHtml = component.html;
+        let oldParent = oldElement instanceof Element ? oldElement.parentNode : null;
+        let oldNextSibling = oldElement instanceof Element ? oldElement.nextSibling : null;
+        let childEntries = [];
 
-        this.createHtml(component);
-
-        if (wasInserted) {
-            let oldEl = oldElement != null ? oldElement
-                : oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
-            let newEl = component.html != null && typeof component.html.get === 'function'
-                ? component.html.get() : component.html;
-            if (oldEl instanceof Element && oldEl.parentNode && newEl instanceof Element) {
-                oldEl.parentNode.replaceChild(newEl, oldEl);
+        try {
+            if (wasInserted) {
+                this.uninstallDomListeners(component);
             }
+            this.uninstallDndRuntime(component);
+
+            childEntries = this.detachChildrenForRebuild(component);
+
+            this.createHtml(component);
+
+            if (wasInserted) {
+                let oldEl = oldElement != null ? oldElement
+                    : oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
+                let newEl = component.html != null && typeof component.html.get === 'function'
+                    ? component.html.get() : component.html;
+                if (oldEl instanceof Element && oldEl.parentNode && newEl instanceof Element) {
+                    oldEl.parentNode.replaceChild(newEl, oldEl);
+                }
+            }
+
+            this.installDndRuntime(component);
+            this.reattachChildrenAfterRebuild(component, childEntries);
+
+            if (wasInserted) {
+                this.installDomListeners(component);
+            }
+
+            component.transform(component);
+        } catch (error) {
+            this.restoreFailedRebuild(component, {
+                wasInserted: wasInserted,
+                oldElement: oldElement,
+                oldParent: oldParent,
+                oldNextSibling: oldNextSibling,
+                oldHtml: oldHtml,
+                childEntries: childEntries
+            });
+            throw error;
         }
-
-        this.dragEngine.detectAndInstall(component);
-        this.reattachChildrenAfterRebuild(component, childEntries);
-
-        if (wasInserted) {
-            this.installDomListeners(component);
-        }
-
-        component.transform(component);
     }
 
     detachChildrenForRebuild(component) {
@@ -417,12 +449,68 @@ export default class ComponentUI {
             let child = children[i];
             let childHtml = child != null && typeof child.getHtml === 'function' ? child.getHtml() : null;
             let el = childHtml != null && typeof childHtml.get === 'function' ? childHtml.get() : childHtml;
+            let parent = el instanceof Element ? el.parentNode : null;
+            let nextSibling = el instanceof Element ? el.nextSibling : null;
             if (el instanceof Element && el.parentNode) {
                 el.parentNode.removeChild(el);
             }
-            entries.push({child, element: el});
+            entries.push({child, element: el, parent: parent, nextSibling: nextSibling});
         }
         return entries;
+    }
+
+    restoreFailedRebuild(component, state) {
+        this.uninstallDndRuntime(component);
+
+        let currentElement = component.html != null && typeof component.html.get === "function"
+            ? component.html.get()
+            : component.html;
+        component.html = state.oldHtml;
+
+        if (state.wasInserted && state.oldElement instanceof Element) {
+            if (currentElement instanceof Element
+                && currentElement !== state.oldElement
+                && currentElement.parentNode != null) {
+                currentElement.parentNode.replaceChild(state.oldElement, currentElement);
+            } else if (state.oldElement.parentNode == null && state.oldParent != null) {
+                if (state.oldNextSibling != null && state.oldNextSibling.parentNode === state.oldParent) {
+                    state.oldParent.insertBefore(state.oldElement, state.oldNextSibling);
+                } else {
+                    state.oldParent.appendChild(state.oldElement);
+                }
+            }
+        }
+
+        this.restoreDetachedChildren(state.childEntries);
+
+        if (state.wasInserted) {
+            this.installDndRuntime(component);
+            this.installDomListeners(component);
+        }
+    }
+
+    restoreDetachedChildren(entries) {
+        if (!Array.isArray(entries)) {
+            return;
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+            let {element, parent, nextSibling} = entries[i];
+            if (!(element instanceof Element) || parent == null) {
+                continue;
+            }
+            if (element.parentNode === parent) {
+                continue;
+            }
+            if (element.parentNode != null) {
+                element.parentNode.removeChild(element);
+            }
+            if (nextSibling != null && nextSibling.parentNode === parent) {
+                parent.insertBefore(element, nextSibling);
+            } else {
+                parent.appendChild(element);
+            }
+        }
     }
 
     reattachChildrenAfterRebuild(component, entries) {
@@ -553,7 +641,7 @@ export default class ComponentUI {
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);
         this.createHtml(component);
-        this.dragEngine.detectAndInstall(component);
+        this.installDndRuntime(component);
         this.subscribeToTheme(component);
         if (component.visible) {
             component.fireComponentVisible();
@@ -608,8 +696,7 @@ export default class ComponentUI {
     }
 
     uninstallUI(component) {
-        this.dragEngine.unregisterFrame(component);
-        this.dragEngine.unregister(component);
+        this.uninstallDndRuntime(component);
         this.unsubscribeFromTheme(component);
         component.removeComponentChangeListener(this);
         component.removePropertyChangeListener(this.compHandler);

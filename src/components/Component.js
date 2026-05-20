@@ -277,7 +277,12 @@ export default class Component {
         let oldValue = this.roleTemplate;
         this.roleTemplate = roleTemplate;
         let event = new PropertyEvent(this, 'ROLE_TEMPLATE_CHANGED', oldValue, roleTemplate);
-        this.contextSupport.getSupport(this).executeEvent(event);
+        try {
+            this.contextSupport.getSupport(this).executeEvent(event);
+        } catch (error) {
+            this.roleTemplate = oldValue;
+            throw error;
+        }
     }
 
     getRoleTemplate() {

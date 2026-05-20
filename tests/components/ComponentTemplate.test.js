@@ -120,10 +120,16 @@ describe("Component template contract", () => {
         document.body.appendChild(mount);
         frame.insertToDocument();
 
+        let originalTemplate = frame.getRoleTemplate();
+        let originalRoot = document.getElementById(frame.getId());
+
         try {
             expect(() => frame.setRoleTemplate(invalidTemplate)).toThrow(
                 'Frame role template missing target selector for child role "right".'
             );
+            expect(frame.getRoleTemplate()).toBe(originalTemplate);
+            expect(document.getElementById(frame.getId())).toBe(originalRoot);
+            expect(originalRoot.querySelector('[data-ym-role="frame-right"] #' + right.getId())).toBe(right.getHtml().get());
         } finally {
             frame.getUI().getDragEngine().unregisterFrame(frame);
             mount.remove();
