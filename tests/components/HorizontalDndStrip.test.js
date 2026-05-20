@@ -110,6 +110,82 @@ describe("HorizontalDndStrip", () => {
         ]);
     });
 
+    it("moves items between strips through the dropzone program", () => {
+        let source = createStripWithItems();
+        let target = new HorizontalDndStrip({
+            items: [
+                {id: "target-one", label: "One"},
+                {id: "target-two", label: "Two"}
+            ]
+        });
+        let program = new HorizontalDndStripDropZone();
+        let dragged = source.getItems()[2];
+
+        expect(program.dropCondition(
+            dragged,
+            source,
+            2,
+            "items",
+            target,
+            1,
+            "items"
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            source,
+            2,
+            "items",
+            target,
+            1,
+            "items"
+        )).toBe(true);
+
+        expect(source.getItems().map((item) => item.getId())).toEqual([
+            "item-alpha",
+            "item-bravo"
+        ]);
+        expect(target.getItems().map((item) => item.getId())).toEqual([
+            "target-one",
+            "item-charlie",
+            "target-two"
+        ]);
+        expect(dragged.getParent()).toBe(target);
+    });
+
+    it("allows transfer into an empty strip at index zero", () => {
+        let source = createStripWithItems();
+        let target = new HorizontalDndStrip();
+        let program = new HorizontalDndStripDropZone();
+        let dragged = source.getItems()[1];
+
+        expect(program.dropCondition(
+            dragged,
+            source,
+            1,
+            "items",
+            target,
+            0,
+            "items"
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            source,
+            1,
+            "items",
+            target,
+            0,
+            "items"
+        )).toBe(true);
+
+        expect(source.getItems().map((item) => item.getId())).toEqual([
+            "item-alpha",
+            "item-charlie"
+        ]);
+        expect(target.getItems().map((item) => item.getId())).toEqual([
+            "item-bravo"
+        ]);
+    });
+
     it("keeps item state in the strip config instead of serializing stand items as children", () => {
         let strip = createStripWithItems();
         strip.setRole("bottom");

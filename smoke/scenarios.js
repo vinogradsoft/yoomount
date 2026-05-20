@@ -7101,6 +7101,84 @@
         };
     }
 
+    async function t10RealDnd2HorizontalStripTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let sourceStrip = new yoomount.components.HorizontalDndStrip({
+            items: [
+                {id: 'dnd2-transfer-source-alpha', label: 'Alpha'},
+                {id: 'dnd2-transfer-source-bravo', label: 'Bravo'},
+                {id: 'dnd2-transfer-source-charlie', label: 'Charlie'},
+                {id: 'dnd2-transfer-source-delta', label: 'Delta'},
+                {id: 'dnd2-transfer-source-echo', label: 'Echo'}
+            ]
+        });
+        let targetStrip = new yoomount.components.HorizontalDndStrip({
+            items: [
+                {id: 'dnd2-transfer-target-alpha', label: 'Target Alpha'},
+                {id: 'dnd2-transfer-target-bravo', label: 'Target Bravo'}
+            ]
+        });
+
+        frame.addTo('center', sourceStrip);
+        frame.addTo('bottom', targetStrip);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
+
+        await waitFor(function () {
+            let source = document.getElementById('dnd2-transfer-source-echo');
+            let target = document.getElementById('dnd2-transfer-target-alpha');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 horizontal strip transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-horizontal-strip-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'horizontal-strip-transfer/items',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: document.getElementById('dnd2-transfer-source-echo'),
+                    target: document.getElementById('dnd2-transfer-target-alpha')
+                };
+            },
+            getLabels() {
+                let sourceLabels = sourceStrip.getItems().map(function (item) {
+                    return 'source:' + item.getLabel();
+                });
+                let targetLabels = targetStrip.getItems().map(function (item) {
+                    return 'target:' + item.getLabel();
+                });
+                return sourceLabels.concat(targetLabels);
+            },
+            cleanup() {
+                sourceStrip.clearItems();
+                targetStrip.clearItems();
+            }
+        });
+
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
     async function t10RealDnd2TabReorderFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-reorder-root');
@@ -7972,6 +8050,7 @@
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
+        't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't8-container-slot-schema': t8ContainerSlotSchema,
         't8-generic-slot-overrides': t8GenericSlotOverrides,
