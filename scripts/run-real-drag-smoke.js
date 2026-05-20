@@ -393,19 +393,6 @@ function dispatchMouse(client, type, x, y, extra = {}) {
     }, extra));
 }
 
-const REAL_DRAG_SUITES = {
-    'dnd2-current': [
-        't10-real-dnd2-palettes-reorder-fixture',
-        't10-real-dnd2-palettes-reject-then-reorder-fixture',
-        't10-real-dnd2-horizontal-strip-reorder-fixture',
-        't10-real-dnd2-horizontal-strip-transfer-fixture',
-        't10-real-dnd2-horizontal-strip-empty-transfer-fixture',
-        't10-real-dnd2-tab-reorder-fixture'
-    ]
-};
-
-REAL_DRAG_SUITES.dnd2 = REAL_DRAG_SUITES['dnd2-current'];
-
 function isPaletteWorkspaceScenario(scenario) {
     return scenario === 't10-real-drag-palette-workspace-fixture';
 }
@@ -419,27 +406,22 @@ function isTabReorderScenario(scenario) {
         scenario === 't10-real-drag-tab-reorder-hit-area-fixture';
 }
 
-function isDnd2Scenario(scenario) {
-    return scenario === 't10-real-dnd2-palettes-reorder-fixture' ||
-        scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture' ||
-        scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture' ||
-        scenario === 't10-real-dnd2-horizontal-strip-transfer-fixture' ||
-        scenario === 't10-real-dnd2-horizontal-strip-empty-transfer-fixture' ||
-        scenario === 't10-real-dnd2-tab-reorder-fixture';
-}
-
-function getDnd2ExpectedLabels(scenario) {
-    if (scenario === 't10-real-dnd2-palettes-reorder-fixture') {
-        return ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'];
-    }
-    if (scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture') {
-        return ['Palette 1', 'Palette 5', 'Palette 2', 'Palette 3', 'Palette 4'];
-    }
-    if (scenario === 't10-real-dnd2-horizontal-strip-reorder-fixture') {
-        return ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'];
-    }
-    if (scenario === 't10-real-dnd2-horizontal-strip-transfer-fixture') {
-        return [
+const DND2_SCENARIO_CONTRACTS = {
+    't10-real-dnd2-palettes-reorder-fixture': {
+        expectedLabels: ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-palettes-reject-then-reorder-fixture': {
+        expectedLabels: ['Palette 1', 'Palette 5', 'Palette 2', 'Palette 3', 'Palette 4'],
+        expectedPreviewIndex: 1,
+        expectForbiddenPreviewRecovery: true
+    },
+    't10-real-dnd2-horizontal-strip-reorder-fixture': {
+        expectedLabels: ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-horizontal-strip-transfer-fixture': {
+        expectedLabels: [
             'source:Alpha',
             'source:Bravo',
             'source:Charlie',
@@ -447,25 +429,58 @@ function getDnd2ExpectedLabels(scenario) {
             'target:Echo',
             'target:Target Alpha',
             'target:Target Bravo'
-        ];
-    }
-    if (scenario === 't10-real-dnd2-horizontal-strip-empty-transfer-fixture') {
-        return [
+        ],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-horizontal-strip-empty-transfer-fixture': {
+        expectedLabels: [
             'source:Alpha',
             'source:Bravo',
             'source:Charlie',
             'source:Delta',
             'target:Echo'
-        ];
+        ],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-tab-reorder-fixture': {
+        expectedLabels: ['Tab 3', 'Tab 1', 'Tab 2'],
+        expectedPreviewIndex: 0
     }
-    if (scenario === 't10-real-dnd2-tab-reorder-fixture') {
-        return ['Tab 3', 'Tab 1', 'Tab 2'];
-    }
-    return [];
+};
+
+const REAL_DRAG_SUITES = {
+    'dnd2-current': Object.keys(DND2_SCENARIO_CONTRACTS)
+};
+
+REAL_DRAG_SUITES.dnd2 = REAL_DRAG_SUITES['dnd2-current'];
+
+function getDnd2ScenarioContract(scenario) {
+    return Object.prototype.hasOwnProperty.call(DND2_SCENARIO_CONTRACTS, scenario)
+        ? DND2_SCENARIO_CONTRACTS[scenario]
+        : null;
+}
+
+function isDnd2Scenario(scenario) {
+    return getDnd2ScenarioContract(scenario) != null;
+}
+
+function getDnd2ExpectedLabels(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && Array.isArray(contract.expectedLabels)
+        ? contract.expectedLabels
+        : [];
 }
 
 function getDnd2ExpectedPreviewIndex(scenario) {
-    return scenario === 't10-real-dnd2-palettes-reject-then-reorder-fixture' ? 1 : 0;
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && Number.isInteger(contract.expectedPreviewIndex)
+        ? contract.expectedPreviewIndex
+        : 0;
+}
+
+function expectsDnd2ForbiddenPreviewRecovery(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectForbiddenPreviewRecovery === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -611,7 +626,7 @@ function isSuccessfulResult(scenario, result) {
 
     if (isDnd2Scenario(scenario)) {
         let forbidden = report.extraReports != null ? report.extraReports.forbidden : null;
-        let forbiddenOk = scenario !== 't10-real-dnd2-palettes-reject-then-reorder-fixture' ||
+        let forbiddenOk = !expectsDnd2ForbiddenPreviewRecovery(scenario) ||
             (forbidden != null &&
                 forbidden.body != null &&
                 forbidden.body.accept === false &&
