@@ -369,6 +369,41 @@ describe("DragEngine", () => {
         expect(engine.contexts.has(dropzone)).toBe(false);
     });
 
+    it("reinstalls frame drag listeners without duplicates", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let listeners = {};
+        root.addEventListener = function(type, listener) {
+            if (!Array.isArray(listeners[type])) {
+                listeners[type] = [];
+            }
+            listeners[type].push(listener);
+        };
+        root.removeEventListener = function(type, listener) {
+            listeners[type] = (listeners[type] || []).filter((item) => item !== listener);
+        };
+        let frame = {
+            getHtml() {
+                return $(root);
+            }
+        };
+
+        expect(engine.executeAfterCreatingAll(frame)).toBe(true);
+        expect(engine.executeAfterCreatingAll(frame)).toBe(true);
+
+        expect(listeners.dragover).toHaveLength(1);
+        expect(listeners.drop).toHaveLength(1);
+        expect(listeners.dragleave).toHaveLength(1);
+        expect(listeners.dragenter).toHaveLength(1);
+
+        engine.unregisterFrame(frame);
+
+        expect(listeners.dragover).toHaveLength(0);
+        expect(listeners.drop).toHaveLength(0);
+        expect(listeners.dragleave).toHaveLength(0);
+        expect(listeners.dragenter).toHaveLength(0);
+    });
+
     it("requires a non-empty dropzone program name from the template", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");

@@ -315,6 +315,7 @@ export default class ComponentUI {
     }
 
     htmlRemoved(component) {
+        this.dragEngine.unregisterFrame(component);
         this.dragEngine.unregister(component);
         this.uninstallDomListeners(component);
     }
@@ -331,6 +332,7 @@ export default class ComponentUI {
         if (wasInserted) {
             this.uninstallDomListeners(component);
         }
+        this.dragEngine.unregisterFrame(component);
         this.dragEngine.unregister(component);
 
         let childEntries = this.detachChildrenForRebuild(component);
@@ -533,6 +535,7 @@ export default class ComponentUI {
     }
 
     uninstallUI(component) {
+        this.dragEngine.unregisterFrame(component);
         this.dragEngine.unregister(component);
         this.unsubscribeFromTheme(component);
         component.removeComponentChangeListener(this);

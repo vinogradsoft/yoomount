@@ -6,6 +6,7 @@ import Container from "../components/Container.js";
 
 var engine = null;
 const DND_RUNTIME = Symbol("platform-dnd-runtime");
+const DND_FRAME_RUNTIME = Symbol("platform-dnd-frame-runtime");
 
 function isDomElement(value) {
     return typeof Element !== "undefined" && value instanceof Element;
@@ -109,6 +110,33 @@ export default class DragEngine {
         delete component.draghandleElement;
         delete component.draggableElement;
         delete component.draggableFormat;
+        return true;
+    }
+
+    getOrCreateFrameRuntime(topAncestor) {
+        if (topAncestor[DND_FRAME_RUNTIME] == null) {
+            topAncestor[DND_FRAME_RUNTIME] = {
+                rootElement: null,
+                listeners: []
+            };
+        }
+        return topAncestor[DND_FRAME_RUNTIME];
+    }
+
+    unregisterFrame(topAncestor) {
+        if (topAncestor == null) {
+            return false;
+        }
+
+        let runtime = topAncestor[DND_FRAME_RUNTIME];
+        if (runtime != null && isDomElement(runtime.rootElement)) {
+            for (let i = 0; i < runtime.listeners.length; i++) {
+                let item = runtime.listeners[i];
+                runtime.rootElement.removeEventListener(item.type, item.listener);
+            }
+        }
+
+        delete topAncestor[DND_FRAME_RUNTIME];
         return true;
     }
 
@@ -301,34 +329,54 @@ export default class DragEngine {
     }
 
     executeAfterCreatingAll(topAncestor) {
+        this.unregisterFrame(topAncestor);
         let fragment = topAncestor.getHtml();
         if (fragment instanceof DomElement) {
             fragment = fragment.get();
         }
-        fragment.addEventListener('dragover', {
+        if (!isDomElement(fragment)) {
+            return false;
+        }
+
+        let dragoverListener = {
             handleEvent: this.dragover,
             contexts: this.contexts,
             manager: this
-        });
+        };
 
-        fragment.addEventListener('drop', {
+        let dropListener = {
             handleEvent: this.drop,
             contexts: this.contexts,
             manager: this
-        });
+        };
 
-        fragment.addEventListener('dragleave', {
+        let dragleaveListener = {
             handleEvent: this.dragleave,
             contexts: this.contexts,
             element: fragment,
             manager: this
-        });
+        };
 
-        fragment.addEventListener('dragenter', {
+        let dragenterListener = {
             handleEvent: this.dragenter,
             contexts: this.contexts,
             manager: this
-        });
+        };
+
+        fragment.addEventListener('dragover', dragoverListener);
+        fragment.addEventListener('drop', dropListener);
+        fragment.addEventListener('dragleave', dragleaveListener);
+        fragment.addEventListener('dragenter', dragenterListener);
+
+        let runtime = this.getOrCreateFrameRuntime(topAncestor);
+        runtime.rootElement = fragment;
+        runtime.listeners.push(
+            {type: 'dragover', listener: dragoverListener},
+            {type: 'drop', listener: dropListener},
+            {type: 'dragleave', listener: dragleaveListener},
+            {type: 'dragenter', listener: dragenterListener}
+        );
+        return true;
     }
 
     addNotEmptySelectorsActive(context) {
