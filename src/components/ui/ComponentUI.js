@@ -228,6 +228,7 @@ export default class ComponentUI {
 
     removeChild(component, child) {
         let childHtml = child.getHtml();
+        this.unregisterDndSubtree(child);
 
         if (component.isDocumentInserted()) {
             let hChild = childHtml ? childHtml.clone() : null;
@@ -261,6 +262,28 @@ export default class ComponentUI {
             }
         }
         child.html = hChild;
+    }
+
+    unregisterDndSubtree(component) {
+        if (component == null) {
+            return;
+        }
+
+        this.dragEngine.unregisterFrame(component);
+        this.dragEngine.unregister(component);
+
+        if (typeof component.getComponents !== "function") {
+            return;
+        }
+
+        let children = component.getComponents();
+        if (!Array.isArray(children)) {
+            return;
+        }
+
+        for (let i = 0; i < children.length; i++) {
+            this.unregisterDndSubtree(children[i]);
+        }
     }
 
     // --- DOM service methods (no events, no component tree changes) ---

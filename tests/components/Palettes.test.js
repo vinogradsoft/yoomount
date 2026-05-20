@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it, vi} from "vitest";
+import Frame from "../../src/components/Frame.js";
 import Palettes from "../../src/components/Palettes.js";
 import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
@@ -443,6 +444,28 @@ describe("Palettes", () => {
 
         expect(firstElement.getAttribute("draggable")).toBe("true");
         expect(secondElement.getAttribute("draggable")).toBe("true");
+    });
+
+    it("unregisters dnd subtree when removing detached palette children", () => {
+        let frame = new Frame();
+        let palettes = new Palettes();
+        let slot = new Slot();
+
+        palettes.add(slot);
+        frame.add(palettes);
+
+        let engine = frame.getUI().getDragEngine();
+        let dropzone = palettes.getHtml().get().querySelector("[data-dnd-dropzone]");
+
+        expect(engine.contexts.has(dropzone)).toBe(true);
+        expect(slot.draggableFormat).toBe("slot-root");
+
+        frame.removeComponent(palettes);
+
+        expect(engine.contexts.has(dropzone)).toBe(false);
+        expect(slot.draggableFormat).toBeUndefined();
+
+        engine.unregisterFrame(frame);
     });
 
 });
