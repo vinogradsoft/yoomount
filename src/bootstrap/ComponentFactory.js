@@ -4,6 +4,8 @@ import Instruments from "../components/Instruments";
 import Palettes from "../components/Palettes";
 import TabbedPane from "../components/TabbedPane";
 import ExternalPluginHost from "../components/ExternalPluginHost";
+import HorizontalDndStrip from "../components/HorizontalDndStrip";
+import HorizontalDndItem from "../components/HorizontalDndItem";
 
 export default class ComponentFactory {
 
@@ -20,6 +22,8 @@ export default class ComponentFactory {
         this.register('Palettes', Palettes);
         this.register('TabbedPane', TabbedPane);
         this.register('ExternalPluginHost', ExternalPluginHost);
+        this.register('HorizontalDndStrip', HorizontalDndStrip);
+        this.register('HorizontalDndItem', HorizontalDndItem);
     }
 
     register(componentName, componentType = null) {

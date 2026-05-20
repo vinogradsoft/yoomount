@@ -802,6 +802,74 @@ body {
     min-height:0;
 }
 
+.cmln-statusbar-space{
+    flex:0 0 auto;
+    min-height:34px;
+    background:#333333;
+    border-top:1px solid #242424;
+    min-width:0;
+}
+
+.cmln-horizontal-dnd-strip{
+    width:100%;
+    min-width:0;
+    background:#333333;
+}
+
+.cmln-horizontal-dnd-items{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    min-height:34px;
+    padding:4px 6px;
+    overflow-x:auto;
+    box-sizing:border-box;
+}
+
+.cmln-horizontal-dnd-items::after{
+    content:'';
+    display:block;
+    min-width:24px;
+    height:1px;
+    flex:0 0 24px;
+}
+
+.cmln-horizontal-dnd-item{
+    flex:0 0 auto;
+    min-width:54px;
+    max-width:150px;
+    height:24px;
+    padding:0 9px;
+    border:1px solid #242424;
+    border-radius:4px;
+    background:#535353;
+    color:#d9d9d9;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-sizing:border-box;
+    cursor:grab;
+}
+
+.cmln-horizontal-dnd-item:hover{
+    background:#626262;
+}
+
+.cmln-horizontal-dnd-item-label{
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:12px;
+    line-height:1;
+}
+
+.cmln-horizontal-dnd-item-ghost{
+    opacity:0.72;
+    box-shadow:0 0 0 1px #7ac943;
+    pointer-events:none;
+}
+
 /*---------tabbed pane-----*/
 
 .cmln-tab-container{

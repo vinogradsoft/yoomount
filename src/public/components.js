@@ -4,6 +4,8 @@ export {default as DataManager} from "../components/DataManager";
 export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 export {default as ExternalPluginHost} from "../components/ExternalPluginHost";
+export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
+export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
