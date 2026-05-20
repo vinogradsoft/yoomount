@@ -369,7 +369,8 @@ export default class ComponentUI {
     // --- Template rebuild lifecycle ---
 
     rebuildHtml(component) {
-        if (component.isHtmlEmpty()) {
+        let oldElement = this.resolveElement(component);
+        if (component.isHtmlEmpty() && oldElement == null) {
             return;
         }
 
@@ -385,10 +386,10 @@ export default class ComponentUI {
         let oldHtml = component.html;
 
         this.createHtml(component);
-        this.dragEngine.detectAndInstall(component);
 
         if (wasInserted) {
-            let oldEl = oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
+            let oldEl = oldElement != null ? oldElement
+                : oldHtml != null && typeof oldHtml.get === 'function' ? oldHtml.get() : oldHtml;
             let newEl = component.html != null && typeof component.html.get === 'function'
                 ? component.html.get() : component.html;
             if (oldEl instanceof Element && oldEl.parentNode && newEl instanceof Element) {
@@ -396,6 +397,7 @@ export default class ComponentUI {
             }
         }
 
+        this.dragEngine.detectAndInstall(component);
         this.reattachChildrenAfterRebuild(component, childEntries);
 
         if (wasInserted) {
