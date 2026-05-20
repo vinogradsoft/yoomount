@@ -6810,6 +6810,92 @@
         return fixture;
     }
 
+    function createDnd2FixtureReadyResponse(fixture, engine) {
+        let geometry = fixture.getGeometry();
+        return {
+            ready: true,
+            sourceId: geometry.sourceId,
+            targetSelector: geometry.targetSelector,
+            source: geometry.source,
+            target: geometry.target,
+            targetPoint: geometry.targetPoint,
+            ok: geometry.source != null && geometry.target != null && engine != null
+        };
+    }
+
+    function getDnd2StripPairLabels(sourceStrip, targetStrip) {
+        let sourceLabels = sourceStrip.getItems().map(function (item) {
+            return 'source:' + item.getLabel();
+        });
+        let targetLabels = targetStrip.getItems().map(function (item) {
+            return 'target:' + item.getLabel();
+        });
+        return sourceLabels.concat(targetLabels);
+    }
+
+    async function createDnd2HorizontalStripTransferFixture({
+        rootId,
+        type,
+        sourceItems,
+        targetItems,
+        sourceId,
+        targetName,
+        resolveTargetElement,
+        waitLabel
+    }) {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let frame = host.frame;
+        let root = host.root;
+        let sourceStrip = new yoomount.components.HorizontalDndStrip({
+            items: sourceItems
+        });
+        let targetStrip = new yoomount.components.HorizontalDndStrip({
+            items: targetItems || []
+        });
+
+        frame.addTo('center', sourceStrip);
+        frame.addTo('bottom', targetStrip);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
+
+        await waitFor(function () {
+            let source = document.getElementById(sourceId);
+            let target = resolveTargetElement(targetStrip);
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: waitLabel
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: type,
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: targetName,
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: document.getElementById(sourceId),
+                    target: resolveTargetElement(targetStrip)
+                };
+            },
+            getLabels() {
+                return getDnd2StripPairLabels(sourceStrip, targetStrip);
+            },
+            cleanup() {
+                sourceStrip.clearItems();
+                targetStrip.clearItems();
+            }
+        });
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2PalettesReorderFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reorder-root');
@@ -6870,16 +6956,7 @@
             }
         });
 
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
+        return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
     async function t10RealDnd2PalettesRejectThenReorderFixture() {
@@ -7023,16 +7100,7 @@
             };
         };
 
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
+        return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
     async function t10RealDnd2HorizontalStripReorderFixture() {
@@ -7089,167 +7157,52 @@
             }
         });
 
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
+        return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
     async function t10RealDnd2HorizontalStripTransferFixture() {
-        let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-transfer-root');
-        let frame = host.frame;
-        let root = host.root;
-        let sourceStrip = new yoomount.components.HorizontalDndStrip({
-            items: [
+        return createDnd2HorizontalStripTransferFixture({
+            rootId: 't10-real-dnd2-horizontal-strip-transfer-root',
+            type: 't10-real-dnd2-horizontal-strip-transfer',
+            sourceItems: [
                 {id: 'dnd2-transfer-source-alpha', label: 'Alpha'},
                 {id: 'dnd2-transfer-source-bravo', label: 'Bravo'},
                 {id: 'dnd2-transfer-source-charlie', label: 'Charlie'},
                 {id: 'dnd2-transfer-source-delta', label: 'Delta'},
                 {id: 'dnd2-transfer-source-echo', label: 'Echo'}
-            ]
-        });
-        let targetStrip = new yoomount.components.HorizontalDndStrip({
-            items: [
+            ],
+            targetItems: [
                 {id: 'dnd2-transfer-target-alpha', label: 'Target Alpha'},
                 {id: 'dnd2-transfer-target-bravo', label: 'Target Bravo'}
-            ]
-        });
-
-        frame.addTo('center', sourceStrip);
-        frame.addTo('bottom', targetStrip);
-        frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
-
-        await waitFor(function () {
-            let source = document.getElementById('dnd2-transfer-source-echo');
-            let target = document.getElementById('dnd2-transfer-target-alpha');
-            return source instanceof Element &&
-                target instanceof Element &&
-                source.getAttribute('draggable') === 'true';
-        }, {
-            timeoutMs: 4000,
-            label: 'real dnd2 horizontal strip transfer fixture'
-        });
-
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-horizontal-strip-transfer',
-            frame: frame,
-            root: root,
-            engine: engine,
+            ],
+            sourceId: 'dnd2-transfer-source-echo',
             targetName: 'horizontal-strip-transfer/items',
-            direction: 'horizontal',
-            getElements() {
-                return {
-                    source: document.getElementById('dnd2-transfer-source-echo'),
-                    target: document.getElementById('dnd2-transfer-target-alpha')
-                };
+            resolveTargetElement() {
+                return document.getElementById('dnd2-transfer-target-alpha');
             },
-            getLabels() {
-                let sourceLabels = sourceStrip.getItems().map(function (item) {
-                    return 'source:' + item.getLabel();
-                });
-                let targetLabels = targetStrip.getItems().map(function (item) {
-                    return 'target:' + item.getLabel();
-                });
-                return sourceLabels.concat(targetLabels);
-            },
-            cleanup() {
-                sourceStrip.clearItems();
-                targetStrip.clearItems();
-            }
+            waitLabel: 'real dnd2 horizontal strip transfer fixture'
         });
-
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
     }
 
     async function t10RealDnd2HorizontalStripEmptyTransferFixture() {
-        let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-empty-transfer-root');
-        let frame = host.frame;
-        let root = host.root;
-        let sourceStrip = new yoomount.components.HorizontalDndStrip({
-            items: [
+        return createDnd2HorizontalStripTransferFixture({
+            rootId: 't10-real-dnd2-horizontal-strip-empty-transfer-root',
+            type: 't10-real-dnd2-horizontal-strip-empty-transfer',
+            sourceItems: [
                 {id: 'dnd2-empty-transfer-source-alpha', label: 'Alpha'},
                 {id: 'dnd2-empty-transfer-source-bravo', label: 'Bravo'},
                 {id: 'dnd2-empty-transfer-source-charlie', label: 'Charlie'},
                 {id: 'dnd2-empty-transfer-source-delta', label: 'Delta'},
                 {id: 'dnd2-empty-transfer-source-echo', label: 'Echo'}
-            ]
-        });
-        let targetStrip = new yoomount.components.HorizontalDndStrip();
-
-        frame.addTo('center', sourceStrip);
-        frame.addTo('bottom', targetStrip);
-        frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
-
-        await waitFor(function () {
-            let source = document.getElementById('dnd2-empty-transfer-source-echo');
-            let target = targetStrip.getRoleTarget('items');
-            return source instanceof Element &&
-                target instanceof Element &&
-                source.getAttribute('draggable') === 'true';
-        }, {
-            timeoutMs: 4000,
-            label: 'real dnd2 horizontal strip empty transfer fixture'
-        });
-
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-horizontal-strip-empty-transfer',
-            frame: frame,
-            root: root,
-            engine: engine,
+            ],
+            targetItems: [],
+            sourceId: 'dnd2-empty-transfer-source-echo',
             targetName: 'horizontal-strip-empty-transfer/items',
-            direction: 'horizontal',
-            getElements() {
-                return {
-                    source: document.getElementById('dnd2-empty-transfer-source-echo'),
-                    target: targetStrip.getRoleTarget('items')
-                };
+            resolveTargetElement(targetStrip) {
+                return targetStrip.getRoleTarget('items');
             },
-            getLabels() {
-                let sourceLabels = sourceStrip.getItems().map(function (item) {
-                    return 'source:' + item.getLabel();
-                });
-                let targetLabels = targetStrip.getItems().map(function (item) {
-                    return 'target:' + item.getLabel();
-                });
-                return sourceLabels.concat(targetLabels);
-            },
-            cleanup() {
-                sourceStrip.clearItems();
-                targetStrip.clearItems();
-            }
+            waitLabel: 'real dnd2 horizontal strip empty transfer fixture'
         });
-
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
     }
 
     async function t10RealDnd2TabReorderFixture() {
@@ -7312,16 +7265,7 @@
             }
         });
 
-        let geometry = fixture.getGeometry();
-        return {
-            ready: true,
-            sourceId: geometry.sourceId,
-            targetSelector: geometry.targetSelector,
-            source: geometry.source,
-            target: geometry.target,
-            targetPoint: geometry.targetPoint,
-            ok: geometry.source != null && geometry.target != null && engine != null
-        };
+        return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
     async function t10RealDragPaletteWorkspaceFixture() {
