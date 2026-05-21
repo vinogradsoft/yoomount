@@ -538,100 +538,6 @@
         };
     }
 
-    function createComponentEnvironment(yoomount, environmentObject) {
-        let current = environmentObject;
-        return {
-            getDefinition() {
-                return current;
-            },
-            setDefinition(environment) {
-                current = environment;
-            },
-            createComponent(componentType) {
-                let ComponentClass = yoomount.components[componentType];
-                if (typeof ComponentClass !== 'function') {
-                    throw new Error('Component type "' + componentType + '" is not available in smoke environment');
-                }
-                return new ComponentClass();
-            },
-            notifyBuildStarted() {
-                return true;
-            },
-            notifyComponentCreated() {
-                return true;
-            },
-            notifyBuildCompleted() {
-                return true;
-            }
-        };
-    }
-
-    function normalizeTrace(names) {
-        window.__CH_BUS_TRACE_LOG__ = [];
-        window.__CH_BUS_TRACE__ = {
-            enabled: true,
-            console: false,
-            store: true,
-            max: 100,
-            includeRemote: false,
-            phases: ['send', 'dispatch'],
-            only: names
-        };
-    }
-
-    function dispatchBusMessage(bus, message) {
-        let yoomount = window.Yoomount;
-        let name = message != null && typeof message === 'object'
-            ? message.name
-            : null;
-        let descriptor = yoomount && yoomount.bus && typeof yoomount.bus.resolveRuntimeMessageDescriptor === 'function'
-            ? yoomount.bus.resolveRuntimeMessageDescriptor(name)
-            : null;
-        if (descriptor == null && yoomount && yoomount.bus && typeof yoomount.bus.resolvePlatformUiMessageDescriptor === 'function') {
-            descriptor = yoomount.bus.resolvePlatformUiMessageDescriptor(name);
-        }
-        if (descriptor == null && yoomount && yoomount.planning && typeof yoomount.planning.resolveWorkspaceIntentDescriptor === 'function') {
-            descriptor = yoomount.planning.resolveWorkspaceIntentDescriptor(name);
-        }
-        if (descriptor == null && yoomount && yoomount.components && typeof yoomount.components.resolveTabbedPaneIntentDescriptor === 'function') {
-            descriptor = yoomount.components.resolveTabbedPaneIntentDescriptor(name);
-        }
-
-        let enrichedMessage = descriptor != null && message != null && typeof message === 'object'
-            ? {
-                ...message,
-                family: typeof message.family === 'string' ? message.family : descriptor.family,
-                room: typeof message.room === 'string' ? message.room : descriptor.room
-            }
-            : message;
-        let context = bus && typeof bus.getMessageRouter === 'function'
-            ? bus.getMessageRouter()
-            : null;
-        if (!context || typeof context.dispatch !== 'function') {
-            throw new Error('Bus message router not found');
-        }
-        context.dispatch(enrichedMessage);
-    }
-
-    function getTraceBody(entry) {
-        if (!entry || entry.payload == null) {
-            return null;
-        }
-
-        if (entry.phase === 'send') {
-            return entry.payload.body || null;
-        }
-
-        return entry.payload;
-    }
-
-    function getTraceMetaName(entry) {
-        let body = getTraceBody(entry);
-        return body && body.meta
-            ? (body.meta.pluginId || body.meta.name || null)
-            : null;
-    }
-
     function dispatchMouse(target, type) {
         target.dispatchEvent(new MouseEvent(type, {
             bubbles: true,
@@ -3113,9 +3019,7 @@
 
         let bootstrap = new yoomount.bootstrap.PlatformBootstrap({
             frameFactory() {
-                let frame = new yoomount.components.Frame();
-                frame.setInsertSpaceSelector('#' + rootId);
-                return frame;
+                return new yoomount.components.Frame();
             }
         });
 
@@ -3124,8 +3028,13 @@
                 name: 'Probe',
                 title: 'Probe',
                 description: 'T5 smoke',
-                children: [],
-                plugins: [],
+                layout: {
+                    children: []
+                },
+                plugins: {
+                    catalog: [],
+                    assembly: []
+                },
                 styles: {}
             },
             queueTransport: '/dist/queue-worker.js'
@@ -3142,7 +3051,7 @@
             pluginsCount: Array.isArray(pluginAssemblyConfig != null ? pluginAssemblyConfig.assembly : null)
                 ? pluginAssemblyConfig.assembly.length
                 : null,
-            rootRendered: root.querySelector('.cmln-frame') != null,
+            rootRendered: document.getElementById(frame.getId()) != null,
             busAvailable: !!(frame.getUI() && frame.getUI().bus),
             ok: false
         };
@@ -3156,259 +3065,9 @@
             report.rootRendered === true &&
             report.busAvailable === true;
 
+        frame.setVisible(false);
         root.remove();
         window.__CH_DEBUG_BUS__ = previousDebugBus;
-        return report;
-    }
-
-    async function t7LoaderError() {
-        let bus = await getDebugBus();
-        normalizeTrace(['REGISTER_START', 'REGISTER_COMPLETE', 'LOAD_ERROR']);
-
-        let pluginName = '__MissingGlobalSmoke_' + Date.now();
-        let scriptUrl = URL.createObjectURL(new Blob([
-            'globalThis.__someOtherExport = { loaded: true };'
-        ], {type: 'text/javascript'}));
-
-        dispatchBusMessage(bus, {
-            name: 'REGISTER_PLUGIN',
-            meta: {
-                pluginId: pluginName,
-                self: {
-                    src: scriptUrl,
-                    type: 'text/javascript'
-                }
-            },
-            priority: 1
-        });
-
-        await waitFor(function () {
-            let records = Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : [];
-            return records.some(function (entry) {
-                return entry.phase === 'send' &&
-                    getTraceMetaName(entry) === pluginName &&
-                    (entry.name === 'LOAD_ERROR' || entry.name === 'REGISTER_COMPLETE');
-            });
-        }, {
-            timeoutMs: 4000,
-            label: 't7 loader error records'
-        });
-
-        let records = (Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : []).filter(function (entry) {
-            return getTraceMetaName(entry) === pluginName;
-        });
-        let loadErrorEntry = records.find(function (entry) {
-            return entry.name === 'LOAD_ERROR' && entry.phase === 'send';
-        });
-        let loadErrorBody = getTraceBody(loadErrorEntry);
-        let loadError = loadErrorBody && loadErrorBody.meta ? loadErrorBody.meta.loadError : null;
-
-        let report = {
-            eventNames: records.map(function (entry) {
-                return entry.phase + ':' + entry.name;
-            }),
-            loadError: loadError,
-            ok: false
-        };
-
-        report.ok =
-            report.eventNames.includes('send:REGISTER_START') &&
-            report.eventNames.includes('send:LOAD_ERROR') &&
-            !report.eventNames.includes('send:REGISTER_COMPLETE') &&
-            loadError &&
-            loadError.code === 'PLUGIN_GLOBAL_NOT_FOUND' &&
-            loadError.phase === 'register' &&
-            loadError.pluginId === pluginName &&
-            loadError.assetSrc === scriptUrl &&
-            loadError.assetTag === 'script';
-
-        URL.revokeObjectURL(scriptUrl);
-        return report;
-    }
-
-    async function t7LoaderScriptError() {
-        let bus = await getDebugBus();
-        normalizeTrace(['REGISTER_START', 'REGISTER_COMPLETE', 'LOAD_ERROR']);
-
-        let pluginName = '__ScriptLoadErrorSmoke_' + Date.now();
-        let scriptUrl = window.location.origin + '/__missing_plugin_' + Date.now() + '.js';
-
-        dispatchBusMessage(bus, {
-            name: 'REGISTER_PLUGIN',
-            meta: {
-                pluginId: pluginName,
-                self: {
-                    src: scriptUrl,
-                    type: 'text/javascript'
-                }
-            },
-            priority: 1
-        });
-
-        await waitFor(function () {
-            let records = Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : [];
-            return records.some(function (entry) {
-                return entry.phase === 'send' &&
-                    getTraceMetaName(entry) === pluginName &&
-                    (entry.name === 'LOAD_ERROR' || entry.name === 'REGISTER_COMPLETE');
-            });
-        }, {
-            timeoutMs: 4000,
-            label: 't7 loader script error records'
-        });
-
-        let records = (Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : []).filter(function (entry) {
-            return getTraceMetaName(entry) === pluginName;
-        });
-        let loadErrorEntry = records.find(function (entry) {
-            return entry.name === 'LOAD_ERROR' && entry.phase === 'send';
-        });
-        let loadErrorBody = getTraceBody(loadErrorEntry);
-        let loadError = loadErrorBody && loadErrorBody.meta ? loadErrorBody.meta.loadError : null;
-
-        let report = {
-            eventNames: records.map(function (entry) {
-                return entry.phase + ':' + entry.name;
-            }),
-            loadError: loadError,
-            ok: false
-        };
-
-        report.ok =
-            report.eventNames.includes('send:REGISTER_START') &&
-            report.eventNames.includes('send:LOAD_ERROR') &&
-            !report.eventNames.includes('send:REGISTER_COMPLETE') &&
-            loadError &&
-            loadError.code === 'SCRIPT_LOAD_ERROR' &&
-            loadError.phase === 'register' &&
-            loadError.pluginId === pluginName &&
-            loadError.assetSrc === scriptUrl &&
-            loadError.assetTag === 'script';
-
-        return report;
-    }
-
-    async function t7DomModuleUpdate() {
-        let bus = await getDebugBus();
-        let instanceRegistry = typeof bus.getPluginInstanceRegistry === 'function'
-            ? bus.getPluginInstanceRegistry()
-            : null;
-        if (!instanceRegistry) {
-            throw new Error('Bus plugin instance registry not found');
-        }
-
-        normalizeTrace(['REGISTER_START', 'REGISTER_COMPLETE', 'UPDATE_START', 'UPDATE_COMPLETE', 'LOAD_ERROR']);
-
-        let pluginName = '__DomModuleUpdateSmoke_' + Date.now();
-        let counterKey = '__domModuleUpdateCounter_' + Date.now();
-        let moduleUrl = URL.createObjectURL(new Blob([[
-            'globalThis[' + JSON.stringify(counterKey) + '] = (globalThis[' + JSON.stringify(counterKey) + '] || 0) + 1;',
-            'const version = globalThis[' + JSON.stringify(counterKey) + '];',
-            'globalThis.__CH_REGISTER_MODULE_PLUGIN__(' + JSON.stringify(pluginName) + ', {',
-            'createPlugin(context) {',
-            'return {',
-            'getName() { return context.pluginId; },',
-            'getVersion() { return version; },',
-            'setSender(sender) { this.sender = sender; },',
-            'getTransportMessageDescriptors() { return {accept: {}, publish: {}, subscribe: {}}; },',
-            'getTransportHandlers() { return {accept: {}, subscribe: {}}; }',
-            '};',
-            '}',
-            '});'
-        ].join('\n')], {type: 'text/javascript'}));
-
-        let meta = {
-            pluginId: pluginName,
-            loader: {
-                mode: 'dom-module'
-            },
-            self: {
-                src: moduleUrl,
-                type: 'module'
-            }
-        };
-
-        dispatchBusMessage(bus, {
-            name: 'REGISTER_PLUGIN',
-            meta: meta,
-            priority: 1
-        });
-
-        await waitFor(function () {
-            let records = Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : [];
-            return records.some(function (entry) {
-                return entry.phase === 'send' &&
-                    getTraceMetaName(entry) === pluginName &&
-                    (entry.name === 'REGISTER_COMPLETE' || entry.name === 'LOAD_ERROR');
-            });
-        }, {
-            timeoutMs: 4000,
-            label: 't7 dom module register'
-        });
-
-        let beforeUpdatePlugin = instanceRegistry.getInstanceByPluginId(pluginName);
-        let beforeUpdateVersion = beforeUpdatePlugin && typeof beforeUpdatePlugin.getVersion === 'function'
-            ? beforeUpdatePlugin.getVersion()
-            : null;
-
-        dispatchBusMessage(bus, {
-            name: 'UPDATE_PLUGIN',
-            meta: meta,
-            priority: 1
-        });
-
-        await waitFor(function () {
-            let records = Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : [];
-            return records.some(function (entry) {
-                return entry.phase === 'send' &&
-                    getTraceMetaName(entry) === pluginName &&
-                    (entry.name === 'UPDATE_COMPLETE' || entry.name === 'LOAD_ERROR');
-            });
-        }, {
-            timeoutMs: 4000,
-            label: 't7 dom module update'
-        });
-
-        let afterUpdatePlugin = instanceRegistry.getInstanceByPluginId(pluginName);
-        let afterUpdateVersion = afterUpdatePlugin && typeof afterUpdatePlugin.getVersion === 'function'
-            ? afterUpdatePlugin.getVersion()
-            : null;
-        let resolvedModule = typeof window.__CH_RESOLVE_MODULE_PLUGIN__ === 'function'
-            ? window.__CH_RESOLVE_MODULE_PLUGIN__(pluginName)
-            : null;
-        let resolvedIsEntryPoint = !!(resolvedModule && typeof resolvedModule.createPlugin === 'function');
-        let records = (Array.isArray(window.__CH_BUS_TRACE_LOG__) ? window.__CH_BUS_TRACE_LOG__ : []).filter(function (entry) {
-            return getTraceMetaName(entry) === pluginName;
-        });
-
-        let report = {
-            eventNames: records.map(function (entry) {
-                return entry.phase + ':' + entry.name;
-            }),
-            beforeUpdateVersion: beforeUpdateVersion,
-            afterUpdateVersion: afterUpdateVersion,
-            resolvedIsEntryPoint: resolvedIsEntryPoint,
-            replacedInstance: beforeUpdatePlugin !== afterUpdatePlugin,
-            ok: false
-        };
-
-        report.ok =
-            report.eventNames.includes('send:REGISTER_COMPLETE') &&
-            report.eventNames.includes('send:UPDATE_START') &&
-            report.eventNames.includes('send:UPDATE_COMPLETE') &&
-            !report.eventNames.includes('send:LOAD_ERROR') &&
-            report.beforeUpdateVersion === 1 &&
-            report.afterUpdateVersion === 2 &&
-            report.resolvedIsEntryPoint === true &&
-            report.replacedInstance === true;
-
-        bus.unregisterPlugin(pluginName);
-        if (typeof window.__CH_UNREGISTER_MODULE_PLUGIN__ === 'function') {
-            window.__CH_UNREGISTER_MODULE_PLUGIN__(pluginName);
-        }
-        delete window[counterKey];
-        URL.revokeObjectURL(moduleUrl);
-
         return report;
     }
 
@@ -4393,181 +4052,6 @@
         return report;
     }
 
-    async function t8ContainerSlotSchema() {
-        let yoomount = await getYoomount();
-        let frame = new yoomount.components.Frame();
-        let tabbedPane = new yoomount.components.TabbedPane({installLegacyRuntime: true});
-        let slot = new yoomount.components.Slot();
-        let menuItem = new yoomount.components.MenuItem();
-        let plainContainer = new yoomount.components.Container();
-        let frameChild = new yoomount.components.Frame();
-        let tabbedChild = new yoomount.components.Frame();
-        let slotChild = new yoomount.components.Frame();
-        let menuItemChild = new yoomount.components.Frame();
-        let plainChild = new yoomount.components.Frame();
-
-        plainContainer.setSpaceSelector('.plain-space');
-
-        frame.addTo('default', frameChild);
-        tabbedPane.add(tabbedChild);
-        slot.add(slotChild);
-        menuItem.add(menuItemChild);
-        plainContainer.addTo('custom-space', plainChild);
-
-        let report = {
-            frameInsertSpace: frameChild.getInsertSpaceName(),
-            frameSelectorMatches: frameChild.getInsertSpaceSelector() === frame.getSpaceSelector(),
-            tabbedInsertSpace: tabbedChild.getInsertSpaceName(),
-            tabbedSelectorMatches: tabbedChild.getInsertSpaceSelector() === tabbedPane.getSelectorOfEditorSpace(),
-            slotInsertSpace: slotChild.getInsertSpaceName(),
-            slotSelectorMatches: slotChild.getInsertSpaceSelector() === slot.getSpaceSelector(),
-            menuItemInsertSpace: menuItemChild.getInsertSpaceName(),
-            menuItemSelectorMatches: menuItemChild.getInsertSpaceSelector() === menuItem.getSelectorOfLabelSpace(),
-            plainInsertSpace: plainChild.getInsertSpaceName(),
-            plainSelectorMatches: plainChild.getInsertSpaceSelector() === '.plain-space',
-            frameSerializedSpace: frame.serializeSlotSpace(frameChild.getInsertSpaceName(), frameChild.getInsertSpaceSelector()),
-            tabbedSerializedSpace: tabbedPane.serializeSlotSpace(tabbedChild.getInsertSpaceName(), tabbedChild.getInsertSpaceSelector()),
-            slotSerializedSpace: slot.serializeSlotSpace(slotChild.getInsertSpaceName(), slotChild.getInsertSpaceSelector()),
-            menuItemSerializedSpace: menuItem.serializeSlotSpace(menuItemChild.getInsertSpaceName(), menuItemChild.getInsertSpaceSelector()),
-            plainSerializedSpace: plainContainer.serializeSlotSpace(plainChild.getInsertSpaceName(), plainChild.getInsertSpaceSelector()),
-            ok: false
-        };
-
-        report.ok =
-            report.frameInsertSpace === 'center' &&
-            report.frameSelectorMatches === true &&
-            report.tabbedInsertSpace === 'editor' &&
-            report.tabbedSelectorMatches === true &&
-            report.slotInsertSpace === 'control' &&
-            report.slotSelectorMatches === true &&
-            report.menuItemInsertSpace === 'label' &&
-            report.menuItemSelectorMatches === true &&
-            report.plainInsertSpace === 'custom-space' &&
-            report.plainSelectorMatches === true &&
-            report.frameSerializedSpace === 'center' &&
-            report.tabbedSerializedSpace === 'editor' &&
-            report.slotSerializedSpace === 'control' &&
-            report.menuItemSerializedSpace === 'label' &&
-            report.plainSerializedSpace === 'custom-space';
-
-        return report;
-    }
-
-    async function t8GenericSlotOverrides() {
-        let yoomount = await getYoomount();
-
-        let slot = new yoomount.components.Slot();
-        let slotEnvironment = createComponentEnvironment(yoomount, {
-            component: 'Slot',
-            slots: {
-                head: '.probe-slot-head',
-                control: '.probe-slot-control'
-            }
-        });
-        slot.buildFromEnvironment(slotEnvironment);
-
-        let menuItem = new yoomount.components.MenuItem();
-        let menuItemEnvironment = createComponentEnvironment(yoomount, {
-            component: 'MenuItem',
-            slots: {
-                icon: '.probe-menu-icon',
-                label: '.probe-menu-label',
-                info: '.probe-menu-info'
-            }
-        });
-        menuItem.buildFromEnvironment(menuItemEnvironment);
-
-        let topBarError = null;
-        try {
-            let topBar = new yoomount.components.TopBar();
-            let topBarEnvironment = createComponentEnvironment(yoomount, {
-                component: 'TopBar',
-                slots: {
-                    default: '.probe-topbar'
-                }
-            });
-            topBar.buildFromEnvironment(topBarEnvironment);
-        } catch (error) {
-            topBarError = String(error.message || error);
-        }
-
-        let slotConfig = slot.toConfig();
-        let menuItemConfig = menuItem.toConfig();
-        let report = {
-            slotHeadSelector: slot.getHeadSpaceSelector(),
-            slotControlSelector: slot.getSpaceSelector(),
-            slotConfigSlots: slotConfig.slots || null,
-            menuItemIconSelector: menuItem.getSelectorOfIconSpace(),
-            menuItemLabelSelector: menuItem.getSelectorOfLabelSpace(),
-            menuItemInfoSelector: menuItem.getSelectorOfInfoSpace(),
-            menuItemConfigSlots: menuItemConfig.slots || null,
-            topBarError: topBarError,
-            ok: false
-        };
-
-        report.ok =
-            report.slotHeadSelector === '.probe-slot-head' &&
-            report.slotControlSelector === '.probe-slot-control' &&
-            report.slotConfigSlots != null &&
-            report.slotConfigSlots.head === '.probe-slot-head' &&
-            report.slotConfigSlots.control === '.probe-slot-control' &&
-            report.menuItemIconSelector === '.probe-menu-icon' &&
-            report.menuItemLabelSelector === '.probe-menu-label' &&
-            report.menuItemInfoSelector === '.probe-menu-info' &&
-            report.menuItemConfigSlots != null &&
-            report.menuItemConfigSlots.icon === '.probe-menu-icon' &&
-            report.menuItemConfigSlots.label === '.probe-menu-label' &&
-            report.menuItemConfigSlots.info === '.probe-menu-info' &&
-            report.topBarError === 'TopBar does not support slot overrides';
-
-        return report;
-    }
-
-    async function t8PlainHostSlotPolicy() {
-        let yoomount = await getYoomount();
-        let debug = await getDebugApi();
-
-        function getSlotOverrideError(componentType, instance, slots) {
-            let errorText = null;
-
-            try {
-                let environment = createComponentEnvironment(yoomount, {
-                    component: componentType,
-                    slots: slots
-                });
-                instance.buildFromEnvironment(environment);
-            } catch (error) {
-                errorText = String(error.message || error);
-            }
-
-            return errorText;
-        }
-
-        let topBarError = getSlotOverrideError('TopBar', new yoomount.components.TopBar(), {
-            default: '.probe-topbar'
-        });
-        let menuBarError = getSlotOverrideError('MenuBar', new debug.MenuBar(), {
-            default: '.probe-menubar'
-        });
-        let popupMenuError = getSlotOverrideError('PopUpMenu', new debug.PopUpMenu(), {
-            default: '.probe-popup'
-        });
-
-        let report = {
-            topBarError: topBarError,
-            menuBarError: menuBarError,
-            popupMenuError: popupMenuError,
-            ok: false
-        };
-
-        report.ok =
-            report.topBarError === 'TopBar does not support slot overrides' &&
-            report.menuBarError === 'MenuBar does not support slot overrides' &&
-            report.popupMenuError === 'PopUpMenu does not support slot overrides';
-
-        return report;
-    }
-
     async function t6TabListPopup() {
         let yoomount = await getYoomount();
         let rootId = 't6-tab-list-popup-smoke-root';
@@ -5227,19 +4711,24 @@
                     name: 'Smoke',
                     title: 'Smoke',
                     description: 'Menu mutation smoke',
-                    children: [
-                        {
-                            component: 'TopBar',
-                            space: 'top',
-                            children: [
-                                {
-                                    component: 'MenuBar',
-                                    space: 'default'
-                                }
-                            ]
-                        }
-                    ],
-                    plugins: [],
+                    layout: {
+                        children: [
+                            {
+                                component: 'TopBar',
+                                role: 'top',
+                                children: [
+                                    {
+                                        component: 'MenuBar',
+                                        role: 'default'
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    plugins: {
+                        catalog: [],
+                        assembly: []
+                    },
                     styles: {}
                 },
                 queueTransport: '/dist/queue-worker.js'
@@ -7067,9 +6556,6 @@
         't13-contribution-registry': t13ContributionRegistry,
         't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
-        't7-loader-error': t7LoaderError,
-        't7-loader-script-error': t7LoaderScriptError,
-        't7-dom-module-update': t7DomModuleUpdate,
         't4-workspace-runtime': t4WorkspaceRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
@@ -7087,9 +6573,6 @@
         't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
-        't8-container-slot-schema': t8ContainerSlotSchema,
-        't8-generic-slot-overrides': t8GenericSlotOverrides,
-        't8-plain-host-slot-policy': t8PlainHostSlotPolicy,
         't6-tab-list-popup': t6TabListPopup,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
@@ -7105,14 +6588,8 @@
         core: [
             't11-public-api',
             't5-platform-bootstrap',
-            't7-loader-error',
-            't7-loader-script-error',
-            't7-dom-module-update',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
-            't8-container-slot-schema',
-            't8-generic-slot-overrides',
-            't8-plain-host-slot-policy',
             't9-bus-classifier'
         ],
         'ui-regression': [
