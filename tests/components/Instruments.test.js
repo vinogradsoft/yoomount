@@ -250,6 +250,18 @@ describe("Instruments", () => {
         expect(restored.getDisabledIds()).toEqual(["tool-b"]);
     });
 
+    it("ignores noncanonical top-level item target state", () => {
+        let instruments = new Instruments();
+
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            pluginId: "InspectorTool",
+            instanceId: "leftInspectorTool"
+        }]);
+
+        expect(instruments.getModel().items).toEqual([]);
+    });
+
     it("projects model items into tool children with fallback icon markup", () => {
         let instruments = new Instruments();
         instruments.bus = {

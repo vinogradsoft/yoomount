@@ -219,9 +219,7 @@ export default class Palettes extends Panel {
 
         for (let i = 0; i < slotConfigs.length; i++) {
             let config = slotConfigs[i];
-            let target = normalizeHostedPluginRef(config != null && config.target != null
-                ? config.target
-                : config);
+            let target = normalizeHostedPluginRef(config != null ? config.target : null);
             if (target == null) {
                 continue;
             }

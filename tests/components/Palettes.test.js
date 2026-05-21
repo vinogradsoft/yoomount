@@ -333,6 +333,18 @@ describe("Palettes", () => {
         })).not.toBe(null);
     });
 
+    it("ignores noncanonical top-level slot target state", () => {
+        let palettes = new Palettes();
+
+        palettes.replaceSlotsFromState([{
+            id: "slot-a",
+            pluginId: "InspectorPanel",
+            instanceId: "leftInspector"
+        }]);
+
+        expect(palettes.getSlots()).toEqual([]);
+    });
+
     it("projects reordered slot DOM in panel-slots order", () => {
         let palettes = new Palettes();
         let first = new Slot();

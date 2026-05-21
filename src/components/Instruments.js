@@ -52,9 +52,7 @@ function resolveItemTarget(item = null) {
 }
 
 function normalizeStateItem(input = null, index = 0) {
-    let target = normalizeHostedPluginRef(input != null && input.target != null
-        ? input.target
-        : input);
+    let target = normalizeHostedPluginRef(input != null ? input.target : null);
     if (target == null) {
         return null;
     }
