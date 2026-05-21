@@ -33,6 +33,9 @@ export default class ExternalPluginHostTransportAdapter extends ComponentTranspo
 
     handlePluginRegistered(event) {
         let pluginRef = this.resolvePluginRef(event);
+        if (pluginRef == null) {
+            return false;
+        }
         let component = this.getComponent();
         return component != null && typeof component.handlePluginRegistered === "function"
             ? component.handlePluginRegistered(pluginRef)
@@ -43,8 +46,6 @@ export default class ExternalPluginHostTransportAdapter extends ComponentTranspo
         let meta = event != null && event.meta != null && typeof event.meta === "object"
             ? event.meta
             : null;
-        return meta != null && meta.target != null
-            ? meta.target
-            : meta;
+        return meta != null && meta.target != null ? meta.target : null;
     }
 }

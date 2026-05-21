@@ -2,6 +2,7 @@
 
 import {describe, expect, it, vi} from "vitest";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 import Plugin from "../../src/components/Plugin.js";
 
 function createLivePlugin(name = "ReactWidget") {
@@ -134,6 +135,33 @@ describe("ExternalPluginHost", () => {
         }, {
             activateDeferred: false
         });
+    });
+
+    it("requires register-complete events to carry the plugin target", () => {
+        let host = new ExternalPluginHost();
+        let adapter = new ExternalPluginHostTransportAdapter(host);
+        vi.spyOn(host, "handlePluginRegistered").mockReturnValue(true);
+
+        expect(adapter.handlePluginRegistered({
+            meta: {
+                target: {
+                    pluginId: "LazyReactWidget",
+                    instanceId: "lazyReactWidget"
+                }
+            }
+        })).toBe(true);
+        expect(host.handlePluginRegistered).toHaveBeenCalledWith({
+            pluginId: "LazyReactWidget",
+            instanceId: "lazyReactWidget"
+        });
+
+        expect(adapter.handlePluginRegistered({
+            meta: {
+                pluginId: "LazyReactWidget",
+                instanceId: "lazyReactWidget"
+            }
+        })).toBe(false);
+        expect(host.handlePluginRegistered).toHaveBeenCalledTimes(1);
     });
 
     it("clears the previous plugin container when a new target is still deferred", () => {
