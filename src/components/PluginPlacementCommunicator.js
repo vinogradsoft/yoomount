@@ -3,7 +3,7 @@ import {
     resolvePluginPlacementToggleMessageName
 } from "../bus/PlatformUiMessageNames";
 import {
-    assertHostedPluginRefIdentityConsistent,
+    assertHostedPluginRefUsesTarget,
     normalizeHostedPluginRef
 } from "./HostedPluginReference";
 
@@ -15,12 +15,14 @@ export default class PluginPlacementCommunicator {
 
     communication(command, data) {
         let messageName = resolvePluginPlacementToggleMessageName(data != null ? data.placementArea : null);
-        assertHostedPluginRefIdentityConsistent(data, "Plugin placement target identity fields must agree");
-        let target = normalizeHostedPluginRef(data != null && data.target != null ? data.target : data);
         if (messageName == null
-            || target == null
             || this.sender == null
             || typeof this.sender.sendMessage !== "function") {
+            return false;
+        }
+        assertHostedPluginRefUsesTarget(data, "Plugin placement target identity must be declared in target");
+        let target = normalizeHostedPluginRef(data != null ? data.target : null);
+        if (target == null) {
             return false;
         }
 

@@ -11,8 +11,10 @@ describe("PluginPlacementCommunicator", () => {
         let communicator = new PluginPlacementCommunicator(sender);
 
         expect(communicator.communication("ignored", {
-            pluginId: "PeenTool",
-            instanceId: "peenToolLeft",
+            target: {
+                pluginId: "PeenTool",
+                instanceId: "peenToolLeft"
+            },
             placementArea: "instruments"
         })).toBe(true);
 
@@ -41,26 +43,26 @@ describe("PluginPlacementCommunicator", () => {
         let communicator = new PluginPlacementCommunicator(sender);
 
         expect(communicator.communication("ignored", {
-            pluginId: "PeenTool",
+            target: {
+                pluginId: "PeenTool",
+                instanceId: null
+            },
             placementArea: "unknown"
         })).toBe(false);
         expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
-    it("rejects placement commands with inconsistent runtime targets", () => {
+    it("rejects placement commands with top-level runtime targets", () => {
         let sender = {
             sendMessage: vi.fn()
         };
         let communicator = new PluginPlacementCommunicator(sender);
 
         expect(() => communicator.communication("ignored", {
-            pluginId: "OtherTool",
-            target: {
-                pluginId: "PeenTool",
-                instanceId: "peenToolLeft"
-            },
+            pluginId: "PeenTool",
+            instanceId: "peenToolLeft",
             placementArea: "instruments"
-        })).toThrow("Plugin placement target identity fields must agree");
+        })).toThrow("Plugin placement target identity must be declared in target");
         expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
