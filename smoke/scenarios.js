@@ -6755,7 +6755,13 @@
         };
     }
 
-    function completeDnd2ForbiddenThenAllowedDrop(fixture, direction, targetErrorMessage) {
+    function resolveDnd2Point(rect, direction, placement) {
+        return placement === 'after'
+            ? getDnd2AfterPoint(rect, direction)
+            : getDnd2BeforePoint(rect, direction);
+    }
+
+    function completeDnd2ForbiddenThenAllowedDrop(fixture, direction, targetErrorMessage, options = {}) {
         let elements = fixture.getElements();
         let forbiddenTarget = elements.forbiddenTarget;
         let allowedTarget = elements.allowedTarget;
@@ -6763,9 +6769,11 @@
             throw new Error(targetErrorMessage || 'DnD2 restricted target element not found');
         }
 
+        let forbiddenPlacement = options.forbiddenPlacement || 'before';
+        let allowedPlacement = options.allowedPlacement || 'after';
         let dataTransfer = createDnd2DataTransfer('move');
         let forbiddenRect = getRectSnapshot(forbiddenTarget);
-        let forbiddenPoint = getDnd2BeforePoint(forbiddenRect, direction);
+        let forbiddenPoint = resolveDnd2Point(forbiddenRect, direction, forbiddenPlacement);
         dispatchDrag(forbiddenTarget, 'dragenter', dataTransfer, {
             clientX: forbiddenPoint.centerX,
             clientY: forbiddenPoint.centerY
@@ -6777,7 +6785,7 @@
         let forbidden = fixture.getReport();
 
         let allowedRect = getRectSnapshot(allowedTarget);
-        let allowedPoint = getDnd2AfterPoint(allowedRect, direction);
+        let allowedPoint = resolveDnd2Point(allowedRect, direction, allowedPlacement);
         dispatchDrag(allowedTarget, 'dragover', dataTransfer, {
             clientX: allowedPoint.centerX,
             clientY: allowedPoint.centerY
@@ -7257,6 +7265,105 @@
                 this,
                 'horizontal',
                 'DnD2 restricted horizontal strip target element not found'
+            );
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2HorizontalStripRejectEndThenReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reject-end-then-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let strip = new yoomount.components.HorizontalDndStrip({
+            items: [
+                {id: 'dnd2-strip-end-restricted-alpha', label: 'Alpha'},
+                {id: 'dnd2-strip-end-restricted-bravo', label: 'Bravo'},
+                {id: 'dnd2-strip-end-restricted-charlie', label: 'Charlie'},
+                {id: 'dnd2-strip-end-restricted-delta', label: 'Delta'},
+                {id: 'dnd2-strip-end-restricted-echo', label: 'Echo'}
+            ]
+        });
+
+        let baseDropZone = strip.getDropZoneProgram('items');
+        let restrictedDropZone = Object.create(baseDropZone);
+        restrictedDropZone.dropCondition = function (
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole
+        ) {
+            if (newIndex === 4) {
+                return false;
+            }
+
+            return baseDropZone.dropCondition(
+                draggableComponent,
+                fromDropzoneComponent,
+                oldIndex,
+                oldRole,
+                toDropzoneComponent,
+                newIndex,
+                newRole
+            );
+        };
+        strip.setDropZoneProgram('items', restrictedDropZone);
+
+        frame.addTo('bottom', strip);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+
+        await waitFor(function () {
+            let source = document.getElementById('dnd2-strip-end-restricted-alpha');
+            let target = document.getElementById('dnd2-strip-end-restricted-echo');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 horizontal strip reject end then reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-horizontal-strip-reject-end-then-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'horizontal-strip-reject-end/items',
+            direction: 'horizontal',
+            getElements() {
+                let target = document.getElementById('dnd2-strip-end-restricted-echo');
+                return {
+                    source: document.getElementById('dnd2-strip-end-restricted-alpha'),
+                    target: target,
+                    forbiddenTarget: target,
+                    allowedTarget: target
+                };
+            },
+            getLabels() {
+                return strip.getItems().map(function (item) {
+                    return item.getLabel();
+                });
+            },
+            cleanup() {
+                strip.clearItems();
+            }
+        });
+
+        fixture.completeDrop = function () {
+            return completeDnd2ForbiddenThenAllowedDrop(
+                this,
+                'horizontal',
+                'DnD2 restricted horizontal strip end target element not found',
+                {
+                    forbiddenPlacement: 'after',
+                    allowedPlacement: 'before'
+                }
             );
         };
 
@@ -8171,6 +8278,7 @@
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
         't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': t10RealDnd2HorizontalStripRejectThenReorderFixture,
+        't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': t10RealDnd2HorizontalStripRejectEndThenReorderFixture,
         't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,

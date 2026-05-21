@@ -162,7 +162,7 @@ component index, движок передает `targetIndexHtml` отдельн�
   позицию, следующая разрешенная позиция все равно должна показывать ghost и
   выполнять drop
 - horizontal same-container reorder на `HorizontalDndStrip`
-- forbidden horizontal preview на `HorizontalDndStrip`
+- forbidden horizontal preview на `HorizontalDndStrip` в начале и конце списка
 - horizontal transfer между двумя `HorizontalDndStrip`
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`

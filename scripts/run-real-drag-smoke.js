@@ -425,6 +425,11 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 1,
         expectForbiddenPreviewRecovery: true
     },
+    't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': {
+        expectedLabels: ['Bravo', 'Charlie', 'Delta', 'Alpha', 'Echo'],
+        expectedPreviewIndex: 3,
+        expectForbiddenPreviewRecovery: true
+    },
     't10-real-dnd2-horizontal-strip-transfer-fixture': {
         expectedLabels: [
             'source:Alpha',
