@@ -1253,6 +1253,14 @@ describe("DeferredPluginRuntime", () => {
             overflowRejectedCount: 0,
             rejectedCount: 0
         });
+        expect(runtime.getBufferedSummary({
+            pluginId: "LazyTabs",
+            instanceName: "rightTabs"
+        })).toBe(null);
+        expect(runtime.getBufferedMessages({
+            pluginId: "LazyTabs",
+            instanceName: "rightTabs"
+        })).toEqual([]);
         expect(sender.sendMessage).toHaveBeenCalledWith({
             head: "job",
             body: {

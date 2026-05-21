@@ -763,7 +763,7 @@ export default class DeferredPluginRuntime {
             ? resolveString(target.pluginId)
             : null;
         let instanceId = target != null && typeof target === "object"
-            ? resolveString(target.instanceId) || resolveString(target.instanceName)
+            ? resolveString(target.instanceId)
             : null;
 
         if (instanceId != null) {
