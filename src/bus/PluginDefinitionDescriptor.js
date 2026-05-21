@@ -308,6 +308,7 @@ function normalizeRegisterMeta(registerMeta = null, pluginId = null, instanceId 
     let currentTarget = normalized.target != null && typeof normalized.target === "object"
         ? cloneDescriptorValue(normalized.target)
         : {};
+    delete currentTarget.instanceName;
     normalized.target = {
         ...currentTarget,
         pluginId: pluginId,
@@ -342,7 +343,6 @@ export function resolvePluginDefinitionInstanceId(input = null) {
         || resolveString(runtime != null ? runtime.instanceId : null)
         || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
-        || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceName : null)
         || resolveString(target != null ? target.instanceId : null)
         || resolveString(target != null ? target.instanceName : null);
 }
