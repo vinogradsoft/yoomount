@@ -782,9 +782,6 @@
         document.body.append(root);
 
         let frame = new yoomount.components.Frame();
-        if (typeof frame.setInsertSpaceSelector === 'function') {
-            frame.setInsertSpaceSelector('#' + rootId);
-        }
 
         return {
             root: root,
