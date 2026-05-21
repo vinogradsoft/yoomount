@@ -28,9 +28,25 @@ function resolveMeta(input = null) {
         : input;
 }
 
-export function assertProvisioningTargetIdentityConsistent(input = null) {
+function hasTopLevelProvisioningIdentity(meta = null) {
+    return meta != null
+        && typeof meta === "object"
+        && (Object.prototype.hasOwnProperty.call(meta, "pluginId")
+            || Object.prototype.hasOwnProperty.call(meta, "instanceId")
+            || Object.prototype.hasOwnProperty.call(meta, "instanceName"));
+}
+
+export function assertProvisioningTargetIdentityConsistent(
+    input = null,
+    splitIdentityMessage = "Provisioning target identity fields must agree",
+    topLevelIdentityMessage = "Provisioning identity must be declared in target"
+) {
     let meta = resolveMeta(input);
-    return assertPluginRuntimeTargetIdentityConsistent(meta, "Provisioning target identity fields must agree");
+    assertPluginRuntimeTargetIdentityConsistent(meta, splitIdentityMessage);
+    if (hasTopLevelProvisioningIdentity(meta)) {
+        throw new Error(topLevelIdentityMessage);
+    }
+    return true;
 }
 
 export function resolveProvisioningPluginId(input = null) {

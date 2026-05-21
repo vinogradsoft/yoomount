@@ -47,12 +47,6 @@ describe("PluginProvisioningMeta", () => {
             .toThrow("Provisioning target identity fields must agree");
         expect(() => normalizeProvisioningMeta(meta))
             .toThrow("Provisioning target identity fields must agree");
-        expect(resolveProvisioningPluginId({
-            pluginId: "TopLevelOnly"
-        })).toBe(null);
-        expect(resolveProvisioningInstanceId({
-            instanceId: "topLevelOnly"
-        })).toBe(null);
     });
 
     it("rejects top-level identity beside the canonical target", () => {
@@ -95,20 +89,24 @@ describe("PluginProvisioningMeta", () => {
         });
     });
 
-    it("drops top-level identity instead of inferring provisioning target from it", () => {
-        expect(normalizeProvisioningMeta({
+    it("rejects top-level identity instead of inferring provisioning target from it", () => {
+        let meta = {
             pluginId: "TopLevelPanel",
             instanceId: "topLevelPanel",
             self: {
                 src: "dist/top-level-panel.js",
                 type: "module"
             }
-        })).toEqual({
-            self: {
-                src: "dist/top-level-panel.js",
-                type: "module"
-            }
-        });
+        };
+
+        expect(() => resolveProvisioningPluginId(meta))
+            .toThrow("Provisioning identity must be declared in target");
+        expect(() => resolveProvisioningInstanceId(meta))
+            .toThrow("Provisioning identity must be declared in target");
+        expect(() => createProvisioningTarget(meta))
+            .toThrow("Provisioning identity must be declared in target");
+        expect(() => normalizeProvisioningMeta(meta))
+            .toThrow("Provisioning identity must be declared in target");
     });
 
 });

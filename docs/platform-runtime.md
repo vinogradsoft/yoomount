@@ -657,10 +657,9 @@ Provisioning identity передается только через `meta.target.
 `meta.target.instanceId`. Top-level `pluginId`/`instanceId` не является входным
 fallback для provisioning messages. Это правило действует для
 `ACTIVATE_DEFERRED_PLUGIN`, `REGISTER_PLUGIN`, `REGISTER_START`,
-`REGISTER_COMPLETE` и `LOAD_ERROR`. `normalizeProvisioningMeta()` удаляет
-top-level identity из output и оставляет identity только в `meta.target`.
-Если вход содержит top-level identity рядом с `meta.target`, такой input
-отклоняется независимо от совпадения значений.
+`REGISTER_COMPLETE` и `LOAD_ERROR`. `normalizeProvisioningMeta()` сохраняет
+identity только в `meta.target`. Любой top-level identity в provisioning meta
+отклоняется, даже если `meta.target` отсутствует.
 Diagnostic payloads внутри lifecycle messages, например `loadError`, тоже должны
 использовать `target`, если им нужно сослаться на runtime participant.
 

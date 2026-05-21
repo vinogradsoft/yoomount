@@ -28,7 +28,10 @@ describe("ExternalPluginEntryRuntime", () => {
             definition: definition,
             event: {
                 meta: {
-                    pluginId: "plug.viewer"
+                    target: {
+                        pluginId: "plug.viewer",
+                        instanceId: null
+                    }
                 }
             }
         });
@@ -44,7 +47,7 @@ describe("ExternalPluginEntryRuntime", () => {
             createPlugin(context) {
                 expect(context.pluginId).toBe("TabbedPane");
                 expect(context.instanceId).toBe("rightTabs");
-                expect(context.registerMeta.instanceId).toBe("rightTabs");
+                expect(context.registerMeta.target.instanceId).toBe("rightTabs");
                 return {
                     getName() {
                         return "TabbedPane";
@@ -60,8 +63,10 @@ describe("ExternalPluginEntryRuntime", () => {
                     instanceName: "rightTabs"
                 },
                 registerMeta: {
-                    pluginId: "TabbedPane",
-                    instanceId: "rightTabs"
+                    target: {
+                        pluginId: "TabbedPane",
+                        instanceId: "rightTabs"
+                    }
                 },
                 transport: {
                     accept: {},
@@ -71,8 +76,10 @@ describe("ExternalPluginEntryRuntime", () => {
             },
             event: {
                 meta: {
-                    pluginId: "TabbedPane",
-                    instanceId: "rightTabs"
+                    target: {
+                        pluginId: "TabbedPane",
+                        instanceId: "rightTabs"
+                    }
                 }
             }
         });
