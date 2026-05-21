@@ -12,6 +12,7 @@ import {
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig
 } from "./BusReplayRemap";
+import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 
 function cloneValue(value) {
@@ -128,6 +129,15 @@ function getReplayContributionRegistry(options = {}, bus = null) {
 function createReplayContext(bus = null, options = {}) {
     let resolvedOptions = mergeReplayOptions(bus, options);
     let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let contributionPolicy = typeof registry.getReplayPolicyConfig === "function"
+        ? registry.getReplayPolicyConfig({
+            bus: bus,
+            options: resolvedOptions
+        })
+        : null;
+
+    resolvedOptions = applyReplayPolicyDefaults(resolvedOptions, contributionPolicy);
+
     let contributionRemap = typeof registry.getReplayRemapConfig === "function"
         ? registry.getReplayRemapConfig({
             bus: bus,
@@ -149,6 +159,11 @@ function createReplayContext(bus = null, options = {}) {
 function getAllowlist(options = {}, registry = getReplayContributionRegistry(options)) {
     if (Array.isArray(options.allow) && options.allow.length > 0) {
         return new Set(options.allow);
+    }
+    if (registry != null && typeof registry.getDefaultMacroReplayAllowlist === "function") {
+        return new Set(registry.getDefaultMacroReplayAllowlist({
+            options: options
+        }));
     }
     return new Set(registry.getDefaultMacroRecordAllowlist());
 }

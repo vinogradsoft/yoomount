@@ -209,6 +209,125 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("wires plugin manifest replay policies into the bus registry", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = {
+            replayContributionRegistry: null,
+            replayConfig: null,
+            recorderConfig: null,
+            recordReplayDebugConfig: null,
+            setReplayContributionRegistry(registry) {
+                this.replayContributionRegistry = registry;
+            },
+            getReplayContributionRegistry() {
+                return this.replayContributionRegistry;
+            },
+            setReplayConfig(config) {
+                this.replayConfig = config;
+            },
+            setRecorderConfig(config) {
+                this.recorderConfig = config;
+            },
+            setRecordReplayDebugConfig(config) {
+                this.recordReplayDebugConfig = config;
+            }
+        };
+        let config = new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    recordReplay: {
+                        recorder: {
+                            enabled: true,
+                            mode: "macro-record"
+                        }
+                    }
+                },
+                plugins: {
+                    catalog: [{
+                        manifest: {
+                            identity: {
+                                id: "doc.panel",
+                                version: "0.1.0",
+                                title: "Document Panel"
+                            },
+                            runtime: {
+                                visual: true,
+                                lazyLoad: false
+                            },
+                            transport: {
+                                accept: {
+                                    DOCUMENT_SAVE: {
+                                        family: "command",
+                                        room: "workspace.document",
+                                        recordable: true,
+                                        replayable: true
+                                    }
+                                },
+                                publish: {},
+                                subscribe: {}
+                            },
+                            replay: {
+                                recorder: {
+                                    allowRooms: ["workspace.document"]
+                                },
+                                replay: {
+                                    allowFamilies: ["command"],
+                                    allowRooms: ["workspace.document"],
+                                    remap: {
+                                        instanceIds: {
+                                            "doc-recorded": "doc-live"
+                                        }
+                                    }
+                                }
+                            },
+                            capabilities: [],
+                            requires: {
+                                capabilities: [],
+                                optionalCapabilities: []
+                            },
+                            config: {
+                                schema: {},
+                                defaults: {}
+                            }
+                        }
+                    }],
+                    assembly: [{
+                        target: {
+                            pluginId: "doc.panel",
+                            instanceId: null
+                        }
+                    }]
+                }
+            }
+        });
+
+        bootstrap.applyRecordReplayAssembly(config, bus);
+
+        expect(bus.getReplayContributionRegistry()).toBeTruthy();
+        expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist()).toEqual(["DOCUMENT_SAVE"]);
+        expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist()).toEqual(["DOCUMENT_SAVE"]);
+        expect(bus.getReplayContributionRegistry().getRecorderPolicyConfig()).toMatchObject({
+            allow: ["DOCUMENT_SAVE"],
+            allowRooms: ["workspace.document"]
+        });
+        expect(bus.getReplayContributionRegistry().getReplayPolicyConfig()).toMatchObject({
+            allow: ["DOCUMENT_SAVE"],
+            allowFamilies: ["command"],
+            allowRooms: ["workspace.document"]
+        });
+        expect(bus.getReplayContributionRegistry().getReplayRemapConfig()).toMatchObject({
+            instanceIds: {
+                "doc-recorded": "doc-live"
+            }
+        });
+    });
+
     it("creates the bus from a queue transport instead of a worker url", () => {
         let receivedTransport = null;
         let bootstrap = new PlatformBootstrap({

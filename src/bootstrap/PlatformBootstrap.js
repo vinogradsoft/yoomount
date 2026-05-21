@@ -8,6 +8,7 @@ import FrameEnvironment from "./FrameEnvironment";
 import PluginCatalogManifestResolver from "./PluginCatalogManifestResolver";
 import PluginBootstrapPublisher from "./PluginBootstrapPublisher";
 import {normalizePluginAssemblyConfig} from "./PluginAssemblyConfig";
+import {createPluginReplayPolicyPack} from "./PluginReplayPolicyPack";
 import {normalizeRecordReplayConfig} from "./RecordReplayAssemblyConfig";
 import ReplayPresetCatalog from "./ReplayPresetCatalog";
 import RuntimeConfig from "./RuntimeConfig";
@@ -176,6 +177,7 @@ export default class PlatformBootstrap {
             ? config.getRecordReplayConfig()
             : normalizeRecordReplayConfig();
         let selectedPresets = this.resolveReplayPresets(replayConfig.presets);
+        let pluginAssemblyConfig = this.resolvePluginAssemblyConfig(config);
         let policyPacks = [];
 
         for (let i = 0; i < selectedPresets.length; i++) {
@@ -183,6 +185,11 @@ export default class PlatformBootstrap {
             if (preset != null && preset.policyPack != null) {
                 policyPacks.push(preset.policyPack);
             }
+        }
+
+        let pluginPolicyPack = createPluginReplayPolicyPack(pluginAssemblyConfig);
+        if (pluginPolicyPack != null) {
+            policyPacks.push(pluginPolicyPack);
         }
 
         if (policyPacks.length > 0) {

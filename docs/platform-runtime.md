@@ -670,11 +670,48 @@ Recorder records содержат `recordDecision`, построенный че�
 Replay/macro должен работать с semantic messages, а не с DOM noise. Цепочка может
 быть записана, изменена и переисполнена, чтобы получить похожий результат.
 
-Сейчас рабочая runtime-настройка record/replay находится в
-`automation.recordReplay` env config. `manifest.replay` является необязательным
-будущим plugin-level contract и не должен добавляться пустой секцией
-`recordPolicy`/`replayPolicy`: пустая секция не меняет поведение и только
-создает ложное ощущение активной политики.
+Сейчас сборочная runtime-настройка record/replay находится в
+`automation.recordReplay` env config, а plugin/group-level default policy может
+приходить из выбранных replay policy packs и из `manifest.replay`.
+`manifest.replay` не должен добавляться пустой секцией: пустая секция не меняет
+поведение и только создает ложное ощущение активной политики.
+
+Минимальный declarative contract для plugin manifest:
+
+```json
+{
+    "manifest": {
+        "transport": {
+            "accept": {
+                "DOCUMENT_SAVE": {
+                    "family": "command",
+                    "room": "workspace.document",
+                    "recordable": true,
+                    "replayable": true
+                }
+            }
+        },
+        "replay": {
+            "recorder": {
+                "allowRooms": ["workspace.document"]
+            },
+            "replay": {
+                "allowFamilies": ["command"],
+                "allowRooms": ["workspace.document"]
+            }
+        }
+    }
+}
+```
+
+`recordable: true` добавляет message в default recorder allowlist,
+`replayable: true` - в default replay allowlist. `manifest.replay.recorder` и
+`manifest.replay.replay` принимают тот же фильтрующий словарь, что
+`automation.recordReplay.recorder/replay`: `allow`, `allowFamilies`,
+`allowRooms`, `excludeNames`, `excludeFamilies`, `excludeRooms`; recorder также
+может задавать `recordableProfile` и `recordableFamilies`. Сборочный
+`automation.recordReplay` остается override: если в env/options задан свой
+непустой список, он перекрывает default из policy pack.
 
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
@@ -722,6 +759,11 @@ Replay policy pack может добавить remap программно чер
 явный remap из env/options; scoped rules применяются после global maps, поэтому
 plugin/group pack может задавать default policy, а конкретная сборка может
 переопределить ее своим rule.
+Replay policy pack также может добавить фильтры через
+`getRecorderPolicyConfig({cfg, bus})` и `getReplayPolicyConfig({bus, options})`,
+а replay-only allowlist - через `getDefaultMacroReplayAllowlist()`. Старый
+`getDefaultMacroRecordAllowlist()` остается совместимым fallback для replay
+packs, где отдельный replay allowlist еще не объявлен.
 
 Worker не должен становиться владельцем доменной логики. Он переносит,
 координирует, записывает и воспроизводит цепочки, но смысл изменения остается у

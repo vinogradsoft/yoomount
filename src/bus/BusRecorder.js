@@ -5,6 +5,7 @@ import {
 } from "./BusMessageCausality";
 import {createBusMessageFilterDecision} from "./BusMessageFilterDecision";
 import {createBusRecordableFamilyDecision} from "./BusRecordableFamilyPolicy";
+import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 
 export const BUS_RECORDER_MODES = Object.freeze({
@@ -62,15 +63,31 @@ function getMode(cfg) {
     return BUS_RECORDER_MODES.TRACE_ALL_BUS;
 }
 
-function getRecorderContributionRegistry(cfg) {
-    return resolveReplayContributionRegistry(cfg);
+function getRecorderContributionRegistry(cfg, context = {}) {
+    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+    if (source.replayContributionRegistry != null || Array.isArray(source.replayPolicyPacks)) {
+        return resolveReplayContributionRegistry(source);
+    }
+
+    let bus = resolveRecorderBus(source, context);
+    if (bus != null && typeof bus.getReplayContributionRegistry === "function") {
+        let registry = bus.getReplayContributionRegistry();
+        if (registry != null) {
+            return registry;
+        }
+    }
+
+    return resolveReplayContributionRegistry(source);
 }
 
-function getAllowlist(cfg) {
+function getAllowlist(cfg, context = {}) {
     let source = cfg != null && typeof cfg === "object" ? cfg : {};
     let allowlist = Array.isArray(source.allow) && source.allow.length > 0
         ? source.allow
-        : getRecorderContributionRegistry(source).getDefaultMacroRecordAllowlist();
+        : getRecorderContributionRegistry(source, context).getDefaultMacroRecordAllowlist({
+            cfg: source,
+            bus: resolveRecorderBus(source, context)
+        });
     return new Set(allowlist);
 }
 
@@ -139,7 +156,7 @@ function resolveRecorderBus(cfg, context = {}) {
 }
 
 function createRecorderContributionState(cfg, context = {}) {
-    let registry = getRecorderContributionRegistry(cfg);
+    let registry = getRecorderContributionRegistry(cfg, context);
     let bus = resolveRecorderBus(cfg, context);
 
     return {
@@ -160,9 +177,12 @@ function createRecorderContributionState(cfg, context = {}) {
 function getRecorderContributionSession(cfg, context = {}) {
     let key = getContributionStateKey(cfg);
     let currentBus = resolveRecorderBus(cfg, context);
-    let currentRegistry = getRecorderContributionRegistry(cfg);
-    let runtime = currentBus == null ? getLocalRecorderRuntime(cfg) : null;
-    let state = currentBus != null && typeof currentBus.getRecorderContributionState === "function"
+    let currentRegistry = getRecorderContributionRegistry(cfg, context);
+    let hasBusContributionState = currentBus != null
+        && typeof currentBus.getRecorderContributionState === "function"
+        && typeof currentBus.setRecorderContributionState === "function";
+    let runtime = hasBusContributionState ? null : getLocalRecorderRuntime(cfg);
+    let state = hasBusContributionState
         ? currentBus.getRecorderContributionState(key)
         : runtime.contributionStates.get(key);
 
@@ -173,7 +193,7 @@ function getRecorderContributionSession(cfg, context = {}) {
         state.bus !== currentBus ||
         state.registry !== currentRegistry) {
         state = createRecorderContributionState(cfg, context);
-        if (currentBus != null && typeof currentBus.setRecorderContributionState === "function") {
+        if (hasBusContributionState) {
             currentBus.setRecorderContributionState(key, state);
         } else {
             runtime.contributionStates.set(key, state);
@@ -226,6 +246,19 @@ function createRecordableFamilyDecision(cfg, classification, mode) {
     });
 }
 
+function createEffectiveRecorderConfig(cfg, context = {}) {
+    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+    let bus = resolveRecorderBus(source, context);
+    let registry = getRecorderContributionRegistry(source, context);
+    let contributionPolicy = registry != null && typeof registry.getRecorderPolicyConfig === "function"
+        ? registry.getRecorderPolicyConfig({
+            cfg: source,
+            bus: bus
+        })
+        : null;
+    return applyReplayPolicyDefaults(source, contributionPolicy);
+}
+
 function createDescriptorFilterDecision(cfg, classification, {
     allowedByName = null,
     requirePositiveMatch = false
@@ -258,11 +291,11 @@ function createFilteredRecorderDecision(cfg, classification, mode, filterOptions
     });
 }
 
-export function createBusRecorderDecision(cfg, classification) {
-    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+export function createBusRecorderDecision(cfg, classification, context = {}) {
+    let source = createEffectiveRecorderConfig(cfg, context);
     let descriptor = classification != null && typeof classification === "object" ? classification : {};
     let mode = getMode(source);
-    let allowedByName = getAllowlist(source);
+    let allowedByName = getAllowlist(source, context);
 
     if (mode === BUS_RECORDER_MODES.TRACE_ALL_BUS) {
         if (descriptor.classCode === "H") {
@@ -332,9 +365,9 @@ function passesDescriptorFilters(classification, {
     }).ok;
 }
 
-function isReplayable(cfg, classification) {
+function isReplayable(cfg, classification, context = {}) {
     return passesDescriptorFilters(classification, {
-        allowedByName: getAllowlist(cfg),
+        allowedByName: getAllowlist(cfg, context),
         allowFamilies: getConfiguredSet(cfg, "allowFamilies"),
         allowRooms: getConfiguredSet(cfg, "allowRooms"),
         excludeNames: getConfiguredSet(cfg, "excludeNames"),
@@ -345,15 +378,16 @@ function isReplayable(cfg, classification) {
 }
 
 function buildRecord(cfg, phase, payload, context = {}) {
+    let effectiveCfg = createEffectiveRecorderConfig(cfg, context);
     let classification = phase === "send"
         ? classifyBusEnvelope(payload)
         : classifyBusMessage(payload);
     let causality = resolveBusMessageCausality(payload);
-    let recordDecision = createBusRecorderDecision(cfg, classification);
+    let recordDecision = createBusRecorderDecision(effectiveCfg, classification, context);
 
     let record = {
         ts: Date.now(),
-        mode: getMode(cfg),
+        mode: getMode(effectiveCfg),
         phase: phase,
         channel: classification.channel,
         head: classification.head,
@@ -367,7 +401,7 @@ function buildRecord(cfg, phase, payload, context = {}) {
         causalityKey: createBusMessageCausalityKey(payload, classification),
         recordable: recordDecision.ok,
         recordDecision: recordDecision,
-        replayable: isReplayable(cfg, classification),
+        replayable: isReplayable(effectiveCfg, classification, context),
         raw: phase === "send" ? cloneValue(payload) : undefined,
         payload: cloneValue(payload)
     };

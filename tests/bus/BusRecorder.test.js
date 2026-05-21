@@ -351,6 +351,79 @@ describe("BusRecorder", () => {
         expect(bus.getRecorderContributionState("__TEST_BUS_RECORDER_CONTRIBUTIONS_CUSTOM__")).toBeTruthy();
     });
 
+    it("uses bus-scoped recorder policy pack filters as defaults", () => {
+        let recorded = [];
+        let skipped = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "document",
+                getRecorderPolicyConfig() {
+                    return {
+                        allow: ["DOCUMENT_SAVE"],
+                        allowFamilies: ["command"],
+                        allowRooms: ["workspace.document"]
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getRecorderConfig() {
+                return {
+                    mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                    store: false,
+                    onRecord(record) {
+                        recorded.push(record);
+                    },
+                    onSkip(record) {
+                        skipped.push(record);
+                    }
+                };
+            }
+        };
+
+        recordBusSend({
+            head: "job",
+            body: {
+                name: "DOCUMENT_SAVE",
+                family: "command",
+                room: "workspace.document.selection",
+                meta: {}
+            }
+        }, {
+            bus: bus
+        });
+        recordBusSend({
+            head: "job",
+            body: {
+                name: "DOCUMENT_SAVE",
+                family: "command",
+                room: "workspace.other",
+                meta: {}
+            }
+        }, {
+            bus: bus
+        });
+
+        expect(recorded).toEqual([expect.objectContaining({
+            normalizedName: "DOCUMENT_SAVE",
+            room: "workspace.document.selection",
+            replayable: true
+        })]);
+        expect(skipped).toEqual([expect.objectContaining({
+            normalizedName: "DOCUMENT_SAVE",
+            room: "workspace.other",
+            recordDecision: expect.objectContaining({
+                reason: "filter-blocked",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            })
+        })]);
+    });
+
     it("does not inject workspace alias metadata without an explicit workspace replay registry", () => {
         let records = [];
 

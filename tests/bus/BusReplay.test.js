@@ -517,6 +517,104 @@ describe("BusReplay", () => {
         expect(typeof validated[0].causalityKey).toBe("string");
     });
 
+    it("uses replay policy pack filters as defaults", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "document",
+                getReplayPolicyConfig() {
+                    return {
+                        allow: ["DOCUMENT_SAVE"],
+                        allowFamilies: ["command"],
+                        allowRooms: ["workspace.document"]
+                    };
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        prepareEnvelope() {
+                            return null;
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            raw: {
+                head: "job",
+                body: {
+                    name: "DOCUMENT_SAVE",
+                    family: "command",
+                    room: "workspace.document.selection",
+                    meta: {}
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            raw: {
+                head: "job",
+                body: {
+                    name: "DOCUMENT_SAVE",
+                    family: "command",
+                    room: "workspace.other",
+                    meta: {}
+                }
+            }
+        }];
+
+        let result = await replayBusRecords(bus, records);
+
+        expect(result.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.room).toBe("workspace.document.selection");
+        expect(routeChecks).toHaveLength(1);
+        expect(result.preflight.skipped).toEqual([expect.objectContaining({
+            index: 1,
+            reason: "not-allowlisted",
+            filterDecision: expect.objectContaining({
+                reason: "room-not-allowed"
+            })
+        })]);
+    });
+
     it("lets explicit replay options override the bus-scoped allowlist", async () => {
         let sent = [];
         let registry = createReplayContributionRegistry({
