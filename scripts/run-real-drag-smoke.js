@@ -416,6 +416,11 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 1,
         expectForbiddenPreviewRecovery: true
     },
+    't10-real-dnd2-palettes-reject-end-then-reorder-fixture': {
+        expectedLabels: ['Palette 2', 'Palette 3', 'Palette 4', 'Palette 1', 'Palette 5'],
+        expectedPreviewIndex: 3,
+        expectForbiddenPreviewRecovery: true
+    },
     't10-real-dnd2-horizontal-strip-reorder-fixture': {
         expectedLabels: ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'],
         expectedPreviewIndex: 0

@@ -7119,6 +7119,111 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2PalettesRejectEndThenReorderFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reject-end-then-reorder-root');
+        let frame = host.frame;
+        let root = host.root;
+        let factory = new yoomount.bootstrap.ComponentFactory();
+        let palettes = factory.create('Palettes');
+        let slots = [];
+
+        palettes.setSizeMode('normal');
+        palettes.setPosition('right');
+
+        for (let i = 1; i <= 5; i++) {
+            let slot = new yoomount.components.Slot();
+            slot.setId('dnd2-palette-end-restricted-slot-' + i);
+            slot.setPluginId('EndRestrictedPalettePlugin' + i);
+            slot.setLabel('Palette ' + i);
+            slots.push(slot);
+            palettes.add(slot);
+        }
+
+        let baseDropZone = palettes.getDropZoneProgram('slots');
+        let restrictedDropZone = Object.create(baseDropZone);
+        restrictedDropZone.dropCondition = function (
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole
+        ) {
+            if (newIndex === 4) {
+                return false;
+            }
+
+            return baseDropZone.dropCondition(
+                draggableComponent,
+                fromDropzoneComponent,
+                oldIndex,
+                oldRole,
+                toDropzoneComponent,
+                newIndex,
+                newRole
+            );
+        };
+        palettes.setDropZoneProgram('slots', restrictedDropZone);
+
+        frame.addTo('right', palettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+
+        await waitFor(function () {
+            let source = document.getElementById(slots[0].getId());
+            let target = document.getElementById(slots[4].getId());
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 palettes reject end then reorder fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-palettes-reject-end-then-reorder',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'palettes-end/default',
+            direction: 'vertical',
+            getElements() {
+                let target = document.getElementById('dnd2-palette-end-restricted-slot-5');
+                return {
+                    source: document.getElementById('dnd2-palette-end-restricted-slot-1'),
+                    target: target,
+                    forbiddenTarget: target,
+                    allowedTarget: target
+                };
+            },
+            getLabels() {
+                return palettes.getSlots().map(function (slot) {
+                    return slot.getLabel();
+                });
+            },
+            cleanup() {
+                palettes.clearSlots();
+            }
+        });
+
+        fixture.completeDrop = function () {
+            return completeDnd2ForbiddenThenAllowedDrop(
+                this,
+                'vertical',
+                'DnD2 restricted palette end target element not found',
+                {
+                    forbiddenPlacement: 'after',
+                    allowedPlacement: 'before'
+                }
+            );
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2HorizontalStripReorderFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reorder-root');
@@ -8276,6 +8381,7 @@
         't10-real-drag-tab-reorder-hit-area-fixture': t10RealDragTabReorderHitAreaFixture,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
+        't10-real-dnd2-palettes-reject-end-then-reorder-fixture': t10RealDnd2PalettesRejectEndThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
         't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': t10RealDnd2HorizontalStripRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': t10RealDnd2HorizontalStripRejectEndThenReorderFixture,

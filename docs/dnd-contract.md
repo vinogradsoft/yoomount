@@ -158,9 +158,7 @@ component index, движок передает `targetIndexHtml` отдельн�
 
 Стабилизированные сценарии:
 - vertical same-container reorder на `Palettes`
-- forbidden vertical preview на `Palettes`: если `dropCondition` запрещает одну
-  позицию, следующая разрешенная позиция все равно должна показывать ghost и
-  выполнять drop
+- forbidden vertical preview на `Palettes` в начале и конце списка
 - horizontal same-container reorder на `HorizontalDndStrip`
 - forbidden horizontal preview на `HorizontalDndStrip` в начале и конце списка
 - horizontal transfer между двумя `HorizontalDndStrip`
@@ -179,7 +177,7 @@ npm run smoke:drag
 ```
 
 Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
-`Palettes`, forbidden-position `Palettes`, `HorizontalDndStrip`,
+`Palettes`, forbidden-position `Palettes`, forbidden-end `Palettes`, `HorizontalDndStrip`,
 forbidden-position `HorizontalDndStrip`, `HorizontalDndStrip` transfer,
 empty `HorizontalDndStrip` transfer, `TabbedPane`.
 
