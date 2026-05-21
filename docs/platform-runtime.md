@@ -145,6 +145,14 @@ Menu/free-command bindings, которые выводят family/room из plugi
 считается неоднозначным. Внутренний command spec меню хранит владельца команды в
 `target`, а не дублирует `pluginId`/`instanceId` рядом с ним.
 
+Plugin definition `registerMeta` тоже хранит runtime identity только в
+`registerMeta.target.pluginId` и `registerMeta.target.instanceId`. Top-level
+`registerMeta.pluginId`/`registerMeta.instanceId`/`registerMeta.instanceName` не
+являются runtime contract; descriptor normalizer удаляет их, а resolver instance
+identity их не читает. `registerMeta.self`, `registerMeta.loader` и
+`registerMeta.dependency` остаются соседними секциями metadata, но не источниками
+identity.
+
 Assembly entries тоже target-aware. Identity assembly entry объявляется только в
 `target`: `target.pluginId` обязателен, `target.instanceId` нужен для конкретного
 runtime instance. Несколько assembly entries одного `pluginId` допустимы, если
@@ -660,6 +668,8 @@ fallback для provisioning messages. Это правило действует 
 `REGISTER_COMPLETE` и `LOAD_ERROR`. `normalizeProvisioningMeta()` сохраняет
 identity только в `meta.target`. Любой top-level identity в provisioning meta
 отклоняется, даже если `meta.target` отсутствует.
+Runtime-created `REGISTER_PLUGIN` handoff строится из normalized
+`definition.registerMeta.target` и не переносит старые top-level identity поля.
 Diagnostic payloads внутри lifecycle messages, например `loadError`, тоже должны
 использовать `target`, если им нужно сослаться на runtime participant.
 
