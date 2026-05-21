@@ -29,7 +29,16 @@ describe("RecordReplayAssemblyConfig", () => {
                     },
                     instanceIds: {
                         "panel-old": "panel-new"
-                    }
+                    },
+                    rules: [{
+                        id: "workspace-room",
+                        match: {
+                            rooms: ["workspace"]
+                        },
+                        contextIds: {
+                            "ctx-room-old": "ctx-room-new"
+                        }
+                    }]
                 },
                 delayMs: 10
             },
@@ -66,7 +75,27 @@ describe("RecordReplayAssemblyConfig", () => {
                     },
                     instanceIds: {
                         "panel-old": "panel-new"
-                    }
+                    },
+                    rules: [{
+                        id: "workspace-room",
+                        match: {
+                            names: [],
+                            families: [],
+                            rooms: ["workspace"],
+                            source: {
+                                pluginIds: [],
+                                instanceIds: []
+                            },
+                            target: {
+                                pluginIds: [],
+                                instanceIds: []
+                            }
+                        },
+                        contextIds: {
+                            "ctx-room-old": "ctx-room-new"
+                        },
+                        instanceIds: {}
+                    }]
                 },
                 delayMs: 10
             },

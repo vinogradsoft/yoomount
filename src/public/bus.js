@@ -135,6 +135,7 @@ export {
 } from "../bus/BusReplay";
 export {
     applyBusReplayRemap,
+    createBusReplayRemapDiagnostics,
     hasBusReplayRemapRules,
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig

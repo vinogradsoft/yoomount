@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {
     applyBusReplayRemap,
+    createBusReplayRemapDiagnostics,
     hasBusReplayRemapRules,
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig
@@ -24,7 +25,8 @@ describe("BusReplayRemap", () => {
             },
             instanceIds: {
                 "panel-old": "panel-new"
-            }
+            },
+            rules: []
         });
 
         expect(mergeBusReplayRemapConfig({
@@ -44,7 +46,8 @@ describe("BusReplayRemap", () => {
             },
             instanceIds: {
                 "panel-old": "panel-new"
-            }
+            },
+            rules: []
         });
         expect(hasBusReplayRemapRules({
             instanceIds: {
@@ -101,13 +104,137 @@ describe("BusReplayRemap", () => {
             }
         });
         expect(decision.applied).toEqual([
-            {kind: "contextId", path: "meta.contextId", from: "ctx-old", to: "ctx-new"},
-            {kind: "contextId", path: "meta.id", from: "ctx-old", to: "ctx-new"},
-            {kind: "contextId", path: "meta.tabId", from: "ctx-old", to: "ctx-new"},
-            {kind: "instanceId", path: "meta.instanceId", from: "local-old", to: "local-new"},
-            {kind: "instanceId", path: "meta.source.instanceId", from: "source-old", to: "source-new"},
-            {kind: "instanceId", path: "meta.target.instanceId", from: "target-old", to: "target-new"}
+            {kind: "contextId", path: "meta.contextId", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
+            {kind: "contextId", path: "meta.id", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
+            {kind: "contextId", path: "meta.tabId", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
+            {kind: "instanceId", path: "meta.instanceId", from: "local-old", to: "local-new", source: "global", ruleId: null},
+            {kind: "instanceId", path: "meta.source.instanceId", from: "source-old", to: "source-new", source: "global", ruleId: null},
+            {kind: "instanceId", path: "meta.target.instanceId", from: "target-old", to: "target-new", source: "global", ruleId: null}
         ]);
+    });
+
+    it("applies scoped remap rules by room branch and plugin target", () => {
+        let raw = {
+            head: "job",
+            body: {
+                name: "PATCH_SELECTION",
+                family: "command",
+                room: "editor.vector.selection",
+                meta: {
+                    contextId: "ctx-old",
+                    target: {
+                        pluginId: "VectorEditor",
+                        instanceId: "editor-old"
+                    }
+                }
+            }
+        };
+
+        let decision = applyBusReplayRemap(raw, {
+            contextIds: {
+                "ctx-old": "ctx-global"
+            },
+            rules: [{
+                id: "vector-editor-room",
+                match: {
+                    rooms: ["editor.vector"],
+                    target: {
+                        pluginIds: ["VectorEditor"]
+                    }
+                },
+                contextIds: {
+                    "ctx-old": "ctx-vector"
+                },
+                instanceIds: {
+                    "editor-old": "editor-live"
+                }
+            }]
+        });
+
+        expect(decision.matchedRuleIds).toEqual(["vector-editor-room"]);
+        expect(decision.raw.body.meta.contextId).toBe("ctx-vector");
+        expect(decision.raw.body.meta.target.instanceId).toBe("editor-live");
+        expect(decision.applied).toEqual([
+            {
+                kind: "contextId",
+                path: "meta.contextId",
+                from: "ctx-old",
+                to: "ctx-vector",
+                source: "rule",
+                ruleId: "vector-editor-room"
+            },
+            {
+                kind: "instanceId",
+                path: "meta.target.instanceId",
+                from: "editor-old",
+                to: "editor-live",
+                source: "rule",
+                ruleId: "vector-editor-room"
+            }
+        ]);
+    });
+
+    it("summarizes remap applications and unused rules", () => {
+        let diagnostics = createBusReplayRemapDiagnostics([{
+            index: 0,
+            normalizedName: "PATCH_SELECTION",
+            family: "command",
+            room: "editor.vector.selection",
+            matchedRuleIds: ["vector-editor-room"],
+            remap: [{
+                kind: "contextId",
+                path: "meta.contextId",
+                from: "ctx-old",
+                to: "ctx-vector",
+                source: "rule",
+                ruleId: "vector-editor-room"
+            }]
+        }], {
+            rules: [{
+                id: "vector-editor-room",
+                match: {
+                    rooms: ["editor.vector"]
+                },
+                contextIds: {
+                    "ctx-old": "ctx-vector"
+                }
+            }, {
+                id: "unused-room",
+                match: {
+                    rooms: ["editor.unused"]
+                },
+                contextIds: {
+                    "ctx-missing": "ctx-live"
+                }
+            }]
+        });
+
+        expect(diagnostics.active).toBe(true);
+        expect(diagnostics.applications).toEqual([expect.objectContaining({
+            index: 0,
+            matchedRuleIds: ["vector-editor-room"],
+            applied: [expect.objectContaining({
+                from: "ctx-old",
+                to: "ctx-vector"
+            })]
+        })]);
+        expect(diagnostics.rules).toEqual([
+            expect.objectContaining({
+                id: "vector-editor-room",
+                matchedCount: 1,
+                appliedCount: 1
+            }),
+            expect.objectContaining({
+                id: "unused-room",
+                matchedCount: 0,
+                appliedCount: 0
+            })
+        ]);
+        expect(diagnostics.unusedRules).toEqual(["unused-room"]);
+        expect(diagnostics.warnings).toContainEqual({
+            code: "unused-remap-rule",
+            ruleId: "unused-room"
+        });
     });
 
 });

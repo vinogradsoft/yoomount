@@ -185,7 +185,8 @@ describe("PlatformBootstrap", () => {
             excludeRooms: [],
             remap: {
                 contextIds: {},
-                instanceIds: {}
+                instanceIds: {},
+                rules: []
             },
             delayMs: 12
         });

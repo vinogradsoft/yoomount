@@ -686,6 +686,36 @@ Replay поддерживает базовые remap rules в `automation.record
 `meta.source.instanceId` и `meta.target.instanceId`. Remap применяется до route
 validation и send. Workspace `contextAlias` остается более высоким policy layer:
 его продолжает обслуживать workspace replay contribution pack.
+Для plugin/group policy есть scoped rules:
+
+```json
+{
+    "remap": {
+        "rules": [{
+            "id": "vector-editor-room",
+            "match": {
+                "rooms": ["editor.vector"],
+                "target": {
+                    "pluginIds": ["VectorEditor"]
+                }
+            },
+            "contextIds": {
+                "ctx-recorded": "ctx-live"
+            },
+            "instanceIds": {
+                "editor-recorded": "editor-live"
+            }
+        }]
+    }
+}
+```
+
+`match.rooms` работает как room branch: rule для `editor.vector` применится к
+`editor.vector.selection`. `match.source` и `match.target` проверяют
+`meta.source`/`meta.target` по `pluginIds` и `instanceIds`. Preflight возвращает
+`remapDiagnostics`: active rules, matched rule ids, фактически примененные
+подстановки, unused mappings/rules и warnings. Debug API дает тот же снимок
+через `recordReplay.getRemapDiagnostics(records, options)`.
 
 Worker не должен становиться владельцем доменной логики. Он переносит,
 координирует, записывает и воспроизводит цепочки, но смысл изменения остается у

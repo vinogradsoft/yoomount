@@ -15,6 +15,7 @@ describe("RecordReplayDebugApi", () => {
                 body: {
                     name: "WORKSPACE_OPEN_CONTEXT",
                     meta: {
+                        contextId: "ctx-open",
                         messageId: "msg-open",
                         correlationId: "corr-open"
                     }
@@ -36,7 +37,19 @@ describe("RecordReplayDebugApi", () => {
             }
         }];
         let registry = {
-            id: "registry"
+            id: "registry",
+            getDefaultMacroRecordAllowlist() {
+                return [];
+            },
+            createReplayValidationSession() {
+                return {
+                    validate() {
+                        return null;
+                    },
+                    consume() {
+                    }
+                };
+            }
         };
         let bus = {
             getRecordReplayDebugConfig() {
@@ -98,6 +111,20 @@ describe("RecordReplayDebugApi", () => {
             correlationId: "corr-open",
             messageCount: 2
         }));
+        expect(api.getRemapDiagnostics(recorderLog, {
+            allow: ["WORKSPACE_OPEN_CONTEXT"],
+            remap: {
+                contextIds: {
+                    "ctx-open": "ctx-live"
+                }
+            }
+        }).applications).toEqual([expect.objectContaining({
+            index: 0,
+            applied: [expect.objectContaining({
+                from: "ctx-open",
+                to: "ctx-live"
+            })]
+        })]);
     });
 
     it("syncs the grouped debug namespace only when recordReplay.debug is enabled", () => {

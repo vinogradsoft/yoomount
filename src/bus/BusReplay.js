@@ -8,6 +8,7 @@ import {
 } from "./BusMessageFilterDecision";
 import {
     applyBusReplayRemap,
+    createBusReplayRemapDiagnostics,
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig
 } from "./BusReplayRemap";
@@ -215,7 +216,7 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             continue;
         }
 
-        let remapDecision = applyBusReplayRemap(cloneValue(raw), remap);
+        let remapDecision = applyBusReplayRemap(cloneValue(raw), remap, classification);
         plan.push({
             index: i,
             normalizedName: normalizedName,
@@ -224,6 +225,7 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             causality: resolveBusMessageCausality(remapDecision.raw),
             causalityKey: createBusMessageCausalityKey(remapDecision.raw, classification),
             remap: remapDecision.applied,
+            matchedRuleIds: remapDecision.matchedRuleIds,
             raw: remapDecision.raw
         });
     }
@@ -311,6 +313,7 @@ export function createBusReplayPreflight(bus, records, options = {}) {
     });
     let missingHandlers = [];
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
+    let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
 
     if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
@@ -350,6 +353,7 @@ export function createBusReplayPreflight(bus, records, options = {}) {
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
         causalityWarnings: causalityWarnings,
+        remapDiagnostics: remapDiagnostics,
         ok: sender != null &&
             messageRouter != null &&
             normalized.plan.length > 0 &&

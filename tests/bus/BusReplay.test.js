@@ -516,13 +516,24 @@ describe("BusReplay", () => {
         let result = await replayBusRecords(bus, records, {
             allow: ["DOCUMENT_SAVE"],
             remap: {
-                contextIds: {
-                    "ctx-recorded": "ctx-live"
-                },
                 instanceIds: {
-                    "save-panel-recorded": "save-panel-live",
-                    "editor-recorded": "editor-live"
-                }
+                    "save-panel-recorded": "save-panel-live"
+                },
+                rules: [{
+                    id: "document-editor-target",
+                    match: {
+                        rooms: ["workspace.document"],
+                        target: {
+                            pluginIds: ["DocumentEditor"]
+                        }
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-live"
+                    },
+                    instanceIds: {
+                        "editor-recorded": "editor-live"
+                    }
+                }]
             }
         });
 
@@ -557,6 +568,44 @@ describe("BusReplay", () => {
                     }
                 }
             })
+        })]);
+        expect(result.preflight.remapDiagnostics).toEqual(expect.objectContaining({
+            active: true,
+            unusedMappings: [],
+            unusedRules: [],
+            warnings: []
+        }));
+        expect(result.preflight.remapDiagnostics.rules).toEqual([expect.objectContaining({
+            id: "document-editor-target",
+            matchedCount: 1,
+            appliedCount: 2
+        })]);
+        expect(result.preflight.remapDiagnostics.applications).toEqual([expect.objectContaining({
+            index: 0,
+            matchedRuleIds: ["document-editor-target"],
+            applied: [
+                expect.objectContaining({
+                    kind: "contextId",
+                    from: "ctx-recorded",
+                    to: "ctx-live",
+                    source: "rule",
+                    ruleId: "document-editor-target"
+                }),
+                expect.objectContaining({
+                    kind: "instanceId",
+                    from: "save-panel-recorded",
+                    to: "save-panel-live",
+                    source: "global",
+                    ruleId: null
+                }),
+                expect.objectContaining({
+                    kind: "instanceId",
+                    from: "editor-recorded",
+                    to: "editor-live",
+                    source: "rule",
+                    ruleId: "document-editor-target"
+                })
+            ]
         })]);
     });
 

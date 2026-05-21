@@ -85,6 +85,9 @@ export function createRecordReplayDebugApi(getRuntime = null) {
         createPreflight(records, options = {}) {
             return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options);
         },
+        getRemapDiagnostics(records, options = {}) {
+            return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options).remapDiagnostics;
+        },
         replay(records, options = {}) {
             return replayBusRecords(requireRuntimeBus(getRuntime), records, options);
         }
