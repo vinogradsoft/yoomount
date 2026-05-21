@@ -600,6 +600,35 @@ fallback относится к fan-out/observer path, где несколько 
 диагностики и фильтрации: источник, room, family/type, target при необходимости,
 correlation/causation при необходимости.
 
+Semantic trace metadata живет в `meta`, а не в DOM event:
+
+```json
+{
+    "name": "PATCH_SELECTION",
+    "family": "command",
+    "room": "editor.vector.selection",
+    "meta": {
+        "source": {
+            "pluginId": "WidthPanel",
+            "instanceId": "widthPanel"
+        },
+        "target": {
+            "pluginId": "VectorEditor",
+            "instanceId": "vectorEditor"
+        },
+        "correlationId": "corr-1",
+        "causationId": "click-1"
+    }
+}
+```
+
+`source` описывает участника, породившего смысловое сообщение. `target`
+используется только когда сообщение адресуется конкретному runtime participant.
+`correlationId` связывает цепочку действий, `causationId` указывает ближайшую
+причину. Эти поля не меняют routing сами по себе: сейчас recorder/replay
+сохраняет их как diagnostics (`causality`, `causalityKey`), чтобы следующий срез
+мог строить cycle diagnostics и replay/remap rules без чтения DOM noise.
+
 ## Worker, replay и macro
 
 Шина и worker нужны не просто для передачи событий. Они являются основой для

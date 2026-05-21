@@ -100,6 +100,10 @@ export {
     isPlatformUiPlacementMessage
 } from "../bus/BusMessageClassifier";
 export {
+    createBusMessageCausalityKey,
+    resolveBusMessageCausality
+} from "../bus/BusMessageCausality";
+export {
     BUS_RECORDER_MODES,
     recordBusDispatch,
     recordBusSend,

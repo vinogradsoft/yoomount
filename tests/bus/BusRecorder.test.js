@@ -4,6 +4,7 @@ import {
     recordBusSend,
     syncBusDispatchState
 } from "../../src/bus/BusRecorder.js";
+import {createBusMessageCausalityKey} from "../../src/bus/BusMessageCausality.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
 import WORKSPACE_REPLAY_PRESET, {
     createWorkspaceReplayContributionRegistry
@@ -303,18 +304,29 @@ describe("BusRecorder", () => {
 
     it("records family and room descriptors and can filter macro records by them", () => {
         let records = [];
-
-        recordBusSend({
+        let envelope = {
             head: "job",
             body: {
                 name: "DOCUMENT_SAVE",
                 family: "command",
                 room: "workspace.document",
                 meta: {
-                    id: "doc-1"
+                    id: "doc-1",
+                    source: {
+                        pluginId: "SaveButton",
+                        instanceId: "saveButton"
+                    },
+                    target: {
+                        pluginId: "DocumentEditor",
+                        instanceId: "documentEditor"
+                    },
+                    correlationId: "corr-save-1",
+                    causationId: "click-save-1"
                 }
             }
-        }, {
+        };
+
+        recordBusSend(envelope, {
             config: {
                 mode: BUS_RECORDER_MODES.MACRO_RECORD,
                 allowFamilies: ["command"],
@@ -329,6 +341,19 @@ describe("BusRecorder", () => {
             normalizedName: "DOCUMENT_SAVE",
             family: "command",
             room: "workspace.document",
+            causality: {
+                source: {
+                    instanceId: "saveButton",
+                    pluginId: "SaveButton"
+                },
+                target: {
+                    instanceId: "documentEditor",
+                    pluginId: "DocumentEditor"
+                },
+                correlationId: "corr-save-1",
+                causationId: "click-save-1"
+            },
+            causalityKey: createBusMessageCausalityKey(envelope),
             replayable: true
         })]);
     });

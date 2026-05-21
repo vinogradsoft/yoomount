@@ -1,4 +1,8 @@
 import {classifyBusEnvelope, classifyBusMessage, isPlatformUiPlacementMessage} from "./BusMessageClassifier";
+import {
+    createBusMessageCausalityKey,
+    resolveBusMessageCausality
+} from "./BusMessageCausality";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 import {matchesRoomSet} from "./RoomPath";
 
@@ -341,6 +345,7 @@ function buildRecord(cfg, phase, payload, context = {}) {
     let classification = phase === "send"
         ? classifyBusEnvelope(payload)
         : classifyBusMessage(payload);
+    let causality = resolveBusMessageCausality(payload);
 
     let record = {
         ts: Date.now(),
@@ -354,6 +359,8 @@ function buildRecord(cfg, phase, payload, context = {}) {
         classCode: classification.classCode,
         className: classification.className,
         frameworkOwned: classification.frameworkOwned,
+        causality: causality,
+        causalityKey: createBusMessageCausalityKey(payload, classification),
         recordable: true,
         replayable: isReplayable(cfg, classification),
         raw: phase === "send" ? cloneValue(payload) : undefined,

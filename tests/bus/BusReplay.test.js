@@ -224,6 +224,7 @@ describe("BusReplay", () => {
     it("uses bus-scoped replay config defaults and lets explicit options override them", async () => {
         let sent = [];
         let routeChecks = [];
+        let validated = [];
         let registry = createReplayContributionRegistry({
             policyPacks: [{
                 id: "custom",
@@ -232,7 +233,11 @@ describe("BusReplay", () => {
                 },
                 createReplayValidationSession() {
                     return {
-                        validate() {
+                        validate(item) {
+                            validated.push({
+                                causality: item.causality,
+                                causalityKey: item.causalityKey
+                            });
                             return null;
                         },
                         consume() {
@@ -285,7 +290,17 @@ describe("BusReplay", () => {
             phase: "send",
             normalizedName: "BUS_ALLOWED",
             raw: createEnvelope("BUS_ALLOWED", {
-                id: "ctx-bus-allow"
+                id: "ctx-bus-allow",
+                source: {
+                    pluginId: "ReplaySource",
+                    instanceId: "replaySource"
+                },
+                target: {
+                    pluginId: "ReplayTarget",
+                    instanceId: "replayTarget"
+                },
+                correlationId: "corr-replay-1",
+                causationId: "record-1"
             })
         }];
 
@@ -298,19 +313,32 @@ describe("BusReplay", () => {
         expect(routeChecks).toEqual([{
             name: "BUS_ALLOWED",
             family: "domain",
-            meta: {
+            meta: expect.objectContaining({
                 id: "ctx-bus-allow"
-            }
+            })
         }, {
             name: "BUS_ALLOWED",
             family: "domain",
-            meta: {
+            meta: expect.objectContaining({
                 id: "ctx-bus-allow"
-            }
+            })
         }]);
         expect(result.ok).toBe(true);
         expect(sent).toHaveLength(1);
         expect(sent[0].body.meta.replayedName).toBe("BUS_ALLOWED");
+        expect(validated[0].causality).toEqual({
+            source: {
+                instanceId: "replaySource",
+                pluginId: "ReplaySource"
+            },
+            target: {
+                instanceId: "replayTarget",
+                pluginId: "ReplayTarget"
+            },
+            correlationId: "corr-replay-1",
+            causationId: "record-1"
+        });
+        expect(typeof validated[0].causalityKey).toBe("string");
     });
 
     it("lets explicit replay options override the bus-scoped allowlist", async () => {

@@ -1,4 +1,8 @@
 import {classifyBusEnvelope} from "./BusMessageClassifier";
+import {
+    createBusMessageCausalityKey,
+    resolveBusMessageCausality
+} from "./BusMessageCausality";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 import {matchesRoomSet} from "./RoomPath";
 
@@ -249,6 +253,8 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             normalizedName: normalizedName,
             family: classification.family,
             room: classification.room,
+            causality: resolveBusMessageCausality(raw),
+            causalityKey: createBusMessageCausalityKey(raw, classification),
             raw: cloneValue(raw)
         });
     }
