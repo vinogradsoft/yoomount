@@ -3,8 +3,8 @@ import {
     createBusMessageCausalityKey,
     resolveBusMessageCausality
 } from "./BusMessageCausality";
+import {passesBusMessageFilters} from "./BusMessageFilterDecision";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
-import {matchesRoomSet} from "./RoomPath";
 
 export const BUS_RECORDER_MODES = Object.freeze({
     TRACE_ALL_BUS: "trace-all-bus",
@@ -301,44 +301,15 @@ function passesDescriptorFilters(classification, {
     excludeRooms = null,
     requirePositiveMatch = false
 } = {}) {
-    let matchedPositive = requirePositiveMatch !== true;
-
-    if (allowedByName instanceof Set
-        && allowedByName.size > 0) {
-        if (!allowedByName.has(classification.normalizedName)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (allowFamilies instanceof Set
-        && allowFamilies.size > 0) {
-        if (!allowFamilies.has(classification.family)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (allowRooms instanceof Set && allowRooms.size > 0) {
-        if (!matchesRoomSet(classification.room, allowRooms)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (excludeNames instanceof Set && excludeNames.has(classification.normalizedName)) {
-        return false;
-    }
-
-    if (excludeFamilies instanceof Set && excludeFamilies.has(classification.family)) {
-        return false;
-    }
-
-    if (matchesRoomSet(classification.room, excludeRooms)) {
-        return false;
-    }
-
-    return matchedPositive;
+    return passesBusMessageFilters(classification, {
+        allowedByName,
+        allowFamilies,
+        allowRooms,
+        excludeNames,
+        excludeFamilies,
+        excludeRooms,
+        requirePositiveMatch
+    });
 }
 
 function buildRecord(cfg, phase, payload, context = {}) {

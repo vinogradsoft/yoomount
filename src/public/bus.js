@@ -111,6 +111,10 @@ export {
     getBusTraceChain
 } from "../bus/BusTraceDiagnostics";
 export {
+    createBusMessageFilterDecision,
+    passesBusMessageFilters
+} from "../bus/BusMessageFilterDecision";
+export {
     BUS_RECORDER_MODES,
     recordBusDispatch,
     recordBusSend,

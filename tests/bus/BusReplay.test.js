@@ -604,7 +604,16 @@ describe("BusReplay", () => {
         expect(preflight.skipped).toEqual([{
             index: 0,
             reason: "not-allowlisted",
-            normalizedName: "WORKSPACE_OPEN_CONTEXT"
+            normalizedName: "WORKSPACE_OPEN_CONTEXT",
+            filterDecision: {
+                ok: false,
+                reason: "missing-positive-filter-match",
+                positiveMatches: {
+                    name: false,
+                    family: false,
+                    room: false
+                }
+            }
         }]);
         expect(result.ok).toBe(false);
         expect(routeChecks).toEqual([]);

@@ -3,8 +3,10 @@ import {
     createBusMessageCausalityKey,
     resolveBusMessageCausality
 } from "./BusMessageCausality";
+import {
+    createBusMessageFilterDecision
+} from "./BusMessageFilterDecision";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
-import {matchesRoomSet} from "./RoomPath";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -125,53 +127,6 @@ function getConfiguredSet(options = {}, key) {
     return new Set(values.filter((value) => typeof value === "string" && value.length > 0));
 }
 
-function passesReplayFilters(classification, {
-    allowlist = null,
-    allowFamilies = null,
-    allowRooms = null,
-    excludeNames = null,
-    excludeFamilies = null,
-    excludeRooms = null,
-    requirePositiveMatch = false
-} = {}) {
-    let matchedPositive = requirePositiveMatch !== true;
-
-    if (allowlist instanceof Set && allowlist.size > 0) {
-        if (!allowlist.has(classification.normalizedName)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (allowFamilies instanceof Set && allowFamilies.size > 0) {
-        if (!allowFamilies.has(classification.family)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (allowRooms instanceof Set && allowRooms.size > 0) {
-        if (!matchesRoomSet(classification.room, allowRooms)) {
-            return false;
-        }
-        matchedPositive = true;
-    }
-
-    if (excludeNames instanceof Set && excludeNames.has(classification.normalizedName)) {
-        return false;
-    }
-
-    if (excludeFamilies instanceof Set && excludeFamilies.has(classification.family)) {
-        return false;
-    }
-
-    if (matchesRoomSet(classification.room, excludeRooms)) {
-        return false;
-    }
-
-    return matchedPositive;
-}
-
 function buildReplayMessage(item) {
     let raw = cloneValue(item.raw);
     let body = raw != null && raw.body != null && typeof raw.body === "object"
@@ -231,7 +186,7 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             };
         }
 
-        if (!passesReplayFilters(classification, {
+        let filterDecision = createBusMessageFilterDecision(classification, {
             allowlist,
             allowFamilies,
             allowRooms,
@@ -239,11 +194,13 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             excludeFamilies,
             excludeRooms,
             requirePositiveMatch: true
-        })) {
+        });
+        if (!filterDecision.ok) {
             skipped.push({
                 index: i,
                 reason: "not-allowlisted",
-                normalizedName: normalizedName
+                normalizedName: normalizedName,
+                filterDecision: filterDecision
             });
             continue;
         }

@@ -1,0 +1,75 @@
+import {describe, expect, it} from "vitest";
+import {
+    createBusMessageFilterDecision,
+    passesBusMessageFilters
+} from "../../src/bus/BusMessageFilterDecision.js";
+
+describe("BusMessageFilterDecision", () => {
+
+    it("explains positive filter matches and room branch matching", () => {
+        let classification = {
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document.selection"
+        };
+
+        expect(createBusMessageFilterDecision(classification, {
+            allowlist: new Set(["DOCUMENT_SAVE"]),
+            allowFamilies: new Set(["command"]),
+            allowRooms: new Set(["workspace.document"]),
+            requirePositiveMatch: true
+        })).toEqual({
+            ok: true,
+            reason: null,
+            positiveMatches: {
+                name: true,
+                family: true,
+                room: true
+            }
+        });
+    });
+
+    it("reports the first blocking filter reason without applying later filters", () => {
+        let classification = {
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document"
+        };
+
+        expect(createBusMessageFilterDecision(classification, {
+            allowlist: new Set(["OTHER_COMMAND"]),
+            excludeFamilies: new Set(["command"]),
+            requirePositiveMatch: true
+        })).toEqual({
+            ok: false,
+            reason: "name-not-allowed",
+            positiveMatches: {
+                name: false,
+                family: false,
+                room: false
+            }
+        });
+        expect(passesBusMessageFilters(classification, {
+            excludeFamilies: new Set(["command"])
+        })).toBe(false);
+    });
+
+    it("reports missing positive match when replay requires an allow rule", () => {
+        expect(createBusMessageFilterDecision({
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document"
+        }, {
+            requirePositiveMatch: true
+        })).toEqual({
+            ok: false,
+            reason: "missing-positive-filter-match",
+            positiveMatches: {
+                name: false,
+                family: false,
+                room: false
+            }
+        });
+    });
+
+});
