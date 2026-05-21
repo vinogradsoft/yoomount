@@ -89,6 +89,8 @@ export function createPlatformUiJobMessage(name, meta = undefined, options = {})
         meta: meta,
         family: descriptor.family,
         room: descriptor.room,
+        semantic: options.semantic,
+        transient: options.transient,
         priority: options.priority,
         sessionId: options.sessionId
     });

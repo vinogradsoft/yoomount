@@ -85,4 +85,41 @@ describe("BusMessageClassifier", () => {
         expect(isPlatformUiPlacementMessage("DOCUMENT_SAVE")).toBe(false);
     });
 
+    it("classifies transient messages as a separate semantic policy axis", () => {
+        expect(classifyBusMessage({
+            name: "TAB_HOVER",
+            family: "command",
+            transient: true
+        })).toMatchObject({
+            normalizedName: "TAB_HOVER",
+            family: "command",
+            semanticKind: "transient",
+            transient: true,
+            classCode: "G",
+            className: "domain"
+        });
+
+        expect(classifyBusEnvelope({
+            head: "job",
+            body: {
+                name: "TAB_PREVIEW",
+                family: "event",
+                semantic: "transient"
+            }
+        })).toMatchObject({
+            normalizedName: "TAB_PREVIEW",
+            family: "event",
+            semanticKind: "transient",
+            transient: true
+        });
+
+        expect(classifyBusMessage({
+            name: "DOCUMENT_SAVE",
+            family: "command"
+        })).toMatchObject({
+            semanticKind: "semantic",
+            transient: false
+        });
+    });
+
 });

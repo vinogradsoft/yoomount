@@ -81,6 +81,19 @@ function resolveClassificationFamily(name, channel, explicitFamily = null) {
     return "domain";
 }
 
+function resolveSemanticKind(descriptor = null) {
+    let semantic = descriptor != null && typeof descriptor.semantic === "string"
+        ? descriptor.semantic
+        : null;
+    let transient = descriptor != null && descriptor.transient === true;
+
+    if (transient || semantic === "transient") {
+        return "transient";
+    }
+
+    return "semantic";
+}
+
 function createClassification(name, head, source, descriptor = null) {
     let channel = head === 'remote' || name === 'remote' ? 'transport' : 'bus';
     let explicitFamily = descriptor != null && typeof descriptor === "object" && typeof descriptor.family === "string"
@@ -89,6 +102,7 @@ function createClassification(name, head, source, descriptor = null) {
     let room = descriptor != null && typeof descriptor === "object" && typeof descriptor.room === "string"
         ? descriptor.room
         : null;
+    let semanticKind = resolveSemanticKind(descriptor);
     let classification = {
         source: source,
         head: head,
@@ -96,6 +110,8 @@ function createClassification(name, head, source, descriptor = null) {
         channel: channel,
         family: resolveClassificationFamily(name, channel, explicitFamily),
         room: room,
+        semanticKind: semanticKind,
+        transient: semanticKind === "transient",
         classCode: 'G',
         className: 'domain',
         frameworkOwned: false

@@ -6,6 +6,7 @@ import {
 import {
     createBusMessageFilterDecision
 } from "./BusMessageFilterDecision";
+import {createBusMessageSemanticDecision} from "./BusMessageSemanticPolicy";
 import {
     applyBusReplayRemap,
     createBusReplayRemapDiagnostics,
@@ -224,13 +225,26 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             continue;
         }
 
-        if (classification == null || classification.family == null) {
-            let classified = classifyBusEnvelope(raw);
-            classification = {
-                normalizedName: normalizedName != null ? normalizedName : classified.normalizedName,
-                family: classified.family,
-                room: classified.room
-            };
+        let classified = classifyBusEnvelope(raw);
+        classification = {
+            normalizedName: normalizedName != null ? normalizedName : classified.normalizedName,
+            family: classification != null && classification.family != null ? classification.family : classified.family,
+            room: classification != null && classification.room != null ? classification.room : classified.room,
+            semanticKind: item != null && typeof item.semanticKind === "string" ? item.semanticKind : classified.semanticKind,
+            transient: item != null && item.transient === true ? true : classified.transient
+        };
+
+        let semanticDecision = createBusMessageSemanticDecision(classification, {
+            includeTransient: options.includeTransient === true
+        });
+        if (!semanticDecision.ok) {
+            skipped.push({
+                index: i,
+                reason: semanticDecision.reason,
+                normalizedName: normalizedName,
+                semanticDecision: semanticDecision
+            });
+            continue;
         }
 
         let filterDecision = createBusMessageFilterDecision(classification, {

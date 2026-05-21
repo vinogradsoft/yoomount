@@ -23,6 +23,7 @@ describe("RecordReplayAssemblyConfig", () => {
             replay: {
                 allowlistProfile: "session",
                 allow: ["A", "A", "C"],
+                includeTransient: true,
                 remap: {
                     contextIds: {
                         "ctx-old": "ctx-new"
@@ -51,6 +52,7 @@ describe("RecordReplayAssemblyConfig", () => {
                 recordableFamilies: ["command", "command", ""],
                 phases: ["send", "dispatch", "invalid"],
                 includeRemote: true,
+                includeTransient: true,
                 max: 100
             },
             debug: true
@@ -97,6 +99,7 @@ describe("RecordReplayAssemblyConfig", () => {
                         instanceIds: {}
                     }]
                 },
+                includeTransient: true,
                 delayMs: 10
             },
             recorder: {
@@ -114,6 +117,7 @@ describe("RecordReplayAssemblyConfig", () => {
                 phases: ["send", "dispatch"],
                 includeRemote: true,
                 includePlatformUi: false,
+                includeTransient: true,
                 store: true,
                 console: false,
                 max: 100,

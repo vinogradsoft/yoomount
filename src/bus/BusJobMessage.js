@@ -8,6 +8,8 @@ export function createJobMessage(name, {
     meta = undefined,
     family = null,
     room = null,
+    semantic = null,
+    transient = null,
     priority = 1,
     sessionId = null
 } = {}) {
@@ -28,6 +30,15 @@ export function createJobMessage(name, {
     let normalizedRoom = resolveString(room);
     if (normalizedRoom != null) {
         body.room = normalizedRoom;
+    }
+
+    let normalizedSemantic = resolveString(semantic);
+    if (normalizedSemantic != null) {
+        body.semantic = normalizedSemantic;
+    }
+
+    if (typeof transient === "boolean") {
+        body.transient = transient;
     }
 
     let normalizedSessionId = resolveString(sessionId);

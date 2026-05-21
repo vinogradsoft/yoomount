@@ -615,6 +615,73 @@ describe("BusReplay", () => {
         })]);
     });
 
+    it("skips transient records before replay filters unless explicitly included", async () => {
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "TAB_HOVER",
+            family: "command",
+            raw: {
+                head: "job",
+                body: {
+                    name: "TAB_HOVER",
+                    family: "command",
+                    semantic: "transient",
+                    transient: true,
+                    meta: {}
+                }
+            }
+        }];
+
+        let blocked = await replayBusRecords(bus, records, {
+            allow: ["TAB_HOVER"]
+        });
+
+        expect(blocked.ok).toBe(false);
+        expect(blocked.replayedCount).toBe(0);
+        expect(blocked.preflight.skipped).toEqual([expect.objectContaining({
+            index: 0,
+            reason: "transient-message",
+            semanticDecision: {
+                ok: false,
+                reason: "transient-message",
+                semanticKind: "transient",
+                transient: true,
+                includeTransient: false
+            }
+        })]);
+        expect(sent).toEqual([]);
+
+        let included = await replayBusRecords(bus, records, {
+            allow: ["TAB_HOVER"],
+            includeTransient: true
+        });
+
+        expect(included.ok).toBe(true);
+        expect(included.replayedCount).toBe(1);
+        expect(sent).toEqual([expect.objectContaining({
+            body: expect.objectContaining({
+                name: "TAB_HOVER",
+                transient: true
+            })
+        })]);
+    });
+
     it("lets explicit replay options override the bus-scoped allowlist", async () => {
         let sent = [];
         let registry = createReplayContributionRegistry({

@@ -596,6 +596,27 @@ fallback относится к fan-out/observer path, где несколько 
 }
 ```
 
+Semantic/replay policy является отдельной осью, не заменяет `family`.
+Сообщение может быть `family: "event"` и при этом оставаться смысловым, если оно
+описывает важное изменение состояния. Hover/preview/dragover должны объявляться
+как transient:
+
+```json
+{
+    "name": "TAB_HOVER_PREVIEW",
+    "family": "event",
+    "room": "workspace.tabs",
+    "semantic": "transient",
+    "transient": true
+}
+```
+
+Recorder/replay по умолчанию блокируют transient messages до allowlist/family
+фильтров. Поэтому случайно allowlist-нутый hover не попадет в macro и не будет
+replay-иться. Для низкоуровневой диагностики можно явно включить
+`includeTransient: true` в `automation.recordReplay.recorder` или
+`automation.recordReplay.replay`, но это не default macro-поведение.
+
 Чтобы не получать циклы, сообщения должны иметь достаточно контекста для
 диагностики и фильтрации: источник, room, family/type, target при необходимости,
 correlation/causation при необходимости.
@@ -661,6 +682,9 @@ Recorder records содержат `recordDecision`, построенный че�
 `trace-all-bus` - `all`, `transport-debug` - `transport-debug`. Конфиг может
 переопределить это через `recorder.recordableProfile` или точечный список
 `recorder.recordableFamilies`. Итог виден в `recordDecision.familyDecision`.
+Перед family policy recorder применяет semantic policy. Итог виден в
+`recordDecision.semanticDecision`; transient message получает reason
+`transient-message` и не доходит до allowlist/family filters.
 
 ## Worker, replay и macro
 
@@ -712,6 +736,9 @@ Replay/macro должен работать с semantic messages, а не с DOM 
 может задавать `recordableProfile` и `recordableFamilies`. Сборочный
 `automation.recordReplay` остается override: если в env/options задан свой
 непустой список, он перекрывает default из policy pack.
+Transient messages дополнительно режутся semantic policy: `transient: true` или
+`semantic: "transient"` не записываются и не replay-ятся без явного
+`includeTransient: true`.
 
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые

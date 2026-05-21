@@ -115,6 +115,10 @@ export {
     passesBusMessageFilters
 } from "../bus/BusMessageFilterDecision";
 export {
+    BUS_MESSAGE_SEMANTIC_KINDS,
+    createBusMessageSemanticDecision
+} from "../bus/BusMessageSemanticPolicy";
+export {
     BUS_MESSAGE_FAMILIES,
     BUS_RECORDABLE_FAMILY_PROFILES,
     createBusRecordableFamilyDecision,

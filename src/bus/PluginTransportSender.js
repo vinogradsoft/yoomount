@@ -80,16 +80,24 @@ export default class PluginTransportSender {
         let descriptorRoom = descriptor != null && typeof descriptor.room === "string" && descriptor.room.length > 0
             ? descriptor.room
             : null;
+        let descriptorSemantic = descriptor != null && typeof descriptor.semantic === "string" && descriptor.semantic.length > 0
+            ? descriptor.semantic
+            : null;
+        let descriptorTransient = descriptor != null && typeof descriptor.transient === "boolean"
+            ? descriptor.transient
+            : null;
         let nextMessage = resolveObject(message);
         let body = resolveObject(nextMessage != null ? nextMessage.body : null);
         let meta = resolveObject(body != null ? body.meta : null);
         let shouldAddFamily = nextFamily == null && descriptorFamily != null;
         let shouldAddRoom = nextRoom == null && descriptorRoom != null;
+        let shouldAddSemantic = body != null && typeof body.semantic === "undefined" && descriptorSemantic != null;
+        let shouldAddTransient = body != null && typeof body.transient === "undefined" && descriptorTransient != null;
         let shouldAddSource = this.source != null
             && body != null
             && (typeof body.meta === "undefined" || (meta != null && typeof meta.source === "undefined"));
 
-        if (!shouldAddFamily && !shouldAddRoom && !shouldAddSource) {
+        if (!shouldAddFamily && !shouldAddRoom && !shouldAddSemantic && !shouldAddTransient && !shouldAddSource) {
             return message;
         }
 
@@ -105,6 +113,12 @@ export default class PluginTransportSender {
         }
         if (shouldAddRoom) {
             nextBody.room = descriptorRoom;
+        }
+        if (shouldAddSemantic) {
+            nextBody.semantic = descriptorSemantic;
+        }
+        if (shouldAddTransient) {
+            nextBody.transient = descriptorTransient;
         }
         if (shouldAddSource && typeof nextBody.meta === "undefined") {
             nextBody.meta = {

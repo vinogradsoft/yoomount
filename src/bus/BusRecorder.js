@@ -4,6 +4,7 @@ import {
     resolveBusMessageCausality
 } from "./BusMessageCausality";
 import {createBusMessageFilterDecision} from "./BusMessageFilterDecision";
+import {createBusMessageSemanticDecision} from "./BusMessageSemanticPolicy";
 import {createBusRecordableFamilyDecision} from "./BusRecordableFamilyPolicy";
 import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
@@ -222,6 +223,7 @@ function shouldRecordPhase(cfg, phase) {
 
 function createRecorderDecision(ok, reason = null, classification = {}, {
     mode = null,
+    semanticDecision = null,
     familyDecision = null,
     filterDecision = null
 } = {}) {
@@ -233,6 +235,7 @@ function createRecorderDecision(ok, reason = null, classification = {}, {
         classCode: classification.classCode,
         className: classification.className,
         frameworkOwned: classification.frameworkOwned,
+        semanticDecision: semanticDecision,
         familyDecision: familyDecision,
         filterDecision: filterDecision
     };
@@ -275,10 +278,21 @@ function createDescriptorFilterDecision(cfg, classification, {
 }
 
 function createFilteredRecorderDecision(cfg, classification, mode, filterOptions = {}) {
+    let semanticDecision = createBusMessageSemanticDecision(classification, {
+        includeTransient: cfg.includeTransient === true
+    });
+    if (!semanticDecision.ok) {
+        return createRecorderDecision(false, semanticDecision.reason, classification, {
+            mode,
+            semanticDecision
+        });
+    }
+
     let familyDecision = createRecordableFamilyDecision(cfg, classification, mode);
     if (!familyDecision.ok) {
         return createRecorderDecision(false, familyDecision.reason, classification, {
             mode,
+            semanticDecision,
             familyDecision
         });
     }
@@ -286,6 +300,7 @@ function createFilteredRecorderDecision(cfg, classification, mode, filterOptions
     let filterDecision = createDescriptorFilterDecision(cfg, classification, filterOptions);
     return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", classification, {
         mode,
+        semanticDecision,
         familyDecision,
         filterDecision
     });
@@ -366,6 +381,13 @@ function passesDescriptorFilters(classification, {
 }
 
 function isReplayable(cfg, classification, context = {}) {
+    let semanticDecision = createBusMessageSemanticDecision(classification, {
+        includeTransient: cfg.includeTransient === true
+    });
+    if (!semanticDecision.ok) {
+        return false;
+    }
+
     return passesDescriptorFilters(classification, {
         allowedByName: getAllowlist(cfg, context),
         allowFamilies: getConfiguredSet(cfg, "allowFamilies"),
@@ -394,6 +416,8 @@ function buildRecord(cfg, phase, payload, context = {}) {
         normalizedName: classification.normalizedName,
         family: classification.family,
         room: classification.room,
+        semanticKind: classification.semanticKind,
+        transient: classification.transient === true,
         classCode: classification.classCode,
         className: classification.className,
         frameworkOwned: classification.frameworkOwned,

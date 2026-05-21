@@ -283,6 +283,80 @@ describe("BusRecorder", () => {
         })]);
     });
 
+    it("blocks transient messages before macro filters unless explicitly included", () => {
+        let recorded = [];
+        let skipped = [];
+        let message = {
+            head: "job",
+            body: {
+                name: "TAB_HOVER",
+                family: "command",
+                semantic: "transient",
+                transient: true,
+                meta: {}
+            }
+        };
+
+        recordBusSend(message, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["TAB_HOVER"],
+                onRecord(record) {
+                    recorded.push(record);
+                },
+                onSkip(record) {
+                    skipped.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([]);
+        expect(skipped).toEqual([expect.objectContaining({
+            normalizedName: "TAB_HOVER",
+            semanticKind: "transient",
+            transient: true,
+            replayable: false,
+            recordDecision: expect.objectContaining({
+                ok: false,
+                reason: "transient-message",
+                semanticDecision: {
+                    ok: false,
+                    reason: "transient-message",
+                    semanticKind: "transient",
+                    transient: true,
+                    includeTransient: false
+                },
+                familyDecision: null,
+                filterDecision: null
+            })
+        })]);
+
+        recordBusSend(message, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["TAB_HOVER"],
+                includeTransient: true,
+                onRecord(record) {
+                    recorded.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([expect.objectContaining({
+            normalizedName: "TAB_HOVER",
+            semanticKind: "transient",
+            transient: true,
+            replayable: true,
+            recordDecision: expect.objectContaining({
+                ok: true,
+                semanticDecision: expect.objectContaining({
+                    ok: true,
+                    includeTransient: true
+                })
+            })
+        })]);
+    });
+
     it("supports bus-scoped recorder config without global recorder state", () => {
         let customName = "CUSTOM_BUS_RECORD";
         let logs = new Map();

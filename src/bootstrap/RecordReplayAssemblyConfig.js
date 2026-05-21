@@ -108,6 +108,7 @@ export function normalizeRecorderConfig(input = null) {
         phases: phases,
         includeRemote: normalizeBoolean(source.includeRemote, false),
         includePlatformUi: normalizeBoolean(source.includePlatformUi, false),
+        includeTransient: normalizeBoolean(source.includeTransient, false),
         store: normalizeBoolean(source.store, true),
         console: normalizeBoolean(source.console, false),
         max: normalizePositiveInteger(source.max),
@@ -129,6 +130,7 @@ export function normalizeReplayConfig(input = null) {
         excludeFamilies: normalizeStringArray(source.excludeFamilies),
         excludeRooms: normalizeStringArray(source.excludeRooms),
         remap: normalizeBusReplayRemapConfig(source.remap),
+        includeTransient: normalizeBoolean(source.includeTransient, false),
         delayMs: normalizePositiveInteger(source.delayMs) || 0
     };
 }

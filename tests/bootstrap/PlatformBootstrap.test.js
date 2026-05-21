@@ -188,6 +188,7 @@ describe("PlatformBootstrap", () => {
                 instanceIds: {},
                 rules: []
             },
+            includeTransient: false,
             delayMs: 12
         });
         expect(bus.getRecorderConfig()).toEqual(expect.objectContaining({
