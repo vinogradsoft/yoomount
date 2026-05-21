@@ -352,6 +352,9 @@ construction name, под которым component был создан из fact
 Такой `state` принадлежит root component и должен восстанавливаться через его
 публичный API. Полезные вложенные компоненты при этом остаются в `children`;
 служебные `Slot`/`Tool` не протекают в дерево полезных компонентов.
+Hosted plugin refs внутри panel state объявляются только в `target`. Top-level
+`pluginId`/`instanceId` внутри `state.slots[]` или `state.items[]` не являются
+canonical input и не используются как fallback.
 
 Для `TabbedPane` вкладки тоже являются state владельца, а не дочерними полезными
 component nodes. Каноническая форма - `state.contexts`; содержимое вкладки, если
