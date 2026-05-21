@@ -221,6 +221,180 @@ describe("BusReplay", () => {
         expect(sent[0].body.meta.fromBusRegistry).toBe(true);
     });
 
+    it("lets replay policy packs contribute scoped remap rules", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let remapCalls = 0;
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "document-remap-pack",
+                getDefaultMacroRecordAllowlist() {
+                    return ["DOCUMENT_SAVE"];
+                },
+                getReplayRemapConfig(context) {
+                    remapCalls += 1;
+                    expect(context.options.allow).toEqual(["DOCUMENT_SAVE"]);
+                    return {
+                        instanceIds: {
+                            "panel-recorded": "panel-pack"
+                        },
+                        rules: [{
+                            id: "pack-document-target",
+                            match: {
+                                rooms: ["workspace.document"],
+                                target: {
+                                    pluginIds: ["DocumentEditor"]
+                                }
+                            },
+                            contextIds: {
+                                "ctx-recorded": "ctx-pack"
+                            },
+                            instanceIds: {
+                                "editor-recorded": "editor-pack"
+                            }
+                        }]
+                    };
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
+            raw: {
+                head: "job",
+                body: {
+                    name: "DOCUMENT_SAVE",
+                    family: "command",
+                    room: "workspace.document",
+                    meta: {
+                        contextId: "ctx-recorded",
+                        source: {
+                            pluginId: "SavePanel",
+                            instanceId: "panel-recorded"
+                        },
+                        target: {
+                            pluginId: "DocumentEditor",
+                            instanceId: "editor-recorded"
+                        }
+                    }
+                }
+            }
+        }];
+
+        let result = await replayBusRecords(bus, records, {
+            allow: ["DOCUMENT_SAVE"],
+            remap: {
+                rules: [{
+                    id: "option-document-target",
+                    match: {
+                        rooms: ["workspace.document"],
+                        target: {
+                            pluginIds: ["DocumentEditor"]
+                        }
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-option"
+                    },
+                    instanceIds: {
+                        "editor-recorded": "editor-option"
+                    }
+                }]
+            }
+        });
+
+        expect(result.ok).toBe(true);
+        expect(remapCalls).toBe(1);
+        expect(routeChecks).toHaveLength(1);
+        expect(sent).toEqual([expect.objectContaining({
+            body: expect.objectContaining({
+                meta: {
+                    contextId: "ctx-option",
+                    source: {
+                        pluginId: "SavePanel",
+                        instanceId: "panel-pack"
+                    },
+                    target: {
+                        pluginId: "DocumentEditor",
+                        instanceId: "editor-option"
+                    }
+                }
+            })
+        })]);
+        expect(result.preflight.remapDiagnostics.rules).toEqual([
+            expect.objectContaining({
+                id: "pack-document-target",
+                matchedCount: 1,
+                appliedCount: 0
+            }),
+            expect.objectContaining({
+                id: "option-document-target",
+                matchedCount: 1,
+                appliedCount: 2
+            })
+        ]);
+        expect(result.preflight.remapDiagnostics.applications).toEqual([expect.objectContaining({
+            matchedRuleIds: ["pack-document-target", "option-document-target"],
+            applied: [
+                expect.objectContaining({
+                    from: "ctx-recorded",
+                    to: "ctx-option",
+                    ruleId: "option-document-target"
+                }),
+                expect.objectContaining({
+                    from: "panel-recorded",
+                    to: "panel-pack",
+                    ruleId: null
+                }),
+                expect.objectContaining({
+                    from: "editor-recorded",
+                    to: "editor-option",
+                    ruleId: "option-document-target"
+                })
+            ]
+        })]);
+    });
+
     it("uses bus-scoped replay config defaults and lets explicit options override them", async () => {
         let sent = [];
         let routeChecks = [];

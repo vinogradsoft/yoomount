@@ -125,6 +125,27 @@ function getReplayContributionRegistry(options = {}, bus = null) {
     return resolveReplayContributionRegistry(options);
 }
 
+function createReplayContext(bus = null, options = {}) {
+    let resolvedOptions = mergeReplayOptions(bus, options);
+    let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let contributionRemap = typeof registry.getReplayRemapConfig === "function"
+        ? registry.getReplayRemapConfig({
+            bus: bus,
+            options: resolvedOptions
+        })
+        : null;
+
+    resolvedOptions = {
+        ...resolvedOptions,
+        remap: mergeBusReplayRemapConfig(contributionRemap, resolvedOptions.remap)
+    };
+
+    return {
+        options: resolvedOptions,
+        registry: registry
+    };
+}
+
 function getAllowlist(options = {}, registry = getReplayContributionRegistry(options)) {
     if (Array.isArray(options.allow) && options.allow.length > 0) {
         return new Set(options.allow);
@@ -299,13 +320,13 @@ function collectCausalityWarnings(plan = []) {
     return warnings;
 }
 
-export function createBusReplayPreflight(bus, records, options = {}) {
-    let resolvedOptions = mergeReplayOptions(bus, options);
+function createBusReplayPreflightFromContext(bus, records, context) {
+    let resolvedOptions = context.options;
     let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
     let messageRouter = bus != null && typeof bus.getMessageRouter === "function"
         ? bus.getMessageRouter()
         : null;
-    let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let registry = context.registry;
     let normalized = normalizeReplayRecords(records, resolvedOptions, registry);
     let validationSession = registry.createReplayValidationSession({
         bus: bus,
@@ -362,12 +383,17 @@ export function createBusReplayPreflight(bus, records, options = {}) {
     };
 }
 
+export function createBusReplayPreflight(bus, records, options = {}) {
+    return createBusReplayPreflightFromContext(bus, records, createReplayContext(bus, options));
+}
+
 export async function replayBusRecords(bus, records, options = {}) {
-    let resolvedOptions = mergeReplayOptions(bus, options);
+    let context = createReplayContext(bus, options);
+    let resolvedOptions = context.options;
     let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
-    let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let registry = context.registry;
     let normalized = normalizeReplayRecords(records, resolvedOptions, registry);
-    let preflight = createBusReplayPreflight(bus, records, resolvedOptions);
+    let preflight = createBusReplayPreflightFromContext(bus, records, context);
     let runtimeSession = registry.createReplayRuntimeSession({
         bus: bus,
         options: resolvedOptions

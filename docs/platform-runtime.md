@@ -716,6 +716,12 @@ validation и send. Workspace `contextAlias` остается более выс�
 `remapDiagnostics`: active rules, matched rule ids, фактически примененные
 подстановки, unused mappings/rules и warnings. Debug API дает тот же снимок
 через `recordReplay.getRemapDiagnostics(records, options)`.
+Replay policy pack может добавить remap программно через
+`getReplayRemapConfig({bus, options})`. Возвращается тот же shape, что и
+`replay.remap`. Runtime сначала сливает remap из selected policy packs, затем
+явный remap из env/options; scoped rules применяются после global maps, поэтому
+plugin/group pack может задавать default policy, а конкретная сборка может
+переопределить ее своим rule.
 
 Worker не должен становиться владельцем доменной логики. Он переносит,
 координирует, записывает и воспроизводит цепочки, но смысл изменения остается у

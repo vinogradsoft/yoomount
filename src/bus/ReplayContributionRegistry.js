@@ -1,3 +1,8 @@
+import {
+    mergeBusReplayRemapConfig,
+    normalizeBusReplayRemapConfig
+} from "./BusReplayRemap";
+
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
 }
@@ -172,6 +177,21 @@ export default class ReplayContributionRegistry {
         }
 
         return Array.from(names);
+    }
+
+    getReplayRemapConfig(context = {}) {
+        let remap = null;
+
+        for (let i = 0; i < this.policyPacks.length; i++) {
+            let pack = this.policyPacks[i];
+            if (pack == null || typeof pack.getReplayRemapConfig !== "function") {
+                continue;
+            }
+
+            remap = mergeBusReplayRemapConfig(remap, pack.getReplayRemapConfig(context));
+        }
+
+        return normalizeBusReplayRemapConfig(remap);
     }
 
     createRecorderSession(context = {}) {
