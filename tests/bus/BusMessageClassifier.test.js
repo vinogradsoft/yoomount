@@ -60,6 +60,12 @@ describe("BusMessageClassifier", () => {
             classCode: "H",
             frameworkOwned: true
         });
+        expect(classifyBusEnvelope({head: "remote", body: {name: "ANY", family: "command"}})).toMatchObject({
+            channel: "transport",
+            family: "transport-debug",
+            classCode: "H",
+            frameworkOwned: true
+        });
     });
 
     it("keeps unknown domain messages as domain traffic and detects placement commands", () => {

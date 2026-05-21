@@ -53,7 +53,7 @@ describe("BusRecorder", () => {
             classCode: "A",
             className: "provisioning",
             frameworkOwned: true
-        })).toEqual({
+        })).toEqual(expect.objectContaining({
             ok: false,
             reason: "non-domain-class",
             mode: BUS_RECORDER_MODES.TRACE_DOMAIN,
@@ -61,8 +61,9 @@ describe("BusRecorder", () => {
             classCode: "A",
             className: "provisioning",
             frameworkOwned: true,
+            familyDecision: null,
             filterDecision: null
-        });
+        }));
 
         expect(createBusRecorderDecision({
             mode: BUS_RECORDER_MODES.MACRO_RECORD,
@@ -75,7 +76,7 @@ describe("BusRecorder", () => {
             classCode: "G",
             className: "domain",
             frameworkOwned: false
-        })).toEqual({
+        })).toEqual(expect.objectContaining({
             ok: true,
             reason: null,
             mode: BUS_RECORDER_MODES.MACRO_RECORD,
@@ -83,6 +84,15 @@ describe("BusRecorder", () => {
             classCode: "G",
             className: "domain",
             frameworkOwned: false,
+            familyDecision: {
+                ok: true,
+                reason: null,
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                profile: "semantic-commands",
+                family: "command",
+                recordableFamilies: ["command", "request", "domain"],
+                source: "profile"
+            },
             filterDecision: {
                 ok: true,
                 reason: null,
@@ -92,7 +102,7 @@ describe("BusRecorder", () => {
                     room: false
                 }
             }
-        });
+        }));
     });
 
     it("annotates macro records through explicit recorder config without global recorder state", () => {
@@ -201,6 +211,74 @@ describe("BusRecorder", () => {
                         room: false
                     }
                 }
+            })
+        })]);
+    });
+
+    it("applies recordable family profiles before macro allow filters", () => {
+        let skipped = [];
+        let recorded = [];
+
+        let envelope = {
+            head: "job",
+            body: {
+                name: "SELECTION_CHANGED",
+                family: "event",
+                room: "workspace.document",
+                meta: {}
+            }
+        };
+
+        recordBusSend(envelope, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["SELECTION_CHANGED"],
+                onRecord(record) {
+                    recorded.push(record);
+                },
+                onSkip(record) {
+                    skipped.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([]);
+        expect(skipped).toEqual([expect.objectContaining({
+            normalizedName: "SELECTION_CHANGED",
+            recordDecision: expect.objectContaining({
+                ok: false,
+                reason: "family-not-recordable",
+                familyDecision: expect.objectContaining({
+                    profile: "semantic-commands",
+                    family: "event",
+                    recordableFamilies: ["command", "request", "domain"]
+                }),
+                filterDecision: null
+            })
+        })]);
+
+        recordBusSend(envelope, {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["SELECTION_CHANGED"],
+                recordableFamilies: ["event"],
+                onRecord(record) {
+                    recorded.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([expect.objectContaining({
+            normalizedName: "SELECTION_CHANGED",
+            recordDecision: expect.objectContaining({
+                ok: true,
+                familyDecision: expect.objectContaining({
+                    source: "recordableFamilies",
+                    recordableFamilies: ["event"]
+                }),
+                filterDecision: expect.objectContaining({
+                    ok: true
+                })
             })
         })]);
     });

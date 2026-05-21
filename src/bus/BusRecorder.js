@@ -4,6 +4,7 @@ import {
     resolveBusMessageCausality
 } from "./BusMessageCausality";
 import {createBusMessageFilterDecision} from "./BusMessageFilterDecision";
+import {createBusRecordableFamilyDecision} from "./BusRecordableFamilyPolicy";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 
 export const BUS_RECORDER_MODES = Object.freeze({
@@ -201,6 +202,7 @@ function shouldRecordPhase(cfg, phase) {
 
 function createRecorderDecision(ok, reason = null, classification = {}, {
     mode = null,
+    familyDecision = null,
     filterDecision = null
 } = {}) {
     return {
@@ -211,8 +213,17 @@ function createRecorderDecision(ok, reason = null, classification = {}, {
         classCode: classification.classCode,
         className: classification.className,
         frameworkOwned: classification.frameworkOwned,
+        familyDecision: familyDecision,
         filterDecision: filterDecision
     };
+}
+
+function createRecordableFamilyDecision(cfg, classification, mode) {
+    return createBusRecordableFamilyDecision(classification, {
+        mode: mode,
+        profile: cfg.recordableProfile,
+        recordableFamilies: cfg.recordableFamilies
+    });
 }
 
 function createDescriptorFilterDecision(cfg, classification, {
@@ -230,6 +241,23 @@ function createDescriptorFilterDecision(cfg, classification, {
     });
 }
 
+function createFilteredRecorderDecision(cfg, classification, mode, filterOptions = {}) {
+    let familyDecision = createRecordableFamilyDecision(cfg, classification, mode);
+    if (!familyDecision.ok) {
+        return createRecorderDecision(false, familyDecision.reason, classification, {
+            mode,
+            familyDecision
+        });
+    }
+
+    let filterDecision = createDescriptorFilterDecision(cfg, classification, filterOptions);
+    return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", classification, {
+        mode,
+        familyDecision,
+        filterDecision
+    });
+}
+
 export function createBusRecorderDecision(cfg, classification) {
     let source = cfg != null && typeof cfg === "object" ? cfg : {};
     let descriptor = classification != null && typeof classification === "object" ? classification : {};
@@ -241,29 +269,19 @@ export function createBusRecorderDecision(cfg, classification) {
             if (source.includeRemote !== true) {
                 return createRecorderDecision(false, "remote-disabled", descriptor, {mode});
             }
-            let filterDecision = createDescriptorFilterDecision(source, descriptor, {allowedByName});
-            return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-                mode,
-                filterDecision
+            return createFilteredRecorderDecision(source, descriptor, mode, {
+                allowedByName
             });
         }
         if (descriptor.channel !== "bus") {
             return createRecorderDecision(false, "non-bus-channel", descriptor, {mode});
         }
-        let filterDecision = createDescriptorFilterDecision(source, descriptor);
-        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-            mode,
-            filterDecision
-        });
+        return createFilteredRecorderDecision(source, descriptor, mode);
     }
 
     if (mode === BUS_RECORDER_MODES.TRACE_DOMAIN) {
         if (descriptor.classCode === "G") {
-            let filterDecision = createDescriptorFilterDecision(source, descriptor);
-            return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-                mode,
-                filterDecision
-            });
+            return createFilteredRecorderDecision(source, descriptor, mode);
         }
         if (descriptor.classCode !== "F") {
             return createRecorderDecision(false, "non-domain-class", descriptor, {mode});
@@ -274,21 +292,13 @@ export function createBusRecorderDecision(cfg, classification) {
         if (!isPlatformUiPlacementMessage(descriptor.normalizedName)) {
             return createRecorderDecision(false, "platform-ui-not-placement", descriptor, {mode});
         }
-        let filterDecision = createDescriptorFilterDecision(source, descriptor);
-        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-            mode,
-            filterDecision
-        });
+        return createFilteredRecorderDecision(source, descriptor, mode);
     }
 
     if (mode === BUS_RECORDER_MODES.MACRO_RECORD) {
-        let filterDecision = createDescriptorFilterDecision(source, descriptor, {
+        return createFilteredRecorderDecision(source, descriptor, mode, {
             allowedByName,
             requirePositiveMatch: true
-        });
-        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-            mode,
-            filterDecision
         });
     }
 
@@ -296,11 +306,7 @@ export function createBusRecorderDecision(cfg, classification) {
         if (descriptor.classCode !== "H") {
             return createRecorderDecision(false, "non-transport-class", descriptor, {mode});
         }
-        let filterDecision = createDescriptorFilterDecision(source, descriptor);
-        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
-            mode,
-            filterDecision
-        });
+        return createFilteredRecorderDecision(source, descriptor, mode);
     }
 
     return createRecorderDecision(false, "unsupported-mode", descriptor, {mode});

@@ -115,6 +115,14 @@ export {
     passesBusMessageFilters
 } from "../bus/BusMessageFilterDecision";
 export {
+    BUS_MESSAGE_FAMILIES,
+    BUS_RECORDABLE_FAMILY_PROFILES,
+    createBusRecordableFamilyDecision,
+    getBusRecordableProfileFamilies,
+    getDefaultBusRecordableProfileForMode,
+    listBusRecordableFamilyProfiles
+} from "../bus/BusRecordableFamilyPolicy";
+export {
     BUS_RECORDER_MODES,
     createBusRecorderDecision,
     recordBusDispatch,

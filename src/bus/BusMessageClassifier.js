@@ -58,12 +58,12 @@ function normalizeEnvelopeName(envelope) {
 }
 
 function resolveClassificationFamily(name, channel, explicitFamily = null) {
-    if (explicitFamily != null) {
-        return explicitFamily;
-    }
-
     if (channel === "transport") {
         return "transport-debug";
+    }
+
+    if (explicitFamily != null) {
+        return explicitFamily;
     }
 
     if (PROVISIONING_NAMES.has(name) || SESSION_LOADER_NAMES.has(name)) {

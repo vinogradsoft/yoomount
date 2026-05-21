@@ -56,6 +56,7 @@ import {
     normalizeReplayConfig,
     normalizeRecorderConfig,
     normalizeReplayPresetRefs,
+    RECORD_REPLAY_RECORDABLE_PROFILES,
     RECORD_REPLAY_RECORDER_MODES,
     RECORD_REPLAY_RECORDER_PHASES
 } from "./RecordReplayAssemblyConfig";
@@ -115,6 +116,7 @@ export function createBootstrapDebugApi() {
         normalizeReplayConfig: normalizeReplayConfig,
         normalizeRecorderConfig: normalizeRecorderConfig,
         normalizeReplayPresetRefs: normalizeReplayPresetRefs,
+        RECORD_REPLAY_RECORDABLE_PROFILES: RECORD_REPLAY_RECORDABLE_PROFILES,
         RECORD_REPLAY_RECORDER_MODES: RECORD_REPLAY_RECORDER_MODES,
         RECORD_REPLAY_RECORDER_PHASES: RECORD_REPLAY_RECORDER_PHASES,
         RuntimeConfig: RuntimeConfig,

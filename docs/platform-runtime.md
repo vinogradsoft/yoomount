@@ -655,6 +655,12 @@ Recorder records содержат `recordDecision`, построенный че�
 (`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное
 `filterDecision`. Для debug-сценариев recorder config может передать
 `onSkip(record)`, чтобы увидеть отфильтрованные records без записи их в log.
+Перед allow/exclude фильтрами recorder применяет recordable family policy:
+`macro-record` по умолчанию использует профиль `semantic-commands`
+(`command`, `request`, `domain` fallback), `trace-domain` - `domain-trace`,
+`trace-all-bus` - `all`, `transport-debug` - `transport-debug`. Конфиг может
+переопределить это через `recorder.recordableProfile` или точечный список
+`recorder.recordableFamilies`. Итог виден в `recordDecision.familyDecision`.
 
 ## Worker, replay и macro
 

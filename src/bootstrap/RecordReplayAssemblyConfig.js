@@ -1,4 +1,5 @@
 import {BUS_RECORDER_MODES} from "../bus/BusRecorder";
+import {listBusRecordableFamilyProfiles} from "../bus/BusRecordableFamilyPolicy";
 
 export const RECORD_REPLAY_RECORDER_PHASES = Object.freeze([
     "send",
@@ -11,6 +12,8 @@ export const RECORD_REPLAY_RECORDER_MODES = Object.freeze([
     BUS_RECORDER_MODES.MACRO_RECORD,
     BUS_RECORDER_MODES.TRANSPORT_DEBUG
 ]);
+
+export const RECORD_REPLAY_RECORDABLE_PROFILES = Object.freeze(listBusRecordableFamilyProfiles());
 
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
@@ -83,12 +86,19 @@ export function normalizeRecorderConfig(input = null) {
 
     let phases = normalizeStringArray(source.phases).filter((phase) => RECORD_REPLAY_RECORDER_PHASES.includes(phase));
     let allow = normalizeStringArray(source.allow);
+    let recordableProfile = normalizeNullableString(source.recordableProfile);
+
+    if (recordableProfile != null && !RECORD_REPLAY_RECORDABLE_PROFILES.includes(recordableProfile)) {
+        throw new Error("Unsupported recordReplay.recorder.recordableProfile \"" + recordableProfile + "\"");
+    }
 
     return {
         enabled: enabled,
         mode: mode,
         allowlistProfile: normalizeNullableString(source.allowlistProfile) || "default",
         allow: allow,
+        recordableProfile: recordableProfile,
+        recordableFamilies: normalizeStringArray(source.recordableFamilies),
         allowFamilies: normalizeStringArray(source.allowFamilies),
         allowRooms: normalizeStringArray(source.allowRooms),
         excludeNames: normalizeStringArray(source.excludeNames),

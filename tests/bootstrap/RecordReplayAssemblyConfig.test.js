@@ -2,6 +2,7 @@ import {describe, expect, it} from "vitest";
 import {
     normalizeRecordReplayConfig,
     normalizeRecordReplayDebugConfig,
+    RECORD_REPLAY_RECORDABLE_PROFILES,
     RECORD_REPLAY_RECORDER_MODES,
     RECORD_REPLAY_RECORDER_PHASES
 } from "../../src/bootstrap/RecordReplayAssemblyConfig.js";
@@ -29,6 +30,8 @@ describe("RecordReplayAssemblyConfig", () => {
                 mode: "macro-record",
                 allowlistProfile: "session",
                 allow: ["A", "A", "B", ""],
+                recordableProfile: "semantic-trace",
+                recordableFamilies: ["command", "command", ""],
                 phases: ["send", "dispatch", "invalid"],
                 includeRemote: true,
                 max: 100
@@ -56,6 +59,8 @@ describe("RecordReplayAssemblyConfig", () => {
                 mode: "macro-record",
                 allowlistProfile: "session",
                 allow: ["A", "B"],
+                recordableProfile: "semantic-trace",
+                recordableFamilies: ["command"],
                 allowFamilies: [],
                 allowRooms: [],
                 excludeNames: [],
@@ -90,6 +95,15 @@ describe("RecordReplayAssemblyConfig", () => {
     it("exports the supported recorder vocabulary", () => {
         expect(RECORD_REPLAY_RECORDER_MODES).toContain("macro-record");
         expect(RECORD_REPLAY_RECORDER_PHASES).toEqual(["send", "dispatch"]);
+        expect(RECORD_REPLAY_RECORDABLE_PROFILES).toContain("semantic-commands");
+    });
+
+    it("rejects unsupported recordable family profiles", () => {
+        expect(() => normalizeRecordReplayConfig({
+            recorder: {
+                recordableProfile: "missing-profile"
+            }
+        })).toThrow('Unsupported recordReplay.recorder.recordableProfile "missing-profile"');
     });
 
 });
