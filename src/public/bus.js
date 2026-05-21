@@ -116,6 +116,7 @@ export {
 } from "../bus/BusMessageFilterDecision";
 export {
     BUS_RECORDER_MODES,
+    createBusRecorderDecision,
     recordBusDispatch,
     recordBusSend,
     syncBusDispatchState

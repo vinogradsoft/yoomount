@@ -3,7 +3,7 @@ import {
     createBusMessageCausalityKey,
     resolveBusMessageCausality
 } from "./BusMessageCausality";
-import {passesBusMessageFilters} from "./BusMessageFilterDecision";
+import {createBusMessageFilterDecision} from "./BusMessageFilterDecision";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 
 export const BUS_RECORDER_MODES = Object.freeze({
@@ -66,14 +66,16 @@ function getRecorderContributionRegistry(cfg) {
 }
 
 function getAllowlist(cfg) {
-    let allowlist = Array.isArray(cfg.allow) && cfg.allow.length > 0
-        ? cfg.allow
-        : getRecorderContributionRegistry(cfg).getDefaultMacroRecordAllowlist();
+    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+    let allowlist = Array.isArray(source.allow) && source.allow.length > 0
+        ? source.allow
+        : getRecorderContributionRegistry(source).getDefaultMacroRecordAllowlist();
     return new Set(allowlist);
 }
 
 function getConfiguredSet(cfg, key) {
-    let values = Array.isArray(cfg[key]) ? cfg[key] : [];
+    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+    let values = Array.isArray(source[key]) ? source[key] : [];
     let normalized = values.filter((value) => typeof value === "string" && value.length > 0);
     return new Set(normalized);
 }
@@ -197,87 +199,131 @@ function shouldRecordPhase(cfg, phase) {
     return cfg.phases.includes(phase);
 }
 
-function shouldRecordClassification(cfg, classification) {
-    let mode = getMode(cfg);
-    let allowedByName = getAllowlist(cfg);
-    let allowFamilies = getConfiguredSet(cfg, "allowFamilies");
-    let allowRooms = getConfiguredSet(cfg, "allowRooms");
-    let excludeNames = getConfiguredSet(cfg, "excludeNames");
-    let excludeFamilies = getConfiguredSet(cfg, "excludeFamilies");
-    let excludeRooms = getConfiguredSet(cfg, "excludeRooms");
+function createRecorderDecision(ok, reason = null, classification = {}, {
+    mode = null,
+    filterDecision = null
+} = {}) {
+    return {
+        ok: ok,
+        reason: reason,
+        mode: mode,
+        channel: classification.channel,
+        classCode: classification.classCode,
+        className: classification.className,
+        frameworkOwned: classification.frameworkOwned,
+        filterDecision: filterDecision
+    };
+}
+
+function createDescriptorFilterDecision(cfg, classification, {
+    allowedByName = null,
+    requirePositiveMatch = false
+} = {}) {
+    return createBusMessageFilterDecision(classification, {
+        allowedByName,
+        allowFamilies: getConfiguredSet(cfg, "allowFamilies"),
+        allowRooms: getConfiguredSet(cfg, "allowRooms"),
+        excludeNames: getConfiguredSet(cfg, "excludeNames"),
+        excludeFamilies: getConfiguredSet(cfg, "excludeFamilies"),
+        excludeRooms: getConfiguredSet(cfg, "excludeRooms"),
+        requirePositiveMatch: requirePositiveMatch
+    });
+}
+
+export function createBusRecorderDecision(cfg, classification) {
+    let source = cfg != null && typeof cfg === "object" ? cfg : {};
+    let descriptor = classification != null && typeof classification === "object" ? classification : {};
+    let mode = getMode(source);
+    let allowedByName = getAllowlist(source);
 
     if (mode === BUS_RECORDER_MODES.TRACE_ALL_BUS) {
-        if (classification.classCode === "H") {
-            return cfg.includeRemote === true
-                && passesDescriptorFilters(classification, {
-                    allowedByName,
-                    allowFamilies,
-                    allowRooms,
-                    excludeNames,
-                    excludeFamilies,
-                    excludeRooms
-                });
-        }
-        return classification.channel === "bus"
-            && passesDescriptorFilters(classification, {
-                allowedByName: null,
-                allowFamilies,
-                allowRooms,
-                excludeNames,
-                excludeFamilies,
-                excludeRooms
+        if (descriptor.classCode === "H") {
+            if (source.includeRemote !== true) {
+                return createRecorderDecision(false, "remote-disabled", descriptor, {mode});
+            }
+            let filterDecision = createDescriptorFilterDecision(source, descriptor, {allowedByName});
+            return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+                mode,
+                filterDecision
             });
+        }
+        if (descriptor.channel !== "bus") {
+            return createRecorderDecision(false, "non-bus-channel", descriptor, {mode});
+        }
+        let filterDecision = createDescriptorFilterDecision(source, descriptor);
+        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+            mode,
+            filterDecision
+        });
     }
 
     if (mode === BUS_RECORDER_MODES.TRACE_DOMAIN) {
-        if (classification.classCode === "G") {
-            return passesDescriptorFilters(classification, {
-                allowedByName: null,
-                allowFamilies,
-                allowRooms,
-                excludeNames,
-                excludeFamilies,
-                excludeRooms
+        if (descriptor.classCode === "G") {
+            let filterDecision = createDescriptorFilterDecision(source, descriptor);
+            return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+                mode,
+                filterDecision
             });
         }
-        return cfg.includePlatformUi === true
-            && classification.classCode === "F"
-            && isPlatformUiPlacementMessage(classification.normalizedName)
-            && passesDescriptorFilters(classification, {
-                allowedByName: null,
-                allowFamilies,
-                allowRooms,
-                excludeNames,
-                excludeFamilies,
-                excludeRooms
-            });
+        if (descriptor.classCode !== "F") {
+            return createRecorderDecision(false, "non-domain-class", descriptor, {mode});
+        }
+        if (source.includePlatformUi !== true) {
+            return createRecorderDecision(false, "platform-ui-disabled", descriptor, {mode});
+        }
+        if (!isPlatformUiPlacementMessage(descriptor.normalizedName)) {
+            return createRecorderDecision(false, "platform-ui-not-placement", descriptor, {mode});
+        }
+        let filterDecision = createDescriptorFilterDecision(source, descriptor);
+        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+            mode,
+            filterDecision
+        });
     }
 
     if (mode === BUS_RECORDER_MODES.MACRO_RECORD) {
-        return passesDescriptorFilters(classification, {
+        let filterDecision = createDescriptorFilterDecision(source, descriptor, {
             allowedByName,
-            allowFamilies,
-            allowRooms,
-            excludeNames,
-            excludeFamilies,
-            excludeRooms,
             requirePositiveMatch: true
+        });
+        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+            mode,
+            filterDecision
         });
     }
 
     if (mode === BUS_RECORDER_MODES.TRANSPORT_DEBUG) {
-        return classification.classCode === "H"
-            && passesDescriptorFilters(classification, {
-                allowedByName: null,
-                allowFamilies,
-                allowRooms,
-                excludeNames,
-                excludeFamilies,
-                excludeRooms
-            });
+        if (descriptor.classCode !== "H") {
+            return createRecorderDecision(false, "non-transport-class", descriptor, {mode});
+        }
+        let filterDecision = createDescriptorFilterDecision(source, descriptor);
+        return createRecorderDecision(filterDecision.ok, filterDecision.ok ? null : "filter-blocked", descriptor, {
+            mode,
+            filterDecision
+        });
     }
 
-    return false;
+    return createRecorderDecision(false, "unsupported-mode", descriptor, {mode});
+}
+
+function passesDescriptorFilters(classification, {
+    allowedByName = null,
+    allowFamilies = null,
+    allowRooms = null,
+    excludeNames = null,
+    excludeFamilies = null,
+    excludeRooms = null,
+    requirePositiveMatch = false
+} = {}) {
+    return createBusMessageFilterDecision(classification, {
+        allowedByName,
+        allowFamilies,
+        allowRooms,
+        excludeNames,
+        excludeFamilies,
+        excludeRooms,
+        requirePositiveMatch
+    }).ok;
 }
 
 function isReplayable(cfg, classification) {
@@ -292,31 +338,12 @@ function isReplayable(cfg, classification) {
     });
 }
 
-function passesDescriptorFilters(classification, {
-    allowedByName = null,
-    allowFamilies = null,
-    allowRooms = null,
-    excludeNames = null,
-    excludeFamilies = null,
-    excludeRooms = null,
-    requirePositiveMatch = false
-} = {}) {
-    return passesBusMessageFilters(classification, {
-        allowedByName,
-        allowFamilies,
-        allowRooms,
-        excludeNames,
-        excludeFamilies,
-        excludeRooms,
-        requirePositiveMatch
-    });
-}
-
 function buildRecord(cfg, phase, payload, context = {}) {
     let classification = phase === "send"
         ? classifyBusEnvelope(payload)
         : classifyBusMessage(payload);
     let causality = resolveBusMessageCausality(payload);
+    let recordDecision = createBusRecorderDecision(cfg, classification);
 
     let record = {
         ts: Date.now(),
@@ -332,7 +359,8 @@ function buildRecord(cfg, phase, payload, context = {}) {
         frameworkOwned: classification.frameworkOwned,
         causality: causality,
         causalityKey: createBusMessageCausalityKey(payload, classification),
-        recordable: true,
+        recordable: recordDecision.ok,
+        recordDecision: recordDecision,
         replayable: isReplayable(cfg, classification),
         raw: phase === "send" ? cloneValue(payload) : undefined,
         payload: cloneValue(payload)
@@ -353,7 +381,10 @@ function emit(phase, payload, context = {}) {
     }
 
     let record = buildRecord(cfg, phase, payload, context);
-    if (!shouldRecordClassification(cfg, record)) {
+    if (record.recordDecision == null || record.recordDecision.ok !== true) {
+        if (typeof cfg.onSkip === "function") {
+            cfg.onSkip(record);
+        }
         return;
     }
 

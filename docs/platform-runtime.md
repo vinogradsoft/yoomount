@@ -650,6 +650,11 @@ Replay skipped records содержат `filterDecision`, построенный
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие
 положительного match при `requirePositiveMatch`.
+Recorder records содержат `recordDecision`, построенный через
+`createBusRecorderDecision(...)`: он объясняет recorder mode decision
+(`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное
+`filterDecision`. Для debug-сценариев recorder config может передать
+`onSkip(record)`, чтобы увидеть отфильтрованные records без записи их в log.
 
 ## Worker, replay и macro
 

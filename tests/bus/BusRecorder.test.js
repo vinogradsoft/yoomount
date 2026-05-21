@@ -1,6 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest";
 import {
     BUS_RECORDER_MODES,
+    createBusRecorderDecision,
     recordBusSend,
     syncBusDispatchState
 } from "../../src/bus/BusRecorder.js";
@@ -42,6 +43,57 @@ afterEach(() => {
 });
 
 describe("BusRecorder", () => {
+
+    it("explains recorder policy decisions by mode and filters", () => {
+        expect(createBusRecorderDecision({
+            mode: BUS_RECORDER_MODES.TRACE_DOMAIN
+        }, {
+            normalizedName: "REGISTER_PLUGIN",
+            channel: "bus",
+            classCode: "A",
+            className: "provisioning",
+            frameworkOwned: true
+        })).toEqual({
+            ok: false,
+            reason: "non-domain-class",
+            mode: BUS_RECORDER_MODES.TRACE_DOMAIN,
+            channel: "bus",
+            classCode: "A",
+            className: "provisioning",
+            frameworkOwned: true,
+            filterDecision: null
+        });
+
+        expect(createBusRecorderDecision({
+            mode: BUS_RECORDER_MODES.MACRO_RECORD,
+            allowFamilies: ["command"]
+        }, {
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
+            channel: "bus",
+            classCode: "G",
+            className: "domain",
+            frameworkOwned: false
+        })).toEqual({
+            ok: true,
+            reason: null,
+            mode: BUS_RECORDER_MODES.MACRO_RECORD,
+            channel: "bus",
+            classCode: "G",
+            className: "domain",
+            frameworkOwned: false,
+            filterDecision: {
+                ok: true,
+                reason: null,
+                positiveMatches: {
+                    name: false,
+                    family: true,
+                    room: false
+                }
+            }
+        });
+    });
 
     it("annotates macro records through explicit recorder config without global recorder state", () => {
         let customName = "CUSTOM_RECORD";
@@ -113,6 +165,44 @@ describe("BusRecorder", () => {
         }));
 
         expect(getStoredLog("__CH_BUS_RECORDER_LOG__")).toEqual([]);
+    });
+
+    it("reports skipped recorder decisions through an explicit debug hook", () => {
+        let recorded = [];
+        let skipped = [];
+
+        recordBusSend(createEnvelope("DOCUMENT_SAVE"), {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                allow: ["OTHER_COMMAND"],
+                onRecord(record) {
+                    recorded.push(record);
+                },
+                onSkip(record) {
+                    skipped.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([]);
+        expect(skipped).toEqual([expect.objectContaining({
+            normalizedName: "DOCUMENT_SAVE",
+            recordable: false,
+            recordDecision: expect.objectContaining({
+                ok: false,
+                reason: "filter-blocked",
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                filterDecision: {
+                    ok: false,
+                    reason: "name-not-allowed",
+                    positiveMatches: {
+                        name: false,
+                        family: false,
+                        room: false
+                    }
+                }
+            })
+        })]);
     });
 
     it("supports bus-scoped recorder config without global recorder state", () => {
