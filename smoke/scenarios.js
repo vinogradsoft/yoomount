@@ -706,6 +706,8 @@
             hasFetchPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.FetchPlanningRemoteAdapter) === 'function',
             hasWorkerPlanningRemoteAdapter: typeof (yoomount && yoomount.planning && yoomount.planning.WorkerPlanningRemoteAdapter) === 'function',
             hasPlanningPlugin: typeof (yoomount && yoomount.planning && yoomount.planning.PlanningPlugin) === 'function',
+            hasNoLegacyNamespace: typeof (yoomount && yoomount.legacy) === 'undefined',
+            debugHasNoLegacyNamespace: typeof (debug && debug.legacy) === 'undefined',
             hasNoLegacyBuiltinDocumentWorkbenchInstaller: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.BuiltinDocumentWorkbenchInstaller) !== 'function',
             hasNoLegacyContributionPanelCard: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelCard) !== 'function',
             hasNoLegacyContributionPanelHost: typeof (yoomount && yoomount.components && yoomount.components.ContributionPanelHost) !== 'function',
@@ -772,6 +774,8 @@
             report.hasFetchPlanningRemoteAdapter === true &&
             report.hasWorkerPlanningRemoteAdapter === true &&
             report.hasPlanningPlugin === true &&
+            report.hasNoLegacyNamespace === true &&
+            report.debugHasNoLegacyNamespace === true &&
             report.hasNoLegacyBuiltinDocumentWorkbenchInstaller === true &&
             report.hasNoLegacyContributionPanelCard === true &&
             report.hasNoLegacyContributionPanelHost === true &&

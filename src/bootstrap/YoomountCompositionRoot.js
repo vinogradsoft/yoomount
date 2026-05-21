@@ -15,7 +15,6 @@ import TabbedPane from "../components/TabbedPane";
 import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
-import * as legacyApi from "../public/legacy";
 import * as planningApi from "../public/planning";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import ComponentFactory from "./ComponentFactory";
@@ -106,7 +105,6 @@ export function createBootstrapDebugApi() {
         bootstrap: bootstrapApi,
         bus: busApi,
         components: componentsApi,
-        legacy: legacyApi,
         planning: planningApi,
         ComponentFactory: ComponentFactory,
         PlatformBootstrap: PlatformBootstrap,

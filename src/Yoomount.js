@@ -11,7 +11,6 @@ import {
 import * as bootstrapApi from "./public/bootstrap";
 import * as busApi from "./public/bus";
 import * as componentsApi from "./public/components";
-import * as legacyApi from "./public/legacy";
 import * as planningApi from "./public/planning";
 
 let appApi = {
@@ -35,7 +34,6 @@ export {
     createDefaultPlatformBootstrap,
     createYoomountApp,
     exposeBootstrapDebugApi,
-    legacyApi as legacy,
     planningApi as planning,
     startYoomountApp,
     startYoomountWithArgs,
