@@ -27,7 +27,9 @@ function createDefinition({
             subscribe: []
         },
         registerMeta: {
-            pluginId: pluginId,
+            target: {
+                pluginId: pluginId
+            },
             self: {
                 src: "dist/" + pluginId + ".js",
                 type: "module"

@@ -341,8 +341,6 @@ export function resolvePluginDefinitionInstanceId(input = null) {
         || resolveString(definition.instanceName)
         || resolveString(runtime != null ? runtime.instanceId : null)
         || resolveString(runtime != null ? runtime.instanceName : null)
-        || resolveString(registerMeta != null ? registerMeta.instanceId : null)
-        || resolveString(registerMeta != null ? registerMeta.instanceName : null)
         || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
         || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceName : null)
         || resolveString(target != null ? target.instanceId : null)

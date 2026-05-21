@@ -1313,8 +1313,10 @@ describe("DeferredPluginRuntime", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "SelectionProvider",
-                instanceId: "rightProvider"
+                target: {
+                    pluginId: "SelectionProvider",
+                    instanceId: "rightProvider"
+                }
             },
             manifest: {
                 capabilities: [{

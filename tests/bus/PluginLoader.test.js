@@ -62,7 +62,9 @@ describe("PluginLoader", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "LazyPlug",
+                target: {
+                    pluginId: "LazyPlug"
+                },
                 self: {
                     src: "dist/lazy.js",
                     type: "text/javascript"
@@ -217,7 +219,9 @@ describe("PluginLoader", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "LazyTabs",
+                target: {
+                    pluginId: "LazyTabs"
+                },
                 self: {
                     src: "dist/lazy-tabs.js",
                     type: "module"
@@ -246,7 +250,9 @@ describe("PluginLoader", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "LazyTabs",
+                target: {
+                    pluginId: "LazyTabs"
+                },
                 self: {
                     src: "dist/lazy-tabs.js",
                     type: "module"
@@ -389,7 +395,9 @@ describe("PluginLoader", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "LazyPanel",
+                target: {
+                    pluginId: "LazyPanel"
+                },
                 self: {
                     src: "dist/lazy-panel.js",
                     type: "module"

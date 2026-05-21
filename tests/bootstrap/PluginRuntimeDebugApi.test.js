@@ -561,8 +561,10 @@ describe("PluginRuntimeDebugApi", () => {
                     subscribe: {}
                 },
                 registerMeta: {
-                    pluginId: "SelectionProvider",
-                    instanceId: instanceId
+                    target: {
+                        pluginId: "SelectionProvider",
+                        instanceId: instanceId
+                    }
                 },
                 manifest: {
                     capabilities: [{
@@ -597,8 +599,10 @@ describe("PluginRuntimeDebugApi", () => {
                     subscribe: {}
                 },
                 registerMeta: {
-                    pluginId: "SelectionConsumer",
-                    instanceId: "rightConsumer"
+                    target: {
+                        pluginId: "SelectionConsumer",
+                        instanceId: "rightConsumer"
+                    }
                 },
                 manifest: {
                     requires: {
