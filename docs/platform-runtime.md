@@ -134,6 +134,12 @@ pluginId-only lookup не должен выбирать первый попав�
 единственный. Если live instances несколько, нужно использовать `instanceId` или
 list API `getInstancesByPluginId` / `resolveAllByPluginId`.
 
+Runtime-control messages (`SET_PLUGIN_ACCEPTING_MESSAGES`,
+`SET_PLUGIN_SUBSCRIPTIONS_ENABLED`) адресуют live instance только через
+`meta.target.pluginId` и `meta.target.instanceId`. Top-level
+`meta.pluginId`/`meta.instanceId` в таких bus messages не являются canonical
+input и не используются для выбора target.
+
 Reference resolver должен сохранять `instanceId` в descriptor/presentation и
 уметь адресовать deferred definition по одному `instanceId`, если по нему можно
 однозначно восстановить `pluginId`.

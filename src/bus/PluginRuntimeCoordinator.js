@@ -24,6 +24,17 @@ function createAmbiguousTargetError(target, matches = []) {
     return error;
 }
 
+function resolveEventRuntimeTarget(event = null) {
+    let meta = event != null && event.meta != null && typeof event.meta === "object"
+        ? event.meta
+        : null;
+    if (meta == null || meta.target == null) {
+        return null;
+    }
+
+    return normalizePluginRuntimeTarget(meta);
+}
+
 export default class PluginRuntimeCoordinator {
 
     constructor(pluginInstanceResolver, busRouter) {
@@ -63,7 +74,7 @@ export default class PluginRuntimeCoordinator {
     }
 
     updateAcceptPolicy(event) {
-        let target = normalizePluginRuntimeTarget(event != null ? event.meta : null);
+        let target = resolveEventRuntimeTarget(event);
         let plugin = this.resolvePlugin(target);
         if (plugin == null) {
             return;
@@ -73,7 +84,7 @@ export default class PluginRuntimeCoordinator {
     }
 
     updateSubscriptionPolicy(event) {
-        let target = normalizePluginRuntimeTarget(event != null ? event.meta : null);
+        let target = resolveEventRuntimeTarget(event);
         let plugin = this.resolvePlugin(target);
         if (plugin == null) {
             return;

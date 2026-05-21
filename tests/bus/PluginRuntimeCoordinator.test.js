@@ -235,6 +235,44 @@ describe("PluginRuntimeCoordinator", () => {
         expect(coordinator.isAcceptingMessages(plugin)).toBe(true);
     });
 
+    it("ignores noncanonical top-level runtime control identity", () => {
+        let registry = new PluginInstanceRegistry();
+        let resolver = new PluginInstanceResolver(registry);
+        let router = new BusRouter();
+        let coordinator = new PluginRuntimeCoordinator(resolver, router);
+        let accepted = vi.fn();
+        let plugin = createAcceptedPlugin("pane.tabs", accepted, {
+            instanceName: "leftTabs",
+            room: "workspace.left.tabs"
+        });
+
+        router.setPluginRuntimeCoordinator(coordinator);
+        registry.register(plugin);
+        router.registerPlugin(plugin);
+
+        coordinator.updateAcceptPolicy({
+            meta: {
+                state: false,
+                pluginId: "pane.tabs",
+                instanceId: "leftTabs"
+            }
+        });
+
+        expect(router.dispatch({
+            name: "PING",
+            room: "workspace.left.tabs"
+        })).toBe(true);
+        expect(accepted).toHaveBeenCalledTimes(1);
+
+        expect(() => coordinator.updateAcceptPolicy({
+            meta: {
+                state: false,
+                pluginId: "pane.tabs",
+                target: createPluginRuntimeTarget(plugin)
+            }
+        })).toThrow("Plugin runtime target identity fields must agree");
+    });
+
     it("subscribes and unsubscribes declared publications using runtime target resolution", () => {
         let registry = new PluginInstanceRegistry();
         let resolver = new PluginInstanceResolver(registry);
