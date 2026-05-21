@@ -194,9 +194,9 @@ Singleton может быть осознанной политикой конкр
 Runtime control messages должны адресовать конкретный instance через
 `target.instanceId`, если один `pluginId` имеет несколько live instances.
 PluginId-only target в таких командах является неоднозначным и должен быть
-отклонен, а не случайно применен к первому найденному instance. Definition-level
-операции, например session lifecycle sync, могут использовать `pluginId`, но тогда
-это должно означать все live instances этого `pluginId`.
+отклонен, а не случайно применен к первому найденному instance. Session lifecycle
+history тоже хранит identity в `history[].target`; top-level
+`history[].pluginId`/`history[].instanceId` не является fallback input.
 
 Placement-команды, которые просят panel/host показать plugin, тоже должны
 передавать runtime target. Каноническая форма payload:

@@ -97,7 +97,7 @@ export default class PluginRuntimeCoordinator {
 
         for (let i = 0; i < history.length; i++) {
             let item = history[i];
-            let plugins = this.resolvePlugins(item != null && item.target != null ? item.target : item);
+            let plugins = this.resolvePlugins(item != null ? item.target : null);
             for (let j = 0; j < plugins.length; j++) {
                 let plugin = plugins[j];
                 if (plugin == null || typeof plugin.getType !== "function") {

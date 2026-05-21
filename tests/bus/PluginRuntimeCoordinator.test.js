@@ -178,7 +178,7 @@ describe("PluginRuntimeCoordinator", () => {
         expect(rightAccepted).toHaveBeenCalledTimes(2);
     });
 
-    it("applies session lifecycle sync to every live instance of a plugin id", () => {
+    it("applies session lifecycle sync to every target in session history", () => {
         let registry = new PluginInstanceRegistry();
         let resolver = new PluginInstanceResolver(registry);
         let router = new BusRouter();
@@ -200,13 +200,39 @@ describe("PluginRuntimeCoordinator", () => {
         coordinator.syncSessionPlugins({
             meta: {
                 history: [{
-                    pluginId: "pane.tabs"
+                    target: createPluginRuntimeTarget(left)
+                }, {
+                    target: createPluginRuntimeTarget(right)
                 }]
             }
         });
 
         expect(coordinator.isAcceptingMessages(left)).toBe(false);
         expect(coordinator.isAcceptingMessages(right)).toBe(false);
+    });
+
+    it("ignores noncanonical top-level session history identity", () => {
+        let registry = new PluginInstanceRegistry();
+        let resolver = new PluginInstanceResolver(registry);
+        let router = new BusRouter();
+        let coordinator = new PluginRuntimeCoordinator(resolver, router);
+        let plugin = createAcceptedPlugin("pane.tabs", vi.fn(), {
+            instanceName: "leftTabs",
+            type: "visible"
+        });
+
+        registry.register(plugin);
+
+        coordinator.syncSessionPlugins({
+            meta: {
+                history: [{
+                    pluginId: "pane.tabs",
+                    instanceId: "leftTabs"
+                }]
+            }
+        });
+
+        expect(coordinator.isAcceptingMessages(plugin)).toBe(true);
     });
 
     it("subscribes and unsubscribes declared publications using runtime target resolution", () => {
