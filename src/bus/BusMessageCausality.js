@@ -68,6 +68,7 @@ export function resolveBusMessageCausality(input = null) {
     }
 
     let causality = {};
+    addValue(causality, "messageId", resolveString(meta.messageId));
     addValue(causality, "source", normalizeCausalityValue(meta.source));
     addValue(causality, "target", normalizeCausalityValue(meta.target));
     addValue(causality, "correlationId", resolveString(meta.correlationId));

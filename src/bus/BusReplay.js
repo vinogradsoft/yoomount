@@ -280,6 +280,7 @@ function createCausalityWarning(code, item, details = {}) {
 function collectCausalityWarnings(plan = []) {
     let warnings = [];
     let seenKeys = new Map();
+    let seenMessageIds = new Map();
 
     for (let i = 0; i < plan.length; i++) {
         let item = plan[i];
@@ -295,10 +296,21 @@ function collectCausalityWarnings(plan = []) {
             warnings.push(createCausalityWarning("causation-without-correlation", item));
         }
 
-        if (typeof causality.correlationId === "string"
-            && causality.correlationId.length > 0
-            && causality.correlationId === causality.causationId) {
+        if (typeof causality.messageId === "string"
+            && causality.messageId.length > 0
+            && causality.messageId === causality.causationId) {
             warnings.push(createCausalityWarning("self-causation", item));
+        }
+
+        if (typeof causality.messageId === "string" && causality.messageId.length > 0) {
+            if (seenMessageIds.has(causality.messageId)) {
+                warnings.push(createCausalityWarning("repeated-message-id", item, {
+                    firstIndex: seenMessageIds.get(causality.messageId),
+                    messageId: causality.messageId
+                }));
+            } else {
+                seenMessageIds.set(causality.messageId, item.index);
+            }
         }
 
         if (typeof causalityKey === "string" && causalityKey.length > 0) {

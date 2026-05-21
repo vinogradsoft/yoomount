@@ -312,6 +312,7 @@ describe("BusRecorder", () => {
                 room: "workspace.document",
                 meta: {
                     id: "doc-1",
+                    messageId: "msg-save-1",
                     source: {
                         pluginId: "SaveButton",
                         instanceId: "saveButton"
@@ -350,6 +351,7 @@ describe("BusRecorder", () => {
                     instanceId: "documentEditor",
                     pluginId: "DocumentEditor"
                 },
+                messageId: "msg-save-1",
                 correlationId: "corr-save-1",
                 causationId: "click-save-1"
             },

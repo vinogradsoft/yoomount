@@ -291,6 +291,7 @@ describe("BusReplay", () => {
             normalizedName: "BUS_ALLOWED",
             raw: createEnvelope("BUS_ALLOWED", {
                 id: "ctx-bus-allow",
+                messageId: "msg-replay-1",
                 source: {
                     pluginId: "ReplaySource",
                     instanceId: "replaySource"
@@ -335,6 +336,7 @@ describe("BusReplay", () => {
                 instanceId: "replayTarget",
                 pluginId: "ReplayTarget"
             },
+            messageId: "msg-replay-1",
             correlationId: "corr-replay-1",
             causationId: "record-1"
         });
@@ -488,8 +490,9 @@ describe("BusReplay", () => {
                 family: "command",
                 room: "workspace.loop",
                 meta: {
+                    messageId: "msg-loop",
                     correlationId: "corr-loop",
-                    causationId: "corr-loop",
+                    causationId: "msg-loop",
                     source: {
                         pluginId: "LoopSource",
                         instanceId: "loopSource"
@@ -497,6 +500,22 @@ describe("BusReplay", () => {
                     target: {
                         pluginId: "LoopTarget",
                         instanceId: "loopTarget"
+                    }
+                }
+            }
+        };
+        let orphanCause = {
+            head: "job",
+            body: {
+                name: "LOOP_PROBE",
+                family: "command",
+                room: "workspace.loop",
+                meta: {
+                    messageId: "msg-orphan",
+                    causationId: "msg-parent",
+                    source: {
+                        pluginId: "LoopSource",
+                        instanceId: "loopSource"
                     }
                 }
             }
@@ -510,6 +529,10 @@ describe("BusReplay", () => {
             phase: "send",
             normalizedName: "LOOP_PROBE",
             raw: raw
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_PROBE",
+            raw: orphanCause
         }], {
             allow: ["LOOP_PROBE"]
         });
@@ -527,9 +550,20 @@ describe("BusReplay", () => {
                 normalizedName: "LOOP_PROBE"
             }),
             expect.objectContaining({
+                code: "repeated-message-id",
+                index: 1,
+                firstIndex: 0,
+                normalizedName: "LOOP_PROBE"
+            }),
+            expect.objectContaining({
                 code: "repeated-causality-key",
                 index: 1,
                 firstIndex: 0,
+                normalizedName: "LOOP_PROBE"
+            }),
+            expect.objectContaining({
+                code: "causation-without-correlation",
+                index: 2,
                 normalizedName: "LOOP_PROBE"
             })
         ]);

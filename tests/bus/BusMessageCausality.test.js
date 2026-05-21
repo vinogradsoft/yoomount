@@ -14,6 +14,7 @@ describe("BusMessageCausality", () => {
                 family: "command",
                 room: "editor.vector.selection",
                 meta: {
+                    messageId: "msg-1",
                     source: {
                         pluginId: "WidthPanel",
                         instanceId: "widthPanel"
@@ -37,6 +38,7 @@ describe("BusMessageCausality", () => {
                 instanceId: "vectorEditor",
                 pluginId: "VectorEditor"
             },
+            messageId: "msg-1",
             correlationId: "corr-1",
             causationId: "click-1"
         });
@@ -44,6 +46,7 @@ describe("BusMessageCausality", () => {
             causality: {
                 causationId: "click-1",
                 correlationId: "corr-1",
+                messageId: "msg-1",
                 source: {
                     instanceId: "widthPanel",
                     pluginId: "WidthPanel"
