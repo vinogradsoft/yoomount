@@ -18,6 +18,13 @@ describe("WorkspaceReplayPreset", () => {
         expect(WORKSPACE_REPLAY_PRESET.aliases.openPrefix).toBe("@open:");
         expect(WORKSPACE_REPLAY_PRESET.macroRecordAllowlists.default).toEqual(["WORKSPACE_OPEN_CONTEXT"]);
         expect(WORKSPACE_REPLAY_PRESET.messageDescriptors).toBe(WORKSPACE_INTENT_MESSAGE_DESCRIPTORS);
+        expect(Object.keys(WORKSPACE_REPLAY_PRESET.messageDescriptors).sort()).toEqual([
+            "WORKSPACE_CLOSE_ACTIVE_CONTEXT",
+            "WORKSPACE_CLOSE_CONTEXT",
+            "WORKSPACE_OPEN_CONTEXT",
+            "WORKSPACE_SELECT_CONTEXT",
+            "WORKSPACE_SET_ACTIVE_VIEW"
+        ]);
         expect(WORKSPACE_REPLAY_PRESET.messageDescriptors[WORKSPACE_OPEN_CONTEXT]).toEqual({
             family: WORKSPACE_INTENT_FAMILY,
             room: WORKSPACE_HOST_ROOM

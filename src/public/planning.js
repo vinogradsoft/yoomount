@@ -46,11 +46,9 @@ export {
     WORKSPACE_INTENT_FAMILY,
     WORKSPACE_INTENT_MESSAGE_DESCRIPTORS,
     WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_REGISTER_EDITOR_VIEW,
     resolveWorkspaceIntentDescriptor,
     WORKSPACE_SELECT_CONTEXT,
-    WORKSPACE_SET_ACTIVE_VIEW,
-    WORKSPACE_UNREGISTER_EDITOR_VIEW
+    WORKSPACE_SET_ACTIVE_VIEW
 } from "../planning/WorkspacePlanningIntentNames";
 export {default as PlanValidator} from "../planning/PlanValidator";
 export {default as PlanExecutor} from "../planning/PlanExecutor";

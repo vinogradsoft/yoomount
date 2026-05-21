@@ -739,6 +739,11 @@
             planningRunRemoteMessage: yoomount && yoomount.planning && yoomount.planning.PLANNING_MESSAGE_NAMES
                 ? yoomount.planning.PLANNING_MESSAGE_NAMES.RUN_REMOTE
                 : null,
+            hasNoPlanningRegisterEditorViewIntent: typeof (yoomount && yoomount.planning && yoomount.planning.WORKSPACE_REGISTER_EDITOR_VIEW) === 'undefined',
+            hasNoPlanningUnregisterEditorViewIntent: typeof (yoomount && yoomount.planning && yoomount.planning.WORKSPACE_UNREGISTER_EDITOR_VIEW) === 'undefined',
+            planningIntentKeys: yoomount && yoomount.planning && yoomount.planning.WORKSPACE_INTENTS
+                ? Object.keys(yoomount.planning.WORKSPACE_INTENTS).sort()
+                : [],
             taskQueuedStatus: yoomount && yoomount.components && yoomount.components.TASK_STATUSES
                 ? yoomount.components.TASK_STATUSES.QUEUED
                 : null,
@@ -801,6 +806,9 @@
             report.planningActiveAlias === '@active' &&
             report.planningRunLocalMessage === 'PLANNING_RUN_LOCAL' &&
             report.planningRunRemoteMessage === 'PLANNING_RUN_REMOTE' &&
+            report.hasNoPlanningRegisterEditorViewIntent === true &&
+            report.hasNoPlanningUnregisterEditorViewIntent === true &&
+            report.planningIntentKeys.join(',') === 'CLOSE_ACTIVE_CONTEXT,CLOSE_CONTEXT,OPEN_CONTEXT,SELECT_CONTEXT,SET_ACTIVE_VIEW' &&
             report.taskQueuedStatus === 'queued' &&
             report.undoCaptureEntryType === 'undo:capture';
 
