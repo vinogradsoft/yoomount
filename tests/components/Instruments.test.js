@@ -154,6 +154,15 @@ describe("Instruments", () => {
             }
         })).toBe(true);
         expect(instruments.togglePlugin).toHaveBeenCalledWith(target);
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_TOGGLE_PLUGIN]({
+            meta: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool",
+                placementArea: "instruments"
+            }
+        })).toBe(false);
+        expect(instruments.togglePlugin).toHaveBeenCalledTimes(1);
     });
 
     it("moves items by id and preserves the selected item", () => {

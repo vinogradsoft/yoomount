@@ -229,6 +229,9 @@ PluginId-only placement допустим только как короткая ф
 передавать identity только через `meta.target`; top-level `pluginId` и
 `instanceId` рядом с `target` не являются canonical output. Если вход передает
 top-level identity рядом с `target`, такой input отклоняется как раздвоенный.
+Panel/host transport adapters не восстанавливают placement target из top-level
+`meta.pluginId`/`meta.instanceId`: bus message без `meta.target` не выбирает
+hosted plugin.
 
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и

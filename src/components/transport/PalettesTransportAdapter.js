@@ -49,6 +49,9 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
     acceptTogglePlugin(event) {
         let pluginRef = this.resolvePlacementPluginRef(event);
+        if (pluginRef == null) {
+            return false;
+        }
         let component = this.getComponent();
         return component != null && typeof component.togglePlugin === "function"
             ? component.togglePlugin(pluginRef)
@@ -57,6 +60,9 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
     handlePluginRegistered(event) {
         let pluginRef = this.resolvePlacementPluginRef(event);
+        if (pluginRef == null) {
+            return false;
+        }
         let component = this.getComponent();
         return component != null && typeof component.handlePluginRegistered === "function"
             ? component.handlePluginRegistered(pluginRef)
@@ -67,8 +73,6 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
         let meta = event != null && event.meta != null && typeof event.meta === "object"
             ? event.meta
             : null;
-        return meta != null && meta.target != null
-            ? meta.target
-            : meta;
+        return meta != null && meta.target != null ? meta.target : null;
     }
 }

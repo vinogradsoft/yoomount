@@ -155,6 +155,15 @@ describe("Palettes", () => {
             }
         })).toBe(true);
         expect(palettes.togglePlugin).toHaveBeenCalledWith(target);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_TOGGLE_PLUGIN]({
+            meta: {
+                pluginId: "InspectorPanel",
+                instanceId: "rightInspector",
+                placementArea: "palettes"
+            }
+        })).toBe(false);
+        expect(palettes.togglePlugin).toHaveBeenCalledTimes(1);
     });
 
     it("moves slots by id and preserves the selected slot", () => {
