@@ -466,6 +466,75 @@ describe("BusReplay", () => {
         expect(sent[0].body.room).toBe("workspace.document.selection");
     });
 
+    it("reports causality warnings without blocking replay preflight", () => {
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage() {
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let raw = {
+            head: "job",
+            body: {
+                name: "LOOP_PROBE",
+                family: "command",
+                room: "workspace.loop",
+                meta: {
+                    correlationId: "corr-loop",
+                    causationId: "corr-loop",
+                    source: {
+                        pluginId: "LoopSource",
+                        instanceId: "loopSource"
+                    },
+                    target: {
+                        pluginId: "LoopTarget",
+                        instanceId: "loopTarget"
+                    }
+                }
+            }
+        };
+
+        let preflight = createBusReplayPreflight(bus, [{
+            phase: "send",
+            normalizedName: "LOOP_PROBE",
+            raw: raw
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_PROBE",
+            raw: raw
+        }], {
+            allow: ["LOOP_PROBE"]
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(preflight.causalityWarnings).toEqual([
+            expect.objectContaining({
+                code: "self-causation",
+                index: 0,
+                normalizedName: "LOOP_PROBE"
+            }),
+            expect.objectContaining({
+                code: "self-causation",
+                index: 1,
+                normalizedName: "LOOP_PROBE"
+            }),
+            expect.objectContaining({
+                code: "repeated-causality-key",
+                index: 1,
+                firstIndex: 0,
+                normalizedName: "LOOP_PROBE"
+            })
+        ]);
+    });
+
     it("does not replay workspace messages without an explicit replay registry or allowlist", async () => {
         let routeChecks = [];
         let sent = [];

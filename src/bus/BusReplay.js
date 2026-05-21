@@ -265,6 +265,57 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
     };
 }
 
+function createCausalityWarning(code, item, details = {}) {
+    return {
+        code: code,
+        index: item.index,
+        normalizedName: item.normalizedName,
+        family: item.family,
+        room: item.room,
+        causality: cloneValue(item.causality),
+        ...details
+    };
+}
+
+function collectCausalityWarnings(plan = []) {
+    let warnings = [];
+    let seenKeys = new Map();
+
+    for (let i = 0; i < plan.length; i++) {
+        let item = plan[i];
+        let causality = item != null ? item.causality : null;
+        let causalityKey = item != null ? item.causalityKey : null;
+        if (causality == null) {
+            continue;
+        }
+
+        if (typeof causality.causationId === "string"
+            && causality.causationId.length > 0
+            && !(typeof causality.correlationId === "string" && causality.correlationId.length > 0)) {
+            warnings.push(createCausalityWarning("causation-without-correlation", item));
+        }
+
+        if (typeof causality.correlationId === "string"
+            && causality.correlationId.length > 0
+            && causality.correlationId === causality.causationId) {
+            warnings.push(createCausalityWarning("self-causation", item));
+        }
+
+        if (typeof causalityKey === "string" && causalityKey.length > 0) {
+            if (seenKeys.has(causalityKey)) {
+                warnings.push(createCausalityWarning("repeated-causality-key", item, {
+                    firstIndex: seenKeys.get(causalityKey),
+                    causalityKey: causalityKey
+                }));
+            } else {
+                seenKeys.set(causalityKey, item.index);
+            }
+        }
+    }
+
+    return warnings;
+}
+
 export function createBusReplayPreflight(bus, records, options = {}) {
     let resolvedOptions = mergeReplayOptions(bus, options);
     let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
@@ -278,6 +329,7 @@ export function createBusReplayPreflight(bus, records, options = {}) {
         options: resolvedOptions
     });
     let missingHandlers = [];
+    let causalityWarnings = collectCausalityWarnings(normalized.plan);
 
     if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
@@ -316,6 +368,7 @@ export function createBusReplayPreflight(bus, records, options = {}) {
         skipped: normalized.skipped,
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
+        causalityWarnings: causalityWarnings,
         ok: sender != null &&
             messageRouter != null &&
             normalized.plan.length > 0 &&

@@ -628,6 +628,10 @@ Semantic trace metadata живет в `meta`, а не в DOM event:
 причину. Эти поля не меняют routing сами по себе: сейчас recorder/replay
 сохраняет их как diagnostics (`causality`, `causalityKey`), чтобы следующий срез
 мог строить cycle diagnostics и replay/remap rules без чтения DOM noise.
+Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
+очевидных проблем: `self-causation`, `causation-without-correlation` и
+`repeated-causality-key`. Эти предупреждения не делают preflight `ok: false`;
+жесткая policy появится только после явного проектирования правил replay.
 
 ## Worker, replay и macro
 
