@@ -104,6 +104,9 @@ export {
     resolveBusMessageCausality
 } from "../bus/BusMessageCausality";
 export {
+    enrichBusMessageTrace
+} from "../bus/BusMessageTrace";
+export {
     BUS_RECORDER_MODES,
     recordBusDispatch,
     recordBusSend,

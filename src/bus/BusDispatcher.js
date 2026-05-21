@@ -31,7 +31,16 @@ export default class BusDispatcher {
             return;
         }
 
-        this.messageRouter.dispatch(message);
-        syncBusDispatchState(message, {bus: this.bus});
+        let releaseCausality = this.bus != null && typeof this.bus.pushCurrentBusMessageCausality === "function"
+            ? this.bus.pushCurrentBusMessageCausality(message)
+            : null;
+        try {
+            this.messageRouter.dispatch(message);
+            syncBusDispatchState(message, {bus: this.bus});
+        } finally {
+            if (typeof releaseCausality === "function") {
+                releaseCausality();
+            }
+        }
     }
 }

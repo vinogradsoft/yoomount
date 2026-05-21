@@ -630,6 +630,11 @@ Semantic trace metadata живет в `meta`, а не в DOM event:
 routing сами по себе: сейчас recorder/replay
 сохраняет их как diagnostics (`causality`, `causalityKey`), чтобы следующий срез
 мог строить cycle diagnostics и replay/remap rules без чтения DOM noise.
+`Sender` добавляет `messageId` и `correlationId` к исходящим semantic job
+messages, если их нет. Если message отправлен во время обработки другого
+semantic message, runtime также проставляет `causationId` от текущего
+`messageId`. Plugin sender добавляет `meta.source`, когда runtime identity
+plugin instance известна.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causation-without-correlation` и
 `repeated-message-id`/`repeated-causality-key`. Эти предупреждения не делают

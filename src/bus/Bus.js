@@ -12,6 +12,7 @@ import DeferredPluginRuntime from "./DeferredPluginRuntime";
 import CapabilityResolver from "./CapabilityResolver";
 import PluginReferenceResolver from "./PluginReferenceResolver";
 import LocalAsyncQueueTransport from "./LocalAsyncQueueTransport";
+import {resolveBusMessageCausality} from "./BusMessageCausality";
 
 export default class Bus {
 
@@ -32,6 +33,8 @@ export default class Bus {
         this.deferredEndpointInspector = null;
         this.recordReplayLogs = new Map();
         this.recorderContributionState = new Map();
+        this.busMessageIdCounter = 0;
+        this.currentBusMessageCausalityStack = [];
         this.queueTransport = queueTransport != null
             ? queueTransport
             : new LocalAsyncQueueTransport();
@@ -210,5 +213,31 @@ export default class Bus {
             return;
         }
         this.recorderContributionState.set(key, state);
+    }
+
+    createBusMessageId() {
+        this.busMessageIdCounter++;
+        return "bus-msg-" + this.busMessageIdCounter;
+    }
+
+    getCurrentBusMessageCausality() {
+        if (this.currentBusMessageCausalityStack.length === 0) {
+            return null;
+        }
+
+        return this.currentBusMessageCausalityStack[this.currentBusMessageCausalityStack.length - 1] || null;
+    }
+
+    pushCurrentBusMessageCausality(message) {
+        this.currentBusMessageCausalityStack.push(resolveBusMessageCausality(message));
+        let released = false;
+
+        return () => {
+            if (released) {
+                return;
+            }
+            released = true;
+            this.currentBusMessageCausalityStack.pop();
+        };
     }
 }

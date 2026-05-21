@@ -4,9 +4,17 @@ import {
     resolveBusMessageRoom
 } from "./BusMessageDescriptor";
 import {normalizeTransportMessageDescriptors} from "./TransportMessageDescriptor";
+import {resolvePluginId} from "./PluginIdentity";
+import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
 function resolveObject(value) {
-    return value != null && typeof value === "object"
+    return value != null && typeof value === "object" && !Array.isArray(value)
+        ? value
+        : null;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
         ? value
         : null;
 }
@@ -15,11 +23,32 @@ function resolvePublishDescriptors(input = null) {
     return normalizeTransportMessageDescriptors(input);
 }
 
+export function resolvePluginTransportSource(plugin = null) {
+    let pluginId = resolvePluginId(plugin);
+    let instanceId = resolvePluginInstanceId(plugin);
+
+    if (instanceId == null && plugin != null && typeof plugin === "object") {
+        instanceId = resolveString(plugin.instanceId);
+    }
+
+    if (pluginId == null || instanceId == null) {
+        return null;
+    }
+
+    return {
+        pluginId: pluginId,
+        instanceId: instanceId
+    };
+}
+
 export default class PluginTransportSender {
 
-    constructor(sender, publishDescriptors = {}) {
+    constructor(sender, publishDescriptors = {}, {
+        source = null
+    } = {}) {
         this.sender = sender || null;
         this.publishDescriptors = resolvePublishDescriptors(publishDescriptors);
+        this.source = resolvePluginTransportSource(source);
     }
 
     getBus() {
@@ -43,26 +72,27 @@ export default class PluginTransportSender {
         }
 
         let descriptor = this.publishDescriptors[messageName];
-        if (descriptor == null || typeof descriptor !== "object") {
-            return message;
-        }
-
         let nextFamily = resolveBusMessageFamily(message);
         let nextRoom = resolveBusMessageRoom(message);
-        let descriptorFamily = typeof descriptor.family === "string" && descriptor.family.length > 0
+        let descriptorFamily = descriptor != null && typeof descriptor.family === "string" && descriptor.family.length > 0
             ? descriptor.family
             : null;
-        let descriptorRoom = typeof descriptor.room === "string" && descriptor.room.length > 0
+        let descriptorRoom = descriptor != null && typeof descriptor.room === "string" && descriptor.room.length > 0
             ? descriptor.room
             : null;
+        let nextMessage = resolveObject(message);
+        let body = resolveObject(nextMessage != null ? nextMessage.body : null);
+        let meta = resolveObject(body != null ? body.meta : null);
+        let shouldAddFamily = nextFamily == null && descriptorFamily != null;
+        let shouldAddRoom = nextRoom == null && descriptorRoom != null;
+        let shouldAddSource = this.source != null
+            && body != null
+            && (typeof body.meta === "undefined" || (meta != null && typeof meta.source === "undefined"));
 
-        if ((nextFamily != null || descriptorFamily == null)
-            && (nextRoom != null || descriptorRoom == null)) {
+        if (!shouldAddFamily && !shouldAddRoom && !shouldAddSource) {
             return message;
         }
 
-        let nextMessage = resolveObject(message);
-        let body = resolveObject(nextMessage != null ? nextMessage.body : null);
         if (nextMessage == null || body == null) {
             return message;
         }
@@ -70,11 +100,21 @@ export default class PluginTransportSender {
         let nextBody = {
             ...body
         };
-        if (nextFamily == null && descriptorFamily != null) {
+        if (shouldAddFamily) {
             nextBody.family = descriptorFamily;
         }
-        if (nextRoom == null && descriptorRoom != null) {
+        if (shouldAddRoom) {
             nextBody.room = descriptorRoom;
+        }
+        if (shouldAddSource && typeof nextBody.meta === "undefined") {
+            nextBody.meta = {
+                source: this.source
+            };
+        } else if (shouldAddSource && resolveObject(nextBody.meta) != null && typeof nextBody.meta.source === "undefined") {
+            nextBody.meta = {
+                ...nextBody.meta,
+                source: this.source
+            };
         }
 
         return {

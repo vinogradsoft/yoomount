@@ -6,7 +6,7 @@ import {
     resolvePluginDefinitionDescriptor,
     resolveSubscribedMessageDescriptors
 } from "./PluginDefinitionDescriptor";
-import PluginTransportSender from "./PluginTransportSender";
+import PluginTransportSender, {resolvePluginTransportSource} from "./PluginTransportSender";
 import {
     normalizeTransportMessageDescriptors,
     resolveTransportMessageFamily,
@@ -138,12 +138,15 @@ export default class BusRouter {
         let publishDescriptors = definition != null
             ? resolvePublishedMessageDescriptors(definition)
             : normalizeTransportMessageDescriptors(this.resolvePublishedMessageMap(plugin));
+        let source = resolvePluginTransportSource(plugin);
 
-        if (Object.getOwnPropertyNames(publishDescriptors).length === 0) {
+        if (Object.getOwnPropertyNames(publishDescriptors).length === 0 && source == null) {
             return this.sender;
         }
 
-        return new PluginTransportSender(this.sender, publishDescriptors);
+        return new PluginTransportSender(this.sender, publishDescriptors, {
+            source: source
+        });
     }
 
     registerAcceptedMessages(plugin) {

@@ -2058,12 +2058,12 @@ describe("PlatformBootstrap", () => {
 
         expect(declareIndex).toBeGreaterThanOrEqual(0);
         expect(activateIndex).toBeGreaterThan(declareIndex);
-        expect(postedMessages[activateIndex].body.meta).toEqual({
+        expect(postedMessages[activateIndex].body.meta).toEqual(expect.objectContaining({
             target: {
                 pluginId: "plug.viewer",
                 instanceId: "viewerA"
             }
-        });
+        }));
     });
 
 });
