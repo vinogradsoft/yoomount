@@ -178,7 +178,7 @@ describe("PluginAssemblyRegistry", () => {
     it("rejects top-level placement on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
             target: {
-                pluginId: "LegacyPanel",
+                pluginId: "TopLevelPlacementPanel",
                 instanceId: null
             },
             placementArea: "palettes"

@@ -23,7 +23,7 @@ describe("RuntimeLayoutConfig", () => {
                 children: [{
                     component: "TabbedPane",
                     role: "center",
-                    space: "legacy-center",
+                    space: "ignored-center",
                     runtime: {
                         pluginId: "WorkspaceTabs",
                         instanceName: "workspaceTabs",
@@ -64,10 +64,10 @@ describe("RuntimeLayoutConfig", () => {
     it("rejects top-level layout-owned fields in runtime config input", () => {
         let jsonObject = {
             runtime: {
-                pluginId: "LegacyRootFrame"
+                pluginId: "TopLevelRootFrame"
             },
             roleOverrides: {
-                right: "[data-legacy-right]"
+                right: "[data-top-level-right]"
             },
             children: [{
                 component: "TabbedPane",
@@ -84,7 +84,7 @@ describe("RuntimeLayoutConfig", () => {
     it("rejects ambiguous top-level layout-owned fields even when layout exists", () => {
         let jsonObject = {
             children: [{
-                component: "LegacyPanel",
+                component: "TopLevelPanel",
                 role: "left"
             }],
             layout: {

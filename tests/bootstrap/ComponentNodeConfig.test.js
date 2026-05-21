@@ -11,7 +11,7 @@ describe("ComponentNodeConfig", () => {
         let input = {
             component: "ProjectPanel",
             role: "center",
-            space: "legacy-center",
+            space: "ignored-center",
             runtime: {
                 pluginId: "ProjectPanelRuntime",
                 instanceName: "projectPanel",

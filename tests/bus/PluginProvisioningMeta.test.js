@@ -48,10 +48,10 @@ describe("PluginProvisioningMeta", () => {
         expect(() => normalizeProvisioningMeta(meta))
             .toThrow("Provisioning target identity fields must agree");
         expect(resolveProvisioningPluginId({
-            pluginId: "LegacyOnly"
+            pluginId: "TopLevelOnly"
         })).toBe(null);
         expect(resolveProvisioningInstanceId({
-            instanceId: "legacyOnly"
+            instanceId: "topLevelOnly"
         })).toBe(null);
     });
 
@@ -97,15 +97,15 @@ describe("PluginProvisioningMeta", () => {
 
     it("drops top-level identity instead of inferring provisioning target from it", () => {
         expect(normalizeProvisioningMeta({
-            pluginId: "LegacyPanel",
-            instanceId: "legacyPanel",
+            pluginId: "TopLevelPanel",
+            instanceId: "topLevelPanel",
             self: {
-                src: "dist/legacy-panel.js",
+                src: "dist/top-level-panel.js",
                 type: "module"
             }
         })).toEqual({
             self: {
-                src: "dist/legacy-panel.js",
+                src: "dist/top-level-panel.js",
                 type: "module"
             }
         });

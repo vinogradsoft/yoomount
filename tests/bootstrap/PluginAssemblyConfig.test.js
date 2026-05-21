@@ -793,12 +793,12 @@ describe("PluginAssemblyConfig", () => {
     it("rejects top-level assembly placement", () => {
         let config = {
             catalog: [{
-                pluginId: "LegacyPanel",
+                pluginId: "TopLevelPlacementPanel",
                 runtime: {
                     lazyLoad: true
                 },
                 self: {
-                    src: "dist/legacy-panel.js",
+                    src: "dist/top-level-placement-panel.js",
                     type: "module"
                 },
                 transport: {
@@ -809,7 +809,7 @@ describe("PluginAssemblyConfig", () => {
             }],
             assembly: [{
                 target: {
-                    pluginId: "LegacyPanel",
+                    pluginId: "TopLevelPlacementPanel",
                     instanceId: null
                 },
                 placementArea: "palettes"

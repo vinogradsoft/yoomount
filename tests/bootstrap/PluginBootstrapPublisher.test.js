@@ -483,13 +483,13 @@ describe("PluginBootstrapPublisher", () => {
 
         expect(() => publisher.publishAll({
             catalog: [{
-                pluginId: "LegacyPanel",
+                pluginId: "TopLevelPlacementPanel",
                 pluginType: "visible",
                 runtime: {
                     lazyLoad: true
                 },
                 self: {
-                    src: "dist/legacy-panel.js",
+                    src: "dist/top-level-placement-panel.js",
                     type: "module"
                 },
                 transport: {
@@ -500,12 +500,12 @@ describe("PluginBootstrapPublisher", () => {
             }],
             assembly: [{
                 target: {
-                    pluginId: "LegacyPanel",
+                    pluginId: "TopLevelPlacementPanel",
                     instanceId: null
                 },
                 placementArea: "palettes",
                 menus: [{
-                    path: "Window/Legacy"
+                    path: "Window/TopLevel"
                 }]
             }]
         })).toThrow("Assembly entry placement must be declared as presentation.placementArea");

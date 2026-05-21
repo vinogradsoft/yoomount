@@ -50,7 +50,7 @@ export default class PluginUI extends ComponentUI {
     }
 
     /**
-     * Return native DOM element for jQuery compatibility with legacy plugins
+     * Return native DOM element for external plugin code that expects DOM APIs.
      */
     getHtml(component) {
         let domEl;
