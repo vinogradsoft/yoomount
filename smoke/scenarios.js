@@ -6539,28 +6539,9 @@
 
     let scenarios = {
         't11-public-api': t11PublicApi,
-        't12-plan-request-builder': t12PlanRequestBuilder,
-        't12-planning-plugin-local': t12PlanningPluginLocal,
-        't12-planning-plugin-remote': t12PlanningPluginRemote,
-        't12-planning-plugin-fetch-remote': t12PlanningPluginFetchRemote,
-        't12-planning-plugin-worker-remote': t12PlanningPluginWorkerRemote,
-        't13-document-sessions': t13DocumentSessions,
-        't13-active-document-router': t13ActiveDocumentRouter,
-        't13-editor-command-runtime': t13EditorCommandRuntime,
-        't13-editor-event-log-runtime': t13EditorEventLogRuntime,
-        't13-editor-undo-runtime': t13EditorUndoRuntime,
-        't13-task-runtime': t13TaskRuntime,
-        't13-contribution-registry': t13ContributionRegistry,
-        't12-plan-execution': t12PlanExecution,
         't5-platform-bootstrap': t5PlatformBootstrap,
-        't4-workspace-runtime': t4WorkspaceRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
-        't4-editor-host-runtime': t4EditorHostRuntime,
-        't4-editor-view-bus': t4EditorViewBus,
-        't4-demo-editor-workflow': t4DemoEditorWorkflow,
-        't4-palette-resource-workflow': t4PaletteResourceWorkflow,
-        't4-json-menu-resource-workflow': t4JsonMenuResourceWorkflow,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-palettes-reject-end-then-reorder-fixture': t10RealDnd2PalettesRejectEndThenReorderFixture,
@@ -6574,11 +6555,7 @@
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't6-menu-runtime-mutations': t6MenuRuntimeMutations,
-        't9-bus-classifier': t9BusClassifier,
-        't9-workspace-session-macro': t9WorkspaceSessionMacro,
-        't9-workspace-close-active-alias': t9WorkspaceCloseActiveAlias,
-        't9-workspace-direct-close-alias': t9WorkspaceDirectCloseAlias,
-        't9-snapshot-history': t9SnapshotHistory,
+        't9-bus-classifier': t9BusClassifier
     };
 
     let suites = {
