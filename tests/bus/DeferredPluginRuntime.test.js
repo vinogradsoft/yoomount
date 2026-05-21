@@ -1617,7 +1617,7 @@ describe("DeferredPluginRuntime", () => {
         expect(runtime.getActivationDiagnostics("LazyMissingSelf")).toEqual({
             canActivate: false,
             endpointSupported: true,
-            loaderMode: "legacy-dom",
+            loaderMode: "classic-script",
             selfSrc: null,
             issues: [{
                 code: "missing-self",

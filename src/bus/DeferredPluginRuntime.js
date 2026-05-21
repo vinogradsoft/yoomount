@@ -237,7 +237,7 @@ function resolveLoaderMode(registerMeta = null, self = null) {
         ? registerMeta.loader
         : null;
     return resolveString(loader != null ? loader.mode : null)
-        || (self != null && self.type === "module" ? "dom-module" : "legacy-dom");
+        || (self != null && self.type === "module" ? "dom-module" : "classic-script");
 }
 
 function createActivationIssue(code, message, details = null) {

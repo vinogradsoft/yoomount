@@ -2,7 +2,7 @@ import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import GlobalPluginResolver from "./GlobalPluginResolver";
 import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
 
-export default class LegacyDomPluginLoadStrategy {
+export default class ClassicScriptPluginLoadStrategy {
 
     constructor(assetLoader = new DocumentHeadAssetLoader(), pluginResolver = new GlobalPluginResolver()) {
         this.assetLoader = assetLoader;

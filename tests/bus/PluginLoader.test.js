@@ -124,8 +124,8 @@ describe("PluginLoader", () => {
             }))
         };
         let strategyRecord = {
-            name: "legacy-dom",
-            requestedName: "legacy-dom",
+            name: "classic-script",
+            requestedName: "classic-script",
             fallback: false,
             strategy: {
                 clear: vi.fn(),

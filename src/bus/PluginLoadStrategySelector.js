@@ -1,16 +1,16 @@
 import DomModulePluginLoadStrategy from "./DomModulePluginLoadStrategy";
-import LegacyDomPluginLoadStrategy from "./LegacyDomPluginLoadStrategy";
+import ClassicScriptPluginLoadStrategy from "./ClassicScriptPluginLoadStrategy";
 
-export const LEGACY_DOM_PLUGIN_LOAD_STRATEGY = 'legacy-dom';
+export const CLASSIC_SCRIPT_PLUGIN_LOAD_STRATEGY = 'classic-script';
 export const DOM_MODULE_PLUGIN_LOAD_STRATEGY = 'dom-module';
 
 export default class PluginLoadStrategySelector {
 
     constructor(
-        defaultStrategy = new LegacyDomPluginLoadStrategy(),
+        defaultStrategy = new ClassicScriptPluginLoadStrategy(),
         domModuleStrategy = new DomModulePluginLoadStrategy()
     ) {
-        this.defaultStrategyName = LEGACY_DOM_PLUGIN_LOAD_STRATEGY;
+        this.defaultStrategyName = CLASSIC_SCRIPT_PLUGIN_LOAD_STRATEGY;
         this.strategies = new Map([
             [this.defaultStrategyName, defaultStrategy],
             [DOM_MODULE_PLUGIN_LOAD_STRATEGY, domModuleStrategy]
