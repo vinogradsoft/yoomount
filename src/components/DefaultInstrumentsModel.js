@@ -9,10 +9,7 @@ function resolveItemPluginRef(item = null) {
         return null;
     }
 
-    return normalizeHostedPluginRef(item.target || {
-        pluginId: item.name,
-        instanceId: item.instanceId
-    });
+    return normalizeHostedPluginRef(item.target);
 }
 
 export default class DefaultInstrumentsModel extends AbstractInstrumentsModel {

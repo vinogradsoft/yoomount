@@ -45,10 +45,7 @@ function resolveItemTarget(item = null) {
         return null;
     }
 
-    return normalizeHostedPluginRef(item.target || {
-        pluginId: item.name || item.pluginId,
-        instanceId: item.instanceId
-    });
+    return normalizeHostedPluginRef(item.target);
 }
 
 function normalizeStateItem(input = null, index = 0) {
@@ -289,10 +286,7 @@ export default class Instruments extends Panel {
             return null;
         }
 
-        return normalizeHostedPluginRef(item.target || {
-            pluginId: item.name,
-            instanceId: item.instanceId
-        });
+        return normalizeHostedPluginRef(item.target);
     }
 
     createTool(item = null, index = -1) {

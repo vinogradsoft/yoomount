@@ -367,7 +367,9 @@ construction name, под которым component был создан из fact
 служебные `Slot`/`Tool` не протекают в дерево полезных компонентов.
 Hosted plugin refs внутри panel state объявляются только в `target`. Top-level
 `pluginId`/`instanceId` внутри `state.slots[]` или `state.items[]` не являются
-canonical input и не используются как fallback.
+canonical input и не используются как fallback. Для runtime model items `name`
+тоже не является plugin identity fallback; hosted plugin identity живет в
+`target`.
 
 Для `TabbedPane` вкладки тоже являются state владельца, а не дочерними полезными
 component nodes. Каноническая форма - `state.contexts`; содержимое вкладки, если

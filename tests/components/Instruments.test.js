@@ -66,7 +66,10 @@ describe("Instruments", () => {
 
         instruments.addItem({
             id: "tool-a",
-            name: "LazyTool"
+            target: {
+                pluginId: "LazyTool",
+                instanceId: null
+            }
         });
 
         expect(instruments.modelHandler.currentContainer).toBeFalsy();
@@ -158,15 +161,24 @@ describe("Instruments", () => {
 
         instruments.addItem({
             id: "tool-a",
-            name: "Alpha"
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
         });
         instruments.addItem({
             id: "tool-b",
-            name: "Beta"
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
         });
         instruments.addItem({
             id: "tool-c",
-            name: "Gamma"
+            target: {
+                pluginId: "Gamma",
+                instanceId: null
+            }
         });
         instruments.setSelected(1);
 
@@ -262,6 +274,18 @@ describe("Instruments", () => {
         expect(instruments.getModel().items).toEqual([]);
     });
 
+    it("does not use direct item name as plugin identity", () => {
+        let instruments = new Instruments();
+
+        instruments.addItem({
+            id: "tool-a",
+            name: "LegacyTool"
+        });
+
+        expect(instruments.resolveItemPluginRef(instruments.getModel().items[0])).toBe(null);
+        expect(instruments.getStateEnvironment().items).toBeUndefined();
+    });
+
     it("projects model items into tool children with fallback icon markup", () => {
         let instruments = new Instruments();
         instruments.bus = {
@@ -279,7 +303,10 @@ describe("Instruments", () => {
 
         instruments.addItem({
             id: "tool-a",
-            name: "PlugVis"
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            }
         });
 
         let tools = instruments.getTools();
@@ -295,15 +322,24 @@ describe("Instruments", () => {
 
         instruments.addItem({
             id: "tool-a",
-            name: "Alpha"
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
         });
         instruments.addItem({
             id: "tool-b",
-            name: "Beta"
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
         });
         instruments.addItem({
             id: "tool-c",
-            name: "Gamma"
+            target: {
+                pluginId: "Gamma",
+                instanceId: null
+            }
         });
 
         expect(instruments.moveItemById("tool-a", "tool-c", "before")).toBe(true);
