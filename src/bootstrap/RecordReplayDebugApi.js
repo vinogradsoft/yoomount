@@ -1,4 +1,8 @@
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
+import {
+    createBusTraceDiagnostics,
+    getBusTraceChain
+} from "../bus/BusTraceDiagnostics";
 
 function resolveRuntimeBus(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -63,6 +67,20 @@ export function createRecordReplayDebugApi(getRuntime = null) {
             return bus != null && typeof bus.getRecordReplayLogs === "function"
                 ? bus.getRecordReplayLogs()
                 : new Map();
+        },
+        getTraceDiagnostics(key) {
+            let bus = resolveRuntimeBus(getRuntime);
+            let records = bus != null && typeof bus.getRecordReplayLog === "function"
+                ? bus.getRecordReplayLog(key)
+                : null;
+            return createBusTraceDiagnostics(records);
+        },
+        getTraceChain(correlationId, key) {
+            let bus = resolveRuntimeBus(getRuntime);
+            let records = bus != null && typeof bus.getRecordReplayLog === "function"
+                ? bus.getRecordReplayLog(key)
+                : null;
+            return getBusTraceChain(records, correlationId);
         },
         createPreflight(records, options = {}) {
             return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options);

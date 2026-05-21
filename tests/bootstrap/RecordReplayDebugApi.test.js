@@ -8,7 +8,32 @@ describe("RecordReplayDebugApi", () => {
 
     it("exposes bus-scoped recordReplay debug accessors", () => {
         let recorderLog = [{
-            normalizedName: "WORKSPACE_OPEN_CONTEXT"
+            phase: "send",
+            normalizedName: "WORKSPACE_OPEN_CONTEXT",
+            raw: {
+                head: "job",
+                body: {
+                    name: "WORKSPACE_OPEN_CONTEXT",
+                    meta: {
+                        messageId: "msg-open",
+                        correlationId: "corr-open"
+                    }
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "WORKSPACE_SELECT_CONTEXT",
+            raw: {
+                head: "job",
+                body: {
+                    name: "WORKSPACE_SELECT_CONTEXT",
+                    meta: {
+                        messageId: "msg-select",
+                        correlationId: "corr-open",
+                        causationId: "msg-open"
+                    }
+                }
+            }
         }];
         let registry = {
             id: "registry"
@@ -60,6 +85,19 @@ describe("RecordReplayDebugApi", () => {
         expect(api.getReplayContributionRegistry()).toBe(registry);
         expect(api.getRecorderLog()).toBe(recorderLog);
         expect(api.getRecorderLogs()).toEqual(new Map([["__CH_BUS_RECORDER_LOG__", recorderLog]]));
+        expect(api.getTraceDiagnostics().chains).toEqual([expect.objectContaining({
+            correlationId: "corr-open",
+            messageCount: 2,
+            rootMessageIds: ["msg-open"],
+            edges: [expect.objectContaining({
+                fromMessageId: "msg-open",
+                toMessageId: "msg-select"
+            })]
+        })]);
+        expect(api.getTraceChain("corr-open")).toEqual(expect.objectContaining({
+            correlationId: "corr-open",
+            messageCount: 2
+        }));
     });
 
     it("syncs the grouped debug namespace only when recordReplay.debug is enabled", () => {

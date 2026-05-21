@@ -635,6 +635,12 @@ messages, если их нет. Если message отправлен во вре�
 semantic message, runtime также проставляет `causationId` от текущего
 `messageId`. Plugin sender добавляет `meta.source`, когда runtime identity
 plugin instance известна.
+Trace chain diagnostics строятся из recorder records через
+`createBusTraceDiagnostics(records)`. Debug API
+`__CH_BOOTSTRAP_DEBUG__.recordReplay` дополнительно дает
+`getTraceDiagnostics(logKey)` и `getTraceChain(correlationId, logKey)`: они
+показывают messages, chains, causation edges, roots/orphans/duplicates и warnings
+без влияния на routing/replay.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causation-without-correlation` и
 `repeated-message-id`/`repeated-causality-key`. Эти предупреждения не делают

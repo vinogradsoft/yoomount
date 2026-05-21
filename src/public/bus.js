@@ -107,6 +107,10 @@ export {
     enrichBusMessageTrace
 } from "../bus/BusMessageTrace";
 export {
+    createBusTraceDiagnostics,
+    getBusTraceChain
+} from "../bus/BusTraceDiagnostics";
+export {
     BUS_RECORDER_MODES,
     recordBusDispatch,
     recordBusSend,
