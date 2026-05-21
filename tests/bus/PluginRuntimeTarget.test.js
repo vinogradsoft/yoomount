@@ -65,4 +65,26 @@ describe("PluginRuntimeTarget", () => {
         })).toThrow("Plugin runtime target identity fields must agree");
     });
 
+    it("rejects instanceName in runtime targets", () => {
+        expect(() => normalizePluginRuntimeTarget({
+            target: {
+                pluginId: "InspectorTool",
+                instanceName: "rightInspectorTool"
+            }
+        })).toThrow("Plugin runtime target instance identity must use instanceId");
+
+        expect(() => normalizePluginRuntimeTarget({
+            pluginId: "InspectorTool",
+            instanceName: "rightInspectorTool"
+        })).toThrow("Plugin runtime target instance identity must use instanceId");
+
+        expect(() => createPluginRuntimeTargetKey({
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool",
+                instanceName: "rightInspectorTool"
+            }
+        })).toThrow("Plugin runtime target instance identity must use instanceId");
+    });
+
 });

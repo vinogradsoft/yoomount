@@ -25,8 +25,12 @@ function normalizeTargetObject(target = null) {
         return null;
     }
 
+    if (Object.prototype.hasOwnProperty.call(target, "instanceName")) {
+        throw new Error("Plugin runtime target instance identity must use instanceId");
+    }
+
     let pluginId = resolveString(target.pluginId);
-    let instanceId = resolveString(target.instanceId) || resolveString(target.instanceName);
+    let instanceId = resolveString(target.instanceId);
     if (pluginId == null && instanceId == null) {
         return null;
     }

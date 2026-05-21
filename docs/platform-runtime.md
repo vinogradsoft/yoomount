@@ -110,6 +110,9 @@ Generic runtime target normalizer принимает canonical `target` и пр�
 форму `{pluginId, instanceId}` только как разные входные формы. Объект, где
 nested `target` задан вместе с top-level `pluginId`/`instanceId`/`instanceName`,
 отклоняется: identity не должна жить в двух местах сразу.
+В runtime target поле `instanceName` не является alias для `instanceId`: такие
+ссылки отклоняются, даже если значение совпадает с существующим runtime
+`instanceName`.
 
 Runtime contract живого component instance принадлежит самому instance. Global
 `PluginDefinitionRegistry` не должен быть единственным источником instance-specific

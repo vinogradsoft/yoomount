@@ -355,7 +355,7 @@ describe("PluginReferenceResolver", () => {
 
         expect(resolver.resolve({
             pluginId: "LazyViewer",
-            instanceName: "rightViewer"
+            instanceId: "rightViewer"
         }, {
             activateDeferred: true
         })).toBe(null);
