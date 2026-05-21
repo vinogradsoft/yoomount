@@ -173,7 +173,9 @@ entry (`target.instanceId`, `runtime.instanceName`, `overrides.runtime.instanceN
 хранят identity только в `target`; downstream assembly consumers должны читать их
 через runtime target helpers. Assembly lookup references могут использовать
 короткую форму `{pluginId, instanceId}` или wrapper `{target: {...}}`, но не обе
-формы в одном объекте.
+формы в одном объекте. `target.instanceName` в assembly entry и `instanceName` в
+lookup reference не являются alias: конкретный instance указывается только через
+`instanceId`.
 
 Plugin config в runtime config имеет только canonical форму объекта:
 `plugins.catalog` содержит plugin definitions, `plugins.assembly` содержит

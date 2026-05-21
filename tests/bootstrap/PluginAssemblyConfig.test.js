@@ -429,6 +429,54 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
+    it("rejects assembly target instanceName aliases", () => {
+        let config = {
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceName: "leftPanel"
+                }
+            }]
+        };
+
+        expect(() => resolvePluginAssemblyEntryInstanceId(config.assembly[0]))
+            .toThrow("Plugin assembly target instance identity must use instanceId");
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Plugin assembly target instance identity must use instanceId");
+        expect(diagnosePluginAssemblyConfig(config)).toEqual({
+            healthy: false,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Plugin assembly target instance identity must use instanceId"
+                })
+            ]
+        });
+    });
+
     it("rejects assembly entries with split instance identity", () => {
         let config = {
             catalog: [{

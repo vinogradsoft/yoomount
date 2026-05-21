@@ -47,8 +47,11 @@ function resolveAssemblyEntryInstanceId(entry = null) {
         ? entry.target
         : null;
 
-    return resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null);
+    if (target != null && Object.prototype.hasOwnProperty.call(target, "instanceName")) {
+        throw new Error("Plugin assembly target instance identity must use instanceId");
+    }
+
+    return resolveString(target != null ? target.instanceId : null);
 }
 
 function collectAssemblyEntryInstanceIdentityValues(entry = null) {
@@ -71,7 +74,6 @@ function collectAssemblyEntryInstanceIdentityValues(entry = null) {
 
     return [
         resolveString(target != null ? target.instanceId : null),
-        resolveString(target != null ? target.instanceName : null),
         resolveString(runtime != null ? runtime.instanceId : null),
         resolveString(runtime != null ? runtime.instanceName : null),
         resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
@@ -184,6 +186,8 @@ function assertNoTopLevelAssemblyPlacement(entry = null) {
 }
 
 function assertAssemblyEntryTargetPluginId(entry = null) {
+    resolveAssemblyEntryInstanceId(entry);
+
     if (resolvePluginAssemblyEntryPluginId(entry) == null) {
         throw new Error("Assembly entry target.pluginId is required");
     }

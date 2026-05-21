@@ -175,6 +175,34 @@ describe("PluginAssemblyRegistry", () => {
         })).toThrow("Plugin assembly reference identity must use either target or top-level fields");
     });
 
+    it("rejects instanceName aliases in assembly targets and references", () => {
+        expect(() => new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceName: "rightPanel"
+            }
+        }])).toThrow("Plugin assembly target instance identity must use instanceId");
+
+        let registry = new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "rightPanel"
+            }
+        }]);
+
+        expect(() => registry.getEntry({
+            target: {
+                pluginId: "GenericPanel",
+                instanceName: "rightPanel"
+            }
+        })).toThrow("Plugin assembly target instance identity must use instanceId");
+
+        expect(() => registry.getEntry({
+            pluginId: "GenericPanel",
+            instanceName: "rightPanel"
+        })).toThrow("Plugin assembly reference instance identity must use instanceId");
+    });
+
     it("rejects top-level placement on assembly entries", () => {
         expect(() => new PluginAssemblyRegistry([{
             target: {

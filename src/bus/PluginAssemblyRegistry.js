@@ -25,8 +25,12 @@ function normalizeTargetObject(target = null) {
         return null;
     }
 
+    if (Object.prototype.hasOwnProperty.call(target, "instanceName")) {
+        throw new Error("Plugin assembly target instance identity must use instanceId");
+    }
+
     let pluginId = resolveString(target.pluginId);
-    let instanceId = resolveString(target.instanceId) || resolveString(target.instanceName);
+    let instanceId = resolveString(target.instanceId);
     if (pluginId == null && instanceId == null) {
         return null;
     }
@@ -68,8 +72,12 @@ function normalizeReference(ref = null) {
         throw new Error("Plugin assembly reference identity must use either target or top-level fields");
     }
 
+    if (Object.prototype.hasOwnProperty.call(ref, "instanceName")) {
+        throw new Error("Plugin assembly reference instance identity must use instanceId");
+    }
+
     let ownPluginId = resolveString(ref.pluginId);
-    let ownInstanceId = resolveString(ref.instanceId) || resolveString(ref.instanceName);
+    let ownInstanceId = resolveString(ref.instanceId);
     let pluginId = target != null && target.pluginId != null ? target.pluginId : ownPluginId;
     let instanceId = target != null && target.instanceId != null ? target.instanceId : ownInstanceId;
     if (pluginId == null && instanceId == null) {
@@ -108,7 +116,6 @@ function collectEntryInstanceIdentityValues(input = null) {
 
     return [
         resolveString(target != null ? target.instanceId : null),
-        resolveString(target != null ? target.instanceName : null),
         resolveString(runtime != null ? runtime.instanceId : null),
         resolveString(runtime != null ? runtime.instanceName : null),
         resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
