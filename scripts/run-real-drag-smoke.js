@@ -393,19 +393,6 @@ function dispatchMouse(client, type, x, y, extra = {}) {
     }, extra));
 }
 
-function isPaletteWorkspaceScenario(scenario) {
-    return scenario === 't10-real-drag-palette-workspace-fixture';
-}
-
-function isRejectScenario(scenario) {
-    return scenario === 't10-real-drag-reject-fixture';
-}
-
-function isTabReorderScenario(scenario) {
-    return scenario === 't10-real-drag-tab-reorder-fixture' ||
-        scenario === 't10-real-drag-tab-reorder-hit-area-fixture';
-}
-
 const DND2_SCENARIO_CONTRACTS = {
     't10-real-dnd2-palettes-reorder-fixture': {
         expectedLabels: ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'],
@@ -538,26 +525,6 @@ function isFinalReportReady(scenario, report) {
         return false;
     }
 
-    if (isPaletteWorkspaceScenario(scenario)) {
-        return report.tabCount === 1;
-    }
-
-    if (isRejectScenario(scenario)) {
-        return report.body != null &&
-            report.body.active === false &&
-            report.overlay != null &&
-            report.overlay.visible === false &&
-            report.lastCompletedSession != null &&
-            report.lastCompletedSession.state === 'cancelled';
-    }
-
-    if (isTabReorderScenario(scenario)) {
-        return Array.isArray(report.labels) &&
-            report.labels[0] === 'Tab 3' &&
-            report.labels[1] === 'Tab 1' &&
-            report.labels[2] === 'Tab 2';
-    }
-
     if (isDnd2Scenario(scenario)) {
         return labelsEqual(report.labels, getDnd2ExpectedLabels(scenario)) &&
             report.body != null &&
@@ -582,61 +549,6 @@ function isSuccessfulResult(scenario, result) {
 
     if (!commonStartOk) {
         return false;
-    }
-
-    if (isPaletteWorkspaceScenario(scenario)) {
-        return report.hover.body.accept === true &&
-            report.hover.body.target != null &&
-            report.hover.overlay.visible === true &&
-            report.hover.overlay.accept === true &&
-            report.hover.overlay.positionMode === 'cursor' &&
-            report.start.tabCount === 0 &&
-            report.hover.tabCount === 0 &&
-            report.afterDrop.tabCount === 1 &&
-            Array.isArray(report.afterDrop.labels) &&
-            report.afterDrop.labels[0] === 'Probe Palette Item' &&
-            report.afterDrop.openedLabel === 'Probe Palette Item' &&
-            report.afterDrop.openedResourceRef === 'ProbePalettePlugin';
-    }
-
-    if (isRejectScenario(scenario)) {
-        return report.hover.body.reject === true &&
-            report.hover.body.accept === false &&
-            report.hover.body.target != null &&
-            report.hover.overlay.visible === true &&
-            report.hover.overlay.reject === true &&
-            report.hover.overlay.accept === false &&
-            report.hover.overlay.positionMode === 'cursor' &&
-            report.start.tabCount === 0 &&
-            report.hover.tabCount === 0 &&
-            report.hover.overlay.effectText === 'blocked-target' &&
-            report.hover.targetReject === true &&
-            report.hover.targetAccept === false &&
-            report.afterDrop.dropCalls === 0 &&
-            report.afterDrop.lastCompletedSession != null &&
-            report.afterDrop.lastCompletedSession.state === 'cancelled' &&
-            report.afterDrop.lastCompletedSession.activeTargetId === null &&
-            report.afterDrop.body.active === false &&
-            report.afterDrop.overlay.visible === false;
-    }
-
-    if (isTabReorderScenario(scenario)) {
-        return report.hover.body.accept === true &&
-            report.hover.body.target != null &&
-            report.hover.overlay.visible === true &&
-            report.hover.overlay.accept === true &&
-            report.hover.overlay.positionMode === 'cursor' &&
-            report.start.tabCount === 3 &&
-            report.hover.tabCount === 3 &&
-            report.hover.body.effect === 'move' &&
-            report.hover.overlay.effectValue === 'move' &&
-            Array.isArray(report.afterDrop.labels) &&
-            report.afterDrop.labels[0] === 'Tab 3' &&
-            report.afterDrop.labels[1] === 'Tab 1' &&
-            report.afterDrop.labels[2] === 'Tab 2' &&
-            report.afterDrop.activeLabel === 'Tab 3' &&
-            typeof report.afterDrop.activeContextId === 'string' &&
-            report.afterDrop.activeContextId.length > 0;
     }
 
     if (isDnd2Scenario(scenario)) {
@@ -734,13 +646,6 @@ async function runRealDrag(client, scenario, geometry) {
         buttons: 0,
         clickCount: 1
     });
-
-    if (isRejectScenario(scenario)) {
-        await evaluateValue(
-            client,
-            'window.__CH_REAL_DRAG_FIXTURE__.finalizeReject()'
-        );
-    }
 
     let finalReport = await waitFor(async function () {
         let report = await evaluateValue(

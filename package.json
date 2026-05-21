@@ -20,11 +20,7 @@
         "smoke:drag:dnd2:strip-reject-end": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture",
         "smoke:drag:dnd2:strip-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-transfer-fixture",
         "smoke:drag:dnd2:strip-empty-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-empty-transfer-fixture",
-        "smoke:drag:dnd2:tabs": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-reorder-fixture",
-        "smoke:drag:legacy": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-palette-workspace-fixture",
-        "smoke:drag:legacy:reject": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-reject-fixture",
-        "smoke:drag:legacy:tab": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-tab-reorder-fixture",
-        "smoke:drag:legacy:tab-area": "node scripts/run-real-drag-smoke.js --scenario t10-real-drag-tab-reorder-hit-area-fixture"
+        "smoke:drag:dnd2:tabs": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-reorder-fixture"
     },
     "keywords": [],
     "author": "",

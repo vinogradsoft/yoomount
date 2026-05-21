@@ -181,9 +181,8 @@ npm run smoke:drag
 forbidden-position `HorizontalDndStrip`, `HorizontalDndStrip` transfer,
 empty `HorizontalDndStrip` transfer, `TabbedPane`.
 
-Старые real-drag проверки старого DnD runtime оставлены только под явным
-префиксом `smoke:drag:legacy:*`. Они не являются acceptance-критерием для
-`src/dnd2`.
+Старые real-drag проверки прежнего DnD runtime удалены. Acceptance-критерий
+для браузерного DnD сейчас только `src/dnd2`.
 
 Следующие этапы:
 - composite ghost для сложных компонентов
