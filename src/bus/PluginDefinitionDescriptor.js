@@ -343,8 +343,7 @@ export function resolvePluginDefinitionInstanceId(input = null) {
         || resolveString(runtime != null ? runtime.instanceId : null)
         || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
-        || resolveString(target != null ? target.instanceId : null)
-        || resolveString(target != null ? target.instanceName : null);
+        || resolveString(target != null ? target.instanceId : null);
 }
 
 export function createPluginDefinitionDescriptor(input = null) {
