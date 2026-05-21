@@ -680,6 +680,13 @@ LLM или другой planner в будущем должен предлага�
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
 сообщения шины.
 
+Replay поддерживает базовые remap rules в `automation.recordReplay.replay.remap`:
+`contextIds` заменяет recorded context ids в `meta.contextId`, `meta.id` и
+`meta.tabId`, `instanceIds` заменяет `meta.instanceId`,
+`meta.source.instanceId` и `meta.target.instanceId`. Remap применяется до route
+validation и send. Workspace `contextAlias` остается более высоким policy layer:
+его продолжает обслуживать workspace replay contribution pack.
+
 Worker не должен становиться владельцем доменной логики. Он переносит,
 координирует, записывает и воспроизводит цепочки, но смысл изменения остается у
 плагинов, models, capabilities и adapters.

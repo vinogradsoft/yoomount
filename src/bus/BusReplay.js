@@ -6,6 +6,11 @@ import {
 import {
     createBusMessageFilterDecision
 } from "./BusMessageFilterDecision";
+import {
+    applyBusReplayRemap,
+    mergeBusReplayRemapConfig,
+    normalizeBusReplayRemapConfig
+} from "./BusReplayRemap";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 
 function cloneValue(value) {
@@ -91,6 +96,10 @@ function mergeReplayOptions(bus = null, options = {}) {
         merged.excludeRooms = base.excludeRooms.slice();
     }
 
+    merged.remap = mergeBusReplayRemapConfig(
+        base != null && isPlainObject(base.remap) ? base.remap : null,
+        isPlainObject(options.remap) ? options.remap : null
+    );
     merged.delayMs = normalizeInteger(merged.delayMs, 0);
     return merged;
 }
@@ -155,6 +164,7 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
     let items = Array.isArray(records) ? records : [];
     let plan = [];
     let skipped = [];
+    let remap = normalizeBusReplayRemapConfig(options.remap);
 
     for (let i = 0; i < items.length; i++) {
         let item = items[i];
@@ -205,14 +215,16 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             continue;
         }
 
+        let remapDecision = applyBusReplayRemap(cloneValue(raw), remap);
         plan.push({
             index: i,
             normalizedName: normalizedName,
             family: classification.family,
             room: classification.room,
-            causality: resolveBusMessageCausality(raw),
-            causalityKey: createBusMessageCausalityKey(raw, classification),
-            raw: cloneValue(raw)
+            causality: resolveBusMessageCausality(remapDecision.raw),
+            causalityKey: createBusMessageCausalityKey(remapDecision.raw, classification),
+            remap: remapDecision.applied,
+            raw: remapDecision.raw
         });
     }
 

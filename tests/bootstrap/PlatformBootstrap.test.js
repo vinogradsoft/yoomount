@@ -183,6 +183,10 @@ describe("PlatformBootstrap", () => {
             excludeNames: [],
             excludeFamilies: [],
             excludeRooms: [],
+            remap: {
+                contextIds: {},
+                instanceIds: {}
+            },
             delayMs: 12
         });
         expect(bus.getRecorderConfig()).toEqual(expect.objectContaining({

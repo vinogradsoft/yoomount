@@ -468,6 +468,98 @@ describe("BusReplay", () => {
         expect(sent[0].body.room).toBe("workspace.document.selection");
     });
 
+    it("applies context and instance id remap before route validation and send", async () => {
+        let routeChecks = [];
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
+            raw: {
+                head: "job",
+                body: {
+                    name: "DOCUMENT_SAVE",
+                    family: "command",
+                    room: "workspace.document",
+                    meta: {
+                        contextId: "ctx-recorded",
+                        source: {
+                            pluginId: "SavePanel",
+                            instanceId: "save-panel-recorded"
+                        },
+                        target: {
+                            pluginId: "DocumentEditor",
+                            instanceId: "editor-recorded"
+                        }
+                    }
+                }
+            }
+        }];
+
+        let result = await replayBusRecords(bus, records, {
+            allow: ["DOCUMENT_SAVE"],
+            remap: {
+                contextIds: {
+                    "ctx-recorded": "ctx-live"
+                },
+                instanceIds: {
+                    "save-panel-recorded": "save-panel-live",
+                    "editor-recorded": "editor-live"
+                }
+            }
+        });
+
+        expect(result.ok).toBe(true);
+        expect(routeChecks).toEqual([expect.objectContaining({
+            name: "DOCUMENT_SAVE",
+            meta: {
+                contextId: "ctx-live",
+                source: {
+                    pluginId: "SavePanel",
+                    instanceId: "save-panel-live"
+                },
+                target: {
+                    pluginId: "DocumentEditor",
+                    instanceId: "editor-live"
+                }
+            },
+            family: "command",
+            room: "workspace.document"
+        })]);
+        expect(sent).toEqual([expect.objectContaining({
+            body: expect.objectContaining({
+                meta: {
+                    contextId: "ctx-live",
+                    source: {
+                        pluginId: "SavePanel",
+                        instanceId: "save-panel-live"
+                    },
+                    target: {
+                        pluginId: "DocumentEditor",
+                        instanceId: "editor-live"
+                    }
+                }
+            })
+        })]);
+    });
+
     it("reports causality warnings without blocking replay preflight", () => {
         let bus = {
             getSender() {

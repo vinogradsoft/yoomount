@@ -134,6 +134,12 @@ export {
     replayBusRecords
 } from "../bus/BusReplay";
 export {
+    applyBusReplayRemap,
+    hasBusReplayRemapRules,
+    mergeBusReplayRemapConfig,
+    normalizeBusReplayRemapConfig
+} from "../bus/BusReplayRemap";
+export {
     default as ReplayContributionRegistry,
     createReplayContributionRegistry,
     resolveReplayContributionRegistry

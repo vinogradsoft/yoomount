@@ -1,5 +1,6 @@
 import {BUS_RECORDER_MODES} from "../bus/BusRecorder";
 import {listBusRecordableFamilyProfiles} from "../bus/BusRecordableFamilyPolicy";
+import {normalizeBusReplayRemapConfig} from "../bus/BusReplayRemap";
 
 export const RECORD_REPLAY_RECORDER_PHASES = Object.freeze([
     "send",
@@ -127,6 +128,7 @@ export function normalizeReplayConfig(input = null) {
         excludeNames: normalizeStringArray(source.excludeNames),
         excludeFamilies: normalizeStringArray(source.excludeFamilies),
         excludeRooms: normalizeStringArray(source.excludeRooms),
+        remap: normalizeBusReplayRemapConfig(source.remap),
         delayMs: normalizePositiveInteger(source.delayMs) || 0
     };
 }

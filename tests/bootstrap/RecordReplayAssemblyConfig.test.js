@@ -23,6 +23,14 @@ describe("RecordReplayAssemblyConfig", () => {
             replay: {
                 allowlistProfile: "session",
                 allow: ["A", "A", "C"],
+                remap: {
+                    contextIds: {
+                        "ctx-old": "ctx-new"
+                    },
+                    instanceIds: {
+                        "panel-old": "panel-new"
+                    }
+                },
                 delayMs: 10
             },
             recorder: {
@@ -52,6 +60,14 @@ describe("RecordReplayAssemblyConfig", () => {
                 excludeNames: [],
                 excludeFamilies: [],
                 excludeRooms: [],
+                remap: {
+                    contextIds: {
+                        "ctx-old": "ctx-new"
+                    },
+                    instanceIds: {
+                        "panel-old": "panel-new"
+                    }
+                },
                 delayMs: 10
             },
             recorder: {
