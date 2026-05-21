@@ -554,10 +554,8 @@ export default class DeferredPluginRuntime {
             : DEFERRED_ENDPOINT_STATES.DETACHED);
 
         let registerMeta = cloneValue(definition.registerMeta);
-        delete registerMeta.pluginId;
-        delete registerMeta.instanceId;
-        delete registerMeta.instanceName;
         registerMeta.target = {
+            ...(registerMeta.target != null && typeof registerMeta.target === "object" ? registerMeta.target : {}),
             pluginId: record.pluginId,
             instanceId: record.instanceId
         };

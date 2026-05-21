@@ -770,8 +770,10 @@ describe("PluginAssemblyConfig", () => {
                 room: "workspace.right.panel"
             },
             registerMeta: {
-                pluginId: "GenericPanel",
-                instanceId: "rightPanel",
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "rightPanel"
+                },
                 loader: {
                     mode: "dom-module"
                 },

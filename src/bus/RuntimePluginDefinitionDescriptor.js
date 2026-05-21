@@ -133,12 +133,12 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
         runtime.room = room;
     }
     let registerMeta = {
-        pluginId: pluginId,
+        target: {
+            pluginId: pluginId,
+            instanceId: instanceName
+        },
         self: null
     };
-    if (instanceName != null) {
-        registerMeta.instanceName = instanceName;
-    }
     return {
         pluginId: pluginId,
         manifest: {

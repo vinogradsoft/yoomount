@@ -206,8 +206,11 @@ describe("RuntimePluginDefinitionDescriptor", () => {
                 subscribe: {}
             },
             registerMeta: {
-                pluginId: "TopBar",
-                instanceName: "topBar"
+                target: {
+                    pluginId: "TopBar",
+                    instanceId: "topBar"
+                },
+                self: null
             },
             manifest: {
                 identity: {

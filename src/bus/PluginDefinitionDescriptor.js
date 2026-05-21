@@ -297,6 +297,25 @@ function resolveInlineRuntimeRoom(pluginConfig) {
     return resolveString(runtime != null ? runtime.room : null);
 }
 
+function normalizeRegisterMeta(registerMeta = null, pluginId = null, instanceId = null) {
+    let normalized = registerMeta != null && typeof registerMeta === "object"
+        ? cloneDescriptorValue(registerMeta)
+        : {};
+    delete normalized.pluginId;
+    delete normalized.instanceId;
+    delete normalized.instanceName;
+
+    let currentTarget = normalized.target != null && typeof normalized.target === "object"
+        ? cloneDescriptorValue(normalized.target)
+        : {};
+    normalized.target = {
+        ...currentTarget,
+        pluginId: pluginId,
+        instanceId: instanceId
+    };
+    return normalized;
+}
+
 export function resolvePluginDefinitionInstanceId(input = null) {
     let definition = input != null && typeof input === "object" && input.meta != null
         ? input.meta
@@ -311,6 +330,9 @@ export function resolvePluginDefinitionInstanceId(input = null) {
     let registerMeta = definition.registerMeta != null && typeof definition.registerMeta === "object"
         ? definition.registerMeta
         : null;
+    let registerMetaTarget = registerMeta != null && registerMeta.target != null && typeof registerMeta.target === "object"
+        ? registerMeta.target
+        : null;
     let target = definition.target != null && typeof definition.target === "object"
         ? definition.target
         : null;
@@ -321,6 +343,8 @@ export function resolvePluginDefinitionInstanceId(input = null) {
         || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(registerMeta != null ? registerMeta.instanceId : null)
         || resolveString(registerMeta != null ? registerMeta.instanceName : null)
+        || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
+        || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceName : null)
         || resolveString(target != null ? target.instanceId : null)
         || resolveString(target != null ? target.instanceName : null);
 }
@@ -333,8 +357,10 @@ export function createPluginDefinitionDescriptor(input = null) {
     if (input.pluginId != null && input.runtime != null && input.transport != null && input.registerMeta != null) {
         let transport = resolveTransportDescriptor(input);
         let runtimeRoom = resolveInlineRuntimeRoom(input);
+        let pluginId = resolveString(input.pluginId);
+        let instanceId = resolvePluginDefinitionInstanceId(input);
         return {
-            pluginId: resolveString(input.pluginId),
+            pluginId: pluginId,
             manifest: input.manifest != null ? cloneDescriptorValue(input.manifest) : null,
             pluginType: resolveString(input.pluginType),
             runtime: {
@@ -347,7 +373,7 @@ export function createPluginDefinitionDescriptor(input = null) {
                 publish: resolveMessageDescriptors(transport.publish, runtimeRoom),
                 subscribe: resolveSubscribeDescriptors(transport.subscribe, runtimeRoom)
             },
-            registerMeta: cloneDescriptorValue(input.registerMeta)
+            registerMeta: normalizeRegisterMeta(input.registerMeta, pluginId, instanceId)
         };
     }
 
@@ -371,7 +397,10 @@ export function createPluginDefinitionDescriptor(input = null) {
     let pluginType = resolveString(input.pluginType)
         || (manifest != null && manifest.runtime != null && manifest.runtime.visual === true ? "visible" : null);
     let registerMeta = {
-        pluginId: pluginId,
+        target: {
+            pluginId: pluginId,
+            instanceId: resolvePluginDefinitionInstanceId(input)
+        },
         self: cloneDescriptorValue(input.self)
     };
 

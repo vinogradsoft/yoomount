@@ -362,7 +362,14 @@ function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
         && typeof definition.runtime.instanceName !== "string") {
         definition.runtime.instanceName = instanceId;
     }
-    definition.registerMeta.instanceId = instanceId;
+    let currentTarget = definition.registerMeta.target != null && typeof definition.registerMeta.target === "object"
+        ? definition.registerMeta.target
+        : {};
+    definition.registerMeta.target = {
+        ...currentTarget,
+        pluginId: definition.pluginId,
+        instanceId: instanceId
+    };
     return definition;
 }
 
