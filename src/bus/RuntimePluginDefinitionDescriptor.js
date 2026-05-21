@@ -30,18 +30,6 @@ function resolveString(value) {
         : null;
 }
 
-function getMessageNames(map) {
-    if (Array.isArray(map)) {
-        return map.filter((value) => typeof value === "string" && value.length > 0);
-    }
-
-    if (map == null || typeof map !== "object") {
-        return [];
-    }
-
-    return Object.getOwnPropertyNames(map).filter((value) => typeof value === "string" && value.length > 0);
-}
-
 function resolveDeclaredTransport(plugin, key) {
     if (plugin == null || typeof plugin.getTransportMessageDescriptors !== "function") {
         return null;
@@ -53,12 +41,8 @@ function resolveDeclaredTransport(plugin, key) {
         : null;
 }
 
-function resolveTransportInput(plugin, key, legacyMethodName) {
-    let declaredTransport = resolveDeclaredTransport(plugin, key);
-    if (declaredTransport != null) {
-        return declaredTransport;
-    }
-    return null;
+function resolveTransportInput(plugin, key) {
+    return resolveDeclaredTransport(plugin, key);
 }
 
 function resolveSupportedRuntimeProfiles(plugin) {
@@ -110,9 +94,9 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
     let pluginType = typeof plugin.getType === "function"
         ? resolveString(plugin.getType())
         : null;
-    let acceptInput = resolveTransportInput(plugin, "accept", "getAcceptMessageMap");
-    let publishInput = resolveTransportInput(plugin, "publish", "getSendMessageMap");
-    let subscribeInput = resolveTransportInput(plugin, "subscribe", "getSubscribeMessageMap");
+    let acceptInput = resolveTransportInput(plugin, "accept");
+    let publishInput = resolveTransportInput(plugin, "publish");
+    let subscribeInput = resolveTransportInput(plugin, "subscribe");
     let accept = acceptInput != null
         ? normalizeTransportMessageDescriptors(acceptInput, {
             applyDescriptor(descriptor) {

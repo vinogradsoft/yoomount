@@ -84,7 +84,7 @@ describe("RuntimePluginDefinitionDescriptor", () => {
         expect(descriptor.manifest).not.toHaveProperty("replay");
     });
 
-    it("accepts transport descriptors as the canonical runtime manifest even without legacy message maps", () => {
+    it("accepts transport descriptors as the canonical runtime manifest", () => {
         let descriptor = createRuntimePluginDefinitionDescriptor({
             getName() {
                 return "PlanningPlugin";
