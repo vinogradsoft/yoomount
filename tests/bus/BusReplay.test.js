@@ -1104,6 +1104,70 @@ describe("BusReplay", () => {
         ]);
     });
 
+    it("reports multi-message causality cycles without blocking replay preflight", () => {
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage() {
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+
+        let preflight = createBusReplayPreflight(bus, [{
+            phase: "send",
+            normalizedName: "LOOP_A",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_A",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-a",
+                        correlationId: "corr-loop",
+                        causationId: "msg-b"
+                    }
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_B",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_B",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-b",
+                        correlationId: "corr-loop",
+                        causationId: "msg-a"
+                    }
+                }
+            }
+        }], {
+            allow: ["LOOP_A", "LOOP_B"]
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(preflight.causalityWarnings).toEqual([
+            expect.objectContaining({
+                code: "causality-cycle",
+                index: 0,
+                normalizedName: "LOOP_A",
+                cycleMessageIds: ["msg-a", "msg-b"],
+                cycleIndexes: [0, 1]
+            })
+        ]);
+    });
+
     it("does not replay workspace messages without an explicit replay registry or allowlist", async () => {
         let routeChecks = [];
         let sent = [];

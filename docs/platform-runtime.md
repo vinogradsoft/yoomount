@@ -665,10 +665,10 @@ Trace chain diagnostics строятся из recorder records через
 показывают messages, chains, causation edges, roots/orphans/duplicates и warnings
 без влияния на routing/replay.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
-очевидных проблем: `self-causation`, `causation-without-correlation` и
-`repeated-message-id`/`repeated-causality-key`. Эти предупреждения не делают
-preflight `ok: false`; жесткая policy появится только после явного проектирования
-правил replay.
+очевидных проблем: `self-causation`, `causality-cycle`,
+`causation-without-correlation` и `repeated-message-id` /
+`repeated-causality-key`. Эти предупреждения не делают preflight `ok: false`;
+жесткая policy появится только после явного проектирования правил replay.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

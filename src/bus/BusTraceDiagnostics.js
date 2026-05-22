@@ -1,5 +1,6 @@
 import {classifyBusEnvelope, classifyBusMessage} from "./BusMessageClassifier";
 import {resolveBusMessageCausality} from "./BusMessageCausality";
+import {collectBusCausalityCycles} from "./BusCausalityGraph";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -165,6 +166,20 @@ function linkCausality(nodes, byMessageId, warnings) {
     }
 }
 
+function appendCycleWarnings(warnings, nodes) {
+    let nodesByIndex = new Map();
+    for (let i = 0; i < nodes.length; i++) {
+        nodesByIndex.set(nodes[i].index, nodes[i]);
+    }
+
+    let cycles = collectBusCausalityCycles(nodes);
+    for (let i = 0; i < cycles.length; i++) {
+        let cycle = cycles[i];
+        let node = nodesByIndex.get(cycle.index) || nodes[0];
+        warnings.push(createWarning("causality-cycle", node, cycle));
+    }
+}
+
 function buildChains(nodes) {
     let chainsByCorrelationId = new Map();
     let uncorrelated = [];
@@ -259,6 +274,7 @@ export function createBusTraceDiagnostics(records = []) {
     }
 
     linkCausality(nodes, byMessageId, warnings);
+    appendCycleWarnings(warnings, nodes);
 
     let grouped = buildChains(nodes);
     return {

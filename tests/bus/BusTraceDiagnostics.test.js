@@ -152,4 +152,37 @@ describe("BusTraceDiagnostics", () => {
         expect(getBusTraceChain(records, "missing")).toBe(null);
     });
 
+    it("reports multi-message causality cycles", () => {
+        let diagnostics = createBusTraceDiagnostics([
+            createRecord("A", {
+                messageId: "msg-a",
+                correlationId: "corr-cycle",
+                causationId: "msg-b"
+            }),
+            createRecord("B", {
+                messageId: "msg-b",
+                correlationId: "corr-cycle",
+                causationId: "msg-a"
+            })
+        ]);
+
+        expect(diagnostics.warnings).toEqual([
+            expect.objectContaining({
+                code: "causality-cycle",
+                index: 0,
+                messageId: "msg-a",
+                cycleMessageIds: ["msg-a", "msg-b"],
+                cycleIndexes: [0, 1]
+            })
+        ]);
+        expect(diagnostics.messages[0]).toMatchObject({
+            parentIndex: 1,
+            childIndexes: [1]
+        });
+        expect(diagnostics.messages[1]).toMatchObject({
+            parentIndex: 0,
+            childIndexes: [0]
+        });
+    });
+
 });

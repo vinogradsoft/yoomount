@@ -15,6 +15,7 @@ import {
 } from "./BusReplayRemap";
 import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
+import {collectBusCausalityCycles} from "./BusCausalityGraph";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -302,9 +303,13 @@ function collectCausalityWarnings(plan = []) {
     let warnings = [];
     let seenKeys = new Map();
     let seenMessageIds = new Map();
+    let itemsByIndex = new Map();
 
     for (let i = 0; i < plan.length; i++) {
         let item = plan[i];
+        if (item != null && Number.isInteger(item.index)) {
+            itemsByIndex.set(item.index, item);
+        }
         let causality = item != null ? item.causality : null;
         let causalityKey = item != null ? item.causalityKey : null;
         if (causality == null) {
@@ -344,6 +349,20 @@ function collectCausalityWarnings(plan = []) {
                 seenKeys.set(causalityKey, item.index);
             }
         }
+    }
+
+    let cycles = collectBusCausalityCycles(plan.map((item) => {
+        let causality = item != null ? item.causality : null;
+        return {
+            index: item != null ? item.index : null,
+            messageId: causality != null ? causality.messageId : null,
+            causationId: causality != null ? causality.causationId : null
+        };
+    }));
+    for (let i = 0; i < cycles.length; i++) {
+        let cycle = cycles[i];
+        let item = itemsByIndex.get(cycle.index) || plan[0];
+        warnings.push(createCausalityWarning("causality-cycle", item, cycle));
     }
 
     return warnings;
