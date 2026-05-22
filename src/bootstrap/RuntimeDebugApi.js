@@ -55,6 +55,18 @@ export function createRuntimeDebugApi(getRuntime = null) {
         getBus() {
             return resolveRuntimeBus(getRuntime);
         },
+        getDispatchErrorLog() {
+            let bus = resolveRuntimeBus(getRuntime);
+            return bus != null && typeof bus.getDispatchErrorLog === "function"
+                ? bus.getDispatchErrorLog()
+                : [];
+        },
+        clearDispatchErrorLog() {
+            let bus = resolveRuntimeBus(getRuntime);
+            if (bus != null && typeof bus.clearDispatchErrorLog === "function") {
+                bus.clearDispatchErrorLog();
+            }
+        },
         getSender() {
             let bus = resolveRuntimeBus(getRuntime);
             return bus != null && typeof bus.getSender === "function"

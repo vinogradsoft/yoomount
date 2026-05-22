@@ -695,6 +695,9 @@ Runtime bus дополнительно пишет ошибки dispatch-а в д
 Журнал можно очистить через `bus.clearDispatchErrorLog()`. Это не меняет
 семантику ошибки: dispatcher всё равно бросает ее наружу, а transport уже
 решает, как дофлашивать очередь.
+Тот же журнал доступен из debug surface:
+`__CH_BOOTSTRAP_DEBUG__.runtime.getDispatchErrorLog()` и
+`__CH_BOOTSTRAP_DEBUG__.runtime.clearDispatchErrorLog()`.
 Recorder records содержат `recordDecision`, построенный через
 `createBusRecorderDecision(...)`: он объясняет recorder mode decision
 (`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное

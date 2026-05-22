@@ -25,6 +25,11 @@ describe("RuntimeDebugApi", () => {
         let capabilityResolver = {
             id: "capability-resolver"
         };
+        let dispatchErrorLog = [{
+            phase: "dispatch",
+            errorMessage: "handler failed"
+        }];
+        let dispatchErrorLogCleared = false;
         let sent = [];
         let sender = {
             sendMessage(message) {
@@ -53,6 +58,13 @@ describe("RuntimeDebugApi", () => {
                 getSender() {
                     return sender;
                 },
+                getDispatchErrorLog() {
+                    return dispatchErrorLog;
+                },
+                clearDispatchErrorLog() {
+                    dispatchErrorLogCleared = true;
+                    dispatchErrorLog = [];
+                },
                 getPluginDefinitionRegistry() {
                     return definitionRegistry;
                 },
@@ -78,6 +90,10 @@ describe("RuntimeDebugApi", () => {
             id: "runtime-config"
         });
         expect(api.getBus()).toBe(runtime.bus);
+        expect(api.getDispatchErrorLog()).toBe(dispatchErrorLog);
+        api.clearDispatchErrorLog();
+        expect(dispatchErrorLogCleared).toBe(true);
+        expect(api.getDispatchErrorLog()).toEqual([]);
         expect(api.getSender()).toBe(sender);
         expect(api.getPluginDefinitionRegistry()).toBe(definitionRegistry);
         expect(api.getPluginInstanceRegistry()).toBe(instanceRegistry);
