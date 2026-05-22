@@ -30,6 +30,38 @@ describe("RuntimeDebugApi", () => {
             errorMessage: "handler failed"
         }];
         let dispatchErrorLogCleared = false;
+        let deferredOptions = null;
+        let deferredHealth = {
+            healthy: false,
+            summary: {
+                total: 2
+            },
+            issues: {
+                activation: 1,
+                requirements: 1
+            },
+            activationIssues: [{
+                pluginId: "LazyTool"
+            }],
+            requirementIssues: [{
+                pluginId: "LazyTool"
+            }]
+        };
+        let assemblyDiagnostics = {
+            healthy: false,
+            summary: {
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 2,
+                errors: 1,
+                warnings: 1
+            },
+            issues: [{
+                code: "bad-entry"
+            }, {
+                code: "missing-entry"
+            }]
+        };
         let sent = [];
         let sender = {
             sendMessage(message) {
@@ -52,7 +84,10 @@ describe("RuntimeDebugApi", () => {
         let runtime = {
             frame: frame,
             config: {
-                id: "runtime-config"
+                id: "runtime-config",
+                getPluginAssemblyDiagnostics() {
+                    return assemblyDiagnostics;
+                }
             },
             bus: {
                 getSender() {
@@ -64,6 +99,20 @@ describe("RuntimeDebugApi", () => {
                 clearDispatchErrorLog() {
                     dispatchErrorLogCleared = true;
                     dispatchErrorLog = [];
+                },
+                getCausalityPolicy() {
+                    return {
+                        mode: "throw",
+                        maxRepeatedSignaturePerCorrelation: 32
+                    };
+                },
+                getDeferredEndpointInspector() {
+                    return {
+                        getHealth(options = {}) {
+                            deferredOptions = options;
+                            return deferredHealth;
+                        }
+                    };
                 },
                 getPluginDefinitionRegistry() {
                     return definitionRegistry;
@@ -86,11 +135,53 @@ describe("RuntimeDebugApi", () => {
 
         expect(api.getRuntime()).toBe(runtime);
         expect(api.getFrame()).toBe(frame);
-        expect(api.getConfig()).toEqual({
+        expect(api.getConfig()).toMatchObject({
             id: "runtime-config"
         });
         expect(api.getBus()).toBe(runtime.bus);
         expect(api.getDispatchErrorLog()).toBe(dispatchErrorLog);
+        expect(api.getHealth({
+            deferred: {
+                includeOptional: true
+            }
+        })).toEqual({
+            healthy: false,
+            status: "degraded",
+            summary: {
+                assemblyIssues: 2,
+                assemblyErrors: 1,
+                assemblyWarnings: 1,
+                deferredActivationIssues: 1,
+                deferredRequirementIssues: 1,
+                dispatchErrors: 1,
+                causalityPolicyEnabled: true
+            },
+            checks: {
+                assembly: {
+                    healthy: false,
+                    diagnostics: assemblyDiagnostics
+                },
+                deferred: {
+                    healthy: false,
+                    health: deferredHealth
+                },
+                dispatch: {
+                    healthy: false,
+                    errors: 1,
+                    entries: dispatchErrorLog
+                },
+                causalityPolicy: {
+                    enabled: true,
+                    policy: {
+                        mode: "throw",
+                        maxRepeatedSignaturePerCorrelation: 32
+                    }
+                }
+            }
+        });
+        expect(deferredOptions).toEqual({
+            includeOptional: true
+        });
         api.clearDispatchErrorLog();
         expect(dispatchErrorLogCleared).toBe(true);
         expect(api.getDispatchErrorLog()).toEqual([]);
@@ -105,15 +196,19 @@ describe("RuntimeDebugApi", () => {
             pluginId: "TabbedPane"
         });
         expect(api.getPluginAssemblyDiagnostics()).toEqual({
-            healthy: true,
+            healthy: false,
             summary: {
-                catalogDefinitions: 0,
-                assemblyEntries: 0,
-                issues: 0,
-                errors: 0,
-                warnings: 0
+                catalogDefinitions: 1,
+                assemblyEntries: 1,
+                issues: 2,
+                errors: 1,
+                warnings: 1
             },
-            issues: []
+            issues: [{
+                code: "bad-entry"
+            }, {
+                code: "missing-entry"
+            }]
         });
 
         api.sendMessage({

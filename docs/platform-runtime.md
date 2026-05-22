@@ -201,6 +201,10 @@ Assembly config можно диагностировать до bootstrap/publish
 definition, неоднозначные pluginId-only ссылки на catalog, mismatch между
 `pluginId` и `manifest.identity.id`, mismatch внутри assembly runtime target, а
 также lazy targets без `self.src`/`overrides.self.src`.
+Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
+assembly diagnostics, deferred health, dispatch error log и текущую causality
+policy в `healthy/status/summary/checks`. Для deferred-specific options можно
+передать `runtime.getHealth({ deferred: { includeOptional: true } })`.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
@@ -471,6 +475,9 @@ lazy definitions доступен через `listActivationIssues()`.
 `__CH_BOOTSTRAP_DEBUG__.deferred.getHealth()` возвращает общий снимок deferred
 runtime: количество records, состояние definition/endpoint/activation, buffered
 counters и списки activation/requirement issues.
+На уровне всего runtime тот же deferred снимок входит в
+`__CH_BOOTSTRAP_DEBUG__.runtime.getHealth()`, рядом с assembly diagnostics и
+dispatch errors.
 
 Скрытая связь через hardcoded имя другого компонента допускается только как
 локальная временная необходимость и должна считаться архитектурным долгом.

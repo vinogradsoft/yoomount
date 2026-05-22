@@ -31,6 +31,59 @@ function resolvePluginReferenceResolver(getRuntime = null) {
         : null;
 }
 
+function resolveRuntimeConfig(getRuntime = null) {
+    let runtime = resolveRuntime(getRuntime);
+
+    if (runtime != null && runtime.config != null) {
+        return runtime.config;
+    }
+
+    let frame = runtime != null && runtime.frame != null ? runtime.frame : null;
+    return frame != null && typeof frame.getRuntimeConfig === "function"
+        ? frame.getRuntimeConfig()
+        : null;
+}
+
+function resolvePluginAssemblyDiagnostics(getRuntime = null) {
+    let config = resolveRuntimeConfig(getRuntime);
+    if (config != null && typeof config.getPluginAssemblyDiagnostics === "function") {
+        return config.getPluginAssemblyDiagnostics();
+    }
+
+    return diagnosePluginAssemblyConfig(config != null && typeof config.getJsonObject === "function"
+        ? config.getJsonObject().plugins
+        : null);
+}
+
+function resolveDeferredHealth(getRuntime = null, options = {}) {
+    let bus = resolveRuntimeBus(getRuntime);
+    let inspector = bus != null && typeof bus.getDeferredEndpointInspector === "function"
+        ? bus.getDeferredEndpointInspector()
+        : null;
+    let deferredOptions = options != null && options.deferred != null ? options.deferred : options;
+    return inspector != null && typeof inspector.getHealth === "function"
+        ? inspector.getHealth(deferredOptions)
+        : null;
+}
+
+function resolveCausalityPolicy(getRuntime = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    return bus != null && typeof bus.getCausalityPolicy === "function"
+        ? bus.getCausalityPolicy()
+        : null;
+}
+
+function resolveDispatchErrorLog(getRuntime = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    return bus != null && typeof bus.getDispatchErrorLog === "function"
+        ? bus.getDispatchErrorLog()
+        : [];
+}
+
+function isCausalityPolicyEnabled(policy = null) {
+    return policy != null && policy.enabled !== false && policy.mode !== "off";
+}
+
 export function createRuntimeDebugApi(getRuntime = null) {
     return {
         getRuntime() {
@@ -41,31 +94,72 @@ export function createRuntimeDebugApi(getRuntime = null) {
             return runtime != null && runtime.frame != null ? runtime.frame : null;
         },
         getConfig() {
-            let runtime = resolveRuntime(getRuntime);
-
-            if (runtime != null && runtime.config != null) {
-                return runtime.config;
-            }
-
-            let frame = runtime != null && runtime.frame != null ? runtime.frame : null;
-            return frame != null && typeof frame.getRuntimeConfig === "function"
-                ? frame.getRuntimeConfig()
-                : null;
+            return resolveRuntimeConfig(getRuntime);
         },
         getBus() {
             return resolveRuntimeBus(getRuntime);
         },
         getDispatchErrorLog() {
-            let bus = resolveRuntimeBus(getRuntime);
-            return bus != null && typeof bus.getDispatchErrorLog === "function"
-                ? bus.getDispatchErrorLog()
-                : [];
+            return resolveDispatchErrorLog(getRuntime);
         },
         clearDispatchErrorLog() {
             let bus = resolveRuntimeBus(getRuntime);
             if (bus != null && typeof bus.clearDispatchErrorLog === "function") {
                 bus.clearDispatchErrorLog();
             }
+        },
+        getHealth(options = {}) {
+            let assembly = resolvePluginAssemblyDiagnostics(getRuntime);
+            let deferred = resolveDeferredHealth(getRuntime, options);
+            let dispatchErrors = resolveDispatchErrorLog(getRuntime);
+            let causalityPolicy = resolveCausalityPolicy(getRuntime);
+            let assemblyHealthy = assembly == null || assembly.healthy !== false;
+            let deferredHealthy = deferred == null || deferred.healthy !== false;
+            let dispatchHealthy = dispatchErrors.length === 0;
+            let healthy = assemblyHealthy && deferredHealthy && dispatchHealthy;
+
+            return {
+                healthy: healthy,
+                status: healthy ? "healthy" : "degraded",
+                summary: {
+                    assemblyIssues: assembly != null && assembly.summary != null
+                        ? assembly.summary.issues || 0
+                        : 0,
+                    assemblyErrors: assembly != null && assembly.summary != null
+                        ? assembly.summary.errors || 0
+                        : 0,
+                    assemblyWarnings: assembly != null && assembly.summary != null
+                        ? assembly.summary.warnings || 0
+                        : 0,
+                    deferredActivationIssues: deferred != null && deferred.issues != null
+                        ? deferred.issues.activation || 0
+                        : 0,
+                    deferredRequirementIssues: deferred != null && deferred.issues != null
+                        ? deferred.issues.requirements || 0
+                        : 0,
+                    dispatchErrors: dispatchErrors.length,
+                    causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy)
+                },
+                checks: {
+                    assembly: {
+                        healthy: assemblyHealthy,
+                        diagnostics: assembly
+                    },
+                    deferred: {
+                        healthy: deferredHealthy,
+                        health: deferred
+                    },
+                    dispatch: {
+                        healthy: dispatchHealthy,
+                        errors: dispatchErrors.length,
+                        entries: dispatchErrors
+                    },
+                    causalityPolicy: {
+                        enabled: isCausalityPolicyEnabled(causalityPolicy),
+                        policy: causalityPolicy
+                    }
+                }
+            };
         },
         getSender() {
             let bus = resolveRuntimeBus(getRuntime);
@@ -119,14 +213,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 : null;
         },
         getPluginAssemblyDiagnostics() {
-            let config = this.getConfig();
-            if (config != null && typeof config.getPluginAssemblyDiagnostics === "function") {
-                return config.getPluginAssemblyDiagnostics();
-            }
-
-            return diagnosePluginAssemblyConfig(config != null && typeof config.getJsonObject === "function"
-                ? config.getJsonObject().plugins
-                : null);
+            return resolvePluginAssemblyDiagnostics(getRuntime);
         },
         describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();
