@@ -760,6 +760,15 @@ UI-шумового семейства. Сборочные menu messages (`CREAT
 `UPDATE_MENU_ITEMS`, `REMOVE_MENU_ITEMS`) остаются platform-ui transport
 механикой, но не попадают в macro allowlist по умолчанию.
 
+`PlanningPlugin` объявляет свои request messages (`PLANNING_BUILD_REQUEST`,
+`PLANNING_VALIDATE_PLAN`, `PLANNING_EXECUTE_PLAN`, `PLANNING_RUN_LOCAL`,
+`PLANNING_RUN_REMOTE`) как semantic `request` intents с `recordable: true` и
+`replayable: true`. Его result messages (`PLANNING_REQUEST_BUILT`,
+`PLANNING_PLAN_VALIDATED`, `PLANNING_PLAN_EXECUTED`,
+`PLANNING_LOCAL_COMPLETE`, `PLANNING_REMOTE_COMPLETE`, `PLANNING_ERROR`)
+остаются semantic `fact` messages без default macro-записи: replay должен
+повторять request/action, а не подменять выполнение сохраненным результатом.
+
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
 сообщения шины.

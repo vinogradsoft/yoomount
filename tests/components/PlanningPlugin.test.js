@@ -1,8 +1,15 @@
 import {describe, expect, it, vi} from "vitest";
+import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../../src/bus/PluginDefinitionReplayPolicyPack.js";
+import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
+import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
 import PlanningPlugin from "../../src/components/PlanningPlugin.js";
 import {WORKSPACE_HOST_CAPABILITY} from "../../src/planning/WorkspaceCapabilityNames.js";
 import {
     PLANNING_BUILD_REQUEST,
+    PLANNING_EXECUTE_PLAN,
+    PLANNING_RUN_LOCAL,
+    PLANNING_RUN_REMOTE,
+    PLANNING_VALIDATE_PLAN,
     PLANNING_MESSAGE_ROOM,
     PLANNING_REQUEST_BUILT,
     PLANNING_REQUEST_FAMILY
@@ -134,11 +141,17 @@ describe("PlanningPlugin", () => {
 
         expect(plugin.getTransportMessageDescriptors().accept[PLANNING_BUILD_REQUEST]).toEqual({
             family: "request",
-            room: PLANNING_MESSAGE_ROOM
+            room: PLANNING_MESSAGE_ROOM,
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
         });
         expect(plugin.getTransportMessageDescriptors().publish[PLANNING_REQUEST_BUILT]).toEqual({
             family: "fact",
-            room: PLANNING_MESSAGE_ROOM
+            room: PLANNING_MESSAGE_ROOM,
+            semantic: "semantic",
+            transient: false
         });
 
         expect(plugin.emit(PLANNING_REQUEST_BUILT, {
@@ -151,6 +164,8 @@ describe("PlanningPlugin", () => {
                 name: PLANNING_REQUEST_BUILT,
                 family: "fact",
                 room: PLANNING_MESSAGE_ROOM,
+                semantic: "semantic",
+                transient: false,
                 meta: {
                     requestId: "req-1"
                 },
@@ -158,6 +173,32 @@ describe("PlanningPlugin", () => {
             }
         });
         expect(plugin.getTransportMessageDescriptors().accept[PLANNING_BUILD_REQUEST].family).toBe(PLANNING_REQUEST_FAMILY);
+    });
+
+    it("contributes only planning request messages to macro record/replay policy", () => {
+        let plugin = new PlanningPlugin();
+        let registry = new PluginDefinitionRegistry();
+        registry.upsert(createRuntimePluginDefinitionDescriptor(plugin));
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return registry;
+            }
+        };
+
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus})).toEqual([
+            PLANNING_BUILD_REQUEST,
+            PLANNING_VALIDATE_PLAN,
+            PLANNING_EXECUTE_PLAN,
+            PLANNING_RUN_LOCAL,
+            PLANNING_RUN_REMOTE
+        ]);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus})).toEqual([
+            PLANNING_BUILD_REQUEST,
+            PLANNING_VALIDATE_PLAN,
+            PLANNING_EXECUTE_PLAN,
+            PLANNING_RUN_LOCAL,
+            PLANNING_RUN_REMOTE
+        ]);
     });
 
 });
