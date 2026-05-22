@@ -10,6 +10,10 @@ import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
 import Bus from "../../src/bus/Bus.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
+import {
+    INSTRUMENTS_TOGGLE_PLUGIN,
+    PALETTES_TOGGLE_PLUGIN
+} from "../../src/bus/PlatformUiMessageNames.js";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
@@ -170,11 +174,15 @@ describe("PlatformBootstrap", () => {
 
         expect(bus.getReplayContributionRegistry()).toBeTruthy();
         expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist()).toEqual([
+            PALETTES_TOGGLE_PLUGIN,
+            INSTRUMENTS_TOGGLE_PLUGIN,
             "WORKSPACE_OPEN_CONTEXT"
         ]);
         expect(bus.getReplayConfig()).toEqual({
             allowlistProfile: "session",
             allow: [
+                PALETTES_TOGGLE_PLUGIN,
+                INSTRUMENTS_TOGGLE_PLUGIN,
                 "WORKSPACE_OPEN_CONTEXT",
                 "WORKSPACE_SELECT_CONTEXT"
             ],
@@ -196,6 +204,8 @@ describe("PlatformBootstrap", () => {
             mode: "macro-record",
             allowlistProfile: "session",
             allow: [
+                PALETTES_TOGGLE_PLUGIN,
+                INSTRUMENTS_TOGGLE_PLUGIN,
                 "WORKSPACE_OPEN_CONTEXT",
                 "WORKSPACE_SELECT_CONTEXT"
             ],
@@ -311,14 +321,30 @@ describe("PlatformBootstrap", () => {
         bootstrap.applyRecordReplayAssembly(config, bus);
 
         expect(bus.getReplayContributionRegistry()).toBeTruthy();
-        expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist()).toEqual(["DOCUMENT_SAVE"]);
-        expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist()).toEqual(["DOCUMENT_SAVE"]);
+        expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist()).toEqual([
+            PALETTES_TOGGLE_PLUGIN,
+            INSTRUMENTS_TOGGLE_PLUGIN,
+            "DOCUMENT_SAVE"
+        ]);
+        expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist()).toEqual([
+            PALETTES_TOGGLE_PLUGIN,
+            INSTRUMENTS_TOGGLE_PLUGIN,
+            "DOCUMENT_SAVE"
+        ]);
         expect(bus.getReplayContributionRegistry().getRecorderPolicyConfig()).toMatchObject({
-            allow: ["DOCUMENT_SAVE"],
+            allow: [
+                PALETTES_TOGGLE_PLUGIN,
+                INSTRUMENTS_TOGGLE_PLUGIN,
+                "DOCUMENT_SAVE"
+            ],
             allowRooms: ["workspace.document"]
         });
         expect(bus.getReplayContributionRegistry().getReplayPolicyConfig()).toMatchObject({
-            allow: ["DOCUMENT_SAVE"],
+            allow: [
+                PALETTES_TOGGLE_PLUGIN,
+                INSTRUMENTS_TOGGLE_PLUGIN,
+                "DOCUMENT_SAVE"
+            ],
             allowFamilies: ["command"],
             allowRooms: ["workspace.document"]
         });
@@ -378,9 +404,13 @@ describe("PlatformBootstrap", () => {
         root.buildFromEnvironment(environment);
 
         expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist({bus})).toEqual([
+            PALETTES_TOGGLE_PLUGIN,
+            INSTRUMENTS_TOGGLE_PLUGIN,
             TABBED_PANE_SELECT_TAB
         ]);
         expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist({bus})).toEqual([
+            PALETTES_TOGGLE_PLUGIN,
+            INSTRUMENTS_TOGGLE_PLUGIN,
             TABBED_PANE_SELECT_TAB
         ]);
         expect(bus.getPluginDefinitionRegistry().getDefinition({

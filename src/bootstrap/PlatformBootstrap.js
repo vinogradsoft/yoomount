@@ -1,6 +1,7 @@
 import Frame from "../components/Frame";
 import Bus from "../bus/Bus";
 import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../bus/PluginDefinitionReplayPolicyPack";
+import PLATFORM_UI_REPLAY_POLICY_PACK from "../bus/PlatformUiReplayPolicyPack";
 import {createReplayContributionRegistry} from "../bus/ReplayContributionRegistry";
 import {createRuntimePluginDefinitionDescriptor} from "../bus/RuntimePluginDefinitionDescriptor";
 import {assignPluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
@@ -179,7 +180,10 @@ export default class PlatformBootstrap {
             : normalizeRecordReplayConfig();
         let selectedPresets = this.resolveReplayPresets(replayConfig.presets);
         let pluginAssemblyConfig = this.resolvePluginAssemblyConfig(config);
-        let policyPacks = [PLUGIN_DEFINITION_REPLAY_POLICY_PACK];
+        let policyPacks = [
+            PLATFORM_UI_REPLAY_POLICY_PACK,
+            PLUGIN_DEFINITION_REPLAY_POLICY_PACK
+        ];
 
         for (let i = 0; i < selectedPresets.length; i++) {
             let preset = selectedPresets[i];
@@ -193,14 +197,26 @@ export default class PlatformBootstrap {
             policyPacks.push(pluginPolicyPack);
         }
 
-        if (policyPacks.length > 0) {
-            bus.setReplayContributionRegistry(createReplayContributionRegistry({
+        let replayContributionRegistry = policyPacks.length > 0
+            ? createReplayContributionRegistry({
                 policyPacks: policyPacks
-            }));
+            })
+            : null;
+
+        if (replayContributionRegistry != null) {
+            bus.setReplayContributionRegistry(replayContributionRegistry);
         }
 
-        bus.setReplayConfig(this.resolveReplayAssemblyConfig(replayConfig, selectedPresets));
-        bus.setRecorderConfig(this.resolveRecorderAssemblyConfig(replayConfig, selectedPresets));
+        bus.setReplayConfig(this.resolveReplayAssemblyConfig(
+            replayConfig,
+            selectedPresets,
+            replayContributionRegistry
+        ));
+        bus.setRecorderConfig(this.resolveRecorderAssemblyConfig(
+            replayConfig,
+            selectedPresets,
+            replayContributionRegistry
+        ));
         bus.setRecordReplayDebugConfig(replayConfig.debug);
     }
 
@@ -208,7 +224,7 @@ export default class PlatformBootstrap {
         return this.replayPresetCatalog.resolvePresets(inputs);
     }
 
-    resolveRecorderAssemblyConfig(replayConfig, presets = []) {
+    resolveRecorderAssemblyConfig(replayConfig, presets = [], replayContributionRegistry = null) {
         let recorder = replayConfig != null && replayConfig.recorder != null && typeof replayConfig.recorder === "object"
             ? replayConfig.recorder
             : null;
@@ -220,7 +236,7 @@ export default class PlatformBootstrap {
         let mode = typeof recorder.mode === "string" && recorder.mode.length > 0
             ? recorder.mode
             : "macro-record";
-        let allow = this.resolveRecorderAllowlist(recorder, presets);
+        let allow = this.resolveRecorderAllowlist(recorder, presets, replayContributionRegistry);
         let config = {
             ...recorder,
             enabled: recorder.enabled !== false,
@@ -236,7 +252,7 @@ export default class PlatformBootstrap {
         return config;
     }
 
-    resolveReplayAssemblyConfig(replayConfig, presets = []) {
+    resolveReplayAssemblyConfig(replayConfig, presets = [], replayContributionRegistry = null) {
         let replay = replayConfig != null && replayConfig.replay != null && typeof replayConfig.replay === "object"
             ? replayConfig.replay
             : null;
@@ -249,7 +265,7 @@ export default class PlatformBootstrap {
                 allow: [],
                 delayMs: 0
             };
-        let allow = this.resolveReplayAllowlist(config, presets);
+        let allow = this.resolveReplayAllowlist(config, presets, replayContributionRegistry);
 
         if (allow.length > 0) {
             config.allow = allow;
@@ -303,7 +319,7 @@ export default class PlatformBootstrap {
         return mergeUniqueStringArray(...values);
     }
 
-    resolveRecorderAllowlist(recorder, presets = []) {
+    resolveRecorderAllowlist(recorder, presets = [], replayContributionRegistry = null) {
         if (Array.isArray(recorder.allow) && recorder.allow.length > 0) {
             return recorder.allow.slice();
         }
@@ -311,28 +327,21 @@ export default class PlatformBootstrap {
         let profileName = typeof recorder.allowlistProfile === "string" && recorder.allowlistProfile.length > 0
             ? recorder.allowlistProfile
             : "default";
-        let names = new Set();
+        let names = this.resolvePresetAllowlist(profileName, presets);
 
-        for (let i = 0; i < presets.length; i++) {
-            let preset = presets[i];
-            let allowlists = preset != null && preset.macroRecordAllowlists != null && typeof preset.macroRecordAllowlists === "object"
-                ? preset.macroRecordAllowlists
-                : null;
-            let values = allowlists != null && Array.isArray(allowlists[profileName])
-                ? allowlists[profileName]
-                : [];
-
-            for (let j = 0; j < values.length; j++) {
-                if (typeof values[j] === "string" && values[j].length > 0) {
-                    names.add(values[j]);
-                }
-            }
+        if (names.length === 0) {
+            return [];
         }
 
-        return Array.from(names);
+        let registryAllow = replayContributionRegistry != null
+            && typeof replayContributionRegistry.getDefaultMacroRecordAllowlist === "function"
+            ? replayContributionRegistry.getDefaultMacroRecordAllowlist()
+            : [];
+
+        return mergeUniqueStringArray(registryAllow, names);
     }
 
-    resolveReplayAllowlist(replay, presets = []) {
+    resolveReplayAllowlist(replay, presets = [], replayContributionRegistry = null) {
         if (Array.isArray(replay.allow) && replay.allow.length > 0) {
             return replay.allow.slice();
         }
@@ -340,6 +349,21 @@ export default class PlatformBootstrap {
         let profileName = typeof replay.allowlistProfile === "string" && replay.allowlistProfile.length > 0
             ? replay.allowlistProfile
             : "default";
+        let names = this.resolvePresetAllowlist(profileName, presets);
+
+        if (names.length === 0) {
+            return [];
+        }
+
+        let registryAllow = replayContributionRegistry != null
+            && typeof replayContributionRegistry.getDefaultMacroReplayAllowlist === "function"
+            ? replayContributionRegistry.getDefaultMacroReplayAllowlist()
+            : [];
+
+        return mergeUniqueStringArray(registryAllow, names);
+    }
+
+    resolvePresetAllowlist(profileName = "default", presets = []) {
         let names = new Set();
 
         for (let i = 0; i < presets.length; i++) {

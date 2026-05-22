@@ -2,6 +2,11 @@ import {describe, expect, it, vi} from "vitest";
 import {
     createReplayContributionRegistry
 } from "../../src/bus/ReplayContributionRegistry.js";
+import PLATFORM_UI_REPLAY_POLICY_PACK from "../../src/bus/PlatformUiReplayPolicyPack.js";
+import {
+    createPlatformUiJobMessage,
+    INSTRUMENTS_TOGGLE_PLUGIN
+} from "../../src/bus/PlatformUiMessageNames.js";
 import {
     createBusReplayPreflight,
     replayBusRecords
@@ -219,6 +224,56 @@ describe("BusReplay", () => {
         expect(result.ok).toBe(true);
         expect(sent).toHaveLength(1);
         expect(sent[0].body.meta.fromBusRegistry).toBe(true);
+    });
+
+    it("replays platform-ui placement toggles through the platform policy pack", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [PLATFORM_UI_REPLAY_POLICY_PACK]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let raw = createPlatformUiJobMessage(INSTRUMENTS_TOGGLE_PLUGIN, {
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            },
+            placementArea: "instruments"
+        });
+        let records = [{
+            phase: "send",
+            normalizedName: INSTRUMENTS_TOGGLE_PLUGIN,
+            family: raw.body.family,
+            room: raw.body.room,
+            semanticKind: "semantic",
+            transient: false,
+            raw: raw
+        }];
+
+        let result = await replayBusRecords(bus, records);
+
+        expect(result.ok).toBe(true);
+        expect(result.replayedNames).toEqual([INSTRUMENTS_TOGGLE_PLUGIN]);
+        expect(routeChecks).toEqual([raw.body]);
+        expect(sent).toEqual([raw]);
     });
 
     it("lets replay policy packs contribute scoped remap rules", async () => {

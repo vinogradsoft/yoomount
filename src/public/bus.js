@@ -13,6 +13,7 @@ export {
     isQueueTransportLike
 } from "../bus/QueueTransportFactory";
 export {
+    PLATFORM_UI_MESSAGE_SEMANTIC,
     createPlatformUiJobMessage,
     CREATE_MENU_ITEMS,
     PLATFORM_UI_MESSAGE_DESCRIPTORS,
@@ -153,6 +154,12 @@ export {
     default as PluginDefinitionReplayPolicyPack,
     PLUGIN_DEFINITION_REPLAY_POLICY_PACK
 } from "../bus/PluginDefinitionReplayPolicyPack";
+export {
+    default as PlatformUiReplayPolicyPack,
+    PLATFORM_UI_MACRO_RECORDABLE_FAMILIES,
+    PLATFORM_UI_PLACEMENT_MACRO_ALLOWLIST,
+    PLATFORM_UI_REPLAY_POLICY_PACK
+} from "../bus/PlatformUiReplayPolicyPack";
 export {
     default as WorkspaceReplayPolicyPack,
     WORKSPACE_REPLAY_POLICY_PACK

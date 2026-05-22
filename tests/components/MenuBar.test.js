@@ -475,6 +475,8 @@ describe("MenuBar", () => {
                 name: INSTRUMENTS_TOGGLE_PLUGIN,
                 family: "platform-ui",
                 room: "platform.ui.placement",
+                semantic: "semantic",
+                transient: false,
                 meta: {
                     target: target,
                     placementArea: "instruments"

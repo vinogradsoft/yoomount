@@ -752,6 +752,14 @@ manifest assembly записи.
 которые конкретный `TabbedPane` действительно объявил в своем runtime transport;
 новые routes автоматически не создаются.
 
+Platform UI placement имеет отдельный core policy pack. `PALETTES_TOGGLE_PLUGIN`
+и `INSTRUMENTS_TOGGLE_PLUGIN` являются semantic `platform-ui` intents с
+`recordable: true` и `replayable: true`, поэтому macro recorder/replay может
+записать пользовательское действие show/hide hosted plugin без включения всего
+UI-шумового семейства. Сборочные menu messages (`CREATE_MENU_ITEMS`,
+`UPDATE_MENU_ITEMS`, `REMOVE_MENU_ITEMS`) остаются platform-ui transport
+механикой, но не попадают в macro allowlist по умолчанию.
+
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
 сообщения шины.

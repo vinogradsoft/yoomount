@@ -10,32 +10,45 @@ export const INSTRUMENTS_TOGGLE_PLUGIN = "INSTRUMENTS_TOGGLE_PLUGIN";
 export const PLATFORM_UI_MESSAGE_FAMILY = "platform-ui";
 export const PLATFORM_UI_MENU_ROOM = "platform.ui.menu";
 export const PLATFORM_UI_PLACEMENT_ROOM = "platform.ui.placement";
+export const PLATFORM_UI_MESSAGE_SEMANTIC = "semantic";
 
 const PLUGIN_PLACEMENT_TOGGLE_NAMES = Object.freeze({
     palettes: PALETTES_TOGGLE_PLUGIN,
     instruments: INSTRUMENTS_TOGGLE_PLUGIN
 });
 
+function createPlatformUiMessageDescriptor(room, {
+    recordable = false,
+    replayable = false
+} = {}) {
+    let descriptor = {
+        family: PLATFORM_UI_MESSAGE_FAMILY,
+        room: room,
+        semantic: PLATFORM_UI_MESSAGE_SEMANTIC,
+        transient: false
+    };
+
+    if (recordable === true) {
+        descriptor.recordable = true;
+    }
+    if (replayable === true) {
+        descriptor.replayable = true;
+    }
+
+    return Object.freeze(descriptor);
+}
+
 export const PLATFORM_UI_MESSAGE_DESCRIPTORS = Object.freeze({
-    [CREATE_MENU_ITEMS]: Object.freeze({
-        family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: PLATFORM_UI_MENU_ROOM
+    [CREATE_MENU_ITEMS]: createPlatformUiMessageDescriptor(PLATFORM_UI_MENU_ROOM),
+    [UPDATE_MENU_ITEMS]: createPlatformUiMessageDescriptor(PLATFORM_UI_MENU_ROOM),
+    [REMOVE_MENU_ITEMS]: createPlatformUiMessageDescriptor(PLATFORM_UI_MENU_ROOM),
+    [PALETTES_TOGGLE_PLUGIN]: createPlatformUiMessageDescriptor(PLATFORM_UI_PLACEMENT_ROOM, {
+        recordable: true,
+        replayable: true
     }),
-    [UPDATE_MENU_ITEMS]: Object.freeze({
-        family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: PLATFORM_UI_MENU_ROOM
-    }),
-    [REMOVE_MENU_ITEMS]: Object.freeze({
-        family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: PLATFORM_UI_MENU_ROOM
-    }),
-    [PALETTES_TOGGLE_PLUGIN]: Object.freeze({
-        family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: PLATFORM_UI_PLACEMENT_ROOM
-    }),
-    [INSTRUMENTS_TOGGLE_PLUGIN]: Object.freeze({
-        family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: PLATFORM_UI_PLACEMENT_ROOM
+    [INSTRUMENTS_TOGGLE_PLUGIN]: createPlatformUiMessageDescriptor(PLATFORM_UI_PLACEMENT_ROOM, {
+        recordable: true,
+        replayable: true
     })
 });
 
@@ -85,12 +98,18 @@ export function resolvePlatformUiMessageDescriptor(name = null) {
 
 export function createPlatformUiJobMessage(name, meta = undefined, options = {}) {
     let descriptor = resolvePlatformUiMessageDescriptor(name) || {};
+    let semantic = typeof options.semantic === "string"
+        ? options.semantic
+        : descriptor.semantic;
+    let transient = typeof options.transient === "boolean"
+        ? options.transient
+        : descriptor.transient;
     return createJobMessage(name, {
         meta: meta,
         family: descriptor.family,
         room: descriptor.room,
-        semantic: options.semantic,
-        transient: options.transient,
+        semantic: semantic,
+        transient: transient,
         priority: options.priority,
         sessionId: options.sessionId
     });

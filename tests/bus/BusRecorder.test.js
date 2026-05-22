@@ -7,6 +7,13 @@ import {
 } from "../../src/bus/BusRecorder.js";
 import {createBusMessageCausalityKey} from "../../src/bus/BusMessageCausality.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
+import PLATFORM_UI_REPLAY_POLICY_PACK, {
+    PLATFORM_UI_MACRO_RECORDABLE_FAMILIES
+} from "../../src/bus/PlatformUiReplayPolicyPack.js";
+import {
+    createPlatformUiJobMessage,
+    PALETTES_TOGGLE_PLUGIN
+} from "../../src/bus/PlatformUiMessageNames.js";
 import WORKSPACE_REPLAY_PRESET, {
     createWorkspaceReplayContributionRegistry
 } from "../../src/bus/WorkspaceReplayPreset.js";
@@ -278,6 +285,51 @@ describe("BusRecorder", () => {
                 }),
                 filterDecision: expect.objectContaining({
                     ok: true
+                })
+            })
+        })]);
+    });
+
+    it("records platform-ui placement toggles through the platform policy pack", () => {
+        let recorded = [];
+        let skipped = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [PLATFORM_UI_REPLAY_POLICY_PACK]
+        });
+
+        recordBusSend(createPlatformUiJobMessage(PALETTES_TOGGLE_PLUGIN, {
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "leftInspector"
+            },
+            placementArea: "palettes"
+        }), {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                store: false,
+                replayContributionRegistry: registry,
+                onRecord(record) {
+                    recorded.push(record);
+                },
+                onSkip(record) {
+                    skipped.push(record);
+                }
+            }
+        });
+
+        expect(skipped).toEqual([]);
+        expect(recorded).toEqual([expect.objectContaining({
+            normalizedName: PALETTES_TOGGLE_PLUGIN,
+            family: "platform-ui",
+            room: "platform.ui.placement",
+            semanticKind: "semantic",
+            transient: false,
+            replayable: true,
+            recordDecision: expect.objectContaining({
+                ok: true,
+                familyDecision: expect.objectContaining({
+                    source: "recordableFamilies",
+                    recordableFamilies: PLATFORM_UI_MACRO_RECORDABLE_FAMILIES
                 })
             })
         })]);

@@ -24,6 +24,8 @@ describe("PluginPlacementCommunicator", () => {
                 name: INSTRUMENTS_TOGGLE_PLUGIN,
                 family: "platform-ui",
                 room: "platform.ui.placement",
+                semantic: "semantic",
+                transient: false,
                 meta: {
                     target: {
                         pluginId: "PeenTool",

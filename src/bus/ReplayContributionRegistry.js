@@ -69,6 +69,44 @@ function collectDefaultAllowlist(policyPacks, methodName, context = {}) {
     };
 }
 
+function collectDefaultReplayAllowlist(policyPacks, context = {}) {
+    let names = new Set();
+    let providerCount = 0;
+
+    for (let i = 0; i < policyPacks.length; i++) {
+        let pack = policyPacks[i];
+        if (pack == null) {
+            continue;
+        }
+
+        let method = typeof pack.getDefaultMacroReplayAllowlist === "function"
+            ? pack.getDefaultMacroReplayAllowlist
+            : typeof pack.getDefaultMacroRecordAllowlist === "function"
+                ? pack.getDefaultMacroRecordAllowlist
+                : null;
+        if (method == null) {
+            continue;
+        }
+
+        providerCount++;
+        let allowlist = method.call(pack, context);
+        if (!Array.isArray(allowlist)) {
+            continue;
+        }
+
+        for (let j = 0; j < allowlist.length; j++) {
+            if (typeof allowlist[j] === "string" && allowlist[j].length > 0) {
+                names.add(allowlist[j]);
+            }
+        }
+    }
+
+    return {
+        providerCount: providerCount,
+        names: Array.from(names)
+    };
+}
+
 class ReplayRecorderContributionSession {
 
     constructor(entries = []) {
@@ -199,11 +237,7 @@ export default class ReplayContributionRegistry {
     }
 
     getDefaultMacroReplayAllowlist(context = {}) {
-        let collected = collectDefaultAllowlist(this.policyPacks, "getDefaultMacroReplayAllowlist", context);
-
-        if (collected.providerCount === 0) {
-            collected = collectDefaultAllowlist(this.policyPacks, "getDefaultMacroRecordAllowlist", context);
-        }
+        let collected = collectDefaultReplayAllowlist(this.policyPacks, context);
 
         let policy = this.getReplayPolicyConfig(context);
         return mergeReplayPolicyConfig({
