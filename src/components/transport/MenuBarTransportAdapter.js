@@ -113,7 +113,7 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
 
         let target = this.resolveCommandTarget(commandSpec);
         let descriptor = this.resolveDeclaredCommandDescriptor(target, message);
-        this.freeCommandCommunicator.communication(message, this.resolveFreeCommandData(command), {
+        this.freeCommandCommunicator.communication(message, this.resolveFreeCommandData(command, target), {
             family: this.resolveFreeCommandFamily(command, descriptor),
             room: this.resolveFreeCommandRoom(command, descriptor),
             semantic: this.resolveFreeCommandSemantic(command, descriptor),
@@ -126,12 +126,28 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
         return normalizeHostedPluginRef(commandSpec != null ? commandSpec.target : null);
     }
 
-    resolveFreeCommandData(command) {
-        return command != null && command.data != null && typeof command.data === "object"
+    resolveFreeCommandData(command, target = null) {
+        let data = command != null && command.data != null && typeof command.data === "object"
             ? {
                 ...command.data
             }
             : {};
+
+        if (target != null) {
+            if (Object.prototype.hasOwnProperty.call(data, "target") && data.target != null) {
+                let dataTarget = normalizeHostedPluginRef(data.target);
+                if (
+                    dataTarget == null
+                    || dataTarget.pluginId !== target.pluginId
+                    || dataTarget.instanceId !== target.instanceId
+                ) {
+                    throw new Error("Menu command data target must match command target");
+                }
+            }
+            data.target = target;
+        }
+
+        return data;
     }
 
     resolveFreeCommandFamily(command, descriptor = null) {

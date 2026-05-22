@@ -152,7 +152,9 @@ Menu/free-command bindings, которые выводят family/room из plugi
 тоже должны хранить runtime target. Если несколько definitions одного `pluginId`
 принимают одинаковый command message, descriptor lookup по одному `pluginId`
 считается неоднозначным. Внутренний command spec меню хранит владельца команды в
-`target`, а не дублирует `pluginId`/`instanceId` рядом с ним.
+`target`, а не дублирует `pluginId`/`instanceId` рядом с ним. При отправке
+free-command меню переносит этот runtime target в `meta.target`; `command.data`
+не должен задавать другой `target`.
 
 Plugin definition `registerMeta` тоже хранит runtime identity только в
 `registerMeta.target.pluginId` и `registerMeta.target.instanceId`. Top-level
@@ -781,7 +783,9 @@ Menu free-command является transport bridge к command descriptor цел
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
 явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого
 plugin definition. Это сохраняет semantic/replay policy при запуске команды из
-меню и не превращает меню в отдельного владельца доменной команды.
+меню и не превращает меню в отдельного владельца доменной команды. Target
+команды всегда идет в `meta.target` исходящего job message; если `command.data`
+уже содержит `target`, он обязан совпадать с command spec target.
 
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые

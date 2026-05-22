@@ -191,7 +191,11 @@ describe("MenuBar", () => {
             body: {
                 name: "COMMAND1",
                 meta: {
-                    probe: true
+                    probe: true,
+                    target: {
+                        pluginId: "PlugVis",
+                        instanceId: null
+                    }
                 },
                 family: "command",
                 room: "workspace.palette",
@@ -253,7 +257,12 @@ describe("MenuBar", () => {
             head: "job",
             body: {
                 name: "COMMAND1",
-                meta: {},
+                meta: {
+                    target: {
+                        pluginId: "PlugVis",
+                        instanceId: null
+                    }
+                },
                 family: "command",
                 room: "workspace.palette",
                 semantic: "transient",
@@ -351,7 +360,11 @@ describe("MenuBar", () => {
             family: "command",
             room: "workspace.palette",
             meta: {
-                source: "palette"
+                source: "palette",
+                target: {
+                    pluginId: "PlugVis",
+                    instanceId: null
+                }
             }
         });
         expect(sender.sendMessage.mock.calls[1][0].body).toMatchObject({
@@ -359,7 +372,11 @@ describe("MenuBar", () => {
             family: "command",
             room: "workspace.instruments",
             meta: {
-                source: "instrument"
+                source: "instrument",
+                target: {
+                    pluginId: "PeenTool2",
+                    instanceId: null
+                }
             }
         });
     });
@@ -436,7 +453,11 @@ describe("MenuBar", () => {
             body: {
                 name: "COMMAND1",
                 meta: {
-                    side: "right"
+                    side: "right",
+                    target: {
+                        pluginId: "InspectorTool",
+                        instanceId: "rightInspectorTool"
+                    }
                 },
                 family: "command",
                 room: "workspace.right.inspector",
@@ -498,7 +519,11 @@ describe("MenuBar", () => {
             body: {
                 name: "COMMAND1",
                 meta: {
-                    probe: true
+                    probe: true,
+                    target: {
+                        pluginId: "PlugVis",
+                        instanceId: null
+                    }
                 },
                 family: "request",
                 room: "custom.room",
@@ -688,6 +713,33 @@ describe("MenuBar", () => {
                 message: "INSPECT"
             }
         });
+    });
+
+    it("rejects free-command data with a conflicting runtime target", () => {
+        let menuBar = new MenuBar();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let adapter = new MenuBarTransportAdapter(menuBar);
+        adapter.setSender(sender);
+
+        expect(() => adapter.executeMenuCommand({
+            type: "free-command",
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
+            command: {
+                message: "COMMAND1",
+                data: {
+                    target: {
+                        pluginId: "OtherPlugin",
+                        instanceId: null
+                    }
+                }
+            }
+        })).toThrow("Menu command data target must match command target");
+        expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
     it("rejects menu payloads with top-level runtime identity", () => {
