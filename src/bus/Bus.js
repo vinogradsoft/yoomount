@@ -19,6 +19,27 @@ import {
     normalizeBusCausalityPolicy
 } from "./BusCausalityPolicy";
 
+const MAX_DISPATCH_ERROR_LOG = 100;
+
+function cloneDiagnosticValue(value) {
+    if (typeof value === "undefined") {
+        return undefined;
+    }
+
+    if (typeof structuredClone === "function") {
+        try {
+            return structuredClone(value);
+        } catch (error) {
+        }
+    }
+
+    try {
+        return JSON.parse(JSON.stringify(value));
+    } catch (error) {
+        return value;
+    }
+}
+
 export default class Bus {
 
     constructor({
@@ -41,6 +62,7 @@ export default class Bus {
         this.recorderContributionState = new Map();
         this.busMessageIdCounter = 0;
         this.currentBusMessageCausalityStack = [];
+        this.dispatchErrorLog = [];
         this.causalityPolicy = normalizeBusCausalityPolicy(causalityPolicy);
         this.causalityPolicyState = createBusCausalityPolicyState();
         this.queueTransport = queueTransport != null
@@ -269,5 +291,33 @@ export default class Bus {
             throw error;
         }
         return decision;
+    }
+
+    recordDispatchError(error, message = null) {
+        let entry = {
+            phase: "dispatch",
+            timestamp: Date.now(),
+            errorName: error != null && typeof error.name === "string" ? error.name : null,
+            errorMessage: error != null && typeof error.message === "string" ? error.message : String(error),
+            errorStack: error != null && typeof error.stack === "string" ? error.stack : null,
+            message: cloneDiagnosticValue(message),
+            causalityPolicyDecision: error != null && error.causalityPolicyDecision != null
+                ? cloneDiagnosticValue(error.causalityPolicyDecision)
+                : null
+        };
+
+        this.dispatchErrorLog.push(entry);
+        if (this.dispatchErrorLog.length > MAX_DISPATCH_ERROR_LOG) {
+            this.dispatchErrorLog.splice(0, this.dispatchErrorLog.length - MAX_DISPATCH_ERROR_LOG);
+        }
+        return entry;
+    }
+
+    getDispatchErrorLog() {
+        return this.dispatchErrorLog.map((entry) => cloneDiagnosticValue(entry));
+    }
+
+    clearDispatchErrorLog() {
+        this.dispatchErrorLog = [];
     }
 }

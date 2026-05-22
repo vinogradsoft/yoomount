@@ -689,6 +689,12 @@ message: allow by name/family/room, exclude by name/family/room или отсу�
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была
 видна, но хвост очереди не застревал.
+Runtime bus дополнительно пишет ошибки dispatch-а в диагностический журнал:
+`bus.getDispatchErrorLog()` возвращает последние handler/policy ошибки вместе с
+сообщением и `causalityPolicyDecision`, если ошибка пришла из causality guard.
+Журнал можно очистить через `bus.clearDispatchErrorLog()`. Это не меняет
+семантику ошибки: dispatcher всё равно бросает ее наружу, а transport уже
+решает, как дофлашивать очередь.
 Recorder records содержат `recordDecision`, построенный через
 `createBusRecorderDecision(...)`: он объясняет recorder mode decision
 (`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное

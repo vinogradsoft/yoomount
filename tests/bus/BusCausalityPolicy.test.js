@@ -131,6 +131,50 @@ describe("BusCausalityPolicy", () => {
         );
     });
 
+    it("stores dispatch error diagnostics", () => {
+        let bus = new Bus();
+        let message = createMessage();
+        let error = new Error("handler failed");
+        error.causalityPolicyDecision = {
+            ok: false,
+            reason: "causality-signature-repeat-limit"
+        };
+
+        let entry = bus.recordDispatchError(error, message);
+
+        expect(entry).toMatchObject({
+            phase: "dispatch",
+            errorName: "Error",
+            errorMessage: "handler failed",
+            message: message,
+            causalityPolicyDecision: {
+                ok: false,
+                reason: "causality-signature-repeat-limit"
+            }
+        });
+        expect(bus.getDispatchErrorLog()).toEqual([entry]);
+
+        bus.clearDispatchErrorLog();
+
+        expect(bus.getDispatchErrorLog()).toEqual([]);
+    });
+
+    it("keeps only the latest dispatch error diagnostics", () => {
+        let bus = new Bus();
+
+        for (let i = 0; i < 105; i++) {
+            bus.recordDispatchError(new Error("handler failed " + i), createMessage({
+                messageId: "msg-" + i
+            }));
+        }
+
+        let log = bus.getDispatchErrorLog();
+
+        expect(log).toHaveLength(100);
+        expect(log[0].errorMessage).toBe("handler failed 5");
+        expect(log[99].errorMessage).toBe("handler failed 104");
+    });
+
     it("does not dispatch a message rejected by bus causality policy", () => {
         let router = {
             dispatch: vi.fn()
