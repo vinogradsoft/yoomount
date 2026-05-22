@@ -107,6 +107,95 @@ function collectComponentNodes(node, output = []) {
 
 describe("PlatformBootstrap", () => {
 
+    it("rejects unhealthy runtime layout diagnostics before bootstrapping", () => {
+        let framesCreated = 0;
+        let queuesCreated = 0;
+        let bootstrap = new PlatformBootstrap({
+            frameFactory() {
+                framesCreated++;
+                return new Frame();
+            },
+            queueTransportFactory() {
+                queuesCreated++;
+                return {
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            }
+        });
+        let config = new RuntimeConfig({
+            jsonObject: {
+                plugins: {
+                    catalog: [],
+                    assembly: []
+                },
+                layout: {
+                    children: [{
+                        component: "ProjectPanel",
+                        role: "left",
+                        runtime: {
+                            pluginId: "DuplicatePanel",
+                            instanceId: "duplicatePanel"
+                        }
+                    }, {
+                        component: "ProjectPanel",
+                        role: "right",
+                        runtime: {
+                            pluginId: "DuplicatePanel",
+                            instanceId: "duplicatePanel"
+                        }
+                    }]
+                }
+            }
+        });
+
+        expect(() => bootstrap.bootstrap(config))
+            .toThrow("Runtime config diagnostics failed: layout: duplicate-layout-runtime-target");
+        expect(framesCreated).toBe(0);
+        expect(queuesCreated).toBe(0);
+    });
+
+    it("rejects unhealthy plugin assembly diagnostics before bootstrapping", () => {
+        let framesCreated = 0;
+        let queuesCreated = 0;
+        let bootstrap = new PlatformBootstrap({
+            frameFactory() {
+                framesCreated++;
+                return new Frame();
+            },
+            queueTransportFactory() {
+                queuesCreated++;
+                return {
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            }
+        });
+        let config = new RuntimeConfig({
+            jsonObject: {
+                plugins: {
+                    catalog: [],
+                    assembly: [{
+                        target: {
+                            pluginId: "MissingPanel",
+                            instanceId: "missingPanel"
+                        }
+                    }]
+                },
+                layout: {
+                    children: []
+                }
+            }
+        });
+
+        expect(() => bootstrap.bootstrap(config))
+            .toThrow("Runtime config diagnostics failed: assembly: missing-catalog-definition");
+        expect(framesCreated).toBe(0);
+        expect(queuesCreated).toBe(0);
+    });
+
     it("wires record/replay presets from runtime config into the bus instance", () => {
         let bootstrap = new PlatformBootstrap({
             assetLoader: {

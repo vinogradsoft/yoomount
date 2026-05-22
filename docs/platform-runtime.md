@@ -216,6 +216,9 @@ targets внутри `layout.children` и mismatch между `runtime.instanceI
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
 сам, а добавляет `diagnostic-collector-error` в `issues`, помечает
 соответствующий `checks.*.error` и увеличивает `summary.diagnosticErrors`.
+При запуске platform bootstrap assembly/layout diagnostics являются guard-ом:
+unhealthy config останавливает bootstrap до создания frame/bus, чтобы конфликт
+runtime identity не превращался в частично собранное окно.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не

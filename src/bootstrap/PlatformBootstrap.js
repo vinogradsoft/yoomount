@@ -132,6 +132,8 @@ export default class PlatformBootstrap {
     }
 
     bootstrap(config) {
+        this.assertRuntimeConfigDiagnosticsHealthy(config);
+
         let frame = this.frameFactory();
         let bus = this.createBus(config);
         let environment = this.createEnvironment(
@@ -155,6 +157,45 @@ export default class PlatformBootstrap {
             config: config,
             bus: bus
         };
+    }
+
+    assertRuntimeConfigDiagnosticsHealthy(config) {
+        let failures = [];
+
+        this.appendRuntimeDiagnosticFailure(
+            failures,
+            "assembly",
+            config != null && typeof config.getPluginAssemblyDiagnostics === "function"
+                ? config.getPluginAssemblyDiagnostics()
+                : null
+        );
+        this.appendRuntimeDiagnosticFailure(
+            failures,
+            "layout",
+            config != null && typeof config.getLayoutDiagnostics === "function"
+                ? config.getLayoutDiagnostics()
+                : null
+        );
+
+        if (failures.length > 0) {
+            throw new Error("Runtime config diagnostics failed: " + failures.join("; "));
+        }
+    }
+
+    appendRuntimeDiagnosticFailure(failures, name, diagnostics = null) {
+        if (diagnostics == null || diagnostics.healthy !== false) {
+            return false;
+        }
+
+        let issueCodes = Array.isArray(diagnostics.issues)
+            ? diagnostics.issues.map((issue) => issue != null
+                && typeof issue.code === "string"
+                && issue.code.length > 0
+                ? issue.code
+                : "unknown")
+            : [];
+        failures.push(name + ": " + (issueCodes.length > 0 ? issueCodes.join(", ") : "unhealthy"));
+        return true;
     }
 
     createBus(runtimeConfigOrQueueTransportConfig = null) {
