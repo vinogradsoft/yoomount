@@ -745,6 +745,14 @@ plugin из `layout.children` может объявить `recordable/replayable
 transport descriptor и попадет в default recorder/replay allowlist без отдельной
 manifest assembly записи.
 
+Workspace planning intents (`WORKSPACE_OPEN_CONTEXT`,
+`WORKSPACE_SELECT_CONTEXT`, `WORKSPACE_CLOSE_CONTEXT`,
+`WORKSPACE_CLOSE_ACTIVE_CONTEXT`, `WORKSPACE_SET_ACTIVE_VIEW`) объявлены как
+semantic `command` intents с `recordable: true` и `replayable: true`. Конкретный
+workspace replay preset profile (`default`, `session`, `sessionClose`,
+`sessionDirectClose`) по-прежнему решает, какие из них входят в macro allowlist
+для данной сборки.
+
 `TabbedPane` является первым canonical component intent contract: объявленные
 `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_TAB`, `TABBED_PANE_MOVE_TAB` и
 `TABBED_PANE_UPDATE_TAB` обогащаются как semantic `command` intents с

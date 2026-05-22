@@ -6,28 +6,25 @@ export const WORKSPACE_SET_ACTIVE_VIEW = 'WORKSPACE_SET_ACTIVE_VIEW';
 
 export const WORKSPACE_INTENT_FAMILY = "command";
 export const WORKSPACE_HOST_ROOM = "workspace.host";
+export const WORKSPACE_INTENT_SEMANTIC = "semantic";
+
+function createWorkspaceIntentDescriptor() {
+    return Object.freeze({
+        family: WORKSPACE_INTENT_FAMILY,
+        room: WORKSPACE_HOST_ROOM,
+        semantic: WORKSPACE_INTENT_SEMANTIC,
+        transient: false,
+        recordable: true,
+        replayable: true
+    });
+}
 
 export const WORKSPACE_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
-    [WORKSPACE_OPEN_CONTEXT]: Object.freeze({
-        family: WORKSPACE_INTENT_FAMILY,
-        room: WORKSPACE_HOST_ROOM
-    }),
-    [WORKSPACE_SELECT_CONTEXT]: Object.freeze({
-        family: WORKSPACE_INTENT_FAMILY,
-        room: WORKSPACE_HOST_ROOM
-    }),
-    [WORKSPACE_CLOSE_CONTEXT]: Object.freeze({
-        family: WORKSPACE_INTENT_FAMILY,
-        room: WORKSPACE_HOST_ROOM
-    }),
-    [WORKSPACE_CLOSE_ACTIVE_CONTEXT]: Object.freeze({
-        family: WORKSPACE_INTENT_FAMILY,
-        room: WORKSPACE_HOST_ROOM
-    }),
-    [WORKSPACE_SET_ACTIVE_VIEW]: Object.freeze({
-        family: WORKSPACE_INTENT_FAMILY,
-        room: WORKSPACE_HOST_ROOM
-    })
+    [WORKSPACE_OPEN_CONTEXT]: createWorkspaceIntentDescriptor(),
+    [WORKSPACE_SELECT_CONTEXT]: createWorkspaceIntentDescriptor(),
+    [WORKSPACE_CLOSE_CONTEXT]: createWorkspaceIntentDescriptor(),
+    [WORKSPACE_CLOSE_ACTIVE_CONTEXT]: createWorkspaceIntentDescriptor(),
+    [WORKSPACE_SET_ACTIVE_VIEW]: createWorkspaceIntentDescriptor()
 });
 
 export const WORKSPACE_INTENTS = Object.freeze({

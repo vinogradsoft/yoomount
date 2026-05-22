@@ -6,6 +6,7 @@ import {
     WORKSPACE_HOST_ROOM,
     WORKSPACE_INTENT_FAMILY,
     WORKSPACE_INTENT_MESSAGE_DESCRIPTORS,
+    WORKSPACE_INTENT_SEMANTIC,
     WORKSPACE_OPEN_CONTEXT
 } from "../../src/planning/WorkspacePlanningIntentNames.js";
 
@@ -27,7 +28,11 @@ describe("WorkspaceReplayPreset", () => {
         ]);
         expect(WORKSPACE_REPLAY_PRESET.messageDescriptors[WORKSPACE_OPEN_CONTEXT]).toEqual({
             family: WORKSPACE_INTENT_FAMILY,
-            room: WORKSPACE_HOST_ROOM
+            room: WORKSPACE_HOST_ROOM,
+            semantic: WORKSPACE_INTENT_SEMANTIC,
+            transient: false,
+            recordable: true,
+            replayable: true
         });
         expect(WORKSPACE_REPLAY_PRESET.recorderDefaults).toEqual({
             allowFamilies: [WORKSPACE_INTENT_FAMILY],
