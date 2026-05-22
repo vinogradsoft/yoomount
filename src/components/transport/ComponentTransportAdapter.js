@@ -41,24 +41,20 @@ export default class ComponentTransportAdapter {
     }
 
     getName() {
-        let instanceName = this.getInstanceName();
-        return instanceName != null ? instanceName : this.getPluginId();
-    }
-
-    getInstanceName() {
-        let component = this.getComponent();
-        if (component == null || typeof component.getRuntimeInstanceName !== "function") {
-            return null;
-        }
-
-        let instanceName = component.getRuntimeInstanceName();
-        return typeof instanceName === "string" && instanceName.length > 0
-            ? instanceName
-            : null;
+        let instanceId = this.getInstanceId();
+        return instanceId != null ? instanceId : this.getPluginId();
     }
 
     getInstanceId() {
-        return this.getInstanceName();
+        let component = this.getComponent();
+        if (component == null || typeof component.getRuntimeInstanceId !== "function") {
+            return null;
+        }
+
+        let instanceId = component.getRuntimeInstanceId();
+        return typeof instanceId === "string" && instanceId.length > 0
+            ? instanceId
+            : null;
     }
 
     getRuntimeRoom() {

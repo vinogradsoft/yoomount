@@ -97,7 +97,7 @@ describe("TabbedPane", () => {
 
         expect(tabbedPane.getRuntimeIdentity()).toEqual({
             pluginId: "TabbedPane",
-            instanceName: "inspectorTabs",
+            instanceId: "inspectorTabs",
             room: "workspace.inspector.tabs"
         });
         expect(tabbedPane.getCapabilityDeclarations()).toEqual([]);
@@ -138,7 +138,7 @@ describe("TabbedPane", () => {
 
         expect(tabbedPane.getRuntimeIdentity()).toEqual({
             pluginId: "InspectorTabs",
-            instanceName: "inspectorTabs",
+            instanceId: "inspectorTabs",
             room: "workspace.inspector.tabs"
         });
         expect(tabbedPane.getTransportMessageDescriptors()).toEqual({
@@ -318,7 +318,7 @@ describe("TabbedPane", () => {
         expect(restored.getContextComponent("ctx-a").getComponentConfigName()).toBe("InspectorPane");
         expect(restored.getContextComponent("ctx-a").getRuntimeIdentity()).toEqual({
             pluginId: "InspectorPane",
-            instanceName: "rightInspectorPane",
+            instanceId: "rightInspectorPane",
             room: "workspace.inspector"
         });
         expect(environment.createdComponents).toHaveLength(1);

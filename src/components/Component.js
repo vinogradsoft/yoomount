@@ -35,7 +35,7 @@ export default class Component {
         this.name = 'Component';
         this.draggableProgram = null;
         this.runtimePluginId = null;
-        this.runtimeInstanceName = null;
+        this.runtimeInstanceId = null;
         this.runtimeRoom = null;
         this.runtimeTransportDescriptors = null;
         this.runtimeCapabilityDeclarations = null;
@@ -88,15 +88,15 @@ export default class Component {
         return this.runtimePluginId;
     }
 
-    setRuntimeInstanceName(instanceName) {
-        this.runtimeInstanceName = typeof instanceName === "string" && instanceName.length > 0
-            ? instanceName
+    setRuntimeInstanceId(instanceId) {
+        this.runtimeInstanceId = typeof instanceId === "string" && instanceId.length > 0
+            ? instanceId
             : null;
-        return this.runtimeInstanceName;
+        return this.runtimeInstanceId;
     }
 
-    getRuntimeInstanceName() {
-        return this.runtimeInstanceName;
+    getRuntimeInstanceId() {
+        return this.runtimeInstanceId;
     }
 
     setRuntimeRoom(room) {
@@ -153,10 +153,10 @@ export default class Component {
             this.setRuntimePluginId(identity.pluginId);
         }
         if (Object.prototype.hasOwnProperty.call(identity, "instanceName")) {
-            this.setRuntimeInstanceName(identity.instanceName);
+            this.setRuntimeInstanceId(identity.instanceName);
         }
         if (Object.prototype.hasOwnProperty.call(identity, "instanceId")) {
-            this.setRuntimeInstanceName(identity.instanceId);
+            this.setRuntimeInstanceId(identity.instanceId);
         }
         if (Object.prototype.hasOwnProperty.call(identity, "room")) {
             this.setRuntimeRoom(identity.room);
@@ -184,7 +184,7 @@ export default class Component {
     getRuntimeIdentity() {
         return {
             pluginId: this.getRuntimePluginId(),
-            instanceName: this.getRuntimeInstanceName(),
+            instanceId: this.getRuntimeInstanceId(),
             room: this.getRuntimeRoom()
         };
     }
@@ -195,8 +195,8 @@ export default class Component {
         if (runtime.pluginId != null) {
             env.pluginId = runtime.pluginId;
         }
-        if (runtime.instanceName != null) {
-            env.instanceId = runtime.instanceName;
+        if (runtime.instanceId != null) {
+            env.instanceId = runtime.instanceId;
         }
         if (runtime.room != null) {
             env.room = runtime.room;

@@ -51,7 +51,8 @@
 Для компонентных плагинов стабильный экземпляр в layout/component config
 задается как `runtime.instanceId`. Старый `runtime.instanceName` пока
 нормализуется во входе как transitional форма, но canonical export пишет
-`instanceId`.
+`instanceId`. Внутренний component API использует
+`setRuntimeInstanceId()` / `getRuntimeInstanceId()`.
 
 `room` - это логическая область маршрутизации и кооперации. Несколько экземпляров
 одного `pluginId` могут принимать одинаковые semantic messages, если они находятся

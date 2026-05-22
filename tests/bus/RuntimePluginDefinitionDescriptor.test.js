@@ -185,7 +185,7 @@ describe("RuntimePluginDefinitionDescriptor", () => {
             getType() {
                 return "system";
             },
-            getRuntimeInstanceName() {
+            getRuntimeInstanceId() {
                 return "topBar";
             },
             getRuntimeRoom() {

@@ -1461,7 +1461,7 @@ describe("PlatformBootstrap", () => {
             let component = typeof instance.getComponent === "function"
                 ? instance.getComponent()
                 : instance;
-            return component.getRuntimeInstanceName();
+            return component.getRuntimeInstanceId();
         }).sort()).toEqual([
             "leftTabs",
             "rightTabs"

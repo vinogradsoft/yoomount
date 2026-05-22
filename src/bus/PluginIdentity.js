@@ -56,8 +56,8 @@ export function resolvePluginInstanceId(plugin = null) {
         }
     }
 
-    if (typeof plugin.getRuntimeInstanceName === "function") {
-        let instanceId = resolveString(plugin.getRuntimeInstanceName());
+    if (typeof plugin.getRuntimeInstanceId === "function") {
+        let instanceId = resolveString(plugin.getRuntimeInstanceId());
         if (instanceId != null) {
             return instanceId;
         }
