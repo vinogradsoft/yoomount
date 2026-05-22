@@ -88,7 +88,7 @@ describe("TabbedPaneTransportAdapter", () => {
         let inspector = new TabbedPane();
         let workspace = new TabbedPane();
         inspector.setRuntimeContract({
-            instanceName: "inspectorTabs",
+            instanceId: "inspectorTabs",
             room: "workspace.inspector.tabs",
             transport: {
                 accept: {
@@ -99,7 +99,7 @@ describe("TabbedPaneTransportAdapter", () => {
             }
         });
         workspace.setRuntimeContract({
-            instanceName: "workspaceTabs",
+            instanceId: "workspaceTabs",
             room: "workspace.host",
             transport: {
                 accept: {
@@ -157,7 +157,7 @@ describe("TabbedPaneTransportAdapter", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.setRuntimeContract({
             pluginId: "InspectorTabs",
-            instanceName: "inspectorTabs",
+            instanceId: "inspectorTabs",
             room: "workspace.inspector.tabs",
             transport: {
                 accept: {
@@ -213,7 +213,7 @@ describe("TabbedPaneTransportAdapter", () => {
         let contextApi = {id: "context-api-a"};
         tabbedPane.setRuntimeContract({
             pluginId: "WorkspaceTabs",
-            instanceName: "workspaceTabs",
+            instanceId: "workspaceTabs",
             room: "workspace.host",
             capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
         });

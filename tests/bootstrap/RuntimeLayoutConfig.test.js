@@ -27,7 +27,7 @@ describe("RuntimeLayoutConfig", () => {
                     space: "ignored-center",
                     runtime: {
                         pluginId: "WorkspaceTabs",
-                        instanceName: "workspaceTabs",
+                        instanceId: "workspaceTabs",
                         room: "workspace.host"
                     }
                 }]

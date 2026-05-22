@@ -442,7 +442,7 @@ describe("PluginRuntimeDebugApi", () => {
                 pluginId: "GenericTabs",
                 pluginType: "visible",
                 runtime: {
-                    instanceName: instanceId
+                    instanceId: instanceId
                 },
                 manifest: {
                     capabilities: [{
@@ -552,7 +552,7 @@ describe("PluginRuntimeDebugApi", () => {
                 pluginId: "SelectionProvider",
                 pluginType: "hidden",
                 runtime: {
-                    instanceName: instanceId,
+                    instanceId: instanceId,
                     room: room
                 },
                 transport: {
@@ -590,7 +590,7 @@ describe("PluginRuntimeDebugApi", () => {
                 pluginId: "SelectionConsumer",
                 pluginType: "visible",
                 runtime: {
-                    instanceName: "rightConsumer",
+                    instanceId: "rightConsumer",
                     room: "workspace.right.tabs"
                 },
                 transport: {

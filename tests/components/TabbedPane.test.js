@@ -63,7 +63,7 @@ describe("TabbedPane", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.setRuntimeContract({
             pluginId: "WorkspaceTabs",
-            instanceName: "workspaceTabs",
+            instanceId: "workspaceTabs",
             room: "workspace.host",
             capabilities: [{
                 name: "workspace-host",
@@ -88,7 +88,7 @@ describe("TabbedPane", () => {
                 return {
                     runtime: {
                         pluginId: "TabbedPane",
-                        instanceName: "inspectorTabs",
+                        instanceId: "inspectorTabs",
                         room: "workspace.inspector.tabs"
                     }
                 };
@@ -119,7 +119,7 @@ describe("TabbedPane", () => {
                 return {
                     runtime: {
                         pluginId: "InspectorTabs",
-                        instanceName: "inspectorTabs",
+                        instanceId: "inspectorTabs",
                         room: "workspace.inspector.tabs",
                         transport: {
                             accept: {
@@ -228,7 +228,7 @@ describe("TabbedPane", () => {
         content.setComponentConfigName("InspectorPane");
         content.setRuntimeContract({
             pluginId: "InspectorPane",
-            instanceName: "rightInspectorPane",
+            instanceId: "rightInspectorPane",
             room: "workspace.inspector"
         });
         tabbedPane.setContentSwitchStrategy("active-mounted");

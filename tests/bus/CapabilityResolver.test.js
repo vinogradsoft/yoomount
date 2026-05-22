@@ -7,7 +7,7 @@ import PluginInstanceResolver from "../../src/bus/PluginInstanceResolver.js";
 
 function createDefinition({
     pluginId,
-    instanceName = null,
+    instanceId = null,
     type = "hidden",
     lazyLoad = false,
     deferredEndpointAllowed = false,
@@ -19,7 +19,7 @@ function createDefinition({
         runtime: {
             lazyLoad: lazyLoad,
             deferredEndpointAllowed: deferredEndpointAllowed,
-            instanceName: instanceName
+            instanceId: instanceId
         },
         transport: {
             accept: {},
@@ -166,7 +166,7 @@ describe("CapabilityResolver", () => {
         let definitionRegistry = new PluginDefinitionRegistry([
             createDefinition({
                 pluginId: "style.panel",
-                instanceName: "leftStylePanel",
+                instanceId: "leftStylePanel",
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
                 capabilities: [{
@@ -178,7 +178,7 @@ describe("CapabilityResolver", () => {
             }),
             createDefinition({
                 pluginId: "style.panel",
-                instanceName: "rightStylePanel",
+                instanceId: "rightStylePanel",
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
                 capabilities: [{
@@ -341,7 +341,7 @@ describe("CapabilityResolver", () => {
         let definitionRegistry = new PluginDefinitionRegistry([
             createDefinition({
                 pluginId: "style.panel",
-                instanceName: "leftStylePanel",
+                instanceId: "leftStylePanel",
                 capabilities: [{
                     name: "style-control",
                     scope: "room",
@@ -351,7 +351,7 @@ describe("CapabilityResolver", () => {
             }),
             createDefinition({
                 pluginId: "style.panel",
-                instanceName: "rightStylePanel",
+                instanceId: "rightStylePanel",
                 capabilities: [{
                     name: "style-control",
                     scope: "room",

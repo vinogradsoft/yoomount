@@ -60,7 +60,7 @@ describe("ExternalPluginEntryRuntime", () => {
                 pluginId: "TabbedPane",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "rightTabs"
+                    instanceId: "rightTabs"
                 },
                 registerMeta: {
                     target: {

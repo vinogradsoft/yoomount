@@ -15,15 +15,13 @@ function createDefinitionRegistry(definitions = []) {
         let runtime = definition != null && definition.runtime != null && typeof definition.runtime === "object"
             ? definition.runtime
             : null;
-        return typeof (runtime != null ? runtime.instanceId : null) === "string"
-            ? runtime.instanceId
-            : typeof (runtime != null ? runtime.instanceName : null) === "string"
-                ? runtime.instanceName
-                : typeof (definition != null ? definition.instanceId : null) === "string"
-                    ? definition.instanceId
-                    : typeof (definition != null ? definition.instanceName : null) === "string"
-                        ? definition.instanceName
-                        : null;
+        if (typeof (runtime != null ? runtime.instanceId : null) === "string") {
+            return runtime.instanceId;
+        }
+
+        return typeof (definition != null ? definition.instanceId : null) === "string"
+            ? definition.instanceId
+            : null;
     }
 
     return {
@@ -392,7 +390,7 @@ describe("MenuBar", () => {
                             {
                                 pluginId: "InspectorTool",
                                 runtime: {
-                                    instanceName: "leftInspectorTool"
+                                    instanceId: "leftInspectorTool"
                                 },
                                 transport: {
                                     accept: {
@@ -408,7 +406,7 @@ describe("MenuBar", () => {
                             {
                                 pluginId: "InspectorTool",
                                 runtime: {
-                                    instanceName: "rightInspectorTool"
+                                    instanceId: "rightInspectorTool"
                                 },
                                 transport: {
                                     accept: {

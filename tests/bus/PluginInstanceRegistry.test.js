@@ -52,7 +52,7 @@ describe("PluginInstanceRegistry", () => {
         expect(() => registry.replace(createPlugin("missing", "missing:1"))).toThrow("missing plugin instance update failed because such an instance is not registered!");
     });
 
-    it("separates canonical plugin id from configured instance names", () => {
+    it("separates canonical plugin id from configured instance ids", () => {
         let registry = new PluginInstanceRegistry();
         let inspector = {
             getPluginId() {
@@ -61,7 +61,7 @@ describe("PluginInstanceRegistry", () => {
             getName() {
                 return "inspectorTabs";
             },
-            getInstanceName() {
+            getInstanceId() {
                 return "inspectorTabs";
             }
         };
@@ -72,7 +72,7 @@ describe("PluginInstanceRegistry", () => {
             getName() {
                 return "workspaceTabs";
             },
-            getInstanceName() {
+            getInstanceId() {
                 return "workspaceTabs";
             }
         };

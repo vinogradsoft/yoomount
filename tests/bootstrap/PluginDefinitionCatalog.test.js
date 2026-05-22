@@ -9,7 +9,7 @@ describe("PluginDefinitionCatalog", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "leftTabs"
+                instanceId: "leftTabs"
             },
             self: {
                 src: "dist/tabbed-pane.js",
@@ -30,7 +30,7 @@ describe("PluginDefinitionCatalog", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "rightTabs"
+                instanceId: "rightTabs"
             },
             self: {
                 src: "dist/tabbed-pane.js",

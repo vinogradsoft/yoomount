@@ -18,7 +18,7 @@ describe("PluginDefinitionDescriptor", () => {
         let descriptor = createPluginDefinitionDescriptor({
             pluginId: "LazyPanel",
             runtime: {
-                instanceName: "rightPanel"
+                instanceId: "rightPanel"
             },
             transport: createTransport(),
             registerMeta: {

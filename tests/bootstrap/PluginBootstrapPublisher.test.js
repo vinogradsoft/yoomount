@@ -3,13 +3,13 @@ import PluginBootstrapPublisher from "../../src/bootstrap/PluginBootstrapPublish
 import {DECLARE_PLUGIN_DEFINITION} from "../../src/bus/DeferredPluginMessageNames.js";
 import {resolveDeclaredCapabilities} from "../../src/bus/PluginCapabilityDescriptor.js";
 
-function createTabbedPaneDefinition(instanceName, room, src) {
+function createTabbedPaneDefinition(instanceId, room, src) {
     return {
         pluginId: "TabbedPane",
         pluginType: "visible",
         runtime: {
             lazyLoad: true,
-            instanceName: instanceName,
+            instanceId: instanceId,
             room: room
         },
         self: {
@@ -245,7 +245,7 @@ describe("PluginBootstrapPublisher", () => {
                 },
                 overrides: {
                     runtime: {
-                        instanceName: "rightPanel"
+                        instanceId: "rightPanel"
                     }
                 },
                 presentation: {

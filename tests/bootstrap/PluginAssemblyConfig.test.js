@@ -8,13 +8,13 @@ import {
     resolvePluginAssemblyEntryPluginId
 } from "../../src/bootstrap/PluginAssemblyConfig.js";
 
-function createTabbedPaneDefinition(instanceName, room, src = "dist/tabbed-pane.js") {
+function createTabbedPaneDefinition(instanceId, room, src = "dist/tabbed-pane.js") {
     return {
         pluginId: "TabbedPane",
         pluginType: "visible",
         runtime: {
             lazyLoad: true,
-            instanceName: instanceName,
+            instanceId: instanceId,
             room: room
         },
         self: {
@@ -225,7 +225,7 @@ describe("PluginAssemblyConfig", () => {
                 },
                 overrides: {
                     runtime: {
-                        instanceName: "rightPanel"
+                        instanceId: "rightPanel"
                     }
                 },
                 presentation: {
@@ -295,7 +295,7 @@ describe("PluginAssemblyConfig", () => {
         let definition = {
             pluginId: "GenericPanel",
             runtime: {
-                instanceName: "rightPanel"
+                instanceId: "rightPanel"
             }
         };
 
@@ -796,7 +796,7 @@ describe("PluginAssemblyConfig", () => {
             },
             overrides: {
                 runtime: {
-                    instanceName: "rightPanel",
+                    instanceId: "rightPanel",
                     room: "workspace.right.panel"
                 },
                 loader: {

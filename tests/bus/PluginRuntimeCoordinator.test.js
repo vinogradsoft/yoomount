@@ -6,7 +6,7 @@ import PluginRuntimeCoordinator from "../../src/bus/PluginRuntimeCoordinator.js"
 import {createPluginRuntimeTarget} from "../../src/bus/PluginRuntimeTarget.js";
 
 function createAcceptedPlugin(name, handler = vi.fn(), {
-    instanceName = null,
+    instanceId = null,
     room = null,
     type = null
 } = {}) {
@@ -15,10 +15,10 @@ function createAcceptedPlugin(name, handler = vi.fn(), {
             return name;
         },
         getName() {
-            return instanceName || name;
+            return instanceId || name;
         },
-        getInstanceName() {
-            return instanceName;
+        getInstanceId() {
+            return instanceId;
         },
         getType() {
             return type;
@@ -127,11 +127,11 @@ describe("PluginRuntimeCoordinator", () => {
         let leftAccepted = vi.fn();
         let rightAccepted = vi.fn();
         let left = createAcceptedPlugin("pane.tabs", leftAccepted, {
-            instanceName: "leftTabs",
+            instanceId: "leftTabs",
             room: "workspace.left.tabs"
         });
         let right = createAcceptedPlugin("pane.tabs", rightAccepted, {
-            instanceName: "rightTabs",
+            instanceId: "rightTabs",
             room: "workspace.right.tabs"
         });
 
@@ -184,12 +184,12 @@ describe("PluginRuntimeCoordinator", () => {
         let router = new BusRouter();
         let coordinator = new PluginRuntimeCoordinator(resolver, router);
         let left = createAcceptedPlugin("pane.tabs", vi.fn(), {
-            instanceName: "leftTabs",
+            instanceId: "leftTabs",
             room: "workspace.left.tabs",
             type: "visible"
         });
         let right = createAcceptedPlugin("pane.tabs", vi.fn(), {
-            instanceName: "rightTabs",
+            instanceId: "rightTabs",
             room: "workspace.right.tabs",
             type: "visible"
         });
@@ -217,7 +217,7 @@ describe("PluginRuntimeCoordinator", () => {
         let router = new BusRouter();
         let coordinator = new PluginRuntimeCoordinator(resolver, router);
         let plugin = createAcceptedPlugin("pane.tabs", vi.fn(), {
-            instanceName: "leftTabs",
+            instanceId: "leftTabs",
             type: "visible"
         });
 
@@ -242,7 +242,7 @@ describe("PluginRuntimeCoordinator", () => {
         let coordinator = new PluginRuntimeCoordinator(resolver, router);
         let accepted = vi.fn();
         let plugin = createAcceptedPlugin("pane.tabs", accepted, {
-            instanceName: "leftTabs",
+            instanceId: "leftTabs",
             room: "workspace.left.tabs"
         });
 

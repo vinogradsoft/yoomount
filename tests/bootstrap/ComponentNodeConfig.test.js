@@ -28,7 +28,7 @@ describe("ComponentNodeConfig", () => {
                 role: "details",
                 runtime: {
                     pluginId: "ProjectDetailsTabs",
-                    instanceName: "projectDetailsTabs",
+                    instanceId: "projectDetailsTabs",
                     room: "workspace.project.details"
                 },
                 ignoredField: "not part of the component node contract"
@@ -79,7 +79,7 @@ describe("ComponentNodeConfig", () => {
             component: "TabbedPane",
             role: "center",
             runtime: {
-                instanceName: "workspaceTabs"
+                instanceId: "workspaceTabs"
             }
         }, "layout.children[0]")).toThrow("layout.children[0].runtime.pluginId must be a non-empty string");
 
@@ -88,6 +88,20 @@ describe("ComponentNodeConfig", () => {
             role: "center",
             children: {}
         }, "layout.children[0]")).toThrow("layout.children[0].children must be an array");
+    });
+
+    it("normalizes transitional runtime instanceName input", () => {
+        expect(normalizeComponentNodeConfig({
+            component: "TabbedPane",
+            role: "center",
+            runtime: {
+                pluginId: "WorkspaceTabs",
+                instanceName: "workspaceTabs"
+            }
+        }, "layout.children[0]").runtime).toEqual({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        });
     });
 
     it("normalizes only component tree children while preserving frame envelope fields", () => {

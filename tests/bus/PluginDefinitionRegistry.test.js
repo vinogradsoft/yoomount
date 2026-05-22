@@ -56,7 +56,7 @@ describe("PluginDefinitionRegistry", () => {
             runtime: {
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
-                instanceName: "alpha.left"
+                instanceId: "alpha.left"
             },
             transport: {
                 accept: {
@@ -100,7 +100,7 @@ describe("PluginDefinitionRegistry", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "leftTabs"
+                instanceId: "leftTabs"
             },
             self: {
                 src: "dist/tabbed-pane.js",
@@ -122,7 +122,7 @@ describe("PluginDefinitionRegistry", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "rightTabs"
+                instanceId: "rightTabs"
             },
             self: {
                 src: "dist/tabbed-pane.js",
@@ -162,7 +162,7 @@ describe("PluginDefinitionRegistry", () => {
         });
         expect(registry.getDefinition({
             pluginId: "TabbedPane",
-            instanceName: "rightTabs"
+            instanceId: "rightTabs"
         })).toMatchObject({
             runtime: {
                 instanceId: "rightTabs"

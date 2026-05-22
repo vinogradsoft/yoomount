@@ -399,7 +399,7 @@ describe("DeferredPluginRuntime", () => {
                 pluginType: "hidden",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "leftObserver"
+                    instanceId: "leftObserver"
                 },
                 self: {
                     src: "dist/lazy-observer.js",
@@ -424,7 +424,7 @@ describe("DeferredPluginRuntime", () => {
                 pluginType: "hidden",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "rightObserver"
+                    instanceId: "rightObserver"
                 },
                 self: {
                     src: "dist/lazy-observer.js",
@@ -578,7 +578,7 @@ describe("DeferredPluginRuntime", () => {
                 pluginType: "visible",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "rightViewer"
+                    instanceId: "rightViewer"
                 },
                 self: {
                     src: "dist/lazy-viewer.js",
@@ -1158,7 +1158,7 @@ describe("DeferredPluginRuntime", () => {
                 pluginType: "visible",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "leftTabs"
+                    instanceId: "leftTabs"
                 },
                 self: {
                     src: "dist/lazy-tabs.js",
@@ -1182,7 +1182,7 @@ describe("DeferredPluginRuntime", () => {
                 pluginType: "visible",
                 runtime: {
                     lazyLoad: true,
-                    instanceName: "rightTabs"
+                    instanceId: "rightTabs"
                 },
                 self: {
                     src: "dist/lazy-tabs.js",
@@ -1312,7 +1312,7 @@ describe("DeferredPluginRuntime", () => {
             pluginId: "SelectionProvider",
             pluginType: "hidden",
             runtime: {
-                instanceName: "rightProvider",
+                instanceId: "rightProvider",
                 room: "workspace.right"
             },
             transport: {
@@ -1349,7 +1349,7 @@ describe("DeferredPluginRuntime", () => {
                 runtime: {
                     lazyLoad: true,
                     deferredEndpointAllowed: true,
-                    instanceName: "rightConsumer",
+                    instanceId: "rightConsumer",
                     room: "workspace.right"
                 },
                 self: {
@@ -1468,7 +1468,7 @@ describe("DeferredPluginRuntime", () => {
                 runtime: {
                     lazyLoad: true,
                     deferredEndpointAllowed: true,
-                    instanceName: "brokenConsumer",
+                    instanceId: "brokenConsumer",
                     room: "workspace.left"
                 },
                 self: {

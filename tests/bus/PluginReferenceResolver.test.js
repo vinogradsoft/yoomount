@@ -100,13 +100,13 @@ describe("PluginReferenceResolver", () => {
             pluginId: "GenericPanel",
             pluginType: "visible",
             runtime: {
-                instanceName: "leftPanel"
+                instanceId: "leftPanel"
             }
         }, {
             pluginId: "GenericPanel",
             pluginType: "visible",
             runtime: {
-                instanceName: "rightPanel"
+                instanceId: "rightPanel"
             }
         }]);
         let assemblyRegistry = new PluginAssemblyRegistry([{
@@ -309,7 +309,7 @@ describe("PluginReferenceResolver", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "leftViewer"
+                instanceId: "leftViewer"
             },
             self: {
                 src: "dist/plugVis.js",
@@ -327,7 +327,7 @@ describe("PluginReferenceResolver", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "rightViewer"
+                instanceId: "rightViewer"
             },
             self: {
                 src: "dist/plugVis.js",
@@ -382,7 +382,7 @@ describe("PluginReferenceResolver", () => {
             pluginType: "visible",
             runtime: {
                 lazyLoad: true,
-                instanceName: "rightViewer"
+                instanceId: "rightViewer"
             },
             manifest: {
                 identity: {

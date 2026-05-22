@@ -202,7 +202,7 @@ describe("PluginLoader", () => {
             runtime: {
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
-                instanceName: "leftTabs"
+                instanceId: "leftTabs"
             },
             self: {
                 src: "dist/lazy-tabs.js",
@@ -233,7 +233,7 @@ describe("PluginLoader", () => {
             runtime: {
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
-                instanceName: "rightTabs"
+                instanceId: "rightTabs"
             },
             self: {
                 src: "dist/lazy-tabs.js",
@@ -378,7 +378,7 @@ describe("PluginLoader", () => {
             runtime: {
                 lazyLoad: true,
                 deferredEndpointAllowed: true,
-                instanceName: "rightPanel"
+                instanceId: "rightPanel"
             },
             self: {
                 src: "dist/lazy-panel.js",
