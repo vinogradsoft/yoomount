@@ -895,6 +895,52 @@
         return report;
     }
 
+    async function t12RuntimeHealth() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let runtime = debug && typeof debug === 'object' ? debug.runtime : null;
+        let health = runtime && typeof runtime.getHealth === 'function'
+            ? runtime.getHealth()
+            : null;
+        let summary = health && typeof health === 'object' ? health.summary : null;
+        let checks = health && typeof health === 'object' ? health.checks : null;
+        let report = {
+            hasRuntimeDebugApi: !!runtime,
+            hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
+            hasDispatchErrorLog: !!(runtime && typeof runtime.getDispatchErrorLog === 'function'),
+            hasClearDispatchErrorLog: !!(runtime && typeof runtime.clearDispatchErrorLog === 'function'),
+            healthHealthy: health && typeof health === 'object' ? health.healthy : null,
+            healthStatus: health && typeof health === 'object' ? health.status : null,
+            hasSummary: !!summary,
+            hasChecks: !!checks,
+            assemblyHealthy: checks && checks.assembly ? checks.assembly.healthy : null,
+            deferredHealthy: checks && checks.deferred ? checks.deferred.healthy : null,
+            dispatchHealthy: checks && checks.dispatch ? checks.dispatch.healthy : null,
+            causalityPolicyHealthy: checks && checks.causalityPolicy ? checks.causalityPolicy.healthy : null,
+            dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
+            diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRuntimeDebugApi === true &&
+            report.hasGetHealth === true &&
+            report.hasDispatchErrorLog === true &&
+            report.hasClearDispatchErrorLog === true &&
+            report.healthHealthy === true &&
+            report.healthStatus === 'healthy' &&
+            report.hasSummary === true &&
+            report.hasChecks === true &&
+            report.assemblyHealthy === true &&
+            report.deferredHealthy === true &&
+            report.dispatchHealthy === true &&
+            report.causalityPolicyHealthy === true &&
+            report.dispatchErrors === 0 &&
+            report.diagnosticErrors === 0;
+
+        return report;
+    }
+
     async function t9BusClassifier() {
         let yoomount = await getYoomount();
         let provisioning = yoomount.bus.classifyBusEnvelope({
@@ -3212,6 +3258,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
+        't12-runtime-health': t12RuntimeHealth,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -3234,6 +3281,7 @@
         core: [
             't11-public-api',
             't5-platform-bootstrap',
+            't12-runtime-health',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'
