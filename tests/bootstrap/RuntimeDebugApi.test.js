@@ -73,6 +73,7 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             summary: {
                 children: 2,
+                runtimeNodes: 2,
                 issues: 1,
                 errors: 1,
                 warnings: 0
@@ -325,6 +326,7 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             summary: {
                 children: 2,
+                runtimeNodes: 2,
                 issues: 1,
                 errors: 1,
                 warnings: 0

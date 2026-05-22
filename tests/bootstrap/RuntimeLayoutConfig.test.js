@@ -67,16 +67,29 @@ describe("RuntimeLayoutConfig", () => {
             layout: {
                 children: [{
                     component: "TabbedPane",
-                    role: "center"
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceTabs",
+                        instanceName: "workspaceTabs"
+                    }
                 }, {
                     component: "Palettes",
-                    role: "right"
+                    role: "right",
+                    children: [{
+                        component: "TabbedPane",
+                        role: "default",
+                        runtime: {
+                            pluginId: "InspectorTabs",
+                            instanceName: "inspectorTabs"
+                        }
+                    }]
                 }]
             }
         })).toEqual({
             healthy: true,
             summary: {
                 children: 2,
+                runtimeNodes: 2,
                 issues: 0,
                 errors: 0,
                 warnings: 0
@@ -98,6 +111,7 @@ describe("RuntimeLayoutConfig", () => {
             healthy: false,
             summary: {
                 children: 0,
+                runtimeNodes: 0,
                 issues: 2,
                 errors: 2,
                 warnings: 0
@@ -115,6 +129,90 @@ describe("RuntimeLayoutConfig", () => {
                 message: "Runtime config layout fields must be declared under layout; found top-level children",
                 details: {
                     errorName: "Error"
+                }
+            }]
+        });
+    });
+
+    it("diagnoses duplicate layout runtime targets", () => {
+        expect(diagnoseRuntimeLayoutConfig({
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceTabs",
+                        instanceName: "workspaceTabs"
+                    }
+                }, {
+                    component: "Palettes",
+                    role: "right",
+                    children: [{
+                        component: "TabbedPane",
+                        role: "default",
+                        runtime: {
+                            pluginId: "WorkspaceTabs",
+                            instanceName: "workspaceTabs"
+                        }
+                    }]
+                }]
+            }
+        })).toEqual({
+            healthy: false,
+            summary: {
+                children: 2,
+                runtimeNodes: 2,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "duplicate-layout-runtime-target",
+                severity: "error",
+                message: "Layout runtime target must be unique inside layout.children",
+                details: {
+                    path: "layout.children[1].children[0]",
+                    firstPath: "layout.children[0]",
+                    target: {
+                        pluginId: "WorkspaceTabs",
+                        instanceId: "workspaceTabs"
+                    }
+                }
+            }]
+        });
+    });
+
+    it("diagnoses conflicting layout runtime instance identity fields", () => {
+        expect(diagnoseRuntimeLayoutConfig({
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceTabs",
+                        instanceId: "workspaceTabs",
+                        instanceName: "workspaceTabsAlias"
+                    }
+                }]
+            }
+        })).toEqual({
+            healthy: false,
+            summary: {
+                children: 1,
+                runtimeNodes: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "layout-runtime-instance-identity-mismatch",
+                severity: "error",
+                message: "Layout runtime instanceId and instanceName must agree",
+                details: {
+                    path: "layout.children[0].runtime",
+                    pluginId: "WorkspaceTabs",
+                    instanceId: "workspaceTabs",
+                    instanceName: "workspaceTabsAlias"
                 }
             }]
         });

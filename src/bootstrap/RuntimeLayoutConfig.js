@@ -35,6 +35,12 @@ function hasOwn(value, propertyName) {
     return Object.prototype.hasOwnProperty.call(value, propertyName);
 }
 
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
 function resolveLayoutSource(jsonObject = null) {
     return isPlainObject(jsonObject) && isPlainObject(jsonObject.layout)
         ? jsonObject.layout
@@ -99,6 +105,101 @@ function countLayoutChildren(layout = null) {
         : 0;
 }
 
+function countRuntimeNodes(layout = null) {
+    let count = 0;
+
+    function visit(children = []) {
+        if (!Array.isArray(children)) {
+            return;
+        }
+
+        for (let i = 0; i < children.length; i++) {
+            let node = children[i];
+            if (node != null && typeof node === "object" && node.runtime != null) {
+                count++;
+            }
+            visit(node != null ? node.children : null);
+        }
+    }
+
+    visit(layout != null ? layout.children : null);
+    return count;
+}
+
+function resolveLayoutRuntimeInstanceId(runtime = null) {
+    return resolveString(runtime != null ? runtime.instanceId : null)
+        || resolveString(runtime != null ? runtime.instanceName : null);
+}
+
+function createLayoutRuntimeTargetKey(runtime = null) {
+    let pluginId = resolveString(runtime != null ? runtime.pluginId : null);
+    if (pluginId == null) {
+        return null;
+    }
+
+    return pluginId + "::" + (resolveLayoutRuntimeInstanceId(runtime) || "");
+}
+
+function appendRuntimeIdentityDiagnostics(issues, layout = null) {
+    let seen = new Map();
+
+    function visit(children = [], path = "layout.children") {
+        if (!Array.isArray(children)) {
+            return;
+        }
+
+        for (let i = 0; i < children.length; i++) {
+            let node = children[i];
+            let nodePath = path + "[" + i + "]";
+            let runtime = node != null && typeof node === "object" && isPlainObject(node.runtime)
+                ? node.runtime
+                : null;
+
+            if (runtime != null) {
+                let pluginId = resolveString(runtime.pluginId);
+                let instanceId = resolveString(runtime.instanceId);
+                let instanceName = resolveString(runtime.instanceName);
+                let effectiveInstanceId = resolveLayoutRuntimeInstanceId(runtime);
+                let key = createLayoutRuntimeTargetKey(runtime);
+
+                if (instanceId != null && instanceName != null && instanceId !== instanceName) {
+                    issues.push(createDiagnosticIssue(
+                        "layout-runtime-instance-identity-mismatch",
+                        "Layout runtime instanceId and instanceName must agree",
+                        {
+                            path: nodePath + ".runtime",
+                            pluginId: pluginId,
+                            instanceId: instanceId,
+                            instanceName: instanceName
+                        }
+                    ));
+                }
+
+                if (key != null && seen.has(key)) {
+                    issues.push(createDiagnosticIssue(
+                        "duplicate-layout-runtime-target",
+                        "Layout runtime target must be unique inside layout.children",
+                        {
+                            path: nodePath,
+                            firstPath: seen.get(key),
+                            target: {
+                                pluginId: pluginId,
+                                instanceId: effectiveInstanceId
+                            }
+                        }
+                    ));
+                } else if (key != null) {
+                    seen.set(key, nodePath);
+                }
+            }
+
+            visit(node != null ? node.children : null, nodePath + ".children");
+        }
+    }
+
+    visit(layout != null ? layout.children : null);
+}
+
 export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
     let issues = [];
     let normalized = null;
@@ -116,6 +217,7 @@ export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
 
     try {
         normalized = normalizeRuntimeLayoutConfig(jsonObject);
+        appendRuntimeIdentityDiagnostics(issues, normalized);
     } catch (error) {
         issues.push(createDiagnosticIssue(
             "layout-normalization-failed",
@@ -132,6 +234,7 @@ export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
         healthy: issues.length === 0,
         summary: {
             children: countLayoutChildren(normalized),
+            runtimeNodes: countRuntimeNodes(normalized),
             issues: issues.length,
             errors: countIssuesBySeverity(issues, "error"),
             warnings: countIssuesBySeverity(issues, "warning")

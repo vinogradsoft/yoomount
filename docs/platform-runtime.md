@@ -206,10 +206,12 @@ assembly diagnostics, layout diagnostics, deferred health, dispatch error log и
 текущую causality policy в `healthy/status/summary/issues/checks`. Layout config
 можно диагностировать через `diagnoseRuntimeLayoutConfig(jsonObject)`,
 `RuntimeConfig.getLayoutDiagnostics()` или
-`__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. `issues` является
-плоским нормализованным списком проблем из assembly/layout/deferred/dispatch/
-collector checks, а `checks` сохраняет детальный drill-down. Для
-deferred-specific options можно передать
+`__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. Layout diagnostics
+показывает top-level layout fields, normalization errors, duplicate runtime
+targets внутри `layout.children` и mismatch между `runtime.instanceId` /
+`runtime.instanceName`. `issues` является плоским нормализованным списком
+проблем из assembly/layout/deferred/dispatch/collector checks, а `checks`
+сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
 сам, а добавляет `diagnostic-collector-error` в `issues`, помечает
