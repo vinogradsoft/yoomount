@@ -150,6 +150,10 @@ export {
     resolveReplayContributionRegistry
 } from "../bus/ReplayContributionRegistry";
 export {
+    default as PluginDefinitionReplayPolicyPack,
+    PLUGIN_DEFINITION_REPLAY_POLICY_PACK
+} from "../bus/PluginDefinitionReplayPolicyPack";
+export {
     default as WorkspaceReplayPolicyPack,
     WORKSPACE_REPLAY_POLICY_PACK
 } from "../bus/WorkspaceReplayPolicyPack";

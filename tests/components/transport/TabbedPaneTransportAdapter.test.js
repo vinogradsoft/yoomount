@@ -21,7 +21,11 @@ describe("TabbedPaneTransportAdapter", () => {
     it("keeps tab intent descriptors generic until runtime assigns a room", () => {
         expect(TABBED_PANE_INTENT_ROOM).toBe(null);
         expect(resolveTabbedPaneIntentDescriptor(TABBED_PANE_SELECT_TAB)).toEqual({
-            family: TABBED_PANE_INTENT_FAMILY
+            family: TABBED_PANE_INTENT_FAMILY,
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
         });
     });
 
@@ -119,7 +123,11 @@ describe("TabbedPaneTransportAdapter", () => {
         expect(inspectorAdapter.getInstanceId()).toBe("inspectorTabs");
         expect(inspectorAdapter.getTransportMessageDescriptors().accept[TABBED_PANE_SELECT_TAB]).toMatchObject({
             family: TABBED_PANE_INTENT_FAMILY,
-            room: "workspace.inspector.tabs"
+            room: "workspace.inspector.tabs",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
         });
 
         router.dispatch({

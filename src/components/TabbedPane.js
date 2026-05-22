@@ -5,6 +5,7 @@ import ComponentEvent from "./event/ComponentEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
+import {enrichTabbedPaneIntentTransportDescriptors} from "./TabbedPaneIntentNames";
 
 export const TABBED_PANE_CONTENT_SWITCH_STRATEGIES = Object.freeze({
     RETAIN_MOUNTED: "retain-mounted",
@@ -355,6 +356,16 @@ export default class TabbedPane extends Container {
 
     getType() {
         return "system";
+    }
+
+    setRuntimeTransportDescriptors(transport = null) {
+        let descriptors = super.setRuntimeTransportDescriptors(transport);
+        this.runtimeTransportDescriptors = enrichTabbedPaneIntentTransportDescriptors(descriptors);
+        return this.runtimeTransportDescriptors;
+    }
+
+    getTransportMessageDescriptors() {
+        return enrichTabbedPaneIntentTransportDescriptors(super.getTransportMessageDescriptors());
     }
 
     setTabSpaceOverride(selector) {

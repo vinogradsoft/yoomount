@@ -1,5 +1,6 @@
 import Frame from "../components/Frame";
 import Bus from "../bus/Bus";
+import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../bus/PluginDefinitionReplayPolicyPack";
 import {createReplayContributionRegistry} from "../bus/ReplayContributionRegistry";
 import {createRuntimePluginDefinitionDescriptor} from "../bus/RuntimePluginDefinitionDescriptor";
 import {assignPluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
@@ -178,7 +179,7 @@ export default class PlatformBootstrap {
             : normalizeRecordReplayConfig();
         let selectedPresets = this.resolveReplayPresets(replayConfig.presets);
         let pluginAssemblyConfig = this.resolvePluginAssemblyConfig(config);
-        let policyPacks = [];
+        let policyPacks = [PLUGIN_DEFINITION_REPLAY_POLICY_PACK];
 
         for (let i = 0; i < selectedPresets.length; i++) {
             let preset = selectedPresets[i];

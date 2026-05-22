@@ -26,9 +26,12 @@ export {default as ComponentTransportParticipantFactory} from "../components/tra
 export {
     TABBED_PANE_INTENTS,
     TABBED_PANE_CLOSE_TAB,
+    enrichTabbedPaneIntentDescriptor,
+    enrichTabbedPaneIntentTransportDescriptors,
     TABBED_PANE_INTENT_FAMILY,
     TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS,
     TABBED_PANE_INTENT_ROOM,
+    TABBED_PANE_INTENT_SEMANTIC,
     TABBED_PANE_MOVE_TAB,
     resolveTabbedPaneIntentDescriptor,
     TABBED_PANE_SELECT_TAB,

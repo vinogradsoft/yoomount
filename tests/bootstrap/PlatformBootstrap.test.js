@@ -329,6 +329,73 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("uses live runtime component definitions as replay policy defaults", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let config = new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    recordReplay: {
+                        recorder: {
+                            enabled: true,
+                            mode: "macro-record"
+                        }
+                    }
+                }
+            }
+        });
+        let environment = bootstrap.createEnvironment({
+            children: [{
+                component: "TabbedPane",
+                role: "center",
+                runtime: {
+                    pluginId: "WorkspaceTabs",
+                    instanceName: "workspaceTabs",
+                    room: "workspace.host",
+                    transport: {
+                        accept: {
+                            [TABBED_PANE_SELECT_TAB]: {
+                                family: "command"
+                            }
+                        },
+                        publish: {},
+                        subscribe: {}
+                    },
+                    capabilities: []
+                }
+            }]
+        });
+        let root = new TestRoot();
+
+        bootstrap.applyRecordReplayAssembly(config, bus);
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        expect(bus.getReplayContributionRegistry().getDefaultMacroRecordAllowlist({bus})).toEqual([
+            TABBED_PANE_SELECT_TAB
+        ]);
+        expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist({bus})).toEqual([
+            TABBED_PANE_SELECT_TAB
+        ]);
+        expect(bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs"
+        }).transport.accept[TABBED_PANE_SELECT_TAB]).toMatchObject({
+            family: "command",
+            room: "workspace.host",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+    });
+
     it("creates the bus from a queue transport instead of a worker url", () => {
         let receivedTransport = null;
         let bootstrap = new PlatformBootstrap({

@@ -739,6 +739,18 @@ Replay/macro должен работать с semantic messages, а не с DOM 
 Transient messages дополнительно режутся semantic policy: `transient: true` или
 `semantic: "transient"` не записываются и не replay-ятся без явного
 `includeTransient: true`.
+Runtime component definitions тоже участвуют в этой policy. Bootstrap ставит
+policy pack, который читает live `PluginDefinitionRegistry`, поэтому component
+plugin из `layout.children` может объявить `recordable/replayable` в runtime
+transport descriptor и попадет в default recorder/replay allowlist без отдельной
+manifest assembly записи.
+
+`TabbedPane` является первым canonical component intent contract: объявленные
+`TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_TAB`, `TABBED_PANE_MOVE_TAB` и
+`TABBED_PANE_UPDATE_TAB` обогащаются как semantic `command` intents с
+`recordable: true` и `replayable: true`. Это применяется только к тем messages,
+которые конкретный `TabbedPane` действительно объявил в своем runtime transport;
+новые routes автоматически не создаются.
 
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые

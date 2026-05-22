@@ -145,7 +145,11 @@ describe("TabbedPane", () => {
             accept: {
                 [TABBED_PANE_SELECT_TAB]: {
                     family: "command",
-                    room: "workspace.inspector.tabs"
+                    room: "workspace.inspector.tabs",
+                    semantic: "semantic",
+                    transient: false,
+                    recordable: true,
+                    replayable: true
                 }
             },
             publish: {},
@@ -163,7 +167,11 @@ describe("TabbedPane", () => {
                     accept: {
                         [TABBED_PANE_SELECT_TAB]: {
                             family: "command",
-                            room: "workspace.inspector.tabs"
+                            room: "workspace.inspector.tabs",
+                            semantic: "semantic",
+                            transient: false,
+                            recordable: true,
+                            replayable: true
                         }
                     },
                     publish: {},
