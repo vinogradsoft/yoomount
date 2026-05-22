@@ -24,4 +24,70 @@ describe("LocalAsyncQueueTransport", () => {
         });
     });
 
+    it("continues flushing after listener errors and emits transport error events", async () => {
+        let transport = new LocalAsyncQueueTransport();
+        let received = [];
+        let errors = [];
+
+        transport.addEventListener("message", (event) => {
+            received.push(event.data.name);
+            if (event.data.name === "BAD") {
+                throw new Error("listener failed");
+            }
+        });
+        transport.addEventListener("error", (event) => {
+            errors.push({
+                message: event.error.message,
+                data: event.data
+            });
+        });
+
+        transport.postMessage({
+            name: "BAD"
+        });
+        transport.postMessage({
+            name: "NEXT"
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(received).toEqual(["BAD", "NEXT"]);
+        expect(errors).toEqual([{
+            message: "listener failed",
+            data: {
+                name: "BAD"
+            }
+        }]);
+    });
+
+    it("continues dispatching to sibling listeners when one listener fails", async () => {
+        let transport = new LocalAsyncQueueTransport();
+        let failing = vi.fn(() => {
+            throw new Error("boom");
+        });
+        let sibling = vi.fn();
+        let errors = [];
+
+        transport.addEventListener("message", failing);
+        transport.addEventListener("message", sibling);
+        transport.addEventListener("error", (event) => {
+            errors.push(event.error.message);
+        });
+
+        transport.postMessage({
+            name: "PING"
+        });
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(failing).toHaveBeenCalledTimes(1);
+        expect(sibling).toHaveBeenCalledTimes(1);
+        expect(sibling.mock.calls[0][0]).toEqual({
+            data: {
+                name: "PING"
+            }
+        });
+        expect(errors).toEqual(["boom"]);
+    });
+
 });

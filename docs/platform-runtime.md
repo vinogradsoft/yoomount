@@ -685,6 +685,10 @@ Replay skipped records содержат `filterDecision`, построенный
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие
 положительного match при `requirePositiveMatch`.
+`LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
+упал. Ошибка передается через `error` event transport-а; если error listener не
+зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была
+видна, но хвост очереди не застревал.
 Recorder records содержат `recordDecision`, построенный через
 `createBusRecorderDecision(...)`: он объясняет recorder mode decision
 (`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное
