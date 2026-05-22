@@ -215,9 +215,10 @@ export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
         ));
     }
 
+    appendRuntimeIdentityDiagnostics(issues, resolveLayoutSource(jsonObject));
+
     try {
         normalized = normalizeRuntimeLayoutConfig(jsonObject);
-        appendRuntimeIdentityDiagnostics(issues, normalized);
     } catch (error) {
         issues.push(createDiagnosticIssue(
             "layout-normalization-failed",

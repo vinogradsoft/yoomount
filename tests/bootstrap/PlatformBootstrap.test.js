@@ -471,7 +471,7 @@ describe("PlatformBootstrap", () => {
                 role: "center",
                 runtime: {
                     pluginId: "WorkspaceTabs",
-                    instanceName: "workspaceTabs",
+                    instanceId: "workspaceTabs",
                     room: "workspace.host",
                     transport: {
                         accept: {
@@ -810,7 +810,7 @@ describe("PlatformBootstrap", () => {
         let inspector = new TabbedPane();
         workspace.setRuntimeContract({
             pluginId: "WorkspaceTabs",
-            instanceName: "workspaceTabs",
+            instanceId: "workspaceTabs",
             room: "workspace.host",
             transport: {
                 accept: {
@@ -825,7 +825,7 @@ describe("PlatformBootstrap", () => {
         });
         inspector.setRuntimeContract({
             pluginId: "InspectorTabs",
-            instanceName: "inspectorTabs",
+            instanceId: "inspectorTabs",
             room: "workspace.inspector.tabs",
             transport: {},
             capabilities: []
@@ -894,7 +894,7 @@ describe("PlatformBootstrap", () => {
                 role: "center",
                 runtime: {
                     pluginId: "WorkspaceTabs",
-                    instanceName: "workspaceTabs",
+                    instanceId: "workspaceTabs",
                     room: "workspace.host",
                     capabilities: [WORKSPACE_HOST_CAPABILITY_DECLARATION]
                 }
@@ -903,7 +903,7 @@ describe("PlatformBootstrap", () => {
                 role: "right",
                 runtime: {
                     pluginId: "InspectorTabs",
-                    instanceName: "inspectorTabs",
+                    instanceId: "inspectorTabs",
                     room: "workspace.inspector.tabs",
                     capabilities: []
                 }
@@ -957,7 +957,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "LeftPanel",
-                        instanceName: "leftPanel",
+                        instanceId: "leftPanel",
                         room: "workspace.left"
                     }
                 },
@@ -966,7 +966,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "InspectorTabs",
-                        instanceName: "inspectorTabs",
+                        instanceId: "inspectorTabs",
                         room: "workspace.inspector.tabs",
                         transport: {},
                         capabilities: []
@@ -977,7 +977,7 @@ describe("PlatformBootstrap", () => {
                     role: "center",
                     runtime: {
                         pluginId: "EditorHost",
-                        instanceName: "editorHost",
+                        instanceId: "editorHost",
                         room: "editor.host"
                     },
                     children: [
@@ -986,7 +986,7 @@ describe("PlatformBootstrap", () => {
                             role: "details",
                             runtime: {
                                 pluginId: "EditorDetailsTabs",
-                                instanceName: "editorDetailsTabs",
+                                instanceId: "editorDetailsTabs",
                                 room: "editor.details.tabs",
                                 transport: {},
                                 capabilities: []
@@ -1040,7 +1040,7 @@ describe("PlatformBootstrap", () => {
             role: "left",
             runtime: {
                 pluginId: "LeftPanel",
-                instanceName: "leftPanel",
+                instanceId: "leftPanel",
                 room: "workspace.left"
             }
         });
@@ -1049,7 +1049,7 @@ describe("PlatformBootstrap", () => {
             role: "details",
             runtime: {
                 pluginId: "EditorDetailsTabs",
-                instanceName: "editorDetailsTabs",
+                instanceId: "editorDetailsTabs",
                 room: "editor.details.tabs",
                 transport: {
                     accept: {},
@@ -1079,7 +1079,7 @@ describe("PlatformBootstrap", () => {
                 role: "center",
                 runtime: {
                     pluginId: "EditorHost",
-                    instanceName: "editorHost",
+                    instanceId: "editorHost",
                     room: "editor.host"
                 },
                 children: [{
@@ -1087,7 +1087,7 @@ describe("PlatformBootstrap", () => {
                     role: "details",
                     runtime: {
                         pluginId: "EditorDetailsTabs",
-                        instanceName: "editorDetailsTabs",
+                        instanceId: "editorDetailsTabs",
                         room: "editor.details.tabs"
                     }
                 }]
@@ -1125,7 +1125,7 @@ describe("PlatformBootstrap", () => {
                 role: "left",
                 runtime: {
                     pluginId: "AliasPanelRuntime",
-                    instanceName: "aliasPanel",
+                    instanceId: "aliasPanel",
                     room: "workspace.alias.panel"
                 }
             }]
@@ -1140,7 +1140,7 @@ describe("PlatformBootstrap", () => {
             role: "left",
             runtime: {
                 pluginId: "AliasPanelRuntime",
-                instanceName: "aliasPanel",
+                instanceId: "aliasPanel",
                 room: "workspace.alias.panel"
             }
         });
@@ -1194,7 +1194,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "LeftPanel",
-                        instanceName: "leftPanel",
+                        instanceId: "leftPanel",
                         room: "workspace.left"
                     }
                 }]
@@ -1241,7 +1241,7 @@ describe("PlatformBootstrap", () => {
             role: "left",
             runtime: {
                 pluginId: "LeftPanel",
-                instanceName: "leftPanel",
+                instanceId: "leftPanel",
                 room: "workspace.left"
             }
         });
@@ -1272,7 +1272,7 @@ describe("PlatformBootstrap", () => {
             layout: {
                 runtime: {
                     pluginId: "RootFrame",
-                    instanceName: "rootFrame",
+                    instanceId: "rootFrame",
                     room: "workspace.frame"
                 },
                 roleOverrides: {
@@ -1283,7 +1283,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "LeftPanel",
-                        instanceName: "leftPanel",
+                        instanceId: "leftPanel",
                         room: "workspace.left"
                     }
                 }, {
@@ -1291,7 +1291,7 @@ describe("PlatformBootstrap", () => {
                     role: "center",
                     runtime: {
                         pluginId: "ReactEditorHost",
-                        instanceName: "reactEditorHost",
+                        instanceId: "reactEditorHost",
                         room: "workspace.react.editor.host"
                     },
                     state: {
@@ -1356,7 +1356,7 @@ describe("PlatformBootstrap", () => {
             role: "left",
             runtime: {
                 pluginId: "LeftPanel",
-                instanceName: "leftPanel",
+                instanceId: "leftPanel",
                 room: "workspace.left"
             }
         });
@@ -1365,7 +1365,7 @@ describe("PlatformBootstrap", () => {
             role: "center",
             runtime: {
                 pluginId: "ReactEditorHost",
-                instanceName: "reactEditorHost",
+                instanceId: "reactEditorHost",
                 room: "workspace.react.editor.host"
             },
             state: {
@@ -1403,7 +1403,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "GenericTabs",
-                        instanceName: "leftTabs",
+                        instanceId: "leftTabs",
                         room: "workspace.left.tabs"
                     }
                 }, {
@@ -1411,7 +1411,7 @@ describe("PlatformBootstrap", () => {
                     role: "right",
                     runtime: {
                         pluginId: "GenericTabs",
-                        instanceName: "rightTabs",
+                        instanceId: "rightTabs",
                         room: "workspace.right.tabs"
                     }
                 }, {
@@ -1419,7 +1419,7 @@ describe("PlatformBootstrap", () => {
                     role: "right",
                     runtime: {
                         pluginId: "ReactEditorHost",
-                        instanceName: "reactEditorHost",
+                        instanceId: "reactEditorHost",
                         room: "workspace.react.editor.host"
                     },
                     state: {
@@ -1527,7 +1527,7 @@ describe("PlatformBootstrap", () => {
                     role: "center",
                     runtime: {
                         pluginId: "WorkspaceTabs",
-                        instanceName: "workspaceTabs",
+                        instanceId: "workspaceTabs",
                         room: "workspace.host"
                     },
                     state: {
@@ -1539,7 +1539,7 @@ describe("PlatformBootstrap", () => {
                                 component: "ProjectPanel",
                                 runtime: {
                                     pluginId: "HomePane",
-                                    instanceName: "homePane",
+                                    instanceId: "homePane",
                                     room: "workspace.home"
                                 }
                             }
@@ -1586,12 +1586,12 @@ describe("PlatformBootstrap", () => {
         previewPane.setComponentConfigName("ProjectPanel");
         previewPane.setRuntimeContract({
             pluginId: "PreviewPane",
-            instanceName: "previewPane",
+            instanceId: "previewPane",
             room: "workspace.preview"
         });
         previewDetailsTabs.setRuntimeContract({
             pluginId: "PreviewDetailsTabs",
-            instanceName: "previewDetailsTabs",
+            instanceId: "previewDetailsTabs",
             room: "workspace.preview.details",
             transport: {}
         });
@@ -1665,7 +1665,7 @@ describe("PlatformBootstrap", () => {
             role: "center",
             runtime: {
                 pluginId: "WorkspaceTabs",
-                instanceName: "workspaceTabs",
+                instanceId: "workspaceTabs",
                 room: "workspace.host"
             },
             state: {
@@ -1678,7 +1678,7 @@ describe("PlatformBootstrap", () => {
                         component: "ProjectPanel",
                         runtime: {
                             pluginId: "HomePane",
-                            instanceName: "homePane",
+                            instanceId: "homePane",
                             room: "workspace.home"
                         }
                     }
@@ -1689,7 +1689,7 @@ describe("PlatformBootstrap", () => {
                         component: "ProjectPanel",
                         runtime: {
                             pluginId: "PreviewPane",
-                            instanceName: "previewPane",
+                            instanceId: "previewPane",
                             room: "workspace.preview"
                         }
                     }
@@ -1794,7 +1794,7 @@ describe("PlatformBootstrap", () => {
         panel.setComponentConfigName("ProjectPanel");
         panel.setRuntimeContract({
             pluginId: "DynamicRootPanel",
-            instanceName: "dynamicRootPanel",
+            instanceId: "dynamicRootPanel",
             room: "workspace.dynamic.root"
         });
 
@@ -1829,11 +1829,11 @@ describe("PlatformBootstrap", () => {
 
         expect(env).not.toHaveProperty("children");
         expect(env.layout.children).toBeTruthy();
-        expect(tabbedPaneNodes.map((node) => node.runtime.instanceName).sort()).toEqual([
+        expect(tabbedPaneNodes.map((node) => node.runtime.instanceId).sort()).toEqual([
             "inspectorTabs",
             "workspaceTabs"
         ]);
-        expect(externalHostNodes.map((node) => node.runtime.instanceName)).toEqual([
+        expect(externalHostNodes.map((node) => node.runtime.instanceId)).toEqual([
             "plugVisHost"
         ]);
         expect(externalHostNodes[0].state.target).toEqual({
@@ -1943,7 +1943,7 @@ describe("PlatformBootstrap", () => {
                 role: "center",
                 runtime: {
                     pluginId: "InspectorTabs",
-                    instanceName: "inspectorTabs",
+                    instanceId: "inspectorTabs",
                     room: "workspace.inspector.tabs"
                 },
                 state: {
@@ -1954,7 +1954,7 @@ describe("PlatformBootstrap", () => {
                             component: "ProjectPanel",
                             runtime: {
                                 pluginId: "InspectorPane",
-                                instanceName: "inspectorPane",
+                                instanceId: "inspectorPane",
                                 room: "workspace.inspector"
                             }
                         }
@@ -2012,7 +2012,7 @@ describe("PlatformBootstrap", () => {
                 role: "left",
                 runtime: {
                     pluginId: "ProjectPanelRuntime",
-                    instanceName: "projectPanel",
+                    instanceId: "projectPanel",
                     room: "workspace.project.panel"
                 }
             }]
@@ -2077,7 +2077,7 @@ describe("PlatformBootstrap", () => {
                     role: "left",
                     runtime: {
                         pluginId: "GenericTabs",
-                        instanceName: "leftTabs",
+                        instanceId: "leftTabs",
                         room: "workspace.left.tabs",
                         transport: {
                             accept: {
@@ -2100,7 +2100,7 @@ describe("PlatformBootstrap", () => {
                     role: "right",
                     runtime: {
                         pluginId: "GenericTabs",
-                        instanceName: "rightTabs",
+                        instanceId: "rightTabs",
                         room: "workspace.right.tabs",
                         transport: {
                             accept: {
@@ -2376,7 +2376,7 @@ describe("PlatformBootstrap", () => {
                         role: "center",
                         runtime: {
                             pluginId: "ViewerHost",
-                            instanceName: "viewerHost",
+                            instanceId: "viewerHost",
                             room: "workspace.viewer.host"
                         },
                         state: {

@@ -48,8 +48,10 @@
 `instanceId` - это id конкретного runtime-экземпляра. Именно он отличает один
 экземпляр `WorkspaceTabs` от другого экземпляра `WorkspaceTabs` в той же системе.
 
-Для компонентных плагинов стабильное имя экземпляра задается в конфиге как
-`runtime.instanceName` и становится runtime `instanceId`.
+Для компонентных плагинов стабильный экземпляр в layout/component config
+задается как `runtime.instanceId`. Старый `runtime.instanceName` пока
+нормализуется во входе как transitional форма, но canonical export пишет
+`instanceId`.
 
 `room` - это логическая область маршрутизации и кооперации. Несколько экземпляров
 одного `pluginId` могут принимать одинаковые semantic messages, если они находятся
@@ -62,7 +64,7 @@
     "component": "TabbedPane",
     "runtime": {
         "pluginId": "WorkspaceTabs",
-        "instanceName": "workspaceTabs",
+        "instanceId": "workspaceTabs",
         "room": "workspace.host",
         "transport": {
             "accept": {
@@ -276,7 +278,7 @@ legacy widget или любой другой runtime. Их нельзя свод
     "role": "right",
     "runtime": {
         "pluginId": "ReactEditorHost",
-        "instanceName": "reactEditorHost",
+        "instanceId": "reactEditorHost",
         "room": "workspace.react.editor.host"
     },
     "state": {
@@ -413,7 +415,7 @@ component nodes. Каноническая форма - `state.contexts`; сод�
                     "component": "InspectorPane",
                     "runtime": {
                         "pluginId": "InspectorPane",
-                        "instanceName": "rightInspectorPane",
+                        "instanceId": "rightInspectorPane",
                         "room": "workspace.inspector"
                     }
                 }
@@ -1007,7 +1009,7 @@ Popup может быть прикреплен к UI-элементу для п�
 ## Текущий фокус
 
 Сейчас приоритет такой:
-- стабилизировать `pluginId`, `instanceId`, `runtime.instanceName` и `room`
+- стабилизировать `pluginId`, `instanceId`, layout `runtime.instanceId` и `room`
 - разрешить много экземпляров одного component type
 - сделать component plugins полноценными runtime participants
 - затем перейти к конфигурируемому дереву полезных компонентов из `dist/env`

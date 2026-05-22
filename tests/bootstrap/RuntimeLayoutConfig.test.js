@@ -39,7 +39,7 @@ describe("RuntimeLayoutConfig", () => {
             role: "center",
             runtime: {
                 pluginId: "WorkspaceTabs",
-                instanceName: "workspaceTabs",
+                instanceId: "workspaceTabs",
                 room: "workspace.host"
             }
         }]);
@@ -48,7 +48,7 @@ describe("RuntimeLayoutConfig", () => {
             role: "center",
             runtime: {
                 pluginId: "WorkspaceTabs",
-                instanceName: "workspaceTabs",
+                instanceId: "workspaceTabs",
                 room: "workspace.host"
             }
         }]);
@@ -70,7 +70,7 @@ describe("RuntimeLayoutConfig", () => {
                     role: "center",
                     runtime: {
                         pluginId: "WorkspaceTabs",
-                        instanceName: "workspaceTabs"
+                        instanceId: "workspaceTabs"
                     }
                 }, {
                     component: "Palettes",
@@ -80,7 +80,7 @@ describe("RuntimeLayoutConfig", () => {
                         role: "default",
                         runtime: {
                             pluginId: "InspectorTabs",
-                            instanceName: "inspectorTabs"
+                            instanceId: "inspectorTabs"
                         }
                     }]
                 }]
@@ -142,7 +142,7 @@ describe("RuntimeLayoutConfig", () => {
                     role: "center",
                     runtime: {
                         pluginId: "WorkspaceTabs",
-                        instanceName: "workspaceTabs"
+                        instanceId: "workspaceTabs"
                     }
                 }, {
                     component: "Palettes",
@@ -152,7 +152,7 @@ describe("RuntimeLayoutConfig", () => {
                         role: "default",
                         runtime: {
                             pluginId: "WorkspaceTabs",
-                            instanceName: "workspaceTabs"
+                            instanceId: "workspaceTabs"
                         }
                     }]
                 }]

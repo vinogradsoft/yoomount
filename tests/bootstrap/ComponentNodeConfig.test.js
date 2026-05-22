@@ -14,7 +14,7 @@ describe("ComponentNodeConfig", () => {
             space: "ignored-center",
             runtime: {
                 pluginId: "ProjectPanelRuntime",
-                instanceName: "projectPanel",
+                instanceId: "projectPanel",
                 room: "workspace.project.panel"
             },
             roleOverrides: {
@@ -42,7 +42,7 @@ describe("ComponentNodeConfig", () => {
             role: "center",
             runtime: {
                 pluginId: "ProjectPanelRuntime",
-                instanceName: "projectPanel",
+                instanceId: "projectPanel",
                 room: "workspace.project.panel"
             },
             roleOverrides: {
@@ -56,7 +56,7 @@ describe("ComponentNodeConfig", () => {
                 role: "details",
                 runtime: {
                     pluginId: "ProjectDetailsTabs",
-                    instanceName: "projectDetailsTabs",
+                    instanceId: "projectDetailsTabs",
                     room: "workspace.project.details"
                 }
             }]

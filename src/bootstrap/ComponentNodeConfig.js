@@ -48,6 +48,14 @@ function normalizeRuntimeConfig(runtime, path) {
         throw new Error(path + ".pluginId must be a non-empty string");
     }
 
+    let instanceId = resolveString(normalized.instanceId) || resolveString(normalized.instanceName);
+    delete normalized.instanceName;
+    if (instanceId != null) {
+        normalized.instanceId = instanceId;
+    } else {
+        delete normalized.instanceId;
+    }
+
     return normalized;
 }
 

@@ -196,7 +196,7 @@ export default class Component {
             env.pluginId = runtime.pluginId;
         }
         if (runtime.instanceName != null) {
-            env.instanceName = runtime.instanceName;
+            env.instanceId = runtime.instanceName;
         }
         if (runtime.room != null) {
             env.room = runtime.room;

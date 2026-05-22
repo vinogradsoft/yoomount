@@ -105,7 +105,7 @@ describe("TabbedPane", () => {
             component: "TabbedPane",
             runtime: {
                 pluginId: "TabbedPane",
-                instanceName: "inspectorTabs",
+                instanceId: "inspectorTabs",
                 room: "workspace.inspector.tabs"
             }
         });
@@ -160,7 +160,7 @@ describe("TabbedPane", () => {
         expect(tabbedPane.toConfig()).toMatchObject({
             runtime: {
                 pluginId: "InspectorTabs",
-                instanceName: "inspectorTabs",
+                instanceId: "inspectorTabs",
                 room: "workspace.inspector.tabs",
                 capabilities: [],
                 transport: {
@@ -271,7 +271,7 @@ describe("TabbedPane", () => {
                     component: "InspectorPane",
                     runtime: {
                         pluginId: "InspectorPane",
-                        instanceName: "rightInspectorPane",
+                        instanceId: "rightInspectorPane",
                         room: "workspace.inspector"
                     }
                 }
