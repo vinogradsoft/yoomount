@@ -151,7 +151,9 @@ describe("MenuBar", () => {
                                 accept: {
                                     COMMAND1: {
                                         family: "command",
-                                        room: "workspace.palette"
+                                        room: "workspace.palette",
+                                        semantic: "semantic",
+                                        transient: false
                                     }
                                 },
                                 publish: {},
@@ -193,6 +195,69 @@ describe("MenuBar", () => {
                 },
                 family: "command",
                 room: "workspace.palette",
+                semantic: "semantic",
+                transient: false,
+                priority: 1
+            }
+        });
+    });
+
+    it("lets explicit menu command semantic policy override inferred descriptors", () => {
+        let menuBar = new MenuBar();
+        let sender = {
+            sendMessage: vi.fn(),
+            getBus() {
+                return {
+                    getPluginDefinitionRegistry() {
+                        return createDefinitionRegistry([{
+                            pluginId: "PlugVis",
+                            transport: {
+                                accept: {
+                                    COMMAND1: {
+                                        family: "command",
+                                        room: "workspace.palette",
+                                        semantic: "semantic",
+                                        transient: false
+                                    }
+                                },
+                                publish: {},
+                                subscribe: {}
+                            }
+                        }]);
+                    }
+                };
+            }
+        };
+        let adapter = new MenuBarTransportAdapter(menuBar);
+        adapter.setSender(sender);
+
+        let menuItem = createFakeMenuItem();
+        menuBar.menuHandler.menuItemCreated(createCreateEvent(menuItem, {
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
+            command: {
+                message: "COMMAND1",
+                semantic: "transient",
+                transient: true
+            }
+        }));
+        menuBar.menuHandler.actionPerformed({
+            getActionCommand() {
+                return menuItem.actionCommand;
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "COMMAND1",
+                meta: {},
+                family: "command",
+                room: "workspace.palette",
+                semantic: "transient",
+                transient: true,
                 priority: 1
             }
         });

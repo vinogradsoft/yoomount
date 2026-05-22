@@ -112,9 +112,12 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
         }
 
         let target = this.resolveCommandTarget(commandSpec);
+        let descriptor = this.resolveDeclaredCommandDescriptor(target, message);
         this.freeCommandCommunicator.communication(message, this.resolveFreeCommandData(command), {
-            family: this.resolveFreeCommandFamily(target, command),
-            room: this.resolveFreeCommandRoom(target, command)
+            family: this.resolveFreeCommandFamily(command, descriptor),
+            room: this.resolveFreeCommandRoom(command, descriptor),
+            semantic: this.resolveFreeCommandSemantic(command, descriptor),
+            transient: this.resolveFreeCommandTransient(command, descriptor)
         });
         return true;
     }
@@ -131,25 +134,43 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
             : {};
     }
 
-    resolveFreeCommandFamily(target, command) {
+    resolveFreeCommandFamily(command, descriptor = null) {
         if (command != null && typeof command.family === "string" && command.family.length > 0) {
             return command.family;
         }
 
-        let descriptor = this.resolveDeclaredCommandDescriptor(target, command != null ? command.message : null);
         return descriptor != null && typeof descriptor.family === "string"
             ? descriptor.family
             : null;
     }
 
-    resolveFreeCommandRoom(target, command) {
+    resolveFreeCommandRoom(command, descriptor = null) {
         if (command != null && typeof command.room === "string" && command.room.length > 0) {
             return command.room;
         }
 
-        let descriptor = this.resolveDeclaredCommandDescriptor(target, command != null ? command.message : null);
         return descriptor != null && typeof descriptor.room === "string"
             ? descriptor.room
+            : null;
+    }
+
+    resolveFreeCommandSemantic(command, descriptor = null) {
+        if (command != null && typeof command.semantic === "string" && command.semantic.length > 0) {
+            return command.semantic;
+        }
+
+        return descriptor != null && typeof descriptor.semantic === "string"
+            ? descriptor.semantic
+            : null;
+    }
+
+    resolveFreeCommandTransient(command, descriptor = null) {
+        if (command != null && typeof command.transient === "boolean") {
+            return command.transient;
+        }
+
+        return descriptor != null && typeof descriptor.transient === "boolean"
+            ? descriptor.transient
             : null;
     }
 

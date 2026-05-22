@@ -769,6 +769,12 @@ UI-шумового семейства. Сборочные menu messages (`CREAT
 остаются semantic `fact` messages без default macro-записи: replay должен
 повторять request/action, а не подменять выполнение сохраненным результатом.
 
+Menu free-command является transport bridge к command descriptor целевого
+plugin. Если command не задает `family`, `room`, `semantic` или `transient`
+явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого
+plugin definition. Это сохраняет semantic/replay policy при запуске команды из
+меню и не превращает меню в отдельного владельца доменной команды.
+
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые
 сообщения шины.
