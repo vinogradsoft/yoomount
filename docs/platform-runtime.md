@@ -678,7 +678,9 @@ Runtime bus дополнительно имеет causality guard против �
 correlation chains, но останавливает цикл вида `A -> B -> A -> B` до зависания
 очереди. Guard можно отключить или настроить через `Bus({causalityPolicy})`, но
 по умолчанию превышение лимита падает явно. В runtime config этот параметр
-лежит в `automation.causalityPolicy`, рядом с `automation.recordReplay`.
+лежит в `automation.causalityPolicy`, рядом с `automation.recordReplay`. Replay
+preflight применяет ту же policy к replay plan и возвращает
+`causalityPolicyErrors`; такой plan получает `ok: false` и не запускается.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

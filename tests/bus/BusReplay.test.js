@@ -1168,6 +1168,105 @@ describe("BusReplay", () => {
         ]);
     });
 
+    it("blocks replay preflight when the plan violates runtime causality policy", async () => {
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            },
+            getCausalityPolicy() {
+                return {
+                    maxRepeatedSignaturePerCorrelation: 1
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "LOOP_PROBE",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_PROBE",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-a",
+                        correlationId: "corr-loop",
+                        source: {
+                            pluginId: "LoopSource",
+                            instanceId: "loopSource"
+                        },
+                        target: {
+                            pluginId: "LoopTarget",
+                            instanceId: "loopTarget"
+                        }
+                    }
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_PROBE",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_PROBE",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-b",
+                        correlationId: "corr-loop",
+                        source: {
+                            pluginId: "LoopSource",
+                            instanceId: "loopSource"
+                        },
+                        target: {
+                            pluginId: "LoopTarget",
+                            instanceId: "loopTarget"
+                        }
+                    }
+                }
+            }
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records, {
+            allow: ["LOOP_PROBE"]
+        });
+        let result = await replayBusRecords(bus, records, {
+            allow: ["LOOP_PROBE"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.causalityPolicyErrors).toEqual([
+            expect.objectContaining({
+                index: 1,
+                normalizedName: "LOOP_PROBE",
+                reason: "causality-signature-repeat-limit",
+                decision: expect.objectContaining({
+                    correlationId: "corr-loop",
+                    count: 2,
+                    limit: 1
+                })
+            })
+        ]);
+        expect(result).toEqual({
+            preflight: preflight,
+            replayedCount: 0,
+            replayedNames: [],
+            ok: false
+        });
+        expect(sent).toEqual([]);
+    });
+
     it("does not replay workspace messages without an explicit replay registry or allowlist", async () => {
         let routeChecks = [];
         let sent = [];

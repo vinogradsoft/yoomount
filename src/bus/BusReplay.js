@@ -16,6 +16,10 @@ import {
 import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 import {collectBusCausalityCycles} from "./BusCausalityGraph";
+import {
+    applyBusCausalityPolicy,
+    createBusCausalityPolicyState
+} from "./BusCausalityPolicy";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -368,6 +372,41 @@ function collectCausalityWarnings(plan = []) {
     return warnings;
 }
 
+function resolveReplayCausalityPolicy(bus = null, options = {}) {
+    if (options != null && typeof options === "object" && Object.prototype.hasOwnProperty.call(options, "causalityPolicy")) {
+        return options.causalityPolicy;
+    }
+
+    return bus != null && typeof bus.getCausalityPolicy === "function"
+        ? bus.getCausalityPolicy()
+        : null;
+}
+
+function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
+    let policy = resolveReplayCausalityPolicy(bus, options);
+    if (policy == null) {
+        return [];
+    }
+
+    let state = createBusCausalityPolicyState();
+    let errors = [];
+    for (let i = 0; i < plan.length; i++) {
+        let item = plan[i];
+        let decision = applyBusCausalityPolicy(buildReplayMessage(item), state, policy);
+        if (!decision.ok) {
+            errors.push({
+                index: item.index,
+                normalizedName: item.normalizedName,
+                family: item.family,
+                room: item.room,
+                reason: decision.reason,
+                decision: decision
+            });
+        }
+    }
+    return errors;
+}
+
 function createBusReplayPreflightFromContext(bus, records, context) {
     let resolvedOptions = context.options;
     let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
@@ -382,6 +421,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
     });
     let missingHandlers = [];
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
+    let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions);
     let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
 
     if (messageRouter != null) {
@@ -422,12 +462,14 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
         causalityWarnings: causalityWarnings,
+        causalityPolicyErrors: causalityPolicyErrors,
         remapDiagnostics: remapDiagnostics,
         ok: sender != null &&
             messageRouter != null &&
             normalized.plan.length > 0 &&
             missingHandlers.length === 0 &&
-            validationErrors.length === 0
+            validationErrors.length === 0 &&
+            causalityPolicyErrors.length === 0
     };
 }
 
