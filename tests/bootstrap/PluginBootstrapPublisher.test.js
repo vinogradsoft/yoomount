@@ -267,7 +267,7 @@ describe("PluginBootstrapPublisher", () => {
             .map((call) => call[0])
             .find((message) => message.body.name === "REGISTER_PLUGIN");
 
-        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceName)).toEqual([
+        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceId)).toEqual([
             "leftPanel",
             "rightPanel"
         ]);
@@ -321,7 +321,7 @@ describe("PluginBootstrapPublisher", () => {
             .map((call) => call[0])
             .filter((message) => message.body.name === DECLARE_PLUGIN_DEFINITION);
 
-        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceName)).toEqual([
+        expect(definitionMessages.map((message) => message.body.meta.runtime.instanceId)).toEqual([
             "leftTabs",
             "rightTabs"
         ]);

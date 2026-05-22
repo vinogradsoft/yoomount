@@ -290,7 +290,7 @@ describe("PluginLoader", () => {
         let entryPoint = {
             createPlugin: vi.fn((context) => {
                 expect(context.instanceId).toBe("rightTabs");
-                expect(context.definition.runtime.instanceName).toBe("rightTabs");
+                expect(context.definition.runtime.instanceId).toBe("rightTabs");
                 return {
                     getName() {
                         return "LazyTabs";
@@ -347,7 +347,7 @@ describe("PluginLoader", () => {
         })).toBe(leftEndpoint);
         expect(rightPlugin).not.toBe(rightEndpoint);
         expect(rightPlugin.getInstanceId()).toBe("rightTabs");
-        expect(rightPlugin.definitionDescriptor.runtime.instanceName).toBe("rightTabs");
+        expect(rightPlugin.definitionDescriptor.runtime.instanceId).toBe("rightTabs");
         expect(sender.sendMessage).toHaveBeenCalledWith({
             head: "job",
             body: {
@@ -427,7 +427,7 @@ describe("PluginLoader", () => {
             createPlugin: vi.fn((context) => {
                 expect(context.pluginId).toBe("LazyPanel");
                 expect(context.instanceId).toBe("rightPanel");
-                expect(context.definition.runtime.instanceName).toBe("rightPanel");
+                expect(context.definition.runtime.instanceId).toBe("rightPanel");
                 return {
                     getName() {
                         return "LazyPanel";
@@ -479,7 +479,7 @@ describe("PluginLoader", () => {
         });
         expect(livePlugin).not.toBe(endpoint);
         expect(livePlugin.getInstanceId()).toBe("rightPanel");
-        expect(livePlugin.definitionDescriptor.runtime.instanceName).toBe("rightPanel");
+        expect(livePlugin.definitionDescriptor.runtime.instanceId).toBe("rightPanel");
         expect(sender.sendMessage).toHaveBeenCalledWith({
             head: "job",
             body: {

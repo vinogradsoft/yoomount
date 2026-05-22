@@ -5,7 +5,7 @@ import {
 } from "./VisualRuntimeProfile";
 import {
     resolvePluginId,
-    resolvePluginInstanceName
+    resolvePluginInstanceId
 } from "./PluginIdentity";
 
 function cloneValue(value) {
@@ -115,7 +115,7 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
         : {};
     let supportedProfiles = resolveSupportedRuntimeProfiles(plugin);
     let defaultProfile = resolveDefaultRuntimeProfile(plugin, supportedProfiles);
-    let instanceName = resolvePluginInstanceName(plugin);
+    let instanceId = resolvePluginInstanceId(plugin);
     let room = resolveRuntimeRoom(plugin);
     let capabilities = typeof plugin.getCapabilityDeclarations === "function"
         ? cloneValue(plugin.getCapabilityDeclarations() || [])
@@ -126,8 +126,8 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
         supportedProfiles: cloneValue(supportedProfiles),
         defaultProfile: defaultProfile
     };
-    if (instanceName != null) {
-        runtime.instanceName = instanceName;
+    if (instanceId != null) {
+        runtime.instanceId = instanceId;
     }
     if (room != null) {
         runtime.room = room;
@@ -135,7 +135,7 @@ export function createRuntimePluginDefinitionDescriptor(plugin = null) {
     let registerMeta = {
         target: {
             pluginId: pluginId,
-            instanceId: instanceName
+            instanceId: instanceId
         },
         self: null
     };

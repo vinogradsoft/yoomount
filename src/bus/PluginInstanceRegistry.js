@@ -4,7 +4,7 @@ import {
 } from "./PluginInstanceIdentity";
 import {
     resolvePluginId as resolveRuntimePluginId,
-    resolvePluginInstanceName
+    resolvePluginInstanceId as resolveRuntimePluginInstanceId
 } from "./PluginIdentity";
 
 export default class PluginInstanceRegistry {
@@ -143,8 +143,8 @@ export default class PluginInstanceRegistry {
             return instance;
         }
 
-        let instanceName = resolvePluginInstanceName(instance);
-        assignPluginInstanceId(instance, instanceName != null ? instanceName : this.createInstanceId(pluginId));
+        let configuredInstanceId = resolveRuntimePluginInstanceId(instance);
+        assignPluginInstanceId(instance, configuredInstanceId != null ? configuredInstanceId : this.createInstanceId(pluginId));
         return instance;
     }
 

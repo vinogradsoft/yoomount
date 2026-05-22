@@ -1,4 +1,7 @@
-import {resolvePluginDefinitionInstanceId} from "./PluginDefinitionDescriptor";
+import {
+    createPluginDefinitionDescriptor,
+    resolvePluginDefinitionInstanceId
+} from "./PluginDefinitionDescriptor";
 import {
     assignPluginInstanceId,
     resolvePluginInstanceId
@@ -105,10 +108,11 @@ export function createExternalPluginInstance(entryPoint = null, {
     definition = null,
     event = null
 } = {}) {
+    let normalizedDefinition = createPluginDefinitionDescriptor(definition) || definition;
     let resolvedPluginId = resolveString(pluginId)
-        || resolveString(definition != null ? definition.pluginId : null);
+        || resolveString(normalizedDefinition != null ? normalizedDefinition.pluginId : null);
     let resolvedInstanceId = resolveRuntimeInstanceId({
-        definition: definition,
+        definition: normalizedDefinition,
         event: event
     });
     let createPlugin = resolveFactory(entryPoint);
@@ -116,7 +120,7 @@ export function createExternalPluginInstance(entryPoint = null, {
     if (createPlugin != null) {
         let instance = createPlugin.call(entryPoint, createPluginFactoryContext({
             pluginId: resolvedPluginId,
-            definition: definition,
+            definition: normalizedDefinition,
             event: event,
             instanceId: resolvedInstanceId
         }));
@@ -137,7 +141,7 @@ export function createExternalPluginInstance(entryPoint = null, {
         }
 
         attachRuntimeInstanceId(instance, resolvedInstanceId);
-        return attachDefinitionDescriptor(instance, definition);
+        return attachDefinitionDescriptor(instance, normalizedDefinition);
     }
 
     if (entryPoint != null && typeof entryPoint === "object") {

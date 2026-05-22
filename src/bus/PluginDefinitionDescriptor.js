@@ -297,6 +297,24 @@ function resolveInlineRuntimeRoom(pluginConfig) {
     return resolveString(runtime != null ? runtime.room : null);
 }
 
+function normalizeRuntimeIdentity(runtime = null, instanceId = null) {
+    let normalized = runtime != null && typeof runtime === "object"
+        ? cloneDescriptorValue(runtime)
+        : {};
+    let resolvedInstanceId = resolveString(instanceId)
+        || resolveString(normalized.instanceId)
+        || resolveString(normalized.instanceName);
+
+    delete normalized.instanceName;
+    if (resolvedInstanceId != null) {
+        normalized.instanceId = resolvedInstanceId;
+    } else {
+        delete normalized.instanceId;
+    }
+
+    return normalized;
+}
+
 function normalizeRegisterMeta(registerMeta = null, pluginId = null, instanceId = null) {
     let normalized = registerMeta != null && typeof registerMeta === "object"
         ? cloneDescriptorValue(registerMeta)
@@ -356,14 +374,15 @@ export function createPluginDefinitionDescriptor(input = null) {
         let runtimeRoom = resolveInlineRuntimeRoom(input);
         let pluginId = resolveString(input.pluginId);
         let instanceId = resolvePluginDefinitionInstanceId(input);
+        let runtime = normalizeRuntimeIdentity(input.runtime, instanceId);
         return {
             pluginId: pluginId,
             manifest: input.manifest != null ? cloneDescriptorValue(input.manifest) : null,
             pluginType: resolveString(input.pluginType),
             runtime: {
-                ...cloneDescriptorValue(input.runtime),
-                supportedProfiles: normalizeSupportedVisualRuntimeProfiles(input.runtime != null ? input.runtime.supportedProfiles : null),
-                defaultProfile: resolveDefaultRuntimeProfile(input, normalizeSupportedVisualRuntimeProfiles(input.runtime != null ? input.runtime.supportedProfiles : null))
+                ...runtime,
+                supportedProfiles: normalizeSupportedVisualRuntimeProfiles(runtime.supportedProfiles),
+                defaultProfile: resolveDefaultRuntimeProfile(input, normalizeSupportedVisualRuntimeProfiles(runtime.supportedProfiles))
             },
             transport: {
                 accept: resolveAcceptDescriptors(transport.accept, runtimeRoom),
@@ -391,12 +410,13 @@ export function createPluginDefinitionDescriptor(input = null) {
     let supportedProfiles = resolveSupportedRuntimeProfiles(input);
     let defaultProfile = resolveDefaultRuntimeProfile(input, supportedProfiles);
     let runtimeInput = resolveRuntimeDescriptor(input);
+    let instanceId = resolvePluginDefinitionInstanceId(input);
     let pluginType = resolveString(input.pluginType)
         || (manifest != null && manifest.runtime != null && manifest.runtime.visual === true ? "visible" : null);
     let registerMeta = {
         target: {
             pluginId: pluginId,
-            instanceId: resolvePluginDefinitionInstanceId(input)
+            instanceId: instanceId
         },
         self: cloneDescriptorValue(input.self)
     };
@@ -414,7 +434,7 @@ export function createPluginDefinitionDescriptor(input = null) {
         manifest: manifest != null ? cloneDescriptorValue(manifest) : null,
         pluginType: pluginType,
         runtime: {
-            ...cloneDescriptorValue(runtimeInput),
+            ...normalizeRuntimeIdentity(runtimeInput, instanceId),
             lazyLoad: lazyLoad,
             deferredEndpointAllowed: deferredEndpointAllowed,
             supportedProfiles: supportedProfiles,

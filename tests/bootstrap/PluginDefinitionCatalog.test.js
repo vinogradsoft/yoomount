@@ -60,7 +60,7 @@ describe("PluginDefinitionCatalog", () => {
         })).toMatchObject({
             pluginId: "TabbedPane",
             runtime: {
-                instanceName: "rightTabs"
+                instanceId: "rightTabs"
             },
             transport: {
                 accept: {

@@ -86,7 +86,7 @@ describe("ExternalPluginEntryRuntime", () => {
 
         expect(instance.getName()).toBe("TabbedPane");
         expect(instance.getInstanceId()).toBe("rightTabs");
-        expect(instance.definitionDescriptor.runtime.instanceName).toBe("rightTabs");
+        expect(instance.definitionDescriptor.runtime.instanceId).toBe("rightTabs");
     });
 
     it("rejects entries without createPlugin", () => {

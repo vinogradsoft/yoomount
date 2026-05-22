@@ -197,7 +197,7 @@ describe("RuntimePluginDefinitionDescriptor", () => {
             pluginId: "TopBar",
             pluginType: "system",
             runtime: {
-                instanceName: "topBar",
+                instanceId: "topBar",
                 room: "platform.chrome"
             },
             transport: {

@@ -122,9 +122,9 @@ Runtime contract живого component instance принадлежит само
 могут иметь разные rooms. Поэтому router и capability resolver сначала используют
 descriptor живого instance. Для deferred/catalog сценариев registry и bootstrap
 `PluginDefinitionCatalog` могут хранить несколько definitions одного `pluginId`,
-если у них есть `runtime.instanceName` или `instanceId`; lookup по одному
-`pluginId` остается fallback и не должен использоваться там, где нужен конкретный
-instance.
+если у них есть canonical `runtime.instanceId`; старый `runtime.instanceName`
+читается только как transitional input. Lookup по одному `pluginId` остается
+fallback и не должен использоваться там, где нужен конкретный instance.
 
 Если одному `pluginId` соответствует несколько definitions или deferred records,
 pluginId-only lookup не должен выбирать первый попавшийся record. В таких местах
@@ -180,10 +180,12 @@ runtime instance. Несколько assembly entries одного `pluginId` д
 частью runtime config contract и отклоняется как неоднозначный legacy input.
 Top-level `pluginId`/`instanceId`/`instanceName` в assembly entry тоже не являются
 canonical input и отклоняются. Все instance identity поля внутри одного assembly
-entry (`target.instanceId`, `runtime.instanceName`, `overrides.runtime.instanceName`)
-должны указывать на один и тот же runtime participant. Normalized assembly entries
-хранят identity только в `target`; downstream assembly consumers должны читать их
-через runtime target helpers. Assembly lookup references могут использовать
+entry (`target.instanceId`, `runtime.instanceId`, transitional
+`runtime.instanceName`, `overrides.runtime.instanceId` и transitional
+`overrides.runtime.instanceName`) должны указывать на один и тот же runtime
+participant. Normalized assembly entries хранят identity только в `target`;
+downstream assembly consumers должны читать их через runtime target helpers.
+Assembly lookup references могут использовать
 короткую форму `{pluginId, instanceId}` или wrapper `{target: {...}}`, но не обе
 формы в одном объекте. `target.instanceName` в assembly entry и `instanceName` в
 lookup reference не являются alias: конкретный instance указывается только через
@@ -913,7 +915,8 @@ name, если overflow policy не `reject`.
 
 Surrogate/deferred endpoint не получает отдельный параллельный контракт. Система
 знает его по тому же manifest/definition descriptor, что и будущий реальный
-plugin: `pluginId`, `runtime.instanceName`/`instanceId`, `room`,
+plugin: `pluginId`, canonical `runtime.instanceId`, legacy input
+`runtime.instanceName`, `room`,
 `transport.accept`, `transport.publish`, `transport.subscribe` и capabilities.
 Именно этот descriptor заранее регистрирует accepted routes, subscribe scopes,
 deferred policy и debug identity до загрузки кода плагина.

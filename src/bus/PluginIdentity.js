@@ -37,23 +37,34 @@ export function resolvePluginId(plugin = null) {
     return null;
 }
 
-export function resolvePluginInstanceName(plugin = null) {
+export function resolvePluginInstanceId(plugin = null) {
     if (plugin == null || typeof plugin !== "object") {
         return null;
     }
 
+    if (typeof plugin.getInstanceId === "function") {
+        let instanceId = resolveString(plugin.getInstanceId());
+        if (instanceId != null) {
+            return instanceId;
+        }
+    }
+
     if (typeof plugin.getInstanceName === "function") {
-        let instanceName = resolveString(plugin.getInstanceName());
-        if (instanceName != null) {
-            return instanceName;
+        let instanceId = resolveString(plugin.getInstanceName());
+        if (instanceId != null) {
+            return instanceId;
         }
     }
 
     if (typeof plugin.getRuntimeInstanceName === "function") {
-        let instanceName = resolveString(plugin.getRuntimeInstanceName());
-        if (instanceName != null) {
-            return instanceName;
+        let instanceId = resolveString(plugin.getRuntimeInstanceName());
+        if (instanceId != null) {
+            return instanceId;
         }
+    }
+
+    if (typeof plugin.instanceId === "string") {
+        return resolveString(plugin.instanceId);
     }
 
     if (typeof plugin.instanceName === "string") {

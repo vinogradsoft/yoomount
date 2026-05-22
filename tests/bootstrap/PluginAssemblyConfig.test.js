@@ -814,7 +814,7 @@ describe("PluginAssemblyConfig", () => {
             runtime: {
                 lazyLoad: false,
                 deferredEndpointAllowed: false,
-                instanceName: "rightPanel",
+                instanceId: "rightPanel",
                 room: "workspace.right.panel"
             },
             registerMeta: {

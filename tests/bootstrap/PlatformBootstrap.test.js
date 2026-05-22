@@ -1983,7 +1983,7 @@ describe("PlatformBootstrap", () => {
         })).toMatchObject({
             pluginId: "InspectorPane",
             runtime: {
-                instanceName: "inspectorPane",
+                instanceId: "inspectorPane",
                 room: "workspace.inspector"
             }
         });

@@ -79,7 +79,7 @@ describe("PluginDefinitionRegistry", () => {
         definition.transport.accept.PING.deferredPolicy = "reject";
 
         expect(stored.runtime.lazyLoad).toBe(true);
-        expect(stored.runtime.instanceName).toBe("alpha.left");
+        expect(stored.runtime.instanceId).toBe("alpha.left");
         expect(stored.transport.accept.PING.deferredPolicy).toBe("buffer");
         expect(stored.transport.accept.PING.deferredTtlMs).toBe(250);
         expect(stored.transport.accept.PING.deferredBufferLimit).toBe(3);
@@ -88,7 +88,7 @@ describe("PluginDefinitionRegistry", () => {
             pluginId: "alpha",
             runtime: {
                 lazyLoad: true,
-                instanceName: "alpha.left"
+                instanceId: "alpha.left"
             }
         });
     });
@@ -150,7 +150,7 @@ describe("PluginDefinitionRegistry", () => {
         })).toMatchObject({
             pluginId: "TabbedPane",
             runtime: {
-                instanceName: "leftTabs"
+                instanceId: "leftTabs"
             },
             transport: {
                 accept: {
@@ -165,7 +165,7 @@ describe("PluginDefinitionRegistry", () => {
             instanceName: "rightTabs"
         })).toMatchObject({
             runtime: {
-                instanceName: "rightTabs"
+                instanceId: "rightTabs"
             },
             transport: {
                 accept: {
