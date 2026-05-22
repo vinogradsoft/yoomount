@@ -154,28 +154,34 @@ describe("RuntimeDebugApi", () => {
                 deferredActivationIssues: 1,
                 deferredRequirementIssues: 1,
                 dispatchErrors: 1,
-                causalityPolicyEnabled: true
+                causalityPolicyEnabled: true,
+                diagnosticErrors: 0
             },
             checks: {
                 assembly: {
                     healthy: false,
-                    diagnostics: assemblyDiagnostics
+                    diagnostics: assemblyDiagnostics,
+                    error: null
                 },
                 deferred: {
                     healthy: false,
-                    health: deferredHealth
+                    health: deferredHealth,
+                    error: null
                 },
                 dispatch: {
                     healthy: false,
                     errors: 1,
-                    entries: dispatchErrorLog
+                    entries: dispatchErrorLog,
+                    error: null
                 },
                 causalityPolicy: {
+                    healthy: true,
                     enabled: true,
                     policy: {
                         mode: "throw",
                         maxRepeatedSignaturePerCorrelation: 32
-                    }
+                    },
+                    error: null
                 }
             }
         });
@@ -224,6 +230,83 @@ describe("RuntimeDebugApi", () => {
                 name: "TEST"
             }
         }]);
+    });
+
+    it("keeps runtime health readable when diagnostic collectors fail", () => {
+        let runtime = {
+            config: {
+                getPluginAssemblyDiagnostics() {
+                    throw new Error("assembly failed");
+                }
+            },
+            bus: {
+                getDispatchErrorLog() {
+                    throw new Error("dispatch log failed");
+                },
+                getCausalityPolicy() {
+                    throw new Error("causality policy failed");
+                },
+                getDeferredEndpointInspector() {
+                    return {
+                        getHealth() {
+                            throw new Error("deferred failed");
+                        }
+                    };
+                }
+            }
+        };
+        let api = createRuntimeDebugApi(() => runtime);
+
+        expect(api.getHealth()).toMatchObject({
+            healthy: false,
+            status: "degraded",
+            summary: {
+                assemblyIssues: 0,
+                assemblyErrors: 0,
+                assemblyWarnings: 0,
+                deferredActivationIssues: 0,
+                deferredRequirementIssues: 0,
+                dispatchErrors: 0,
+                causalityPolicyEnabled: false,
+                diagnosticErrors: 4
+            },
+            checks: {
+                assembly: {
+                    healthy: false,
+                    diagnostics: null,
+                    error: {
+                        name: "Error",
+                        message: "assembly failed"
+                    }
+                },
+                deferred: {
+                    healthy: false,
+                    health: null,
+                    error: {
+                        name: "Error",
+                        message: "deferred failed"
+                    }
+                },
+                dispatch: {
+                    healthy: false,
+                    errors: 0,
+                    entries: [],
+                    error: {
+                        name: "Error",
+                        message: "dispatch log failed"
+                    }
+                },
+                causalityPolicy: {
+                    healthy: false,
+                    enabled: false,
+                    policy: null,
+                    error: {
+                        name: "Error",
+                        message: "causality policy failed"
+                    }
+                }
+            }
+        });
     });
 
     it("syncs the grouped runtime namespace against the bootstrap debug root", () => {

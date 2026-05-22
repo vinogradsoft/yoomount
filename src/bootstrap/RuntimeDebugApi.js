@@ -84,6 +84,18 @@ function isCausalityPolicyEnabled(policy = null) {
     return policy != null && policy.enabled !== false && policy.mode !== "off";
 }
 
+function createHealthCheckError(error) {
+    return {
+        name: error != null && typeof error.name === "string" ? error.name : null,
+        message: error != null && typeof error.message === "string" ? error.message : String(error),
+        stack: error != null && typeof error.stack === "string" ? error.stack : null
+    };
+}
+
+function countDiagnosticErrors(errors = []) {
+    return errors.filter((error) => error != null).length;
+}
+
 export function createRuntimeDebugApi(getRuntime = null) {
     return {
         getRuntime() {
@@ -109,14 +121,52 @@ export function createRuntimeDebugApi(getRuntime = null) {
             }
         },
         getHealth(options = {}) {
-            let assembly = resolvePluginAssemblyDiagnostics(getRuntime);
-            let deferred = resolveDeferredHealth(getRuntime, options);
-            let dispatchErrors = resolveDispatchErrorLog(getRuntime);
-            let causalityPolicy = resolveCausalityPolicy(getRuntime);
-            let assemblyHealthy = assembly == null || assembly.healthy !== false;
-            let deferredHealthy = deferred == null || deferred.healthy !== false;
-            let dispatchHealthy = dispatchErrors.length === 0;
-            let healthy = assemblyHealthy && deferredHealthy && dispatchHealthy;
+            let assembly = null;
+            let assemblyError = null;
+            try {
+                assembly = resolvePluginAssemblyDiagnostics(getRuntime);
+            } catch (error) {
+                assemblyError = createHealthCheckError(error);
+            }
+
+            let deferred = null;
+            let deferredError = null;
+            try {
+                deferred = resolveDeferredHealth(getRuntime, options);
+            } catch (error) {
+                deferredError = createHealthCheckError(error);
+            }
+
+            let dispatchErrors = [];
+            let dispatchError = null;
+            try {
+                dispatchErrors = resolveDispatchErrorLog(getRuntime);
+                if (!Array.isArray(dispatchErrors)) {
+                    dispatchErrors = [];
+                }
+            } catch (error) {
+                dispatchError = createHealthCheckError(error);
+            }
+
+            let causalityPolicy = null;
+            let causalityPolicyError = null;
+            try {
+                causalityPolicy = resolveCausalityPolicy(getRuntime);
+            } catch (error) {
+                causalityPolicyError = createHealthCheckError(error);
+            }
+
+            let assemblyHealthy = assemblyError == null && (assembly == null || assembly.healthy !== false);
+            let deferredHealthy = deferredError == null && (deferred == null || deferred.healthy !== false);
+            let dispatchHealthy = dispatchError == null && dispatchErrors.length === 0;
+            let causalityPolicyHealthy = causalityPolicyError == null;
+            let healthy = assemblyHealthy && deferredHealthy && dispatchHealthy && causalityPolicyHealthy;
+            let diagnosticErrors = countDiagnosticErrors([
+                assemblyError,
+                deferredError,
+                dispatchError,
+                causalityPolicyError
+            ]);
 
             return {
                 healthy: healthy,
@@ -138,25 +188,31 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         ? deferred.issues.requirements || 0
                         : 0,
                     dispatchErrors: dispatchErrors.length,
-                    causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy)
+                    causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy),
+                    diagnosticErrors: diagnosticErrors
                 },
                 checks: {
                     assembly: {
                         healthy: assemblyHealthy,
-                        diagnostics: assembly
+                        diagnostics: assembly,
+                        error: assemblyError
                     },
                     deferred: {
                         healthy: deferredHealthy,
-                        health: deferred
+                        health: deferred,
+                        error: deferredError
                     },
                     dispatch: {
                         healthy: dispatchHealthy,
                         errors: dispatchErrors.length,
-                        entries: dispatchErrors
+                        entries: dispatchErrors,
+                        error: dispatchError
                     },
                     causalityPolicy: {
+                        healthy: causalityPolicyHealthy,
                         enabled: isCausalityPolicyEnabled(causalityPolicy),
-                        policy: causalityPolicy
+                        policy: causalityPolicy,
+                        error: causalityPolicyError
                     }
                 }
             };
