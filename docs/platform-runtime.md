@@ -657,7 +657,9 @@ routing сами по себе: сейчас recorder/replay
 messages, если их нет. Если message отправлен во время обработки другого
 semantic message, runtime также проставляет `causationId` от текущего
 `messageId`. Plugin sender добавляет `meta.source`, когда runtime identity
-plugin instance известна.
+plugin instance известна. Если plugin пытается явно отправить `meta.source`, он
+должен совпасть с runtime source этого sender; чужой source отклоняется как
+спуфинг diagnostic identity.
 Trace chain diagnostics строятся из recorder records через
 `createBusTraceDiagnostics(records)`. Debug API
 `__CH_BOOTSTRAP_DEBUG__.recordReplay` дополнительно дает

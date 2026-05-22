@@ -23,6 +23,16 @@ function resolvePublishDescriptors(input = null) {
     return normalizeTransportMessageDescriptors(input);
 }
 
+function isSamePluginTransportSource(left = null, right = null) {
+    let leftSource = resolvePluginTransportSource(left);
+    let rightSource = resolvePluginTransportSource(right);
+
+    return leftSource != null
+        && rightSource != null
+        && leftSource.pluginId === rightSource.pluginId
+        && leftSource.instanceId === rightSource.instanceId;
+}
+
 export function resolvePluginTransportSource(plugin = null) {
     let pluginId = resolvePluginId(plugin);
     let instanceId = resolvePluginInstanceId(plugin);
@@ -89,15 +99,26 @@ export default class PluginTransportSender {
         let nextMessage = resolveObject(message);
         let body = resolveObject(nextMessage != null ? nextMessage.body : null);
         let meta = resolveObject(body != null ? body.meta : null);
+        let hasExplicitSource = meta != null && typeof meta.source !== "undefined";
+        let shouldNormalizeSource = this.source != null && hasExplicitSource;
+        if (shouldNormalizeSource && !isSamePluginTransportSource(meta.source, this.source)) {
+            throw new Error("Plugin transport message source must match runtime source");
+        }
+
         let shouldAddFamily = nextFamily == null && descriptorFamily != null;
         let shouldAddRoom = nextRoom == null && descriptorRoom != null;
         let shouldAddSemantic = body != null && typeof body.semantic === "undefined" && descriptorSemantic != null;
         let shouldAddTransient = body != null && typeof body.transient === "undefined" && descriptorTransient != null;
         let shouldAddSource = this.source != null
             && body != null
-            && (typeof body.meta === "undefined" || (meta != null && typeof meta.source === "undefined"));
+            && (typeof body.meta === "undefined" || (meta != null && !hasExplicitSource));
 
-        if (!shouldAddFamily && !shouldAddRoom && !shouldAddSemantic && !shouldAddTransient && !shouldAddSource) {
+        if (!shouldAddFamily
+            && !shouldAddRoom
+            && !shouldAddSemantic
+            && !shouldAddTransient
+            && !shouldAddSource
+            && !shouldNormalizeSource) {
             return message;
         }
 
@@ -124,7 +145,7 @@ export default class PluginTransportSender {
             nextBody.meta = {
                 source: this.source
             };
-        } else if (shouldAddSource && resolveObject(nextBody.meta) != null && typeof nextBody.meta.source === "undefined") {
+        } else if ((shouldAddSource || shouldNormalizeSource) && resolveObject(nextBody.meta) != null) {
             nextBody.meta = {
                 ...nextBody.meta,
                 source: this.source

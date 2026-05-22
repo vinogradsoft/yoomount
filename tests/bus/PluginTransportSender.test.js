@@ -40,5 +40,75 @@ describe("PluginTransportSender", () => {
         }]);
     });
 
-});
+    it("adds canonical runtime source and rejects conflicting explicit source", () => {
+        let sent = [];
+        let source = {
+            pluginId: "SourceTool",
+            instanceId: "sourceTool"
+        };
+        let sender = {
+            sendMessage(message) {
+                sent.push(message);
+            }
+        };
+        let transportSender = new PluginTransportSender(sender, {}, {
+            source: source
+        });
 
+        transportSender.sendMessage({
+            head: "job",
+            body: {
+                name: "SOURCE_EVENT",
+                meta: {
+                    payload: true
+                }
+            }
+        });
+        transportSender.sendMessage({
+            head: "job",
+            body: {
+                name: "SOURCE_EVENT",
+                meta: {
+                    source: {
+                        pluginId: "SourceTool",
+                        instanceId: "sourceTool",
+                        extra: "ignored"
+                    }
+                }
+            }
+        });
+
+        expect(sent).toEqual([{
+            head: "job",
+            body: {
+                name: "SOURCE_EVENT",
+                meta: {
+                    payload: true,
+                    source: source
+                }
+            }
+        }, {
+            head: "job",
+            body: {
+                name: "SOURCE_EVENT",
+                meta: {
+                    source: source
+                }
+            }
+        }]);
+        expect(() => transportSender.sendMessage({
+            head: "job",
+            body: {
+                name: "SOURCE_EVENT",
+                meta: {
+                    source: {
+                        pluginId: "OtherTool",
+                        instanceId: "otherTool"
+                    }
+                }
+            }
+        })).toThrow("Plugin transport message source must match runtime source");
+        expect(sent).toHaveLength(2);
+    });
+
+});
