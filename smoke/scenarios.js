@@ -685,6 +685,7 @@
             hasDebugGlobal: !!debug,
             hasAppNamespace: typeof (yoomount && yoomount.app && yoomount.app.startYoomountApp) === 'function',
             hasBootstrapNamespace: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.PlatformBootstrap) === 'function',
+            hasDiagnoseRuntimeLayoutConfig: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.diagnoseRuntimeLayoutConfig) === 'function',
             hasBusNamespace: typeof (yoomount && yoomount.bus && yoomount.bus.classifyBusEnvelope) === 'function',
             hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
@@ -758,6 +759,7 @@
             report.hasDebugGlobal === true &&
             report.hasAppNamespace === true &&
             report.hasBootstrapNamespace === true &&
+            report.hasDiagnoseRuntimeLayoutConfig === true &&
             report.hasBusNamespace === true &&
             report.hasSyncBusDispatchState === true &&
             report.hasComponentsNamespace === true &&
@@ -916,11 +918,13 @@
             hasChecks: !!checks,
             hasIssues: Array.isArray(issues),
             assemblyHealthy: checks && checks.assembly ? checks.assembly.healthy : null,
+            layoutHealthy: checks && checks.layout ? checks.layout.healthy : null,
             deferredHealthy: checks && checks.deferred ? checks.deferred.healthy : null,
             dispatchHealthy: checks && checks.dispatch ? checks.dispatch.healthy : null,
             causalityPolicyHealthy: checks && checks.causalityPolicy ? checks.causalityPolicy.healthy : null,
             issues: summary && Number.isInteger(summary.issues) ? summary.issues : null,
             issueCount: Array.isArray(issues) ? issues.length : null,
+            layoutIssues: summary && Number.isInteger(summary.layoutIssues) ? summary.layoutIssues : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
             ok: false
@@ -937,11 +941,13 @@
             report.hasChecks === true &&
             report.hasIssues === true &&
             report.assemblyHealthy === true &&
+            report.layoutHealthy === true &&
             report.deferredHealthy === true &&
             report.dispatchHealthy === true &&
             report.causalityPolicyHealthy === true &&
             report.issues === 0 &&
             report.issueCount === 0 &&
+            report.layoutIssues === 0 &&
             report.dispatchErrors === 0 &&
             report.diagnosticErrors === 0;
 

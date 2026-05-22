@@ -6,6 +6,7 @@ import {
 import {cloneQueueTransportConfig, normalizeQueueTransportConfig} from "./QueueTransportConfig";
 import {
     createFrameEnvironmentDefinition,
+    diagnoseRuntimeLayoutConfig,
     normalizeRuntimeLayoutConfig
 } from "./RuntimeLayoutConfig";
 import {normalizeBusCausalityPolicy} from "../bus/BusCausalityPolicy";
@@ -65,6 +66,10 @@ export default class RuntimeConfig {
             this.layoutConfig = normalizeRuntimeLayoutConfig(this.jsonObject);
         }
         return this.layoutConfig;
+    }
+
+    getLayoutDiagnostics() {
+        return diagnoseRuntimeLayoutConfig(this.jsonObject);
     }
 
     getFrameEnvironmentDefinition() {

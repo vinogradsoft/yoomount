@@ -18,6 +18,12 @@ export {
     normalizePluginAssemblyConfig
 } from "../bootstrap/PluginAssemblyConfig";
 export {
+    createFrameEnvironmentDefinition,
+    diagnoseRuntimeLayoutConfig,
+    normalizeRuntimeLayoutConfig,
+    writeFrameLayoutConfig
+} from "../bootstrap/RuntimeLayoutConfig";
+export {
     cloneQueueTransportConfig,
     normalizeQueueTransportConfig
 } from "../bootstrap/QueueTransportConfig";

@@ -202,11 +202,15 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 `pluginId` и `manifest.identity.id`, mismatch внутри assembly runtime target, а
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
-assembly diagnostics, deferred health, dispatch error log и текущую causality
-policy в `healthy/status/summary/issues/checks`. `issues` является плоским
-нормализованным списком проблем из assembly/deferred/dispatch/collector checks,
-а `checks` сохраняет детальный drill-down. Для deferred-specific options можно
-передать `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
+assembly diagnostics, layout diagnostics, deferred health, dispatch error log и
+текущую causality policy в `healthy/status/summary/issues/checks`. Layout config
+можно диагностировать через `diagnoseRuntimeLayoutConfig(jsonObject)`,
+`RuntimeConfig.getLayoutDiagnostics()` или
+`__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. `issues` является
+плоским нормализованным списком проблем из assembly/layout/deferred/dispatch/
+collector checks, а `checks` сохраняет детальный drill-down. Для
+deferred-specific options можно передать
+`runtime.getHealth({ deferred: { includeOptional: true } })`. Health
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
 сам, а добавляет `diagnostic-collector-error` в `issues`, помечает
 соответствующий `checks.*.error` и увеличивает `summary.diagnosticErrors`.

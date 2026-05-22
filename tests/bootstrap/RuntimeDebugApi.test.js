@@ -69,6 +69,23 @@ describe("RuntimeDebugApi", () => {
                 message: "Missing entry"
             }]
         };
+        let layoutDiagnostics = {
+            healthy: false,
+            summary: {
+                children: 2,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "layout-normalization-failed",
+                severity: "error",
+                message: "Bad layout",
+                details: {
+                    path: "layout.children"
+                }
+            }]
+        };
         let sent = [];
         let sender = {
             sendMessage(message) {
@@ -94,6 +111,9 @@ describe("RuntimeDebugApi", () => {
                 id: "runtime-config",
                 getPluginAssemblyDiagnostics() {
                     return assemblyDiagnostics;
+                },
+                getLayoutDiagnostics() {
+                    return layoutDiagnostics;
                 }
             },
             bus: {
@@ -156,10 +176,13 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
-                issues: 5,
+                issues: 6,
                 assemblyIssues: 2,
                 assemblyErrors: 1,
                 assemblyWarnings: 1,
+                layoutIssues: 1,
+                layoutErrors: 1,
+                layoutWarnings: 0,
                 deferredActivationIssues: 1,
                 deferredRequirementIssues: 1,
                 dispatchErrors: 1,
@@ -170,6 +193,11 @@ describe("RuntimeDebugApi", () => {
                 assembly: {
                     healthy: false,
                     diagnostics: assemblyDiagnostics,
+                    error: null
+                },
+                layout: {
+                    healthy: false,
+                    diagnostics: layoutDiagnostics,
                     error: null
                 },
                 deferred: {
@@ -211,6 +239,16 @@ describe("RuntimeDebugApi", () => {
             severity: "warning",
             message: "Missing entry",
             raw: assemblyDiagnostics.issues[1]
+        }, {
+            source: "layout",
+            check: "layout",
+            code: "layout-normalization-failed",
+            severity: "error",
+            message: "Bad layout",
+            details: {
+                path: "layout.children"
+            },
+            raw: layoutDiagnostics.issues[0]
         }, {
             source: "deferred",
             check: "deferred",
@@ -283,6 +321,23 @@ describe("RuntimeDebugApi", () => {
                 message: "Missing entry"
             }]
         });
+        expect(api.getLayoutDiagnostics()).toEqual({
+            healthy: false,
+            summary: {
+                children: 2,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "layout-normalization-failed",
+                severity: "error",
+                message: "Bad layout",
+                details: {
+                    path: "layout.children"
+                }
+            }]
+        });
 
         api.sendMessage({
             head: "job",
@@ -304,6 +359,9 @@ describe("RuntimeDebugApi", () => {
             config: {
                 getPluginAssemblyDiagnostics() {
                     throw new Error("assembly failed");
+                },
+                getLayoutDiagnostics() {
+                    throw new Error("layout failed");
                 }
             },
             bus: {
@@ -328,15 +386,18 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
-                issues: 4,
+                issues: 5,
                 assemblyIssues: 0,
                 assemblyErrors: 0,
                 assemblyWarnings: 0,
+                layoutIssues: 0,
+                layoutErrors: 0,
+                layoutWarnings: 0,
                 deferredActivationIssues: 0,
                 deferredRequirementIssues: 0,
                 dispatchErrors: 0,
                 causalityPolicyEnabled: false,
-                diagnosticErrors: 4
+                diagnosticErrors: 5
             },
             issues: [{
                 source: "runtime-health",
@@ -347,6 +408,16 @@ describe("RuntimeDebugApi", () => {
                 error: {
                     name: "Error",
                     message: "assembly failed"
+                }
+            }, {
+                source: "runtime-health",
+                check: "layout",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "layout failed",
+                error: {
+                    name: "Error",
+                    message: "layout failed"
                 }
             }, {
                 source: "runtime-health",
@@ -386,6 +457,14 @@ describe("RuntimeDebugApi", () => {
                     error: {
                         name: "Error",
                         message: "assembly failed"
+                    }
+                },
+                layout: {
+                    healthy: false,
+                    diagnostics: null,
+                    error: {
+                        name: "Error",
+                        message: "layout failed"
                     }
                 },
                 deferred: {

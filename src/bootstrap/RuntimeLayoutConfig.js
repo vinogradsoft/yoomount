@@ -2,6 +2,15 @@ import {normalizeComponentNodeList, normalizeComponentTreeDefinition} from "./Co
 
 const TOP_LEVEL_LAYOUT_FIELD_NAMES = ["runtime", "roleOverrides", "children"];
 
+function createDiagnosticIssue(code, message, details = {}) {
+    return {
+        code: code,
+        severity: "error",
+        message: message,
+        details: cloneConfigValue(details)
+    };
+}
+
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneConfigValue(item));
@@ -78,6 +87,57 @@ export function normalizeRuntimeLayoutConfig(jsonObject = null) {
     }
 
     return {};
+}
+
+function countIssuesBySeverity(issues = [], severity) {
+    return issues.filter((issue) => issue.severity === severity).length;
+}
+
+function countLayoutChildren(layout = null) {
+    return Array.isArray(layout != null ? layout.children : null)
+        ? layout.children.length
+        : 0;
+}
+
+export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
+    let issues = [];
+    let normalized = null;
+    let topLevelFields = resolveTopLevelLayoutFieldNames(jsonObject);
+
+    if (topLevelFields.length > 0) {
+        issues.push(createDiagnosticIssue(
+            "top-level-layout-fields",
+            "Runtime config layout fields must be declared under layout",
+            {
+                fields: topLevelFields
+            }
+        ));
+    }
+
+    try {
+        normalized = normalizeRuntimeLayoutConfig(jsonObject);
+    } catch (error) {
+        issues.push(createDiagnosticIssue(
+            "layout-normalization-failed",
+            error != null && typeof error.message === "string"
+                ? error.message
+                : String(error),
+            {
+                errorName: error != null && typeof error.name === "string" ? error.name : null
+            }
+        ));
+    }
+
+    return {
+        healthy: issues.length === 0,
+        summary: {
+            children: countLayoutChildren(normalized),
+            issues: issues.length,
+            errors: countIssuesBySeverity(issues, "error"),
+            warnings: countIssuesBySeverity(issues, "warning")
+        },
+        issues: issues
+    };
 }
 
 export function createFrameEnvironmentDefinition(jsonObject = null) {
