@@ -904,6 +904,7 @@
             : null;
         let summary = health && typeof health === 'object' ? health.summary : null;
         let checks = health && typeof health === 'object' ? health.checks : null;
+        let issues = health && typeof health === 'object' ? health.issues : null;
         let report = {
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
@@ -913,10 +914,13 @@
             healthStatus: health && typeof health === 'object' ? health.status : null,
             hasSummary: !!summary,
             hasChecks: !!checks,
+            hasIssues: Array.isArray(issues),
             assemblyHealthy: checks && checks.assembly ? checks.assembly.healthy : null,
             deferredHealthy: checks && checks.deferred ? checks.deferred.healthy : null,
             dispatchHealthy: checks && checks.dispatch ? checks.dispatch.healthy : null,
             causalityPolicyHealthy: checks && checks.causalityPolicy ? checks.causalityPolicy.healthy : null,
+            issues: summary && Number.isInteger(summary.issues) ? summary.issues : null,
+            issueCount: Array.isArray(issues) ? issues.length : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
             ok: false
@@ -931,10 +935,13 @@
             report.healthStatus === 'healthy' &&
             report.hasSummary === true &&
             report.hasChecks === true &&
+            report.hasIssues === true &&
             report.assemblyHealthy === true &&
             report.deferredHealthy === true &&
             report.dispatchHealthy === true &&
             report.causalityPolicyHealthy === true &&
+            report.issues === 0 &&
+            report.issueCount === 0 &&
             report.dispatchErrors === 0 &&
             report.diagnosticErrors === 0;
 

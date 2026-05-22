@@ -57,9 +57,16 @@ describe("RuntimeDebugApi", () => {
                 warnings: 1
             },
             issues: [{
-                code: "bad-entry"
+                code: "bad-entry",
+                severity: "error",
+                message: "Bad entry",
+                details: {
+                    path: "plugins.assembly[0]"
+                }
             }, {
-                code: "missing-entry"
+                code: "missing-entry",
+                severity: "warning",
+                message: "Missing entry"
             }]
         };
         let sent = [];
@@ -140,14 +147,16 @@ describe("RuntimeDebugApi", () => {
         });
         expect(api.getBus()).toBe(runtime.bus);
         expect(api.getDispatchErrorLog()).toBe(dispatchErrorLog);
-        expect(api.getHealth({
+        let health = api.getHealth({
             deferred: {
                 includeOptional: true
             }
-        })).toEqual({
+        });
+        expect(health).toMatchObject({
             healthy: false,
             status: "degraded",
             summary: {
+                issues: 5,
                 assemblyIssues: 2,
                 assemblyErrors: 1,
                 assemblyWarnings: 1,
@@ -185,6 +194,57 @@ describe("RuntimeDebugApi", () => {
                 }
             }
         });
+        expect(health.issues).toEqual([{
+            source: "assembly",
+            check: "assembly",
+            code: "bad-entry",
+            severity: "error",
+            message: "Bad entry",
+            details: {
+                path: "plugins.assembly[0]"
+            },
+            raw: assemblyDiagnostics.issues[0]
+        }, {
+            source: "assembly",
+            check: "assembly",
+            code: "missing-entry",
+            severity: "warning",
+            message: "Missing entry",
+            raw: assemblyDiagnostics.issues[1]
+        }, {
+            source: "deferred",
+            check: "deferred",
+            code: "deferred-activation-issue",
+            severity: "error",
+            message: "Deferred plugin has activation issues",
+            details: {
+                pluginId: "LazyTool",
+                instanceId: null
+            },
+            raw: deferredHealth.activationIssues[0]
+        }, {
+            source: "deferred",
+            check: "deferred",
+            code: "deferred-requirement-issue",
+            severity: "error",
+            message: "Deferred plugin has requirement issues",
+            details: {
+                pluginId: "LazyTool",
+                instanceId: null
+            },
+            raw: deferredHealth.requirementIssues[0]
+        }, {
+            source: "dispatch",
+            check: "dispatch",
+            code: "dispatch-error",
+            severity: "error",
+            message: "handler failed",
+            details: {
+                index: 0,
+                phase: "dispatch"
+            },
+            raw: dispatchErrorLog[0]
+        }]);
         expect(deferredOptions).toEqual({
             includeOptional: true
         });
@@ -211,9 +271,16 @@ describe("RuntimeDebugApi", () => {
                 warnings: 1
             },
             issues: [{
-                code: "bad-entry"
+                code: "bad-entry",
+                severity: "error",
+                message: "Bad entry",
+                details: {
+                    path: "plugins.assembly[0]"
+                }
             }, {
-                code: "missing-entry"
+                code: "missing-entry",
+                severity: "warning",
+                message: "Missing entry"
             }]
         });
 
@@ -261,6 +328,7 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
+                issues: 4,
                 assemblyIssues: 0,
                 assemblyErrors: 0,
                 assemblyWarnings: 0,
@@ -270,6 +338,47 @@ describe("RuntimeDebugApi", () => {
                 causalityPolicyEnabled: false,
                 diagnosticErrors: 4
             },
+            issues: [{
+                source: "runtime-health",
+                check: "assembly",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "assembly failed",
+                error: {
+                    name: "Error",
+                    message: "assembly failed"
+                }
+            }, {
+                source: "runtime-health",
+                check: "deferred",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "deferred failed",
+                error: {
+                    name: "Error",
+                    message: "deferred failed"
+                }
+            }, {
+                source: "runtime-health",
+                check: "dispatch",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "dispatch log failed",
+                error: {
+                    name: "Error",
+                    message: "dispatch log failed"
+                }
+            }, {
+                source: "runtime-health",
+                check: "causalityPolicy",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "causality policy failed",
+                error: {
+                    name: "Error",
+                    message: "causality policy failed"
+                }
+            }],
             checks: {
                 assembly: {
                     healthy: false,

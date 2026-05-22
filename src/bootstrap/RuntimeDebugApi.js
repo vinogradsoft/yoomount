@@ -96,6 +96,160 @@ function countDiagnosticErrors(errors = []) {
     return errors.filter((error) => error != null).length;
 }
 
+function createRuntimeHealthIssue({
+    source,
+    check,
+    code,
+    severity = "error",
+    message,
+    details = null,
+    raw = null,
+    error = null
+} = {}) {
+    let issue = {
+        source: typeof source === "string" && source.length > 0 ? source : "runtime",
+        check: typeof check === "string" && check.length > 0 ? check : null,
+        code: typeof code === "string" && code.length > 0 ? code : "runtime-health-issue",
+        severity: typeof severity === "string" && severity.length > 0 ? severity : "error",
+        message: typeof message === "string" && message.length > 0 ? message : null
+    };
+
+    if (details != null) {
+        issue.details = details;
+    }
+    if (raw != null) {
+        issue.raw = raw;
+    }
+    if (error != null) {
+        issue.error = error;
+    }
+
+    return issue;
+}
+
+function appendDiagnosticCollectorIssue(issues, check, error) {
+    if (error == null) {
+        return;
+    }
+
+    issues.push(createRuntimeHealthIssue({
+        source: "runtime-health",
+        check: check,
+        code: "diagnostic-collector-error",
+        severity: "error",
+        message: error.message,
+        error: error
+    }));
+}
+
+function appendAssemblyIssues(issues, assembly = null) {
+    let assemblyIssues = assembly != null && Array.isArray(assembly.issues)
+        ? assembly.issues
+        : [];
+
+    for (let i = 0; i < assemblyIssues.length; i++) {
+        let issue = assemblyIssues[i] != null && typeof assemblyIssues[i] === "object"
+            ? assemblyIssues[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "assembly",
+            check: "assembly",
+            code: issue.code,
+            severity: issue.severity,
+            message: issue.message || issue.code,
+            details: issue.details || null,
+            raw: assemblyIssues[i]
+        }));
+    }
+}
+
+function appendDeferredIssues(issues, deferred = null) {
+    let activationIssues = deferred != null && Array.isArray(deferred.activationIssues)
+        ? deferred.activationIssues
+        : [];
+    let requirementIssues = deferred != null && Array.isArray(deferred.requirementIssues)
+        ? deferred.requirementIssues
+        : [];
+
+    for (let i = 0; i < activationIssues.length; i++) {
+        let issue = activationIssues[i] != null && typeof activationIssues[i] === "object"
+            ? activationIssues[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "deferred",
+            check: "deferred",
+            code: "deferred-activation-issue",
+            severity: "error",
+            message: "Deferred plugin has activation issues",
+            details: {
+                pluginId: issue.pluginId || null,
+                instanceId: issue.instanceId || null
+            },
+            raw: activationIssues[i]
+        }));
+    }
+
+    for (let i = 0; i < requirementIssues.length; i++) {
+        let issue = requirementIssues[i] != null && typeof requirementIssues[i] === "object"
+            ? requirementIssues[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "deferred",
+            check: "deferred",
+            code: "deferred-requirement-issue",
+            severity: "error",
+            message: "Deferred plugin has requirement issues",
+            details: {
+                pluginId: issue.pluginId || null,
+                instanceId: issue.instanceId || null
+            },
+            raw: requirementIssues[i]
+        }));
+    }
+}
+
+function appendDispatchIssues(issues, dispatchErrors = []) {
+    for (let i = 0; i < dispatchErrors.length; i++) {
+        let entry = dispatchErrors[i] != null && typeof dispatchErrors[i] === "object"
+            ? dispatchErrors[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "dispatch",
+            check: "dispatch",
+            code: "dispatch-error",
+            severity: "error",
+            message: entry.errorMessage || "Bus dispatch error",
+            details: {
+                index: i,
+                phase: entry.phase || null
+            },
+            raw: dispatchErrors[i]
+        }));
+    }
+}
+
+function collectRuntimeHealthIssues({
+    assembly = null,
+    assemblyError = null,
+    deferred = null,
+    deferredError = null,
+    dispatchErrors = [],
+    dispatchError = null,
+    causalityPolicyError = null
+} = {}) {
+    let issues = [];
+
+    appendAssemblyIssues(issues, assembly);
+    appendDeferredIssues(issues, deferred);
+    appendDispatchIssues(issues, dispatchErrors);
+    appendDiagnosticCollectorIssue(issues, "assembly", assemblyError);
+    appendDiagnosticCollectorIssue(issues, "deferred", deferredError);
+    appendDiagnosticCollectorIssue(issues, "dispatch", dispatchError);
+    appendDiagnosticCollectorIssue(issues, "causalityPolicy", causalityPolicyError);
+
+    return issues;
+}
+
 export function createRuntimeDebugApi(getRuntime = null) {
     return {
         getRuntime() {
@@ -167,11 +321,21 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 dispatchError,
                 causalityPolicyError
             ]);
+            let issues = collectRuntimeHealthIssues({
+                assembly: assembly,
+                assemblyError: assemblyError,
+                deferred: deferred,
+                deferredError: deferredError,
+                dispatchErrors: dispatchErrors,
+                dispatchError: dispatchError,
+                causalityPolicyError: causalityPolicyError
+            });
 
             return {
                 healthy: healthy,
                 status: healthy ? "healthy" : "degraded",
                 summary: {
+                    issues: issues.length,
                     assemblyIssues: assembly != null && assembly.summary != null
                         ? assembly.summary.issues || 0
                         : 0,
@@ -191,6 +355,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
                     causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy),
                     diagnosticErrors: diagnosticErrors
                 },
+                issues: issues,
                 checks: {
                     assembly: {
                         healthy: assemblyHealthy,

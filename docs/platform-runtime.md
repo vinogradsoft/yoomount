@@ -203,11 +203,13 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
 assembly diagnostics, deferred health, dispatch error log и текущую causality
-policy в `healthy/status/summary/checks`. Для deferred-specific options можно
+policy в `healthy/status/summary/issues/checks`. `issues` является плоским
+нормализованным списком проблем из assembly/deferred/dispatch/collector checks,
+а `checks` сохраняет детальный drill-down. Для deferred-specific options можно
 передать `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
-сам, а помечает соответствующий `checks.*.error` и увеличивает
-`summary.diagnosticErrors`.
+сам, а добавляет `diagnostic-collector-error` в `issues`, помечает
+соответствующий `checks.*.error` и увеличивает `summary.diagnosticErrors`.
 
 Runtime-registered component definition не должен объявляться singleton.
 Singleton может быть осознанной политикой конкретного plugin definition, но не
