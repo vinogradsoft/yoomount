@@ -671,6 +671,14 @@ Replay preflight уже возвращает неблокирующие `causali
 `causation-without-correlation` и `repeated-message-id` /
 `repeated-causality-key`. Эти предупреждения не делают preflight `ok: false`;
 жесткая policy появится только после явного проектирования правил replay.
+Runtime bus дополнительно имеет causality guard против живых message loops:
+внутри одного `correlationId` одинаковая смысловая сигнатура
+`name/family/room/source/target` может повториться только ограниченное число раз
+(`32` по умолчанию). Это не ловит похожие пользовательские действия в разных
+correlation chains, но останавливает цикл вида `A -> B -> A -> B` до зависания
+очереди. Guard можно отключить или настроить через `Bus({causalityPolicy})`, но
+по умолчанию превышение лимита падает явно. В runtime config этот параметр
+лежит в `automation.causalityPolicy`, рядом с `automation.recordReplay`.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

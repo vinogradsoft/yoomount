@@ -13,11 +13,17 @@ import CapabilityResolver from "./CapabilityResolver";
 import PluginReferenceResolver from "./PluginReferenceResolver";
 import LocalAsyncQueueTransport from "./LocalAsyncQueueTransport";
 import {resolveBusMessageCausality} from "./BusMessageCausality";
+import {
+    applyBusCausalityPolicy,
+    createBusCausalityPolicyState,
+    normalizeBusCausalityPolicy
+} from "./BusCausalityPolicy";
 
 export default class Bus {
 
     constructor({
-        queueTransport = null
+        queueTransport = null,
+        causalityPolicy = null
     } = {}) {
         this.pluginAssemblyRegistry = new PluginAssemblyRegistry();
         this.pluginDefinitionRegistry = new PluginDefinitionRegistry();
@@ -35,6 +41,8 @@ export default class Bus {
         this.recorderContributionState = new Map();
         this.busMessageIdCounter = 0;
         this.currentBusMessageCausalityStack = [];
+        this.causalityPolicy = normalizeBusCausalityPolicy(causalityPolicy);
+        this.causalityPolicyState = createBusCausalityPolicyState();
         this.queueTransport = queueTransport != null
             ? queueTransport
             : new LocalAsyncQueueTransport();
@@ -239,5 +247,27 @@ export default class Bus {
             released = true;
             this.currentBusMessageCausalityStack.pop();
         };
+    }
+
+    getCausalityPolicy() {
+        return this.causalityPolicy;
+    }
+
+    setCausalityPolicy(causalityPolicy = null) {
+        this.causalityPolicy = normalizeBusCausalityPolicy(causalityPolicy);
+        this.causalityPolicyState = createBusCausalityPolicyState();
+        return this.causalityPolicy;
+    }
+
+    applyCausalityPolicy(message) {
+        let decision = applyBusCausalityPolicy(message, this.causalityPolicyState, this.causalityPolicy);
+        if (!decision.ok) {
+            let error = new Error(
+                "Bus causality policy blocked message: " + decision.reason
+            );
+            error.causalityPolicyDecision = decision;
+            throw error;
+        }
+        return decision;
     }
 }

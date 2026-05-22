@@ -25,6 +25,9 @@ export default class BusDispatcher {
 
     handleQueueMessage(event) {
         let message = event.data;
+        if (this.bus != null && typeof this.bus.applyCausalityPolicy === "function") {
+            this.bus.applyCausalityPolicy(message);
+        }
         traceBusDispatch(message);
         recordBusDispatch(message, {bus: this.bus});
         if (message.name === "remote") {

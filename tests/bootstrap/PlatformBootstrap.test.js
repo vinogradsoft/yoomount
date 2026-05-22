@@ -469,6 +469,35 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("wires causality policy from automation config into the bus instance", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = bootstrap.createBus(new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    causalityPolicy: {
+                        maxRepeatedSignaturePerCorrelation: 7,
+                        maxTrackedCorrelations: 11
+                    }
+                }
+            },
+            queueTransport: {
+                type: "local"
+            }
+        }));
+
+        expect(bus.getCausalityPolicy()).toMatchObject({
+            mode: "throw",
+            maxRepeatedSignaturePerCorrelation: 7,
+            maxTrackedCorrelations: 11
+        });
+    });
+
     it("publishes normalized plugin assembly instead of raw plugin arrays", () => {
         let published = null;
         let storedAssembly = null;

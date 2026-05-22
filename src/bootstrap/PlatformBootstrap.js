@@ -73,8 +73,11 @@ export default class PlatformBootstrap {
             : () => new Frame();
         this.busFactory = typeof busFactory === "function"
             ? busFactory
-            : (queueTransport) => new Bus({
-                queueTransport: queueTransport
+            : (queueTransport, runtimeConfig = null) => new Bus({
+                queueTransport: queueTransport,
+                causalityPolicy: runtimeConfig != null && typeof runtimeConfig.getCausalityPolicyConfig === "function"
+                    ? runtimeConfig.getCausalityPolicyConfig()
+                    : null
             });
         this.queueTransportFactory = typeof queueTransportFactory === "function"
             ? queueTransportFactory
@@ -130,7 +133,7 @@ export default class PlatformBootstrap {
 
     bootstrap(config) {
         let frame = this.frameFactory();
-        let bus = this.createBus(config.getQueueTransportConfig());
+        let bus = this.createBus(config);
         let environment = this.createEnvironment(
             typeof config.getFrameEnvironmentDefinition === "function"
                 ? config.getFrameEnvironmentDefinition()
@@ -154,9 +157,16 @@ export default class PlatformBootstrap {
         };
     }
 
-    createBus(queueTransportConfig = null) {
+    createBus(runtimeConfigOrQueueTransportConfig = null) {
+        let runtimeConfig = runtimeConfigOrQueueTransportConfig != null
+            && typeof runtimeConfigOrQueueTransportConfig.getQueueTransportConfig === "function"
+            ? runtimeConfigOrQueueTransportConfig
+            : null;
+        let queueTransportConfig = runtimeConfig != null
+            ? runtimeConfig.getQueueTransportConfig()
+            : runtimeConfigOrQueueTransportConfig;
         let queueTransport = this.createQueueTransport(queueTransportConfig);
-        let bus = this.busFactory(queueTransport);
+        let bus = this.busFactory(queueTransport, runtimeConfig);
         if (bus == null || typeof bus.getSender !== "function") {
             throw new Error("PlatformBootstrap busFactory must return a Bus-like instance");
         }

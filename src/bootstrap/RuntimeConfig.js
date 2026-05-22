@@ -8,6 +8,7 @@ import {
     createFrameEnvironmentDefinition,
     normalizeRuntimeLayoutConfig
 } from "./RuntimeLayoutConfig";
+import {normalizeBusCausalityPolicy} from "../bus/BusCausalityPolicy";
 
 export default class RuntimeConfig {
 
@@ -41,6 +42,11 @@ export default class RuntimeConfig {
     getRecordReplayConfig() {
         let automation = this.getAutomationConfig();
         return normalizeRecordReplayConfig(automation != null ? automation.recordReplay : null);
+    }
+
+    getCausalityPolicyConfig() {
+        let automation = this.getAutomationConfig();
+        return normalizeBusCausalityPolicy(automation != null ? automation.causalityPolicy : null);
     }
 
     getPluginAssemblyConfig() {

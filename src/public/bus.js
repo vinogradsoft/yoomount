@@ -105,6 +105,15 @@ export {
     resolveBusMessageCausality
 } from "../bus/BusMessageCausality";
 export {
+    applyBusCausalityPolicy,
+    BUS_CAUSALITY_POLICY_MODES,
+    createBusCausalityPolicyState,
+    createBusCausalitySignature,
+    DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT,
+    DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT,
+    normalizeBusCausalityPolicy
+} from "../bus/BusCausalityPolicy";
+export {
     enrichBusMessageTrace
 } from "../bus/BusMessageTrace";
 export {
