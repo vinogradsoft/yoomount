@@ -1,0 +1,260 @@
+import {describe, expect, it} from "vitest";
+import {createBusReplayPreflight} from "../../src/bus/BusReplay.js";
+import {
+    createBusReplayPreflightSummary
+} from "../../src/bus/BusReplayPreflightDiagnostics.js";
+
+function createEnvelope(name, meta = {}) {
+    return {
+        head: "job",
+        body: {
+            name: name,
+            family: "command",
+            room: "workspace.document",
+            meta: {
+                ...meta
+            }
+        }
+    };
+}
+
+describe("BusReplayPreflightDiagnostics", () => {
+
+    it("summarizes blocking replay preflight diagnostics", () => {
+        let summary = createBusReplayPreflightSummary({
+            ok: false,
+            senderAvailable: false,
+            messageRouterAvailable: true,
+            replayableCount: 2,
+            skipped: [{
+                reason: "not-allowlisted"
+            }],
+            filterSummary: {
+                totalCount: 3,
+                replayableCount: 2,
+                skippedCount: 1,
+                filterDecisionCount: 3,
+                allowedByFilterCount: 2,
+                blockedByFilterCount: 1,
+                skippedReasons: [{
+                    reason: "not-allowlisted",
+                    count: 1
+                }],
+                filterReasons: [{
+                    reason: "name-not-allowed",
+                    count: 1
+                }],
+                roomMatches: {
+                    allow: {
+                        count: 1,
+                        rules: [{
+                            rule: "workspace",
+                            count: 1
+                        }]
+                    },
+                    exclude: {
+                        count: 0,
+                        rules: []
+                    }
+                }
+            },
+            missingHandlers: [{
+                error: "No route"
+            }],
+            validationErrors: [{
+                error: "Invalid item"
+            }],
+            causalityPolicyErrors: [{
+                reason: "causality-signature-repeat-limit"
+            }],
+            causalityWarnings: [{
+                code: "self-causation"
+            }, {
+                code: "self-causation"
+            }],
+            remapDiagnostics: {
+                active: true,
+                rules: [{}],
+                applications: [{}, {}],
+                warnings: [{
+                    code: "unused-remap-rule"
+                }]
+            },
+            routeDiagnostics: [{
+                routeDiagnosticsAvailable: true,
+                routeSummary: {
+                    routeFound: true,
+                    routeType: "owner",
+                    fallbackUsed: true,
+                    familyFallbackUsed: true,
+                    roomFallbackUsed: false
+                }
+            }, {
+                routeDiagnosticsAvailable: true,
+                error: "No route",
+                routeSummary: {
+                    routeFound: false,
+                    routeType: null
+                }
+            }, {
+                routeDiagnosticsAvailable: false,
+                error: "No route",
+                routeDiagnosticsError: "Route diagnostics failed",
+                routeSummary: {
+                    routeFound: false,
+                    routeType: null
+                }
+            }]
+        });
+
+        expect(summary).toEqual({
+            ok: false,
+            status: "blocked",
+            totalCount: 3,
+            replayableCount: 2,
+            skippedCount: 1,
+            senderAvailable: false,
+            messageRouterAvailable: true,
+            blockingIssueCount: 4,
+            blockingReasons: [{
+                reason: "sender-unavailable",
+                count: 1
+            }, {
+                reason: "missing-handler",
+                count: 1
+            }, {
+                reason: "validation-error",
+                count: 1
+            }, {
+                reason: "causality-policy-error",
+                count: 1
+            }],
+            missingHandlerCount: 1,
+            validationErrorCount: 1,
+            causalityPolicyErrorCount: 1,
+            causalityPolicyReasons: [{
+                reason: "causality-signature-repeat-limit",
+                count: 1
+            }],
+            causalityWarningCount: 2,
+            causalityWarningReasons: [{
+                reason: "self-causation",
+                count: 2
+            }],
+            remap: {
+                active: true,
+                ruleCount: 1,
+                applicationCount: 2,
+                warningCount: 1,
+                warningReasons: [{
+                    reason: "unused-remap-rule",
+                    count: 1
+                }]
+            },
+            filter: {
+                filterDecisionCount: 3,
+                allowedByFilterCount: 2,
+                blockedByFilterCount: 1,
+                skippedReasons: [{
+                    reason: "not-allowlisted",
+                    count: 1
+                }],
+                filterReasons: [{
+                    reason: "name-not-allowed",
+                    count: 1
+                }],
+                roomMatches: {
+                    allow: {
+                        count: 1,
+                        rules: [{
+                            rule: "workspace",
+                            count: 1
+                        }]
+                    },
+                    exclude: {
+                        count: 0,
+                        rules: []
+                    }
+                }
+            },
+            route: {
+                diagnosticCount: 3,
+                routeFoundCount: 1,
+                routeMissingCount: 1,
+                ownerRouteCount: 1,
+                fanOutRouteCount: 0,
+                unknownRouteCount: 0,
+                routeUnavailableCount: 1,
+                fallbackRouteCount: 1,
+                familyFallbackRouteCount: 1,
+                roomFallbackRouteCount: 0,
+                routeErrorCount: 2,
+                routeDiagnosticsErrorCount: 1,
+                routeTypeCounts: [{
+                    routeType: "owner",
+                    count: 1
+                }]
+            }
+        });
+    });
+
+    it("attaches a ready summary to replay preflight results", () => {
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage() {
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    },
+                    getRouteDiagnostics(message) {
+                        return {
+                            name: message.name,
+                            family: message.family,
+                            room: message.room,
+                            routeFound: true,
+                            routeType: "fan-out",
+                            delivery: {
+                                subscriberCount: 2,
+                                routeCount: 2,
+                                routes: [{
+                                    scope: "exact",
+                                    roomKey: message.room
+                                }]
+                            }
+                        };
+                    }
+                };
+            }
+        };
+
+        let preflight = createBusReplayPreflight(bus, [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            raw: createEnvelope("DOCUMENT_SAVE", {
+                id: "ctx-save"
+            })
+        }], {
+            allow: ["DOCUMENT_SAVE"]
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(preflight.summary).toMatchObject({
+            ok: true,
+            status: "ready",
+            totalCount: 1,
+            replayableCount: 1,
+            skippedCount: 0,
+            blockingIssueCount: 0,
+            route: {
+                diagnosticCount: 1,
+                routeFoundCount: 1,
+                fanOutRouteCount: 1
+            }
+        });
+    });
+
+});

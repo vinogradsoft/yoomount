@@ -1493,6 +1493,7 @@ describe("BusReplay", () => {
         expect(result.preflight.routeDiagnostics).toEqual([{
             index: 0,
             normalizedName: "DOCUMENT_SAVE",
+            routeDiagnosticsAvailable: true,
             route: expect.objectContaining({
                 name: "DOCUMENT_SAVE",
                 family: "command",
@@ -1568,6 +1569,7 @@ describe("BusReplay", () => {
             index: 0,
             normalizedName: "DOCUMENT_CLOSE",
             error: "No route for DOCUMENT_CLOSE",
+            routeDiagnosticsAvailable: true,
             route: expect.objectContaining({
                 name: "DOCUMENT_CLOSE",
                 family: "command",

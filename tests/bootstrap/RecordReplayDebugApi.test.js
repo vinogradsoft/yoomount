@@ -139,6 +139,24 @@ describe("RecordReplayDebugApi", () => {
                 to: "ctx-live"
             })]
         })]);
+        expect(api.createPreflightSummary(recorderLog, {
+            allow: ["WORKSPACE_OPEN_CONTEXT"]
+        })).toMatchObject({
+            ok: false,
+            status: "blocked",
+            totalCount: 2,
+            replayableCount: 1,
+            skippedCount: 1,
+            senderAvailable: false,
+            messageRouterAvailable: false,
+            blockingReasons: [{
+                reason: "sender-unavailable",
+                count: 1
+            }, {
+                reason: "message-router-unavailable",
+                count: 1
+            }]
+        });
     });
 
     it("syncs the grouped debug namespace only when recordReplay.debug is enabled", () => {

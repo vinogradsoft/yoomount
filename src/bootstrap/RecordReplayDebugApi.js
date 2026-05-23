@@ -1,4 +1,5 @@
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
+import {createBusReplayPreflightSummary} from "../bus/BusReplayPreflightDiagnostics";
 import {createBusRecorderSummary} from "../bus/BusRecorderDiagnostics";
 import {
     createBusTraceDiagnostics,
@@ -92,6 +93,11 @@ export function createRecordReplayDebugApi(getRuntime = null) {
         },
         createPreflight(records, options = {}) {
             return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options);
+        },
+        createPreflightSummary(records, options = {}) {
+            return createBusReplayPreflightSummary(
+                createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options)
+            );
         },
         getRemapDiagnostics(records, options = {}) {
             return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options).remapDiagnostics;

@@ -798,6 +798,10 @@ Replay preflight также содержит `routeDiagnostics` для кажд�
 `assertRoute(...)` не нашел handler. Это позволяет до запуска replay увидеть,
 какой owner/fan-out route будет выбран, где использован fallback и почему item
 попал в `missingHandlers`.
+Для быстрого чтения preflight есть `summary`, построенный через
+`createBusReplayPreflightSummary(preflight)`: status, counts, blocking reasons,
+causality/remap/filter summaries и агрегат route diagnostics. Debug API
+дополнительно дает `recordReplay.createPreflightSummary(records, options)`.
 `LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была

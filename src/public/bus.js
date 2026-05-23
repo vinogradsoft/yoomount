@@ -162,6 +162,9 @@ export {
     createBusReplayFilterSummary
 } from "../bus/BusReplayFilterDiagnostics";
 export {
+    createBusReplayPreflightSummary
+} from "../bus/BusReplayPreflightDiagnostics";
+export {
     applyBusReplayRemap,
     createBusReplayRemapDiagnostics,
     hasBusReplayRemapRules,

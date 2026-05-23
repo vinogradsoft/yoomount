@@ -691,6 +691,7 @@
             hasCreateBusMessageDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusMessageDiagnostics) === 'function',
             hasCreateBusRecorderSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusRecorderSummary) === 'function',
             hasCreateBusReplayFilterSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayFilterSummary) === 'function',
+            hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
@@ -768,6 +769,7 @@
             report.hasCreateBusMessageDiagnostics === true &&
             report.hasCreateBusRecorderSummary === true &&
             report.hasCreateBusReplayFilterSummary === true &&
+            report.hasCreateBusReplayPreflightSummary === true &&
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === false &&
             report.hasActiveDocumentContributionBinder === false &&

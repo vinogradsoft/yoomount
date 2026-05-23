@@ -22,6 +22,7 @@ import {
     createBusCausalityPolicyState
 } from "./BusCausalityPolicy";
 import {createBusRouteDiagnosticSummary} from "./BusMessageDiagnostics";
+import {createBusReplayPreflightSummary} from "./BusReplayPreflightDiagnostics";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -413,6 +414,7 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
 function resolveReplayRouteDiagnostics(messageRouter, raw) {
     if (messageRouter == null || typeof messageRouter.getRouteDiagnostics !== "function") {
         return {
+            available: false,
             route: null,
             error: null
         };
@@ -420,11 +422,13 @@ function resolveReplayRouteDiagnostics(messageRouter, raw) {
 
     try {
         return {
+            available: true,
             route: messageRouter.getRouteDiagnostics(raw.body),
             error: null
         };
     } catch (error) {
         return {
+            available: false,
             route: null,
             error: String(error.message || error)
         };
@@ -437,6 +441,7 @@ function createReplayRouteDiagnosticsEntry(messageRouter, item, raw, error = nul
     let entry = {
         index: item.index,
         normalizedName: item.normalizedName,
+        routeDiagnosticsAvailable: diagnostics.available,
         route: diagnostics.route,
         routeSummary: createBusRouteDiagnosticSummary(diagnostics.route)
     };
@@ -506,7 +511,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         validationSession.consume(item);
     }
 
-    return {
+    let preflight = {
         senderAvailable: sender != null,
         messageRouterAvailable: messageRouter != null,
         replayableCount: normalized.plan.length,
@@ -525,6 +530,8 @@ function createBusReplayPreflightFromContext(bus, records, context) {
             validationErrors.length === 0 &&
             causalityPolicyErrors.length === 0
     };
+    preflight.summary = createBusReplayPreflightSummary(preflight);
+    return preflight;
 }
 
 export function createBusReplayPreflight(bus, records, options = {}) {
