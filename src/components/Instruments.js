@@ -376,8 +376,13 @@ export default class Instruments extends Panel {
             this.removeComponent(tool);
         }
 
-        let nonTools = this.components.filter((component) => !(component instanceof Tool));
-        this.components = orderedTools.concat(nonTools);
+        for (let i = 0; i < orderedTools.length; i++) {
+            let tool = orderedTools[i];
+            if (!(tool instanceof Tool) || tool.getParent() !== this) {
+                continue;
+            }
+            this.moveChildToRoleIndex(tool, tool.getRole(), i);
+        }
         return true;
     }
 

@@ -377,4 +377,43 @@ describe("Instruments", () => {
         ]);
     });
 
+    it("reorders projected tools without moving useful non-tool children", () => {
+        let instruments = new Instruments();
+        let usefulChild = new TopBar();
+
+        usefulChild.setComponentConfigName("InspectorPane");
+        instruments.addItem({
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        });
+        instruments.addTo("body", usefulChild);
+        instruments.addItem({
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        });
+        instruments.addItem({
+            id: "tool-c",
+            target: {
+                pluginId: "Gamma",
+                instanceId: null
+            }
+        });
+
+        expect(instruments.moveItemById("tool-a", "tool-c", "before")).toBe(true);
+
+        expect(instruments.getTools().map((tool) => tool.getId())).toEqual([
+            "tool-b",
+            "tool-a",
+            "tool-c"
+        ]);
+        expect(instruments.getChildrenInRole("body")).toEqual([usefulChild]);
+        expect(instruments.getComponentAt(1)).toBe(usefulChild);
+    });
+
 });
