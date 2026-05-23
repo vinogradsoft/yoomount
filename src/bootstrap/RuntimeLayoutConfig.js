@@ -1,4 +1,8 @@
-import {normalizeComponentNodeList, normalizeComponentTreeDefinition} from "./ComponentNodeConfig";
+import {
+    normalizeComponentNodeList,
+    normalizeComponentRuntimeConfig,
+    normalizeComponentTreeDefinition
+} from "./ComponentNodeConfig";
 
 const TOP_LEVEL_LAYOUT_FIELD_NAMES = ["runtime", "roleOverrides", "children"];
 
@@ -59,11 +63,7 @@ function applyOptionalLayoutField(target, layout, fieldName) {
 }
 
 function normalizeLayoutObject(layout, path = "layout") {
-    let normalized = cloneConfigValue(layout);
-    if (hasOwn(normalized, "children")) {
-        normalized.children = normalizeComponentNodeList(normalized.children, path + ".children");
-    }
-    return normalized;
+    return normalizeComponentTreeDefinition(layout, path);
 }
 
 function resolveTopLevelLayoutFieldNames(jsonObject = null) {
@@ -127,8 +127,7 @@ function countRuntimeNodes(layout = null) {
 }
 
 function resolveLayoutRuntimeInstanceId(runtime = null) {
-    return resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(runtime != null ? runtime.instanceName : null);
+    return resolveString(runtime != null ? runtime.instanceId : null);
 }
 
 function createLayoutRuntimeTargetKey(runtime = null) {
@@ -140,8 +139,31 @@ function createLayoutRuntimeTargetKey(runtime = null) {
     return pluginId + "::" + (resolveLayoutRuntimeInstanceId(runtime) || "");
 }
 
+function appendRuntimeInstanceNameAliasIssue(issues, runtime = null, path = "layout.runtime") {
+    if (runtime == null || !isPlainObject(runtime) || !hasOwn(runtime, "instanceName")) {
+        return false;
+    }
+
+    issues.push(createDiagnosticIssue(
+        "layout-runtime-instance-identity-alias",
+        "Layout runtime instance identity must use instanceId",
+        {
+            path: path,
+            pluginId: resolveString(runtime.pluginId),
+            instanceId: resolveString(runtime.instanceId),
+            instanceName: runtime.instanceName
+        }
+    ));
+    return true;
+}
+
 function appendRuntimeIdentityDiagnostics(issues, layout = null) {
     let seen = new Map();
+    appendRuntimeInstanceNameAliasIssue(
+        issues,
+        layout != null ? layout.runtime : null,
+        "layout.runtime"
+    );
 
     function visit(children = [], path = "layout.children") {
         if (!Array.isArray(children)) {
@@ -158,24 +180,15 @@ function appendRuntimeIdentityDiagnostics(issues, layout = null) {
             if (runtime != null) {
                 let pluginId = resolveString(runtime.pluginId);
                 let instanceId = resolveString(runtime.instanceId);
-                let instanceName = resolveString(runtime.instanceName);
                 let effectiveInstanceId = resolveLayoutRuntimeInstanceId(runtime);
                 let key = createLayoutRuntimeTargetKey(runtime);
+                let hasInstanceName = appendRuntimeInstanceNameAliasIssue(
+                    issues,
+                    runtime,
+                    nodePath + ".runtime"
+                );
 
-                if (instanceId != null && instanceName != null && instanceId !== instanceName) {
-                    issues.push(createDiagnosticIssue(
-                        "layout-runtime-instance-identity-mismatch",
-                        "Layout runtime instanceId and instanceName must agree",
-                        {
-                            path: nodePath + ".runtime",
-                            pluginId: pluginId,
-                            instanceId: instanceId,
-                            instanceName: instanceName
-                        }
-                    ));
-                }
-
-                if (key != null && seen.has(key)) {
+                if (!hasInstanceName && key != null && seen.has(key)) {
                     issues.push(createDiagnosticIssue(
                         "duplicate-layout-runtime-target",
                         "Layout runtime target must be unique inside layout.children",
@@ -188,7 +201,7 @@ function appendRuntimeIdentityDiagnostics(issues, layout = null) {
                             }
                         }
                     ));
-                } else if (key != null) {
+                } else if (!hasInstanceName && key != null) {
                     seen.set(key, nodePath);
                 }
             }
@@ -274,7 +287,7 @@ export function writeFrameLayoutConfig(jsonObject = {}, layoutState = {}) {
         : {};
 
     if (layoutState.runtime != null) {
-        target.runtime = cloneConfigValue(layoutState.runtime);
+        target.runtime = normalizeComponentRuntimeConfig(layoutState.runtime, "layout.runtime");
     } else {
         delete target.runtime;
     }

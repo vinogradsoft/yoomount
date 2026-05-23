@@ -49,9 +49,8 @@
 экземпляр `WorkspaceTabs` от другого экземпляра `WorkspaceTabs` в той же системе.
 
 Для компонентных плагинов стабильный экземпляр в layout/component config
-задается как `runtime.instanceId`. Старый `runtime.instanceName` пока
-нормализуется во входе как transitional форма, но canonical export пишет
-`instanceId`. Внутренний component API использует
+задается как `runtime.instanceId`. Старый `runtime.instanceName` больше не
+является transitional input. Внутренний component API использует
 `setRuntimeInstanceId()` / `getRuntimeInstanceId()` и прямой runtime contract
 component instance не принимает `instanceName` как alias.
 
@@ -221,8 +220,8 @@ assembly diagnostics, layout diagnostics, deferred health, dispatch error log и
 `RuntimeConfig.getLayoutDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. Layout diagnostics
 показывает top-level layout fields, normalization errors, duplicate runtime
-targets внутри `layout.children` и mismatch между `runtime.instanceId` /
-`runtime.instanceName`. `issues` является плоским нормализованным списком
+targets внутри `layout.children` и `runtime.instanceName` aliases. `issues`
+является плоским нормализованным списком
 проблем из assembly/layout/deferred/dispatch/collector checks, а `checks`
 сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
@@ -924,8 +923,7 @@ name, если overflow policy не `reject`.
 
 Surrogate/deferred endpoint не получает отдельный параллельный контракт. Система
 знает его по тому же manifest/definition descriptor, что и будущий реальный
-plugin: `pluginId`, canonical `runtime.instanceId`, legacy input
-`runtime.instanceName`, `room`,
+plugin: `pluginId`, canonical `runtime.instanceId`, `room`,
 `transport.accept`, `transport.publish`, `transport.subscribe` и capabilities.
 Именно этот descriptor заранее регистрирует accepted routes, subscribe scopes,
 deferred policy и debug identity до загрузки кода плагина.

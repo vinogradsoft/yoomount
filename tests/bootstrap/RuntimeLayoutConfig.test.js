@@ -2,7 +2,8 @@ import {describe, expect, it} from "vitest";
 import {
     createFrameEnvironmentDefinition,
     diagnoseRuntimeLayoutConfig,
-    normalizeRuntimeLayoutConfig
+    normalizeRuntimeLayoutConfig,
+    writeFrameLayoutConfig
 } from "../../src/bootstrap/RuntimeLayoutConfig.js";
 
 describe("RuntimeLayoutConfig", () => {
@@ -182,7 +183,7 @@ describe("RuntimeLayoutConfig", () => {
         });
     });
 
-    it("diagnoses conflicting layout runtime instance identity fields", () => {
+    it("diagnoses layout runtime instanceName aliases", () => {
         expect(diagnoseRuntimeLayoutConfig({
             layout: {
                 children: [{
@@ -198,23 +199,76 @@ describe("RuntimeLayoutConfig", () => {
         })).toEqual({
             healthy: false,
             summary: {
-                children: 1,
-                runtimeNodes: 1,
-                issues: 1,
-                errors: 1,
+                children: 0,
+                runtimeNodes: 0,
+                issues: 2,
+                errors: 2,
                 warnings: 0
             },
             issues: [{
-                code: "layout-runtime-instance-identity-mismatch",
+                code: "layout-runtime-instance-identity-alias",
                 severity: "error",
-                message: "Layout runtime instanceId and instanceName must agree",
+                message: "Layout runtime instance identity must use instanceId",
                 details: {
                     path: "layout.children[0].runtime",
                     pluginId: "WorkspaceTabs",
                     instanceId: "workspaceTabs",
                     instanceName: "workspaceTabsAlias"
                 }
+            }, {
+                code: "layout-normalization-failed",
+                severity: "error",
+                message: "layout.children[0].runtime instance identity must use instanceId",
+                details: {
+                    errorName: "Error"
+                }
             }]
+        });
+    });
+
+    it("rejects root layout runtime instanceName aliases", () => {
+        let jsonObject = {
+            layout: {
+                runtime: {
+                    pluginId: "RootFrame",
+                    instanceName: "rootFrame"
+                }
+            }
+        };
+
+        expect(() => normalizeRuntimeLayoutConfig(jsonObject))
+            .toThrow("layout.runtime instance identity must use instanceId");
+        expect(() => createFrameEnvironmentDefinition(jsonObject))
+            .toThrow("layout.runtime instance identity must use instanceId");
+        expect(() => writeFrameLayoutConfig({}, {
+            runtime: {
+                pluginId: "RootFrame",
+                instanceName: "rootFrame"
+            }
+        })).toThrow("layout.runtime instance identity must use instanceId");
+        expect(diagnoseRuntimeLayoutConfig(jsonObject)).toMatchObject({
+            healthy: false,
+            issues: [
+                {
+                    code: "layout-runtime-instance-identity-alias",
+                    severity: "error",
+                    message: "Layout runtime instance identity must use instanceId",
+                    details: {
+                        path: "layout.runtime",
+                        pluginId: "RootFrame",
+                        instanceId: null,
+                        instanceName: "rootFrame"
+                    }
+                },
+                {
+                    code: "layout-normalization-failed",
+                    severity: "error",
+                    message: "layout.runtime instance identity must use instanceId",
+                    details: {
+                        errorName: "Error"
+                    }
+                }
+            ]
         });
     });
 

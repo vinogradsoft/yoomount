@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+    normalizeComponentRuntimeConfig,
     normalizeComponentNodeConfig,
     normalizeComponentNodeList,
     normalizeComponentTreeDefinition
@@ -90,18 +91,43 @@ describe("ComponentNodeConfig", () => {
         }, "layout.children[0]")).toThrow("layout.children[0].children must be an array");
     });
 
-    it("normalizes transitional runtime instanceName input", () => {
-        expect(normalizeComponentNodeConfig({
+    it("rejects runtime instanceName aliases", () => {
+        expect(() => normalizeComponentRuntimeConfig({
+            pluginId: "WorkspaceTabs",
+            instanceName: "workspaceTabs"
+        }, "layout.runtime")).toThrow("layout.runtime instance identity must use instanceId");
+
+        expect(() => normalizeComponentNodeConfig({
             component: "TabbedPane",
             role: "center",
             runtime: {
                 pluginId: "WorkspaceTabs",
                 instanceName: "workspaceTabs"
             }
-        }, "layout.children[0]").runtime).toEqual({
-            pluginId: "WorkspaceTabs",
-            instanceId: "workspaceTabs"
+        }, "layout.children[0]")).toThrow("layout.children[0].runtime instance identity must use instanceId");
+    });
+
+    it("normalizes component tree root runtime identity", () => {
+        expect(normalizeComponentTreeDefinition({
+            runtime: {
+                pluginId: "RootFrame",
+                instanceId: "rootFrame",
+                room: "workspace.frame"
+            }
+        }, "layout")).toEqual({
+            runtime: {
+                pluginId: "RootFrame",
+                instanceId: "rootFrame",
+                room: "workspace.frame"
+            }
         });
+
+        expect(() => normalizeComponentTreeDefinition({
+            runtime: {
+                pluginId: "RootFrame",
+                instanceName: "rootFrame"
+            }
+        }, "layout")).toThrow("layout.runtime instance identity must use instanceId");
     });
 
     it("normalizes only component tree children while preserving frame envelope fields", () => {

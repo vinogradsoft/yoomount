@@ -38,7 +38,7 @@ function normalizeOptionalObject(value, path) {
     return cloneConfigValue(value);
 }
 
-function normalizeRuntimeConfig(runtime, path) {
+export function normalizeComponentRuntimeConfig(runtime, path = "runtime") {
     let normalized = normalizeOptionalObject(runtime, path);
     if (normalized == null) {
         return null;
@@ -48,8 +48,11 @@ function normalizeRuntimeConfig(runtime, path) {
         throw new Error(path + ".pluginId must be a non-empty string");
     }
 
-    let instanceId = resolveString(normalized.instanceId) || resolveString(normalized.instanceName);
-    delete normalized.instanceName;
+    if (hasOwn(normalized, "instanceName")) {
+        throw new Error(path + " instance identity must use instanceId");
+    }
+
+    let instanceId = resolveString(normalized.instanceId);
     if (instanceId != null) {
         normalized.instanceId = instanceId;
     } else {
@@ -80,7 +83,7 @@ export function normalizeComponentNodeConfig(node, path = "component node") {
     };
 
     if (hasOwn(node, "runtime")) {
-        let runtime = normalizeRuntimeConfig(node.runtime, path + ".runtime");
+        let runtime = normalizeComponentRuntimeConfig(node.runtime, path + ".runtime");
         if (runtime != null) {
             normalized.runtime = runtime;
         }
@@ -122,6 +125,15 @@ export function normalizeComponentTreeDefinition(definition = {}, path = "defini
     let normalized = isPlainObject(definition)
         ? cloneConfigValue(definition)
         : {};
+
+    if (hasOwn(normalized, "runtime")) {
+        let runtime = normalizeComponentRuntimeConfig(normalized.runtime, path + ".runtime");
+        if (runtime != null) {
+            normalized.runtime = runtime;
+        } else {
+            delete normalized.runtime;
+        }
+    }
 
     if (hasOwn(normalized, "children")) {
         normalized.children = normalizeComponentNodeList(normalized.children, path + ".children");
