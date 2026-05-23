@@ -802,6 +802,10 @@ Replay preflight также содержит `routeDiagnostics` для кажд�
 `createBusReplayPreflightSummary(preflight)`: status, counts, blocking reasons,
 causality/remap/filter summaries и агрегат route diagnostics. Debug API
 дополнительно дает `recordReplay.createPreflightSummary(records, options)`.
+Для bus-scoped recorder log доступны
+`recordReplay.getRecorderPreflight(key, options)` и
+`recordReplay.getRecorderPreflightSummary(key, options)`: они берут records из
+`bus.getRecordReplayLog(key)` и используют тот же replay preflight contract.
 `LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была

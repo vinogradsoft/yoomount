@@ -36,6 +36,7 @@ describe("RecordReplayDebugApi", () => {
                 }
             }
         }];
+        let requestedLogKeys = [];
         let registry = {
             id: "registry",
             getDefaultMacroRecordAllowlist() {
@@ -72,7 +73,8 @@ describe("RecordReplayDebugApi", () => {
             getReplayContributionRegistry() {
                 return registry;
             },
-            getRecordReplayLog() {
+            getRecordReplayLog(key) {
+                requestedLogKeys.push(key);
                 return recorderLog;
             },
             getRecordReplayLogs() {
@@ -157,6 +159,27 @@ describe("RecordReplayDebugApi", () => {
                 count: 1
             }]
         });
+        expect(api.getRecorderPreflight("__CH_BUS_RECORDER_LOG__", {
+            allow: ["WORKSPACE_OPEN_CONTEXT"]
+        })).toMatchObject({
+            ok: false,
+            replayableCount: 1,
+            summary: {
+                totalCount: 2,
+                replayableCount: 1,
+                skippedCount: 1
+            }
+        });
+        expect(api.getRecorderPreflightSummary("__CH_BUS_RECORDER_LOG__", {
+            allow: ["WORKSPACE_OPEN_CONTEXT"]
+        })).toMatchObject({
+            ok: false,
+            status: "blocked",
+            totalCount: 2,
+            replayableCount: 1,
+            skippedCount: 1
+        });
+        expect(requestedLogKeys).toContain("__CH_BUS_RECORDER_LOG__");
     });
 
     it("syncs the grouped debug namespace only when recordReplay.debug is enabled", () => {

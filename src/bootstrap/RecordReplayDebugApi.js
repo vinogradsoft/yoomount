@@ -29,6 +29,12 @@ function requireRuntimeBus(getRuntime = null) {
     return bus;
 }
 
+function resolveRecorderLog(bus = null, key) {
+    return bus != null && typeof bus.getRecordReplayLog === "function"
+        ? bus.getRecordReplayLog(key)
+        : null;
+}
+
 export function createRecordReplayDebugApi(getRuntime = null) {
     return {
         getBus() {
@@ -59,10 +65,7 @@ export function createRecordReplayDebugApi(getRuntime = null) {
                 : null;
         },
         getRecorderLog(key) {
-            let bus = resolveRuntimeBus(getRuntime);
-            return bus != null && typeof bus.getRecordReplayLog === "function"
-                ? bus.getRecordReplayLog(key)
-                : null;
+            return resolveRecorderLog(resolveRuntimeBus(getRuntime), key);
         },
         getRecorderLogs() {
             let bus = resolveRuntimeBus(getRuntime);
@@ -71,25 +74,26 @@ export function createRecordReplayDebugApi(getRuntime = null) {
                 : new Map();
         },
         getRecorderSummary(key, skipped = []) {
-            let bus = resolveRuntimeBus(getRuntime);
-            let records = bus != null && typeof bus.getRecordReplayLog === "function"
-                ? bus.getRecordReplayLog(key)
-                : null;
+            let records = resolveRecorderLog(resolveRuntimeBus(getRuntime), key);
             return createBusRecorderSummary(records, skipped);
         },
         getTraceDiagnostics(key) {
-            let bus = resolveRuntimeBus(getRuntime);
-            let records = bus != null && typeof bus.getRecordReplayLog === "function"
-                ? bus.getRecordReplayLog(key)
-                : null;
+            let records = resolveRecorderLog(resolveRuntimeBus(getRuntime), key);
             return createBusTraceDiagnostics(records);
         },
         getTraceChain(correlationId, key) {
-            let bus = resolveRuntimeBus(getRuntime);
-            let records = bus != null && typeof bus.getRecordReplayLog === "function"
-                ? bus.getRecordReplayLog(key)
-                : null;
+            let records = resolveRecorderLog(resolveRuntimeBus(getRuntime), key);
             return getBusTraceChain(records, correlationId);
+        },
+        getRecorderPreflight(key, options = {}) {
+            let bus = requireRuntimeBus(getRuntime);
+            return createBusReplayPreflight(bus, resolveRecorderLog(bus, key), options);
+        },
+        getRecorderPreflightSummary(key, options = {}) {
+            let bus = requireRuntimeBus(getRuntime);
+            return createBusReplayPreflightSummary(
+                createBusReplayPreflight(bus, resolveRecorderLog(bus, key), options)
+            );
         },
         createPreflight(records, options = {}) {
             return createBusReplayPreflight(requireRuntimeBus(getRuntime), records, options);
