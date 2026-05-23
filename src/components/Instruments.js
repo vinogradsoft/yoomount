@@ -280,8 +280,17 @@ export default class Instruments extends Panel {
     }
 
     getToolById(toolId) {
-        let tool = this.getComponent(toolId);
-        return tool instanceof Tool ? tool : null;
+        if (typeof toolId !== "string" || toolId.length < 1) {
+            return null;
+        }
+
+        let tools = this.getTools();
+        for (let i = 0; i < tools.length; i++) {
+            if (tools[i].getId() === toolId) {
+                return tools[i];
+            }
+        }
+        return null;
     }
 
     resolveItemPluginRef(item = null) {

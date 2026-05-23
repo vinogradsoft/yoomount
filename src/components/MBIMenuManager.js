@@ -60,7 +60,7 @@ export default class MBIMenuManager extends MenuManager {
 
         let id = target.attr('id');
         let popupMenu = domEvent.data.popupMenu;
-        let component = popupMenu.getComponent(id);
+        let component = popupMenu.getMenuItemById(id);
         let c = domEvent.data.component;
         if (c != null) {
             $("#" + c.getId()).focus();

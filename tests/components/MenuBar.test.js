@@ -3,6 +3,7 @@
 import {describe, expect, it, vi} from "vitest";
 import MenuBar from "../../src/components/MenuBar.js";
 import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
+import TopBar from "../../src/components/TopBar.js";
 import {
     CREATE_MENU_ITEMS,
     INSTRUMENTS_TOGGLE_PLUGIN,
@@ -132,6 +133,35 @@ describe("MenuBar", () => {
         expect(menuBar.createMenuItems).toHaveBeenCalledWith(createPayload);
         expect(menuBar.updateMenuItems).toHaveBeenCalledWith(updatePayload);
         expect(menuBar.removeMenuItems).toHaveBeenCalledWith(removePayload);
+    });
+
+    it("selects root menu items by menu item order instead of raw child index", () => {
+        let menuBar = new MenuBar();
+        let usefulChild = new TopBar();
+
+        menuBar.addTo("body", usefulChild);
+        menuBar.createMenuItems({
+            target: {
+                pluginId: "MenuOwner",
+                instanceId: null
+            },
+            menus: [{
+                path: "File"
+            }, {
+                path: "Edit"
+            }]
+        });
+
+        let file = menuBar.getComponentOf("File");
+        let edit = menuBar.getComponentOf("Edit");
+
+        expect(menuBar.toggleItemSelectionById(file.getId())).toBe(true);
+        expect(menuBar.isSelected(0)).toBe(true);
+
+        expect(menuBar.hoverItemById(edit.getId())).toBe(true);
+        expect(menuBar.isSelected(1)).toBe(true);
+        expect(menuBar.getMenuBarItemById(file.getId())).toBe(file);
+        expect(menuBar.getMenuBarItemIndexById(edit.getId())).toBe(1);
     });
 
     it("resolves family and room for plugin-owned menu commands from plugin definitions", () => {

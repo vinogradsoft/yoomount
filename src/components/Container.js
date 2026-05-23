@@ -359,23 +359,6 @@ export default class Container extends Component {
         return this.components[idx];
     }
 
-    getIndexOf(id) {
-        if (this.components.length === 0) {
-            return -1;
-        }
-        return this.components.findIndex(function(i) {
-            return i.getId() === id;
-        });
-    }
-
-    getComponent(id) {
-        let idx = this.getIndexOf(id);
-        if (idx === -1) {
-            return;
-        }
-        return this.components[idx];
-    }
-
     getComponentCount() {
         return this.components.length;
     }

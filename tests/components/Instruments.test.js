@@ -416,4 +416,24 @@ describe("Instruments", () => {
         expect(instruments.getComponentAt(1)).toBe(usefulChild);
     });
 
+    it("resolves tools by id without matching unrelated children", () => {
+        let instruments = new Instruments();
+        let usefulChild = new TopBar();
+
+        usefulChild.setId("tool-a");
+        instruments.addTo("body", usefulChild);
+        instruments.addItem({
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        });
+
+        let tool = instruments.getToolById("tool-a");
+
+        expect(tool).not.toBe(usefulChild);
+        expect(tool.getId()).toBe("tool-a");
+    });
+
 });

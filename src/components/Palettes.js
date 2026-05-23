@@ -359,8 +359,17 @@ export default class Palettes extends Panel {
     }
 
     getSlotById(slotId) {
-        let slot = this.getComponent(slotId);
-        return slot instanceof Slot ? slot : null;
+        if (typeof slotId !== "string" || slotId.length < 1) {
+            return null;
+        }
+
+        let slots = this.getSlots();
+        for (let i = 0; i < slots.length; i++) {
+            if (slots[i].getId() === slotId) {
+                return slots[i];
+            }
+        }
+        return null;
     }
 
     getSelectedSlotId() {

@@ -214,7 +214,7 @@ export default class FleetinglyMenuManager {
         let target = $(e.currentTarget);
         let id = target.attr('id');
         let popupMenu = e.data.popupMenu;
-        let comp = popupMenu.getComponent(id);
+        let comp = popupMenu.getMenuItemById(id);
         if (comp == null) {
             return true;
         }

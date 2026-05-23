@@ -219,6 +219,19 @@ describe("Palettes", () => {
         expect(palettes.getComponentAt(1)).toBe(usefulChild);
     });
 
+    it("resolves slots by id without matching unrelated children", () => {
+        let palettes = new Palettes();
+        let usefulChild = new TopBar();
+        let slot = new Slot();
+
+        usefulChild.setId("same-id");
+        slot.setId("same-id");
+        palettes.addTo("body", usefulChild);
+        palettes.add(slot);
+
+        expect(palettes.getSlotById("same-id")).toBe(slot);
+    });
+
     it("drops slot reorder through palettes public api and preserves selection", () => {
         let palettes = new Palettes();
         let first = new Slot();

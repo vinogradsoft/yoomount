@@ -232,7 +232,7 @@ export default class MenuManager {
         let target = $(domEvent.currentTarget);
         let id = target.attr('id');
         let popupMenu = domEvent.data.popupMenu;
-        let component = popupMenu.getComponent(id);
+        let component = popupMenu.getMenuItemById(id);
         if (component == null) {
             return true;
         }

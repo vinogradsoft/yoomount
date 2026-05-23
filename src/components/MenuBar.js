@@ -184,7 +184,7 @@ export default class MenuBar extends Container {
             return false;
         }
 
-        let index = this.getIndexOf(itemId);
+        let index = this.getMenuBarItemIndexById(itemId);
         if (index === -1) {
             return false;
         }
@@ -206,7 +206,7 @@ export default class MenuBar extends Container {
             return false;
         }
 
-        let index = this.getIndexOf(itemId);
+        let index = this.getMenuBarItemIndexById(itemId);
         if (index === -1 || this.isSelected(index)) {
             return false;
         }
@@ -217,6 +217,29 @@ export default class MenuBar extends Container {
 
     getMenuBarItems() {
         return this.getChildrenByType(MenuBarItem);
+    }
+
+    getMenuBarItemById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return null;
+        }
+
+        let items = this.getMenuBarItems();
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].getId() === itemId) {
+                return items[i];
+            }
+        }
+        return null;
+    }
+
+    getMenuBarItemIndexById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return -1;
+        }
+
+        let items = this.getMenuBarItems();
+        return items.findIndex((item) => item.getId() === itemId);
     }
 
     syncSelectionState() {

@@ -60,6 +60,20 @@ export default class PopUpMenu extends Container {
         return this.getMenuItems().length > 0;
     }
 
+    getMenuItemById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return null;
+        }
+
+        let items = this.getMenuItems();
+        for (let i = 0; i < items.length; i++) {
+            if (items[i].getId() === itemId) {
+                return items[i];
+            }
+        }
+        return null;
+    }
+
     getComponentOf(label) {
         let items = this.getMenuItems();
         if (items.length === 0) {

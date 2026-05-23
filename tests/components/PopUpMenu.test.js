@@ -37,4 +37,17 @@ describe("PopUpMenu", () => {
         expect(popupMenu.getMenuItems()).toEqual([first, second]);
     });
 
+    it("resolves menu items by id without matching unrelated children", () => {
+        let popupMenu = new PopUpMenu();
+        let unrelated = new PopUpMenu();
+        let item = new MenuItem();
+
+        unrelated.setId("same-id");
+        item.setId("same-id");
+        popupMenu.add(unrelated);
+        popupMenu.add(item);
+
+        expect(popupMenu.getMenuItemById("same-id")).toBe(item);
+    });
+
 });
