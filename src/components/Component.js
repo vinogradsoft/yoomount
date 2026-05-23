@@ -152,9 +152,6 @@ export default class Component {
         if (Object.prototype.hasOwnProperty.call(identity, "pluginId")) {
             this.setRuntimePluginId(identity.pluginId);
         }
-        if (Object.prototype.hasOwnProperty.call(identity, "instanceName")) {
-            this.setRuntimeInstanceId(identity.instanceName);
-        }
         if (Object.prototype.hasOwnProperty.call(identity, "instanceId")) {
             this.setRuntimeInstanceId(identity.instanceId);
         }
