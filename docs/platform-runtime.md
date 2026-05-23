@@ -144,7 +144,7 @@ Runtime-control messages (`SET_PLUGIN_ACCEPTING_MESSAGES`,
 `SET_PLUGIN_SUBSCRIPTIONS_ENABLED`) адресуют live instance только через
 `meta.target.pluginId` и `meta.target.instanceId`. Top-level
 `meta.pluginId`/`meta.instanceId` в таких bus messages не являются canonical
-input и не используются для выбора target.
+input и отклоняются вместо выбора target.
 
 Reference resolver должен сохранять `instanceId` в descriptor/presentation и
 уметь адресовать deferred definition по одному `instanceId`, если по нему можно
@@ -244,7 +244,8 @@ Runtime control messages должны адресовать конкретный 
 PluginId-only target в таких командах является неоднозначным и должен быть
 отклонен, а не случайно применен к первому найденному instance. Session lifecycle
 history тоже хранит identity в `history[].target`; top-level
-`history[].pluginId`/`history[].instanceId` не является fallback input.
+`history[].pluginId`/`history[].instanceId` отклоняется и не является fallback
+input.
 
 Placement-команды, которые просят panel/host показать plugin, тоже должны
 передавать runtime target. Каноническая форма payload:
