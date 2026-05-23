@@ -1409,6 +1409,7 @@ describe("BusReplay", () => {
 
     it("uses family and room filters and validates routes against the full message descriptor", async () => {
         let routeChecks = [];
+        let diagnosticChecks = [];
         let sent = [];
         let bus = {
             getSender() {
@@ -1422,6 +1423,35 @@ describe("BusReplay", () => {
                 return {
                     assertRoute(message) {
                         routeChecks.push(message);
+                    },
+                    getRouteDiagnostics(message) {
+                        diagnosticChecks.push(message);
+                        return {
+                            name: message.name,
+                            family: message.family,
+                            room: message.room,
+                            policy: "owner",
+                            allowFallback: false,
+                            routeFound: true,
+                            routeType: "owner",
+                            selected: {
+                                family: message.family,
+                                familyKey: message.family,
+                                room: message.room,
+                                roomKey: message.room,
+                                routeType: "owner",
+                                fallback: false
+                            },
+                            attempts: [{
+                                familyKey: message.family,
+                                roomKey: message.room
+                            }],
+                            owner: {
+                                pluginId: "DocumentEditor",
+                                instanceId: "mainEditor"
+                            },
+                            delivery: null
+                        };
                     }
                 };
             }
@@ -1459,6 +1489,99 @@ describe("BusReplay", () => {
             family: "command",
             room: "workspace.document"
         });
+        expect(diagnosticChecks).toEqual(routeChecks);
+        expect(result.preflight.routeDiagnostics).toEqual([{
+            index: 0,
+            normalizedName: "DOCUMENT_SAVE",
+            route: expect.objectContaining({
+                name: "DOCUMENT_SAVE",
+                family: "command",
+                room: "workspace.document",
+                routeFound: true,
+                routeType: "owner"
+            }),
+            routeSummary: expect.objectContaining({
+                name: "DOCUMENT_SAVE",
+                family: "command",
+                room: "workspace.document",
+                routeFound: true,
+                routeType: "owner",
+                recipientCount: 1,
+                owner: {
+                    pluginId: "DocumentEditor",
+                    instanceId: "mainEditor"
+                }
+            })
+        }]);
+    });
+
+    it("includes route diagnostics for missing replay handlers without changing missing handler entries", () => {
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage() {
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                        throw new Error("No route for DOCUMENT_CLOSE");
+                    },
+                    getRouteDiagnostics(message) {
+                        return {
+                            name: message.name,
+                            family: message.family,
+                            room: message.room,
+                            policy: "owner",
+                            allowFallback: false,
+                            routeFound: false,
+                            routeType: null,
+                            selected: null,
+                            attempts: []
+                        };
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_CLOSE",
+            family: "command",
+            room: "workspace.document",
+            raw: createEnvelope("DOCUMENT_CLOSE", {
+                id: "ctx-close"
+            })
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records, {
+            allow: ["DOCUMENT_CLOSE"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([{
+            index: 0,
+            normalizedName: "DOCUMENT_CLOSE",
+            error: "No route for DOCUMENT_CLOSE"
+        }]);
+        expect(preflight.routeDiagnostics).toEqual([{
+            index: 0,
+            normalizedName: "DOCUMENT_CLOSE",
+            error: "No route for DOCUMENT_CLOSE",
+            route: expect.objectContaining({
+                name: "DOCUMENT_CLOSE",
+                family: "command",
+                room: "workspace.document",
+                routeFound: false
+            }),
+            routeSummary: expect.objectContaining({
+                name: "DOCUMENT_CLOSE",
+                family: "command",
+                room: "workspace.document",
+                routeFound: false,
+                recipientCount: 0
+            })
+        }]);
     });
 
 });

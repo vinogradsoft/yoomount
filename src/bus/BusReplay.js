@@ -21,6 +21,7 @@ import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState
 } from "./BusCausalityPolicy";
+import {createBusRouteDiagnosticSummary} from "./BusMessageDiagnostics";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -409,6 +410,47 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
     return errors;
 }
 
+function resolveReplayRouteDiagnostics(messageRouter, raw) {
+    if (messageRouter == null || typeof messageRouter.getRouteDiagnostics !== "function") {
+        return {
+            route: null,
+            error: null
+        };
+    }
+
+    try {
+        return {
+            route: messageRouter.getRouteDiagnostics(raw.body),
+            error: null
+        };
+    } catch (error) {
+        return {
+            route: null,
+            error: String(error.message || error)
+        };
+    }
+}
+
+function createReplayRouteDiagnosticsEntry(messageRouter, item, raw, error = null) {
+    let diagnostics = resolveReplayRouteDiagnostics(messageRouter, raw);
+
+    let entry = {
+        index: item.index,
+        normalizedName: item.normalizedName,
+        route: diagnostics.route,
+        routeSummary: createBusRouteDiagnosticSummary(diagnostics.route)
+    };
+
+    if (diagnostics.error != null) {
+        entry.routeDiagnosticsError = diagnostics.error;
+    }
+    if (error != null) {
+        entry.error = String(error.message || error);
+    }
+
+    return entry;
+}
+
 function createBusReplayPreflightFromContext(bus, records, context) {
     let resolvedOptions = context.options;
     let sender = bus != null && typeof bus.getSender === "function" ? bus.getSender() : null;
@@ -431,13 +473,16 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         skipped: normalized.skipped
     });
 
+    let routeDiagnostics = [];
     if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
             let item = normalized.plan[i];
+            let raw = buildReplayMessage(item);
             try {
-                let raw = buildReplayMessage(item);
                 messageRouter.assertRoute(raw.body);
+                routeDiagnostics.push(createReplayRouteDiagnosticsEntry(messageRouter, item, raw));
             } catch (error) {
+                routeDiagnostics.push(createReplayRouteDiagnosticsEntry(messageRouter, item, raw, error));
                 missingHandlers.push({
                     index: item.index,
                     normalizedName: item.normalizedName,
@@ -467,6 +512,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         replayableCount: normalized.plan.length,
         skipped: normalized.skipped,
         filterSummary: filterSummary,
+        routeDiagnostics: routeDiagnostics,
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
         causalityWarnings: causalityWarnings,

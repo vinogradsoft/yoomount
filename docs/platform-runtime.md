@@ -793,6 +793,11 @@ debug-surface для проверки room replay: можно увидеть, ч
 `workspace.document.selection`, не перебирая каждый skipped record вручную.
 Низкоуровневый helper `createBusReplayFilterSummary(...)` экспортируется через
 public bus namespace.
+Replay preflight также содержит `routeDiagnostics` для каждого replayable item:
+исходный route diagnostics, компактный `routeSummary` и `error`, если
+`assertRoute(...)` не нашел handler. Это позволяет до запуска replay увидеть,
+какой owner/fan-out route будет выбран, где использован fallback и почему item
+попал в `missingHandlers`.
 `LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была
