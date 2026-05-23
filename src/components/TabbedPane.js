@@ -175,6 +175,27 @@ function createOpenContextInputFromState(contextState = null, content = null) {
     return input;
 }
 
+function assertContentHostContract(contentHost) {
+    let methods = [
+        "sync",
+        "getContentComponents",
+        "get",
+        "register",
+        "unregister",
+        "clear",
+        "setOwner",
+        "setTabApiFactory",
+        "setContextFactory",
+        "setSharedEditorComponent"
+    ];
+
+    for (let i = 0; i < methods.length; i++) {
+        if (typeof contentHost[methods[i]] !== "function") {
+            throw new Error("TabbedPane contentHost must implement the TabContentHost contract");
+        }
+    }
+}
+
 export default class TabbedPane extends Container {
 
     constructor() {
@@ -211,8 +232,8 @@ export default class TabbedPane extends Container {
 
     setContentHost(contentHost) {
         let normalized = contentHost == null ? null : contentHost;
-        if (normalized != null && typeof normalized.sync !== "function") {
-            throw new Error("TabbedPane contentHost must implement sync(...)");
+        if (normalized != null) {
+            assertContentHostContract(normalized);
         }
 
         let oldValue = this.contentHost;
@@ -708,10 +729,10 @@ export default class TabbedPane extends Container {
     }
 
     getHostedContentComponents(contentHost = this.getContentHost()) {
-        if (contentHost == null || typeof contentHost.getComponents !== "function") {
+        if (contentHost == null || typeof contentHost.getContentComponents !== "function") {
             return [];
         }
-        return contentHost.getComponents();
+        return contentHost.getContentComponents();
     }
 
     detachHostedContent(contentHost = this.getContentHost()) {

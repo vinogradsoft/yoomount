@@ -266,6 +266,8 @@ For tab systems:
 - `Tab` is a leaf item/view-model
 - `TabContainer` owns tab state
 - `TabbedPane` is a shell/coordinator for the logical unit
+- `TabContentHost` owns hosted tab content lifecycle and exposes it as content,
+  not as generic container children
 - content lifecycle must not live inside `Tab`
 - workspace/editor capabilities must be attached to a concrete runtime
   participant, not to the generic `TabbedPane` class

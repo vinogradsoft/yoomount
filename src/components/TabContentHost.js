@@ -138,7 +138,7 @@ export default class TabContentHost {
         return Array.from(this.contentByTabId.keys());
     }
 
-    getComponents() {
+    getContentComponents() {
         return Array.from(this.contentByTabId.values()).filter(isHostedComponent);
     }
 

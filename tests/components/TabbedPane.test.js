@@ -2,6 +2,7 @@
 
 import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
@@ -219,6 +220,38 @@ describe("TabbedPane", () => {
         expect(tabbedPane.resolveContextId({
             index: 99
         })).toBe(null);
+    });
+
+    it("reads hosted content through the content host contract", () => {
+        let tabbedPane = new TabbedPane();
+        let contentHost = new TabContentHost();
+        let content = new TopBar();
+
+        tabbedPane.setContentHost(contentHost);
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            content: content,
+            select: true
+        });
+
+        let contentComponentsSpy = vi.spyOn(contentHost, "getContentComponents");
+
+        expect(tabbedPane.getHostedContentComponents()).toEqual([content]);
+        expect(contentComponentsSpy).toHaveBeenCalled();
+        expect(contentHost.getComponents).toBeUndefined();
+    });
+
+    it("rejects content hosts without the content host contract", () => {
+        let tabbedPane = new TabbedPane();
+
+        expect(() => tabbedPane.setContentHost({
+            sync() {
+                return {};
+            },
+            getComponents() {
+                return [];
+            }
+        })).toThrow("TabbedPane contentHost must implement the TabContentHost contract");
     });
 
     it("roundtrips context state without serializing tab container children", () => {
