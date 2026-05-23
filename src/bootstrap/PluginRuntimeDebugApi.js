@@ -6,6 +6,7 @@ import {
 import {resolvePluginId} from "../bus/PluginIdentity";
 import {resolvePluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
 import {resolvePluginInstanceId} from "../bus/PluginInstanceIdentity";
+import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -33,6 +34,14 @@ function resolvePluginInstanceResolver(getRuntime = null) {
     return bus != null && typeof bus.getPluginInstanceResolver === "function"
         ? bus.getPluginInstanceResolver()
         : null;
+}
+
+function resolveReferenceTarget(ref = null) {
+    if (ref != null && typeof ref === "object" && typeof ref.getName === "function") {
+        return null;
+    }
+
+    return normalizePluginRuntimeTarget(ref);
 }
 
 export function createPluginRuntimeDebugApi(getRuntime = null) {
@@ -139,6 +148,14 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
         },
         resolvePluginInstance(ref) {
             let resolver = this.getPluginInstanceResolver();
+            let target = resolveReferenceTarget(ref);
+            if (target != null
+                && target.pluginId != null
+                && target.instanceId == null
+                && this.listPluginInstances(target.pluginId).length > 1) {
+                return null;
+            }
+
             return resolver != null && typeof resolver.resolve === "function"
                 ? resolver.resolve(ref)
                 : null;

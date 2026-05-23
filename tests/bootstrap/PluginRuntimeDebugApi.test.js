@@ -427,6 +427,15 @@ describe("PluginRuntimeDebugApi", () => {
             "leftTabs",
             "rightTabs"
         ]);
+        expect(api.resolvePluginInstance({
+            pluginId: "GenericTabs"
+        })).toBe(null);
+        expect(api.describePlugin({
+            pluginId: "GenericTabs"
+        })).toBe(null);
+        expect(api.describePluginRequirements({
+            pluginId: "GenericTabs"
+        })).toBe(null);
         expect(api.describePlugin({
             instanceId: "rightTabs"
         })).toMatchObject({
