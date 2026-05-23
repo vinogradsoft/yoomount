@@ -238,6 +238,51 @@ export function createBusCausalityPolicyStateDiagnostics(state = createBusCausal
     };
 }
 
+export function createBusCausalityPolicyMessageDiagnostics(
+    message = null,
+    state = createBusCausalityPolicyState(),
+    inputPolicy = null
+) {
+    let policy = normalizeBusCausalityPolicy(inputPolicy);
+    let enabled = policy.mode !== BUS_CAUSALITY_POLICY_MODES.OFF;
+    let causality = resolveBusMessageCausality(message);
+    let correlationId = causality != null ? resolveString(causality.correlationId) : null;
+    let signatureDescriptor = createBusCausalitySignatureDescriptor(message);
+    let signature = JSON.stringify(signatureDescriptor);
+    let correlations = state != null && state.correlations instanceof Map
+        ? state.correlations
+        : new Map();
+    let correlation = correlationId != null ? correlations.get(correlationId) : null;
+    let signatures = correlation != null && correlation.signatures instanceof Map
+        ? correlation.signatures
+        : new Map();
+    let currentCount = normalizeDiagnosticCount(signatures.get(signature));
+    let nextCount = enabled && correlationId != null ? currentCount + 1 : currentCount;
+    let limit = policy.maxRepeatedSignaturePerCorrelation;
+    let wouldExceedLimit = enabled && correlationId != null && nextCount > limit;
+
+    return {
+        policy: policy,
+        enabled: enabled,
+        tracked: enabled && correlationId != null,
+        correlationId: correlationId,
+        correlationTracked: correlation != null,
+        signature: signature,
+        signatureDescriptor: signatureDescriptor,
+        currentCount: currentCount,
+        nextCount: nextCount,
+        limit: limit,
+        remaining: Math.max(limit - currentCount, 0),
+        remainingAfterNext: Math.max(limit - nextCount, 0),
+        atLimit: currentCount >= limit,
+        overLimit: currentCount > limit,
+        wouldReachLimit: enabled && correlationId != null && nextCount >= limit,
+        wouldExceedLimit: wouldExceedLimit,
+        ok: !wouldExceedLimit,
+        reason: wouldExceedLimit ? "causality-signature-repeat-limit" : null
+    };
+}
+
 function getCorrelationState(state, correlationId, policy) {
     if (!state.correlations.has(correlationId)) {
         state.correlations.set(correlationId, {

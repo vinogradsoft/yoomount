@@ -15,6 +15,7 @@ import LocalAsyncQueueTransport from "./LocalAsyncQueueTransport";
 import {resolveBusMessageCausality} from "./BusMessageCausality";
 import {
     applyBusCausalityPolicy,
+    createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,
     createBusCausalityPolicyStateDiagnostics,
     normalizeBusCausalityPolicy
@@ -278,6 +279,20 @@ export default class Bus {
 
     getCausalityPolicyDiagnostics() {
         return createBusCausalityPolicyStateDiagnostics(this.causalityPolicyState, this.causalityPolicy);
+    }
+
+    getCausalityPolicyMessageDiagnostics(message = null) {
+        return createBusCausalityPolicyMessageDiagnostics(message, this.causalityPolicyState, this.causalityPolicy);
+    }
+
+    getMessageDiagnostics(message = null) {
+        let router = this.getMessageRouter();
+        return {
+            route: router != null && typeof router.getRouteDiagnostics === "function"
+                ? router.getRouteDiagnostics(message)
+                : null,
+            causalityPolicy: this.getCausalityPolicyMessageDiagnostics(message)
+        };
     }
 
     setCausalityPolicy(causalityPolicy = null) {

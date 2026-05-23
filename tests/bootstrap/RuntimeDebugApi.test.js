@@ -110,6 +110,17 @@ describe("RuntimeDebugApi", () => {
                 repeatedSignatureCount: 1
             }
         };
+        let causalityPolicyMessageDiagnostics = {
+            currentCount: 1,
+            nextCount: 2,
+            wouldExceedLimit: false
+        };
+        let messageDiagnostics = {
+            route: routeDiagnostics,
+            causalityPolicy: causalityPolicyMessageDiagnostics
+        };
+        let causalityPolicyMessageDiagnosticsMessage = null;
+        let messageDiagnosticsMessage = null;
         let sender = {
             sendMessage(message) {
                 sent.push(message);
@@ -170,6 +181,14 @@ describe("RuntimeDebugApi", () => {
                 getCausalityPolicyDiagnostics() {
                     return causalityPolicyDiagnostics;
                 },
+                getCausalityPolicyMessageDiagnostics(message) {
+                    causalityPolicyMessageDiagnosticsMessage = message;
+                    return causalityPolicyMessageDiagnostics;
+                },
+                getMessageDiagnostics(message) {
+                    messageDiagnosticsMessage = message;
+                    return messageDiagnostics;
+                },
                 getDeferredEndpointInspector() {
                     return {
                         getHealth(options = {}) {
@@ -216,6 +235,18 @@ describe("RuntimeDebugApi", () => {
         });
         expect(api.getRouteTableDiagnostics()).toBe(routeTableDiagnostics);
         expect(api.getCausalityPolicyDiagnostics()).toBe(causalityPolicyDiagnostics);
+        expect(api.getCausalityPolicyMessageDiagnostics({
+            name: "PING"
+        })).toBe(causalityPolicyMessageDiagnostics);
+        expect(causalityPolicyMessageDiagnosticsMessage).toEqual({
+            name: "PING"
+        });
+        expect(api.getMessageDiagnostics({
+            name: "TOPIC_CHANGED"
+        })).toBe(messageDiagnostics);
+        expect(messageDiagnosticsMessage).toEqual({
+            name: "TOPIC_CHANGED"
+        });
         let health = api.getHealth({
             deferred: {
                 includeOptional: true

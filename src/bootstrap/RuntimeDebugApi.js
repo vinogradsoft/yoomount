@@ -97,6 +97,13 @@ function resolveCausalityPolicyDiagnostics(getRuntime = null) {
         : null;
 }
 
+function resolveCausalityPolicyMessageDiagnostics(getRuntime = null, message = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    return bus != null && typeof bus.getCausalityPolicyMessageDiagnostics === "function"
+        ? bus.getCausalityPolicyMessageDiagnostics(message)
+        : null;
+}
+
 function resolveDispatchErrorLog(getRuntime = null) {
     let bus = resolveRuntimeBus(getRuntime);
     return bus != null && typeof bus.getDispatchErrorLog === "function"
@@ -122,6 +129,18 @@ function resolveRouteTableDiagnostics(getRuntime = null) {
     return router != null && typeof router.getRouteTableDiagnostics === "function"
         ? router.getRouteTableDiagnostics()
         : null;
+}
+
+function resolveMessageDiagnostics(getRuntime = null, message = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    if (bus != null && typeof bus.getMessageDiagnostics === "function") {
+        return bus.getMessageDiagnostics(message);
+    }
+
+    return {
+        route: resolveRouteDiagnostics(getRuntime, message),
+        causalityPolicy: resolveCausalityPolicyMessageDiagnostics(getRuntime, message)
+    };
 }
 
 function isCausalityPolicyEnabled(policy = null) {
@@ -351,6 +370,12 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getCausalityPolicyDiagnostics() {
             return resolveCausalityPolicyDiagnostics(getRuntime);
+        },
+        getCausalityPolicyMessageDiagnostics(message) {
+            return resolveCausalityPolicyMessageDiagnostics(getRuntime, message);
+        },
+        getMessageDiagnostics(message) {
+            return resolveMessageDiagnostics(getRuntime, message);
         },
         getHealth(options = {}) {
             let assembly = null;

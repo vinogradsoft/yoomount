@@ -747,6 +747,12 @@ Live runtime state guard-а можно смотреть через
 показывает активную policy, tracked correlation ids, counts по semantic
 signatures, `remaining`, `atLimit` и `overLimit`. Это диагностический surface:
 он не меняет delivery и не участвует в replay decision.
+Для проверки конкретного message без побочных эффектов есть
+`bus.getMessageDiagnostics(message)` и
+`__CH_BOOTSTRAP_DEBUG__.runtime.getMessageDiagnostics(message)`: рядом
+возвращаются `route` diagnostics и dry-run `causalityPolicy` preview
+(`currentCount`, `nextCount`, `wouldReachLimit`, `wouldExceedLimit`). Этот
+preview не записывает signature в guard state.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

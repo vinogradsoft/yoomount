@@ -108,6 +108,7 @@ export {
 export {
     applyBusCausalityPolicy,
     BUS_CAUSALITY_POLICY_MODES,
+    createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,
     createBusCausalityPolicyStateDiagnostics,
     createBusCausalitySignature,
