@@ -216,7 +216,7 @@ export default class MenuBar extends Container {
     }
 
     getMenuBarItems() {
-        return this.components.filter((component) => component instanceof MenuBarItem);
+        return this.getChildrenByType(MenuBarItem);
     }
 
     syncSelectionState() {

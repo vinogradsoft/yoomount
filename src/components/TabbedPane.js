@@ -927,7 +927,7 @@ export default class TabbedPane extends Container {
         let env = super.toConfig();
         let hostedContent = new Set(this.getHostedContentComponents());
         let sharedEditor = this.getSharedEditorComponent();
-        let children = this.components
+        let children = this.getChildComponents()
             .filter((component) => !(component instanceof TabContainer))
             .filter((component) => !hostedContent.has(component))
             .filter((component) => component !== sharedEditor)

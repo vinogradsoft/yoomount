@@ -337,7 +337,7 @@ export default class Palettes extends Panel {
     }
 
     getSlots() {
-        return this.components.filter((component) => component instanceof Slot);
+        return this.getChildrenByType(Slot);
     }
 
     getSlot(index) {
@@ -486,7 +486,7 @@ export default class Palettes extends Panel {
 
     toConfig() {
         let env = super.toConfig();
-        let children = this.components
+        let children = this.getChildComponents()
             .filter((component) => !(component instanceof Slot))
             .map((component) => component.toConfig());
         if (children.length > 0) {

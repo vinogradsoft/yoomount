@@ -276,7 +276,7 @@ export default class Instruments extends Panel {
     }
 
     getTools() {
-        return this.components.filter((component) => component instanceof Tool);
+        return this.getChildrenByType(Tool);
     }
 
     getToolById(toolId) {
@@ -500,7 +500,7 @@ export default class Instruments extends Panel {
 
     toConfig() {
         let env = super.toConfig();
-        let children = this.components
+        let children = this.getChildComponents()
             .filter((component) => !(component instanceof Tool))
             .map((component) => component.toConfig());
         if (children.length > 0) {

@@ -116,7 +116,7 @@ export default class TabContainer extends Container {
     }
 
     getTabs() {
-        return this.components.filter((component) => component instanceof Tab);
+        return this.getChildrenByType(Tab);
     }
 
     countTabs() {

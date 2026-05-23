@@ -187,6 +187,7 @@ Prefer semantic root APIs such as:
 - `openHost(host)`
 - `addItem(data)`
 - `setActiveDocument(id)`
+- direct-owner child queries for direct children, for example by role or type
 
 Avoid root APIs that mirror internal implementation types such as:
 - `addTab(tab)`

@@ -78,11 +78,12 @@ export default class Frame extends Container {
         if (overrides != null) {
             layoutState.roleOverrides = overrides;
         }
-        let max = this.components.length;
+        let components = this.getChildComponents();
+        let max = components.length;
         if (max > 0) {
             layoutState.children = [];
             for (let i = 0; i < max; i++) {
-                let component = this.components[i];
+                let component = components[i];
                 let componentEnv = component.toConfig();
                 componentEnv.role = component.getRole() || 'default';
                 layoutState.children.push(componentEnv);

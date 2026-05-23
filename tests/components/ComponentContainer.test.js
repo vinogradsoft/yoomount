@@ -12,6 +12,15 @@ class TestContainer extends Container {
 
 }
 
+class OtherTestContainer extends Container {
+
+    constructor() {
+        super();
+        this.setUI(createContainerUiStub());
+    }
+
+}
+
 class TestComponent extends Component {
 
     constructor() {
@@ -142,6 +151,24 @@ describe("Component and Container", () => {
         expect(parent.getChildIndexInRole(mainB, "main")).toBe(1);
         expect(parent.getChildIndexInRole(secondary, "secondary")).toBe(0);
         expect(parent.getChildIndexInRole(mainB, "secondary")).toBe(-1);
+    });
+
+    it("exposes child query snapshots without leaking the backing child storage", () => {
+        let parent = new TestContainer();
+        let first = new TestContainer();
+        let second = new OtherTestContainer();
+
+        parent.add(first);
+        parent.add(second);
+
+        let snapshot = parent.getChildComponents();
+        snapshot.splice(0, 1);
+
+        expect(parent.getComponentCount()).toBe(2);
+        expect(parent.getChildComponents()).toEqual([first, second]);
+        expect(parent.getChildrenByType(TestContainer)).toEqual([first]);
+        expect(parent.getChildrenByType(OtherTestContainer)).toEqual([second]);
+        expect(parent.getChildrenByType(null)).toEqual([]);
     });
 
     it("moves an existing child by role-relative index without moving other roles", () => {

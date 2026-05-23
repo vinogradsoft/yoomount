@@ -19,11 +19,12 @@ export default class PopUpMenu extends Container {
 
     setMenuManager(menuManager) {
         if (this.menuManager != null) {
-            let len = this.getComponentCount();
+            let components = this.getChildComponents();
+            let len = components.length;
             if (len > 0) {
 
                 for (let i = 0; i < len; i++) {
-                    let item = this.components[i];
+                    let item = components[i];
                     this.menuManager.removeMenuItem(item);
                 }
 
@@ -35,10 +36,11 @@ export default class PopUpMenu extends Container {
             return;
         }
 
-        let len2 = this.getComponentCount();
+        let components = this.getChildComponents();
+        let len2 = components.length;
 
         for (let ii = 0; ii < len2; ii++) {
-            let item = this.components[ii];
+            let item = components[ii];
 
             menuManager.addMenuItem(item);
         }
@@ -51,14 +53,12 @@ export default class PopUpMenu extends Container {
     }
 
     getComponentOf(label) {
-        if (this.components.length === 0) {
+        let items = this.getChildrenByType(MenuItem);
+        if (items.length === 0) {
             return null;
         }
 
-        let idx = this.components.findIndex(function (currentValue) {
-            if (!(currentValue instanceof MenuItem)) {
-                return false;
-            }
+        let idx = items.findIndex(function (currentValue) {
             return currentValue.getLabel() === label;
         });
 
@@ -66,7 +66,7 @@ export default class PopUpMenu extends Container {
             return null;
         }
 
-        return this.getComponentAt(idx);
+        return items[idx];
     }
 
 }
