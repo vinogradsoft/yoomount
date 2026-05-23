@@ -110,6 +110,7 @@ export {
     BUS_CAUSALITY_POLICY_MODES,
     createBusCausalityPolicyState,
     createBusCausalitySignature,
+    createBusCausalitySignatureDescriptor,
     DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT,
     DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT,
     normalizeBusCausalityPolicy

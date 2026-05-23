@@ -1257,6 +1257,19 @@ describe("BusReplay", () => {
                 reason: "causality-signature-repeat-limit",
                 decision: expect.objectContaining({
                     correlationId: "corr-loop",
+                    signatureDescriptor: {
+                        name: "LOOP_PROBE",
+                        family: "command",
+                        room: "workspace.loop",
+                        source: {
+                            pluginId: "LoopSource",
+                            instanceId: "loopSource"
+                        },
+                        target: {
+                            pluginId: "LoopTarget",
+                            instanceId: "loopTarget"
+                        }
+                    },
                     count: 2,
                     limit: 1
                 })

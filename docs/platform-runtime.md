@@ -734,6 +734,10 @@ correlation chains, но останавливает цикл вида `A -> B ->
 лежит в `automation.causalityPolicy`, рядом с `automation.recordReplay`. Replay
 preflight применяет ту же policy к replay plan и возвращает
 `causalityPolicyErrors`; такой plan получает `ok: false` и не запускается.
+Causality policy decision содержит и стабильную строковую `signature`, и
+читаемый `signatureDescriptor` с `name`, `family`, `room`, `source`, `target`.
+Это позволяет понять, какая именно смысловая операция повторилась в correlation
+chain, не парся JSON-строку.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

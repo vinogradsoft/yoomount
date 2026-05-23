@@ -81,7 +81,7 @@ export function createBusCausalityPolicyState() {
     };
 }
 
-export function createBusCausalitySignature(message = null) {
+export function createBusCausalitySignatureDescriptor(message = null) {
     let descriptor = createBusMessageDescriptor(message);
     let causality = resolveBusMessageCausality(message) || {};
     let signature = {
@@ -99,7 +99,11 @@ export function createBusCausalitySignature(message = null) {
         signature.target = target;
     }
 
-    return JSON.stringify(signature);
+    return signature;
+}
+
+export function createBusCausalitySignature(message = null) {
+    return JSON.stringify(createBusCausalitySignatureDescriptor(message));
 }
 
 function getCorrelationState(state, correlationId, policy) {
@@ -142,13 +146,15 @@ export function applyBusCausalityPolicy(message = null, state = createBusCausali
         });
     }
 
-    let signature = createBusCausalitySignature(message);
+    let signatureDescriptor = createBusCausalitySignatureDescriptor(message);
+    let signature = JSON.stringify(signatureDescriptor);
     let correlation = getCorrelationState(state, correlationId, policy);
     let count = (correlation.signatures.get(signature) || 0) + 1;
     if (count > policy.maxRepeatedSignaturePerCorrelation) {
         return createBusCausalityPolicyDecision(false, "causality-signature-repeat-limit", {
             policy: policy,
             correlationId: correlationId,
+            signatureDescriptor: signatureDescriptor,
             signature: signature,
             count: count,
             limit: policy.maxRepeatedSignaturePerCorrelation
@@ -159,6 +165,7 @@ export function applyBusCausalityPolicy(message = null, state = createBusCausali
     return createBusCausalityPolicyDecision(true, null, {
         policy: policy,
         correlationId: correlationId,
+        signatureDescriptor: signatureDescriptor,
         signature: signature,
         count: count,
         limit: policy.maxRepeatedSignaturePerCorrelation

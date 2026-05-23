@@ -6,7 +6,8 @@ import BusDispatcher from "../../src/bus/BusDispatcher.js";
 import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState,
-    createBusCausalitySignature
+    createBusCausalitySignature,
+    createBusCausalitySignatureDescriptor
 } from "../../src/bus/BusCausalityPolicy.js";
 
 function createMessage({
@@ -65,6 +66,19 @@ describe("BusCausalityPolicy", () => {
             ok: false,
             reason: "causality-signature-repeat-limit",
             correlationId: "corr-1",
+            signatureDescriptor: {
+                name: "PING",
+                family: "command",
+                room: "workspace.loop",
+                source: {
+                    pluginId: "SourceTool",
+                    instanceId: "sourceTool"
+                },
+                target: {
+                    pluginId: "TargetTool",
+                    instanceId: "targetTool"
+                }
+            },
             count: 3,
             limit: 2
         });
@@ -107,6 +121,21 @@ describe("BusCausalityPolicy", () => {
         }))).toBe(createBusCausalitySignature(createMessage({
             messageId: "msg-b"
         })));
+        expect(createBusCausalitySignatureDescriptor(createMessage({
+            messageId: "msg-a"
+        }))).toEqual({
+            name: "PING",
+            family: "command",
+            room: "workspace.loop",
+            source: {
+                pluginId: "SourceTool",
+                instanceId: "sourceTool"
+            },
+            target: {
+                pluginId: "TargetTool",
+                instanceId: "targetTool"
+            }
+        });
     });
 
     it("lets Bus throw before dispatch when the runtime policy trips", () => {
