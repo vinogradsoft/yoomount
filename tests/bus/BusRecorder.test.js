@@ -5,6 +5,7 @@ import {
     recordBusSend,
     syncBusDispatchState
 } from "../../src/bus/BusRecorder.js";
+import {createBusRecorderSummary} from "../../src/bus/BusRecorderDiagnostics.js";
 import {createBusMessageCausalityKey} from "../../src/bus/BusMessageCausality.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
 import PLATFORM_UI_REPLAY_POLICY_PACK, {
@@ -548,6 +549,35 @@ describe("BusRecorder", () => {
                 })
             })
         })]);
+        expect(createBusRecorderSummary(recorded, skipped)).toEqual({
+            totalCount: 2,
+            recordedCount: 1,
+            skippedCount: 1,
+            replayableCount: 1,
+            recordReasons: [{
+                reason: "filter-blocked",
+                count: 1
+            }],
+            semanticReasons: [],
+            familyReasons: [],
+            filterReasons: [{
+                reason: "room-not-allowed",
+                count: 1
+            }],
+            roomMatches: {
+                allow: {
+                    count: 1,
+                    rules: [{
+                        rule: "workspace.document",
+                        count: 1
+                    }]
+                },
+                exclude: {
+                    count: 0,
+                    rules: []
+                }
+            }
+        });
     });
 
     it("does not inject workspace alias metadata without an explicit workspace replay registry", () => {

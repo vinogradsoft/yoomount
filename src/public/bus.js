@@ -152,6 +152,9 @@ export {
     syncBusDispatchState
 } from "../bus/BusRecorder";
 export {
+    createBusRecorderSummary
+} from "../bus/BusRecorderDiagnostics";
+export {
     createBusReplayPreflight,
     replayBusRecords
 } from "../bus/BusReplay";

@@ -98,6 +98,14 @@ describe("RecordReplayDebugApi", () => {
         expect(api.getReplayContributionRegistry()).toBe(registry);
         expect(api.getRecorderLog()).toBe(recorderLog);
         expect(api.getRecorderLogs()).toEqual(new Map([["__CH_BUS_RECORDER_LOG__", recorderLog]]));
+        expect(api.getRecorderSummary()).toMatchObject({
+            totalCount: 2,
+            recordedCount: 2,
+            skippedCount: 0,
+            replayableCount: 0,
+            recordReasons: [],
+            filterReasons: []
+        });
         expect(api.getTraceDiagnostics().chains).toEqual([expect.objectContaining({
             correlationId: "corr-open",
             messageCount: 2,

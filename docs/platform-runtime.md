@@ -811,6 +811,12 @@ Recorder records содержат `recordDecision`, построенный че�
 (`trace-domain`, `macro-record`, `transport-debug` и т.д.) и вложенное
 `filterDecision`. Для debug-сценариев recorder config может передать
 `onSkip(record)`, чтобы увидеть отфильтрованные records без записи их в log.
+`createBusRecorderSummary(records, skipped)` агрегирует recorded/skipped
+records: сколько реально записано, сколько skipped, сколько replayable, какие
+recorder/semantic/family/filter reasons встретились и какие room branch rules
+совпали. `recordReplay.getRecorderSummary(key, skipped)` дает такой же summary
+по bus-scoped recorder log; skipped передаются явно, потому что recorder не
+хранит skipped records в основном log.
 Перед allow/exclude фильтрами recorder применяет recordable family policy:
 `macro-record` по умолчанию использует профиль `semantic-commands`
 (`command`, `request`, `domain` fallback), `trace-domain` - `domain-trace`,
