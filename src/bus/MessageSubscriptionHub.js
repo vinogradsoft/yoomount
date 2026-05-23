@@ -107,6 +107,19 @@ export default class MessageSubscriptionHub {
 
     constructor() {
         this.subscribersByMessageName = new Map();
+        this.publisher = null;
+    }
+
+    setPublisher(plugin = null) {
+        this.publisher = plugin;
+    }
+
+    getPublisher() {
+        return this.publisher;
+    }
+
+    getPublisherDiagnostics() {
+        return createSubscriberDiagnostics(this.publisher);
     }
 
     subscribe(plugin, input, descriptor = null) {

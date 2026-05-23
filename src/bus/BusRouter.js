@@ -244,6 +244,7 @@ export default class BusRouter {
         let hub = publicationHub instanceof MessageSubscriptionHub
             ? publicationHub
             : new MessageSubscriptionHub();
+        hub.setPublisher(plugin);
 
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
@@ -386,6 +387,11 @@ export default class BusRouter {
             diagnostics.owner = createPluginRouteTarget(plugin);
         }
 
+        if (match.route instanceof MessageSubscriptionHub
+            && typeof match.route.getPublisherDiagnostics === "function") {
+            diagnostics.publisher = match.route.getPublisherDiagnostics();
+        }
+
         return diagnostics;
     }
 
@@ -477,6 +483,9 @@ export default class BusRouter {
         }
 
         if (route instanceof MessageSubscriptionHub && typeof route.getSubscriptionDiagnostics === "function") {
+            if (typeof route.getPublisherDiagnostics === "function") {
+                entry.publisher = route.getPublisherDiagnostics();
+            }
             let subscriptions = route.getSubscriptionDiagnostics(messageName);
             entry.subscriptionRouteCount = subscriptions.routeCount;
             entry.subscriberCount = subscriptions.subscriberCount;

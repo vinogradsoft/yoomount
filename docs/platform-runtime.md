@@ -626,20 +626,20 @@ fallback относится к fan-out/observer path, где несколько 
 runtime искал route: какая routing policy применена, разрешен ли fallback, какие
 family/room ключи проверялись, какой route выбран и является ли он owner или
 fan-out. Для owner route diagnostics включает runtime identity владельца
-(`pluginId`/`instanceId`). Для fan-out route diagnostics также включает delivery
-view: какие подписчики совпали через `exact`, `branch` и `global` scope, включая
-их runtime identity. Это
+(`pluginId`/`instanceId`). Для fan-out route diagnostics включает runtime
+identity publisher-а и delivery view: какие подписчики совпали через `exact`,
+`branch` и `global` scope, включая их runtime identity. Это
 debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle
 policy.
 
 `BusRouter.getRouteTableDiagnostics()` и
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteTableDiagnostics()` дают snapshot всей
 routing-table: owner routes с runtime identity владельца, fan-out routes,
-количество subscription routes и подписчиков по scopes. Snapshot также содержит
-`roomSummaries`: агрегаты по rooms для owner/fan-out routes и subscriber routes.
-Это нужно для проверки rooms в живой сборке: можно увидеть, кто реально владеет
-command route, какие observer routes сейчас слушают события и где они
-сгруппированы.
+runtime identity publisher-а, количество subscription routes и подписчиков по
+scopes. Snapshot также содержит `roomSummaries`: агрегаты по rooms для
+owner/fan-out routes и subscriber routes. Это нужно для проверки rooms в живой
+сборке: можно увидеть, кто реально владеет command route, кто объявил event/fact
+route, какие observer routes сейчас слушают события и где они сгруппированы.
 
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:

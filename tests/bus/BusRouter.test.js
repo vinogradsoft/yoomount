@@ -407,7 +407,12 @@ describe("BusRouter", () => {
 
     it("explains fan-out route fallback and subscriber scope matches", () => {
         let router = new BusRouter();
-        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let publisher = Object.assign(createPublishingPlugin(["TOPIC_CHANGED"]), {
+            pluginId: "TopicPublisher",
+            getInstanceId() {
+                return "topicPublisher";
+            }
+        });
         let exactSubscriber = Object.assign(createSubscriber("TOPIC_CHANGED", vi.fn(), {
             room: "workspace.editor.panel",
             scope: "exact"
@@ -472,6 +477,10 @@ describe("BusRouter", () => {
                 room: "workspace.editor.panel",
                 routeCount: 3,
                 subscriberCount: 3
+            },
+            publisher: {
+                pluginId: "TopicPublisher",
+                instanceId: "topicPublisher"
             }
         });
         expect(diagnostics.attempts.map((attempt) => attempt.reason)).toEqual([
@@ -598,6 +607,10 @@ describe("BusRouter", () => {
                 room: "workspace.editor",
                 roomKey: "workspace.editor",
                 routeType: "fan-out",
+                publisher: {
+                    pluginId: "TopicPublisher",
+                    instanceId: "topicPublisher"
+                },
                 subscriptionRouteCount: 1,
                 subscriberCount: 1,
                 subscriptions: [{
@@ -741,10 +754,21 @@ describe("BusRouter", () => {
     it("preserves publication subscribers when replacing a publisher", () => {
         let router = new BusRouter();
         let sender = {sendMessage: vi.fn()};
-        let currentPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let currentPublisher = Object.assign(createPublishingPlugin(["TOPIC_CHANGED"]), {
+            pluginId: "TopicPublisher",
+            getInstanceId() {
+                return "topicPublisherOld";
+            }
+        });
         let nextPublisher = Object.assign(
             createPublishingPlugin(["TOPIC_CHANGED"]),
-            createAcceptingPlugin("PING")
+            createAcceptingPlugin("PING"),
+            {
+                pluginId: "TopicPublisher",
+                getInstanceId() {
+                    return "topicPublisherNext";
+                }
+            }
         );
         nextPublisher.getDefinitionDescriptor = () => createDefinition({
             accept: {
@@ -770,6 +794,18 @@ describe("BusRouter", () => {
         expect(subscriber.handler).toHaveBeenCalledWith({name: "TOPIC_CHANGED", payload: {version: 2}});
         expect(nextPublisher.handler).toHaveBeenCalledTimes(1);
         expect(nextPublisher.handler).toHaveBeenCalledWith({name: "PING", payload: {probe: true}});
+        expect(router.getRouteTableDiagnostics()).toMatchObject({
+            routes: expect.arrayContaining([
+                expect.objectContaining({
+                    name: "TOPIC_CHANGED",
+                    routeType: "fan-out",
+                    publisher: {
+                        pluginId: "TopicPublisher",
+                        instanceId: "topicPublisherNext"
+                    }
+                })
+            ])
+        });
     });
 
     it("clears published subscriptions on unregister so a new publisher starts clean", () => {
