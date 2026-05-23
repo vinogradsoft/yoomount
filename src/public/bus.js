@@ -106,6 +106,10 @@ export {
     resolveBusMessageCausality
 } from "../bus/BusMessageCausality";
 export {
+    createBusMessageDiagnostics,
+    createBusRouteDiagnosticSummary
+} from "../bus/BusMessageDiagnostics";
+export {
     applyBusCausalityPolicy,
     BUS_CAUSALITY_POLICY_MODES,
     createBusCausalityPolicyMessageDiagnostics,

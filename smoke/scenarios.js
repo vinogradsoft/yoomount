@@ -688,6 +688,7 @@
             hasDiagnoseRuntimeLayoutConfig: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.diagnoseRuntimeLayoutConfig) === 'function',
             hasBusNamespace: typeof (yoomount && yoomount.bus && yoomount.bus.classifyBusEnvelope) === 'function',
             hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
+            hasCreateBusMessageDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusMessageDiagnostics) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
             hasActiveDocumentRouter: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
@@ -762,6 +763,7 @@
             report.hasDiagnoseRuntimeLayoutConfig === true &&
             report.hasBusNamespace === true &&
             report.hasSyncBusDispatchState === true &&
+            report.hasCreateBusMessageDiagnostics === true &&
             report.hasComponentsNamespace === true &&
             report.hasActiveDocumentRouter === false &&
             report.hasActiveDocumentContributionBinder === false &&

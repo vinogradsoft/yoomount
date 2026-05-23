@@ -20,6 +20,7 @@ import {
     createBusCausalityPolicyStateDiagnostics,
     normalizeBusCausalityPolicy
 } from "./BusCausalityPolicy";
+import {createBusMessageDiagnostics} from "./BusMessageDiagnostics";
 
 const MAX_DISPATCH_ERROR_LOG = 100;
 
@@ -287,12 +288,13 @@ export default class Bus {
 
     getMessageDiagnostics(message = null) {
         let router = this.getMessageRouter();
-        return {
-            route: router != null && typeof router.getRouteDiagnostics === "function"
-                ? router.getRouteDiagnostics(message)
-                : null,
+        let route = router != null && typeof router.getRouteDiagnostics === "function"
+            ? router.getRouteDiagnostics(message)
+            : null;
+        return createBusMessageDiagnostics({
+            route: route,
             causalityPolicy: this.getCausalityPolicyMessageDiagnostics(message)
-        };
+        });
     }
 
     setCausalityPolicy(causalityPolicy = null) {

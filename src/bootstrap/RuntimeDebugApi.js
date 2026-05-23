@@ -5,6 +5,7 @@ import {
     hasMultiplePluginDefinitions,
     isAmbiguousPluginReference
 } from "./PluginDebugReferenceGuards";
+import {createBusMessageDiagnostics} from "../bus/BusMessageDiagnostics";
 import {createRoutingHealthDiagnostics} from "./RuntimeRoutingHealth";
 
 function resolveRuntime(getRuntime = null) {
@@ -138,10 +139,10 @@ function resolveMessageDiagnostics(getRuntime = null, message = null) {
         return bus.getMessageDiagnostics(message);
     }
 
-    return {
+    return createBusMessageDiagnostics({
         route: resolveRouteDiagnostics(getRuntime, message),
         causalityPolicy: resolveCausalityPolicyMessageDiagnostics(getRuntime, message)
-    };
+    });
 }
 
 function isCausalityPolicyEnabled(policy = null) {

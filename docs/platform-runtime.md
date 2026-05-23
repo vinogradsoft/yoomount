@@ -770,9 +770,13 @@ signatures, `remaining`, `atLimit` и `overLimit`. Это диагностиче
 Для проверки конкретного message без побочных эффектов есть
 `bus.getMessageDiagnostics(message)` и
 `__CH_BOOTSTRAP_DEBUG__.runtime.getMessageDiagnostics(message)`: рядом
-возвращаются `route` diagnostics и dry-run `causalityPolicy` preview
-(`currentCount`, `nextCount`, `wouldReachLimit`, `wouldExceedLimit`). Этот
-preview не записывает signature в guard state.
+возвращаются `route` diagnostics, компактный `routeSummary` и dry-run
+`causalityPolicy` preview (`currentCount`, `nextCount`, `wouldReachLimit`,
+`wouldExceedLimit`). `routeSummary` не заменяет полный route diagnostics, а
+дает быстрый ответ для живого стенда: найден ли route, какой route type выбран,
+использован ли family/room fallback, кто owner/publisher, сколько recipients
+получит сообщение и какие subscriber scopes сработали. Этот preview не
+записывает signature в guard state.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие
