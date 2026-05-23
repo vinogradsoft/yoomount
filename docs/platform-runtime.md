@@ -625,8 +625,10 @@ fallback относится к fan-out/observer path, где несколько 
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteDiagnostics(message)` показывают, как
 runtime искал route: какая routing policy применена, разрешен ли fallback, какие
 family/room ключи проверялись, какой route выбран и является ли он owner или
-fan-out. Для fan-out route diagnostics также включает delivery view: какие
-подписчики совпали через `exact`, `branch` и `global` scope. Это
+fan-out. Для owner route diagnostics включает runtime identity владельца
+(`pluginId`/`instanceId`). Для fan-out route diagnostics также включает delivery
+view: какие подписчики совпали через `exact`, `branch` и `global` scope, включая
+их runtime identity. Это
 debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle
 policy.
 

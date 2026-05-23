@@ -251,6 +251,34 @@ describe("BusRouter", () => {
         });
     });
 
+    it("describes the owner target for routed owner messages", () => {
+        let router = new BusRouter();
+        let plugin = Object.assign(createAcceptingPlugin("PING", vi.fn(), {
+            family: "command",
+            room: "workspace.editor"
+        }), {
+            pluginId: "EditorCommands",
+            getInstanceId() {
+                return "editorCommands";
+            }
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(router.getRouteDiagnostics({
+            name: "PING",
+            family: "command",
+            room: "workspace.editor"
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            owner: {
+                pluginId: "EditorCommands",
+                instanceId: "editorCommands"
+            }
+        });
+    });
+
     it("keeps room fallback for unclassified accepted routes", () => {
         let router = new BusRouter();
         let plugin = createAcceptingPlugin("PING");
@@ -380,16 +408,31 @@ describe("BusRouter", () => {
     it("explains fan-out route fallback and subscriber scope matches", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
-        let exactSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+        let exactSubscriber = Object.assign(createSubscriber("TOPIC_CHANGED", vi.fn(), {
             room: "workspace.editor.panel",
             scope: "exact"
+        }), {
+            pluginId: "ExactObserver",
+            getInstanceId() {
+                return "exactObserver";
+            }
         });
-        let branchSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+        let branchSubscriber = Object.assign(createSubscriber("TOPIC_CHANGED", vi.fn(), {
             room: "workspace.editor",
             scope: "branch"
+        }), {
+            pluginId: "BranchObserver",
+            getInstanceId() {
+                return "branchObserver";
+            }
         });
-        let globalSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+        let globalSubscriber = Object.assign(createSubscriber("TOPIC_CHANGED", vi.fn(), {
             scope: "global"
+        }), {
+            pluginId: "GlobalObserver",
+            getInstanceId() {
+                return "globalObserver";
+            }
         });
 
         router.registerPlugin(publisher);
@@ -449,7 +492,11 @@ describe("BusRouter", () => {
                 room: "workspace.editor.panel",
                 roomKey: "workspace.editor.panel",
                 familyFallback: true,
-                subscriberCount: 1
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "ExactObserver",
+                    instanceId: "exactObserver"
+                }]
             }),
             expect.objectContaining({
                 family: null,
@@ -458,7 +505,11 @@ describe("BusRouter", () => {
                 room: "workspace.editor",
                 roomKey: "workspace.editor",
                 familyFallback: true,
-                subscriberCount: 1
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "BranchObserver",
+                    instanceId: "branchObserver"
+                }]
             }),
             expect.objectContaining({
                 family: null,
@@ -467,7 +518,11 @@ describe("BusRouter", () => {
                 room: null,
                 roomKey: "__unscoped__",
                 familyFallback: true,
-                subscriberCount: 1
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "GlobalObserver",
+                    instanceId: "globalObserver"
+                }]
             })
         ]));
     });

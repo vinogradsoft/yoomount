@@ -351,7 +351,7 @@ export default class BusRouter {
                 : message)
             : null;
 
-        return {
+        let diagnostics = {
             name: descriptor.name,
             family: descriptor.family,
             room: descriptor.room,
@@ -363,6 +363,13 @@ export default class BusRouter {
             attempts: match.attempts,
             delivery: delivery
         };
+
+        if (match.route instanceof MessageHandlerBinding) {
+            let plugin = typeof match.route.getPlugin === "function" ? match.route.getPlugin() : match.route.plugin;
+            diagnostics.owner = createPluginRouteTarget(plugin);
+        }
+
+        return diagnostics;
     }
 
     getRouteTableDiagnostics() {

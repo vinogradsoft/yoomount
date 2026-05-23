@@ -313,7 +313,8 @@ export default class MessageSubscriptionHub {
                 room: entry.room,
                 roomKey: entry.roomKey,
                 familyFallback: familyFallback === true,
-                subscriberCount: entry.subscribers.length
+                subscriberCount: entry.subscribers.length,
+                subscribers: entry.subscribers.map((plugin) => createSubscriberDiagnostics(plugin))
             });
         }
     }
