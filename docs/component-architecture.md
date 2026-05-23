@@ -139,6 +139,37 @@ A root component may proxy to:
 
 Proxy only when it improves usability of the logical unit. Do not mirror internal shape mechanically.
 
+### Developer-facing base APIs
+
+This platform is meant to be extended by application and plugin developers, so
+base component methods must not be removed only because current repository code
+does not call them.
+
+Keep base APIs when they help a developer build or wire a component without
+reaching into internals:
+- identity and serialization hooks, such as `getId()`, `setId()`,
+  `getName()`, `setName()`, `getComponentConfigName()`,
+  `setComponentConfigName()`
+- UI and visibility hooks, such as `setUI()`, `getUI()`, `getHtml()`,
+  `setVisible()`, `isVisible()`
+- direct composition APIs on containers, such as `addTo()`, `insertChild()`,
+  `removeComponent()`, `moveChildToRoleIndex()`, `getChildComponents()`,
+  `getChildrenInRole()`
+- role and template APIs, such as `setRoleTemplate()` and role override methods
+- runtime contract APIs, such as `setRuntimeContract()`,
+  `getRuntimeIdentity()`, transport descriptors, and capability declarations
+- listener APIs for property, component, and document lifecycle events
+
+Remove a base method only when it is clearly one of these:
+- a duplicate of a stronger public API
+- a leak of backing storage or implementation shape
+- an internal lifecycle step that should be owned by UI/runtime support
+- dead legacy behavior that has no clear component-author use case
+
+When a removed helper still sounds useful, prefer reintroducing it later with a
+clearer contract. For example, a future hit-test API should be defined as
+geometry/UI behavior instead of keeping an old ad hoc DOM helper.
+
 ### Attached UI objects
 
 Menus, popups, overlays, and similar objects are attachment relations, not generic child composition.

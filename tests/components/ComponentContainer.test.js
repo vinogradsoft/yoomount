@@ -63,6 +63,77 @@ class SlottedTestContainer extends Container {
 
 describe("Component and Container", () => {
 
+    it("preserves the developer-facing base component API", () => {
+        let component = new TestComponent();
+        let methods = [
+            "getName",
+            "setName",
+            "getComponentConfigName",
+            "setComponentConfigName",
+            "getId",
+            "setId",
+            "getUI",
+            "setUI",
+            "getHtml",
+            "transform",
+            "setVisible",
+            "isVisible",
+            "setMenu",
+            "getMenu",
+            "setBus",
+            "getBus",
+            "setSender",
+            "getSender",
+            "setRole",
+            "getRole",
+            "setRoleTemplate",
+            "getRoleTemplate",
+            "setRuntimeContract",
+            "getRuntimeIdentity",
+            "getRuntimeContractEnvironment",
+            "getTransportMessageDescriptors",
+            "getCapabilityDeclarations",
+            "getCapabilityApi",
+            "addPropertyChangeListener",
+            "removePropertyChangeListener",
+            "addComponentChangeListener",
+            "removeComponentChangeListener",
+            "addDocumentChangedListener",
+            "removeDocumentChangedListener",
+            "insertToDocument",
+            "removeFromDocument",
+            "isDocumentInserted"
+        ];
+
+        for (let method of methods) {
+            expect(typeof component[method], method).toBe("function");
+        }
+    });
+
+    it("preserves the developer-facing container composition API", () => {
+        let container = new TestContainer();
+        let methods = [
+            "add",
+            "addTo",
+            "insertChild",
+            "removeComponent",
+            "moveChildToRoleIndex",
+            "getChildComponents",
+            "getChildrenInRole",
+            "getChildIndexInRole",
+            "getRoleTarget",
+            "setRoleOverride",
+            "getRoleOverride",
+            "applyRoleOverrides",
+            "getRoleOverridesEnvironment",
+            "setHierarchyManager"
+        ];
+
+        for (let method of methods) {
+            expect(typeof container[method], method).toBe("function");
+        }
+    });
+
     it("allows clearing menus with null without treating null as an installed menu instance", () => {
         let component = new TestComponent();
         let menu = new TestContainer();
