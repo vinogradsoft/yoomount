@@ -147,6 +147,11 @@ function isCausalityPolicyEnabled(policy = null) {
     return policy != null && policy.enabled !== false && policy.mode !== "off";
 }
 
+function resolveDiagnosticSummaryNumber(summary = null, key) {
+    let value = summary != null && typeof summary === "object" ? summary[key] : null;
+    return Number.isFinite(value) ? value : 0;
+}
+
 function createHealthCheckError(error) {
     return {
         name: error != null && typeof error.name === "string" ? error.name : null,
@@ -421,6 +426,18 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 causalityPolicyError = createHealthCheckError(error);
             }
 
+            let causalityPolicyDiagnostics = null;
+            if (causalityPolicyError == null) {
+                try {
+                    causalityPolicyDiagnostics = resolveCausalityPolicyDiagnostics(getRuntime);
+                } catch (error) {
+                    causalityPolicyError = createHealthCheckError(error);
+                }
+            }
+            let causalityPolicySummary = causalityPolicyDiagnostics != null
+                && causalityPolicyDiagnostics.summary != null
+                ? causalityPolicyDiagnostics.summary
+                : null;
             let assemblyHealthy = assemblyError == null && (assembly == null || assembly.healthy !== false);
             let layoutHealthy = layoutError == null && (layout == null || layout.healthy !== false);
             let deferredHealthy = deferredError == null && (deferred == null || deferred.healthy !== false);
@@ -477,6 +494,30 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         : 0,
                     dispatchErrors: dispatchErrors.length,
                     causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy),
+                    causalityPolicyTrackedCorrelations: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "correlationCount"
+                    ),
+                    causalityPolicyTrackedSignatures: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "signatureCount"
+                    ),
+                    causalityPolicyRepeatedSignatures: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "repeatedSignatureCount"
+                    ),
+                    causalityPolicyAtLimit: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "atLimitCount"
+                    ),
+                    causalityPolicyOverLimit: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "overLimitCount"
+                    ),
+                    causalityPolicyMaxSignatureCount: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "maxSignatureCount"
+                    ),
                     diagnosticErrors: diagnosticErrors
                 },
                 issues: issues,
@@ -506,6 +547,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         healthy: causalityPolicyHealthy,
                         enabled: isCausalityPolicyEnabled(causalityPolicy),
                         policy: causalityPolicy,
+                        diagnostics: causalityPolicyDiagnostics,
                         error: causalityPolicyError
                     }
                 }

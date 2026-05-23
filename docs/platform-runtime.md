@@ -217,9 +217,14 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 `pluginId` и `manifest.identity.id`, mismatch внутри assembly runtime target, а
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
-assembly diagnostics, layout diagnostics, deferred health, dispatch error log и
-текущую causality policy в `healthy/status/summary/issues/checks`. Layout config
-можно диагностировать через `diagnoseRuntimeLayoutConfig(jsonObject)`,
+assembly diagnostics, layout diagnostics, deferred health, dispatch error log,
+текущую causality policy и live causality diagnostics summary в
+`healthy/status/summary/issues/checks`. `checks.causalityPolicy.diagnostics`
+показывает тот же snapshot, что `runtime.getCausalityPolicyDiagnostics()`, а
+`summary` содержит компактные счетчики tracked correlations/signatures,
+repeated signatures и близость к limit. Эти счетчики сами по себе не делают
+health unhealthy. Layout config можно диагностировать через
+`diagnoseRuntimeLayoutConfig(jsonObject)`,
 `RuntimeConfig.getLayoutDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. Layout diagnostics
 показывает top-level layout fields, normalization errors, duplicate runtime
