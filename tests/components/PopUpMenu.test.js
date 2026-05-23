@@ -50,4 +50,35 @@ describe("PopUpMenu", () => {
         expect(popupMenu.getMenuItemById("same-id")).toBe(item);
     });
 
+    it("registers only menu item children with its menu manager", () => {
+        let popupMenu = new PopUpMenu();
+        let unrelated = new PopUpMenu();
+        let item = new MenuItem();
+        let added = [];
+        let removed = [];
+        let firstManager = {
+            addMenuItem(menuItem) {
+                added.push(menuItem);
+            },
+            removeMenuItem(menuItem) {
+                removed.push(menuItem);
+            }
+        };
+        let secondManager = {
+            addMenuItem() {
+            },
+            removeMenuItem() {
+            }
+        };
+
+        popupMenu.add(unrelated);
+        popupMenu.add(item);
+
+        popupMenu.setMenuManager(firstManager);
+        popupMenu.setMenuManager(secondManager);
+
+        expect(added).toEqual([item]);
+        expect(removed).toEqual([item]);
+    });
+
 });

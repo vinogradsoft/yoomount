@@ -19,7 +19,7 @@ export default class PopUpMenu extends Container {
 
     setMenuManager(menuManager) {
         if (this.menuManager != null) {
-            let components = this.getChildComponents();
+            let components = this.getMenuItems();
             let len = components.length;
             if (len > 0) {
 
@@ -36,7 +36,7 @@ export default class PopUpMenu extends Container {
             return;
         }
 
-        let components = this.getChildComponents();
+        let components = this.getMenuItems();
         let len2 = components.length;
 
         for (let ii = 0; ii < len2; ii++) {
@@ -113,6 +113,10 @@ class Handler {
             newModel.addStateChangedListener(this);
         } else if (name === 'COMPONENT_ADDED') {
             let newMenuItem = propertyEvent.getNewValue();
+            if (!(newMenuItem instanceof MenuItem)) {
+                this.component.transform(this.component);
+                return;
+            }
             newMenuItem.addPropertyChangeListener(this, 'POPUP_MENU_CHANGED');
             let menu = newMenuItem.getMenu();
             if (menu != null) {
@@ -120,6 +124,10 @@ class Handler {
             }
         } else if (name === 'COMPONENT_REMOVED') {
             let removeMenuItem = propertyEvent.getNewValue();
+            if (!(removeMenuItem instanceof MenuItem)) {
+                this.component.transform(this.component);
+                return;
+            }
             removeMenuItem.removePropertyChangeListener(this);
             let menu = removeMenuItem.getMenu();
             if (menu != null) {
