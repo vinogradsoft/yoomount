@@ -20,4 +20,21 @@ describe("PopUpMenu", () => {
         expect(popupMenu.getComponentOf("Missing")).toBe(null);
     });
 
+    it("exposes menu items as a snapshot of direct menu item children", () => {
+        let popupMenu = new PopUpMenu();
+        let unrelated = new PopUpMenu();
+        let first = new MenuItem();
+        let second = new MenuItem();
+
+        popupMenu.add(first);
+        popupMenu.add(unrelated);
+        popupMenu.add(second);
+
+        let menuItems = popupMenu.getMenuItems();
+        menuItems.splice(0, 1);
+
+        expect(popupMenu.hasMenuItems()).toBe(true);
+        expect(popupMenu.getMenuItems()).toEqual([first, second]);
+    });
+
 });

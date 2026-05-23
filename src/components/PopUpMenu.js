@@ -52,8 +52,16 @@ export default class PopUpMenu extends Container {
         assistant.external(this);
     }
 
+    getMenuItems() {
+        return this.getChildrenByType(MenuItem);
+    }
+
+    hasMenuItems() {
+        return this.getMenuItems().length > 0;
+    }
+
     getComponentOf(label) {
-        let items = this.getChildrenByType(MenuItem);
+        let items = this.getMenuItems();
         if (items.length === 0) {
             return null;
         }

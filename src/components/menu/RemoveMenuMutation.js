@@ -33,14 +33,9 @@ export default class RemoveMenuMutation {
         }
 
         menu.visit(assistant);
-        let components = menu.getComponents();
-        let hasNestedMenuItems = false;
-        for (let i = 0; i < components.length; i++) {
-            if (components[i] instanceof MenuItem) {
-                hasNestedMenuItems = true;
-                break;
-            }
-        }
+        let hasNestedMenuItems = typeof menu.hasMenuItems === "function"
+            ? menu.hasMenuItems()
+            : false;
 
         if (!hasNestedMenuItems) {
             component.setMenu(null);
@@ -79,14 +74,9 @@ export default class RemoveMenuMutation {
         }
 
         menu.visit(assistant);
-        let components = menu.getComponents();
-        let hasNestedMenuItems = false;
-        for (let i = 0; i < components.length; i++) {
-            if (components[i] instanceof MenuItem) {
-                hasNestedMenuItems = true;
-                break;
-            }
-        }
+        let hasNestedMenuItems = typeof menu.hasMenuItems === "function"
+            ? menu.hasMenuItems()
+            : false;
 
         if (!hasNestedMenuItems) {
             component.setMenu(null);

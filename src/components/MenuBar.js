@@ -293,8 +293,8 @@ export default class MenuBar extends Container {
         let menu = typeof component.getMenu === "function"
             ? component.getMenu()
             : null;
-        let children = menu != null && typeof menu.getComponents === "function"
-            ? menu.getComponents()
+        let children = menu != null && typeof menu.getMenuItems === "function"
+            ? menu.getMenuItems()
             : [];
 
         for (let i = 0; i < children.length; i++) {

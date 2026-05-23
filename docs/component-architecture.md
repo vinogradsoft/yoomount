@@ -280,6 +280,8 @@ For tab systems:
 Menus and popups may be attached UI objects.
 Positioning and visibility are interaction/rendering concerns.
 Menu attachment does not automatically mean domain child ownership.
+Menu logic that needs menu entries should use menu item APIs instead of generic
+child arrays.
 
 ### DnD template markers
 

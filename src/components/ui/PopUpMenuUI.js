@@ -73,12 +73,13 @@ export default class PopUpMenuUI extends ComponentUI {
         let target = $(e.currentTarget);
         let id = target ? target.attr('id') : null;
         let popupMenu = e.data ? e.data.popupMenu : null;
-        let idx = popupMenu.getIndexOf(id);
-        let comps = popupMenu.getComponents();
+        let comps = popupMenu != null && typeof popupMenu.getMenuItems === "function"
+            ? popupMenu.getMenuItems()
+            : [];
         let count = comps.length;
 
         for (let i = 0; i < count; i++) {
-            if (idx === i) {
+            if (comps[i].getId() === id) {
                 if (comps[i].getMenu() != null) {
                     comps[i].setShowMenu(true);
                     comps[i].setSelected(true);
