@@ -93,7 +93,7 @@ describe("BusReplayRemap", () => {
             contextId: "ctx-new",
             id: "ctx-new",
             tabId: "ctx-new",
-            instanceId: "local-new",
+            instanceId: "local-old",
             source: {
                 pluginId: "SourcePlugin",
                 instanceId: "source-new"
@@ -107,7 +107,6 @@ describe("BusReplayRemap", () => {
             {kind: "contextId", path: "meta.contextId", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
             {kind: "contextId", path: "meta.id", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
             {kind: "contextId", path: "meta.tabId", from: "ctx-old", to: "ctx-new", source: "global", ruleId: null},
-            {kind: "instanceId", path: "meta.instanceId", from: "local-old", to: "local-new", source: "global", ruleId: null},
             {kind: "instanceId", path: "meta.source.instanceId", from: "source-old", to: "source-new", source: "global", ruleId: null},
             {kind: "instanceId", path: "meta.target.instanceId", from: "target-old", to: "target-new", source: "global", ruleId: null}
         ]);

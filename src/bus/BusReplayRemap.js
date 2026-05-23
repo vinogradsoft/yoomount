@@ -293,7 +293,6 @@ export function applyBusReplayRemap(raw, remap = null, descriptor = null) {
         applyMetaStringRemap(meta, "contextId", effective.contextIds, "contextId", applied);
         applyMetaStringRemap(meta, "id", effective.contextIds, "contextId", applied);
         applyMetaStringRemap(meta, "tabId", effective.contextIds, "contextId", applied);
-        applyMetaStringRemap(meta, "instanceId", effective.instanceIds, "instanceId", applied);
         applyParticipantInstanceRemap(meta, "source", effective.instanceIds, applied);
         applyParticipantInstanceRemap(meta, "target", effective.instanceIds, applied);
     }

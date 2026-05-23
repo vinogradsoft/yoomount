@@ -855,8 +855,9 @@ intent-level цепочку, которую платформа сможет пр
 
 Replay поддерживает базовые remap rules в `automation.recordReplay.replay.remap`:
 `contextIds` заменяет recorded context ids в `meta.contextId`, `meta.id` и
-`meta.tabId`, `instanceIds` заменяет `meta.instanceId`,
-`meta.source.instanceId` и `meta.target.instanceId`. Remap применяется до route
+`meta.tabId`, `instanceIds` заменяет `meta.source.instanceId` и
+`meta.target.instanceId`. Top-level `meta.instanceId` не является canonical
+runtime target и replay remap его не переписывает. Remap применяется до route
 validation и send. Workspace `contextAlias` остается более высоким policy layer:
 его продолжает обслуживать workspace replay contribution pack.
 Для plugin/group policy есть scoped rules:
