@@ -120,9 +120,14 @@ export default class PluginDefinitionRegistry {
         return this.definitions.filter((definition) => definition.pluginId === resolvedPluginId);
     }
 
-    requireDefinition(pluginId) {
-        let definition = this.getDefinition(pluginId);
+    requireDefinition(input) {
+        let definition = this.getDefinition(input);
         if (definition == null) {
+            let pluginId = this.resolvePluginId(input);
+            let instanceId = this.resolveInstanceId(input);
+            if (instanceId == null && this.getDefinitionsByPluginId(pluginId).length > 1) {
+                throw new Error('Plugin definition "' + pluginId + '" is ambiguous; use instanceId');
+            }
             throw new Error('Plugin definition "' + pluginId + '" is not registered');
         }
         return definition;

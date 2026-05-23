@@ -147,7 +147,7 @@ describe("PluginDefinitionRegistry", () => {
         expect(registry.getDefinitions()).toHaveLength(2);
         expect(registry.getDefinitionsByPluginId("TabbedPane")).toHaveLength(2);
         expect(registry.getDefinition("TabbedPane")).toBe(null);
-        expect(() => registry.requireDefinition("TabbedPane")).toThrow('Plugin definition "TabbedPane" is not registered');
+        expect(() => registry.requireDefinition("TabbedPane")).toThrow('Plugin definition "TabbedPane" is ambiguous; use instanceId');
         expect(registry.getDefinition({
             pluginId: "TabbedPane",
             instanceId: "leftTabs"
@@ -177,6 +177,14 @@ describe("PluginDefinitionRegistry", () => {
                         room: "workspace.right.tabs"
                     }
                 }
+            }
+        });
+        expect(registry.requireDefinition({
+            pluginId: "TabbedPane",
+            instanceId: "rightTabs"
+        })).toMatchObject({
+            runtime: {
+                instanceId: "rightTabs"
             }
         });
     });
