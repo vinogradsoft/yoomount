@@ -337,7 +337,7 @@ describe("DragEngine", () => {
             getHtml() {
                 return $(root);
             },
-            getComponents() {
+            getChildComponents() {
                 return [child];
             },
             getDropZoneProgram: vi.fn(() => new BoundDropZoneProgram())

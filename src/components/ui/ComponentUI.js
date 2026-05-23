@@ -279,14 +279,7 @@ export default class ComponentUI {
             this.dragEngine.unregister(component);
         }
 
-        if (typeof component.getComponents !== "function") {
-            return;
-        }
-
-        let children = component.getComponents();
-        if (!Array.isArray(children)) {
-            return;
-        }
+        let children = this.getChildComponents(component);
 
         for (let i = 0; i < children.length; i++) {
             this.unregisterDndSubtree(children[i]);
@@ -305,14 +298,7 @@ export default class ComponentUI {
             this.dragEngine.detectAndInstall(component);
         }
 
-        if (typeof component.getComponents !== "function") {
-            return;
-        }
-
-        let children = component.getComponents();
-        if (!Array.isArray(children)) {
-            return;
-        }
+        let children = this.getChildComponents(component);
 
         for (let i = 0; i < children.length; i++) {
             this.registerDndSubtree(children[i]);
@@ -447,10 +433,7 @@ export default class ComponentUI {
 
     collectChildrenForRebuild(component) {
         let entries = [];
-        if (component == null || typeof component.getComponents !== 'function') {
-            return entries;
-        }
-        let children = component.getComponents();
+        let children = this.getChildComponents(component);
         for (let i = 0; i < children.length; i++) {
             let child = children[i];
             let childHtml = child != null && typeof child.getHtml === 'function' ? child.getHtml() : null;
@@ -460,6 +443,12 @@ export default class ComponentUI {
             entries.push({child, element: el, parent: parent, nextSibling: nextSibling});
         }
         return entries;
+    }
+
+    getChildComponents(component) {
+        return component != null && typeof component.getChildComponents === "function"
+            ? component.getChildComponents()
+            : [];
     }
 
     detachRebuildChildren(entries) {

@@ -12,6 +12,12 @@ function isDomElement(value) {
     return typeof Element !== "undefined" && value instanceof Element;
 }
 
+function getChildComponents(component) {
+    return component != null && typeof component.getChildComponents === "function"
+        ? component.getChildComponents()
+        : [];
+}
+
 export default class DragEngine {
 
 
@@ -314,14 +320,11 @@ export default class DragEngine {
     }
 
     isInsideChildComponent(component, element) {
-        if (component == null || typeof component.getComponents !== "function" || !isDomElement(element)) {
+        if (component == null || !isDomElement(element)) {
             return false;
         }
 
-        let children = component.getComponents();
-        if (!Array.isArray(children)) {
-            return false;
-        }
+        let children = getChildComponents(component);
 
         for (let i = 0; i < children.length; i++) {
             let childElement = this.resolveComponentElement(children[i]);

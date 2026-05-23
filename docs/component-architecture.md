@@ -188,6 +188,8 @@ Prefer semantic root APIs such as:
 - `addItem(data)`
 - `setActiveDocument(id)`
 - direct-owner child queries for direct children, for example by role or type
+- generic rendering/interaction subtree traversal through direct-child query
+  snapshots
 
 Avoid root APIs that mirror internal implementation types such as:
 - `addTab(tab)`

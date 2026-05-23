@@ -1448,7 +1448,7 @@ describe("PlatformBootstrap", () => {
         bootstrap.bindEnvironmentToRuntime(environment, bus);
         root.buildFromEnvironment(environment);
 
-        expect(root.getComponents().map((component) => component.getName())).toEqual([
+        expect(root.getChildComponents().map((component) => component.getName())).toEqual([
             "TabbedPane",
             "TabbedPane",
             "ExternalPluginHost"

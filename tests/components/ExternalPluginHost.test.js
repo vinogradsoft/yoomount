@@ -81,7 +81,7 @@ describe("ExternalPluginHost", () => {
         expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
         expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
         expect(host.getPluginContainer().getParent()).toBe(host);
-        expect(host.getComponents()).toEqual([host.getPluginContainer()]);
+        expect(host.getChildComponents()).toEqual([host.getPluginContainer()]);
         expect(bus.resolver.resolve).toHaveBeenCalledWith({
             pluginId: "ReactWidget",
             instanceId: "rightReactWidget"
@@ -184,7 +184,7 @@ describe("ExternalPluginHost", () => {
         });
 
         expect(host.getPluginContainer()).toBe(null);
-        expect(host.getComponents()).toEqual([]);
+        expect(host.getChildComponents()).toEqual([]);
         expect(host.getTarget()).toEqual({
             pluginId: "SecondWidget",
             instanceId: "secondWidget"
