@@ -218,8 +218,11 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
 assembly diagnostics, layout diagnostics, deferred health, dispatch error log,
-текущую causality policy и live causality diagnostics summary в
-`healthy/status/summary/issues/checks`. `checks.causalityPolicy.diagnostics`
+route table diagnostics, текущую causality policy и live causality diagnostics
+summary в `healthy/status/summary/issues/checks`.
+`checks.routing.diagnostics` показывает тот же route table snapshot, что
+`runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
+owner/fan-out/unknown routes. `checks.causalityPolicy.diagnostics`
 показывает тот же snapshot, что `runtime.getCausalityPolicyDiagnostics()`, а
 `summary` содержит компактные счетчики tracked correlations/signatures,
 repeated signatures и близость к limit. Эти счетчики сами по себе не делают

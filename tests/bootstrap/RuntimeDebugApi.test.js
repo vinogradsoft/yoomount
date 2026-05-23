@@ -98,7 +98,9 @@ describe("RuntimeDebugApi", () => {
         };
         let routeTableDiagnostics = {
             routeCount: 1,
+            ownerRouteCount: 0,
             fanOutRouteCount: 1,
+            unknownRouteCount: 0,
             routes: [{
                 name: "TOPIC_CHANGED",
                 routeType: "fan-out"
@@ -269,6 +271,10 @@ describe("RuntimeDebugApi", () => {
                 layoutWarnings: 0,
                 deferredActivationIssues: 1,
                 deferredRequirementIssues: 1,
+                routeCount: 1,
+                ownerRouteCount: 0,
+                fanOutRouteCount: 1,
+                unknownRouteCount: 0,
                 dispatchErrors: 1,
                 causalityPolicyEnabled: true,
                 causalityPolicyTrackedCorrelations: 1,
@@ -293,6 +299,11 @@ describe("RuntimeDebugApi", () => {
                 deferred: {
                     healthy: false,
                     health: deferredHealth,
+                    error: null
+                },
+                routing: {
+                    healthy: true,
+                    diagnostics: routeTableDiagnostics,
                     error: null
                 },
                 dispatch: {
