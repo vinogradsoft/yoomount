@@ -85,4 +85,23 @@ describe("PluginDefinitionDescriptor", () => {
         })).toBe("rightPanel");
     });
 
+    it("does not resolve top-level definition instanceName as instance identity", () => {
+        expect(resolvePluginDefinitionInstanceId({
+            pluginId: "LazyPanel",
+            instanceName: "rightPanel"
+        })).toBe(null);
+
+        expect(resolvePluginDefinitionInstanceId({
+            pluginId: "LazyPanel",
+            instanceId: "rightPanel"
+        })).toBe("rightPanel");
+
+        expect(resolvePluginDefinitionInstanceId({
+            pluginId: "LazyPanel",
+            runtime: {
+                instanceName: "rightPanel"
+            }
+        })).toBe("rightPanel");
+    });
+
 });

@@ -168,7 +168,9 @@ Plugin definition `registerMeta` тоже хранит runtime identity толь
 являются runtime contract; descriptor normalizer удаляет их, а resolver instance
 identity их не читает. Definition-level `target.instanceName` также не считается
 instance identity; если definition использует target, instance задается через
-`target.instanceId`. `registerMeta.self`, `registerMeta.loader` и
+`target.instanceId`. Top-level `definition.instanceName` также не является
+instance identity; transitional input допустим только как `runtime.instanceName`.
+`registerMeta.self`, `registerMeta.loader` и
 `registerMeta.dependency` остаются соседними секциями metadata, но не источниками
 identity.
 
