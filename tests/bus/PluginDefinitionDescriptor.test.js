@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest";
 import {
     createPluginDefinitionDescriptor,
-    resolvePluginDefinitionInstanceId
+    resolvePluginDefinitionInstanceId,
+    resolvePluginDefinitionReferenceInstanceId
 } from "../../src/bus/PluginDefinitionDescriptor.js";
 
 function createTransport() {
@@ -85,7 +86,19 @@ describe("PluginDefinitionDescriptor", () => {
             }
         })).toThrow("Plugin definition registerMeta target instance identity must use instanceId");
 
+        expect(() => resolvePluginDefinitionInstanceId({
+            registerMeta: {
+                target: {
+                    pluginId: "LazyPanel",
+                    instanceId: "rightPanel"
+                }
+            }
+        })).toThrow("Plugin definition registerMeta target instance identity must be declared in runtime.instanceId");
+
         expect(resolvePluginDefinitionInstanceId({
+            runtime: {
+                instanceId: "rightPanel"
+            },
             registerMeta: {
                 target: {
                     pluginId: "LazyPanel",
@@ -93,9 +106,21 @@ describe("PluginDefinitionDescriptor", () => {
                 }
             }
         })).toBe("rightPanel");
+
+        expect(() => resolvePluginDefinitionInstanceId({
+            runtime: {
+                instanceId: "rightPanel"
+            },
+            registerMeta: {
+                target: {
+                    pluginId: "LazyPanel",
+                    instanceId: "leftPanel"
+                }
+            }
+        })).toThrow("Plugin definition registerMeta target instance identity must match runtime.instanceId");
     });
 
-    it("rejects definition target instanceName aliases", () => {
+    it("rejects definition target instance identity aliases", () => {
         expect(() => resolvePluginDefinitionInstanceId({
             target: {
                 pluginId: "LazyPanel",
@@ -103,24 +128,44 @@ describe("PluginDefinitionDescriptor", () => {
             }
         })).toThrow("Plugin definition target instance identity must use instanceId");
 
+        expect(() => resolvePluginDefinitionInstanceId({
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "rightPanel"
+            }
+        })).toThrow("Plugin definition target instance identity must be declared in runtime.instanceId");
+
         expect(resolvePluginDefinitionInstanceId({
+            runtime: {
+                instanceId: "rightPanel"
+            },
             target: {
                 pluginId: "LazyPanel",
                 instanceId: "rightPanel"
             }
         })).toBe("rightPanel");
+
+        expect(() => resolvePluginDefinitionInstanceId({
+            runtime: {
+                instanceId: "rightPanel"
+            },
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "leftPanel"
+            }
+        })).toThrow("Plugin definition target instance identity must match runtime.instanceId");
     });
 
-    it("rejects top-level definition instanceName aliases", () => {
+    it("rejects top-level definition instance identity aliases", () => {
         expect(() => resolvePluginDefinitionInstanceId({
             pluginId: "LazyPanel",
             instanceName: "rightPanel"
         })).toThrow("Plugin definition instance identity must use instanceId");
 
-        expect(resolvePluginDefinitionInstanceId({
+        expect(() => resolvePluginDefinitionInstanceId({
             pluginId: "LazyPanel",
             instanceId: "rightPanel"
-        })).toBe("rightPanel");
+        })).toThrow("Plugin definition instance identity must use runtime.instanceId");
 
         expect(() => resolvePluginDefinitionInstanceId({
             pluginId: "LazyPanel",
@@ -130,7 +175,34 @@ describe("PluginDefinitionDescriptor", () => {
         })).toThrow("Plugin definition runtime instance identity must use instanceId");
     });
 
-    it("rejects runtime and top-level instanceName in definition descriptors", () => {
+    it("resolves definition lookup references without treating them as definitions", () => {
+        expect(resolvePluginDefinitionReferenceInstanceId({
+            pluginId: "LazyPanel",
+            instanceId: "rightPanel"
+        })).toBe("rightPanel");
+
+        expect(resolvePluginDefinitionReferenceInstanceId({
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "rightPanel"
+            }
+        })).toBe("rightPanel");
+
+        expect(() => resolvePluginDefinitionReferenceInstanceId({
+            target: {
+                pluginId: "LazyPanel",
+                instanceName: "rightPanel"
+            }
+        })).toThrow("Plugin definition reference instance identity must use instanceId");
+
+        expect(resolvePluginDefinitionReferenceInstanceId({
+            runtime: {
+                instanceId: "rightPanel"
+            }
+        })).toBe("rightPanel");
+    });
+
+    it("rejects runtime and top-level identity aliases in definition descriptors", () => {
         expect(() => createPluginDefinitionDescriptor({
             pluginId: "LazyPanel",
             runtime: {
@@ -147,6 +219,15 @@ describe("PluginDefinitionDescriptor", () => {
             },
             transport: createTransport()
         })).toThrow("Plugin definition instance identity must use instanceId");
+
+        expect(() => createPluginDefinitionDescriptor({
+            pluginId: "LazyPanel",
+            instanceId: "rightPanel",
+            runtime: {
+                instanceId: "rightPanel"
+            },
+            transport: createTransport()
+        })).toThrow("Plugin definition instance identity must use runtime.instanceId");
     });
 
 });

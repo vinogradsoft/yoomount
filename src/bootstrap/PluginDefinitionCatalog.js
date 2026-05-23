@@ -1,6 +1,6 @@
 import {
     createPluginDefinitionDescriptor,
-    resolvePluginDefinitionInstanceId
+    resolvePluginDefinitionReferenceInstanceId
 } from "../bus/PluginDefinitionDescriptor";
 
 function cloneValue(value) {
@@ -108,7 +108,7 @@ export default class PluginDefinitionCatalog {
     }
 
     resolveInstanceId(input) {
-        return resolvePluginDefinitionInstanceId(input);
+        return resolvePluginDefinitionReferenceInstanceId(input);
     }
 
     resolveDefinitionKey(input) {

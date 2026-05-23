@@ -19,9 +19,7 @@ function createDefinitionRegistry(definitions = []) {
             return runtime.instanceId;
         }
 
-        return typeof (definition != null ? definition.instanceId : null) === "string"
-            ? definition.instanceId
-            : null;
+        return null;
     }
 
     return {

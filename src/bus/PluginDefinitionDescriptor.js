@@ -67,9 +67,47 @@ function assertNoRegisterMetaIdentityAliases(registerMeta = null) {
     }
 }
 
-function assertDefinitionInstanceNameAliases(definition = null) {
+function assertDerivedInstanceIdMatchesRuntime(source = null, runtimeInstanceId = null, sourceName = "Plugin definition target") {
+    let sourceInstanceId = resolveString(source != null ? source.instanceId : null);
+    if (sourceInstanceId == null) {
+        return;
+    }
+
+    if (runtimeInstanceId == null) {
+        throw new Error(sourceName + " instance identity must be declared in runtime.instanceId");
+    }
+
+    if (sourceInstanceId !== runtimeInstanceId) {
+        throw new Error(sourceName + " instance identity must match runtime.instanceId");
+    }
+}
+
+function resolveDefinitionRuntime(definition = null) {
+    return definition != null && typeof definition === "object"
+        && definition.runtime != null && typeof definition.runtime === "object"
+        ? definition.runtime
+        : null;
+}
+
+function resolveDefinitionRuntimeInstanceId(definition = null) {
+    let runtime = resolveDefinitionRuntime(definition);
+    return resolveString(runtime != null ? runtime.instanceId : null);
+}
+
+function assertDefinitionIdentityContract(definition = null) {
     if (definition == null || typeof definition !== "object") {
         return;
+    }
+
+    let runtime = resolveDefinitionRuntime(definition);
+    let runtimeInstanceId = resolveDefinitionRuntimeInstanceId(definition);
+
+    if (runtime != null && hasOwn(runtime, "instanceName")) {
+        throw new Error("Plugin definition runtime instance identity must use instanceId");
+    }
+
+    if (hasOwn(definition, "instanceId")) {
+        throw new Error("Plugin definition instance identity must use runtime.instanceId");
     }
 
     if (hasOwn(definition, "instanceName")) {
@@ -82,11 +120,22 @@ function assertDefinitionInstanceNameAliases(definition = null) {
     if (target != null && hasOwn(target, "instanceName")) {
         throw new Error("Plugin definition target instance identity must use instanceId");
     }
+    assertDerivedInstanceIdMatchesRuntime(
+        target,
+        runtimeInstanceId,
+        "Plugin definition target"
+    );
 
-    assertNoRegisterMetaIdentityAliases(
-        definition.registerMeta != null && typeof definition.registerMeta === "object"
-            ? definition.registerMeta
-            : null
+    let registerMeta = definition.registerMeta != null && typeof definition.registerMeta === "object"
+        ? definition.registerMeta
+        : null;
+    assertNoRegisterMetaIdentityAliases(registerMeta);
+    assertDerivedInstanceIdMatchesRuntime(
+        registerMeta != null && registerMeta.target != null && typeof registerMeta.target === "object"
+            ? registerMeta.target
+            : null,
+        runtimeInstanceId,
+        "Plugin definition registerMeta target"
     );
 }
 
@@ -386,28 +435,29 @@ export function resolvePluginDefinitionInstanceId(input = null) {
     if (definition == null || typeof definition !== "object") {
         return null;
     }
-    assertDefinitionInstanceNameAliases(definition);
+    assertDefinitionIdentityContract(definition);
 
-    let runtime = definition.runtime != null && typeof definition.runtime === "object"
-        ? definition.runtime
-        : null;
-    let registerMeta = definition.registerMeta != null && typeof definition.registerMeta === "object"
-        ? definition.registerMeta
-        : null;
-    let registerMetaTarget = registerMeta != null && registerMeta.target != null && typeof registerMeta.target === "object"
-        ? registerMeta.target
-        : null;
+    return resolveDefinitionRuntimeInstanceId(definition);
+}
+
+export function resolvePluginDefinitionReferenceInstanceId(input = null) {
+    let definition = input != null && typeof input === "object" && input.meta != null
+        ? input.meta
+        : input;
+    if (definition == null || typeof definition !== "object") {
+        return null;
+    }
+
     let target = definition.target != null && typeof definition.target === "object"
         ? definition.target
         : null;
-    if (runtime != null && hasOwn(runtime, "instanceName")) {
-        throw new Error("Plugin definition runtime instance identity must use instanceId");
+    if (target != null && hasOwn(target, "instanceName")) {
+        throw new Error("Plugin definition reference instance identity must use instanceId");
     }
 
-    return resolveString(definition.instanceId)
-        || resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
-        || resolveString(target != null ? target.instanceId : null);
+    return resolveString(target != null ? target.instanceId : null)
+        || resolveString(definition.instanceId)
+        || resolvePluginDefinitionInstanceId(definition);
 }
 
 export function createPluginDefinitionDescriptor(input = null) {
