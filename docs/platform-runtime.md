@@ -124,9 +124,9 @@ Runtime contract живого component instance принадлежит само
 могут иметь разные rooms. Поэтому router и capability resolver сначала используют
 descriptor живого instance. Для deferred/catalog сценариев registry и bootstrap
 `PluginDefinitionCatalog` могут хранить несколько definitions одного `pluginId`,
-если у них есть canonical `runtime.instanceId`; старый `runtime.instanceName`
-читается только как transitional input. Lookup по одному `pluginId` остается
-fallback и не должен использоваться там, где нужен конкретный instance.
+если у них есть canonical `runtime.instanceId`; `runtime.instanceName` в plugin
+definition больше не является transitional input. Lookup по одному `pluginId`
+остается fallback и не должен использоваться там, где нужен конкретный instance.
 Live runtime instance identity читается только из canonical API/fields:
 `getInstanceId()`, `getRuntimeInstanceId()` или `instanceId`. Runtime object
 `getInstanceName()` и `instanceName` не являются alias для instance identity.
@@ -170,7 +170,8 @@ Plugin definition `registerMeta` тоже хранит runtime identity толь
 identity их не читает. Definition-level `target.instanceName` также не считается
 instance identity; если definition использует target, instance задается через
 `target.instanceId`. Top-level `definition.instanceName` также не является
-instance identity; transitional input допустим только как `runtime.instanceName`.
+instance identity. В plugin definitions instance identity задается через
+`runtime.instanceId`.
 `registerMeta.self`, `registerMeta.loader` и
 `registerMeta.dependency` остаются соседними секциями metadata, но не источниками
 identity.

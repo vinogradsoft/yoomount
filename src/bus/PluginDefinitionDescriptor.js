@@ -301,11 +301,12 @@ function normalizeRuntimeIdentity(runtime = null, instanceId = null) {
     let normalized = runtime != null && typeof runtime === "object"
         ? cloneDescriptorValue(runtime)
         : {};
+    if (Object.prototype.hasOwnProperty.call(normalized, "instanceName")) {
+        throw new Error("Plugin definition runtime instance identity must use instanceId");
+    }
     let resolvedInstanceId = resolveString(instanceId)
-        || resolveString(normalized.instanceId)
-        || resolveString(normalized.instanceName);
+        || resolveString(normalized.instanceId);
 
-    delete normalized.instanceName;
     if (resolvedInstanceId != null) {
         normalized.instanceId = resolvedInstanceId;
     } else {
@@ -355,10 +356,12 @@ export function resolvePluginDefinitionInstanceId(input = null) {
     let target = definition.target != null && typeof definition.target === "object"
         ? definition.target
         : null;
+    if (runtime != null && Object.prototype.hasOwnProperty.call(runtime, "instanceName")) {
+        throw new Error("Plugin definition runtime instance identity must use instanceId");
+    }
 
     return resolveString(definition.instanceId)
         || resolveString(runtime != null ? runtime.instanceId : null)
-        || resolveString(runtime != null ? runtime.instanceName : null)
         || resolveString(registerMetaTarget != null ? registerMetaTarget.instanceId : null)
         || resolveString(target != null ? target.instanceId : null);
 }

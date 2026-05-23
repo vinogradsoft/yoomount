@@ -306,8 +306,24 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
         let declaredPluginId = resolveString(input != null ? input.pluginId : null);
         let manifestPluginId = resolveManifestPluginId(input);
         let pluginId = resolveCatalogPluginId(input);
-        let descriptor = createPluginDefinitionDescriptor(input);
-        let instanceId = resolvePluginDefinitionInstanceId(descriptor) || resolvePluginDefinitionInstanceId(input);
+        let descriptor = null;
+        let instanceId = null;
+        try {
+            descriptor = createPluginDefinitionDescriptor(input);
+            instanceId = resolvePluginDefinitionInstanceId(descriptor) || resolvePluginDefinitionInstanceId(input);
+        } catch (error) {
+            issues.push(createDiagnosticIssue(
+                "catalog-definition-normalization-failed",
+                error != null && typeof error.message === "string"
+                    ? error.message
+                    : String(error),
+                {
+                    definitionIndex: i,
+                    errorName: error != null && typeof error.name === "string" ? error.name : null
+                }
+            ));
+            continue;
+        }
         let targetKey = createAssemblyTargetKey(pluginId, instanceId);
 
         if (declaredPluginId != null && manifestPluginId != null && declaredPluginId !== manifestPluginId) {
@@ -368,7 +384,6 @@ function applyAssemblyInstanceIdentity(definition, assemblyEntry = null) {
     }
 
     definition.runtime.instanceId = instanceId;
-    delete definition.runtime.instanceName;
 
     let currentTarget = definition.registerMeta.target != null && typeof definition.registerMeta.target === "object"
         ? definition.registerMeta.target

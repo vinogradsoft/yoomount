@@ -477,6 +477,44 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
+    it("rejects catalog definition runtime instanceName aliases", () => {
+        let config = {
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true,
+                    instanceName: "rightPanel"
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }]
+        };
+
+        expect(() => normalizePluginAssemblyConfig(config))
+            .toThrow("Plugin definition runtime instance identity must use instanceId");
+        expect(diagnosePluginAssemblyConfig(config)).toMatchObject({
+            healthy: false,
+            issues: [
+                expect.objectContaining({
+                    code: "catalog-definition-normalization-failed",
+                    message: "Plugin definition runtime instance identity must use instanceId"
+                }),
+                expect.objectContaining({
+                    code: "assembly-normalization-failed",
+                    message: "Plugin definition runtime instance identity must use instanceId"
+                })
+            ]
+        });
+    });
+
     it("rejects assembly entries with instanceName identity aliases in runtime overrides", () => {
         expect(() => normalizePluginAssemblyConfig({
             catalog: [{

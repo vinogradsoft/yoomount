@@ -96,12 +96,22 @@ describe("PluginDefinitionDescriptor", () => {
             instanceId: "rightPanel"
         })).toBe("rightPanel");
 
-        expect(resolvePluginDefinitionInstanceId({
+        expect(() => resolvePluginDefinitionInstanceId({
             pluginId: "LazyPanel",
             runtime: {
                 instanceName: "rightPanel"
             }
-        })).toBe("rightPanel");
+        })).toThrow("Plugin definition runtime instance identity must use instanceId");
+    });
+
+    it("rejects runtime instanceName in definition descriptors", () => {
+        expect(() => createPluginDefinitionDescriptor({
+            pluginId: "LazyPanel",
+            runtime: {
+                instanceName: "rightPanel"
+            },
+            transport: createTransport()
+        })).toThrow("Plugin definition runtime instance identity must use instanceId");
     });
 
 });
