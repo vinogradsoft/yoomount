@@ -196,6 +196,7 @@ Avoid root APIs that mirror internal implementation types such as:
 - `setLeafItem(item)`
 - `attachInternalNode(node)`
 - raw backing child arrays
+- raw child lookup by global index
 - generic child id lookup where the caller needs a domain-specific child type
 
 ### Identify roles before classes

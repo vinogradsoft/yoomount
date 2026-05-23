@@ -85,7 +85,7 @@ describe("Component and Container", () => {
         expect(parent.getComponentCount()).toBe(1);
         expect(parent.removeComponentOf("missing-child-id")).toBe(false);
         expect(parent.getComponentCount()).toBe(1);
-        expect(parent.getComponentAt(0)).toBe(child);
+        expect(parent.getChildComponents()[0]).toBe(child);
     });
 
     it("moves child ownership across containers through the canonical attach flow", () => {
@@ -102,7 +102,7 @@ describe("Component and Container", () => {
         expect(child.getParent()).toBe(secondParent);
         expect(firstParent.getComponentCount()).toBe(0);
         expect(secondParent.getComponentCount()).toBe(1);
-        expect(secondParent.getComponentAt(0)).toBe(child);
+        expect(secondParent.getChildComponents()[0]).toBe(child);
     });
 
     it("propagates bus runtime services to already attached children", () => {
@@ -130,10 +130,7 @@ describe("Component and Container", () => {
         parent.insertChild(inserted, "main", 1);
 
         expect(parent.getChildrenInRole("main")).toEqual([mainA, inserted, mainB]);
-        expect(parent.getComponentAt(0)).toBe(mainA);
-        expect(parent.getComponentAt(1)).toBe(secondary);
-        expect(parent.getComponentAt(2)).toBe(inserted);
-        expect(parent.getComponentAt(3)).toBe(mainB);
+        expect(parent.getChildComponents()).toEqual([mainA, secondary, inserted, mainB]);
         expect(inserted.getRole()).toBe("main");
     });
 
@@ -168,6 +165,7 @@ describe("Component and Container", () => {
         expect(parent.getComponents).toBeUndefined();
         expect(parent.getIndexOf).toBeUndefined();
         expect(parent.getComponent).toBeUndefined();
+        expect(parent.getComponentAt).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
         expect(parent.getChildrenByType(TestContainer)).toEqual([first]);
         expect(parent.getChildrenByType(OtherTestContainer)).toEqual([second]);
@@ -189,10 +187,7 @@ describe("Component and Container", () => {
         expect(parent.moveChildToRoleIndex(mainA, "main", 2)).toBe(true);
 
         expect(parent.getChildrenInRole("main")).toEqual([mainB, mainC, mainA]);
-        expect(parent.getComponentAt(0)).toBe(mainB);
-        expect(parent.getComponentAt(1)).toBe(secondary);
-        expect(parent.getComponentAt(2)).toBe(mainC);
-        expect(parent.getComponentAt(3)).toBe(mainA);
+        expect(parent.getChildComponents()).toEqual([mainB, secondary, mainC, mainA]);
     });
 
     it("rejects invalid role-relative child moves", () => {
@@ -228,9 +223,7 @@ describe("Component and Container", () => {
 
         parent.insertChild(inserted, "main", 1);
 
-        expect(parent.getComponentAt(0)).toBe(first);
-        expect(parent.getComponentAt(1)).toBe(inserted);
-        expect(parent.getComponentAt(2)).toBe(second);
+        expect(parent.getChildComponents()).toEqual([first, inserted, second]);
         expect(inserted.getRole()).toBe("main");
     });
 

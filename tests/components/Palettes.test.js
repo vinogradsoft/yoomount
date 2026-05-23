@@ -216,7 +216,7 @@ describe("Palettes", () => {
             "slot-c",
             "slot-a"
         ]);
-        expect(palettes.getComponentAt(1)).toBe(usefulChild);
+        expect(palettes.getChildComponents()[1]).toBe(usefulChild);
     });
 
     it("resolves slots by id without matching unrelated children", () => {

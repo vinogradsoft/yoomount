@@ -413,7 +413,7 @@ describe("Instruments", () => {
             "tool-c"
         ]);
         expect(instruments.getChildrenInRole("body")).toEqual([usefulChild]);
-        expect(instruments.getComponentAt(1)).toBe(usefulChild);
+        expect(instruments.getChildComponents()[1]).toBe(usefulChild);
     });
 
     it("resolves tools by id without matching unrelated children", () => {

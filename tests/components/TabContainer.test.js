@@ -111,7 +111,7 @@ describe("TabContainer", () => {
             first.tabId
         ]);
         expect(tabContainer.getChildrenInRole("tabHeaderControls")).toEqual([controls]);
-        expect(tabContainer.getComponentAt(3)).toBe(controls);
+        expect(tabContainer.getChildComponents()[3]).toBe(controls);
     });
 
     it("updates tab state through the canonical update API and clears removal state by tab identity", () => {
