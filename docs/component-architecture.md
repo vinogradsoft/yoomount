@@ -187,7 +187,8 @@ Prefer semantic root APIs such as:
 - `openHost(host)`
 - `addItem(data)`
 - `setActiveDocument(id)`
-- direct-owner child queries for direct children, for example by role or type
+- direct-owner child queries for direct children, for example `getTabs()` or
+  `getMenuItems()`
 - generic rendering/interaction subtree traversal through direct-child query
   snapshots
 
@@ -199,6 +200,7 @@ Avoid root APIs that mirror internal implementation types such as:
 - raw child lookup by global index
 - raw child counts where the caller needs a domain-specific state question
 - raw child removal by global index or generic id
+- generic child type lookup where the caller needs a domain-specific child type
 - generic child id lookup where the caller needs a domain-specific child type
 
 ### Identify roles before classes

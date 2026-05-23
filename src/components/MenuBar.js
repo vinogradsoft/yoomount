@@ -216,7 +216,7 @@ export default class MenuBar extends Container {
     }
 
     getMenuBarItems() {
-        return this.getChildrenByType(MenuBarItem);
+        return this.getChildComponents().filter((component) => component instanceof MenuBarItem);
     }
 
     getMenuBarItemById(itemId) {

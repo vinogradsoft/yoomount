@@ -80,7 +80,7 @@ export default class HorizontalDndStrip extends Container {
     }
 
     getItems() {
-        return this.getChildrenByType(HorizontalDndItem);
+        return this.getChildComponents().filter((component) => component instanceof HorizontalDndItem);
     }
 
     getItem(index) {

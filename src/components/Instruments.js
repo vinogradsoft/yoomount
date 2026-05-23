@@ -276,7 +276,7 @@ export default class Instruments extends Panel {
     }
 
     getTools() {
-        return this.getChildrenByType(Tool);
+        return this.getChildComponents().filter((component) => component instanceof Tool);
     }
 
     getToolById(toolId) {

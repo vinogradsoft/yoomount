@@ -53,7 +53,7 @@ export default class PopUpMenu extends Container {
     }
 
     getMenuItems() {
-        return this.getChildrenByType(MenuItem);
+        return this.getChildComponents().filter((component) => component instanceof MenuItem);
     }
 
     hasMenuItems() {

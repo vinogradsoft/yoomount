@@ -95,13 +95,6 @@ export default class Container extends Component {
         return this.components.slice();
     }
 
-    getChildrenByType(type) {
-        if (typeof type !== "function") {
-            return [];
-        }
-        return this.components.filter((component) => component instanceof type);
-    }
-
     getChildIndexInRole(child, role) {
         let children = this.getChildrenInRole(role);
         return children.indexOf(child);

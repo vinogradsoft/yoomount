@@ -187,12 +187,10 @@ describe("Component and Container", () => {
         expect(parent.getIndexOf).toBeUndefined();
         expect(parent.getComponent).toBeUndefined();
         expect(parent.getComponentAt).toBeUndefined();
+        expect(parent.getChildrenByType).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
-        expect(parent.getChildrenByType(TestContainer)).toEqual([first]);
-        expect(parent.getChildrenByType(OtherTestContainer)).toEqual([second]);
-        expect(parent.getChildrenByType(null)).toEqual([]);
     });
 
     it("moves an existing child by role-relative index without moving other roles", () => {
