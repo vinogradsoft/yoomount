@@ -202,6 +202,8 @@ describe("Component and Container", () => {
         expect(parent.setStateAccept).toBeUndefined();
         expect(parent.getStateSubscribe).toBeUndefined();
         expect(parent.setStateSubscribe).toBeUndefined();
+        expect(parent.getTemplate).toBeUndefined();
+        expect(parent.setTemplate).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);

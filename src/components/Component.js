@@ -16,7 +16,6 @@ export default class Component {
         this.contextSupport = new ContextSupport();
         this.ui;
         this.sender = null;
-        this.template = null;
         this.x;
         this.y;
         this.width;
@@ -338,18 +337,6 @@ export default class Component {
 
     getHtml() {
         return this.ui.getHtml(this);
-    }
-
-    setTemplate(template) {
-        this.template = template;
-        //TODO: this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getTemplate() {
-        if (this.ui != null && typeof this.ui.getTemplate === "function") {
-            return this.ui.getTemplate(this);
-        }
-        return this.template;
     }
 
     setHtml(html) {

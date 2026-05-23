@@ -21,7 +21,6 @@ export default class ComponentUI {
         }
         this.compHandler = componentHandler;
         this.hierarchyManager = this.createHierarchyManager();
-        this.template = null;
         this.dragEngine = DragEngine.getInstance();
     }
 
@@ -637,16 +636,17 @@ export default class ComponentUI {
         if (tpl != null && tpl.html != null) {
             return tpl.html;
         }
-        if (component != null && component.template != null) {
-            return component.template;
-        }
         throw new Error("Unimplemented component template");
     }
 
     createHtmlFromTemplate(component, template = null) {
-        let sourceTemplate = this.getTemplate(component);
+        let sourceTemplate = template;
+        let tpl = this.getRoleTemplate(component);
+        if (tpl != null && tpl.html != null) {
+            sourceTemplate = tpl.html;
+        }
         if (sourceTemplate == null) {
-            sourceTemplate = template;
+            throw new Error("Unimplemented component template");
         }
         let element = cloneTemplateElement(sourceTemplate);
         if (!(element instanceof Element)) {
