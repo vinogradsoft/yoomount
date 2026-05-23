@@ -152,6 +152,80 @@ describe("BusTraceDiagnostics", () => {
         expect(getBusTraceChain(records, "missing")).toBe(null);
     });
 
+    it("summarizes repeated semantic signatures inside a correlation chain", () => {
+        let diagnostics = createBusTraceDiagnostics([
+            createRecord("PATCH_WIDTH", {
+                messageId: "msg-width-1",
+                correlationId: "corr-editor",
+                source: {
+                    pluginId: "WidthPanel",
+                    instanceId: "widthPanel"
+                },
+                target: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditor"
+                }
+            }, {
+                room: "editor.vector.selection"
+            }),
+            createRecord("PATCH_WIDTH", {
+                messageId: "msg-width-2",
+                correlationId: "corr-editor",
+                causationId: "msg-width-1",
+                source: {
+                    pluginId: "WidthPanel",
+                    instanceId: "widthPanel"
+                },
+                target: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditor"
+                }
+            }, {
+                room: "editor.vector.selection"
+            }),
+            createRecord("PATCH_COLOR", {
+                messageId: "msg-color-1",
+                correlationId: "corr-editor",
+                causationId: "msg-width-2",
+                source: {
+                    pluginId: "ColorPanel",
+                    instanceId: "colorPanel"
+                },
+                target: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditor"
+                }
+            }, {
+                room: "editor.vector.selection"
+            })
+        ]);
+
+        expect(diagnostics.chains[0]).toMatchObject({
+            correlationId: "corr-editor",
+            messageCount: 3,
+            signatureCount: 2,
+            repeatedSignatures: [{
+                signature: expect.any(String),
+                signatureDescriptor: {
+                    name: "PATCH_WIDTH",
+                    family: "command",
+                    room: "editor.vector.selection",
+                    source: {
+                        pluginId: "WidthPanel",
+                        instanceId: "widthPanel"
+                    },
+                    target: {
+                        pluginId: "VectorEditor",
+                        instanceId: "vectorEditor"
+                    }
+                },
+                count: 2,
+                indexes: [0, 1],
+                messageIds: ["msg-width-1", "msg-width-2"]
+            }]
+        });
+    });
+
     it("reports multi-message causality cycles", () => {
         let diagnostics = createBusTraceDiagnostics([
             createRecord("A", {

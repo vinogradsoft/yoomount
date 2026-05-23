@@ -1,6 +1,7 @@
 import {classifyBusEnvelope, classifyBusMessage} from "./BusMessageClassifier";
 import {resolveBusMessageCausality} from "./BusMessageCausality";
 import {collectBusCausalityCycles} from "./BusCausalityGraph";
+import {createBusCausalitySignatureDescriptor} from "./BusCausalityPolicy";
 
 function cloneValue(value) {
     if (typeof value === "undefined") {
@@ -107,6 +108,27 @@ function createTraceNode(record, index) {
     };
 }
 
+function createNodeSignatureDescriptor(node) {
+    let meta = {};
+    if (typeof node.source !== "undefined") {
+        meta.source = node.source;
+    }
+    if (typeof node.target !== "undefined") {
+        meta.target = node.target;
+    }
+
+    return createBusCausalitySignatureDescriptor({
+        name: node.normalizedName,
+        family: node.family,
+        room: node.room,
+        meta: meta
+    });
+}
+
+function createNodeSignature(node) {
+    return JSON.stringify(createNodeSignatureDescriptor(node));
+}
+
 function createWarning(code, node, details = {}) {
     return {
         code: code,
@@ -199,6 +221,8 @@ function buildChains(nodes) {
                 rootMessageIds: [],
                 orphanMessageIds: [],
                 duplicateMessageIds: [],
+                signatureCount: 0,
+                repeatedSignatures: [],
                 edges: [],
                 messages: []
             });
@@ -224,12 +248,15 @@ function buildChains(nodes) {
 
 function summarizeChain(chain) {
     let seenIds = new Set();
+    let signatures = new Map();
     let chainIds = new Set(chain.messages
         .map((node) => node.messageId)
         .filter((messageId) => messageId != null));
 
     for (let i = 0; i < chain.messages.length; i++) {
         let node = chain.messages[i];
+        appendChainSignature(signatures, node);
+
         if (node.messageId != null) {
             if (seenIds.has(node.messageId)) {
                 chain.duplicateMessageIds.push(node.messageId);
@@ -258,6 +285,38 @@ function summarizeChain(chain) {
             fromIndex: node.parentIndex,
             toIndex: node.index
         });
+    }
+
+    chain.signatureCount = signatures.size;
+    chain.repeatedSignatures = Array.from(signatures.values())
+        .filter((entry) => entry.count > 1)
+        .map((entry) => ({
+            signature: entry.signature,
+            signatureDescriptor: entry.signatureDescriptor,
+            count: entry.count,
+            indexes: entry.indexes,
+            messageIds: entry.messageIds
+        }));
+}
+
+function appendChainSignature(signatures, node) {
+    let signature = createNodeSignature(node);
+    let entry = signatures.get(signature);
+    if (entry == null) {
+        entry = {
+            signature: signature,
+            signatureDescriptor: createNodeSignatureDescriptor(node),
+            count: 0,
+            indexes: [],
+            messageIds: []
+        };
+        signatures.set(signature, entry);
+    }
+
+    entry.count++;
+    entry.indexes.push(node.index);
+    if (node.messageId != null) {
+        entry.messageIds.push(node.messageId);
     }
 }
 

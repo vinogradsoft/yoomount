@@ -717,8 +717,9 @@ Trace chain diagnostics строятся из recorder records через
 `createBusTraceDiagnostics(records)`. Debug API
 `__CH_BOOTSTRAP_DEBUG__.recordReplay` дополнительно дает
 `getTraceDiagnostics(logKey)` и `getTraceChain(correlationId, logKey)`: они
-показывают messages, chains, causation edges, roots/orphans/duplicates и warnings
-без влияния на routing/replay.
+показывают messages, chains, causation edges, roots/orphans/duplicates,
+повторяющиеся semantic signatures внутри correlation chain и warnings без
+влияния на routing/replay.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causality-cycle`,
 `causation-without-correlation` и `repeated-message-id` /
