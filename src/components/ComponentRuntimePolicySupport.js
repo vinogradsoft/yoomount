@@ -23,6 +23,8 @@ export default class ComponentRuntimePolicySupport {
         this.includeSubscribe = includeSubscribe === true;
         this.inContainer = inContainer !== false;
         this.runtimeParticipant = runtimeParticipant != null ? runtimeParticipant : component;
+        this.stateAccept = false;
+        this.stateSubscribe = false;
 
         component.addComponentChangeListener(this);
         component.addDocumentChangedListener(this);
@@ -113,11 +115,11 @@ export default class ComponentRuntimePolicySupport {
 
     pushAcceptState(component, state) {
         let runtimeParticipant = this.runtimeParticipant;
-        if (runtimeParticipant == null || runtimeParticipant.getStateAccept() === state) {
+        if (runtimeParticipant == null || this.getRuntimeAcceptState() === state) {
             return false;
         }
 
-        runtimeParticipant.setStateAccept(state);
+        this.setRuntimeAcceptState(state);
         return this.sendBehaviorJob(runtimeParticipant, SET_PLUGIN_ACCEPTING_MESSAGES, state);
     }
 
@@ -127,12 +129,46 @@ export default class ComponentRuntimePolicySupport {
         }
 
         let runtimeParticipant = this.runtimeParticipant;
-        if (runtimeParticipant == null || runtimeParticipant.getStateSubscribe() === state) {
+        if (runtimeParticipant == null || this.getRuntimeSubscribeState() === state) {
             return false;
         }
 
-        runtimeParticipant.setStateSubscribe(state);
+        this.setRuntimeSubscribeState(state);
         return this.sendBehaviorJob(runtimeParticipant, SET_PLUGIN_SUBSCRIPTIONS_ENABLED, state);
+    }
+
+    getRuntimeAcceptState() {
+        let runtimeParticipant = this.runtimeParticipant;
+        if (runtimeParticipant != null && typeof runtimeParticipant.getStateAccept === "function") {
+            return runtimeParticipant.getStateAccept();
+        }
+        return this.stateAccept;
+    }
+
+    setRuntimeAcceptState(state) {
+        let runtimeParticipant = this.runtimeParticipant;
+        if (runtimeParticipant != null && typeof runtimeParticipant.setStateAccept === "function") {
+            return runtimeParticipant.setStateAccept(state);
+        }
+        this.stateAccept = state === true;
+        return this.stateAccept;
+    }
+
+    getRuntimeSubscribeState() {
+        let runtimeParticipant = this.runtimeParticipant;
+        if (runtimeParticipant != null && typeof runtimeParticipant.getStateSubscribe === "function") {
+            return runtimeParticipant.getStateSubscribe();
+        }
+        return this.stateSubscribe;
+    }
+
+    setRuntimeSubscribeState(state) {
+        let runtimeParticipant = this.runtimeParticipant;
+        if (runtimeParticipant != null && typeof runtimeParticipant.setStateSubscribe === "function") {
+            return runtimeParticipant.setStateSubscribe(state);
+        }
+        this.stateSubscribe = state === true;
+        return this.stateSubscribe;
     }
 
     sendBehaviorJob(runtimeParticipant, messageName, state) {
@@ -177,12 +213,8 @@ export default class ComponentRuntimePolicySupport {
             accept: accept,
             subscribe: this.includeSubscribe ? subscribe : undefined,
             runtimeProfile: lifecycle.profile,
-            stateAccept: runtimeParticipant != null && typeof runtimeParticipant.getStateAccept === "function"
-                ? runtimeParticipant.getStateAccept()
-                : undefined,
-            stateSubscribe: runtimeParticipant != null && typeof runtimeParticipant.getStateSubscribe === "function"
-                ? runtimeParticipant.getStateSubscribe()
-                : undefined
+            stateAccept: runtimeParticipant != null ? this.getRuntimeAcceptState() : undefined,
+            stateSubscribe: runtimeParticipant != null ? this.getRuntimeSubscribeState() : undefined
         });
     }
 

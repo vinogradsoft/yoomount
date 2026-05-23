@@ -198,6 +198,10 @@ describe("Component and Container", () => {
         expect(parent.setLayoutManager).toBeUndefined();
         expect(parent.attachComponent).toBeUndefined();
         expect(parent.resolveComponentInsertIndex).toBeUndefined();
+        expect(parent.getStateAccept).toBeUndefined();
+        expect(parent.setStateAccept).toBeUndefined();
+        expect(parent.getStateSubscribe).toBeUndefined();
+        expect(parent.setStateSubscribe).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);

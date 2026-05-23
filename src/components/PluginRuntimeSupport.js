@@ -29,6 +29,8 @@ export default class PluginRuntimeSupport {
 
     constructor(component) {
         this.component = component;
+        this.stateAccept = false;
+        this.stateSubscribe = false;
         this.handler = new PluginRuntimeHandler(this);
         component.addPropertyChangeListener(this.handler);
         component.addDocumentChangedListener(this.handler);
@@ -218,21 +220,39 @@ export default class PluginRuntimeSupport {
     }
 
     pushAcceptState(plugin, state) {
-        if (this.component.getStateAccept() === state) {
+        if (this.getStateAccept() === state) {
             return false;
         }
 
-        this.component.setStateAccept(state);
+        this.setStateAccept(state);
         return this.sendBehaviorJob(SET_PLUGIN_ACCEPTING_MESSAGES, plugin, state);
     }
 
     pushSubscribeState(plugin, state) {
-        if (this.component.getStateSubscribe() === state) {
+        if (this.getStateSubscribe() === state) {
             return false;
         }
 
-        this.component.setStateSubscribe(state);
+        this.setStateSubscribe(state);
         return this.sendBehaviorJob(SET_PLUGIN_SUBSCRIPTIONS_ENABLED, plugin, state);
+    }
+
+    setStateAccept(state) {
+        this.stateAccept = state === true;
+        return this.stateAccept;
+    }
+
+    getStateAccept() {
+        return this.stateAccept;
+    }
+
+    setStateSubscribe(state) {
+        this.stateSubscribe = state === true;
+        return this.stateSubscribe;
+    }
+
+    getStateSubscribe() {
+        return this.stateSubscribe;
     }
 
     sendBehaviorJob(messageName, plugin, state) {
@@ -266,8 +286,8 @@ export default class PluginRuntimeSupport {
             accept: lifecycle != null ? lifecycle.accept : undefined,
             subscribe: lifecycle != null ? lifecycle.subscribe : undefined,
             runtimeProfile: lifecycle != null ? lifecycle.profile : undefined,
-            stateAccept: this.component.getStateAccept(),
-            stateSubscribe: this.component.getStateSubscribe()
+            stateAccept: this.getStateAccept(),
+            stateSubscribe: this.getStateSubscribe()
         });
     }
 

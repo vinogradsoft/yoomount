@@ -5,8 +5,6 @@ function createComponent() {
     let sender = {
         sendMessage: vi.fn()
     };
-    let stateAccept = false;
-    let stateSubscribe = false;
 
     return {
         sender,
@@ -25,18 +23,6 @@ function createComponent() {
         },
         isDocumentInserted() {
             return true;
-        },
-        getStateAccept() {
-            return stateAccept;
-        },
-        setStateAccept(state) {
-            stateAccept = state === true;
-        },
-        getStateSubscribe() {
-            return stateSubscribe;
-        },
-        setStateSubscribe(state) {
-            stateSubscribe = state === true;
         }
     };
 }

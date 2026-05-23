@@ -26,8 +26,6 @@ export default class Component {
         this.html;
         this.menu = null;
         this.visible = true;
-        this.stateAccept = false;
-        this.stateSubscribe = false;
         this.componentListeners = new Map();
         this.role = null;
         this.roleTemplate = null;
@@ -466,24 +464,6 @@ export default class Component {
 
     getMenuManager() {
         return this.menuManager;
-    }
-
-    setStateAccept(state) {
-        this.stateAccept = state === true;
-        return this.stateAccept;
-    }
-
-    getStateAccept() {
-        return this.stateAccept;
-    }
-
-    setStateSubscribe(state) {
-        this.stateSubscribe = state === true;
-        return this.stateSubscribe;
-    }
-
-    getStateSubscribe() {
-        return this.stateSubscribe;
     }
 
     addComponentChangeListener(listener) {

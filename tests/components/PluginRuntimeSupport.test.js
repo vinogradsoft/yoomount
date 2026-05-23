@@ -24,12 +24,6 @@ function createHostComponent() {
         },
         isVisible() {
             return true;
-        },
-        getStateAccept() {
-            return false;
-        },
-        getStateSubscribe() {
-            return false;
         }
     };
 }
