@@ -1209,6 +1209,23 @@ describe("DeferredPluginRuntime", () => {
         ]);
         expect(runtime.getByPluginId("LazyTabs")).toBe(null);
         expect(runtime.listByPluginId("LazyTabs")).toHaveLength(2);
+        expect(runtime.getDefinition("LazyTabs")).toBe(null);
+        expect(runtime.getDefinition({
+            pluginId: "LazyTabs",
+            instanceId: "rightTabs"
+        })).toMatchObject({
+            pluginId: "LazyTabs",
+            runtime: {
+                instanceId: "rightTabs"
+            },
+            transport: {
+                accept: {
+                    SELECT_TAB: {
+                        room: "workspace.right.tabs"
+                    }
+                }
+            }
+        });
         expect(runtime.getByInstanceId("leftTabs")).toMatchObject({
             pluginId: "LazyTabs",
             instanceId: "leftTabs",

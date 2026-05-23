@@ -65,7 +65,10 @@ export default class DeferredPluginEndpoint {
         }
 
         return this.runtime != null && typeof this.runtime.getDefinition === "function"
-            ? this.runtime.getDefinition(this.pluginId)
+            ? this.runtime.getDefinition({
+                pluginId: this.pluginId,
+                instanceId: this.instanceId
+            })
             : null;
     }
 

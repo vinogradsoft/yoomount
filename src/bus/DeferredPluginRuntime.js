@@ -541,7 +541,12 @@ export default class DeferredPluginRuntime {
             return false;
         }
 
-        let definition = record.definition != null ? record.definition : this.getDefinition(record.pluginId);
+        let definition = record.definition != null
+            ? record.definition
+            : this.getDefinition({
+                pluginId: record.pluginId,
+                instanceId: record.instanceId
+            });
         if (definition == null || definition.registerMeta == null) {
             return false;
         }
@@ -1063,9 +1068,17 @@ export default class DeferredPluginRuntime {
         };
     }
 
-    getDefinition(pluginId) {
+    getDefinition(ref, instanceId = null) {
+        let target = ref != null && typeof ref === "object"
+            ? ref
+            : resolveString(instanceId) != null
+                ? {
+                    pluginId: ref,
+                    instanceId: instanceId
+                }
+                : ref;
         return this.pluginDefinitionRegistry != null && typeof this.pluginDefinitionRegistry.getDefinition === "function"
-            ? this.pluginDefinitionRegistry.getDefinition(pluginId)
+            ? this.pluginDefinitionRegistry.getDefinition(target)
             : null;
     }
 

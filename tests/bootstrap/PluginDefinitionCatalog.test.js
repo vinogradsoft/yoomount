@@ -3,6 +3,32 @@ import PluginDefinitionCatalog from "../../src/bootstrap/PluginDefinitionCatalog
 
 describe("PluginDefinitionCatalog", () => {
 
+    it("resolves pluginId-only references with explicit null instance id", () => {
+        let catalog = new PluginDefinitionCatalog([{
+            pluginId: "PlugVis",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: false
+            },
+            self: {
+                src: "dist/plug-vis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            }
+        }]);
+
+        expect(catalog.getDefinition({
+            pluginId: "PlugVis",
+            instanceId: null
+        })).toMatchObject({
+            pluginId: "PlugVis"
+        });
+    });
+
     it("keeps repeated plugin definitions scoped by runtime instance id", () => {
         let catalog = new PluginDefinitionCatalog([{
             pluginId: "TabbedPane",
