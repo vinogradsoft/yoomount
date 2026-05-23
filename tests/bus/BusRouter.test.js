@@ -569,6 +569,17 @@ describe("BusRouter", () => {
             ownerRouteCount: 1,
             fanOutRouteCount: 1,
             unknownRouteCount: 0,
+            roomCount: 1,
+            roomSummaries: [{
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeCount: 2,
+                ownerRouteCount: 1,
+                fanOutRouteCount: 1,
+                unknownRouteCount: 0,
+                subscriptionRouteCount: 1,
+                subscriberCount: 1
+            }],
             routes: [{
                 name: "RUN_COMMAND",
                 family: "command",
@@ -604,6 +615,50 @@ describe("BusRouter", () => {
                 }]
             }]
         });
+    });
+
+    it("summarizes route table by route and subscription room", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let branchSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "event",
+            room: "workspace.editor",
+            scope: "branch"
+        });
+        let globalSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "event",
+            scope: "global"
+        });
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(branchSubscriber);
+        router.subscribeDeclaredMessages(globalSubscriber);
+
+        let diagnostics = router.getRouteTableDiagnostics();
+
+        expect(diagnostics).toMatchObject({
+            routeCount: 1,
+            fanOutRouteCount: 1,
+            roomCount: 2
+        });
+        expect(diagnostics.roomSummaries).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeCount: 0,
+                fanOutRouteCount: 0,
+                subscriptionRouteCount: 1,
+                subscriberCount: 1
+            }),
+            expect.objectContaining({
+                room: null,
+                roomKey: "__unscoped__",
+                routeCount: 1,
+                fanOutRouteCount: 1,
+                subscriptionRouteCount: 1,
+                subscriberCount: 1
+            })
+        ]));
     });
 
     it("includes branch subscribers for descendant published messages", () => {

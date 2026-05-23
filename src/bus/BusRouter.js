@@ -83,10 +83,27 @@ function compareRouteTableDiagnostics(first, second) {
     return firstKey.localeCompare(secondKey);
 }
 
+function compareRouteRoomDiagnostics(first, second) {
+    return (first.roomKey || "").localeCompare(second.roomKey || "");
+}
+
 function createPluginRouteTarget(plugin = null) {
     return {
         pluginId: resolvePluginId(plugin),
         instanceId: resolvePluginInstanceId(plugin)
+    };
+}
+
+function createRouteRoomSummary(roomKey) {
+    return {
+        room: resolveRoomFromRouteKey(roomKey),
+        roomKey: roomKey,
+        routeCount: 0,
+        ownerRouteCount: 0,
+        fanOutRouteCount: 0,
+        unknownRouteCount: 0,
+        subscriptionRouteCount: 0,
+        subscriberCount: 0
     };
 }
 
@@ -391,14 +408,56 @@ export default class BusRouter {
         }
 
         routes.sort(compareRouteTableDiagnostics);
+        let roomSummaries = this.createRouteRoomSummaries(routes);
 
         return {
             routeCount: routes.length,
             ownerRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.OWNER).length,
             fanOutRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.FAN_OUT).length,
             unknownRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.UNKNOWN).length,
+            roomCount: roomSummaries.length,
+            roomSummaries: roomSummaries,
             routes: routes
         };
+    }
+
+    createRouteRoomSummaries(routes = []) {
+        let summaries = new Map();
+        let ensureSummary = (roomKey) => {
+            let normalizedRoomKey = roomKey == null ? UNSCOPED_ROUTE_KEY : roomKey;
+            if (!summaries.has(normalizedRoomKey)) {
+                summaries.set(normalizedRoomKey, createRouteRoomSummary(normalizedRoomKey));
+            }
+            return summaries.get(normalizedRoomKey);
+        };
+
+        for (let i = 0; i < routes.length; i++) {
+            let route = routes[i];
+            let summary = ensureSummary(route.roomKey);
+            summary.routeCount++;
+            if (route.routeType === BUS_ROUTE_TYPES.OWNER) {
+                summary.ownerRouteCount++;
+            } else if (route.routeType === BUS_ROUTE_TYPES.FAN_OUT) {
+                summary.fanOutRouteCount++;
+            } else if (route.routeType === BUS_ROUTE_TYPES.UNKNOWN) {
+                summary.unknownRouteCount++;
+            }
+
+            if (!Array.isArray(route.subscriptions)) {
+                continue;
+            }
+
+            for (let j = 0; j < route.subscriptions.length; j++) {
+                let subscription = route.subscriptions[j];
+                let subscriptionSummary = ensureSummary(subscription.roomKey);
+                subscriptionSummary.subscriptionRouteCount++;
+                subscriptionSummary.subscriberCount += Number.isInteger(subscription.subscriberCount)
+                    ? subscription.subscriberCount
+                    : 0;
+            }
+        }
+
+        return Array.from(summaries.values()).sort(compareRouteRoomDiagnostics);
     }
 
     createRouteTableEntry(messageName, familyKey, roomKey, route) {

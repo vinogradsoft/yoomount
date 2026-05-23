@@ -511,6 +511,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         ? deferred.issues.requirements || 0
                         : 0,
                     routeCount: resolveDiagnosticSummaryNumber(routeTable, "routeCount"),
+                    routeRoomCount: resolveDiagnosticSummaryNumber(routeTable, "roomCount"),
                     ownerRouteCount: resolveDiagnosticSummaryNumber(routeTable, "ownerRouteCount"),
                     fanOutRouteCount: resolveDiagnosticSummaryNumber(routeTable, "fanOutRouteCount"),
                     unknownRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unknownRouteCount"),

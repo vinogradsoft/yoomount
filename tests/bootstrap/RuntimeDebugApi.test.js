@@ -98,6 +98,7 @@ describe("RuntimeDebugApi", () => {
         };
         let routeTableDiagnostics = {
             routeCount: 1,
+            roomCount: 1,
             ownerRouteCount: 0,
             fanOutRouteCount: 1,
             unknownRouteCount: 0,
@@ -272,6 +273,7 @@ describe("RuntimeDebugApi", () => {
                 deferredActivationIssues: 1,
                 deferredRequirementIssues: 1,
                 routeCount: 1,
+                routeRoomCount: 1,
                 ownerRouteCount: 0,
                 fanOutRouteCount: 1,
                 unknownRouteCount: 0,

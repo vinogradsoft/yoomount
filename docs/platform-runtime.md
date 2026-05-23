@@ -222,7 +222,7 @@ route table diagnostics, текущую causality policy и live causality diagn
 summary в `healthy/status/summary/issues/checks`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
-owner/fan-out/unknown routes. `checks.causalityPolicy.diagnostics`
+rooms и owner/fan-out/unknown routes. `checks.causalityPolicy.diagnostics`
 показывает тот же snapshot, что `runtime.getCausalityPolicyDiagnostics()`, а
 `summary` содержит компактные счетчики tracked correlations/signatures,
 repeated signatures и близость к limit. Эти счетчики сами по себе не делают
@@ -635,9 +635,11 @@ policy.
 `BusRouter.getRouteTableDiagnostics()` и
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteTableDiagnostics()` дают snapshot всей
 routing-table: owner routes с runtime identity владельца, fan-out routes,
-количество subscription routes и подписчиков по scopes. Это нужно для проверки
-rooms в живой сборке: можно увидеть, кто реально владеет command route и какие
-observer routes сейчас слушают события.
+количество subscription routes и подписчиков по scopes. Snapshot также содержит
+`roomSummaries`: агрегаты по rooms для owner/fan-out routes и subscriber routes.
+Это нужно для проверки rooms в живой сборке: можно увидеть, кто реально владеет
+command route, какие observer routes сейчас слушают события и где они
+сгруппированы.
 
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:
