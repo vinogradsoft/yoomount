@@ -800,8 +800,9 @@ Replay preflight также содержит `routeDiagnostics` для кажд�
 попал в `missingHandlers`.
 Для быстрого чтения preflight есть `summary`, построенный через
 `createBusReplayPreflightSummary(preflight)`: status, counts, blocking reasons,
-causality/remap/filter summaries и агрегат route diagnostics. Debug API
-дополнительно дает `recordReplay.createPreflightSummary(records, options)`.
+causality/remap/filter summaries, агрегат route diagnostics и `rooms` coverage
+по replayable/skipped records. Debug API дополнительно дает
+`recordReplay.createPreflightSummary(records, options)`.
 Для bus-scoped recorder log доступны
 `recordReplay.getRecorderPreflight(key, options)` и
 `recordReplay.getRecorderPreflightSummary(key, options)`: они берут records из

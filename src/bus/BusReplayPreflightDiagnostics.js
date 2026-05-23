@@ -51,6 +51,36 @@ function pushBlockingReason(target, reason, count = 1) {
     });
 }
 
+function createRoomCoverage(items = []) {
+    let roomCounts = new Map();
+    let unscopedCount = 0;
+
+    for (let i = 0; i < items.length; i++) {
+        let item = resolveObject(items[i]);
+        let room = item != null ? resolveString(item.room) : null;
+        if (room == null) {
+            unscopedCount++;
+            continue;
+        }
+        incrementCount(roomCounts, room);
+    }
+
+    let rooms = countMapToList(roomCounts, "room");
+    return {
+        count: items.length,
+        roomCount: rooms.length,
+        unscopedCount: unscopedCount,
+        rooms: rooms
+    };
+}
+
+function createRoomCoverageSummary(routeDiagnostics = [], skipped = []) {
+    return {
+        replayable: createRoomCoverage(routeDiagnostics),
+        skipped: createRoomCoverage(skipped)
+    };
+}
+
 function countReplayRouteDiagnostics(routeDiagnostics = []) {
     let routeFoundCount = 0;
     let routeMissingCount = 0;
@@ -215,6 +245,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
             warningCount: remapWarnings.length,
             warningReasons: countBy(remapWarnings, "reason", (item) => item != null ? item.code : null)
         },
+        rooms: createRoomCoverageSummary(routeDiagnostics, skipped),
         filter: createFilterSummary(filterSummary, skipped),
         route: countReplayRouteDiagnostics(routeDiagnostics)
     };

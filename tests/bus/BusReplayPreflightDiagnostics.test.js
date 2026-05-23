@@ -27,7 +27,9 @@ describe("BusReplayPreflightDiagnostics", () => {
             messageRouterAvailable: true,
             replayableCount: 2,
             skipped: [{
-                reason: "not-allowlisted"
+                reason: "not-allowlisted",
+                family: "command",
+                room: "workspace.other"
             }],
             filterSummary: {
                 totalCount: 3,
@@ -81,6 +83,8 @@ describe("BusReplayPreflightDiagnostics", () => {
                 }]
             },
             routeDiagnostics: [{
+                family: "command",
+                room: "workspace.document",
                 routeDiagnosticsAvailable: true,
                 routeSummary: {
                     routeFound: true,
@@ -90,6 +94,8 @@ describe("BusReplayPreflightDiagnostics", () => {
                     roomFallbackUsed: false
                 }
             }, {
+                family: "command",
+                room: "workspace.document.child",
                 routeDiagnosticsAvailable: true,
                 error: "No route",
                 routeSummary: {
@@ -97,6 +103,8 @@ describe("BusReplayPreflightDiagnostics", () => {
                     routeType: null
                 }
             }, {
+                family: "command",
+                room: null,
                 routeDiagnosticsAvailable: false,
                 error: "No route",
                 routeDiagnosticsError: "Route diagnostics failed",
@@ -150,6 +158,29 @@ describe("BusReplayPreflightDiagnostics", () => {
                     reason: "unused-remap-rule",
                     count: 1
                 }]
+            },
+            rooms: {
+                replayable: {
+                    count: 3,
+                    roomCount: 2,
+                    unscopedCount: 1,
+                    rooms: [{
+                        room: "workspace.document",
+                        count: 1
+                    }, {
+                        room: "workspace.document.child",
+                        count: 1
+                    }]
+                },
+                skipped: {
+                    count: 1,
+                    roomCount: 1,
+                    unscopedCount: 0,
+                    rooms: [{
+                        room: "workspace.other",
+                        count: 1
+                    }]
+                }
             },
             filter: {
                 filterDecisionCount: 3,
@@ -249,6 +280,21 @@ describe("BusReplayPreflightDiagnostics", () => {
             replayableCount: 1,
             skippedCount: 0,
             blockingIssueCount: 0,
+            rooms: {
+                replayable: {
+                    count: 1,
+                    roomCount: 1,
+                    rooms: [{
+                        room: "workspace.document",
+                        count: 1
+                    }]
+                },
+                skipped: {
+                    count: 0,
+                    roomCount: 0,
+                    rooms: []
+                }
+            },
             route: {
                 diagnosticCount: 1,
                 routeFoundCount: 1,

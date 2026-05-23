@@ -1366,6 +1366,7 @@ describe("BusReplay", () => {
             index: 0,
             reason: "not-allowlisted",
             normalizedName: "WORKSPACE_OPEN_CONTEXT",
+            family: "domain",
             filterDecision: {
                 ok: false,
                 reason: "missing-positive-filter-match",
@@ -1493,6 +1494,8 @@ describe("BusReplay", () => {
         expect(result.preflight.routeDiagnostics).toEqual([{
             index: 0,
             normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document",
             routeDiagnosticsAvailable: true,
             route: expect.objectContaining({
                 name: "DOCUMENT_SAVE",
@@ -1568,6 +1571,8 @@ describe("BusReplay", () => {
         expect(preflight.routeDiagnostics).toEqual([{
             index: 0,
             normalizedName: "DOCUMENT_CLOSE",
+            family: "command",
+            room: "workspace.document",
             error: "No route for DOCUMENT_CLOSE",
             routeDiagnosticsAvailable: true,
             route: expect.objectContaining({

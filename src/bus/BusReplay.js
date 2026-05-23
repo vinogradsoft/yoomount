@@ -200,6 +200,32 @@ function buildReplayMessage(item) {
     return raw;
 }
 
+function createReplaySkippedEntry({
+    index,
+    reason,
+    normalizedName = null,
+    classification = null,
+    details = {}
+}) {
+    let entry = {
+        index: index,
+        reason: reason,
+        normalizedName: normalizedName
+    };
+
+    if (classification != null && typeof classification.family === "string") {
+        entry.family = classification.family;
+    }
+    if (classification != null && typeof classification.room === "string") {
+        entry.room = classification.room;
+    }
+
+    return {
+        ...entry,
+        ...details
+    };
+}
+
 function normalizeReplayRecords(records, options = {}, registry = getReplayContributionRegistry(options)) {
     let allowlist = getAllowlist(options, registry);
     let allowFamilies = getConfiguredSet(options, "allowFamilies");
@@ -225,11 +251,12 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             : null;
 
         if (item == null || item.phase !== "send" || raw == null || raw.head !== "job") {
-            skipped.push({
+            skipped.push(createReplaySkippedEntry({
                 index: i,
                 reason: "not-replay-envelope",
-                normalizedName: normalizedName
-            });
+                normalizedName: normalizedName,
+                classification: classification
+            }));
             continue;
         }
 
@@ -246,12 +273,15 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             includeTransient: options.includeTransient === true
         });
         if (!semanticDecision.ok) {
-            skipped.push({
+            skipped.push(createReplaySkippedEntry({
                 index: i,
                 reason: semanticDecision.reason,
                 normalizedName: normalizedName,
-                semanticDecision: semanticDecision
-            });
+                classification: classification,
+                details: {
+                    semanticDecision: semanticDecision
+                }
+            }));
             continue;
         }
 
@@ -265,12 +295,15 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             requirePositiveMatch: true
         });
         if (!filterDecision.ok) {
-            skipped.push({
+            skipped.push(createReplaySkippedEntry({
                 index: i,
                 reason: "not-allowlisted",
                 normalizedName: normalizedName,
-                filterDecision: filterDecision
-            });
+                classification: classification,
+                details: {
+                    filterDecision: filterDecision
+                }
+            }));
             continue;
         }
 
@@ -441,6 +474,8 @@ function createReplayRouteDiagnosticsEntry(messageRouter, item, raw, error = nul
     let entry = {
         index: item.index,
         normalizedName: item.normalizedName,
+        family: item.family,
+        room: item.room,
         routeDiagnosticsAvailable: diagnostics.available,
         route: diagnostics.route,
         routeSummary: createBusRouteDiagnosticSummary(diagnostics.route)
