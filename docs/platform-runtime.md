@@ -1024,9 +1024,13 @@ Popup может быть прикреплен к UI-элементу для п�
 ## Текущий фокус
 
 Сейчас приоритет такой:
-- стабилизировать `pluginId`, `instanceId`, layout `runtime.instanceId` и `room`
-- разрешить много экземпляров одного component type
-- сделать component plugins полноценными runtime participants
-- затем перейти к конфигурируемому дереву полезных компонентов из `dist/env`
+- считать runtime identity/config foundation закрытым по текущему audit:
+  `pluginId`, `instanceId`, layout `runtime.instanceId`, repeated component
+  instances и canonical `meta.target` уже являются базовым contract
+- дальше развивать rooms/routing: owner-routed `command/request`, fan-out
+  `event/fact`, room branch subscriptions, causality/cycle policy и
+  record/replay room filtering
+- продолжать конфигурируемое дерево полезных компонентов из `dist/env`, но не
+  возвращать старые top-level identity fallback-и
 - DnD вести отдельным контрактом (`docs/dnd-contract.md`), не смешивая pointer
   noise с plugin runtime/replay
