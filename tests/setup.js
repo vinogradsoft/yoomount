@@ -9,7 +9,9 @@ if (typeof window === "undefined") {
     vi.mock("../src/components/ui/TabContainerUI.js", () => ({
         default: {
             createUi() {
-                return createContainerUiStub();
+                return createContainerUiStub({
+                    defaultRole: "tabs"
+                });
             }
         }
     }));

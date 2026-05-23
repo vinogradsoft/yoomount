@@ -349,11 +349,10 @@ export default class TabContainer extends Container {
 
         let tabs = this.getTabs();
         let selectedTabId = this.getSelectedTabId();
-        let moved = tabs.splice(normalizedFrom, 1)[0];
-        tabs.splice(normalizedTo, 0, moved);
-
-        let nonTabs = this.components.filter((component) => !(component instanceof Tab));
-        this.components = tabs.concat(nonTabs);
+        let moved = tabs[normalizedFrom];
+        if (!this.moveChildToRoleIndex(moved, "tabs", normalizedTo)) {
+            return false;
+        }
 
         this.restoreSelectionByTabId(selectedTabId);
         this.transform(this);

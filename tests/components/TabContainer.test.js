@@ -1,5 +1,16 @@
 import {describe, expect, it} from "vitest";
+import Container from "../../src/components/Container.js";
 import TabContainer from "../../src/components/TabContainer.js";
+import {createContainerUiStub} from "../support/componentUiStubs.js";
+
+class UtilityChild extends Container {
+
+    constructor() {
+        super();
+        this.setUI(createContainerUiStub());
+    }
+
+}
 
 function getLabels(tabContainer) {
     return tabContainer.getTabs().map((tab) => tab.getLabel());
@@ -81,6 +92,26 @@ describe("TabContainer", () => {
         expect(tabContainer.getSelectedTabId()).toBe(third.tabId);
         expect(tabContainer.getSelectedTabIndex()).toBe(0);
         expect(tabContainer.getTab(2).getId()).toBe(second.tabId);
+    });
+
+    it("reorders tabs without moving useful non-tab children", () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab(null, {title: "Alpha", select: false});
+        let second = tabContainer.addTab(null, {title: "Beta", select: false});
+        let third = tabContainer.addTab(null, {title: "Gamma"});
+        let controls = new UtilityChild();
+
+        tabContainer.addTo("tabHeaderControls", controls);
+
+        expect(tabContainer.moveTabToIndex(first.tabId, 2)).toBe(true);
+
+        expect(tabContainer.getTabs().map((tab) => tab.getId())).toEqual([
+            second.tabId,
+            third.tabId,
+            first.tabId
+        ]);
+        expect(tabContainer.getChildrenInRole("tabHeaderControls")).toEqual([controls]);
+        expect(tabContainer.getComponentAt(3)).toBe(controls);
     });
 
     it("updates tab state through the canonical update API and clears removal state by tab identity", () => {

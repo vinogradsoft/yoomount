@@ -78,7 +78,7 @@ function assignComponentDefaults(component) {
     component.html = null;
 }
 
-function createUiStub({createModel = null, defaultSpaceSelector = ""} = {}) {
+function createUiStub({createModel = null, defaultRole = null, defaultSpaceSelector = ""} = {}) {
     return {
         installUI(component) {
             assignComponentDefaults(component);
@@ -92,10 +92,10 @@ function createUiStub({createModel = null, defaultSpaceSelector = ""} = {}) {
             if (typeof role === 'string' && role.length > 0) {
                 return role;
             }
-            return null;
+            return defaultRole;
         },
         getDefaultRole() {
-            return null;
+            return defaultRole;
         },
         getRoleSelector(component, role) {
             return defaultSpaceSelector || null;
@@ -157,8 +157,8 @@ export function resetComponentUiStubState() {
     nextComponentId = 1;
 }
 
-export function createContainerUiStub() {
-    return createUiStub();
+export function createContainerUiStub(options = {}) {
+    return createUiStub(options);
 }
 
 export function createToolUiStub() {

@@ -254,13 +254,22 @@ export default class Container extends Component {
         }
         let resolvedRole = this.ui.resolveRole(this, requestedRole);
         if (typeof resolvedRole !== "string" || resolvedRole.length < 1) {
-            return false;
+            resolvedRole = null;
         }
-        if (typeof component.getRole !== "function" || component.getRole() !== resolvedRole) {
+        if (requestedRole != null && resolvedRole == null) {
             return false;
         }
 
-        let roleChildren = this.getChildrenInRole(resolvedRole);
+        let componentRole = typeof component.getRole === "function" ? component.getRole() : null;
+        if (componentRole !== resolvedRole) {
+            return false;
+        }
+
+        let roleChildren = this.components.filter((current) => {
+            return current != null
+            && typeof current.getRole === "function"
+            && current.getRole() === resolvedRole;
+        });
         let sourceIndex = roleChildren.indexOf(component);
         if (sourceIndex === -1 || index < 0 || index >= roleChildren.length) {
             return false;
