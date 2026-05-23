@@ -235,11 +235,6 @@ export default class Component {
         return null;
     }
 
-    containsPoint(x, y) {
-        let rect = this.html.get().getBoundingClientRect();
-        return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
-    }
-
     setBus(bus) {
         let oldValue = this.bus;
         this.bus = bus;
@@ -339,17 +334,6 @@ export default class Component {
         return this.ui.getHtml(this);
     }
 
-    setHtml(html) {
-        let oldValue = this.html;
-        this.html = html;
-        let event = new PropertyEvent(this, this.contextSupport.HTML_CHANGED, oldValue, html);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    isHtmlEmpty() {
-        return typeof this.html === "undefined";
-    }
-
     setMenu(menu) {
         if (menu === this) {
             throw new Error('Component ' + menu + " added himself!");
@@ -373,10 +357,6 @@ export default class Component {
 
     transform(initiator) {
         throw new Error("Component.transform(initiator) not implemented.");
-    }
-
-    getContextSupport() {
-        return this.contextSupport;
     }
 
     getId() {

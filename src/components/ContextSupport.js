@@ -12,7 +12,6 @@ export default class ContextSupport {
             this.COMPONENT_ADDED = 'COMPONENT_ADDED';
             this.COMPONENT_REMOVED = 'COMPONENT_REMOVED';
             this.COMPONENT_INDEX_CHANGED = 'COMPONENT_INDEX_CHANGED';
-            this.HTML_CHANGED = 'HTML_CHANGED';
             this.MODEL_CHANGED = 'MODEL_CHANGED';
             this.MENU_MANAGER_CHANGED = 'MENU_MANAGER_CHANGED';
             this.HIERARCHY_MANAGER_CHANGED = 'HIERARCHY_MANAGER_CHANGED';

@@ -367,7 +367,7 @@ export default class ComponentUI {
 
     rebuildHtml(component) {
         let oldElement = this.resolveElement(component);
-        if (component.isHtmlEmpty() && oldElement == null) {
+        if (typeof component.html === "undefined" && oldElement == null) {
             return;
         }
 
