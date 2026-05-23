@@ -582,4 +582,124 @@ describe("PluginLoader", () => {
         });
     });
 
+    it("emits target-addressed update lifecycle messages", () => {
+        vi.useFakeTimers();
+        try {
+            let instanceRegistry = new PluginInstanceRegistry();
+            let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+            let router = new BusRouter();
+            let sender = {
+                sendMessage: vi.fn()
+            };
+            let registry = new BusPluginRegistry(
+                instanceRegistry,
+                instanceResolver,
+                router
+            );
+            let entryPoint = {
+                createPlugin: vi.fn(() => ({
+                    getName() {
+                        return "LazyPanel";
+                    }
+                }))
+            };
+            let strategyRecord = {
+                name: "module",
+                requestedName: "module",
+                fallback: false,
+                strategy: {
+                    clear: vi.fn(),
+                    resolve: vi.fn(() => entryPoint)
+                }
+            };
+            let loader = new PluginLoader(registry, {
+                select() {
+                    return strategyRecord;
+                }
+            }, new PluginDefinitionRegistry());
+
+            router.setSender(sender);
+            registry.register({
+                getName() {
+                    return "LazyPanel";
+                }
+            });
+            loader.setSender(sender);
+
+            loader.update({
+                meta: {
+                    target: {
+                        pluginId: "LazyPanel",
+                        instanceId: null
+                    },
+                    self: {
+                        src: "dist/lazy-panel.js",
+                        type: "module"
+                    }
+                }
+            });
+
+            expect(sender.sendMessage).toHaveBeenCalledWith({
+                head: "job",
+                body: {
+                    name: "UPDATE_START",
+                    family: "runtime",
+                    room: "platform.lifecycle",
+                    meta: {
+                        target: {
+                            pluginId: "LazyPanel",
+                            instanceId: null
+                        },
+                        self: {
+                            src: "dist/lazy-panel.js",
+                            type: "module"
+                        }
+                    },
+                    priority: 1
+                }
+            });
+
+            loader.processUpdate(null, {
+                meta: {
+                    target: {
+                        pluginId: "LazyPanel",
+                        instanceId: null
+                    },
+                    self: {
+                        src: "dist/lazy-panel.js",
+                        type: "module"
+                    }
+                }
+            }, {
+                getAttribute() {
+                    return "dist/lazy-panel.js";
+                },
+                tagName: "SCRIPT"
+            }, strategyRecord);
+
+            expect(sender.sendMessage).toHaveBeenCalledWith({
+                head: "job",
+                body: {
+                    name: "UPDATE_COMPLETE",
+                    family: "runtime",
+                    room: "platform.lifecycle",
+                    meta: {
+                        target: {
+                            pluginId: "LazyPanel",
+                            instanceId: null
+                        },
+                        self: {
+                            src: "dist/lazy-panel.js",
+                            type: "module"
+                        }
+                    },
+                    priority: 1
+                }
+            });
+        } finally {
+            vi.clearAllTimers();
+            vi.useRealTimers();
+        }
+    });
+
 });

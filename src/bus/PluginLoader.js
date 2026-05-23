@@ -231,7 +231,7 @@ export default class PluginLoader {
     }
 
     processUpdate(e, event, src, strategyRecord) {
-        let meta = event.meta;
+        let meta = normalizeProvisioningMeta(event.meta);
         let value = this.resolvePlugin(event, src, 'update', strategyRecord);
         if (value == null) {
             return;
@@ -249,7 +249,7 @@ export default class PluginLoader {
             loader.processRemove(e);
         }, 0, e, this);
         this.sessionManager.addTask(e);
-        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_START, e.meta, {
+        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_START, normalizeProvisioningMeta(e.meta), {
             priority: 1
         }));
     }
