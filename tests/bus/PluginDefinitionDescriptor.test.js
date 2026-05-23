@@ -182,11 +182,23 @@ describe("PluginDefinitionDescriptor", () => {
         })).toBe("rightPanel");
 
         expect(resolvePluginDefinitionReferenceInstanceId({
+            pluginId: "LazyPanel",
+            instanceId: null
+        })).toBe(null);
+
+        expect(resolvePluginDefinitionReferenceInstanceId({
             target: {
                 pluginId: "LazyPanel",
                 instanceId: "rightPanel"
             }
         })).toBe("rightPanel");
+
+        expect(resolvePluginDefinitionReferenceInstanceId({
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: null
+            }
+        })).toBe(null);
 
         expect(() => resolvePluginDefinitionReferenceInstanceId({
             target: {

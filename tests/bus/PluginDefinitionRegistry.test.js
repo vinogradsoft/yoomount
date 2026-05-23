@@ -39,6 +39,10 @@ describe("PluginDefinitionRegistry", () => {
         expect(registry.register(beta)).toMatchObject({pluginId: "beta"});
         expect(registry.getDefinitions()).toHaveLength(2);
         expect(registry.getDefinition("alpha")).toMatchObject({pluginId: "alpha"});
+        expect(registry.getDefinition({
+            pluginId: "alpha",
+            instanceId: null
+        })).toMatchObject({pluginId: "alpha"});
         expect(registry.hasDefinition("beta")).toBe(true);
         expect(registry.remove("alpha")).toMatchObject({pluginId: "alpha"});
         expect(registry.getDefinition("alpha")).toBe(null);

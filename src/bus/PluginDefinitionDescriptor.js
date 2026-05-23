@@ -455,9 +455,21 @@ export function resolvePluginDefinitionReferenceInstanceId(input = null) {
         throw new Error("Plugin definition reference instance identity must use instanceId");
     }
 
-    return resolveString(target != null ? target.instanceId : null)
-        || resolveString(definition.instanceId)
-        || resolvePluginDefinitionInstanceId(definition);
+    let targetInstanceId = resolveString(target != null ? target.instanceId : null);
+    if (targetInstanceId != null) {
+        return targetInstanceId;
+    }
+
+    let ownInstanceId = resolveString(definition.instanceId);
+    if (ownInstanceId != null) {
+        return ownInstanceId;
+    }
+
+    if ((target != null && hasOwn(target, "instanceId")) || hasOwn(definition, "instanceId")) {
+        return null;
+    }
+
+    return resolvePluginDefinitionInstanceId(definition);
 }
 
 export function createPluginDefinitionDescriptor(input = null) {
