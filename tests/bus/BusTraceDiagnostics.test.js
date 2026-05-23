@@ -81,6 +81,18 @@ describe("BusTraceDiagnostics", () => {
         expect(diagnostics.totalRecords).toBe(5);
         expect(diagnostics.tracedCount).toBe(4);
         expect(diagnostics.untracedCount).toBe(1);
+        expect(diagnostics.summary).toEqual({
+            totalRecords: 5,
+            traced: 4,
+            untraced: 1,
+            chainCount: 1,
+            uncorrelated: 1,
+            warnings: 3,
+            cycleCount: 0,
+            orphanCount: 1,
+            duplicateMessageIdCount: 1,
+            repeatedSignatureCount: 0
+        });
         expect(diagnostics.chains).toHaveLength(1);
         expect(diagnostics.chains[0]).toMatchObject({
             correlationId: "corr-1",
@@ -224,6 +236,7 @@ describe("BusTraceDiagnostics", () => {
                 messageIds: ["msg-width-1", "msg-width-2"]
             }]
         });
+        expect(diagnostics.summary.repeatedSignatureCount).toBe(1);
     });
 
     it("reports multi-message causality cycles", () => {
@@ -249,6 +262,11 @@ describe("BusTraceDiagnostics", () => {
                 cycleIndexes: [0, 1]
             })
         ]);
+        expect(diagnostics.summary).toMatchObject({
+            cycleCount: 1,
+            orphanCount: 0,
+            duplicateMessageIdCount: 0
+        });
         expect(diagnostics.messages[0]).toMatchObject({
             parentIndex: 1,
             childIndexes: [1]

@@ -719,7 +719,9 @@ Trace chain diagnostics строятся из recorder records через
 `getTraceDiagnostics(logKey)` и `getTraceChain(correlationId, logKey)`: они
 показывают messages, chains, causation edges, roots/orphans/duplicates,
 повторяющиеся semantic signatures внутри correlation chain и warnings без
-влияния на routing/replay.
+влияния на routing/replay. Top-level `summary` дает быстрые счетчики:
+`chainCount`, `cycleCount`, `orphanCount`, `duplicateMessageIdCount`,
+`repeatedSignatureCount`.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causality-cycle`,
 `causation-without-correlation` и `repeated-message-id` /

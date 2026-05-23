@@ -320,6 +320,39 @@ function appendChainSignature(signatures, node) {
     }
 }
 
+function countWarnings(warnings = [], code) {
+    return warnings.filter((warning) => warning != null && warning.code === code).length;
+}
+
+function createTraceSummary({
+    totalRecords,
+    tracedCount,
+    untracedCount,
+    chains = [],
+    uncorrelated = [],
+    warnings = []
+} = {}) {
+    let repeatedSignatureCount = 0;
+    for (let i = 0; i < chains.length; i++) {
+        repeatedSignatureCount += Array.isArray(chains[i].repeatedSignatures)
+            ? chains[i].repeatedSignatures.length
+            : 0;
+    }
+
+    return {
+        totalRecords: totalRecords,
+        traced: tracedCount,
+        untraced: untracedCount,
+        chainCount: chains.length,
+        uncorrelated: uncorrelated.length,
+        warnings: warnings.length,
+        cycleCount: countWarnings(warnings, "causality-cycle"),
+        orphanCount: countWarnings(warnings, "orphan-causation"),
+        duplicateMessageIdCount: countWarnings(warnings, "repeated-message-id"),
+        repeatedSignatureCount: repeatedSignatureCount
+    };
+}
+
 export function createBusTraceDiagnostics(records = []) {
     let items = Array.isArray(records) ? records : [];
     let nodes = [];
@@ -336,10 +369,20 @@ export function createBusTraceDiagnostics(records = []) {
     appendCycleWarnings(warnings, nodes);
 
     let grouped = buildChains(nodes);
+    let tracedCount = nodes.filter((node) => node.causality != null).length;
+    let untracedCount = nodes.filter((node) => node.causality == null).length;
     return {
         totalRecords: items.length,
-        tracedCount: nodes.filter((node) => node.causality != null).length,
-        untracedCount: nodes.filter((node) => node.causality == null).length,
+        tracedCount: tracedCount,
+        untracedCount: untracedCount,
+        summary: createTraceSummary({
+            totalRecords: items.length,
+            tracedCount: tracedCount,
+            untracedCount: untracedCount,
+            chains: grouped.chains,
+            uncorrelated: grouped.uncorrelated,
+            warnings: warnings
+        }),
         messages: nodes,
         chains: grouped.chains,
         uncorrelated: grouped.uncorrelated,

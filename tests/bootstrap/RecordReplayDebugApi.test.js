@@ -107,6 +107,12 @@ describe("RecordReplayDebugApi", () => {
                 toMessageId: "msg-select"
             })]
         })]);
+        expect(api.getTraceDiagnostics().summary).toMatchObject({
+            totalRecords: 2,
+            traced: 2,
+            chainCount: 1,
+            warnings: 0
+        });
         expect(api.getTraceChain("corr-open")).toEqual(expect.objectContaining({
             correlationId: "corr-open",
             messageCount: 2
