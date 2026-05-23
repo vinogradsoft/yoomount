@@ -49,13 +49,6 @@ export function resolvePluginInstanceId(plugin = null) {
         }
     }
 
-    if (typeof plugin.getInstanceName === "function") {
-        let instanceId = resolveString(plugin.getInstanceName());
-        if (instanceId != null) {
-            return instanceId;
-        }
-    }
-
     if (typeof plugin.getRuntimeInstanceId === "function") {
         let instanceId = resolveString(plugin.getRuntimeInstanceId());
         if (instanceId != null) {
@@ -65,10 +58,6 @@ export function resolvePluginInstanceId(plugin = null) {
 
     if (typeof plugin.instanceId === "string") {
         return resolveString(plugin.instanceId);
-    }
-
-    if (typeof plugin.instanceName === "string") {
-        return resolveString(plugin.instanceName);
     }
 
     return null;

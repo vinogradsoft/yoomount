@@ -32,10 +32,6 @@ export default class DeferredPluginEndpoint {
         return this.pluginId;
     }
 
-    getInstanceName() {
-        return this.instanceId;
-    }
-
     getType() {
         let definition = this.getDefinitionDescriptor();
         return definition != null && typeof definition.pluginType === "string"

@@ -126,6 +126,9 @@ descriptor живого instance. Для deferred/catalog сценариев reg
 если у них есть canonical `runtime.instanceId`; старый `runtime.instanceName`
 читается только как transitional input. Lookup по одному `pluginId` остается
 fallback и не должен использоваться там, где нужен конкретный instance.
+Live runtime instance identity читается только из canonical API/fields:
+`getInstanceId()`, `getRuntimeInstanceId()` или `instanceId`. Runtime object
+`getInstanceName()` и `instanceName` не являются alias для instance identity.
 
 Если одному `pluginId` соответствует несколько definitions или deferred records,
 pluginId-only lookup не должен выбирать первый попавшийся record. В таких местах
