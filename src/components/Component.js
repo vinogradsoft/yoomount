@@ -149,6 +149,10 @@ export default class Component {
             return false;
         }
 
+        if (Object.prototype.hasOwnProperty.call(identity, "instanceName")) {
+            throw new Error("Component runtime instance identity must use instanceId");
+        }
+
         if (Object.prototype.hasOwnProperty.call(identity, "pluginId")) {
             this.setRuntimePluginId(identity.pluginId);
         }

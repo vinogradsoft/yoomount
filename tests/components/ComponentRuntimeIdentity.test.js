@@ -26,24 +26,31 @@ describe("Component runtime identity", () => {
         });
     });
 
-    it("does not treat direct instanceName input as runtime identity", () => {
+    it("rejects direct instanceName input as runtime identity", () => {
         let component = new Component();
 
         component.setRuntimeContract({
+            pluginId: "ExistingPane",
+            instanceId: "existingPane",
+            room: "workspace.existing"
+        });
+
+        expect(() => component.setRuntimeContract({
             pluginId: "InspectorPane",
             instanceName: "rightInspectorPane",
             room: "workspace.inspector"
-        });
+        })).toThrow("Component runtime instance identity must use instanceId");
 
         expect(component.getRuntimeIdentity()).toEqual({
-            pluginId: "InspectorPane",
-            instanceId: null,
-            room: "workspace.inspector"
+            pluginId: "ExistingPane",
+            instanceId: "existingPane",
+            room: "workspace.existing"
         });
         expect(component.toConfig()).toMatchObject({
             runtime: {
-                pluginId: "InspectorPane",
-                room: "workspace.inspector"
+                pluginId: "ExistingPane",
+                instanceId: "existingPane",
+                room: "workspace.existing"
             }
         });
         expect(component.toConfig().runtime).not.toHaveProperty("instanceName");

@@ -52,7 +52,7 @@
 задается как `runtime.instanceId`. Старый `runtime.instanceName` больше не
 является transitional input. Внутренний component API использует
 `setRuntimeInstanceId()` / `getRuntimeInstanceId()` и прямой runtime contract
-component instance не принимает `instanceName` как alias.
+component instance отклоняет `instanceName` как alias.
 
 `room` - это логическая область маршрутизации и кооперации. Несколько экземпляров
 одного `pluginId` могут принимать одинаковые semantic messages, если они находятся
