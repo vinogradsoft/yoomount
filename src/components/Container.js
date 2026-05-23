@@ -352,10 +352,6 @@ export default class Container extends Component {
         return this.removeComponentAt(idx);
     }
 
-    getComponents() {
-        return this.components;
-    }
-
     getComponentAt(idx) {
         if (this.components.length === 0) {
             return false;

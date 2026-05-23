@@ -195,6 +195,7 @@ Avoid root APIs that mirror internal implementation types such as:
 - `addTab(tab)`
 - `setLeafItem(item)`
 - `attachInternalNode(node)`
+- raw backing child arrays
 
 ### Identify roles before classes
 

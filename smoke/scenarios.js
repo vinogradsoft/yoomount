@@ -1791,8 +1791,8 @@
 
             output.push(component);
 
-            if (typeof component.getComponents === 'function') {
-                let children = component.getComponents() || [];
+            if (typeof component.getChildComponents === 'function') {
+                let children = component.getChildComponents() || [];
                 for (let i = 0; i < children.length; i++) {
                     collectComponents(children[i], output);
                 }
@@ -1846,8 +1846,8 @@
         }
 
         function clickRoot(menuBar, label) {
-            let rootItem = menuBar != null && typeof menuBar.getComponents === 'function'
-                ? menuBar.getComponents().find(function (item) {
+            let rootItem = menuBar != null && typeof menuBar.getMenuBarItems === 'function'
+                ? menuBar.getMenuBarItems().find(function (item) {
                     return item.getLabel() === label;
                 })
                 : null;

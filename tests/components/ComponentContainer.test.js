@@ -165,6 +165,7 @@ describe("Component and Container", () => {
         snapshot.splice(0, 1);
 
         expect(parent.getComponentCount()).toBe(2);
+        expect(parent.getComponents).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
         expect(parent.getChildrenByType(TestContainer)).toEqual([first]);
         expect(parent.getChildrenByType(OtherTestContainer)).toEqual([second]);
