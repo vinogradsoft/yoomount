@@ -13,6 +13,7 @@ import {
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig
 } from "./BusReplayRemap";
+import {createBusReplayFilterSummary} from "./BusReplayFilterDiagnostics";
 import {applyReplayPolicyDefaults} from "./ReplayPolicyConfig";
 import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 import {collectBusCausalityCycles} from "./BusCausalityGraph";
@@ -277,6 +278,7 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             normalizedName: normalizedName,
             family: classification.family,
             room: classification.room,
+            filterDecision: filterDecision,
             causality: resolveBusMessageCausality(remapDecision.raw),
             causalityKey: createBusMessageCausalityKey(remapDecision.raw, classification),
             remap: remapDecision.applied,
@@ -423,6 +425,11 @@ function createBusReplayPreflightFromContext(bus, records, context) {
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
     let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions);
     let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
+    let filterSummary = createBusReplayFilterSummary({
+        totalCount: Array.isArray(records) ? records.length : 0,
+        plan: normalized.plan,
+        skipped: normalized.skipped
+    });
 
     if (messageRouter != null) {
         for (let i = 0; i < normalized.plan.length; i++) {
@@ -459,6 +466,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         messageRouterAvailable: messageRouter != null,
         replayableCount: normalized.plan.length,
         skipped: normalized.skipped,
+        filterSummary: filterSummary,
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
         causalityWarnings: causalityWarnings,

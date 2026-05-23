@@ -785,6 +785,14 @@ message: allow by name/family/room, exclude by name/family/room или отсу�
 `workspace.document.selection`. Если room filter участвовал в решении,
 `filterDecision.roomMatches.allow` / `exclude` показывает конкретное правило
 room, которое совпало.
+Replay preflight дополнительно содержит `filterSummary`: общий счетчик records,
+сколько попало в replay plan, сколько skipped, распределение skipped reasons,
+распределение filter reasons и агрегаты room branch matches. Это быстрый
+debug-surface для проверки room replay: можно увидеть, что правило
+`allowRooms: ["workspace.document"]` реально собрало потомков вроде
+`workspace.document.selection`, не перебирая каждый skipped record вручную.
+Низкоуровневый helper `createBusReplayFilterSummary(...)` экспортируется через
+public bus namespace.
 `LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была

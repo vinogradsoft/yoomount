@@ -672,6 +672,35 @@ describe("BusReplay", () => {
                 }
             })
         })]);
+        expect(result.preflight.filterSummary).toEqual({
+            totalCount: 2,
+            replayableCount: 1,
+            skippedCount: 1,
+            skippedReasons: [{
+                reason: "not-allowlisted",
+                count: 1
+            }],
+            filterDecisionCount: 2,
+            allowedByFilterCount: 1,
+            blockedByFilterCount: 1,
+            filterReasons: [{
+                reason: "room-not-allowed",
+                count: 1
+            }],
+            roomMatches: {
+                allow: {
+                    count: 1,
+                    rules: [{
+                        rule: "workspace.document",
+                        count: 1
+                    }]
+                },
+                exclude: {
+                    count: 0,
+                    rules: []
+                }
+            }
+        });
     });
 
     it("skips transient records before replay filters unless explicitly included", async () => {
@@ -864,6 +893,23 @@ describe("BusReplay", () => {
         expect(result.ok).toBe(true);
         expect(sent).toHaveLength(1);
         expect(sent[0].body.room).toBe("workspace.document.selection");
+        expect(result.preflight.filterSummary).toMatchObject({
+            totalCount: 1,
+            replayableCount: 1,
+            skippedCount: 0,
+            filterDecisionCount: 1,
+            allowedByFilterCount: 1,
+            blockedByFilterCount: 0,
+            roomMatches: {
+                allow: {
+                    count: 1,
+                    rules: [{
+                        rule: "workspace",
+                        count: 1
+                    }]
+                }
+            }
+        });
     });
 
     it("applies context and instance id remap before route validation and send", async () => {
@@ -1330,6 +1376,32 @@ describe("BusReplay", () => {
                 }
             }
         }]);
+        expect(preflight.filterSummary).toEqual({
+            totalCount: 1,
+            replayableCount: 0,
+            skippedCount: 1,
+            skippedReasons: [{
+                reason: "not-allowlisted",
+                count: 1
+            }],
+            filterDecisionCount: 1,
+            allowedByFilterCount: 0,
+            blockedByFilterCount: 1,
+            filterReasons: [{
+                reason: "missing-positive-filter-match",
+                count: 1
+            }],
+            roomMatches: {
+                allow: {
+                    count: 0,
+                    rules: []
+                },
+                exclude: {
+                    count: 0,
+                    rules: []
+                }
+            }
+        });
         expect(result.ok).toBe(false);
         expect(routeChecks).toEqual([]);
         expect(sent).toEqual([]);

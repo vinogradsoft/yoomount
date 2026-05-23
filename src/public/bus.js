@@ -156,6 +156,9 @@ export {
     replayBusRecords
 } from "../bus/BusReplay";
 export {
+    createBusReplayFilterSummary
+} from "../bus/BusReplayFilterDiagnostics";
+export {
     applyBusReplayRemap,
     createBusReplayRemapDiagnostics,
     hasBusReplayRemapRules,
