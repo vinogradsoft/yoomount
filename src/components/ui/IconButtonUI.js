@@ -55,8 +55,7 @@ export default class IconButtonUI extends BasicButtonUI {
         let name = propertyEvent.getPropertyName();
         if (name === 'ICON_CHANGED') {
             let item = propertyEvent.getSource();
-            let count = item.getComponentCount();
-            if (count > 0) {
+            if (item.hasCustomContent()) {
                 return;
             }
             this.renderIcon(item, item.getHtml());

@@ -183,8 +183,7 @@ export default class MenuItemUI extends ToolUI {
         if (name === 'LABEL_CHANGED') {
 
             let item = propertyEvent.getSource();
-            let count = item.getComponentCount();
-            if (count > 0) {
+            if (item.hasCustomContent()) {
                 return;
             }
             this.renderLabel(item, item.getHtml());
@@ -205,8 +204,7 @@ export default class MenuItemUI extends ToolUI {
             }
 
             let item = propertyEvent.getSource();
-            let count = item.getComponentCount();
-            if (count > 0) {
+            if (item.hasCustomContent()) {
                 return;
             }
 
@@ -214,8 +212,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'SET_LABEL_INFO') {
 
             let item = propertyEvent.getSource();
-            let count = item.getComponentCount();
-            if (count > 0) {
+            if (item.hasCustomContent()) {
                 return;
             }
 
@@ -230,8 +227,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'POPUP_MENU_CHANGED') {
 
             let item = propertyEvent.getSource();
-            let count = item.getComponentCount();
-            if (count > 0) {
+            if (item.hasCustomContent()) {
                 return;
             }
 
@@ -251,8 +247,7 @@ export default class MenuItemUI extends ToolUI {
         } else if (name === 'COMPONENT_REMOVED') {
             let parent = propertyEvent.getSource();
 
-            let count = parent.getComponentCount();
-            if (count > 0) {
+            if (parent.hasCustomContent()) {
                 return;
             }
 

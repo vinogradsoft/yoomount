@@ -335,10 +335,6 @@ export default class Container extends Component {
         return removed;
     }
 
-    getComponentCount() {
-        return this.components.length;
-    }
-
     setHierarchyManager(hierarchyManager) {
         let oldValue = this.hierarchyManager;
         this.hierarchyManager = hierarchyManager;

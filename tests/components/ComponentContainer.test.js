@@ -83,9 +83,9 @@ describe("Component and Container", () => {
         let detached = new TestContainer();
         parent.add(child);
 
-        expect(parent.getComponentCount()).toBe(1);
+        expect(parent.getChildComponents()).toHaveLength(1);
         expect(parent.removeComponent(detached)).toBe(false);
-        expect(parent.getComponentCount()).toBe(1);
+        expect(parent.getChildComponents()).toHaveLength(1);
         expect(parent.getChildComponents()[0]).toBe(child);
     });
 
@@ -96,13 +96,13 @@ describe("Component and Container", () => {
 
         firstParent.add(child);
         expect(child.getParent()).toBe(firstParent);
-        expect(firstParent.getComponentCount()).toBe(1);
+        expect(firstParent.getChildComponents()).toHaveLength(1);
 
         secondParent.add(child);
 
         expect(child.getParent()).toBe(secondParent);
-        expect(firstParent.getComponentCount()).toBe(0);
-        expect(secondParent.getComponentCount()).toBe(1);
+        expect(firstParent.getChildComponents()).toHaveLength(0);
+        expect(secondParent.getChildComponents()).toHaveLength(1);
         expect(secondParent.getChildComponents()[0]).toBe(child);
     });
 
@@ -181,7 +181,8 @@ describe("Component and Container", () => {
         let snapshot = parent.getChildComponents();
         snapshot.splice(0, 1);
 
-        expect(parent.getComponentCount()).toBe(2);
+        expect(parent.getChildComponents()).toHaveLength(2);
+        expect(parent.getComponentCount).toBeUndefined();
         expect(parent.getComponents).toBeUndefined();
         expect(parent.getIndexOf).toBeUndefined();
         expect(parent.getComponent).toBeUndefined();

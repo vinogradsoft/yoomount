@@ -25,4 +25,8 @@ export default class IconButton extends AbstractButton {
     getIcon() {
         return this.icon;
     }
+
+    hasCustomContent() {
+        return this.getChildComponents().length > 0;
+    }
 }

@@ -26,6 +26,10 @@ export default class MenuItem extends Tool {
         return this.labelInfo;
     }
 
+    hasCustomContent() {
+        return this.getChildComponents().length > 0;
+    }
+
     setMenuManager(menuManager) {
         if (this.menuManager != null) {
             if (this.menu != null) {
