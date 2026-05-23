@@ -106,7 +106,21 @@ describe("RecordReplayDebugApi", () => {
             skippedCount: 0,
             replayableCount: 0,
             recordReasons: [],
-            filterReasons: []
+            filterReasons: [],
+            rooms: {
+                recorded: {
+                    count: 2,
+                    roomCount: 0,
+                    unscopedCount: 2,
+                    rooms: []
+                },
+                skipped: {
+                    count: 0,
+                    roomCount: 0,
+                    unscopedCount: 0,
+                    rooms: []
+                }
+            }
         });
         expect(api.getTraceDiagnostics().chains).toEqual([expect.objectContaining({
             correlationId: "corr-open",

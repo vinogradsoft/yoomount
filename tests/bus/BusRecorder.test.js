@@ -564,6 +564,26 @@ describe("BusRecorder", () => {
                 reason: "room-not-allowed",
                 count: 1
             }],
+            rooms: {
+                recorded: {
+                    count: 1,
+                    roomCount: 1,
+                    unscopedCount: 0,
+                    rooms: [{
+                        room: "workspace.document.selection",
+                        count: 1
+                    }]
+                },
+                skipped: {
+                    count: 1,
+                    roomCount: 1,
+                    unscopedCount: 0,
+                    rooms: [{
+                        room: "workspace.other",
+                        count: 1
+                    }]
+                }
+            },
             roomMatches: {
                 allow: {
                     count: 1,

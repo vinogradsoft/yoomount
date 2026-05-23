@@ -1,3 +1,5 @@
+import {createBusRoomCoverage} from "./BusRoomCoverageDiagnostics";
+
 function resolveArray(value = null) {
     return Array.isArray(value) ? value : [];
 }
@@ -94,6 +96,10 @@ export function createBusRecorderSummary(records = [], skipped = []) {
         semanticReasons: countMapToList(maps.semanticReasons, "reason"),
         familyReasons: countMapToList(maps.familyReasons, "reason"),
         filterReasons: countMapToList(maps.filterReasons, "reason"),
+        rooms: {
+            recorded: createBusRoomCoverage(recordedRecords),
+            skipped: createBusRoomCoverage(skippedRecords)
+        },
         roomMatches: {
             allow: createRoomMatchSummary(maps.allowRoomRules),
             exclude: createRoomMatchSummary(maps.excludeRoomRules)

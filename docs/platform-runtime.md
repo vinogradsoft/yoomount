@@ -828,9 +828,10 @@ Recorder records содержат `recordDecision`, построенный че�
 `createBusRecorderSummary(records, skipped)` агрегирует recorded/skipped
 records: сколько реально записано, сколько skipped, сколько replayable, какие
 recorder/semantic/family/filter reasons встретились и какие room branch rules
-совпали. `recordReplay.getRecorderSummary(key, skipped)` дает такой же summary
-по bus-scoped recorder log; skipped передаются явно, потому что recorder не
-хранит skipped records в основном log.
+совпали, а также room coverage отдельно для recorded и skipped.
+`recordReplay.getRecorderSummary(key, skipped)` дает такой же summary по
+bus-scoped recorder log; skipped передаются явно, потому что recorder не хранит
+skipped records в основном log.
 Перед allow/exclude фильтрами recorder применяет recordable family policy:
 `macro-record` по умолчанию использует профиль `semantic-commands`
 (`command`, `request`, `domain` fallback), `trace-domain` - `domain-trace`,

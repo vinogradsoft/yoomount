@@ -1,3 +1,5 @@
+import {createBusRoomCoverage} from "./BusRoomCoverageDiagnostics";
+
 function resolveObject(value = null) {
     return value != null && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
@@ -51,33 +53,10 @@ function pushBlockingReason(target, reason, count = 1) {
     });
 }
 
-function createRoomCoverage(items = []) {
-    let roomCounts = new Map();
-    let unscopedCount = 0;
-
-    for (let i = 0; i < items.length; i++) {
-        let item = resolveObject(items[i]);
-        let room = item != null ? resolveString(item.room) : null;
-        if (room == null) {
-            unscopedCount++;
-            continue;
-        }
-        incrementCount(roomCounts, room);
-    }
-
-    let rooms = countMapToList(roomCounts, "room");
-    return {
-        count: items.length,
-        roomCount: rooms.length,
-        unscopedCount: unscopedCount,
-        rooms: rooms
-    };
-}
-
 function createRoomCoverageSummary(routeDiagnostics = [], skipped = []) {
     return {
-        replayable: createRoomCoverage(routeDiagnostics),
-        skipped: createRoomCoverage(skipped)
+        replayable: createBusRoomCoverage(routeDiagnostics),
+        skipped: createBusRoomCoverage(skipped)
     };
 }
 
