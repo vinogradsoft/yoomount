@@ -434,6 +434,8 @@ describe("Instruments", () => {
 
         expect(tool).not.toBe(usefulChild);
         expect(tool.getId()).toBe("tool-a");
+        expect(instruments.getToolByActionCommand(tool.getActionCommand())).toBe(tool);
+        expect(instruments.getComponentOf).toBeUndefined();
     });
 
 });

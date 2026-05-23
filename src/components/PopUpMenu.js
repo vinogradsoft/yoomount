@@ -74,7 +74,7 @@ export default class PopUpMenu extends Container {
         return null;
     }
 
-    getComponentOf(label) {
+    getMenuItemByLabel(label) {
         let items = this.getMenuItems();
         if (items.length === 0) {
             return null;

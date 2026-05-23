@@ -265,7 +265,7 @@ export default class Instruments extends Panel {
         return this.selectedModel.isDisabled(id);
     }
 
-    getComponentOf(command) {
+    getToolByActionCommand(command) {
         let tools = this.getTools();
         if (tools.length === 0) {
             return null;

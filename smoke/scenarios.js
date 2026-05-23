@@ -1814,17 +1814,17 @@
             let parts = typeof path === 'string' && path.length > 0
                 ? path.split('/')
                 : [];
-            if (parts.length === 0 || menuBar == null || typeof menuBar.getComponentOf !== 'function') {
+            if (parts.length === 0 || menuBar == null || typeof menuBar.getMenuBarItemByLabel !== 'function') {
                 return null;
             }
 
-            let current = menuBar.getComponentOf(parts[0]);
+            let current = menuBar.getMenuBarItemByLabel(parts[0]);
             for (let i = 1; i < parts.length; i++) {
                 let menu = current != null && typeof current.getMenu === 'function'
                     ? current.getMenu()
                     : null;
-                current = menu != null && typeof menu.getComponentOf === 'function'
-                    ? menu.getComponentOf(parts[i])
+                current = menu != null && typeof menu.getMenuItemByLabel === 'function'
+                    ? menu.getMenuItemByLabel(parts[i])
                     : null;
             }
 
@@ -1977,7 +1977,7 @@
             }
 
             await waitFor(function () {
-                let devRoot = menuBar.getComponentOf('Dev');
+                let devRoot = menuBar.getMenuBarItemByLabel('Dev');
                 let alpha = getMenuItemByPath(menuBar, 'Dev/Targets/Alpha');
                 let beta = getMenuItemByPath(menuBar, 'Dev/Targets/Beta');
                 return devRoot != null &&

@@ -15,9 +15,10 @@ describe("PopUpMenu", () => {
         popupMenu.add(unrelated);
         popupMenu.add(target);
 
-        expect(popupMenu.getComponentOf("Open")).toBe(target);
-        expect(() => popupMenu.getComponentOf("Missing")).not.toThrow();
-        expect(popupMenu.getComponentOf("Missing")).toBe(null);
+        expect(popupMenu.getComponentOf).toBeUndefined();
+        expect(popupMenu.getMenuItemByLabel("Open")).toBe(target);
+        expect(() => popupMenu.getMenuItemByLabel("Missing")).not.toThrow();
+        expect(popupMenu.getMenuItemByLabel("Missing")).toBe(null);
     });
 
     it("exposes menu items as a snapshot of direct menu item children", () => {

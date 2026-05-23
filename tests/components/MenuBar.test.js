@@ -77,9 +77,9 @@ function createCreateEvent(menuItem, params) {
 }
 
 function getNestedMenuItem(menuBar, rootLabel, itemLabel) {
-    let rootItem = menuBar.getComponentOf(rootLabel);
+    let rootItem = menuBar.getMenuBarItemByLabel(rootLabel);
     let menu = rootItem != null ? rootItem.getMenu() : null;
-    return menu != null ? menu.getComponentOf(itemLabel) : null;
+    return menu != null ? menu.getMenuItemByLabel(itemLabel) : null;
 }
 
 function getMenuItemByPath(menuBar, path) {
@@ -88,13 +88,13 @@ function getMenuItemByPath(menuBar, path) {
         return null;
     }
 
-    let current = menuBar.getComponentOf(parts[0]);
+    let current = menuBar.getMenuBarItemByLabel(parts[0]);
     for (let i = 1; i < parts.length; i++) {
         let menu = current != null && typeof current.getMenu === "function"
             ? current.getMenu()
             : null;
-        current = menu != null && typeof menu.getComponentOf === "function"
-            ? menu.getComponentOf(parts[i])
+        current = menu != null && typeof menu.getMenuItemByLabel === "function"
+            ? menu.getMenuItemByLabel(parts[i])
             : null;
     }
 
@@ -152,9 +152,12 @@ describe("MenuBar", () => {
             }]
         });
 
-        let file = menuBar.getComponentOf("File");
-        let edit = menuBar.getComponentOf("Edit");
+        let file = menuBar.getMenuBarItemByLabel("File");
+        let edit = menuBar.getMenuBarItemByLabel("Edit");
 
+        expect(menuBar.getComponentOf).toBeUndefined();
+        expect(menuBar.getComponentByPath).toBeUndefined();
+        expect(menuBar.getMenuEntryByPath("File")).toBe(file);
         expect(menuBar.toggleItemSelectionById(file.getId())).toBe(true);
         expect(menuBar.isSelected(0)).toBe(true);
 
@@ -635,7 +638,7 @@ describe("MenuBar", () => {
             }]
         });
 
-        expect(menuBar.getComponentOf("File")).toBe(null);
+        expect(menuBar.getMenuBarItemByLabel("File")).toBe(null);
         expect(menuBar.menuHandler.commandStorage.has(actionCommand)).toBe(false);
         expect(openItem.actionListeners.has(menuBar.menuHandler)).toBe(false);
         expect(openItem.getActionCommand()).toBe(null);

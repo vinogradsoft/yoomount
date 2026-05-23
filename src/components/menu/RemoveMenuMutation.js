@@ -44,7 +44,7 @@ export default class RemoveMenuMutation {
 
     applyPopUpMenu(component, assistant) {
         let label = assistant.nextMenuItem();
-        let menuItem = component.getComponentOf(label);
+        let menuItem = component.getMenuItemByLabel(label);
         if (menuItem == null) {
             return;
         }

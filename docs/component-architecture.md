@@ -202,6 +202,8 @@ Avoid root APIs that mirror internal implementation types such as:
 - raw child removal by global index or generic id
 - generic child type lookup where the caller needs a domain-specific child type
 - generic child id lookup where the caller needs a domain-specific child type
+- generic `getComponentOf(...)` names where label, command, id, or path have
+  different domain meanings
 
 ### Identify roles before classes
 

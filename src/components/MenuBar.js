@@ -65,7 +65,7 @@ export default class MenuBar extends Container {
 
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
-            let menubarItem = this.getComponentOf(item);
+            let menubarItem = this.getMenuBarItemByLabel(item);
 
             if (menubarItem != null) {
                 menubarItem.visit(this.menuMutationAssistant);
@@ -92,7 +92,7 @@ export default class MenuBar extends Container {
             let removedItems = this.collectBoundMenuItemsForPath(execParams != null ? execParams.path : null);
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
-            let menubarItem = this.getComponentOf(item);
+            let menubarItem = this.getMenuBarItemByLabel(item);
 
             if (menubarItem != null) {
                 this.menuMutationAssistant.external(menubarItem);
@@ -121,7 +121,7 @@ export default class MenuBar extends Container {
             let execParams = Object.assign({}, menus[i]);
             this.menuMutationAssistant.setExecutionParams(execParams);
             let item = this.menuMutationAssistant.nextMenuItem();
-            let menubarItem = this.getComponentOf(item);
+            let menubarItem = this.getMenuBarItemByLabel(item);
 
             if (menubarItem != null) {
                 this.menuMutationAssistant.external(menubarItem);
@@ -258,7 +258,7 @@ export default class MenuBar extends Container {
         return this.selectedModel;
     }
 
-    getComponentOf(label) {
+    getMenuBarItemByLabel(label) {
         let items = this.getMenuBarItems();
         if (items.length === 0) {
             return null;
@@ -273,7 +273,7 @@ export default class MenuBar extends Container {
         return null;
     }
 
-    getComponentByPath(path) {
+    getMenuEntryByPath(path) {
         let parts = typeof path === "string" && path.length > 0
             ? path.split("/")
             : [];
@@ -281,13 +281,13 @@ export default class MenuBar extends Container {
             return null;
         }
 
-        let current = this.getComponentOf(parts[0]);
+        let current = this.getMenuBarItemByLabel(parts[0]);
         for (let i = 1; i < parts.length; i++) {
             let menu = current != null && typeof current.getMenu === "function"
                 ? current.getMenu()
                 : null;
-            current = menu != null && typeof menu.getComponentOf === "function"
-                ? menu.getComponentOf(parts[i])
+            current = menu != null && typeof menu.getMenuItemByLabel === "function"
+                ? menu.getMenuItemByLabel(parts[i])
                 : null;
         }
 
@@ -295,7 +295,7 @@ export default class MenuBar extends Container {
     }
 
     collectBoundMenuItemsForPath(path) {
-        let root = this.getComponentByPath(path);
+        let root = this.getMenuEntryByPath(path);
         let output = [];
         this.collectBoundMenuItems(root, output);
         return output;
