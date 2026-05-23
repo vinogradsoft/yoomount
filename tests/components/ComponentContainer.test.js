@@ -77,13 +77,14 @@ describe("Component and Container", () => {
         expect(component.getMenu()).toBe(null);
     });
 
-    it("returns false when removing a missing child id instead of throwing on non-empty containers", () => {
+    it("returns false when removing a detached child instead of throwing on non-empty containers", () => {
         let parent = new TestContainer();
         let child = new TestContainer();
+        let detached = new TestContainer();
         parent.add(child);
 
         expect(parent.getComponentCount()).toBe(1);
-        expect(parent.removeComponentOf("missing-child-id")).toBe(false);
+        expect(parent.removeComponent(detached)).toBe(false);
         expect(parent.getComponentCount()).toBe(1);
         expect(parent.getChildComponents()[0]).toBe(child);
     });
@@ -103,6 +104,25 @@ describe("Component and Container", () => {
         expect(firstParent.getComponentCount()).toBe(0);
         expect(secondParent.getComponentCount()).toBe(1);
         expect(secondParent.getChildComponents()[0]).toBe(child);
+    });
+
+    it("moves child ownership by component identity when sibling ids match", () => {
+        let firstParent = new TestContainer();
+        let secondParent = new TestContainer();
+        let firstChild = new TestContainer();
+        let secondChild = new TestContainer();
+
+        firstChild.setId("same-child-id");
+        secondChild.setId("same-child-id");
+
+        firstParent.add(firstChild);
+        firstParent.add(secondChild);
+        secondParent.add(secondChild);
+
+        expect(firstParent.getChildComponents()).toEqual([firstChild]);
+        expect(secondParent.getChildComponents()).toEqual([secondChild]);
+        expect(firstChild.getParent()).toBe(firstParent);
+        expect(secondChild.getParent()).toBe(secondParent);
     });
 
     it("propagates bus runtime services to already attached children", () => {
@@ -166,6 +186,8 @@ describe("Component and Container", () => {
         expect(parent.getIndexOf).toBeUndefined();
         expect(parent.getComponent).toBeUndefined();
         expect(parent.getComponentAt).toBeUndefined();
+        expect(parent.removeComponentAt).toBeUndefined();
+        expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
         expect(parent.getChildrenByType(TestContainer)).toEqual([first]);
         expect(parent.getChildrenByType(OtherTestContainer)).toEqual([second]);

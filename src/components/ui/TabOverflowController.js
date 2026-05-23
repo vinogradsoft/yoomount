@@ -396,10 +396,7 @@ export default class TabOverflowController {
         for (let i = 0; i < this.popupEntries.length; i++) {
             let menuItem = this.popupEntries[i];
             menuItem.removeActionListener(this.popupActionHandler);
-        }
-
-        while (this.popupMenu.getComponentCount() > 0) {
-            this.popupMenu.removeComponentAt(this.popupMenu.getComponentCount() - 1);
+            this.popupMenu.removeComponent(menuItem);
         }
 
         this.popupEntries = [];

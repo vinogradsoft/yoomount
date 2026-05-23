@@ -214,7 +214,7 @@ export default class Container extends Component {
         }
         let parent = component.getParent();
         if (parent != null) {
-            parent.removeComponentOf(component.getId());
+            parent.removeComponent(component);
         }
 
         component.setRole(role);
@@ -315,12 +315,14 @@ export default class Container extends Component {
         return true;
     }
 
-    removeComponentAt(idx) {
-        if (this.components.length === 0) {
-            return null;
+    removeComponent(comp) {
+        if (comp == null || typeof comp.getParent !== "function" || comp.getParent() !== this) {
+            return false;
         }
-        if (idx < 0 || idx >= this.components.length) {
-            throw new Error(idx + " violates the boundaries of the component array!");
+
+        let idx = this.components.indexOf(comp);
+        if (idx === -1) {
+            return false;
         }
 
         let removed = this.components.splice(idx, 1)[0];
@@ -331,25 +333,6 @@ export default class Container extends Component {
         removed.setRole(null);
         removed.setBus(null);
         return removed;
-    }
-
-    removeComponent(comp) {
-        let parent = comp.getParent();
-        if (parent === this) {
-            this.removeComponentOf(comp.getId());
-        }
-    }
-
-    removeComponentOf(id) {
-        if (this.components.length === 0) {
-            return false;
-        }
-        let idx = this.components.findIndex(i => i.getId() === id);
-        if (idx === -1) {
-            return false;
-        }
-
-        return this.removeComponentAt(idx);
     }
 
     getComponentCount() {
