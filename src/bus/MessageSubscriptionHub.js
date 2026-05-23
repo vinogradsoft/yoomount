@@ -74,6 +74,10 @@ function appendSubscribers(target, subscribers = null) {
     }
 }
 
+function resolveRoomFromKey(roomKey = null) {
+    return roomKey === UNSCOPED_ROUTE_KEY ? null : roomKey;
+}
+
 export default class MessageSubscriptionHub {
 
     constructor() {
@@ -162,25 +166,130 @@ export default class MessageSubscriptionHub {
     }
 
     appendSubscribersForRoute(target, subscribersByFamily, family = null, room = null) {
+        let routeEntries = this.collectSubscriberRouteEntries(subscribersByFamily, family, room);
+        for (let i = 0; i < routeEntries.length; i++) {
+            appendSubscribers(target, routeEntries[i].subscribers);
+        }
+    }
+
+    collectSubscriberRouteEntries(subscribersByFamily, family = null, room = null) {
         let subscribersByScope = subscribersByFamily.get(resolveFamilyKey(family));
         if (!(subscribersByScope instanceof Map) || subscribersByScope.size === 0) {
-            return;
+            return [];
         }
 
+        let routeEntries = [];
         let exactSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.EXACT);
         if (exactSubscribers instanceof Map) {
-            appendSubscribers(target, exactSubscribers.get(resolveRoomKey(room)));
+            this.appendSubscriberRouteEntry(
+                routeEntries,
+                family,
+                TRANSPORT_MESSAGE_SCOPES.EXACT,
+                resolveRoomKey(room),
+                exactSubscribers.get(resolveRoomKey(room))
+            );
         }
 
         let branchSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.BRANCH);
         let roomKeys = resolveRoomRouteKeys(room);
         for (let i = 0; i < roomKeys.length; i++) {
-            appendSubscribers(target, branchSubscribers instanceof Map ? branchSubscribers.get(roomKeys[i]) : null);
+            this.appendSubscriberRouteEntry(
+                routeEntries,
+                family,
+                TRANSPORT_MESSAGE_SCOPES.BRANCH,
+                roomKeys[i],
+                branchSubscribers instanceof Map ? branchSubscribers.get(roomKeys[i]) : null
+            );
         }
 
         let globalSubscribers = subscribersByScope.get(TRANSPORT_MESSAGE_SCOPES.GLOBAL);
         if (globalSubscribers instanceof Map) {
-            appendSubscribers(target, globalSubscribers.get(UNSCOPED_ROUTE_KEY));
+            this.appendSubscriberRouteEntry(
+                routeEntries,
+                family,
+                TRANSPORT_MESSAGE_SCOPES.GLOBAL,
+                UNSCOPED_ROUTE_KEY,
+                globalSubscribers.get(UNSCOPED_ROUTE_KEY)
+            );
+        }
+
+        return routeEntries;
+    }
+
+    appendSubscriberRouteEntry(target, family, scope, roomKey, subscribers = null) {
+        if (!Array.isArray(subscribers) || subscribers.length === 0) {
+            return;
+        }
+
+        target.push({
+            family: family,
+            familyKey: resolveFamilyKey(family),
+            scope: scope,
+            room: resolveRoomFromKey(roomKey),
+            roomKey: roomKey,
+            subscribers: subscribers
+        });
+    }
+
+    getDeliveryDiagnostics(message) {
+        let routeDescriptor = resolveRouteDescriptor(message);
+        let subscribersByFamily = this.subscribersByMessageName.get(routeDescriptor.name);
+        let routes = [];
+        let subscribers = [];
+
+        if (subscribersByFamily instanceof Map && subscribersByFamily.size > 0) {
+            this.appendDeliveryDiagnosticsForFamily(
+                routes,
+                subscribers,
+                subscribersByFamily,
+                routeDescriptor.family,
+                routeDescriptor.room,
+                false
+            );
+
+            if (routeDescriptor.family != null) {
+                this.appendDeliveryDiagnosticsForFamily(
+                    routes,
+                    subscribers,
+                    subscribersByFamily,
+                    null,
+                    routeDescriptor.room,
+                    true
+                );
+            }
+        }
+
+        return {
+            name: routeDescriptor.name,
+            family: routeDescriptor.family,
+            room: routeDescriptor.room,
+            routeCount: routes.length,
+            subscriberCount: subscribers.length,
+            routes: routes
+        };
+    }
+
+    appendDeliveryDiagnosticsForFamily(
+        targetRoutes,
+        targetSubscribers,
+        subscribersByFamily,
+        family,
+        room,
+        familyFallback
+    ) {
+        let routeEntries = this.collectSubscriberRouteEntries(subscribersByFamily, family, room);
+        for (let i = 0; i < routeEntries.length; i++) {
+            let entry = routeEntries[i];
+            appendSubscribers(targetSubscribers, entry.subscribers);
+            targetRoutes.push({
+                family: entry.family,
+                familyKey: entry.familyKey,
+                scope: entry.scope,
+                room: entry.room,
+                roomKey: entry.roomKey,
+                familyFallback: familyFallback === true,
+                subscriberCount: entry.subscribers.length
+            });
         }
     }
 

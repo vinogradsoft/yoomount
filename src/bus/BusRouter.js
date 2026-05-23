@@ -20,13 +20,20 @@ import {
 } from "./BusMessageDescriptor";
 import {
     isFanOutMessage,
-    isOwnerRoutedMessage
+    isOwnerRoutedMessage,
+    resolveMessageRoutingPolicy
 } from "./MessageRoutingPolicy";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
 import {resolvePluginId} from "./PluginIdentity";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
 const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
+
+export const BUS_ROUTE_TYPES = Object.freeze({
+    OWNER: "owner",
+    FAN_OUT: "fan-out",
+    UNKNOWN: "unknown"
+});
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
@@ -40,6 +47,20 @@ function resolveFamilyKey(family = null) {
 
 function resolveRouteKey(room = null) {
     return room == null ? UNSCOPED_ROUTE_KEY : room;
+}
+
+function resolveRoomFromRouteKey(roomKey = null) {
+    return roomKey === UNSCOPED_ROUTE_KEY ? null : roomKey;
+}
+
+function resolveRouteType(route = null) {
+    if (route instanceof MessageHandlerBinding) {
+        return BUS_ROUTE_TYPES.OWNER;
+    }
+    if (route instanceof MessageSubscriptionHub) {
+        return BUS_ROUTE_TYPES.FAN_OUT;
+    }
+    return route != null ? BUS_ROUTE_TYPES.UNKNOWN : null;
 }
 
 export default class BusRouter {
@@ -108,16 +129,17 @@ export default class BusRouter {
     }
 
     assertRoute(message) {
-        let messageName = typeof message === "string" ? resolveString(message) : resolveBusMessageName(message);
-        let family = typeof message === "string" ? null : resolveBusMessageFamily(message);
-        let room = typeof message === "string" ? null : resolveBusMessageRoom(message);
-        let route = this.resolveRoute(messageName, family, room, this.shouldAllowRouteFallback({
-            family: family,
-            room: room
-        }));
+        let descriptor = this.createDispatchRouteDescriptor(message);
+        let match = this.resolveRouteMatch(
+            descriptor.name,
+            descriptor.family,
+            descriptor.room,
+            descriptor.allowFallback
+        );
+        let route = match.route;
 
         if (route == null) {
-            throw new Error(this.createUnregisteredMessageError(messageName, family, room));
+            throw new Error(this.createUnregisteredMessageError(descriptor.name, descriptor.family, descriptor.room));
         }
 
         return route;
@@ -280,6 +302,54 @@ export default class BusRouter {
     }
 
     resolveRoute(messageName, family = null, room = null, allowFallback = true) {
+        return this.resolveRouteMatch(messageName, family, room, allowFallback).route;
+    }
+
+    getRouteDiagnostics(message) {
+        let descriptor = this.createDispatchRouteDescriptor(message);
+        let match = this.resolveRouteMatch(
+            descriptor.name,
+            descriptor.family,
+            descriptor.room,
+            descriptor.allowFallback
+        );
+        let delivery = match.route instanceof MessageSubscriptionHub
+            && typeof match.route.getDeliveryDiagnostics === "function"
+            ? match.route.getDeliveryDiagnostics(typeof message === "string"
+                ? {
+                    name: descriptor.name,
+                    family: descriptor.family,
+                    room: descriptor.room
+                }
+                : message)
+            : null;
+
+        return {
+            name: descriptor.name,
+            family: descriptor.family,
+            room: descriptor.room,
+            policy: descriptor.policy,
+            allowFallback: descriptor.allowFallback,
+            routeFound: match.route != null,
+            routeType: resolveRouteType(match.route),
+            selected: match.selected,
+            attempts: match.attempts,
+            delivery: delivery
+        };
+    }
+
+    createDispatchRouteDescriptor(message) {
+        let descriptor = {
+            name: typeof message === "string" ? resolveString(message) : resolveBusMessageName(message),
+            family: typeof message === "string" ? null : resolveBusMessageFamily(message),
+            room: typeof message === "string" ? null : resolveBusMessageRoom(message)
+        };
+        descriptor.policy = resolveMessageRoutingPolicy(descriptor);
+        descriptor.allowFallback = this.shouldAllowRouteFallback(descriptor);
+        return descriptor;
+    }
+
+    resolveRouteMatch(messageName, family = null, room = null, allowFallback = true) {
         let roomKeys = allowFallback === true
             ? resolveRoomRouteKeys(room, {
                 includeUnscoped: true
@@ -288,27 +358,74 @@ export default class BusRouter {
         let families = family != null && allowFallback === true
             ? [family, null]
             : [family];
+        let exactRoomKey = resolveRouteKey(room);
+        let attempts = [];
 
         for (let i = 0; i < families.length; i++) {
             let currentFamily = families[i];
             for (let j = 0; j < roomKeys.length; j++) {
                 let bucket = this.getFamilyBucket(messageName, currentFamily, false);
+                let attempt = this.createRouteAttemptDiagnostic({
+                    requestedFamily: family,
+                    requestedRoomKey: exactRoomKey,
+                    family: currentFamily,
+                    roomKey: roomKeys[j],
+                    bucketFound: bucket instanceof Map,
+                    routeFound: false
+                });
                 if (!(bucket instanceof Map)) {
+                    attempts.push(attempt);
                     continue;
                 }
 
                 let route = bucket.get(roomKeys[j]) || null;
+                attempt.routeFound = route != null;
+                attempt.routeType = resolveRouteType(route);
+                attempt.reason = route != null ? "matched" : "room-route-missing";
+                attempts.push(attempt);
+
                 if (route != null) {
-                    return route;
+                    return {
+                        route: route,
+                        selected: attempt,
+                        attempts: attempts
+                    };
                 }
             }
         }
 
-        if (allowFallback !== true && room != null) {
-            return this.resolveExactRoute(messageName, family, room);
-        }
+        return {
+            route: null,
+            selected: null,
+            attempts: attempts
+        };
+    }
 
-        return null;
+    createRouteAttemptDiagnostic({
+        requestedFamily = null,
+        requestedRoomKey = UNSCOPED_ROUTE_KEY,
+        family = null,
+        roomKey = UNSCOPED_ROUTE_KEY,
+        bucketFound = false,
+        routeFound = false,
+        routeType = null,
+        reason = null
+    } = {}) {
+        let familyFallback = requestedFamily !== family;
+        let roomFallback = requestedRoomKey !== roomKey;
+        return {
+            family: family,
+            familyKey: resolveFamilyKey(family),
+            room: resolveRoomFromRouteKey(roomKey),
+            roomKey: roomKey,
+            fallback: familyFallback || roomFallback,
+            familyFallback: familyFallback,
+            roomFallback: roomFallback,
+            bucketFound: bucketFound === true,
+            routeFound: routeFound === true,
+            routeType: routeType,
+            reason: reason != null ? reason : (bucketFound === true ? "room-route-missing" : "family-route-missing")
+        };
     }
 
     resolveAcceptMessageMap(plugin) {

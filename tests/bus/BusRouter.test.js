@@ -213,6 +213,44 @@ describe("BusRouter", () => {
         expect(plugin.handler).not.toHaveBeenCalled();
     });
 
+    it("explains why owner-routed dispatch does not use fallback routes", () => {
+        let router = new BusRouter();
+        let plugin = createAcceptingPlugin("PING", vi.fn(), {
+            family: "command"
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(router.getRouteDiagnostics({
+            name: "PING",
+            family: "command",
+            room: "workspace.editor"
+        })).toEqual({
+            name: "PING",
+            family: "command",
+            room: "workspace.editor",
+            policy: "owner",
+            allowFallback: false,
+            routeFound: false,
+            routeType: null,
+            selected: null,
+            delivery: null,
+            attempts: [{
+                family: "command",
+                familyKey: "command",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                fallback: false,
+                familyFallback: false,
+                roomFallback: false,
+                bucketFound: true,
+                routeFound: false,
+                routeType: null,
+                reason: "room-route-missing"
+            }]
+        });
+    });
+
     it("keeps room fallback for unclassified accepted routes", () => {
         let router = new BusRouter();
         let plugin = createAcceptingPlugin("PING");
@@ -337,6 +375,101 @@ describe("BusRouter", () => {
             payload: {version: 1}
         });
         expect(globalSubscriber.handler).toHaveBeenCalledTimes(3);
+    });
+
+    it("explains fan-out route fallback and subscriber scope matches", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let exactSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace.editor.panel",
+            scope: "exact"
+        });
+        let branchSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace.editor",
+            scope: "branch"
+        });
+        let globalSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            scope: "global"
+        });
+
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(exactSubscriber);
+        router.subscribeDeclaredMessages(branchSubscriber);
+        router.subscribeDeclaredMessages(globalSubscriber);
+
+        let diagnostics = router.getRouteDiagnostics({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor.panel"
+        });
+
+        expect(diagnostics).toMatchObject({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor.panel",
+            policy: "fan-out",
+            allowFallback: true,
+            routeFound: true,
+            routeType: "fan-out",
+            selected: {
+                family: null,
+                familyKey: "__unclassified__",
+                room: null,
+                roomKey: "__unscoped__",
+                fallback: true,
+                familyFallback: true,
+                roomFallback: true,
+                routeFound: true,
+                routeType: "fan-out",
+                reason: "matched"
+            },
+            delivery: {
+                name: "TOPIC_CHANGED",
+                family: "event",
+                room: "workspace.editor.panel",
+                routeCount: 3,
+                subscriberCount: 3
+            }
+        });
+        expect(diagnostics.attempts.map((attempt) => attempt.reason)).toEqual([
+            "family-route-missing",
+            "family-route-missing",
+            "family-route-missing",
+            "family-route-missing",
+            "room-route-missing",
+            "room-route-missing",
+            "room-route-missing",
+            "matched"
+        ]);
+        expect(diagnostics.delivery.routes).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                family: null,
+                familyKey: "__unclassified__",
+                scope: "exact",
+                room: "workspace.editor.panel",
+                roomKey: "workspace.editor.panel",
+                familyFallback: true,
+                subscriberCount: 1
+            }),
+            expect.objectContaining({
+                family: null,
+                familyKey: "__unclassified__",
+                scope: "branch",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                familyFallback: true,
+                subscriberCount: 1
+            }),
+            expect.objectContaining({
+                family: null,
+                familyKey: "__unclassified__",
+                scope: "global",
+                room: null,
+                roomKey: "__unscoped__",
+                familyFallback: true,
+                subscriberCount: 1
+            })
+        ]));
     });
 
     it("includes branch subscribers for descendant published messages", () => {

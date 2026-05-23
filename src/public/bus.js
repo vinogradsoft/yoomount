@@ -1,6 +1,7 @@
 export {default as Bus} from "../bus/Bus";
 export {default as BusDispatcher} from "../bus/BusDispatcher";
 export {default as BusRouter} from "../bus/BusRouter";
+export {BUS_ROUTE_TYPES} from "../bus/BusRouter";
 export {default as CapabilityResolver} from "../bus/CapabilityResolver";
 export {default as DeferredPluginEndpoint} from "../bus/DeferredPluginEndpoint";
 export {default as DeferredPluginRuntime} from "../bus/DeferredPluginRuntime";
