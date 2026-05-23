@@ -613,12 +613,14 @@ unclassified family. Если команда отправлена в `workspace.
 fallback относится к fan-out/observer path, где несколько подписчиков осознанно
 слушают ветку rooms.
 
-`BusRouter.getRouteDiagnostics(message)` показывает, как runtime искал route:
-какая routing policy применена, разрешен ли fallback, какие family/room ключи
-проверялись, какой route выбран и является ли он owner или fan-out. Для fan-out
-route diagnostics также включает delivery view: какие подписчики совпали через
-`exact`, `branch` и `global` scope. Это debug-контракт; он не меняет доставку и
-не подменяет будущую causality/cycle policy.
+`BusRouter.getRouteDiagnostics(message)` и debug API
+`__CH_BOOTSTRAP_DEBUG__.runtime.getRouteDiagnostics(message)` показывают, как
+runtime искал route: какая routing policy применена, разрешен ли fallback, какие
+family/room ключи проверялись, какой route выбран и является ли он owner или
+fan-out. Для fan-out route diagnostics также включает delivery view: какие
+подписчики совпали через `exact`, `branch` и `global` scope. Это
+debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle
+policy.
 
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:

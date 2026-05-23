@@ -88,6 +88,14 @@ describe("RuntimeDebugApi", () => {
             }]
         };
         let sent = [];
+        let routeDiagnosticsMessage = null;
+        let routeDiagnostics = {
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor",
+            policy: "fan-out",
+            routeFound: true
+        };
         let sender = {
             sendMessage(message) {
                 sent.push(message);
@@ -127,6 +135,14 @@ describe("RuntimeDebugApi", () => {
                 clearDispatchErrorLog() {
                     dispatchErrorLogCleared = true;
                     dispatchErrorLog = [];
+                },
+                getMessageRouter() {
+                    return {
+                        getRouteDiagnostics(message) {
+                            routeDiagnosticsMessage = message;
+                            return routeDiagnostics;
+                        }
+                    };
                 },
                 getCausalityPolicy() {
                     return {
@@ -168,6 +184,16 @@ describe("RuntimeDebugApi", () => {
         });
         expect(api.getBus()).toBe(runtime.bus);
         expect(api.getDispatchErrorLog()).toBe(dispatchErrorLog);
+        expect(api.getRouteDiagnostics({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor"
+        })).toBe(routeDiagnostics);
+        expect(routeDiagnosticsMessage).toEqual({
+            name: "TOPIC_CHANGED",
+            family: "event",
+            room: "workspace.editor"
+        });
         let health = api.getHealth({
             deferred: {
                 includeOptional: true

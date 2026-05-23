@@ -97,6 +97,16 @@ function resolveDispatchErrorLog(getRuntime = null) {
         : [];
 }
 
+function resolveRouteDiagnostics(getRuntime = null, message = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    let router = bus != null && typeof bus.getMessageRouter === "function"
+        ? bus.getMessageRouter()
+        : null;
+    return router != null && typeof router.getRouteDiagnostics === "function"
+        ? router.getRouteDiagnostics(message)
+        : null;
+}
+
 function isCausalityPolicyEnabled(policy = null) {
     return policy != null && policy.enabled !== false && policy.mode !== "off";
 }
@@ -315,6 +325,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
             if (bus != null && typeof bus.clearDispatchErrorLog === "function") {
                 bus.clearDispatchErrorLog();
             }
+        },
+        getRouteDiagnostics(message) {
+            return resolveRouteDiagnostics(getRuntime, message);
         },
         getHealth(options = {}) {
             let assembly = null;
