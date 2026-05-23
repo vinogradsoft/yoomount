@@ -1185,7 +1185,9 @@ export default class DragEngine {
         setTimeout(function () {
             this.manager.oldParentCurrentDragged = this.manager.currentDragged.getParent();
 
-            let roleName = this.manager.oldParentCurrentDragged.getChildRoleName(this.component);
+            let roleName = typeof this.component.getRole === "function"
+                ? this.component.getRole()
+                : null;
             this.manager.oldRoleName = roleName;
             this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexInRole(this.component, roleName);
             let roleElement = this.manager.oldParentCurrentDragged.getRoleTarget(roleName);

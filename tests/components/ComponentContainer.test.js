@@ -188,6 +188,7 @@ describe("Component and Container", () => {
         expect(parent.getComponent).toBeUndefined();
         expect(parent.getComponentAt).toBeUndefined();
         expect(parent.getChildrenByType).toBeUndefined();
+        expect(parent.getChildRoleName).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
