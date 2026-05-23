@@ -44,6 +44,52 @@ function resolveString(value) {
         : null;
 }
 
+function hasOwn(value, propertyName) {
+    return Object.prototype.hasOwnProperty.call(value, propertyName);
+}
+
+function assertNoRegisterMetaIdentityAliases(registerMeta = null) {
+    if (registerMeta == null || typeof registerMeta !== "object") {
+        return;
+    }
+
+    if (hasOwn(registerMeta, "pluginId")
+        || hasOwn(registerMeta, "instanceId")
+        || hasOwn(registerMeta, "instanceName")) {
+        throw new Error("Plugin definition registerMeta identity must be declared in target");
+    }
+
+    let target = registerMeta.target != null && typeof registerMeta.target === "object"
+        ? registerMeta.target
+        : null;
+    if (target != null && hasOwn(target, "instanceName")) {
+        throw new Error("Plugin definition registerMeta target instance identity must use instanceId");
+    }
+}
+
+function assertDefinitionInstanceNameAliases(definition = null) {
+    if (definition == null || typeof definition !== "object") {
+        return;
+    }
+
+    if (hasOwn(definition, "instanceName")) {
+        throw new Error("Plugin definition instance identity must use instanceId");
+    }
+
+    let target = definition.target != null && typeof definition.target === "object"
+        ? definition.target
+        : null;
+    if (target != null && hasOwn(target, "instanceName")) {
+        throw new Error("Plugin definition target instance identity must use instanceId");
+    }
+
+    assertNoRegisterMetaIdentityAliases(
+        definition.registerMeta != null && typeof definition.registerMeta === "object"
+            ? definition.registerMeta
+            : null
+    );
+}
+
 function resolveNonNegativeInteger(value) {
     return typeof value === "number" && Number.isFinite(value) && value >= 0
         ? Math.floor(value)
@@ -301,7 +347,7 @@ function normalizeRuntimeIdentity(runtime = null, instanceId = null) {
     let normalized = runtime != null && typeof runtime === "object"
         ? cloneDescriptorValue(runtime)
         : {};
-    if (Object.prototype.hasOwnProperty.call(normalized, "instanceName")) {
+    if (hasOwn(normalized, "instanceName")) {
         throw new Error("Plugin definition runtime instance identity must use instanceId");
     }
     let resolvedInstanceId = resolveString(instanceId)
@@ -317,17 +363,14 @@ function normalizeRuntimeIdentity(runtime = null, instanceId = null) {
 }
 
 function normalizeRegisterMeta(registerMeta = null, pluginId = null, instanceId = null) {
+    assertNoRegisterMetaIdentityAliases(registerMeta);
     let normalized = registerMeta != null && typeof registerMeta === "object"
         ? cloneDescriptorValue(registerMeta)
         : {};
-    delete normalized.pluginId;
-    delete normalized.instanceId;
-    delete normalized.instanceName;
 
     let currentTarget = normalized.target != null && typeof normalized.target === "object"
         ? cloneDescriptorValue(normalized.target)
         : {};
-    delete currentTarget.instanceName;
     normalized.target = {
         ...currentTarget,
         pluginId: pluginId,
@@ -343,6 +386,7 @@ export function resolvePluginDefinitionInstanceId(input = null) {
     if (definition == null || typeof definition !== "object") {
         return null;
     }
+    assertDefinitionInstanceNameAliases(definition);
 
     let runtime = definition.runtime != null && typeof definition.runtime === "object"
         ? definition.runtime
@@ -356,7 +400,7 @@ export function resolvePluginDefinitionInstanceId(input = null) {
     let target = definition.target != null && typeof definition.target === "object"
         ? definition.target
         : null;
-    if (runtime != null && Object.prototype.hasOwnProperty.call(runtime, "instanceName")) {
+    if (runtime != null && hasOwn(runtime, "instanceName")) {
         throw new Error("Plugin definition runtime instance identity must use instanceId");
     }
 

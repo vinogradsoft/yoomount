@@ -164,13 +164,12 @@ free-command меню переносит этот runtime target в `meta.target
 
 Plugin definition `registerMeta` тоже хранит runtime identity только в
 `registerMeta.target.pluginId` и `registerMeta.target.instanceId`. Top-level
-`registerMeta.pluginId`/`registerMeta.instanceId`/`registerMeta.instanceName` не
-являются runtime contract; descriptor normalizer удаляет их, а resolver instance
-identity их не читает. Definition-level `target.instanceName` также не считается
-instance identity; если definition использует target, instance задается через
-`target.instanceId`. Top-level `definition.instanceName` также не является
-instance identity. В plugin definitions instance identity задается через
-`runtime.instanceId`.
+`registerMeta.pluginId`/`registerMeta.instanceId`/`registerMeta.instanceName`
+не являются runtime contract и отклоняются. `registerMeta.target.instanceName`
+и definition-level `target.instanceName` также отклоняются: если definition
+использует target, instance задается через `target.instanceId`. Top-level
+`definition.instanceName` не является canonical input и отклоняется. В plugin
+definitions instance identity задается через `runtime.instanceId`.
 `registerMeta.self`, `registerMeta.loader` и
 `registerMeta.dependency` остаются соседними секциями metadata, но не источниками
 identity.
