@@ -186,11 +186,12 @@ runtime instance. Несколько assembly entries одного `pluginId` д
 `presentation.placementArea`. Top-level `placementArea` в assembly не является
 частью runtime config contract и отклоняется как неоднозначный legacy input.
 Top-level `pluginId`/`instanceId`/`instanceName` в assembly entry тоже не являются
-canonical input и отклоняются. Все instance identity поля внутри одного assembly
-entry (`target.instanceId`, `runtime.instanceId`, transitional
-`runtime.instanceName`, `overrides.runtime.instanceId` и transitional
-`overrides.runtime.instanceName`) должны указывать на один и тот же runtime
-participant. Normalized assembly entries хранят identity только в `target`;
+canonical input и отклоняются. Все canonical instance identity поля внутри одного
+assembly entry (`target.instanceId`, `runtime.instanceId` и
+`overrides.runtime.instanceId`) должны указывать на один и тот же runtime
+participant. `runtime.instanceName` и `overrides.runtime.instanceName` в assembly
+entry не являются transitional input и отклоняются. Normalized assembly entries
+хранят identity только в `target`;
 downstream assembly consumers должны читать их через runtime target helpers.
 Assembly lookup references могут использовать
 короткую форму `{pluginId, instanceId}` или wrapper `{target: {...}}`, но не обе

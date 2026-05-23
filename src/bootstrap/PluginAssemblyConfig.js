@@ -72,12 +72,17 @@ function collectAssemblyEntryInstanceIdentityValues(entry = null) {
         ? overrides.runtime
         : null;
 
+    if (runtime != null && Object.prototype.hasOwnProperty.call(runtime, "instanceName")) {
+        throw new Error("Assembly entry runtime instance identity must use instanceId");
+    }
+    if (overrideRuntime != null && Object.prototype.hasOwnProperty.call(overrideRuntime, "instanceName")) {
+        throw new Error("Assembly entry overrides.runtime instance identity must use instanceId");
+    }
+
     return [
         resolveString(target != null ? target.instanceId : null),
         resolveString(runtime != null ? runtime.instanceId : null),
-        resolveString(runtime != null ? runtime.instanceName : null),
-        resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null),
-        resolveString(overrideRuntime != null ? overrideRuntime.instanceName : null)
+        resolveString(overrideRuntime != null ? overrideRuntime.instanceId : null)
     ].filter((value) => value != null);
 }
 

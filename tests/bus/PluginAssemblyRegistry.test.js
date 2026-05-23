@@ -223,7 +223,17 @@ describe("PluginAssemblyRegistry", () => {
         }])).toThrow("Plugin assembly identity must be declared in target");
     });
 
-    it("rejects entries with inconsistent instance identity", () => {
+    it("rejects entries with instanceName identity aliases in runtime overrides", () => {
+        expect(() => new PluginAssemblyRegistry([{
+            target: {
+                pluginId: "GenericPanel",
+                instanceId: "leftPanel"
+            },
+            runtime: {
+                instanceName: "leftPanel"
+            }
+        }])).toThrow("Plugin assembly runtime instance identity must use instanceId");
+
         expect(() => new PluginAssemblyRegistry([{
             target: {
                 pluginId: "GenericPanel",
@@ -234,7 +244,7 @@ describe("PluginAssemblyRegistry", () => {
                     instanceName: "rightPanel"
                 }
             }
-        }])).toThrow("Plugin assembly instance identity fields must agree");
+        }])).toThrow("Plugin assembly overrides.runtime instance identity must use instanceId");
     });
 
 });

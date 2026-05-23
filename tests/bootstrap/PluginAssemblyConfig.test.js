@@ -477,7 +477,35 @@ describe("PluginAssemblyConfig", () => {
         });
     });
 
-    it("rejects assembly entries with split instance identity", () => {
+    it("rejects assembly entries with instanceName identity aliases in runtime overrides", () => {
+        expect(() => normalizePluginAssemblyConfig({
+            catalog: [{
+                pluginId: "GenericPanel",
+                pluginType: "visible",
+                runtime: {
+                    lazyLoad: true
+                },
+                self: {
+                    src: "dist/generic-panel.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            }],
+            assembly: [{
+                target: {
+                    pluginId: "GenericPanel",
+                    instanceId: "leftPanel"
+                },
+                runtime: {
+                    instanceName: "leftPanel"
+                }
+            }]
+        })).toThrow("Assembly entry runtime instance identity must use instanceId");
+
         let config = {
             catalog: [{
                 pluginId: "GenericPanel",
@@ -509,7 +537,7 @@ describe("PluginAssemblyConfig", () => {
         };
 
         expect(() => normalizePluginAssemblyConfig(config))
-            .toThrow("Assembly entry instance identity fields must agree");
+            .toThrow("Assembly entry overrides.runtime instance identity must use instanceId");
         expect(diagnosePluginAssemblyConfig(config)).toEqual({
             healthy: false,
             summary: {
@@ -522,7 +550,7 @@ describe("PluginAssemblyConfig", () => {
             issues: [
                 expect.objectContaining({
                     code: "assembly-normalization-failed",
-                    message: "Assembly entry instance identity fields must agree"
+                    message: "Assembly entry overrides.runtime instance identity must use instanceId"
                 })
             ]
         });
