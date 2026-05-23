@@ -144,6 +144,46 @@ describe("Component and Container", () => {
         expect(parent.getChildIndexInRole(mainB, "secondary")).toBe(-1);
     });
 
+    it("moves an existing child by role-relative index without moving other roles", () => {
+        let parent = new SlottedTestContainer();
+        let mainA = new TestContainer();
+        let secondary = new TestContainer();
+        let mainB = new TestContainer();
+        let mainC = new TestContainer();
+
+        parent.addTo("main", mainA);
+        parent.addTo("secondary", secondary);
+        parent.addTo("main", mainB);
+        parent.addTo("main", mainC);
+
+        expect(parent.moveChildToRoleIndex(mainA, "main", 2)).toBe(true);
+
+        expect(parent.getChildrenInRole("main")).toEqual([mainB, mainC, mainA]);
+        expect(parent.getComponentAt(0)).toBe(mainB);
+        expect(parent.getComponentAt(1)).toBe(secondary);
+        expect(parent.getComponentAt(2)).toBe(mainC);
+        expect(parent.getComponentAt(3)).toBe(mainA);
+    });
+
+    it("rejects invalid role-relative child moves", () => {
+        let parent = new SlottedTestContainer();
+        let otherParent = new SlottedTestContainer();
+        let mainA = new TestContainer();
+        let secondary = new TestContainer();
+        let detached = new TestContainer();
+
+        parent.addTo("main", mainA);
+        parent.addTo("secondary", secondary);
+
+        expect(parent.moveChildToRoleIndex(detached, "main", 0)).toBe(false);
+        expect(otherParent.moveChildToRoleIndex(mainA, "main", 0)).toBe(false);
+        expect(parent.moveChildToRoleIndex(mainA, "secondary", 0)).toBe(false);
+        expect(parent.moveChildToRoleIndex(mainA, "main", -1)).toBe(false);
+        expect(parent.moveChildToRoleIndex(mainA, "main", 1)).toBe(false);
+        expect(parent.getChildrenInRole("main")).toEqual([mainA]);
+        expect(parent.getChildrenInRole("secondary")).toEqual([secondary]);
+    });
+
     it("falls back to role-relative insert ordering when roles differ", () => {
         let parent = new SlottedTestContainer();
         let first = new TestContainer();

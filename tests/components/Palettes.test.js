@@ -193,6 +193,32 @@ describe("Palettes", () => {
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
     });
 
+    it("reorders slots without moving useful non-slot children", () => {
+        let palettes = new Palettes();
+        let usefulChild = new TopBar();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+        third.setId("slot-c");
+
+        palettes.add(first);
+        palettes.addTo("body", usefulChild);
+        palettes.add(second);
+        palettes.add(third);
+
+        expect(palettes.moveSlotToIndex("slot-a", 2)).toBe(true);
+
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-b",
+            "slot-c",
+            "slot-a"
+        ]);
+        expect(palettes.getComponentAt(1)).toBe(usefulChild);
+    });
+
     it("drops slot reorder through palettes public api and preserves selection", () => {
         let palettes = new Palettes();
         let first = new Slot();

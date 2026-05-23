@@ -127,11 +127,10 @@ export default class HorizontalDndStrip extends Container {
             return true;
         }
 
-        let moved = items.splice(fromIndex, 1)[0];
-        items.splice(toIndex, 0, moved);
-
-        let nonItems = this.components.filter((component) => !(component instanceof HorizontalDndItem));
-        this.components = items.concat(nonItems);
+        let moved = items[fromIndex];
+        if (!this.moveChildToRoleIndex(moved, "items", toIndex)) {
+            return false;
+        }
         this.transform(this);
         return true;
     }

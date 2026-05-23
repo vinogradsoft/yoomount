@@ -238,6 +238,63 @@ export default class Container extends Component {
         return anchorIndex === -1 ? this.components.length : anchorIndex;
     }
 
+    moveChildToRoleIndex(component, role = null, index = null) {
+        if (component == null || typeof component.getParent !== "function" || component.getParent() !== this) {
+            return false;
+        }
+        if (!Number.isInteger(index)) {
+            return false;
+        }
+
+        let requestedRole = null;
+        if (typeof role === "string" && role.length > 0) {
+            requestedRole = role;
+        } else if (typeof component.getRole === "function") {
+            requestedRole = component.getRole();
+        }
+        let resolvedRole = this.ui.resolveRole(this, requestedRole);
+        if (typeof resolvedRole !== "string" || resolvedRole.length < 1) {
+            return false;
+        }
+        if (typeof component.getRole !== "function" || component.getRole() !== resolvedRole) {
+            return false;
+        }
+
+        let roleChildren = this.getChildrenInRole(resolvedRole);
+        let sourceIndex = roleChildren.indexOf(component);
+        if (sourceIndex === -1 || index < 0 || index >= roleChildren.length) {
+            return false;
+        }
+        if (sourceIndex === index) {
+            return true;
+        }
+
+        let orderedRoleChildren = roleChildren.slice();
+        let moved = orderedRoleChildren.splice(sourceIndex, 1)[0];
+        orderedRoleChildren.splice(index, 0, moved);
+
+        let queue = orderedRoleChildren.slice();
+        this.components = this.components.map((current) => {
+            return current != null
+            && typeof current.getRole === "function"
+            && current.getRole() === resolvedRole
+                ? queue.shift()
+                : current;
+        });
+
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_INDEX_CHANGED, {
+            child: component,
+            role: resolvedRole,
+            index: sourceIndex
+        }, {
+            child: component,
+            role: resolvedRole,
+            index: index
+        });
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
     removeComponentAt(idx) {
         if (this.components.length === 0) {
             return null;

@@ -437,11 +437,11 @@ export default class Palettes extends Panel {
         }
 
         let selectedSlotId = this.getSelectedSlotId();
-        let moved = slots.splice(fromIndex, 1)[0];
-        slots.splice(toIndex, 0, moved);
-
-        let nonSlots = this.components.filter((component) => !(component instanceof Slot));
-        this.components = slots.concat(nonSlots);
+        let moved = slots[fromIndex];
+        let movedResult = this.moveChildToRoleIndex(moved, moved.getRole(), toIndex);
+        if (!movedResult) {
+            return false;
+        }
 
         if (selectedSlotId != null) {
             let selectedModel = this.getSelectedModel();
@@ -453,7 +453,7 @@ export default class Palettes extends Panel {
             }
         }
 
-        this.transform(this); //TODO:  что ui на модель не подписан?? метод отстой
+        this.transform(this);
         return true;
     }
 
