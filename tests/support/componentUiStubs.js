@@ -67,10 +67,6 @@ class TestToolModel {
 function assignComponentDefaults(component) {
     component.id = "test-component-" + nextComponentId;
     nextComponentId += 1;
-    component.layoutManager = {
-        layout() {
-        }
-    };
     component.hierarchyManager = {
         buildHierarchy() {
         }

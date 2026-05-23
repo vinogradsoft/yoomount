@@ -31,7 +31,6 @@ export default class PluginUI extends ComponentUI {
         let id = this.createId();
         component.setId('cmln-' + id);
         this.installListeners(component);
-        component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);
         this.createHtml(component);

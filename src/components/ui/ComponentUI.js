@@ -1,5 +1,4 @@
 import HierarchyManager from "../HierarchyManager";
-import LayoutManager from "../LayoutManager";
 import $ from "../../utils/DOMUtils.js";
 import {cloneTemplateElement} from "./TemplateSupport";
 import {getTemplateRoleSelector, validateRoleTemplate} from "./RoleTemplate";
@@ -22,17 +21,12 @@ export default class ComponentUI {
         }
         this.compHandler = componentHandler;
         this.hierarchyManager = this.createHierarchyManager();
-        this.layoutManager = this.createLayoutManager();
         this.template = null;
         this.dragEngine = DragEngine.getInstance();
     }
 
     createHierarchyManager() {
         return new HierarchyManager();
-    }
-
-    createLayoutManager() {
-        return new LayoutManager();
     }
 
     createId() {
@@ -673,7 +667,6 @@ export default class ComponentUI {
         let id = this.createId();
         component.setId('cmln-' + id);
         this.installListeners(component);
-        component.setLayoutManager(this.layoutManager);
         component.setHierarchyManager(this.hierarchyManager);
         this.installModels(component);
         this.createHtml(component);

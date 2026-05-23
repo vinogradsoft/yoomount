@@ -26,7 +26,6 @@ export default class ContextSupport {
             this.SELECTED_HOVER = 'SELECTED_HOVER';
             this.DOWN = 'DOWN';
             this.RENDERER_ADDED = 'RENDERER_ADDED';
-            this.LAYOUT_MANAGER_CHANGED = 'LAYOUT_MANAGER_CHANGED';
             this.BOUNDS_CHANGED = 'BOUNDS_CHANGED';
             this.LOCATION_CHANGED = 'LOCATION_CHANGED';
             this.supports = new WeakMap();

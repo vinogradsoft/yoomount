@@ -9,7 +9,6 @@ export default class Container extends Component {
         super();
         this.components = [];
         this.hierarchyManager;
-        this.layoutManager;
         this.parent = null;
         this.roleOverrides = new Map();
         this.dropZonePrograms = [];
@@ -120,7 +119,6 @@ export default class Container extends Component {
 
     transform(initiator) {
         if (this.components.length > 0) {
-            this.layoutManager.layout(this);
             this.hierarchyManager.buildHierarchy(this.components, initiator);
         }
         this.ui.transform(this);
@@ -308,13 +306,6 @@ export default class Container extends Component {
         let oldValue = this.hierarchyManager;
         this.hierarchyManager = hierarchyManager;
         let event = new PropertyEvent(this, this.contextSupport.HIERARCHY_MANAGER_CHANGED, oldValue, hierarchyManager);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    setLayoutManager(layoutManager) {
-        let oldValue = this.layoutManager;
-        this.layoutManager = layoutManager;
-        let event = new PropertyEvent(this, this.contextSupport.LAYOUT_MANAGER_CHANGED, oldValue, layoutManager);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
