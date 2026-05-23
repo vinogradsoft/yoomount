@@ -570,10 +570,14 @@ export default class PlatformBootstrap {
     }
 
     resolveRuntimeChildren(component) {
-        if (component == null || !Array.isArray(component.components)) {
+        if (component == null || typeof component.getChildComponents !== "function") {
             return [];
         }
-        return component.components.filter((child) => child != null && typeof child === "object");
+        let children = component.getChildComponents();
+        if (!Array.isArray(children)) {
+            return [];
+        }
+        return children.filter((child) => child != null && typeof child === "object");
     }
 
     resolveRuntimeParticipant(component, componentTransportParticipantFactory) {

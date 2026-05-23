@@ -1821,6 +1821,23 @@ describe("PlatformBootstrap", () => {
         })).toBe(null);
     });
 
+    it("resolves runtime children through the public child snapshot contract", () => {
+        let bootstrap = new PlatformBootstrap();
+        let child = new ProjectPanel();
+        let component = {
+            getChildComponents() {
+                return [child, null, "not-a-component"];
+            }
+        };
+        Object.defineProperty(component, "components", {
+            get() {
+                throw new Error("raw child storage must not be accessed");
+            }
+        });
+
+        expect(bootstrap.resolveRuntimeChildren(component)).toEqual([child]);
+    });
+
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {
         let env = loadDistEnv("studio");
         let nodes = collectComponentNodes(env);
