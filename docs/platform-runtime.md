@@ -222,7 +222,15 @@ route table diagnostics, текущую causality policy и live causality diagn
 summary в `healthy/status/summary/issues/checks`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
-rooms и owner/fan-out/unknown routes. `checks.causalityPolicy.diagnostics`
+rooms и owner/fan-out/unknown routes. Routing health дополнительно проверяет
+структуру route table: owner route должен иметь runtime identity владельца,
+fan-out route должен иметь runtime identity publisher-а, subscribers должны
+иметь runtime identity, а unknown route type становится error issue.
+Эти routing issues попадают в общий плоский `issues` список и в
+`checks.routing.issues`; счетчики лежат в `summary.routingIssues`,
+`summary.routingErrors` и `summary.routingWarnings`. Пустой fan-out route без
+подписчиков сам по себе не считается health issue: publisher может быть
+объявлен раньше подписчиков. `checks.causalityPolicy.diagnostics`
 показывает тот же snapshot, что `runtime.getCausalityPolicyDiagnostics()`, а
 `summary` содержит компактные счетчики tracked correlations/signatures,
 repeated signatures и близость к limit. Эти счетчики сами по себе не делают
@@ -233,8 +241,8 @@ health unhealthy. Layout config можно диагностировать чер
 показывает top-level layout fields, normalization errors, duplicate runtime
 targets внутри `layout.children` и `runtime.instanceName` aliases. `issues`
 является плоским нормализованным списком
-проблем из assembly/layout/deferred/dispatch/collector checks, а `checks`
-сохраняет детальный drill-down. Для deferred-specific options можно передать
+проблем из assembly/layout/routing/deferred/dispatch/collector checks, а
+`checks` сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
 сам, а добавляет `diagnostic-collector-error` в `issues`, помечает

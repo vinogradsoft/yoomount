@@ -5,6 +5,7 @@ import {
     hasMultiplePluginDefinitions,
     isAmbiguousPluginReference
 } from "./PluginDebugReferenceGuards";
+import {createRoutingHealthDiagnostics} from "./RuntimeRoutingHealth";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -297,6 +298,27 @@ function appendDeferredIssues(issues, deferred = null) {
     }
 }
 
+function appendRoutingIssues(issues, routing = null) {
+    let routingIssues = routing != null && Array.isArray(routing.issues)
+        ? routing.issues
+        : [];
+
+    for (let i = 0; i < routingIssues.length; i++) {
+        let issue = routingIssues[i] != null && typeof routingIssues[i] === "object"
+            ? routingIssues[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "routing",
+            check: "routing",
+            code: issue.code,
+            severity: issue.severity,
+            message: issue.message || issue.code,
+            details: issue.details || null,
+            raw: routingIssues[i]
+        }));
+    }
+}
+
 function appendDispatchIssues(issues, dispatchErrors = []) {
     for (let i = 0; i < dispatchErrors.length; i++) {
         let entry = dispatchErrors[i] != null && typeof dispatchErrors[i] === "object"
@@ -324,6 +346,7 @@ function collectRuntimeHealthIssues({
     layoutError = null,
     deferred = null,
     deferredError = null,
+    routing = null,
     routeTableError = null,
     dispatchErrors = [],
     dispatchError = null,
@@ -334,6 +357,7 @@ function collectRuntimeHealthIssues({
     appendAssemblyIssues(issues, assembly);
     appendLayoutIssues(issues, layout);
     appendDeferredIssues(issues, deferred);
+    appendRoutingIssues(issues, routing);
     appendDispatchIssues(issues, dispatchErrors);
     appendDiagnosticCollectorIssue(issues, "assembly", assemblyError);
     appendDiagnosticCollectorIssue(issues, "layout", layoutError);
@@ -416,6 +440,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
             } catch (error) {
                 routeTableError = createHealthCheckError(error);
             }
+            let routingDiagnostics = routeTableError == null
+                ? createRoutingHealthDiagnostics(routeTable)
+                : createRoutingHealthDiagnostics(null);
 
             let dispatchErrors = [];
             let dispatchError = null;
@@ -451,7 +478,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
             let assemblyHealthy = assemblyError == null && (assembly == null || assembly.healthy !== false);
             let layoutHealthy = layoutError == null && (layout == null || layout.healthy !== false);
             let deferredHealthy = deferredError == null && (deferred == null || deferred.healthy !== false);
-            let routingHealthy = routeTableError == null;
+            let routingHealthy = routeTableError == null && routingDiagnostics.healthy === true;
             let dispatchHealthy = dispatchError == null && dispatchErrors.length === 0;
             let causalityPolicyHealthy = causalityPolicyError == null;
             let healthy = assemblyHealthy
@@ -475,6 +502,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 layoutError: layoutError,
                 deferred: deferred,
                 deferredError: deferredError,
+                routing: routingDiagnostics,
                 routeTableError: routeTableError,
                 dispatchErrors: dispatchErrors,
                 dispatchError: dispatchError,
@@ -515,6 +543,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
                     ownerRouteCount: resolveDiagnosticSummaryNumber(routeTable, "ownerRouteCount"),
                     fanOutRouteCount: resolveDiagnosticSummaryNumber(routeTable, "fanOutRouteCount"),
                     unknownRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unknownRouteCount"),
+                    routingIssues: routingDiagnostics.summary.issues,
+                    routingErrors: routingDiagnostics.summary.errors,
+                    routingWarnings: routingDiagnostics.summary.warnings,
                     dispatchErrors: dispatchErrors.length,
                     causalityPolicyEnabled: isCausalityPolicyEnabled(causalityPolicy),
                     causalityPolicyTrackedCorrelations: resolveDiagnosticSummaryNumber(
@@ -563,6 +594,8 @@ export function createRuntimeDebugApi(getRuntime = null) {
                     routing: {
                         healthy: routingHealthy,
                         diagnostics: routeTable,
+                        summary: routingDiagnostics.summary,
+                        issues: routingDiagnostics.issues,
                         error: routeTableError
                     },
                     dispatch: {

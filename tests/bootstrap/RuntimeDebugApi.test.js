@@ -104,7 +104,19 @@ describe("RuntimeDebugApi", () => {
             unknownRouteCount: 0,
             routes: [{
                 name: "TOPIC_CHANGED",
-                routeType: "fan-out"
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: "TopicPublisher",
+                    instanceId: "topicPublisher"
+                },
+                subscriberCount: 1,
+                subscriptions: [{
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "TopicSubscriber",
+                        instanceId: "topicSubscriber"
+                    }]
+                }]
             }]
         };
         let causalityPolicyDiagnostics = {
@@ -277,6 +289,9 @@ describe("RuntimeDebugApi", () => {
                 ownerRouteCount: 0,
                 fanOutRouteCount: 1,
                 unknownRouteCount: 0,
+                routingIssues: 0,
+                routingErrors: 0,
+                routingWarnings: 0,
                 dispatchErrors: 1,
                 causalityPolicyEnabled: true,
                 causalityPolicyTrackedCorrelations: 1,
@@ -306,6 +321,12 @@ describe("RuntimeDebugApi", () => {
                 routing: {
                     healthy: true,
                     diagnostics: routeTableDiagnostics,
+                    summary: {
+                        issues: 0,
+                        errors: 0,
+                        warnings: 0
+                    },
+                    issues: [],
                     error: null
                 },
                 dispatch: {
@@ -457,6 +478,159 @@ describe("RuntimeDebugApi", () => {
                 name: "TEST"
             }
         }]);
+    });
+
+    it("reports routing table identity issues in runtime health", () => {
+        let routeTableDiagnostics = {
+            routeCount: 3,
+            roomCount: 2,
+            ownerRouteCount: 1,
+            fanOutRouteCount: 1,
+            unknownRouteCount: 1,
+            routes: [{
+                name: "OPEN_CONTEXT",
+                family: "command",
+                familyKey: "command",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeType: "owner",
+                owner: {
+                    pluginId: "WorkspaceHost",
+                    instanceId: null
+                }
+            }, {
+                name: "TOPIC_CHANGED",
+                family: "event",
+                familyKey: "event",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: "TopicPublisher",
+                    instanceId: null
+                },
+                subscriberCount: 2,
+                subscriptions: [{
+                    scope: "exact",
+                    room: "workspace.editor",
+                    roomKey: "workspace.editor",
+                    subscriberCount: 2,
+                    subscribers: [{
+                        pluginId: "TopicSubscriber",
+                        instanceId: "topicSubscriber"
+                    }, {
+                        pluginId: "BrokenSubscriber",
+                        instanceId: null
+                    }]
+                }]
+            }, {
+                name: "MYSTERY",
+                family: "event",
+                familyKey: "event",
+                room: null,
+                roomKey: "__unscoped__",
+                routeType: "unknown"
+            }]
+        };
+        let api = createRuntimeDebugApi(() => ({
+            config: {
+                getPluginAssemblyDiagnostics() {
+                    return {
+                        healthy: true,
+                        summary: {
+                            issues: 0,
+                            errors: 0,
+                            warnings: 0
+                        },
+                        issues: []
+                    };
+                },
+                getLayoutDiagnostics() {
+                    return {
+                        healthy: true,
+                        summary: {
+                            issues: 0,
+                            errors: 0,
+                            warnings: 0
+                        },
+                        issues: []
+                    };
+                }
+            },
+            bus: {
+                getDispatchErrorLog() {
+                    return [];
+                },
+                getMessageRouter() {
+                    return {
+                        getRouteTableDiagnostics() {
+                            return routeTableDiagnostics;
+                        }
+                    };
+                }
+            }
+        }));
+
+        let health = api.getHealth();
+
+        expect(health).toMatchObject({
+            healthy: false,
+            status: "degraded",
+            summary: {
+                issues: 4,
+                routeCount: 3,
+                routeRoomCount: 2,
+                ownerRouteCount: 1,
+                fanOutRouteCount: 1,
+                unknownRouteCount: 1,
+                routingIssues: 4,
+                routingErrors: 4,
+                routingWarnings: 0
+            },
+            checks: {
+                routing: {
+                    healthy: false,
+                    diagnostics: routeTableDiagnostics,
+                    summary: {
+                        issues: 4,
+                        errors: 4,
+                        warnings: 0
+                    }
+                }
+            }
+        });
+        expect(health.issues.map((issue) => issue.code)).toEqual([
+            "route-owner-missing-runtime-identity",
+            "route-publisher-missing-runtime-identity",
+            "route-subscriber-missing-runtime-identity",
+            "unknown-route-type"
+        ]);
+        expect(health.issues[0]).toMatchObject({
+            source: "routing",
+            check: "routing",
+            severity: "error",
+            details: {
+                routeIndex: 0,
+                name: "OPEN_CONTEXT",
+                family: "command",
+                room: "workspace.editor",
+                routeType: "owner",
+                identityRole: "owner",
+                pluginId: "WorkspaceHost",
+                instanceId: null
+            }
+        });
+        expect(health.issues[2]).toMatchObject({
+            details: {
+                routeIndex: 1,
+                subscriptionIndex: 0,
+                subscriberIndex: 1,
+                scope: "exact",
+                subscriptionRoom: "workspace.editor",
+                pluginId: "BrokenSubscriber",
+                instanceId: null
+            }
+        });
     });
 
     it("does not expose ambiguous pluginId-only facade references", () => {
