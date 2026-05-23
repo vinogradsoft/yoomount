@@ -25,6 +25,10 @@ describe("BusMessageFilterDecision", () => {
                 name: true,
                 family: true,
                 room: true
+            },
+            roomMatches: {
+                allow: "workspace.document",
+                exclude: null
             }
         });
     });
@@ -52,6 +56,29 @@ describe("BusMessageFilterDecision", () => {
         expect(passesBusMessageFilters(classification, {
             excludeFamilies: new Set(["command"])
         })).toBe(false);
+    });
+
+    it("reports the matched excluded room branch", () => {
+        expect(createBusMessageFilterDecision({
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document.selection"
+        }, {
+            allowRooms: new Set(["workspace"]),
+            excludeRooms: new Set(["workspace.document"])
+        })).toEqual({
+            ok: false,
+            reason: "room-excluded",
+            positiveMatches: {
+                name: false,
+                family: false,
+                room: true
+            },
+            roomMatches: {
+                allow: "workspace",
+                exclude: "workspace.document"
+            }
+        });
     });
 
     it("reports missing positive match when replay requires an allow rule", () => {

@@ -665,7 +665,11 @@ describe("BusReplay", () => {
             index: 1,
             reason: "not-allowlisted",
             filterDecision: expect.objectContaining({
-                reason: "room-not-allowed"
+                reason: "room-not-allowed",
+                roomMatches: {
+                    allow: null,
+                    exclude: null
+                }
             })
         })]);
     });

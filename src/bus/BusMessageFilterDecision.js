@@ -1,4 +1,4 @@
-import {matchesRoomSet} from "./RoomPath";
+import {matchesRoomPath} from "./RoomPath";
 
 function setHasValue(set, value) {
     return set instanceof Set && set.has(value);
@@ -14,6 +14,41 @@ function createDecision(ok, reason = null, details = {}) {
         reason: reason,
         ...details
     };
+}
+
+function findMatchingRoomRule(room = null, set = null) {
+    if (!setIsActive(set)) {
+        return null;
+    }
+
+    for (let value of set) {
+        if (matchesRoomPath(room, value)) {
+            return value;
+        }
+    }
+
+    return null;
+}
+
+function createRoomMatchDiagnostics(allowRooms = null, excludeRooms = null) {
+    return setIsActive(allowRooms) || setIsActive(excludeRooms)
+        ? {
+            allow: null,
+            exclude: null
+        }
+        : null;
+}
+
+function createDecisionDetails(positiveMatches, roomMatches = null) {
+    let details = {
+        positiveMatches: positiveMatches
+    };
+
+    if (roomMatches != null) {
+        details.roomMatches = roomMatches;
+    }
+
+    return details;
 }
 
 export function createBusMessageFilterDecision(classification = {}, {
@@ -32,13 +67,12 @@ export function createBusMessageFilterDecision(classification = {}, {
         family: false,
         room: false
     };
+    let roomMatches = createRoomMatchDiagnostics(allowRooms, excludeRooms);
     let matchedPositive = requirePositiveMatch !== true;
 
     if (setIsActive(allowNames)) {
         if (!setHasValue(allowNames, classification.normalizedName)) {
-            return createDecision(false, "name-not-allowed", {
-                positiveMatches: positiveMatches
-            });
+            return createDecision(false, "name-not-allowed", createDecisionDetails(positiveMatches, roomMatches));
         }
         positiveMatches.name = true;
         matchedPositive = true;
@@ -46,51 +80,41 @@ export function createBusMessageFilterDecision(classification = {}, {
 
     if (setIsActive(allowFamilies)) {
         if (!setHasValue(allowFamilies, classification.family)) {
-            return createDecision(false, "family-not-allowed", {
-                positiveMatches: positiveMatches
-            });
+            return createDecision(false, "family-not-allowed", createDecisionDetails(positiveMatches, roomMatches));
         }
         positiveMatches.family = true;
         matchedPositive = true;
     }
 
     if (setIsActive(allowRooms)) {
-        if (!matchesRoomSet(classification.room, allowRooms)) {
-            return createDecision(false, "room-not-allowed", {
-                positiveMatches: positiveMatches
-            });
+        let matchedAllowRoom = findMatchingRoomRule(classification.room, allowRooms);
+        if (matchedAllowRoom == null) {
+            return createDecision(false, "room-not-allowed", createDecisionDetails(positiveMatches, roomMatches));
         }
+        roomMatches.allow = matchedAllowRoom;
         positiveMatches.room = true;
         matchedPositive = true;
     }
 
     if (setHasValue(excludeNames, classification.normalizedName)) {
-        return createDecision(false, "name-excluded", {
-            positiveMatches: positiveMatches
-        });
+        return createDecision(false, "name-excluded", createDecisionDetails(positiveMatches, roomMatches));
     }
 
     if (setHasValue(excludeFamilies, classification.family)) {
-        return createDecision(false, "family-excluded", {
-            positiveMatches: positiveMatches
-        });
+        return createDecision(false, "family-excluded", createDecisionDetails(positiveMatches, roomMatches));
     }
 
-    if (matchesRoomSet(classification.room, excludeRooms)) {
-        return createDecision(false, "room-excluded", {
-            positiveMatches: positiveMatches
-        });
+    let matchedExcludeRoom = findMatchingRoomRule(classification.room, excludeRooms);
+    if (matchedExcludeRoom != null) {
+        roomMatches.exclude = matchedExcludeRoom;
+        return createDecision(false, "room-excluded", createDecisionDetails(positiveMatches, roomMatches));
     }
 
     if (!matchedPositive) {
-        return createDecision(false, "missing-positive-filter-match", {
-            positiveMatches: positiveMatches
-        });
+        return createDecision(false, "missing-positive-filter-match", createDecisionDetails(positiveMatches, roomMatches));
     }
 
-    return createDecision(true, null, {
-        positiveMatches: positiveMatches
-    });
+    return createDecision(true, null, createDecisionDetails(positiveMatches, roomMatches));
 }
 
 export function passesBusMessageFilters(classification = {}, filters = {}) {

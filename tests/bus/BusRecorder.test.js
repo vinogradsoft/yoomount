@@ -756,7 +756,15 @@ describe("BusRecorder", () => {
         expect(records[0]).toEqual(expect.objectContaining({
             normalizedName: "ROOM_BRANCH_RECORD",
             room: "workspace.document.selection",
-            replayable: true
+            replayable: true,
+            recordDecision: expect.objectContaining({
+                filterDecision: expect.objectContaining({
+                    roomMatches: {
+                        allow: "workspace",
+                        exclude: null
+                    }
+                })
+            })
         }));
     });
 

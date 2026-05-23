@@ -737,7 +737,11 @@ preflight применяет ту же policy к replay plan и возвраща
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие
-положительного match при `requirePositiveMatch`.
+положительного match при `requirePositiveMatch`. Room filters работают как
+ветки: правило для `workspace.document` совпадает с
+`workspace.document.selection`. Если room filter участвовал в решении,
+`filterDecision.roomMatches.allow` / `exclude` показывает конкретное правило
+room, которое совпало.
 `LocalAsyncQueueTransport` должен дофлашивать очередь даже если handler/listener
 упал. Ошибка передается через `error` event transport-а; если error listener не
 зарегистрирован, она перекидывается асинхронно после flush, чтобы проблема была
