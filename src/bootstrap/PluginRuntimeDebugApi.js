@@ -7,6 +7,11 @@ import {resolvePluginId} from "../bus/PluginIdentity";
 import {resolvePluginDefinitionDescriptor} from "../bus/PluginDefinitionDescriptor";
 import {resolvePluginInstanceId} from "../bus/PluginInstanceIdentity";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import {
+    hasMultiplePluginAssemblyEntries,
+    hasMultiplePluginDefinitions,
+    isAmbiguousPluginReference
+} from "./PluginDebugReferenceGuards";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -130,18 +135,30 @@ export function createPluginRuntimeDebugApi(getRuntime = null) {
         },
         getPluginDefinition(ref) {
             let registry = this.getPluginDefinitionRegistry();
+            if (hasMultiplePluginDefinitions(this, ref)) {
+                return null;
+            }
+
             return registry != null && typeof registry.getDefinition === "function"
                 ? registry.getDefinition(ref)
                 : null;
         },
         getPluginAssembly(ref) {
             let registry = this.getPluginAssemblyRegistry();
+            if (hasMultiplePluginAssemblyEntries(this, ref)) {
+                return null;
+            }
+
             return registry != null && typeof registry.getEntry === "function"
                 ? registry.getEntry(ref)
                 : null;
         },
         describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();
+            if (isAmbiguousPluginReference(this, ref)) {
+                return null;
+            }
+
             return resolver != null && typeof resolver.describe === "function"
                 ? resolver.describe(ref)
                 : null;

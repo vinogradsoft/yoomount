@@ -1,6 +1,10 @@
 import {diagnosePluginAssemblyConfig} from "./PluginAssemblyConfig";
 import {diagnoseRuntimeLayoutConfig} from "./RuntimeLayoutConfig";
-import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import {
+    hasMultiplePluginAssemblyEntries,
+    hasMultiplePluginDefinitions,
+    isAmbiguousPluginReference
+} from "./PluginDebugReferenceGuards";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -31,94 +35,6 @@ function resolvePluginReferenceResolver(getRuntime = null) {
     return bus != null && typeof bus.getPluginReferenceResolver === "function"
         ? bus.getPluginReferenceResolver()
         : null;
-}
-
-function resolveReferenceTarget(ref = null) {
-    if (ref != null && typeof ref === "object" && typeof ref.getName === "function") {
-        return null;
-    }
-
-    return normalizePluginRuntimeTarget(ref);
-}
-
-function isPluginOnlyReference(ref = null) {
-    let target = resolveReferenceTarget(ref);
-    return target != null && target.pluginId != null && target.instanceId == null;
-}
-
-function hasMultiplePluginDefinitions(api, ref = null) {
-    if (!isPluginOnlyReference(ref)) {
-        return false;
-    }
-
-    let target = resolveReferenceTarget(ref);
-    let registry = api.getPluginDefinitionRegistry();
-    return registry != null
-        && typeof registry.getDefinitionsByPluginId === "function"
-        && registry.getDefinitionsByPluginId(target.pluginId).length > 1;
-}
-
-function hasMultiplePluginAssemblyEntries(api, ref = null) {
-    if (!isPluginOnlyReference(ref)) {
-        return false;
-    }
-
-    let target = resolveReferenceTarget(ref);
-    let registry = api.getPluginAssemblyRegistry();
-    return registry != null
-        && typeof registry.getEntriesByPluginId === "function"
-        && registry.getEntriesByPluginId(target.pluginId).length > 1;
-}
-
-function hasMultipleLivePluginInstances(api, ref = null) {
-    if (!isPluginOnlyReference(ref)) {
-        return false;
-    }
-
-    let target = resolveReferenceTarget(ref);
-    let resolver = api.getPluginInstanceResolver();
-    if (resolver != null && typeof resolver.resolveAllByPluginId === "function") {
-        return resolver.resolveAllByPluginId(target.pluginId).length > 1;
-    }
-
-    let registry = api.getPluginInstanceRegistry();
-    return registry != null
-        && typeof registry.getInstancesByPluginId === "function"
-        && registry.getInstancesByPluginId(target.pluginId).length > 1;
-}
-
-function hasMultipleDeferredPluginRecords(api, ref = null) {
-    if (!isPluginOnlyReference(ref)) {
-        return false;
-    }
-
-    let target = resolveReferenceTarget(ref);
-    let bus = api.getBus();
-    let inspector = bus != null && typeof bus.getDeferredEndpointInspector === "function"
-        ? bus.getDeferredEndpointInspector()
-        : null;
-    return inspector != null
-        && typeof inspector.listByPluginId === "function"
-        && inspector.listByPluginId(target.pluginId).length > 1;
-}
-
-function isAmbiguousPluginReference(api, ref = null) {
-    if (!isPluginOnlyReference(ref)) {
-        return false;
-    }
-
-    let target = resolveReferenceTarget(ref);
-    let resolver = api.getPluginReferenceResolver();
-    if (resolver != null
-        && typeof resolver.hasAmbiguousPluginOnlyReference === "function"
-        && resolver.hasAmbiguousPluginOnlyReference(target)) {
-        return true;
-    }
-
-    return hasMultiplePluginDefinitions(api, target)
-        || hasMultiplePluginAssemblyEntries(api, target)
-        || hasMultipleLivePluginInstances(api, target)
-        || hasMultipleDeferredPluginRecords(api, target);
 }
 
 function resolveRuntimeConfig(getRuntime = null) {

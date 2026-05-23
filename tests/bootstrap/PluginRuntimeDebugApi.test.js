@@ -445,6 +445,119 @@ describe("PluginRuntimeDebugApi", () => {
         });
     });
 
+    it("does not expose ambiguous pluginId-only facade references", () => {
+        let leftDefinition = {
+            pluginId: "GenericTabs",
+            runtime: {
+                instanceId: "leftTabs"
+            }
+        };
+        let rightDefinition = {
+            pluginId: "GenericTabs",
+            runtime: {
+                instanceId: "rightTabs"
+            }
+        };
+        let leftAssembly = {
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs"
+            }
+        };
+        let rightAssembly = {
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs"
+            }
+        };
+        let rightDescription = {
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs"
+        };
+        let left = createPlugin({
+            name: "leftTabs",
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs"
+        });
+        let right = createPlugin({
+            name: "rightTabs",
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs"
+        });
+        let definitionRegistry = {
+            getDefinition(ref) {
+                if (ref != null && typeof ref === "object" && ref.instanceId === "rightTabs") {
+                    return rightDefinition;
+                }
+                return ref === "GenericTabs" ? leftDefinition : null;
+            },
+            getDefinitionsByPluginId(pluginId) {
+                return pluginId === "GenericTabs" ? [leftDefinition, rightDefinition] : [];
+            }
+        };
+        let assemblyRegistry = {
+            getEntry(ref) {
+                if (ref != null && typeof ref === "object" && ref.instanceId === "rightTabs") {
+                    return rightAssembly;
+                }
+                return ref === "GenericTabs" ? leftAssembly : null;
+            },
+            getEntriesByPluginId(pluginId) {
+                return pluginId === "GenericTabs" ? [leftAssembly, rightAssembly] : [];
+            }
+        };
+        let referenceResolver = {
+            describe(ref) {
+                if (ref != null && typeof ref === "object" && ref.instanceId === "rightTabs") {
+                    return rightDescription;
+                }
+                return ref === "GenericTabs"
+                    ? {
+                        pluginId: "GenericTabs",
+                        instanceId: "leftTabs"
+                    }
+                    : null;
+            }
+        };
+        let bus = {
+            getPluginDefinitionRegistry() {
+                return definitionRegistry;
+            },
+            getPluginAssemblyRegistry() {
+                return assemblyRegistry;
+            },
+            getPluginReferenceResolver() {
+                return referenceResolver;
+            },
+            getPluginInstanceRegistry() {
+                return {
+                    getInstances() {
+                        return [left, right];
+                    }
+                };
+            }
+        };
+        let api = createPluginRuntimeDebugApi(() => ({
+            bus: bus
+        }));
+
+        expect(api.getPluginDefinition("GenericTabs")).toBe(null);
+        expect(api.getPluginDefinition({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs"
+        })).toBe(rightDefinition);
+        expect(api.getPluginAssembly("GenericTabs")).toBe(null);
+        expect(api.getPluginAssembly({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs"
+        })).toBe(rightAssembly);
+        expect(api.describePluginReference("GenericTabs")).toBe(null);
+        expect(api.describePluginReference({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs"
+        })).toBe(rightDescription);
+    });
+
     it("uses instance-specific registry definitions when live plugins do not embed definitions", () => {
         function createTabsDefinition(instanceId, room) {
             return {
