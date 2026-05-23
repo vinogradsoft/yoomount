@@ -342,16 +342,29 @@ describe("Palettes", () => {
         })).not.toBe(null);
     });
 
-    it("ignores noncanonical top-level slot target state", () => {
+    it("rejects noncanonical top-level slot target state", () => {
         let palettes = new Palettes();
 
         palettes.replaceSlotsFromState([{
+            id: "slot-existing",
+            target: {
+                pluginId: "ExistingPanel",
+                instanceId: "existingPanel"
+            }
+        }]);
+
+        expect(() => palettes.replaceSlotsFromState([{
             id: "slot-a",
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
-        }]);
+        }])).toThrow("Palette slot target identity must be declared in target");
 
-        expect(palettes.getSlots()).toEqual([]);
+        expect(palettes.getSlots()).toHaveLength(1);
+        expect(palettes.getSlots()[0].getId()).toBe("slot-existing");
+        expect(palettes.getSlotByPluginRef({
+            pluginId: "ExistingPanel",
+            instanceId: "existingPanel"
+        })).not.toBe(null);
     });
 
     it("projects reordered slot DOM in panel-slots order", () => {

@@ -6,6 +6,7 @@ import Tool from "./Tool";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import DefaultInstrumentsModel from "./DefaultInstrumentsModel";
 import {
+    assertHostedPluginRefUsesTarget,
     createHostedPluginRefKey,
     isSameHostedPluginRef,
     normalizeHostedPluginRef,
@@ -49,6 +50,8 @@ function resolveItemTarget(item = null) {
 }
 
 function normalizeStateItem(input = null, index = 0) {
+    assertHostedPluginRefUsesTarget(input, "Instrument item target identity must be declared in target");
+
     let target = normalizeHostedPluginRef(input != null ? input.target : null);
     if (target == null) {
         return null;

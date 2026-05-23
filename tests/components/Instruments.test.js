@@ -271,16 +271,31 @@ describe("Instruments", () => {
         expect(restored.getDisabledIds()).toEqual(["tool-b"]);
     });
 
-    it("ignores noncanonical top-level item target state", () => {
+    it("rejects noncanonical top-level item target state", () => {
         let instruments = new Instruments();
 
         instruments.replaceItemsFromState([{
+            id: "tool-existing",
+            target: {
+                pluginId: "ExistingTool",
+                instanceId: "existingTool"
+            }
+        }]);
+
+        expect(() => instruments.replaceItemsFromState([{
             id: "tool-a",
             pluginId: "InspectorTool",
             instanceId: "leftInspectorTool"
-        }]);
+        }])).toThrow("Instrument item target identity must be declared in target");
 
-        expect(instruments.getModel().items).toEqual([]);
+        expect(instruments.getModel().items).toEqual([{
+            id: "tool-existing",
+            name: "ExistingTool",
+            target: {
+                pluginId: "ExistingTool",
+                instanceId: "existingTool"
+            }
+        }]);
     });
 
     it("does not use direct item name as plugin identity", () => {

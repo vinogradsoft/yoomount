@@ -5,6 +5,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
 import {
+    assertHostedPluginRefUsesTarget,
     isSameHostedPluginRef,
     normalizeHostedPluginRef,
     resolveHostedPluginLabel
@@ -215,25 +216,37 @@ export default class Palettes extends Panel {
     }
 
     replaceSlotsFromState(slotConfigs = [], selectedSlotId = null) {
-        this.clearSlots();
-
+        let slots = [];
         for (let i = 0; i < slotConfigs.length; i++) {
             let config = slotConfigs[i];
+            assertHostedPluginRefUsesTarget(config, "Palette slot target identity must be declared in target");
+
             let target = normalizeHostedPluginRef(config != null ? config.target : null);
             if (target == null) {
                 continue;
             }
 
-            let slot = new Slot();
             let slotId = resolveString(config != null ? config.id : null);
+            slots.push({
+                id: slotId,
+                target: target
+            });
+        }
+
+        this.clearSlots();
+
+        for (let i = 0; i < slots.length; i++) {
+            let config = slots[i];
+            let slot = new Slot();
+            let slotId = config.id;
             if (slotId != null) {
                 slot.setId(slotId);
             }
 
             if (selectedSlotId != null && slotId === selectedSlotId) {
-                this.bindSlotPlugin(slot, target, {activateDeferred: true});
+                this.bindSlotPlugin(slot, config.target, {activateDeferred: true});
             } else {
-                this.applySlotPresentation(slot, target);
+                this.applySlotPresentation(slot, config.target);
             }
             this.add(slot);
         }
