@@ -3,6 +3,7 @@ import {
     SET_PLUGIN_SUBSCRIPTIONS_ENABLED
 } from "./PluginRuntimeMessageNames";
 import {
+    assertPluginRuntimeTargetUsesTarget,
     createPluginRuntimeTarget,
     createPluginRuntimeTargetKey,
     normalizePluginRuntimeTarget
@@ -28,11 +29,24 @@ function resolveEventRuntimeTarget(event = null) {
     let meta = event != null && event.meta != null && typeof event.meta === "object"
         ? event.meta
         : null;
-    if (meta == null || meta.target == null) {
+    if (meta == null) {
         return null;
     }
 
+    assertPluginRuntimeTargetUsesTarget(meta, "Runtime control target identity must be declared in meta.target");
+    if (meta.target == null) {
+        return null;
+    }
     return normalizePluginRuntimeTarget(meta);
+}
+
+function resolveSessionHistoryRuntimeTarget(item = null) {
+    if (item == null || typeof item !== "object") {
+        return null;
+    }
+
+    assertPluginRuntimeTargetUsesTarget(item, "Session history target identity must be declared in target");
+    return item.target != null ? item.target : null;
 }
 
 export default class PluginRuntimeCoordinator {
@@ -108,7 +122,7 @@ export default class PluginRuntimeCoordinator {
 
         for (let i = 0; i < history.length; i++) {
             let item = history[i];
-            let plugins = this.resolvePlugins(item != null ? item.target : null);
+            let plugins = this.resolvePlugins(resolveSessionHistoryRuntimeTarget(item));
             for (let j = 0; j < plugins.length; j++) {
                 let plugin = plugins[j];
                 if (plugin == null || typeof plugin.getType !== "function") {

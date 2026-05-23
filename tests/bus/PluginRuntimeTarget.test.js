@@ -1,6 +1,7 @@
 import {describe, expect, it} from "vitest";
 import {
     assertPluginRuntimeTargetIdentityConsistent,
+    assertPluginRuntimeTargetUsesTarget,
     createPluginRuntimeTargetKey,
     normalizePluginRuntimeTarget
 } from "../../src/bus/PluginRuntimeTarget.js";
@@ -45,6 +46,20 @@ describe("PluginRuntimeTarget", () => {
                 instanceId: "rightInspectorTool"
             }
         })).toThrow("Plugin runtime target identity fields must agree");
+    });
+
+    it("rejects top-level identity in target containers", () => {
+        expect(() => assertPluginRuntimeTargetUsesTarget({
+            pluginId: "InspectorTool",
+            instanceId: "rightInspectorTool"
+        }, "Runtime control target identity must be declared in meta.target")).toThrow("Runtime control target identity must be declared in meta.target");
+
+        expect(assertPluginRuntimeTargetUsesTarget({
+            target: {
+                pluginId: "InspectorTool",
+                instanceId: "rightInspectorTool"
+            }
+        })).toBe(true);
     });
 
     it("rejects split identity beside target", () => {

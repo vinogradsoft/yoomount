@@ -60,6 +60,14 @@ export function assertPluginRuntimeTargetIdentityConsistent(value = null, messag
     return true;
 }
 
+export function assertPluginRuntimeTargetUsesTarget(value = null, message = "Plugin runtime target identity must be declared in target") {
+    if (hasOwnRuntimeTargetIdentity(value)) {
+        throw new Error(message);
+    }
+
+    return true;
+}
+
 export function normalizePluginRuntimeTarget(value = null) {
     if (typeof value === "string") {
         let pluginId = resolveString(value);

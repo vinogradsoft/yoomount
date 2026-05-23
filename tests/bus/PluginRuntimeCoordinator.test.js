@@ -211,7 +211,7 @@ describe("PluginRuntimeCoordinator", () => {
         expect(coordinator.isAcceptingMessages(right)).toBe(false);
     });
 
-    it("ignores noncanonical top-level session history identity", () => {
+    it("rejects noncanonical top-level session history identity", () => {
         let registry = new PluginInstanceRegistry();
         let resolver = new PluginInstanceResolver(registry);
         let router = new BusRouter();
@@ -223,19 +223,19 @@ describe("PluginRuntimeCoordinator", () => {
 
         registry.register(plugin);
 
-        coordinator.syncSessionPlugins({
+        expect(() => coordinator.syncSessionPlugins({
             meta: {
                 history: [{
                     pluginId: "pane.tabs",
                     instanceId: "leftTabs"
                 }]
             }
-        });
+        })).toThrow("Session history target identity must be declared in target");
 
         expect(coordinator.isAcceptingMessages(plugin)).toBe(true);
     });
 
-    it("ignores noncanonical top-level runtime control identity", () => {
+    it("rejects noncanonical top-level runtime control identity", () => {
         let registry = new PluginInstanceRegistry();
         let resolver = new PluginInstanceResolver(registry);
         let router = new BusRouter();
@@ -250,13 +250,13 @@ describe("PluginRuntimeCoordinator", () => {
         registry.register(plugin);
         router.registerPlugin(plugin);
 
-        coordinator.updateAcceptPolicy({
+        expect(() => coordinator.updateAcceptPolicy({
             meta: {
                 state: false,
                 pluginId: "pane.tabs",
                 instanceId: "leftTabs"
             }
-        });
+        })).toThrow("Runtime control target identity must be declared in meta.target");
 
         expect(router.dispatch({
             name: "PING",
@@ -270,7 +270,7 @@ describe("PluginRuntimeCoordinator", () => {
                 pluginId: "pane.tabs",
                 target: createPluginRuntimeTarget(plugin)
             }
-        })).toThrow("Plugin runtime target identity fields must agree");
+        })).toThrow("Runtime control target identity must be declared in meta.target");
     });
 
     it("subscribes and unsubscribes declared publications using runtime target resolution", () => {
