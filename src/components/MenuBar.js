@@ -57,9 +57,6 @@ export default class MenuBar extends Container {
             let entryTarget = normalizeHostedPluginRef(execParams.target) || sourceTarget;
             if (entryTarget != null) {
                 execParams.target = entryTarget;
-                delete execParams.pluginId;
-                delete execParams.instanceId;
-                delete execParams.instanceName;
             }
             if ((typeof execParams.placementArea !== "string" || execParams.placementArea.length < 1)
                 && typeof placementArea === "string") {

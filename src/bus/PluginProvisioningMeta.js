@@ -113,9 +113,6 @@ export function normalizeProvisioningMeta(input = null) {
 
     let normalized = cloneValue(meta);
     let target = createProvisioningTarget(normalized);
-    delete normalized.pluginId;
-    delete normalized.instanceId;
-    delete normalized.instanceName;
     if (target == null) {
         return normalized;
     }
