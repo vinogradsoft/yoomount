@@ -1216,6 +1216,22 @@ describe("BusReplay", () => {
                 cycleIndexes: [0, 1]
             })
         ]);
+        expect(preflight.traceDiagnostics.summary).toMatchObject({
+            totalRecords: 2,
+            traced: 2,
+            chainCount: 1,
+            cycleCount: 1
+        });
+        expect(preflight.summary.causality).toMatchObject({
+            warningCount: 1,
+            policyErrorCount: 0,
+            trace: {
+                totalRecords: 2,
+                traced: 2,
+                chainCount: 1,
+                cycleCount: 1
+            }
+        });
     });
 
     it("blocks replay preflight when the plan violates runtime causality policy", async () => {
@@ -1300,7 +1316,10 @@ describe("BusReplay", () => {
             expect.objectContaining({
                 index: 1,
                 normalizedName: "LOOP_PROBE",
+                correlationId: "corr-loop",
                 reason: "causality-signature-repeat-limit",
+                count: 2,
+                limit: 1,
                 decision: expect.objectContaining({
                     correlationId: "corr-loop",
                     signatureDescriptor: {
@@ -1321,6 +1340,40 @@ describe("BusReplay", () => {
                 })
             })
         ]);
+        expect(preflight.summary.causality).toMatchObject({
+            warningCount: 0,
+            policyErrorCount: 1,
+            policyErrorCorrelations: [{
+                correlationId: "corr-loop",
+                count: 1
+            }],
+            policyErrorSignatures: [{
+                signatureDescriptor: {
+                    name: "LOOP_PROBE",
+                    family: "command",
+                    room: "workspace.loop",
+                    source: {
+                        pluginId: "LoopSource",
+                        instanceId: "loopSource"
+                    },
+                    target: {
+                        pluginId: "LoopTarget",
+                        instanceId: "loopTarget"
+                    }
+                },
+                count: 1,
+                indexes: [1],
+                correlationIds: ["corr-loop"],
+                limit: 1,
+                observedCount: 2
+            }],
+            trace: {
+                totalRecords: 2,
+                traced: 2,
+                chainCount: 1,
+                repeatedSignatureCount: 1
+            }
+        });
         expect(result).toEqual({
             preflight: preflight,
             replayedCount: 0,

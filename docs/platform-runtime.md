@@ -798,6 +798,12 @@ Replay preflight также содержит `routeDiagnostics` для кажд�
 `assertRoute(...)` не нашел handler. Это позволяет до запуска replay увидеть,
 какой owner/fan-out route будет выбран, где использован fallback и почему item
 попал в `missingHandlers`.
+Replay preflight также строит `traceDiagnostics` по replayable plan: chains,
+causation edges, cycles, orphan/duplicate message ids и repeated semantic
+signatures. Компактная выжимка лежит в `summary.causality`: warning reasons,
+policy error reasons, blocked correlations/signatures и trace counters. Так
+видно, является ли подозрительная цепочка только warning-ом или именно
+blocking violation runtime causality policy.
 Для быстрого чтения preflight есть `summary`, построенный через
 `createBusReplayPreflightSummary(preflight)`: status, counts, blocking reasons,
 causality/remap/filter summaries, агрегат route diagnostics и `rooms` coverage

@@ -41,6 +41,14 @@ function countBy(items = [], keyName, resolveKey) {
     return countMapToList(map, keyName);
 }
 
+function appendUnique(target, value) {
+    if (value == null || target.indexOf(value) !== -1) {
+        return;
+    }
+
+    target.push(value);
+}
+
 function pushBlockingReason(target, reason, count = 1) {
     let normalizedCount = resolveCount(count, 0);
     if (normalizedCount === 0) {
@@ -57,6 +65,106 @@ function createRoomCoverageSummary(routeDiagnostics = [], skipped = []) {
     return {
         replayable: createBusRoomCoverage(routeDiagnostics),
         skipped: createBusRoomCoverage(skipped)
+    };
+}
+
+function resolvePolicyErrorDecision(error = null) {
+    let item = resolveObject(error);
+    return item != null ? resolveObject(item.decision) : null;
+}
+
+function resolvePolicyErrorString(error = null, key) {
+    let item = resolveObject(error);
+    let decision = resolvePolicyErrorDecision(error);
+    return resolveString(item != null ? item[key] : null)
+        || resolveString(decision != null ? decision[key] : null);
+}
+
+function resolvePolicyErrorCount(error = null, key) {
+    let item = resolveObject(error);
+    let decision = resolvePolicyErrorDecision(error);
+    return resolveCount(item != null ? item[key] : null, resolveCount(decision != null ? decision[key] : null, 0));
+}
+
+function createCausalityTraceSummary(traceDiagnostics = null) {
+    let trace = resolveObject(traceDiagnostics);
+    let summary = resolveObject(trace != null ? trace.summary : null);
+    return {
+        totalRecords: resolveCount(summary != null ? summary.totalRecords : null, 0),
+        traced: resolveCount(summary != null ? summary.traced : null, 0),
+        untraced: resolveCount(summary != null ? summary.untraced : null, 0),
+        chainCount: resolveCount(summary != null ? summary.chainCount : null, 0),
+        uncorrelated: resolveCount(summary != null ? summary.uncorrelated : null, 0),
+        warningCount: resolveCount(summary != null ? summary.warnings : null, 0),
+        cycleCount: resolveCount(summary != null ? summary.cycleCount : null, 0),
+        orphanCount: resolveCount(summary != null ? summary.orphanCount : null, 0),
+        duplicateMessageIdCount: resolveCount(summary != null ? summary.duplicateMessageIdCount : null, 0),
+        repeatedSignatureCount: resolveCount(summary != null ? summary.repeatedSignatureCount : null, 0)
+    };
+}
+
+function createPolicyErrorSignatureSummary(errors = []) {
+    let items = resolveArray(errors);
+    let signatures = new Map();
+
+    for (let i = 0; i < items.length; i++) {
+        let error = resolveObject(items[i]);
+        let signature = resolvePolicyErrorString(error, "signature");
+        if (signature == null) {
+            continue;
+        }
+
+        let entry = signatures.get(signature);
+        if (entry == null) {
+            let decision = resolvePolicyErrorDecision(error);
+            entry = {
+                signature: signature,
+                signatureDescriptor: error != null && error.signatureDescriptor != null
+                    ? error.signatureDescriptor
+                    : decision != null ? decision.signatureDescriptor : null,
+                count: 0,
+                indexes: [],
+                correlationIds: [],
+                limit: resolvePolicyErrorCount(error, "limit"),
+                observedCount: 0
+            };
+            signatures.set(signature, entry);
+        }
+
+        entry.count++;
+        if (error != null && Number.isInteger(error.index)) {
+            entry.indexes.push(error.index);
+        }
+        appendUnique(entry.correlationIds, resolvePolicyErrorString(error, "correlationId"));
+        let observedCount = resolvePolicyErrorCount(error, "count");
+        entry.observedCount = Math.max(entry.observedCount, observedCount);
+        if (entry.limit === 0) {
+            entry.limit = resolvePolicyErrorCount(error, "limit");
+        }
+    }
+
+    return Array.from(signatures.values())
+        .sort((first, second) => {
+            if (first.count !== second.count) {
+                return second.count - first.count;
+            }
+            return first.signature.localeCompare(second.signature);
+        });
+}
+
+function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = [], traceDiagnostics = null) {
+    return {
+        warningCount: causalityWarnings.length,
+        warningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
+        policyErrorCount: causalityPolicyErrors.length,
+        policyErrorReasons: countBy(causalityPolicyErrors, "reason", (item) => item != null ? item.reason : null),
+        policyErrorCorrelations: countBy(
+            causalityPolicyErrors,
+            "correlationId",
+            (item) => resolvePolicyErrorString(item, "correlationId")
+        ),
+        policyErrorSignatures: createPolicyErrorSignatureSummary(causalityPolicyErrors),
+        trace: createCausalityTraceSummary(traceDiagnostics)
     };
 }
 
@@ -170,6 +278,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
     let validationErrors = resolveArray(source != null ? source.validationErrors : null);
     let causalityPolicyErrors = resolveArray(source != null ? source.causalityPolicyErrors : null);
     let causalityWarnings = resolveArray(source != null ? source.causalityWarnings : null);
+    let traceDiagnostics = resolveObject(source != null ? source.traceDiagnostics : null);
     let routeDiagnostics = resolveArray(source != null ? source.routeDiagnostics : null);
     let filterSummary = resolveObject(source != null ? source.filterSummary : null);
     let remapDiagnostics = resolveObject(source != null ? source.remapDiagnostics : null);
@@ -217,6 +326,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
         causalityPolicyReasons: countBy(causalityPolicyErrors, "reason", (item) => item != null ? item.reason : null),
         causalityWarningCount: causalityWarnings.length,
         causalityWarningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
+        causality: createCausalitySummary(causalityWarnings, causalityPolicyErrors, traceDiagnostics),
         remap: {
             active: remapDiagnostics != null && remapDiagnostics.active === true,
             ruleCount: resolveArray(remapDiagnostics != null ? remapDiagnostics.rules : null).length,

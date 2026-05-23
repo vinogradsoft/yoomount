@@ -21,6 +21,7 @@ import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState
 } from "./BusCausalityPolicy";
+import {createBusTraceDiagnostics} from "./BusTraceDiagnostics";
 import {createBusRouteDiagnosticSummary} from "./BusMessageDiagnostics";
 import {createBusReplayPreflightSummary} from "./BusReplayPreflightDiagnostics";
 
@@ -437,6 +438,11 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
                 family: item.family,
                 room: item.room,
                 reason: decision.reason,
+                correlationId: decision.correlationId,
+                signature: decision.signature,
+                signatureDescriptor: cloneValue(decision.signatureDescriptor),
+                count: decision.count,
+                limit: decision.limit,
                 decision: decision
             });
         }
@@ -504,6 +510,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         options: resolvedOptions
     });
     let missingHandlers = [];
+    let traceDiagnostics = createBusTraceDiagnostics(normalized.plan);
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
     let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions);
     let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
@@ -555,6 +562,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         routeDiagnostics: routeDiagnostics,
         missingHandlers: missingHandlers,
         validationErrors: validationErrors,
+        traceDiagnostics: traceDiagnostics,
         causalityWarnings: causalityWarnings,
         causalityPolicyErrors: causalityPolicyErrors,
         remapDiagnostics: remapDiagnostics,

@@ -67,13 +67,37 @@ describe("BusReplayPreflightDiagnostics", () => {
                 error: "Invalid item"
             }],
             causalityPolicyErrors: [{
-                reason: "causality-signature-repeat-limit"
+                index: 2,
+                reason: "causality-signature-repeat-limit",
+                decision: {
+                    correlationId: "corr-loop",
+                    signature: "{\"name\":\"LOOP\"}",
+                    signatureDescriptor: {
+                        name: "LOOP"
+                    },
+                    count: 2,
+                    limit: 1
+                }
             }],
             causalityWarnings: [{
                 code: "self-causation"
             }, {
                 code: "self-causation"
             }],
+            traceDiagnostics: {
+                summary: {
+                    totalRecords: 2,
+                    traced: 2,
+                    untraced: 0,
+                    chainCount: 1,
+                    uncorrelated: 0,
+                    warnings: 1,
+                    cycleCount: 1,
+                    orphanCount: 0,
+                    duplicateMessageIdCount: 0,
+                    repeatedSignatureCount: 1
+                }
+            },
             remapDiagnostics: {
                 active: true,
                 rules: [{}],
@@ -149,6 +173,45 @@ describe("BusReplayPreflightDiagnostics", () => {
                 reason: "self-causation",
                 count: 2
             }],
+            causality: {
+                warningCount: 2,
+                warningReasons: [{
+                    reason: "self-causation",
+                    count: 2
+                }],
+                policyErrorCount: 1,
+                policyErrorReasons: [{
+                    reason: "causality-signature-repeat-limit",
+                    count: 1
+                }],
+                policyErrorCorrelations: [{
+                    correlationId: "corr-loop",
+                    count: 1
+                }],
+                policyErrorSignatures: [{
+                    signature: "{\"name\":\"LOOP\"}",
+                    signatureDescriptor: {
+                        name: "LOOP"
+                    },
+                    count: 1,
+                    indexes: [2],
+                    correlationIds: ["corr-loop"],
+                    limit: 1,
+                    observedCount: 2
+                }],
+                trace: {
+                    totalRecords: 2,
+                    traced: 2,
+                    untraced: 0,
+                    chainCount: 1,
+                    uncorrelated: 0,
+                    warningCount: 1,
+                    cycleCount: 1,
+                    orphanCount: 0,
+                    duplicateMessageIdCount: 0,
+                    repeatedSignatureCount: 1
+                }
+            },
             remap: {
                 active: true,
                 ruleCount: 1,
