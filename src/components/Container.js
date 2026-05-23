@@ -106,10 +106,6 @@ export default class Container extends Component {
 
     setBus(bus) {
         super.setBus(bus);
-        this.propagateBusToChildren(bus);
-    }
-
-    propagateBusToChildren(bus) {
         if (!Array.isArray(this.components) || this.components.length < 1) {
             return;
         }
@@ -122,16 +118,11 @@ export default class Container extends Component {
         }
     }
 
-    transformAll(initiator) {
-        if (this.components.length === 0) {
-            return false;
-        }
-        this.layoutManager.layout(this);
-        this.hierarchyManager.buildHierarchy(this.components, initiator);
-    }
-
     transform(initiator) {
-        this.transformAll(initiator);
+        if (this.components.length > 0) {
+            this.layoutManager.layout(this);
+            this.hierarchyManager.buildHierarchy(this.components, initiator);
+        }
         this.ui.transform(this);
     }
 
@@ -147,10 +138,6 @@ export default class Container extends Component {
         this.setDocumentInserted(true);
         let event = new DocumentEvent(this, this.getParent(), this);
         this.fireInsertHtmlToDocument(event);
-        this.insertChildsToDocument();
-    }
-
-    insertChildsToDocument() {
         for (let component of this.components) {
             component.insertToDocument();
         }
@@ -160,10 +147,6 @@ export default class Container extends Component {
         this.setDocumentInserted(false);
         let event = new DocumentEvent(this, this.getParent(), this);
         this.fireRemoveHtmlFromDocument(event);
-        this.removeChildsFromDocument();
-    }
-
-    removeChildsFromDocument() {
         for (let component of this.components) {
             component.removeFromDocument();
         }
@@ -339,15 +322,11 @@ export default class Container extends Component {
         return this.layoutManager;
     }
 
-    getChildConfigs(object) {
-        return Array.isArray(object.children) ? object.children : null;
-    }
-
     buildFromEnvironment(environment) {
         super.buildFromEnvironment(environment);
         let object = environment.getDefinition();
         this.applyRoleOverrides(object.roleOverrides);
-        let childConfigs = this.getChildConfigs(object);
+        let childConfigs = Array.isArray(object.children) ? object.children : null;
 
         if (childConfigs != null) {
             let max = childConfigs.length;
