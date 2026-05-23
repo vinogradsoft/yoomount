@@ -318,10 +318,6 @@ export default class Container extends Component {
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
-    getLayoutManager() {
-        return this.layoutManager;
-    }
-
     buildFromEnvironment(environment) {
         super.buildFromEnvironment(environment);
         let object = environment.getDefinition();

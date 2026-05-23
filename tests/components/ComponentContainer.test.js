@@ -194,6 +194,7 @@ describe("Component and Container", () => {
         expect(parent.insertChildsToDocument).toBeUndefined();
         expect(parent.removeChildsFromDocument).toBeUndefined();
         expect(parent.getChildConfigs).toBeUndefined();
+        expect(parent.getLayoutManager).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
