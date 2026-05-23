@@ -285,29 +285,10 @@ export default class PluginReferenceResolver {
     }
 
     requestActivation(ref) {
-        let target = normalizeReference(ref);
-        if (target == null) {
-            return false;
-        }
-
-        let definition = this.getDefinition(target);
-        let assembly = this.getAssemblyEntry(target);
-        let assemblyTarget = resolveAssemblyEntryTarget(assembly);
-        let resolvedPluginId = target != null && target.pluginId != null
-            ? target.pluginId
-            : definition != null
-                ? definition.pluginId
-                : assemblyTarget != null
-                    ? assemblyTarget.pluginId
-                    : null;
-        if (resolvedPluginId == null) {
-            return false;
-        }
-
-        let canActivateDefinition = definition != null
-            && definition.runtime != null
-            && definition.runtime.lazyLoad === true;
-        if (canActivateDefinition !== true && !isDeferredAssemblyEntry(assembly)) {
+        let description = this.describe(ref);
+        if (description == null
+            || description.instance != null
+            || description.deferred !== true) {
             return false;
         }
 
@@ -316,13 +297,10 @@ export default class PluginReferenceResolver {
             return false;
         }
 
-        let instanceId = target.instanceId
-            || resolvePluginDefinitionInstanceId(definition)
-            || (assemblyTarget != null ? assemblyTarget.instanceId : null);
         let meta = normalizeProvisioningMeta({
             target: {
-                pluginId: resolvedPluginId,
-                instanceId: instanceId
+                pluginId: description.pluginId,
+                instanceId: description.instanceId
             }
         });
 

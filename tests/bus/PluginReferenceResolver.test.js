@@ -376,6 +376,97 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("does not bypass repeated lazy ambiguity when requesting activation directly", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceId: "leftViewer"
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {},
+                publish: [],
+                subscribe: []
+            }
+        }, {
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceId: "rightViewer"
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {},
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(new PluginInstanceRegistry())
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.requestActivation("LazyViewer")).toBe(false);
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+    });
+
+    it("does not request activation for an already live instance", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceId: "rightViewer"
+            },
+            self: {
+                src: "dist/plugVis.js",
+                type: "text/javascript"
+            },
+            transport: {
+                accept: {},
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        let liveInstance = {
+            getName() {
+                return "LazyViewer";
+            },
+            getInstanceId() {
+                return "rightViewer";
+            }
+        };
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        instanceRegistry.register(liveInstance);
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(instanceRegistry)
+        );
+        resolver.setSender(sender);
+
+        expect(resolver.requestActivation({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer"
+        })).toBe(false);
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+    });
+
     it("resolves and activates deferred plugin definitions by instance id only", () => {
         let definitionRegistry = new PluginDefinitionRegistry([{
             pluginId: "LazyViewer",
