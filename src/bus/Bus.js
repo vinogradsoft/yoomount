@@ -16,6 +16,7 @@ import {resolveBusMessageCausality} from "./BusMessageCausality";
 import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState,
+    createBusCausalityPolicyStateDiagnostics,
     normalizeBusCausalityPolicy
 } from "./BusCausalityPolicy";
 
@@ -273,6 +274,10 @@ export default class Bus {
 
     getCausalityPolicy() {
         return this.causalityPolicy;
+    }
+
+    getCausalityPolicyDiagnostics() {
+        return createBusCausalityPolicyStateDiagnostics(this.causalityPolicyState, this.causalityPolicy);
     }
 
     setCausalityPolicy(causalityPolicy = null) {

@@ -90,6 +90,13 @@ function resolveCausalityPolicy(getRuntime = null) {
         : null;
 }
 
+function resolveCausalityPolicyDiagnostics(getRuntime = null) {
+    let bus = resolveRuntimeBus(getRuntime);
+    return bus != null && typeof bus.getCausalityPolicyDiagnostics === "function"
+        ? bus.getCausalityPolicyDiagnostics()
+        : null;
+}
+
 function resolveDispatchErrorLog(getRuntime = null) {
     let bus = resolveRuntimeBus(getRuntime);
     return bus != null && typeof bus.getDispatchErrorLog === "function"
@@ -341,6 +348,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getRouteTableDiagnostics() {
             return resolveRouteTableDiagnostics(getRuntime);
+        },
+        getCausalityPolicyDiagnostics() {
+            return resolveCausalityPolicyDiagnostics(getRuntime);
         },
         getHealth(options = {}) {
             let assembly = null;

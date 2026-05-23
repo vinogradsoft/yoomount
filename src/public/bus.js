@@ -109,6 +109,7 @@ export {
     applyBusCausalityPolicy,
     BUS_CAUSALITY_POLICY_MODES,
     createBusCausalityPolicyState,
+    createBusCausalityPolicyStateDiagnostics,
     createBusCausalitySignature,
     createBusCausalitySignatureDescriptor,
     DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT,

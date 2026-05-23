@@ -104,6 +104,12 @@ describe("RuntimeDebugApi", () => {
                 routeType: "fan-out"
             }]
         };
+        let causalityPolicyDiagnostics = {
+            summary: {
+                correlationCount: 1,
+                repeatedSignatureCount: 1
+            }
+        };
         let sender = {
             sendMessage(message) {
                 sent.push(message);
@@ -161,6 +167,9 @@ describe("RuntimeDebugApi", () => {
                         maxRepeatedSignaturePerCorrelation: 32
                     };
                 },
+                getCausalityPolicyDiagnostics() {
+                    return causalityPolicyDiagnostics;
+                },
                 getDeferredEndpointInspector() {
                     return {
                         getHealth(options = {}) {
@@ -206,6 +215,7 @@ describe("RuntimeDebugApi", () => {
             room: "workspace.editor"
         });
         expect(api.getRouteTableDiagnostics()).toBe(routeTableDiagnostics);
+        expect(api.getCausalityPolicyDiagnostics()).toBe(causalityPolicyDiagnostics);
         let health = api.getHealth({
             deferred: {
                 includeOptional: true

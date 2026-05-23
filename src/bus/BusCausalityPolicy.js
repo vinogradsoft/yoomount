@@ -81,6 +81,63 @@ export function createBusCausalityPolicyState() {
     };
 }
 
+function parseBusCausalitySignatureDescriptor(signature) {
+    if (typeof signature !== "string" || signature.length === 0) {
+        return null;
+    }
+
+    try {
+        let descriptor = JSON.parse(signature);
+        return normalizeObject(descriptor);
+    } catch (error) {
+        return null;
+    }
+}
+
+function normalizeDiagnosticCount(value) {
+    return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+function normalizeDiagnosticKey(value) {
+    return typeof value === "string" ? value : String(value);
+}
+
+function collectCorrelationIds(state) {
+    let correlations = state != null && state.correlations instanceof Map
+        ? state.correlations
+        : new Map();
+    let orderedIds = Array.isArray(state != null ? state.correlationOrder : null)
+        ? state.correlationOrder
+        : [];
+    let ids = [];
+    let seen = new Set();
+
+    for (let i = 0; i < orderedIds.length; i++) {
+        let id = orderedIds[i];
+        if (!correlations.has(id) || seen.has(id)) {
+            continue;
+        }
+        ids.push(id);
+        seen.add(id);
+    }
+
+    correlations.forEach((value, id) => {
+        if (!seen.has(id)) {
+            ids.push(id);
+            seen.add(id);
+        }
+    });
+
+    return ids;
+}
+
+function sortSignatureDiagnostics(left, right) {
+    if (left.count !== right.count) {
+        return right.count - left.count;
+    }
+    return left.signature < right.signature ? -1 : left.signature > right.signature ? 1 : 0;
+}
+
 export function createBusCausalitySignatureDescriptor(message = null) {
     let descriptor = createBusMessageDescriptor(message);
     let causality = resolveBusMessageCausality(message) || {};
@@ -104,6 +161,81 @@ export function createBusCausalitySignatureDescriptor(message = null) {
 
 export function createBusCausalitySignature(message = null) {
     return JSON.stringify(createBusCausalitySignatureDescriptor(message));
+}
+
+export function createBusCausalityPolicyStateDiagnostics(state = createBusCausalityPolicyState(), inputPolicy = null) {
+    let policy = normalizeBusCausalityPolicy(inputPolicy);
+    let correlations = state != null && state.correlations instanceof Map
+        ? state.correlations
+        : new Map();
+    let correlationIds = collectCorrelationIds(state);
+    let limit = policy.maxRepeatedSignaturePerCorrelation;
+    let summary = {
+        enabled: policy.mode !== BUS_CAUSALITY_POLICY_MODES.OFF,
+        correlationCount: 0,
+        signatureCount: 0,
+        messageCount: 0,
+        repeatedSignatureCount: 0,
+        atLimitCount: 0,
+        overLimitCount: 0,
+        maxSignatureCount: 0,
+        limit: limit
+    };
+    let correlationDiagnostics = correlationIds.map((correlationId) => {
+        let correlation = correlations.get(correlationId) || {};
+        let signatures = correlation.signatures instanceof Map
+            ? correlation.signatures
+            : new Map();
+        let totalCount = 0;
+        let maxCount = 0;
+        let signatureDiagnostics = [];
+
+        signatures.forEach((countValue, signatureKey) => {
+            let count = normalizeDiagnosticCount(countValue);
+            let signature = normalizeDiagnosticKey(signatureKey);
+            let atLimit = count >= limit;
+            let overLimit = count > limit;
+
+            totalCount += count;
+            maxCount = Math.max(maxCount, count);
+            summary.signatureCount++;
+            summary.messageCount += count;
+            summary.repeatedSignatureCount += count > 1 ? 1 : 0;
+            summary.atLimitCount += atLimit ? 1 : 0;
+            summary.overLimitCount += overLimit ? 1 : 0;
+            summary.maxSignatureCount = Math.max(summary.maxSignatureCount, count);
+
+            signatureDiagnostics.push({
+                signature: signature,
+                signatureDescriptor: parseBusCausalitySignatureDescriptor(signature),
+                count: count,
+                limit: limit,
+                remaining: Math.max(limit - count, 0),
+                atLimit: atLimit,
+                overLimit: overLimit
+            });
+        });
+
+        signatureDiagnostics.sort(sortSignatureDiagnostics);
+
+        return {
+            correlationId: normalizeDiagnosticKey(correlationId),
+            signatureCount: signatureDiagnostics.length,
+            messageCount: totalCount,
+            repeatedSignatureCount: signatureDiagnostics.filter((entry) => entry.count > 1).length,
+            maxSignatureCount: maxCount,
+            signatures: signatureDiagnostics
+        };
+    });
+
+    summary.correlationCount = correlationDiagnostics.length;
+
+    return {
+        policy: policy,
+        summary: summary,
+        trackedCorrelationIds: correlationDiagnostics.map((entry) => entry.correlationId),
+        correlations: correlationDiagnostics
+    };
 }
 
 function getCorrelationState(state, correlationId, policy) {

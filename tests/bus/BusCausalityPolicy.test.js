@@ -6,6 +6,7 @@ import BusDispatcher from "../../src/bus/BusDispatcher.js";
 import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState,
+    createBusCausalityPolicyStateDiagnostics,
     createBusCausalitySignature,
     createBusCausalitySignatureDescriptor
 } from "../../src/bus/BusCausalityPolicy.js";
@@ -138,6 +139,79 @@ describe("BusCausalityPolicy", () => {
         });
     });
 
+    it("describes live causality guard state", () => {
+        let state = createBusCausalityPolicyState();
+        let policy = {
+            maxRepeatedSignaturePerCorrelation: 2
+        };
+
+        applyBusCausalityPolicy(createMessage({
+            messageId: "msg-1"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            messageId: "msg-2"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            messageId: "msg-3",
+            name: "OTHER"
+        }), state, policy);
+
+        expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
+            policy: {
+                mode: "throw",
+                maxRepeatedSignaturePerCorrelation: 2
+            },
+            summary: {
+                enabled: true,
+                correlationCount: 1,
+                signatureCount: 2,
+                messageCount: 3,
+                repeatedSignatureCount: 1,
+                atLimitCount: 1,
+                overLimitCount: 0,
+                maxSignatureCount: 2,
+                limit: 2
+            },
+            trackedCorrelationIds: ["corr-1"],
+            correlations: [{
+                correlationId: "corr-1",
+                signatureCount: 2,
+                messageCount: 3,
+                repeatedSignatureCount: 1,
+                maxSignatureCount: 2,
+                signatures: [{
+                    signatureDescriptor: {
+                        name: "PING",
+                        family: "command",
+                        room: "workspace.loop",
+                        source: {
+                            pluginId: "SourceTool",
+                            instanceId: "sourceTool"
+                        },
+                        target: {
+                            pluginId: "TargetTool",
+                            instanceId: "targetTool"
+                        }
+                    },
+                    count: 2,
+                    limit: 2,
+                    remaining: 0,
+                    atLimit: true,
+                    overLimit: false
+                }, {
+                    signatureDescriptor: {
+                        name: "OTHER"
+                    },
+                    count: 1,
+                    limit: 2,
+                    remaining: 1,
+                    atLimit: false,
+                    overLimit: false
+                }]
+            }]
+        });
+    });
+
     it("lets Bus throw before dispatch when the runtime policy trips", () => {
         let bus = new Bus({
             causalityPolicy: {
@@ -154,6 +228,13 @@ describe("BusCausalityPolicy", () => {
         expect(bus.applyCausalityPolicy(first)).toMatchObject({
             ok: true,
             count: 1
+        });
+        expect(bus.getCausalityPolicyDiagnostics()).toMatchObject({
+            summary: {
+                correlationCount: 1,
+                signatureCount: 1,
+                messageCount: 1
+            }
         });
         expect(() => bus.applyCausalityPolicy(second)).toThrow(
             "Bus causality policy blocked message: causality-signature-repeat-limit"

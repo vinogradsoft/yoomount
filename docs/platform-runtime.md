@@ -741,6 +741,12 @@ Causality policy decision содержит и стабильную строко�
 читаемый `signatureDescriptor` с `name`, `family`, `room`, `source`, `target`.
 Это позволяет понять, какая именно смысловая операция повторилась в correlation
 chain, не парся JSON-строку.
+Live runtime state guard-а можно смотреть через
+`bus.getCausalityPolicyDiagnostics()` или
+`__CH_BOOTSTRAP_DEBUG__.runtime.getCausalityPolicyDiagnostics()`. Snapshot
+показывает активную policy, tracked correlation ids, counts по semantic
+signatures, `remaining`, `atLimit` и `overLimit`. Это диагностический surface:
+он не меняет delivery и не участвует в replay decision.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие
