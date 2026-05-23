@@ -3,6 +3,47 @@ import PropertyEvent from "./event/PropertyEvent";
 import DocumentEvent from "./event/DocumentEvent";
 import ComponentEvent from "./event/ComponentEvent";
 
+function resolveComponentInsertIndex(container, role, index = null) {
+    if (!Number.isInteger(index)) {
+        return container.components.length;
+    }
+
+    let normalizedIndex = index < 0 ? 0 : index;
+    let roleChildren = container.getChildrenInRole(role);
+    if (roleChildren.length === 0) {
+        return container.components.length;
+    }
+
+    if (normalizedIndex >= roleChildren.length) {
+        let last = roleChildren[roleChildren.length - 1];
+        let lastIndex = container.components.indexOf(last);
+        return lastIndex === -1 ? container.components.length : lastIndex + 1;
+    }
+
+    let anchor = roleChildren[normalizedIndex];
+    let anchorIndex = container.components.indexOf(anchor);
+    return anchorIndex === -1 ? container.components.length : anchorIndex;
+}
+
+function attachComponent(container, component, role = null, index = null) {
+    if (component === container) {
+        throw new Error('Component ' + component + " added himself!");
+    }
+    let parent = component.getParent();
+    if (parent != null) {
+        parent.removeComponent(component);
+    }
+
+    component.setRole(role);
+    component.setBus(container.getBus());
+
+    let insertIndex = resolveComponentInsertIndex(container, role, index);
+    container.components.splice(insertIndex, 0, component);
+    let event = new PropertyEvent(container, container.contextSupport.COMPONENT_ADDED, null, component);
+    container.contextSupport.getSupport(container).executeEvent(event);
+    component.setParent(container);
+}
+
 export default class Container extends Component {
 
     constructor() {
@@ -171,49 +212,8 @@ export default class Container extends Component {
 
     insertChild(component, role = null, index = null) {
         let resolvedRole = this.ui.resolveRole(this, role);
-        this.attachComponent(component, resolvedRole, index);
+        attachComponent(this, component, resolvedRole, index);
         return component;
-    }
-
-    attachComponent(component, role = null, index = null) {
-        if (component === this) {
-            throw new Error('Component ' + component + " added himself!");
-        }
-        let parent = component.getParent();
-        if (parent != null) {
-            parent.removeComponent(component);
-        }
-
-        component.setRole(role);
-        component.setBus(this.getBus());
-
-        let insertIndex = this.resolveComponentInsertIndex(role, index);
-        this.components.splice(insertIndex, 0, component);
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_ADDED, null, component);
-        this.contextSupport.getSupport(this).executeEvent(event);
-        component.setParent(this);
-    }
-
-    resolveComponentInsertIndex(role, index = null) {
-        if (!Number.isInteger(index)) {
-            return this.components.length;
-        }
-
-        let normalizedIndex = index < 0 ? 0 : index;
-        let roleChildren = this.getChildrenInRole(role);
-        if (roleChildren.length === 0) {
-            return this.components.length;
-        }
-
-        if (normalizedIndex >= roleChildren.length) {
-            let last = roleChildren[roleChildren.length - 1];
-            let lastIndex = this.components.indexOf(last);
-            return lastIndex === -1 ? this.components.length : lastIndex + 1;
-        }
-
-        let anchor = roleChildren[normalizedIndex];
-        let anchorIndex = this.components.indexOf(anchor);
-        return anchorIndex === -1 ? this.components.length : anchorIndex;
     }
 
     moveChildToRoleIndex(component, role = null, index = null) {
