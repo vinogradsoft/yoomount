@@ -472,6 +472,85 @@ describe("BusRouter", () => {
         ]));
     });
 
+    it("describes the registered routing table", () => {
+        let router = new BusRouter();
+        let owner = Object.assign(createAcceptingPlugin("RUN_COMMAND", vi.fn(), {
+            family: "command",
+            room: "workspace.editor"
+        }), {
+            pluginId: "EditorCommands",
+            getInstanceId() {
+                return "editorCommands";
+            }
+        });
+        let publisher = Object.assign(createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "event",
+                room: "workspace.editor"
+            }
+        }), {
+            pluginId: "TopicPublisher",
+            getInstanceId() {
+                return "topicPublisher";
+            }
+        });
+        let subscriber = Object.assign(createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "event",
+            room: "workspace.editor",
+            scope: "branch"
+        }), {
+            pluginId: "TopicObserver",
+            getInstanceId() {
+                return "topicObserver";
+            }
+        });
+
+        router.registerPlugin(owner);
+        router.registerPlugin(publisher);
+        router.subscribeDeclaredMessages(subscriber);
+
+        expect(router.getRouteTableDiagnostics()).toEqual({
+            routeCount: 2,
+            ownerRouteCount: 1,
+            fanOutRouteCount: 1,
+            unknownRouteCount: 0,
+            routes: [{
+                name: "RUN_COMMAND",
+                family: "command",
+                familyKey: "command",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeType: "owner",
+                owner: {
+                    pluginId: "EditorCommands",
+                    instanceId: "editorCommands"
+                }
+            }, {
+                name: "TOPIC_CHANGED",
+                family: "event",
+                familyKey: "event",
+                room: "workspace.editor",
+                roomKey: "workspace.editor",
+                routeType: "fan-out",
+                subscriptionRouteCount: 1,
+                subscriberCount: 1,
+                subscriptions: [{
+                    name: "TOPIC_CHANGED",
+                    family: "event",
+                    familyKey: "event",
+                    scope: "branch",
+                    room: "workspace.editor",
+                    roomKey: "workspace.editor",
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "TopicObserver",
+                        instanceId: "topicObserver"
+                    }]
+                }]
+            }]
+        });
+    });
+
     it("includes branch subscribers for descendant published messages", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);

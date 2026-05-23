@@ -7,6 +7,10 @@ export default class MessageHandlerBinding {
         this.pluginRuntimeCoordinator = pluginRuntimeCoordinator;
     }
 
+    getPlugin() {
+        return this.plugin;
+    }
+
     accept(message) {
         if (this.pluginRuntimeCoordinator != null
             && typeof this.pluginRuntimeCoordinator.canDispatchAcceptedMessage === "function"

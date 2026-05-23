@@ -49,6 +49,10 @@ function resolveRouteKey(room = null) {
     return room == null ? UNSCOPED_ROUTE_KEY : room;
 }
 
+function resolveFamilyFromRouteKey(familyKey = null) {
+    return familyKey === UNCLASSIFIED_FAMILY_KEY ? null : familyKey;
+}
+
 function resolveRoomFromRouteKey(roomKey = null) {
     return roomKey === UNSCOPED_ROUTE_KEY ? null : roomKey;
 }
@@ -61,6 +65,29 @@ function resolveRouteType(route = null) {
         return BUS_ROUTE_TYPES.FAN_OUT;
     }
     return route != null ? BUS_ROUTE_TYPES.UNKNOWN : null;
+}
+
+function compareRouteTableDiagnostics(first, second) {
+    let firstKey = [
+        first.name || "",
+        first.familyKey || "",
+        first.roomKey || "",
+        first.routeType || ""
+    ].join("\u0000");
+    let secondKey = [
+        second.name || "",
+        second.familyKey || "",
+        second.roomKey || "",
+        second.routeType || ""
+    ].join("\u0000");
+    return firstKey.localeCompare(secondKey);
+}
+
+function createPluginRouteTarget(plugin = null) {
+    return {
+        pluginId: resolvePluginId(plugin),
+        instanceId: resolvePluginInstanceId(plugin)
+    };
 }
 
 export default class BusRouter {
@@ -336,6 +363,61 @@ export default class BusRouter {
             attempts: match.attempts,
             delivery: delivery
         };
+    }
+
+    getRouteTableDiagnostics() {
+        let routes = [];
+        for (let [messageName, families] of this.messageRoutes.entries()) {
+            if (!(families instanceof Map) || families.size === 0) {
+                continue;
+            }
+
+            for (let [familyKey, bucket] of families.entries()) {
+                if (!(bucket instanceof Map) || bucket.size === 0) {
+                    continue;
+                }
+
+                for (let [roomKey, route] of bucket.entries()) {
+                    routes.push(this.createRouteTableEntry(messageName, familyKey, roomKey, route));
+                }
+            }
+        }
+
+        routes.sort(compareRouteTableDiagnostics);
+
+        return {
+            routeCount: routes.length,
+            ownerRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.OWNER).length,
+            fanOutRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.FAN_OUT).length,
+            unknownRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.UNKNOWN).length,
+            routes: routes
+        };
+    }
+
+    createRouteTableEntry(messageName, familyKey, roomKey, route) {
+        let routeType = resolveRouteType(route);
+        let entry = {
+            name: messageName,
+            family: resolveFamilyFromRouteKey(familyKey),
+            familyKey: familyKey,
+            room: resolveRoomFromRouteKey(roomKey),
+            roomKey: roomKey,
+            routeType: routeType
+        };
+
+        if (route instanceof MessageHandlerBinding) {
+            let plugin = typeof route.getPlugin === "function" ? route.getPlugin() : route.plugin;
+            entry.owner = createPluginRouteTarget(plugin);
+        }
+
+        if (route instanceof MessageSubscriptionHub && typeof route.getSubscriptionDiagnostics === "function") {
+            let subscriptions = route.getSubscriptionDiagnostics(messageName);
+            entry.subscriptionRouteCount = subscriptions.routeCount;
+            entry.subscriberCount = subscriptions.subscriberCount;
+            entry.subscriptions = subscriptions.routes;
+        }
+
+        return entry;
     }
 
     createDispatchRouteDescriptor(message) {

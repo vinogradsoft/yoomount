@@ -96,6 +96,14 @@ describe("RuntimeDebugApi", () => {
             policy: "fan-out",
             routeFound: true
         };
+        let routeTableDiagnostics = {
+            routeCount: 1,
+            fanOutRouteCount: 1,
+            routes: [{
+                name: "TOPIC_CHANGED",
+                routeType: "fan-out"
+            }]
+        };
         let sender = {
             sendMessage(message) {
                 sent.push(message);
@@ -141,6 +149,9 @@ describe("RuntimeDebugApi", () => {
                         getRouteDiagnostics(message) {
                             routeDiagnosticsMessage = message;
                             return routeDiagnostics;
+                        },
+                        getRouteTableDiagnostics() {
+                            return routeTableDiagnostics;
                         }
                     };
                 },
@@ -194,6 +205,7 @@ describe("RuntimeDebugApi", () => {
             family: "event",
             room: "workspace.editor"
         });
+        expect(api.getRouteTableDiagnostics()).toBe(routeTableDiagnostics);
         let health = api.getHealth({
             deferred: {
                 includeOptional: true

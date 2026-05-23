@@ -6,6 +6,8 @@ import {
 import {resolveSubscribedTransportHandlers} from "./TransportHandlerContract";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
 import {resolveTransportMessageScope, TRANSPORT_MESSAGE_SCOPES} from "./TransportMessageDescriptor";
+import {resolvePluginId} from "./PluginIdentity";
+import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
 const UNCLASSIFIED_FAMILY_KEY = "__unclassified__";
 
@@ -76,6 +78,29 @@ function appendSubscribers(target, subscribers = null) {
 
 function resolveRoomFromKey(roomKey = null) {
     return roomKey === UNSCOPED_ROUTE_KEY ? null : roomKey;
+}
+
+function compareRouteDiagnostics(first, second) {
+    let firstKey = [
+        first.name || "",
+        first.familyKey || "",
+        first.scope || "",
+        first.roomKey || ""
+    ].join("\u0000");
+    let secondKey = [
+        second.name || "",
+        second.familyKey || "",
+        second.scope || "",
+        second.roomKey || ""
+    ].join("\u0000");
+    return firstKey.localeCompare(secondKey);
+}
+
+function createSubscriberDiagnostics(plugin = null) {
+    return {
+        pluginId: resolvePluginId(plugin),
+        instanceId: resolvePluginInstanceId(plugin)
+    };
 }
 
 export default class MessageSubscriptionHub {
@@ -291,6 +316,84 @@ export default class MessageSubscriptionHub {
                 subscriberCount: entry.subscribers.length
             });
         }
+    }
+
+    getSubscriptionDiagnostics(messageName = null) {
+        let names = typeof messageName === "string" && messageName.length > 0
+            ? [messageName]
+            : Array.from(this.subscribersByMessageName.keys());
+        let routes = [];
+        let subscribers = [];
+
+        for (let i = 0; i < names.length; i++) {
+            this.appendSubscriptionDiagnosticsForMessage(routes, subscribers, names[i]);
+        }
+
+        routes.sort(compareRouteDiagnostics);
+
+        return {
+            messageCount: names.length,
+            routeCount: routes.length,
+            subscriberCount: subscribers.length,
+            routes: routes
+        };
+    }
+
+    appendSubscriptionDiagnosticsForMessage(targetRoutes, targetSubscribers, messageName) {
+        let subscribersByFamily = this.subscribersByMessageName.get(messageName);
+        if (!(subscribersByFamily instanceof Map) || subscribersByFamily.size === 0) {
+            return;
+        }
+
+        for (let [familyKey, subscribersByScope] of subscribersByFamily.entries()) {
+            if (!(subscribersByScope instanceof Map) || subscribersByScope.size === 0) {
+                continue;
+            }
+
+            for (let [scope, subscribersByRoom] of subscribersByScope.entries()) {
+                if (!(subscribersByRoom instanceof Map) || subscribersByRoom.size === 0) {
+                    continue;
+                }
+
+                for (let [roomKey, routeSubscribers] of subscribersByRoom.entries()) {
+                    this.appendSubscriptionRouteDiagnostic(
+                        targetRoutes,
+                        targetSubscribers,
+                        messageName,
+                        familyKey,
+                        scope,
+                        roomKey,
+                        routeSubscribers
+                    );
+                }
+            }
+        }
+    }
+
+    appendSubscriptionRouteDiagnostic(
+        targetRoutes,
+        targetSubscribers,
+        messageName,
+        familyKey,
+        scope,
+        roomKey,
+        subscribers = null
+    ) {
+        if (!Array.isArray(subscribers) || subscribers.length === 0) {
+            return;
+        }
+
+        appendSubscribers(targetSubscribers, subscribers);
+        targetRoutes.push({
+            name: messageName,
+            family: familyKey === UNCLASSIFIED_FAMILY_KEY ? null : familyKey,
+            familyKey: familyKey,
+            scope: scope,
+            room: resolveRoomFromKey(roomKey),
+            roomKey: roomKey,
+            subscriberCount: subscribers.length,
+            subscribers: subscribers.map((plugin) => createSubscriberDiagnostics(plugin))
+        });
     }
 
     removeSubscriberFromMessage(plugin, routeDescriptor) {

@@ -622,6 +622,13 @@ fan-out. Для fan-out route diagnostics также включает delivery v
 debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle
 policy.
 
+`BusRouter.getRouteTableDiagnostics()` и
+`__CH_BOOTSTRAP_DEBUG__.runtime.getRouteTableDiagnostics()` дают snapshot всей
+routing-table: owner routes с runtime identity владельца, fan-out routes,
+количество subscription routes и подписчиков по scopes. Это нужно для проверки
+rooms в живой сборке: можно увидеть, кто реально владеет command route и какие
+observer routes сейчас слушают события.
+
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:
 
