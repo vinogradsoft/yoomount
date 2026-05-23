@@ -277,4 +277,81 @@ describe("DeferredDebugApi", () => {
         expect(target.__CH_BOOTSTRAP_DEBUG__.deferred).toBeUndefined();
     });
 
+    it("does not expose ambiguous pluginId-only records through delegated inspectors", () => {
+        let left = {
+            pluginId: "plug.vis",
+            instanceId: "left"
+        };
+        let right = {
+            pluginId: "plug.vis",
+            instanceId: "right"
+        };
+        let inspector = {
+            getByPluginId() {
+                return left;
+            },
+            listByPluginId(pluginId) {
+                return pluginId === "plug.vis" ? [left, right] : [];
+            },
+            getByInstanceId(instanceId) {
+                return instanceId === "right" ? right : null;
+            },
+            getBufferedSummary() {
+                return {
+                    bufferedCount: 1
+                };
+            },
+            getBufferedMessages() {
+                return [{
+                    name: "PING"
+                }];
+            },
+            getTransitions() {
+                return [{
+                    to: "activating"
+                }];
+            },
+            getMessageDiagnostics() {
+                return {
+                    PING: {
+                        policy: "buffer"
+                    }
+                };
+            },
+            getRequirementDiagnostics() {
+                return {
+                    required: []
+                };
+            },
+            getActivationDiagnostics() {
+                return {
+                    canActivate: true
+                };
+            }
+        };
+        let api = createDeferredDebugApi(() => ({
+            bus: {
+                getDeferredEndpointInspector() {
+                    return inspector;
+                }
+            }
+        }));
+
+        expect(api.getByPluginId("plug.vis")).toBe(null);
+        expect(api.getBufferedSummary("plug.vis")).toBe(null);
+        expect(api.getBufferedMessages("plug.vis")).toEqual([]);
+        expect(api.getTransitions("plug.vis")).toEqual([]);
+        expect(api.getMessageDiagnostics("plug.vis")).toEqual({});
+        expect(api.getRequirementDiagnostics("plug.vis")).toBe(null);
+        expect(api.getActivationDiagnostics("plug.vis")).toBe(null);
+
+        expect(api.getByInstanceId("right")).toBe(right);
+        expect(api.getBufferedSummary({
+            pluginId: "plug.vis",
+            instanceId: "right"
+        })).toEqual({
+            bufferedCount: 1
+        });
+    });
+
 });

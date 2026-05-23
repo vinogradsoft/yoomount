@@ -1,3 +1,5 @@
+import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
         return null;
@@ -26,6 +28,15 @@ function callInspectorMethod(inspector, methodName, args = [], fallback = null) 
     return fallback;
 }
 
+function isAmbiguousDeferredRef(inspector, ref = null) {
+    let target = normalizePluginRuntimeTarget(ref);
+    if (target == null || target.pluginId == null || target.instanceId != null) {
+        return false;
+    }
+
+    return callInspectorMethod(inspector, "listByPluginId", [target.pluginId], []).length > 1;
+}
+
 export function createDeferredDebugApi(getRuntime = null) {
     return {
         getRuntime() {
@@ -41,6 +52,10 @@ export function createDeferredDebugApi(getRuntime = null) {
             return callInspectorMethod(this.getInspector(), "list", [], []);
         },
         getByPluginId(pluginId) {
+            if (isAmbiguousDeferredRef(this.getInspector(), pluginId)) {
+                return null;
+            }
+
             return callInspectorMethod(this.getInspector(), "getByPluginId", [pluginId], null);
         },
         listByPluginId(pluginId) {
@@ -50,21 +65,45 @@ export function createDeferredDebugApi(getRuntime = null) {
             return callInspectorMethod(this.getInspector(), "getByInstanceId", [instanceId], null);
         },
         getBufferedSummary(ref) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return null;
+            }
+
             return callInspectorMethod(this.getInspector(), "getBufferedSummary", [ref], null);
         },
         getBufferedMessages(ref, options = {}) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return [];
+            }
+
             return callInspectorMethod(this.getInspector(), "getBufferedMessages", [ref, options], []);
         },
         getTransitions(ref) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return [];
+            }
+
             return callInspectorMethod(this.getInspector(), "getTransitions", [ref], []);
         },
         getMessageDiagnostics(ref) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return {};
+            }
+
             return callInspectorMethod(this.getInspector(), "getMessageDiagnostics", [ref], {});
         },
         getRequirementDiagnostics(ref) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return null;
+            }
+
             return callInspectorMethod(this.getInspector(), "getRequirementDiagnostics", [ref], null);
         },
         getActivationDiagnostics(ref) {
+            if (isAmbiguousDeferredRef(this.getInspector(), ref)) {
+                return null;
+            }
+
             return callInspectorMethod(this.getInspector(), "getActivationDiagnostics", [ref], null);
         },
         listActivationIssues(options = {}) {
