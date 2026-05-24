@@ -532,6 +532,23 @@
         };
     }
 
+    async function getSmokeRuntimeComponent(ref, label) {
+        let plugins = await getPluginRuntimeDebugApi();
+        let participant = plugins.resolvePluginInstance(ref);
+        let component = participant && typeof participant.getComponent === 'function'
+            ? participant.getComponent()
+            : participant;
+
+        if (!component) {
+            throw new Error((label || 'runtime component') + ' not found');
+        }
+
+        return {
+            participant: participant,
+            component: component
+        };
+    }
+
     function dispatchMouse(target, type) {
         target.dispatchEvent(new MouseEvent(type, {
             bubbles: true,
@@ -1233,6 +1250,96 @@
             report.filterAllowedByCount === 1 &&
             report.filterBlockedByCount === 1 &&
             report.causalityPolicyErrorCount === 0;
+
+        return report;
+    }
+
+    async function t14ReplayInspectorTabsExecution() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let recordReplay = debug && typeof debug === 'object' ? debug.recordReplay : null;
+        let target = {
+            pluginId: 'InspectorTabs',
+            instanceId: 'inspectorTabs'
+        };
+        let runtimeComponent = await getSmokeRuntimeComponent(target, 'InspectorTabs');
+        let inspectorTabs = runtimeComponent.component;
+        let participant = runtimeComponent.participant;
+        let hasPanel = inspectorTabs && typeof inspectorTabs.hasContext === 'function'
+            ? inspectorTabs.hasContext('panel')
+            : false;
+        let hasData = inspectorTabs && typeof inspectorTabs.hasContext === 'function'
+            ? inspectorTabs.hasContext('data')
+            : false;
+        let setupSelectPanel = inspectorTabs && typeof inspectorTabs.selectContext === 'function'
+            ? inspectorTabs.selectContext('panel')
+            : false;
+        let selectedBeforeReplay = inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+            ? inspectorTabs.getActiveContextId()
+            : null;
+        let records = [
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.inspector.tabs', {
+                contextId: 'data',
+                target: target,
+                messageId: 'smoke-inspector-select-data',
+                correlationId: 'smoke-inspector-tabs-execution'
+            })
+        ];
+        let preflight = recordReplay && typeof recordReplay.createPreflight === 'function'
+            ? recordReplay.createPreflight(records)
+            : null;
+        let replay = recordReplay && typeof recordReplay.replay === 'function'
+            ? await recordReplay.replay(records)
+            : null;
+        let selectedAfterReplay = await waitFor(function () {
+            return inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+                && inspectorTabs.getActiveContextId() === 'data'
+                ? inspectorTabs.getActiveContextId()
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'InspectorTabs replay selected data'
+        });
+        let restored = inspectorTabs && typeof inspectorTabs.selectContext === 'function'
+            ? inspectorTabs.selectContext('panel')
+            : false;
+        let selectedAfterRestore = inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+            ? inspectorTabs.getActiveContextId()
+            : null;
+        let report = {
+            hasRecordReplayDebugApi: !!recordReplay,
+            hasReplay: !!(recordReplay && typeof recordReplay.replay === 'function'),
+            participantPluginId: participant && typeof participant.getPluginId === 'function' ? participant.getPluginId() : null,
+            participantInstanceId: participant && typeof participant.getInstanceId === 'function' ? participant.getInstanceId() : null,
+            hasPanel: hasPanel,
+            hasData: hasData,
+            setupSelectPanelResult: setupSelectPanel,
+            selectedBeforeReplay: selectedBeforeReplay,
+            preflightOk: preflight && typeof preflight === 'object' ? preflight.ok : null,
+            replayOk: replay && typeof replay === 'object' ? replay.ok : null,
+            replayedCount: replay && Number.isInteger(replay.replayedCount) ? replay.replayedCount : null,
+            replayedNames: replay && Array.isArray(replay.replayedNames) ? replay.replayedNames : [],
+            selectedAfterReplay: selectedAfterReplay,
+            restored: restored,
+            selectedAfterRestore: selectedAfterRestore,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRecordReplayDebugApi === true &&
+            report.hasReplay === true &&
+            report.participantPluginId === 'InspectorTabs' &&
+            report.participantInstanceId === 'inspectorTabs' &&
+            report.hasPanel === true &&
+            report.hasData === true &&
+            report.selectedBeforeReplay === 'panel' &&
+            report.preflightOk === true &&
+            report.replayOk === true &&
+            report.replayedCount === 1 &&
+            report.replayedNames.join(',') === 'TABBED_PANE_SELECT_TAB' &&
+            report.selectedAfterReplay === 'data' &&
+            report.restored === true &&
+            report.selectedAfterRestore === 'panel';
 
         return report;
     }
@@ -3556,6 +3663,7 @@
         't5-platform-bootstrap': t5PlatformBootstrap,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
+        't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -3580,6 +3688,7 @@
             't5-platform-bootstrap',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',
+            't14-replay-inspector-tabs-execution',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

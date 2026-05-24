@@ -1088,7 +1088,9 @@ record/replay allowlist из самого component contract. Smoke-сценар
 `t13-replay-inspector-tabs-preflight` проверяет уже не только diagnostics:
 `TABBED_PANE_SELECT_TAB` в `workspace.inspector.tabs` попадает в replay plan и
 роутится в owner `InspectorTabs/inspectorTabs`, а та же команда из соседней
-room отсекается фильтром как `room-not-allowed`.
+room отсекается фильтром как `room-not-allowed`. Smoke-сценарий
+`t14-replay-inspector-tabs-execution` выполняет тот же intent через replay и
+проверяет, что active context компонента меняется через публичный API.
 
 Минимальный declarative contract для plugin manifest:
 
