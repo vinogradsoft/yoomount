@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
-import {readFileSync} from "node:fs";
+import {existsSync, readFileSync} from "node:fs";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
@@ -2151,6 +2151,10 @@ describe("PlatformBootstrap", () => {
         expect(html).not.toContain("/src/style.css");
         expect(html).not.toContain("cmln-");
         expect(html).toContain("/dist/yoomount.js");
+    });
+
+    it("does not ship the legacy app stylesheet source", () => {
+        expect(existsSync("src/style.css")).toBe(false);
     });
 
     it("builds distributed env with independent workspace and inspector tabbed panes", () => {
