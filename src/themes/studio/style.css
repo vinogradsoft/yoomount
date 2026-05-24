@@ -52,6 +52,8 @@
   --right-slot-gap: 7px;
   --right-slot-expanded-height: 185px;
   --right-slot-plugin-height: 174px;
+  --left-panel-width: 52px;
+  --left-slot-size: 40px;
   --tabs-scroll-fade-width: 22px;
 }
 
@@ -185,7 +187,12 @@ body {
 }
 
 .studio-page__left-space {
-  width: 52px;
+  width: var(--left-panel-width);
+}
+
+.studio-page__side-space--left {
+  flex: 0 0 var(--left-panel-width);
+  width: var(--left-panel-width);
 }
 
 .studio-page__center {
@@ -437,8 +444,8 @@ body {
 }
 
 .studio-panel--left .studio-slot {
-  width: 40px;
-  height: 40px;
+  width: var(--left-slot-size);
+  height: var(--left-slot-size);
   margin-top: 5px;
 }
 
@@ -473,8 +480,8 @@ body {
 }
 
 .studio-slot__icon {
-  width: 40px;
-  height: 40px;
+  width: var(--left-slot-size);
+  height: var(--left-slot-size);
   display: inline-flex;
   align-items: center;
   justify-content: center;
