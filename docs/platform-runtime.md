@@ -914,7 +914,7 @@ Recorder records содержат `recordDecision`, построенный че�
 `createBusRecorderSummary(records, skipped)` агрегирует recorded/skipped
 records: сколько реально записано, сколько skipped, сколько replayable, какие
 recorder/semantic/family/filter reasons встретились и какие room branch rules
-совпали, а также room coverage отдельно для recorded и skipped.
+совпали, а также room coverage и trace summary отдельно для recorded и skipped.
 `recordReplay.getRecorderSummary(key, skipped)` дает такой же summary по
 bus-scoped recorder log; skipped передаются явно, потому что recorder не хранит
 skipped records в основном log.

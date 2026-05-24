@@ -585,6 +585,52 @@ describe("BusRecorder", () => {
                     }]
                 }
             },
+            trace: {
+                recorded: {
+                    totalRecords: 1,
+                    traced: 0,
+                    untraced: 1,
+                    chainCount: 0,
+                    uncorrelated: 1,
+                    warnings: 1,
+                    cycleCount: 0,
+                    orphanCount: 0,
+                    duplicateMessageIdCount: 0,
+                    repeatedSignatureCount: 0,
+                    repeatedSignatures: [],
+                    warningGroups: [{
+                        reason: "missing-causality",
+                        count: 1,
+                        indexes: [0],
+                        normalizedNames: ["DOCUMENT_SAVE"],
+                        correlationIds: [],
+                        messageIds: [],
+                        causationIds: []
+                    }]
+                },
+                skipped: {
+                    totalRecords: 1,
+                    traced: 0,
+                    untraced: 1,
+                    chainCount: 0,
+                    uncorrelated: 1,
+                    warnings: 1,
+                    cycleCount: 0,
+                    orphanCount: 0,
+                    duplicateMessageIdCount: 0,
+                    repeatedSignatureCount: 0,
+                    repeatedSignatures: [],
+                    warningGroups: [{
+                        reason: "missing-causality",
+                        count: 1,
+                        indexes: [0],
+                        normalizedNames: ["DOCUMENT_SAVE"],
+                        correlationIds: [],
+                        messageIds: [],
+                        causationIds: []
+                    }]
+                }
+            },
             roomMatches: {
                 allow: {
                     count: 1,

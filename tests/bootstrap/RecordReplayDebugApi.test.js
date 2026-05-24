@@ -122,6 +122,28 @@ describe("RecordReplayDebugApi", () => {
                 }
             }
         });
+        expect(api.getRecorderSummary()).toMatchObject({
+            trace: {
+                recorded: {
+                    totalRecords: 2,
+                    traced: 2,
+                    untraced: 0,
+                    chainCount: 1,
+                    warnings: 0,
+                    repeatedSignatures: [],
+                    warningGroups: []
+                },
+                skipped: {
+                    totalRecords: 0,
+                    traced: 0,
+                    untraced: 0,
+                    chainCount: 0,
+                    warnings: 0,
+                    repeatedSignatures: [],
+                    warningGroups: []
+                }
+            }
+        });
         expect(api.getTraceDiagnostics().chains).toEqual([expect.objectContaining({
             correlationId: "corr-open",
             messageCount: 2,

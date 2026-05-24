@@ -1,4 +1,5 @@
 import {createBusRoomCoverage} from "./BusRoomCoverageDiagnostics";
+import {createBusTraceDiagnostics} from "./BusTraceDiagnostics";
 
 function resolveArray(value = null) {
     return Array.isArray(value) ? value : [];
@@ -26,6 +27,10 @@ function createRoomMatchSummary(map) {
         count: Array.from(map.values()).reduce((total, count) => total + count, 0),
         rules: countMapToList(map, "rule")
     };
+}
+
+function createRecorderTraceSummary(records = []) {
+    return createBusTraceDiagnostics(records).summary;
 }
 
 function appendDecisionDiagnostics(record, maps) {
@@ -99,6 +104,10 @@ export function createBusRecorderSummary(records = [], skipped = []) {
         rooms: {
             recorded: createBusRoomCoverage(recordedRecords),
             skipped: createBusRoomCoverage(skippedRecords)
+        },
+        trace: {
+            recorded: createRecorderTraceSummary(recordedRecords),
+            skipped: createRecorderTraceSummary(skippedRecords)
         },
         roomMatches: {
             allow: createRoomMatchSummary(maps.allowRoomRules),
