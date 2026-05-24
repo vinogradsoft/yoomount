@@ -513,7 +513,8 @@ describe("PlatformBootstrap", () => {
                 PALETTES_TOGGLE_PLUGIN,
                 INSTRUMENTS_TOGGLE_PLUGIN,
                 "WORKSPACE_OPEN_CONTEXT",
-                "WORKSPACE_SELECT_CONTEXT"
+                "WORKSPACE_SELECT_CONTEXT",
+                "WORKSPACE_SET_ACTIVE_VIEW"
             ],
             allowFamilies: ["command"],
             allowRooms: ["workspace.host"],
@@ -536,7 +537,8 @@ describe("PlatformBootstrap", () => {
                 PALETTES_TOGGLE_PLUGIN,
                 INSTRUMENTS_TOGGLE_PLUGIN,
                 "WORKSPACE_OPEN_CONTEXT",
-                "WORKSPACE_SELECT_CONTEXT"
+                "WORKSPACE_SELECT_CONTEXT",
+                "WORKSPACE_SET_ACTIVE_VIEW"
             ],
             allowFamilies: ["command"],
             allowRooms: ["workspace.host"],

@@ -111,6 +111,24 @@ function createRouteRoomSummary(roomKey) {
     };
 }
 
+function resolveCount(value) {
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+}
+
+function findRoomSummary(roomSummaries, roomKey) {
+    if (!Array.isArray(roomSummaries)) {
+        return null;
+    }
+
+    for (let i = 0; i < roomSummaries.length; i++) {
+        if (roomSummaries[i] != null && roomSummaries[i].roomKey === roomKey) {
+            return roomSummaries[i];
+        }
+    }
+
+    return null;
+}
+
 export default class BusRouter {
 
     constructor() {
@@ -428,15 +446,54 @@ export default class BusRouter {
 
         routes.sort(compareRouteTableDiagnostics);
         let roomSummaries = this.createRouteRoomSummaries(routes);
+        let coverage = this.createRouteTableCoverageSummary(routes, roomSummaries);
 
         return {
             routeCount: routes.length,
             ownerRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.OWNER).length,
             fanOutRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.FAN_OUT).length,
             unknownRouteCount: routes.filter((route) => route.routeType === BUS_ROUTE_TYPES.UNKNOWN).length,
+            unscopedRouteCount: coverage.unscopedRouteCount,
+            subscriptionRouteCount: coverage.subscriptionRouteCount,
+            subscriptionSubscriberCount: coverage.subscriptionSubscriberCount,
+            unscopedSubscriptionRouteCount: coverage.unscopedSubscriptionRouteCount,
+            unscopedSubscriptionSubscriberCount: coverage.unscopedSubscriptionSubscriberCount,
             roomCount: roomSummaries.length,
             roomSummaries: roomSummaries,
             routes: routes
+        };
+    }
+
+    createRouteTableCoverageSummary(routes = [], roomSummaries = []) {
+        let subscriptionRouteCount = 0;
+        let subscriptionSubscriberCount = 0;
+        let unscopedRouteCount = 0;
+
+        for (let i = 0; i < routes.length; i++) {
+            let route = routes[i];
+            if (route == null || typeof route !== "object") {
+                continue;
+            }
+
+            if (route.roomKey === UNSCOPED_ROUTE_KEY) {
+                unscopedRouteCount++;
+            }
+
+            subscriptionRouteCount += resolveCount(route.subscriptionRouteCount);
+            subscriptionSubscriberCount += resolveCount(route.subscriberCount);
+        }
+
+        let unscopedSummary = findRoomSummary(roomSummaries, UNSCOPED_ROUTE_KEY);
+        return {
+            unscopedRouteCount: unscopedRouteCount,
+            subscriptionRouteCount: subscriptionRouteCount,
+            subscriptionSubscriberCount: subscriptionSubscriberCount,
+            unscopedSubscriptionRouteCount: resolveCount(unscopedSummary != null
+                ? unscopedSummary.subscriptionRouteCount
+                : null),
+            unscopedSubscriptionSubscriberCount: resolveCount(unscopedSummary != null
+                ? unscopedSummary.subscriberCount
+                : null)
         };
     }
 

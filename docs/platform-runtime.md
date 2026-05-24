@@ -222,10 +222,11 @@ dispatch error log, route table diagnostics, текущую causality policy и 
 causality diagnostics summary в `healthy/status/summary/issues/checks`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
-rooms и owner/fan-out/unknown routes. Routing health дополнительно проверяет
-структуру route table: owner route должен иметь runtime identity владельца,
-fan-out route должен иметь runtime identity publisher-а, subscribers должны
-иметь runtime identity, а unknown route type становится error issue.
+rooms, owner/fan-out/unknown routes, unscoped routes, subscription routes и
+subscriber routes. Routing health дополнительно проверяет структуру route
+table: owner route должен иметь runtime identity владельца, fan-out route
+должен иметь runtime identity publisher-а, subscribers должны иметь runtime
+identity, а unknown route type становится error issue.
 Эти routing issues попадают в общий плоский `issues` список и в
 `checks.routing.issues`; счетчики лежат в `summary.routingIssues`,
 `summary.routingErrors` и `summary.routingWarnings`. Пустой fan-out route без
@@ -705,6 +706,10 @@ scopes. Snapshot также содержит `roomSummaries`: агрегаты �
 owner/fan-out routes и subscriber routes. Это нужно для проверки rooms в живой
 сборке: можно увидеть, кто реально владеет command route, кто объявил event/fact
 route, какие observer routes сейчас слушают события и где они сгруппированы.
+Top-level counters показывают `unscopedRouteCount`, `subscriptionRouteCount`,
+`subscriptionSubscriberCount`, `unscopedSubscriptionRouteCount` и
+`unscopedSubscriptionSubscriberCount`, чтобы быстро увидеть, какая часть route
+table еще живет вне room branches.
 
 Если нужен осознанный нестандартный случай, descriptor может явно задать
 `routing`:

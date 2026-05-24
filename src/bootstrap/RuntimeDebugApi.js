@@ -606,6 +606,20 @@ export function createRuntimeDebugApi(getRuntime = null) {
                     ownerRouteCount: resolveDiagnosticSummaryNumber(routeTable, "ownerRouteCount"),
                     fanOutRouteCount: resolveDiagnosticSummaryNumber(routeTable, "fanOutRouteCount"),
                     unknownRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unknownRouteCount"),
+                    unscopedRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unscopedRouteCount"),
+                    subscriptionRouteCount: resolveDiagnosticSummaryNumber(routeTable, "subscriptionRouteCount"),
+                    subscriptionSubscriberCount: resolveDiagnosticSummaryNumber(
+                        routeTable,
+                        "subscriptionSubscriberCount"
+                    ),
+                    unscopedSubscriptionRouteCount: resolveDiagnosticSummaryNumber(
+                        routeTable,
+                        "unscopedSubscriptionRouteCount"
+                    ),
+                    unscopedSubscriptionSubscriberCount: resolveDiagnosticSummaryNumber(
+                        routeTable,
+                        "unscopedSubscriptionSubscriberCount"
+                    ),
                     routingIssues: routingDiagnostics.summary.issues,
                     routingErrors: routingDiagnostics.summary.errors,
                     routingWarnings: routingDiagnostics.summary.warnings,

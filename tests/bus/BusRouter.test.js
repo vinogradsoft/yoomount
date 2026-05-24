@@ -637,6 +637,11 @@ describe("BusRouter", () => {
             ownerRouteCount: 1,
             fanOutRouteCount: 1,
             unknownRouteCount: 0,
+            unscopedRouteCount: 0,
+            subscriptionRouteCount: 1,
+            subscriptionSubscriberCount: 1,
+            unscopedSubscriptionRouteCount: 0,
+            unscopedSubscriptionSubscriberCount: 0,
             roomCount: 1,
             roomSummaries: [{
                 room: "workspace.editor",
@@ -711,6 +716,11 @@ describe("BusRouter", () => {
         expect(diagnostics).toMatchObject({
             routeCount: 1,
             fanOutRouteCount: 1,
+            unscopedRouteCount: 1,
+            subscriptionRouteCount: 2,
+            subscriptionSubscriberCount: 2,
+            unscopedSubscriptionRouteCount: 1,
+            unscopedSubscriptionSubscriberCount: 1,
             roomCount: 2
         });
         expect(diagnostics.roomSummaries).toEqual(expect.arrayContaining([
