@@ -4,6 +4,9 @@ import {
     createBusReplayPreflight,
     replayBusRecords
 } from "../../src/bus/BusReplay.js";
+import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
+import {createRecordReplayDebugApi} from "../../src/bootstrap/RecordReplayDebugApi.js";
+import {createRuntimeDebugApi} from "../../src/bootstrap/RuntimeDebugApi.js";
 
 function createDefinition(transport = {}) {
     return {
@@ -389,6 +392,318 @@ describe("RoomGroupCooperation", () => {
                 }
             }
         ]);
+    });
+
+    it("exposes room-branch macro policy through runtime and recordReplay debug APIs", () => {
+        let router = new BusRouter();
+        let vectorSetWidth = vi.fn();
+        let vectorBranchSelection = vi.fn();
+        let markdownSetWidth = vi.fn();
+        let sent = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "vector-room-flow",
+                getReplayPolicyConfig() {
+                    return {
+                        allowRooms: ["editor.vector"],
+                        causalityPolicy: {
+                            blockGraphWarnings: ["causality-cycle"]
+                        }
+                    };
+                }
+            }]
+        });
+
+        let vectorEditor = createRuntimePlugin({
+            pluginId: "VectorEditor",
+            instanceId: "vectorEditorA",
+            transport: {
+                accept: {
+                    SET_WIDTH: {
+                        family: "command",
+                        room: "editor.vector.selection"
+                    }
+                },
+                publish: {
+                    SELECTION_CHANGED: {
+                        family: "fact",
+                        room: "editor.vector"
+                    }
+                }
+            },
+            acceptHandlers: {
+                SET_WIDTH: vectorSetWidth
+            }
+        });
+        let markdownEditor = createRuntimePlugin({
+            pluginId: "MarkdownEditor",
+            instanceId: "markdownEditorA",
+            transport: {
+                accept: {
+                    SET_WIDTH: {
+                        family: "command",
+                        room: "editor.markdown.selection"
+                    }
+                }
+            },
+            acceptHandlers: {
+                SET_WIDTH: markdownSetWidth
+            }
+        });
+        let vectorWidthPanel = createRuntimePlugin({
+            pluginId: "WidthPanel",
+            instanceId: "vectorWidthPanel",
+            transport: {
+                subscribe: {
+                    SELECTION_CHANGED: {
+                        family: "fact",
+                        room: "editor.vector",
+                        scope: "branch"
+                    }
+                }
+            },
+            subscribeHandlers: {
+                SELECTION_CHANGED: vectorBranchSelection
+            }
+        });
+
+        router.registerPlugin(vectorEditor);
+        router.registerPlugin(markdownEditor);
+        router.subscribeDeclaredMessages(vectorWidthPanel);
+
+        let records = [
+            createRecord("SELECTION_CHANGED", "fact", "editor.vector.selection", {
+                messageId: "vector-a",
+                correlationId: "corr-vector",
+                causationId: "vector-b"
+            }),
+            createRecord("SET_WIDTH", "command", "editor.vector.selection", {
+                messageId: "vector-b",
+                correlationId: "corr-vector",
+                causationId: "vector-a"
+            }),
+            createRecord("SET_WIDTH", "command", "editor.markdown.selection", {
+                messageId: "markdown-a",
+                correlationId: "corr-markdown"
+            })
+        ];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return router;
+            },
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getRecordReplayDebugConfig() {
+                return {
+                    enabled: true
+                };
+            },
+            getRecordReplayLog() {
+                return records;
+            },
+            getRecordReplayLogs() {
+                return new Map([["__CH_BUS_RECORDER_LOG__", records]]);
+            },
+            getDispatchErrorLog() {
+                return [];
+            }
+        };
+        let runtime = {
+            config: {
+                getPluginAssemblyDiagnostics() {
+                    return {
+                        healthy: true,
+                        summary: {
+                            issues: 0,
+                            errors: 0,
+                            warnings: 0
+                        },
+                        issues: []
+                    };
+                },
+                getLayoutDiagnostics() {
+                    return {
+                        healthy: true,
+                        summary: {
+                            issues: 0,
+                            errors: 0,
+                            warnings: 0
+                        },
+                        issues: []
+                    };
+                },
+                getThemeDiagnostics() {
+                    return {
+                        healthy: true,
+                        summary: {
+                            templates: 0,
+                            issues: 0,
+                            errors: 0,
+                            warnings: 0
+                        },
+                        issues: []
+                    };
+                }
+            },
+            bus: bus
+        };
+        let runtimeDebug = createRuntimeDebugApi(() => runtime);
+        let recordReplayDebug = createRecordReplayDebugApi(() => runtime);
+
+        expect(runtimeDebug.getReplayPolicyDiagnostics()).toMatchObject({
+            policyPackIds: ["vector-room-flow"],
+            filter: {
+                allowRooms: ["editor.vector"]
+            },
+            causalityPolicy: {
+                sources: {
+                    runtime: false,
+                    policyPack: true,
+                    explicit: false
+                },
+                policy: {
+                    blockGraphWarnings: ["causality-cycle"]
+                }
+            }
+        });
+        expect(runtimeDebug.getHealth()).toMatchObject({
+            healthy: true,
+            summary: {
+                replayPolicyPackCount: 1,
+                replayAllowlistCount: 0,
+                replayRemapActive: false,
+                replayRemapRuleCount: 0,
+                replayCausalityPolicyRuntime: false,
+                replayCausalityPolicyPolicyPack: true,
+                replayCausalityPolicyExplicit: false,
+                replayCausalityBlockGraphWarningsAll: false,
+                replayCausalityBlockGraphWarningCount: 1
+            },
+            checks: {
+                replayPolicy: {
+                    healthy: true,
+                    summary: {
+                        policyPackCount: 1,
+                        allowlistCount: 0,
+                        causalityPolicyPolicyPack: true,
+                        causalityBlockGraphWarningCount: 1
+                    }
+                }
+            }
+        });
+
+        let preflight = recordReplayDebug.getRecorderPreflight("__CH_BUS_RECORDER_LOG__");
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.replayableCount).toBe(2);
+        expect(preflight.skipped).toEqual([
+            expect.objectContaining({
+                index: 2,
+                normalizedName: "SET_WIDTH",
+                room: "editor.markdown.selection",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            })
+        ]);
+        expect(preflight.filterSummary.roomMatches.allow).toEqual({
+            count: 2,
+            rules: [{
+                rule: "editor.vector",
+                count: 2
+            }]
+        });
+        expect(preflight.causalityPolicyErrors).toEqual([
+            expect.objectContaining({
+                index: 1,
+                normalizedName: "SET_WIDTH",
+                room: "editor.vector.selection",
+                reason: "causality-graph-warning",
+                correlationId: "corr-vector",
+                blockedGraphWarningSummary: expect.objectContaining({
+                    count: 1,
+                    reasons: [{
+                        reason: "causality-cycle",
+                        count: 1
+                    }],
+                    cycleMessageIds: ["vector-a", "vector-b"]
+                })
+            })
+        ]);
+        expect(preflight.summary).toMatchObject({
+            ok: false,
+            status: "blocked",
+            replayableCount: 2,
+            skippedCount: 1,
+            blockingReasons: [{
+                reason: "causality-policy-error",
+                count: 1
+            }],
+            rooms: {
+                replayable: {
+                    roomCount: 1,
+                    rooms: [{
+                        room: "editor.vector.selection",
+                        count: 2
+                    }]
+                },
+                skipped: {
+                    roomCount: 1,
+                    rooms: [{
+                        room: "editor.markdown.selection",
+                        count: 1
+                    }]
+                }
+            },
+            causality: {
+                policyErrorCount: 1,
+                policySources: {
+                    runtime: false,
+                    policyPack: true,
+                    explicit: false,
+                    blockGraphWarnings: ["causality-cycle"]
+                },
+                policyErrorGraphWarnings: expect.objectContaining({
+                    count: 1,
+                    correlationIds: ["corr-vector"],
+                    cycleMessageIds: ["vector-a", "vector-b"]
+                })
+            }
+        });
+        expect(preflight.routeDiagnostics).toEqual([
+            expect.objectContaining({
+                normalizedName: "SELECTION_CHANGED",
+                room: "editor.vector.selection",
+                routeSummary: expect.objectContaining({
+                    routeFound: true,
+                    routeType: "fan-out",
+                    recipientCount: 1
+                })
+            }),
+            expect.objectContaining({
+                normalizedName: "SET_WIDTH",
+                room: "editor.vector.selection",
+                routeSummary: expect.objectContaining({
+                    routeFound: true,
+                    routeType: "owner",
+                    recipientCount: 1,
+                    owner: {
+                        pluginId: "VectorEditor",
+                        instanceId: "vectorEditorA"
+                    }
+                })
+            })
+        ]);
+        expect(sent).toEqual([]);
     });
 
 });

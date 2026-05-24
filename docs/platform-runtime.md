@@ -969,7 +969,11 @@ causality/remap/filter summaries, агрегат route diagnostics и `rooms` co
 поднимает compact summary в `runtime.getHealth().checks.replayPolicy`. Этот
 снимок показывает effective allowlist, allow/exclude filters, remap policy
 shape/counts, active policy pack ids и effective causality policy с источниками
-`runtime/policyPack/explicit`.
+`runtime/policyPack/explicit`. Room-branch macro flow должен читаться через эти
+же surfaces: policy pack может дать `allowRooms` и strict
+`causalityPolicy.blockGraphWarnings`, runtime health показывает эти defaults, а
+recorder preflight применяет их вместе - sibling rooms уходят в skipped, а
+blocking graph warnings становятся `causalityPolicyErrors`.
 Для bus-scoped recorder log доступны
 `recordReplay.getRecorderPreflight(key, options)` и
 `recordReplay.getRecorderPreflightSummary(key, options)`: они берут records из
