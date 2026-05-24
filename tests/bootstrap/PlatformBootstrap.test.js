@@ -2545,7 +2545,14 @@ describe("PlatformBootstrap", () => {
             instanceId: null
         });
         expect(plugVisHost.getComponent().isVisible()).toBe(false);
-        expect(plugVisHost.getComponent().getPluginContainer()).toBe(null);
+        expect(plugVisHost.getComponent().getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "PlugVis",
+                instanceId: null
+            },
+            visible: false,
+            pluginBound: false
+        });
         expect(bus.getPluginReferenceResolver().getPresentation({
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"

@@ -3,7 +3,6 @@
 import {describe, expect, it, vi} from "vitest";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
-import Plugin from "../../src/components/Plugin.js";
 import {
     EXTERNAL_PLUGIN_HOST_HIDE,
     EXTERNAL_PLUGIN_HOST_SHOW,
@@ -71,7 +70,7 @@ function createEnvironment(definition) {
 
 describe("ExternalPluginHost", () => {
 
-    it("binds an external plugin target into an internal Plugin container", () => {
+    it("binds an external plugin target and exposes root hosted state", () => {
         let livePlugin = createLivePlugin();
         let host = new ExternalPluginHost();
         let bus = createBus({
@@ -84,10 +83,20 @@ describe("ExternalPluginHost", () => {
             instanceId: "rightReactWidget"
         })).toBe(true);
 
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
-        expect(host.getPluginContainer().getParent()).toBe(host);
-        expect(host.getChildComponents()).toEqual([host.getPluginContainer()]);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "ReactWidget",
+                instanceId: "rightReactWidget"
+            },
+            visible: true,
+            activateDeferred: true,
+            hostedRuntimeProfile: null,
+            requiredRuntimeProfile: "dom-bound",
+            pluginBound: true,
+            pluginName: "ReactWidget",
+            runtimeProfile: "dom-bound"
+        });
+        expect(host.isHostedPluginBound()).toBe(true);
         expect(bus.resolver.resolve).toHaveBeenCalledWith({
             pluginId: "ReactWidget",
             instanceId: "rightReactWidget"
@@ -120,15 +129,30 @@ describe("ExternalPluginHost", () => {
             instanceId: "lazyReactWidget"
         });
 
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "LazyReactWidget",
+                instanceId: "lazyReactWidget"
+            },
+            pluginBound: false,
+            pluginName: null,
+            runtimeProfile: null
+        });
 
         expect(host.handlePluginRegistered({
             pluginId: "LazyReactWidget",
             instanceId: "lazyReactWidget"
         })).toBe(true);
 
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "LazyReactWidget",
+                instanceId: "lazyReactWidget"
+            },
+            pluginBound: true,
+            pluginName: "LazyReactWidget",
+            runtimeProfile: "dom-bound"
+        });
         expect(resolve).toHaveBeenNthCalledWith(1, {
             pluginId: "LazyReactWidget",
             instanceId: "lazyReactWidget"
@@ -182,14 +206,29 @@ describe("ExternalPluginHost", () => {
             pluginId: "FirstWidget",
             instanceId: "firstWidget"
         });
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "FirstWidget",
+                instanceId: "firstWidget"
+            },
+            pluginBound: true,
+            pluginName: "FirstWidget"
+        });
 
         host.setTarget({
             pluginId: "SecondWidget",
             instanceId: "secondWidget"
         });
 
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "SecondWidget",
+                instanceId: "secondWidget"
+            },
+            pluginBound: false,
+            pluginName: null,
+            runtimeProfile: null
+        });
         expect(host.getChildComponents()).toEqual([]);
         expect(host.getTarget()).toEqual({
             pluginId: "SecondWidget",
@@ -217,15 +256,31 @@ describe("ExternalPluginHost", () => {
             pluginId: "EmbeddedEditor",
             instanceId: "embeddedEditor"
         });
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "EmbeddedEditor",
+                instanceId: "embeddedEditor"
+            },
+            hostedRuntimeProfile: "always-active",
+            requiredRuntimeProfile: "always-active",
+            pluginBound: false
+        });
 
         host.setBus(createBus({
             plugin: livePlugin
         }));
 
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
-        expect(host.getPluginContainer().getRuntimeProfile()).toBe("always-active");
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "EmbeddedEditor",
+                instanceId: "embeddedEditor"
+            },
+            hostedRuntimeProfile: "always-active",
+            requiredRuntimeProfile: "always-active",
+            pluginBound: true,
+            pluginName: "EmbeddedEditor",
+            runtimeProfile: "always-active"
+        });
         expect(host.toConfig()).toEqual({
             component: "ExternalPluginHost",
             role: null,
@@ -263,7 +318,14 @@ describe("ExternalPluginHost", () => {
 
         expect(host.isVisible()).toBe(false);
         expect(host.getHtml().get().style.display).toBe("none");
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "HiddenWidget",
+                instanceId: "hiddenWidget"
+            },
+            visible: false,
+            pluginBound: false
+        });
         expect(livePlugin.init).not.toHaveBeenCalled();
         expect(host.toConfig()).toEqual({
             component: "ExternalPluginHost",
@@ -278,19 +340,28 @@ describe("ExternalPluginHost", () => {
         });
 
         expect(host.setVisible(true)).toBe(true);
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
-        expect(host.getChildComponents()).toEqual([host.getPluginContainer()]);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: true,
+            pluginBound: true,
+            pluginName: "HiddenWidget"
+        });
         expect(livePlugin.init).toHaveBeenCalledTimes(1);
 
         expect(host.setVisible(false)).toBe(true);
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: false,
+            pluginName: null
+        });
         expect(host.getChildComponents()).toEqual([]);
         expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
 
         expect(host.setVisible(true)).toBe(true);
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: true,
+            pluginBound: true,
+            pluginName: "HiddenWidget"
+        });
         expect(livePlugin.init).toHaveBeenCalledTimes(2);
         expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
     });
@@ -332,7 +403,11 @@ describe("ExternalPluginHost", () => {
             replayable: true
         });
         expect(host.isVisible()).toBe(false);
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: false,
+            pluginName: null
+        });
 
         expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_SHOW]({
             meta: {
@@ -340,8 +415,11 @@ describe("ExternalPluginHost", () => {
             }
         })).toBe(true);
         expect(host.isVisible()).toBe(true);
-        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
-        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: true,
+            pluginBound: true,
+            pluginName: "CommandWidget"
+        });
 
         expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_HIDE]({
             meta: {
@@ -369,7 +447,11 @@ describe("ExternalPluginHost", () => {
             }
         })).toBe(true);
         expect(host.isVisible()).toBe(false);
-        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: false,
+            pluginName: null
+        });
     });
 
     it("routes several external host visibility targets in the same runtime room", () => {
@@ -442,8 +524,22 @@ describe("ExternalPluginHost", () => {
         });
 
         expect(first.isVisible()).toBe(true);
-        expect(first.getPluginContainer().getPlugin()).toBe(firstPlugin);
+        expect(first.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "FirstWidget",
+                instanceId: "firstWidget"
+            },
+            pluginBound: true,
+            pluginName: "FirstWidget"
+        });
         expect(second.isVisible()).toBe(true);
-        expect(second.getPluginContainer().getPlugin()).toBe(secondPlugin);
+        expect(second.getHostedPluginDescriptor()).toMatchObject({
+            target: {
+                pluginId: "SecondWidget",
+                instanceId: "secondWidget"
+            },
+            pluginBound: true,
+            pluginName: "SecondWidget"
+        });
     });
 });

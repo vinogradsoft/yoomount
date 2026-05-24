@@ -194,8 +194,33 @@ export default class ExternalPluginHost extends Container {
         return true;
     }
 
-    getPluginContainer() {
-        return this.pluginContainer;
+    isHostedPluginBound() {
+        let descriptor = this.getHostedPluginDescriptor();
+        return descriptor.pluginBound === true;
+    }
+
+    getHostedPluginDescriptor() {
+        let container = this.pluginContainer instanceof Plugin ? this.pluginContainer : null;
+        let plugin = container != null && typeof container.getPlugin === "function"
+            ? container.getPlugin()
+            : null;
+        let pluginName = plugin != null && typeof plugin.getName === "function"
+            ? plugin.getName()
+            : null;
+        let runtimeProfile = container != null && typeof container.getRuntimeProfile === "function"
+            ? container.getRuntimeProfile()
+            : null;
+
+        return {
+            target: this.getTarget(),
+            visible: this.isVisible(),
+            activateDeferred: this.getActivateDeferred(),
+            hostedRuntimeProfile: this.getHostedRuntimeProfile(),
+            requiredRuntimeProfile: this.getHostedPluginRuntimeProfile(),
+            pluginBound: plugin != null,
+            pluginName: pluginName,
+            runtimeProfile: runtimeProfile
+        };
     }
 
     handlePluginRegistered(pluginRef) {
