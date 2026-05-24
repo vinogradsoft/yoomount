@@ -12,6 +12,7 @@ import PLATFORM_UI_REPLAY_POLICY_PACK, {
     PLATFORM_UI_MACRO_RECORDABLE_FAMILIES
 } from "../../src/bus/PlatformUiReplayPolicyPack.js";
 import {
+    CREATE_MENU_ITEMS,
     createPlatformUiJobMessage,
     PALETTES_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
@@ -332,6 +333,60 @@ describe("BusRecorder", () => {
                 familyDecision: expect.objectContaining({
                     source: "recordableFamilies",
                     recordableFamilies: PLATFORM_UI_MACRO_RECORDABLE_FAMILIES
+                })
+            })
+        })]);
+    });
+
+    it("skips platform-ui menu mutations through the platform policy pack", () => {
+        let recorded = [];
+        let skipped = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [PLATFORM_UI_REPLAY_POLICY_PACK]
+        });
+
+        recordBusSend(createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
+            menus: [{
+                path: "Window/Debug"
+            }]
+        }), {
+            config: {
+                mode: BUS_RECORDER_MODES.MACRO_RECORD,
+                store: false,
+                replayContributionRegistry: registry,
+                onRecord(record) {
+                    recorded.push(record);
+                },
+                onSkip(record) {
+                    skipped.push(record);
+                }
+            }
+        });
+
+        expect(recorded).toEqual([]);
+        expect(skipped).toEqual([expect.objectContaining({
+            normalizedName: CREATE_MENU_ITEMS,
+            family: "platform-ui",
+            room: "platform.ui.menu",
+            semanticKind: "semantic",
+            transient: false,
+            replayable: false,
+            recordDecision: expect.objectContaining({
+                ok: false,
+                reason: "filter-blocked",
+                familyDecision: expect.objectContaining({
+                    ok: true,
+                    source: "recordableFamilies",
+                    recordableFamilies: PLATFORM_UI_MACRO_RECORDABLE_FAMILIES
+                }),
+                filterDecision: expect.objectContaining({
+                    ok: false,
+                    reason: "name-not-allowed",
+                    positiveMatches: {
+                        name: false,
+                        family: false,
+                        room: false
+                    }
                 })
             })
         })]);

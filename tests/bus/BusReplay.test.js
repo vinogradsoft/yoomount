@@ -7,6 +7,7 @@ import {
     createWorkspaceReplayContributionRegistry
 } from "../../src/bus/WorkspaceReplayPreset.js";
 import {
+    CREATE_MENU_ITEMS,
     createPlatformUiJobMessage,
     INSTRUMENTS_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
@@ -283,6 +284,70 @@ describe("BusReplay", () => {
         expect(result.replayedNames).toEqual([INSTRUMENTS_TOGGLE_PLUGIN]);
         expect(routeChecks).toEqual([raw.body]);
         expect(sent).toEqual([raw]);
+    });
+
+    it("skips platform-ui menu mutations through the platform policy pack", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [PLATFORM_UI_REPLAY_POLICY_PACK]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let raw = createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
+            menus: [{
+                path: "Window/Debug"
+            }]
+        });
+        let records = [{
+            phase: "send",
+            normalizedName: CREATE_MENU_ITEMS,
+            family: raw.body.family,
+            room: raw.body.room,
+            semanticKind: "semantic",
+            transient: false,
+            raw: raw
+        }];
+
+        let result = await replayBusRecords(bus, records);
+
+        expect(result.ok).toBe(false);
+        expect(result.replayedCount).toBe(0);
+        expect(sent).toEqual([]);
+        expect(routeChecks).toEqual([]);
+        expect(result.preflight.skipped).toEqual([expect.objectContaining({
+            index: 0,
+            normalizedName: CREATE_MENU_ITEMS,
+            family: "platform-ui",
+            room: "platform.ui.menu",
+            reason: "not-allowlisted",
+            filterDecision: expect.objectContaining({
+                ok: false,
+                reason: "name-not-allowed",
+                positiveMatches: {
+                    name: false,
+                    family: false,
+                    room: false
+                }
+            })
+        })]);
     });
 
     it("lets replay policy packs contribute scoped remap rules", async () => {
