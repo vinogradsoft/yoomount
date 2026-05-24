@@ -358,6 +358,64 @@ function createRepeatedSignatureSummary(chains = []) {
     });
 }
 
+function appendUnique(target, value) {
+    if (value == null || target.indexOf(value) !== -1) {
+        return;
+    }
+
+    target.push(value);
+}
+
+function createWarningGroups(warnings = []) {
+    let groups = new Map();
+
+    for (let i = 0; i < warnings.length; i++) {
+        let warning = resolveObject(warnings[i]);
+        let reason = resolveString(warning != null ? warning.code : null);
+        if (reason == null) {
+            continue;
+        }
+
+        let group = groups.get(reason);
+        if (group == null) {
+            group = {
+                reason: reason,
+                count: 0,
+                indexes: [],
+                normalizedNames: [],
+                correlationIds: [],
+                messageIds: [],
+                causationIds: []
+            };
+            groups.set(reason, group);
+        }
+
+        group.count++;
+        if (Number.isInteger(warning.index)) {
+            group.indexes.push(warning.index);
+        }
+        appendUnique(group.normalizedNames, resolveString(warning.normalizedName));
+        appendUnique(group.correlationIds, resolveString(warning.correlationId));
+        appendUnique(group.messageIds, resolveString(warning.messageId));
+        appendUnique(group.causationIds, resolveString(warning.causationId));
+
+        let cycleMessageIds = Array.isArray(warning.cycleMessageIds)
+            ? warning.cycleMessageIds
+            : [];
+        for (let j = 0; j < cycleMessageIds.length; j++) {
+            appendUnique(group.messageIds, resolveString(cycleMessageIds[j]));
+        }
+    }
+
+    return Array.from(groups.values())
+        .sort((first, second) => {
+            if (first.count !== second.count) {
+                return second.count - first.count;
+            }
+            return first.reason.localeCompare(second.reason);
+        });
+}
+
 function createTraceSummary({
     totalRecords,
     tracedCount,
@@ -384,7 +442,8 @@ function createTraceSummary({
         orphanCount: countWarnings(warnings, "orphan-causation"),
         duplicateMessageIdCount: countWarnings(warnings, "repeated-message-id"),
         repeatedSignatureCount: repeatedSignatureCount,
-        repeatedSignatures: createRepeatedSignatureSummary(chains)
+        repeatedSignatures: createRepeatedSignatureSummary(chains),
+        warningGroups: createWarningGroups(warnings)
     };
 }
 

@@ -100,7 +100,8 @@ function createCausalityTraceSummary(traceDiagnostics = null) {
         orphanCount: resolveCount(summary != null ? summary.orphanCount : null, 0),
         duplicateMessageIdCount: resolveCount(summary != null ? summary.duplicateMessageIdCount : null, 0),
         repeatedSignatureCount: resolveCount(summary != null ? summary.repeatedSignatureCount : null, 0),
-        repeatedSignatures: resolveArray(summary != null ? summary.repeatedSignatures : null).slice()
+        repeatedSignatures: resolveArray(summary != null ? summary.repeatedSignatures : null).slice(),
+        warningGroups: resolveArray(summary != null ? summary.warningGroups : null).slice()
     };
 }
 

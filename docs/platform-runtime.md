@@ -805,7 +805,9 @@ Trace chain diagnostics строятся из recorder records через
 `chainCount`, `cycleCount`, `orphanCount`, `duplicateMessageIdCount`,
 `repeatedSignatureCount`, а также `repeatedSignatures[]` с correlation id,
 signature descriptor, indexes и message ids для повторяющихся смысловых
-операций.
+операций. `summary.warningGroups[]` группирует trace warnings по причине и
+показывает indexes, normalized names, correlation ids, message ids и causation
+ids.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causality-cycle`,
 `causation-without-correlation` и `repeated-message-id` /

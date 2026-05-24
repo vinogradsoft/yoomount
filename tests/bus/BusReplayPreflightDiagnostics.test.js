@@ -122,6 +122,15 @@ describe("BusReplayPreflightDiagnostics", () => {
                         count: 2,
                         indexes: [0, 2],
                         messageIds: ["msg-a", "msg-c"]
+                    }],
+                    warningGroups: [{
+                        reason: "causality-cycle",
+                        count: 1,
+                        indexes: [0],
+                        normalizedNames: ["LOOP"],
+                        correlationIds: ["corr-loop"],
+                        messageIds: ["msg-a", "msg-c"],
+                        causationIds: ["msg-c"]
                     }]
                 }
             },
@@ -277,6 +286,15 @@ describe("BusReplayPreflightDiagnostics", () => {
                         count: 2,
                         indexes: [0, 2],
                         messageIds: ["msg-a", "msg-c"]
+                    }],
+                    warningGroups: [{
+                        reason: "causality-cycle",
+                        count: 1,
+                        indexes: [0],
+                        normalizedNames: ["LOOP"],
+                        correlationIds: ["corr-loop"],
+                        messageIds: ["msg-a", "msg-c"],
+                        causationIds: ["msg-c"]
                     }]
                 }
             },

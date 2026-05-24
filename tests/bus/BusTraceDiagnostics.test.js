@@ -92,7 +92,32 @@ describe("BusTraceDiagnostics", () => {
             orphanCount: 1,
             duplicateMessageIdCount: 1,
             repeatedSignatureCount: 0,
-            repeatedSignatures: []
+            repeatedSignatures: [],
+            warningGroups: [{
+                reason: "missing-causality",
+                count: 1,
+                indexes: [4],
+                normalizedNames: ["NO_TRACE"],
+                correlationIds: [],
+                messageIds: [],
+                causationIds: []
+            }, {
+                reason: "orphan-causation",
+                count: 1,
+                indexes: [2],
+                normalizedNames: ["ORPHAN_FACT"],
+                correlationIds: ["corr-1"],
+                messageIds: ["msg-orphan"],
+                causationIds: ["msg-missing"]
+            }, {
+                reason: "repeated-message-id",
+                count: 1,
+                indexes: [3],
+                normalizedNames: ["DUPLICATE_FACT"],
+                correlationIds: ["corr-1"],
+                messageIds: ["msg-child"],
+                causationIds: ["msg-root"]
+            }]
         });
         expect(diagnostics.chains).toHaveLength(1);
         expect(diagnostics.chains[0]).toMatchObject({
@@ -286,7 +311,16 @@ describe("BusTraceDiagnostics", () => {
         expect(diagnostics.summary).toMatchObject({
             cycleCount: 1,
             orphanCount: 0,
-            duplicateMessageIdCount: 0
+            duplicateMessageIdCount: 0,
+            warningGroups: [{
+                reason: "causality-cycle",
+                count: 1,
+                indexes: [0],
+                normalizedNames: ["A"],
+                correlationIds: ["corr-cycle"],
+                messageIds: ["msg-a", "msg-b"],
+                causationIds: ["msg-b"]
+            }]
         });
         expect(diagnostics.messages[0]).toMatchObject({
             parentIndex: 1,
