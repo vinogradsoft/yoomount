@@ -243,12 +243,14 @@ targets внутри `layout.children` и `runtime.instanceName` aliases. Theme 
 можно диагностировать через `diagnoseRuntimeThemeConfig(jsonObject)`,
 `RuntimeConfig.getThemeDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getThemeDiagnostics()`. Theme diagnostics
-показывает ошибки `theme.templates` до создания компонентов. Bootstrap применяет
-`theme.templates` как полный replacement map: если секция объявлена, старые
-глобальные template registrations заменяются ровно этим набором; явный
-`theme.templates: {}` очищает их. Если `theme.templates` отсутствует, ручная
-инициализация `ThemeManager` перед bootstrap сохраняется. `issues` является плоским
-нормализованным списком
+показывает ошибки `theme.templatePack` и `theme.templates` до создания
+компонентов. Built-in pack, например `theme.templatePack: "studio"`,
+разворачивается в обычные template descriptors; явные `theme.templates`
+перекрывают шаблоны из pack-а. Bootstrap применяет результат как полный
+replacement map: если тема объявлена, старые глобальные template registrations
+заменяются ровно этим набором; явный `theme.templates: {}` без pack-а очищает
+их. Если theme config отсутствует, ручная инициализация `ThemeManager` перед
+bootstrap сохраняется. `issues` является плоским нормализованным списком
 проблем из assembly/layout/theme/routing/deferred/dispatch/collector checks, а
 `checks` сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health

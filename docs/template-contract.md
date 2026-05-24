@@ -8,6 +8,11 @@ CSS classes, wrapper nesting, tag names, spacing, icons, and visual layout are
 presentation details unless a component explicitly reads them. The contract is
 the semantic wiring below.
 
+The repository includes a built-in `studio` template pack under
+`src/themes/studio`. Runtime config can select it with
+`theme.templatePack: "studio"`; the pack still expands to normal
+`RoleTemplate` descriptors and follows this contract.
+
 ## Marker kinds
 
 ### `data-ym-role`
@@ -282,4 +287,3 @@ When replacing a template:
 3. Keep DnD markers on the owner component's own DOM, not inside child roots.
 4. Verify DOM behavior through tests/smoke, not by matching old wrappers.
 5. Do not preserve old CSS classes unless the new CSS actually needs them.
-

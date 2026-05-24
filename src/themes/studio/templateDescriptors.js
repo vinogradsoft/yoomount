@@ -1,0 +1,150 @@
+import frameContainer from "./html/frame-container.html";
+import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
+import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.html";
+import iconButtonContainer from "./html/icon-button-container.html";
+import instrumentsContainer from "./html/instruments-container.html";
+import menuBarContainer from "./html/menu-bar-container.html";
+import menuBarItemContainer from "./html/menu-bar-item-container.html";
+import menuItemContainer from "./html/menu-item-container.html";
+import panelContainer from "./html/panel-container.html";
+import popupMenuContainer from "./html/popup-menu-container.html";
+import slotContainer from "./html/slot-container.html";
+import tabContainerContainer from "./html/tab-container-container.html";
+import tabContainer from "./html/tab-container.html";
+import tabbedPaneContainer from "./html/tabbed-pane-container.html";
+import toolContainer from "./html/tool-container.html";
+import topBarContainer from "./html/top-bar-container.html";
+
+export const STUDIO_THEME_STYLE_HREF = "/src/themes/studio/style.css";
+
+export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
+    Frame: {
+        html: frameContainer,
+        roles: {
+            top:    '[data-ym-role="frame-top"]',
+            left:   '[data-ym-role="frame-left"]',
+            center: '[data-ym-role="frame-center"]',
+            right:  '[data-ym-role="frame-right"]',
+            bottom: '[data-ym-role="frame-bottom"]'
+        },
+        defaultRole: "center",
+        requiredRoles: ["frame-root", "frame-top", "frame-left", "frame-center", "frame-right", "frame-bottom"]
+    },
+    TopBar: {
+        html: topBarContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["top-bar-root"]
+    },
+    MenuBar: {
+        html: menuBarContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["menu-bar-root"]
+    },
+    MenuBarItem: {
+        html: menuBarItemContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["menu-bar-item-root", "menu-bar-item-title"]
+    },
+    PopUpMenu: {
+        html: popupMenuContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["popup-menu-root"]
+    },
+    MenuItem: {
+        html: menuItemContainer,
+        roles: {
+            icon:  '[data-ym-role="menu-item-icon"]',
+            label: '[data-ym-role="menu-item-title"]',
+            info:  '[data-ym-role="menu-item-info"]'
+        },
+        defaultRole: null,
+        requiredRoles: ["menu-item-root", "menu-item-icon", "menu-item-title", "menu-item-info"]
+    },
+    Palettes: {
+        html: panelContainer,
+        roles: {
+            default: '[data-ym-role="panel-slots"]'
+        },
+        defaultRole: "default",
+        requiredRoles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]
+    },
+    Instruments: {
+        html: instrumentsContainer,
+        roles: {
+            default: '[data-ym-role="panel-slots"]'
+        },
+        defaultRole: "default",
+        requiredRoles: ["panel-root", "panel-slots"]
+    },
+    Slot: {
+        html: slotContainer,
+        roles: {
+            head:    '[data-ym-role="slot-head"]',
+            control: '[data-ym-role="slot-content"]'
+        },
+        defaultRole: "control",
+        requiredRoles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]
+    },
+    Tool: {
+        html: toolContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["tool-root", "tool-icon"]
+    },
+    IconButton: {
+        html: iconButtonContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["icon-button-root"]
+    },
+    BasicButton: {
+        html: iconButtonContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["icon-button-root"]
+    },
+    TabbedPane: {
+        html: tabbedPaneContainer,
+        roles: {
+            tabContainer: '[data-ym-role="tabs-container"]',
+            editor:       '[data-ym-role="workspace-container"]'
+        },
+        defaultRole: "editor",
+        requiredRoles: ["tabs-container", "workspace-container"]
+    },
+    TabContainer: {
+        html: tabContainerContainer,
+        roles: {
+            tabs:              '[data-ym-role="tabs-list"]',
+            tabHeaderControls: '[data-ym-role="tabs-header-controls"]'
+        },
+        defaultRole: "tabs",
+        requiredRoles: ["tabs-list", "tabs-overflow-space", "tabs-header-controls"]
+    },
+    Tab: {
+        html: tabContainer,
+        roles: {},
+        defaultRole: null,
+        requiredRoles: ["tab-root", "tab-icon", "tab-title", "tab-close-trigger"]
+    },
+    HorizontalDndStrip: {
+        html: horizontalDndStripContainer,
+        roles: {
+            items: '[data-ym-role="horizontal-dnd-strip-items"]'
+        },
+        defaultRole: "items",
+        requiredRoles: ["horizontal-dnd-strip-root", "horizontal-dnd-strip-items"]
+    },
+    HorizontalDndItem: {
+        html: horizontalDndItemContainer,
+        roles: {
+            label: '[data-ym-role="horizontal-dnd-item-label"]'
+        },
+        defaultRole: null,
+        requiredRoles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]
+    }
+});

@@ -406,6 +406,21 @@ The runtime JSON config may also declare the same template replacement under
 }
 ```
 
+Built-in template packs may be selected without inlining every HTML template in
+the JSON:
+
+```json
+{
+  "theme": {
+    "templatePack": "studio"
+  }
+}
+```
+
+`templatePack` is expanded first and explicit `theme.templates` entries override
+templates from the pack. This keeps application configs small while preserving
+the same `RoleTemplate` contract.
+
 `theme.templates` is a bootstrap-level replacement map, not an incremental
 patch over the previous global `ThemeManager` state. If `theme.templates` is
 declared, bootstrap installs exactly that map; an explicitly empty object clears

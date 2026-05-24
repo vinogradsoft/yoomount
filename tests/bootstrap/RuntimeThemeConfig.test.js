@@ -60,6 +60,46 @@ describe("RuntimeThemeConfig", () => {
         });
     });
 
+    it("normalizes built-in theme template packs", () => {
+        let config = normalizeRuntimeThemeConfig({
+            theme: {
+                templatePack: "studio"
+            }
+        });
+
+        expect(config.declared).toBe(true);
+        expect(config.templates.Frame.html).toContain('data-ym-role="frame-root"');
+        expect(config.templates.Palettes.html).toContain('data-ym-role="panel-root"');
+        expect(config.templates.Palettes.requiredRoles).toEqual([
+            "panel-root",
+            "panel-slots",
+            "panel-expand-trigger",
+            "panel-collapse-trigger",
+            "panel-minimize-trigger"
+        ]);
+    });
+
+    it("lets explicit templates override theme pack templates", () => {
+        let config = normalizeRuntimeThemeConfig({
+            theme: {
+                templatePack: "studio",
+                templates: {
+                    Frame: {
+                        html: '<main class="local-frame" data-ym-role="frame-root"><section data-ym-role="frame-center"></section></main>',
+                        roles: {
+                            center: '[data-ym-role="frame-center"]'
+                        },
+                        defaultRole: "center",
+                        requiredRoles: ["frame-root", "frame-center"]
+                    }
+                }
+            }
+        });
+
+        expect(config.templates.Frame.html).toContain("local-frame");
+        expect(config.templates.Palettes.html).toContain('data-ym-role="panel-root"');
+    });
+
     it("rejects invalid template descriptors", () => {
         expect(() => normalizeRuntimeThemeTemplateDescriptor({
             html: "",
@@ -92,6 +132,12 @@ describe("RuntimeThemeConfig", () => {
                 details: {}
             }]
         });
+
+        expect(diagnoseRuntimeThemeConfig({
+            theme: {
+                templatePack: "missing-pack"
+            }
+        }).issues[0].message).toContain('unknown theme template pack "missing-pack"');
     });
 
 });

@@ -1,4 +1,8 @@
 import {createRoleTemplate} from "../components/ui/RoleTemplate";
+import {
+    getRuntimeThemePackNames,
+    resolveRuntimeThemePackTemplateDescriptors
+} from "../themes/RuntimeThemePacks";
 
 function createDiagnosticIssue(code, message, details = {}) {
     return {
@@ -82,6 +86,54 @@ function normalizeRequiredRoles(value = null, path = "requiredRoles") {
     return result;
 }
 
+function normalizeTemplatePackRefs(value = null, path = "theme.templatePacks") {
+    if (value == null) {
+        return [];
+    }
+
+    let values = Array.isArray(value)
+        ? value
+        : [value];
+    let result = [];
+    for (let i = 0; i < values.length; i++) {
+        let packName = resolveString(values[i]);
+        if (packName == null) {
+            throw new Error(path + "[" + i + "] must be a non-empty string");
+        }
+        result.push(packName);
+    }
+    return result;
+}
+
+function applyTemplateDescriptorMap(target, descriptors, path = "theme.templates") {
+    if (!isPlainObject(descriptors)) {
+        throw new Error(path + " must be an object");
+    }
+
+    let entries = Object.entries(descriptors);
+    for (let i = 0; i < entries.length; i++) {
+        let componentTypeName = resolveString(entries[i][0]);
+        if (componentTypeName == null) {
+            throw new Error(path + " component type names must be non-empty strings");
+        }
+        target[componentTypeName] = normalizeRuntimeThemeTemplateDescriptor(
+            entries[i][1],
+            path + "." + componentTypeName
+        );
+    }
+}
+
+function applyTemplatePack(target, packName, path = "theme.templatePack") {
+    let descriptors = resolveRuntimeThemePackTemplateDescriptors(packName);
+    if (descriptors == null) {
+        throw new Error(
+            path + " references unknown theme template pack \"" + packName
+            + "\". Available packs: " + getRuntimeThemePackNames().join(", ")
+        );
+    }
+    applyTemplateDescriptorMap(target, descriptors, path + "." + packName);
+}
+
 export function normalizeRuntimeThemeTemplateDescriptor(descriptor, path = "theme.templates.*") {
     if (!isPlainObject(descriptor)) {
         throw new Error(path + " must be an object");
@@ -109,24 +161,30 @@ export function normalizeRuntimeThemeConfig(jsonObject = null) {
         templates: {}
     };
 
-    if (theme == null || !hasOwn(theme, "templates")) {
+    if (theme == null) {
         return result;
     }
-    result.declared = true;
-    if (!isPlainObject(theme.templates)) {
-        throw new Error("theme.templates must be an object");
+
+    let templatePacks = [];
+    if (hasOwn(theme, "templatePack")) {
+        templatePacks = templatePacks.concat(normalizeTemplatePackRefs(theme.templatePack, "theme.templatePack"));
+    }
+    if (hasOwn(theme, "templatePacks")) {
+        templatePacks = templatePacks.concat(normalizeTemplatePackRefs(theme.templatePacks, "theme.templatePacks"));
     }
 
-    let entries = Object.entries(theme.templates);
-    for (let i = 0; i < entries.length; i++) {
-        let componentTypeName = resolveString(entries[i][0]);
-        if (componentTypeName == null) {
-            throw new Error("theme.templates component type names must be non-empty strings");
-        }
-        result.templates[componentTypeName] = normalizeRuntimeThemeTemplateDescriptor(
-            entries[i][1],
-            "theme.templates." + componentTypeName
-        );
+    if (!hasOwn(theme, "templates") && templatePacks.length === 0) {
+        return result;
+    }
+
+    result.declared = true;
+
+    for (let i = 0; i < templatePacks.length; i++) {
+        applyTemplatePack(result.templates, templatePacks[i], "theme.templatePacks[" + i + "]");
+    }
+
+    if (hasOwn(theme, "templates")) {
+        applyTemplateDescriptorMap(result.templates, theme.templates, "theme.templates");
     }
 
     return result;

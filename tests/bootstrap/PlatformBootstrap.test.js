@@ -219,6 +219,34 @@ describe("PlatformBootstrap", () => {
         }
     });
 
+    it("registers built-in runtime theme template packs before creating the frame", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+        let config = new RuntimeConfig({
+            jsonObject: {
+                theme: {
+                    templatePack: "studio"
+                }
+            }
+        });
+        let bootstrap = createThemeBootstrap();
+        let runtime = null;
+
+        try {
+            themeManager.setTheme(null);
+
+            runtime = bootstrap.bootstrap(config);
+
+            expect(runtime.frame.getHtml().get().classList.contains("studio-page__frame")).toBe(true);
+            expect(themeManager.getTemplate("Palettes").html).toContain('data-ym-role="panel-root"');
+        } finally {
+            if (runtime != null && runtime.frame != null) {
+                runtime.frame.setVisible(false);
+            }
+            themeManager.setTheme(previousTheme);
+        }
+    });
+
     it("preserves programmatic theme templates when runtime config has no theme templates", () => {
         let themeManager = ThemeManager.getInstance();
         let previousTheme = themeManager.getTheme();

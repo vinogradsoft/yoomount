@@ -549,13 +549,17 @@
     }
 
     function removePopupMenus() {
-        Array.from(document.querySelectorAll('.cmln-popup-menu')).forEach(function (element) {
+        Array.from(document.querySelectorAll('[data-ym-role="popup-menu-root"]')).forEach(function (element) {
             element.remove();
         });
     }
 
     function getVisiblePopupElements() {
-        return Array.from(document.querySelectorAll('.cmln-popup-menu[data-ym-state-open], .cmln-popup-menu.cmln-show'));
+        return Array.from(document.querySelectorAll(
+            '[data-ym-role="popup-menu-root"][data-ym-state-open], ' +
+            '[data-ym-role="popup-menu-root"].cmln-show, ' +
+            '[data-ym-role="popup-menu-root"].studio-popup--open'
+        ));
     }
 
     function getVisiblePopupCount() {
@@ -1380,7 +1384,7 @@
 
         let firstVisibleCount = getVisiblePopupCount();
         let firstItemCount = firstPopupElement
-            ? firstPopupElement.querySelectorAll('.cmln-popup-menu-item').length
+            ? firstPopupElement.querySelectorAll('[data-ym-role="menu-item-root"]').length
             : 0;
 
         dispatchMouse(outsideButton, 'mousedown');
@@ -1847,7 +1851,7 @@
 
         function getVisiblePopupLabels() {
             return getVisiblePopupElements().flatMap(function (popupElement) {
-                return Array.from(popupElement.querySelectorAll('.cmln-popup-menu-item .cmln-item-text')).map(function (element) {
+                return Array.from(popupElement.querySelectorAll('[data-ym-role="menu-item-title"]')).map(function (element) {
                     return element.textContent.trim();
                 });
             });
@@ -1876,8 +1880,8 @@
         function findVisiblePopupItemElement(label) {
             let popups = getVisiblePopupElements();
             for (let i = popups.length - 1; i >= 0; i--) {
-                let item = Array.from(popups[i].querySelectorAll('.cmln-popup-menu-item')).find(function (element) {
-                    let text = element.querySelector('.cmln-item-text');
+                let item = Array.from(popups[i].querySelectorAll('[data-ym-role="menu-item-root"]')).find(function (element) {
+                    let text = element.querySelector('[data-ym-role="menu-item-title"]');
                     return text != null && text.textContent.trim() === label;
                 });
                 if (item != null) {
