@@ -9,13 +9,16 @@ import {CUSTOM_SLOT_TEMPLATE_DESCRIPTOR} from "../support/customThemeDescriptors
 describe("public theme API", () => {
 
     it("collects template replacement helpers under a dedicated namespace", () => {
-        expect(themeApi.ThemeManager).toBe(componentsApi.ThemeManager);
-        expect(themeApi.createRoleTemplate).toBe(componentsApi.createRoleTemplate);
+        expect(typeof themeApi.ThemeManager).toBe("function");
+        expect(typeof themeApi.createRoleTemplate).toBe("function");
         expect(themeApi.diagnoseRuntimeThemeConfig).toBe(bootstrapApi.diagnoseRuntimeThemeConfig);
         expect(themeApi.normalizeRuntimeThemeConfig).toBe(bootstrapApi.normalizeRuntimeThemeConfig);
         expect(themeApi.normalizeRuntimeThemeTemplateDescriptor)
             .toBe(bootstrapApi.normalizeRuntimeThemeTemplateDescriptor);
 
+        expect(componentsApi.ThemeManager).toBeUndefined();
+        expect(componentsApi.createRoleTemplate).toBeUndefined();
+        expect(componentsApi.getTemplateRoleSelector).toBeUndefined();
         expect(themeApi.getRuntimeThemePackNames()).toContain("studio");
         expect(themeApi.resolveRuntimeThemePackTemplateDescriptors("studio"))
             .toBe(themeApi.STUDIO_THEME_TEMPLATE_DESCRIPTORS);

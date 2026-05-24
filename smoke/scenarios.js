@@ -727,6 +727,8 @@
             studioThemeStyleHref: yoomount && yoomount.theme
                 ? yoomount.theme.STUDIO_THEME_STYLE_HREF
                 : null,
+            hasNoComponentsThemeManagerAlias: typeof (yoomount && yoomount.components && yoomount.components.ThemeManager) === 'undefined',
+            hasNoComponentsCreateRoleTemplateAlias: typeof (yoomount && yoomount.components && yoomount.components.createRoleTemplate) === 'undefined',
             hasActiveDocumentRouter: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
             hasActiveDocumentMenuBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentMenuBinder) === 'function',
@@ -812,6 +814,8 @@
             report.hasThemeDiagnostics === true &&
             report.hasThemePackResolver === true &&
             report.studioThemeStyleHref === '/src/themes/studio/style.css' &&
+            report.hasNoComponentsThemeManagerAlias === true &&
+            report.hasNoComponentsCreateRoleTemplateAlias === true &&
             report.hasActiveDocumentRouter === false &&
             report.hasActiveDocumentContributionBinder === false &&
             report.hasActiveDocumentMenuBinder === false &&

@@ -38,5 +38,3 @@ export {
     TABBED_PANE_UPDATE_TAB
 } from "../components/TabbedPaneIntentNames";
 export {default as TopBar} from "../components/TopBar";
-export {default as ThemeManager} from "../components/ui/ThemeManager";
-export {createRoleTemplate, getTemplateRoleSelector} from "../components/ui/RoleTemplate";

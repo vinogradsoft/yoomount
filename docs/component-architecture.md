@@ -383,7 +383,8 @@ Yoomount.theme.ThemeManager.getInstance().setTemplate("Frame", Yoomount.theme.cr
 
 Direct module imports of `ThemeManager` and `createRoleTemplate` remain useful
 inside platform code, but application/plugin authors should treat
-`Yoomount.theme` as the stable public namespace.
+`Yoomount.theme` as the stable public namespace. `Yoomount.components` does not
+export theme helpers.
 
 This is intended for initialization/configuration. Runtime `setRoleTemplate()`
 is a separate rebuild path and should not become the primary theming mechanism.

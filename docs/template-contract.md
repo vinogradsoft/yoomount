@@ -17,6 +17,8 @@ Application code can reach the same theming surface through the public
 `Yoomount.theme` namespace: `ThemeManager`, `createRoleTemplate`,
 runtime theme diagnostics, the built-in pack resolver, and the studio pack
 descriptors are exported there for initialization-time template replacement.
+Theme helpers are intentionally not exported from `Yoomount.components`; the
+component namespace stays focused on component classes and runtime contracts.
 
 ## Marker kinds
 
