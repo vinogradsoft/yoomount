@@ -111,4 +111,37 @@ describe("PluginTransportSender", () => {
         expect(sent).toHaveLength(2);
     });
 
+    it("can forward a raw replay message without runtime source enrichment", () => {
+        let sent = [];
+        let sender = {
+            sendMessage(message) {
+                sent.push(message);
+            }
+        };
+        let transportSender = new PluginTransportSender(sender, {}, {
+            source: {
+                pluginId: "DeferredPluginRuntime",
+                instanceId: "DeferredPluginRuntime#1"
+            }
+        });
+        let message = {
+            head: "job",
+            body: {
+                name: "SET_WIDTH",
+                family: "command",
+                meta: {
+                    target: {
+                        pluginId: "LazyVectorTool",
+                        instanceId: "vectorToolA"
+                    },
+                    messageId: "set-width-1"
+                }
+            }
+        };
+
+        transportSender.sendRawMessage(message);
+
+        expect(sent).toEqual([message]);
+    });
+
 });

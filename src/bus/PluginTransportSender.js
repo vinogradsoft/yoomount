@@ -75,6 +75,14 @@ export default class PluginTransportSender {
         this.sender.sendMessage(this.enrichMessage(message));
     }
 
+    sendRawMessage(message) {
+        if (this.sender == null || typeof this.sender.sendMessage !== "function") {
+            return;
+        }
+
+        this.sender.sendMessage(message);
+    }
+
     enrichMessage(message) {
         let messageName = resolveBusMessageName(message);
         if (messageName == null) {

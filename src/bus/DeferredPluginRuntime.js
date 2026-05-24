@@ -625,8 +625,12 @@ export default class DeferredPluginRuntime {
         record.bufferedEntries.length = 0;
         this.emitStateChanged(record);
 
+        let sendReplayMessage = typeof this.sender.sendRawMessage === "function"
+            ? this.sender.sendRawMessage.bind(this.sender)
+            : this.sender.sendMessage.bind(this.sender);
+
         for (let i = 0; i < bufferedEntries.length; i++) {
-            this.sender.sendMessage({
+            sendReplayMessage({
                 head: "job",
                 body: cloneValue(bufferedEntries[i].message)
             });

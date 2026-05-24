@@ -1,3 +1,19 @@
+function normalizeQueuedMessage(message) {
+    if (message == null || typeof message !== "object") {
+        return message;
+    }
+
+    if (message.body == null || typeof message.body !== "object" || Array.isArray(message.body)) {
+        return message;
+    }
+
+    let body = Object.assign({}, message.body);
+    if (!body.name && message.head) {
+        body.name = message.head;
+    }
+    return body;
+}
+
 export default class LocalAsyncQueueTransport {
 
     constructor() {
@@ -8,7 +24,7 @@ export default class LocalAsyncQueueTransport {
     }
 
     postMessage(message) {
-        this.queue.push(message);
+        this.queue.push(normalizeQueuedMessage(message));
         this.scheduleFlush();
     }
 

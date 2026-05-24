@@ -23,6 +23,17 @@ import {
     resolveRuntimeMessageDescriptor
 } from "./RuntimeMessageNames";
 
+function normalizeLoaderLifecycleMeta(input = null) {
+    let meta = normalizeProvisioningMeta(input);
+    if (meta == null || typeof meta !== "object" || !Object.prototype.hasOwnProperty.call(meta, "source")) {
+        return meta;
+    }
+
+    let normalized = Object.assign({}, meta);
+    delete normalized.source;
+    return normalized;
+}
+
 export default class PluginLoader {
 
     constructor(pluginRegistry, strategySelector = new PluginLoadStrategySelector(), pluginDefinitionRegistry = null) {
@@ -100,7 +111,7 @@ export default class PluginLoader {
     }
 
     emitLoadError(event, details) {
-        let meta = normalizeProvisioningMeta(details == null
+        let meta = normalizeLoaderLifecycleMeta(details == null
             ? event.meta
             : Object.assign({}, event.meta, {loadError: details}));
         this.sender.sendMessage(createRuntimeJobMessage(LOAD_ERROR, meta, {
@@ -200,7 +211,7 @@ export default class PluginLoader {
             this.pluginRegistry.register(plugin);
         }
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_COMPLETE, normalizeProvisioningMeta(event.meta), {
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_COMPLETE, normalizeLoaderLifecycleMeta(event.meta), {
             priority: 1
         }));
         this.sessionManager.activity(event);
@@ -213,7 +224,7 @@ export default class PluginLoader {
 
         this.sessionManager.addTask(event);
 
-        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_START, normalizeProvisioningMeta(event.meta), {
+        this.sender.sendMessage(createRuntimeJobMessage(REGISTER_START, normalizeLoaderLifecycleMeta(event.meta), {
             priority: 1
         }));
     }
@@ -231,7 +242,7 @@ export default class PluginLoader {
     }
 
     processUpdate(e, event, src, strategyRecord) {
-        let meta = normalizeProvisioningMeta(event.meta);
+        let meta = normalizeLoaderLifecycleMeta(event.meta);
         let value = this.resolvePlugin(event, src, 'update', strategyRecord);
         if (value == null) {
             return;
@@ -249,7 +260,7 @@ export default class PluginLoader {
             loader.processRemove(e);
         }, 0, e, this);
         this.sessionManager.addTask(e);
-        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_START, normalizeProvisioningMeta(e.meta), {
+        this.sender.sendMessage(createRuntimeJobMessage(UPDATE_START, normalizeLoaderLifecycleMeta(e.meta), {
             priority: 1
         }));
     }

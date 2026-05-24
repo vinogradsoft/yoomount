@@ -24,6 +24,44 @@ describe("LocalAsyncQueueTransport", () => {
         });
     });
 
+    it("normalizes job envelopes like the worker queue transport", async () => {
+        let transport = new LocalAsyncQueueTransport();
+        let listener = vi.fn();
+        let envelope = {
+            head: "job",
+            body: {
+                name: "PING",
+                family: "command",
+                meta: {
+                    id: "ping-1"
+                }
+            }
+        };
+
+        transport.addEventListener("message", listener);
+        transport.postMessage(envelope);
+
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(listener).toHaveBeenCalledTimes(1);
+        expect(listener.mock.calls[0][0]).toEqual({
+            data: {
+                name: "PING",
+                family: "command",
+                meta: {
+                    id: "ping-1"
+                }
+            }
+        });
+        expect(envelope.body).toEqual({
+            name: "PING",
+            family: "command",
+            meta: {
+                id: "ping-1"
+            }
+        });
+    });
+
     it("continues flushing after listener errors and emits transport error events", async () => {
         let transport = new LocalAsyncQueueTransport();
         let received = [];
