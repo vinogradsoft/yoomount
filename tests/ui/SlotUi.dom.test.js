@@ -18,7 +18,6 @@ describe("SlotUI", () => {
         ui.renderIcon(slot, slot.getHtml(), null);
 
         let icon = slot.getHtml().find('[data-ym-role="slot-icon"]');
-        expect(icon.html()).toContain("cmln-slot-icon-fallback");
         expect(icon.text()).toBe("P");
     });
 

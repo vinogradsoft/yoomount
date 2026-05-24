@@ -22,7 +22,7 @@ function appendRoot(component) {
 }
 
 function getVisibleButtonLabels(root) {
-    return Array.from(root.querySelectorAll(".cmln-icon-button"))
+    return Array.from(root.querySelectorAll('[data-ym-role="icon-button-root"]'))
         .filter((node) => node instanceof HTMLElement && node.style.display !== "none")
         .map((node) => node.textContent.trim());
 }
@@ -65,7 +65,7 @@ describe("TabContainer header controls", () => {
 
         tabContainer.removeTabById(second.tabId);
         expect(getVisibleButtonLabels(actionsRoot)).toEqual(["A"]);
-        expect(actionsRoot.querySelectorAll(".cmln-icon-button")).toHaveLength(1);
+        expect(actionsRoot.querySelectorAll('[data-ym-role="icon-button-root"]')).toHaveLength(1);
         expect(tabContainer.getTabHeaderControls(first.tabId)).toEqual([buttonA]);
     });
 

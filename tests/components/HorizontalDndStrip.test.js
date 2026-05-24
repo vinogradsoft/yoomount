@@ -20,7 +20,7 @@ function createStripWithItems() {
 function getItemDomOrder(strip) {
     let target = strip.getRoleTarget("items");
     return Array.from(target.children)
-        .filter((element) => element.classList.contains("cmln-horizontal-dnd-item"))
+        .filter((element) => element.getAttribute("data-ym-role") === "horizontal-dnd-item-root")
         .map((element) => element.id);
 }
 

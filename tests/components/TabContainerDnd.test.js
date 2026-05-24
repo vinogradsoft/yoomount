@@ -32,7 +32,7 @@ function createTabContainerWithTabs() {
 function getTabDomOrder(tabContainer) {
     let target = tabContainer.getRoleTarget("tabs");
     return Array.from(target.children)
-        .filter((element) => element.classList.contains("cmln-tab"))
+        .filter((element) => element.getAttribute("data-ym-role") === "tab-root")
         .map((element) => element.id);
 }
 
