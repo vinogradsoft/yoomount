@@ -91,7 +91,8 @@ describe("BusTraceDiagnostics", () => {
             cycleCount: 0,
             orphanCount: 1,
             duplicateMessageIdCount: 1,
-            repeatedSignatureCount: 0
+            repeatedSignatureCount: 0,
+            repeatedSignatures: []
         });
         expect(diagnostics.chains).toHaveLength(1);
         expect(diagnostics.chains[0]).toMatchObject({
@@ -237,6 +238,26 @@ describe("BusTraceDiagnostics", () => {
             }]
         });
         expect(diagnostics.summary.repeatedSignatureCount).toBe(1);
+        expect(diagnostics.summary.repeatedSignatures).toEqual([{
+            correlationId: "corr-editor",
+            signature: expect.any(String),
+            signatureDescriptor: {
+                name: "PATCH_WIDTH",
+                family: "command",
+                room: "editor.vector.selection",
+                source: {
+                    pluginId: "WidthPanel",
+                    instanceId: "widthPanel"
+                },
+                target: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditor"
+                }
+            },
+            count: 2,
+            indexes: [0, 1],
+            messageIds: ["msg-width-1", "msg-width-2"]
+        }]);
     });
 
     it("reports multi-message causality cycles", () => {

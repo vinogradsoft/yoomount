@@ -112,7 +112,17 @@ describe("BusReplayPreflightDiagnostics", () => {
                     cycleCount: 1,
                     orphanCount: 0,
                     duplicateMessageIdCount: 0,
-                    repeatedSignatureCount: 1
+                    repeatedSignatureCount: 1,
+                    repeatedSignatures: [{
+                        correlationId: "corr-loop",
+                        signature: "{\"name\":\"LOOP\"}",
+                        signatureDescriptor: {
+                            name: "LOOP"
+                        },
+                        count: 2,
+                        indexes: [0, 2],
+                        messageIds: ["msg-a", "msg-c"]
+                    }]
                 }
             },
             remapDiagnostics: {
@@ -257,7 +267,17 @@ describe("BusReplayPreflightDiagnostics", () => {
                     cycleCount: 1,
                     orphanCount: 0,
                     duplicateMessageIdCount: 0,
-                    repeatedSignatureCount: 1
+                    repeatedSignatureCount: 1,
+                    repeatedSignatures: [{
+                        correlationId: "corr-loop",
+                        signature: "{\"name\":\"LOOP\"}",
+                        signatureDescriptor: {
+                            name: "LOOP"
+                        },
+                        count: 2,
+                        indexes: [0, 2],
+                        messageIds: ["msg-a", "msg-c"]
+                    }]
                 }
             },
             remap: {

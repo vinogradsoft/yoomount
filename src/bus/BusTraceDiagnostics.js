@@ -324,6 +324,40 @@ function countWarnings(warnings = [], code) {
     return warnings.filter((warning) => warning != null && warning.code === code).length;
 }
 
+function createRepeatedSignatureSummary(chains = []) {
+    let repeated = [];
+
+    for (let i = 0; i < chains.length; i++) {
+        let chain = chains[i];
+        let signatures = Array.isArray(chain.repeatedSignatures)
+            ? chain.repeatedSignatures
+            : [];
+        for (let j = 0; j < signatures.length; j++) {
+            let signature = signatures[j];
+            repeated.push({
+                correlationId: chain.correlationId,
+                signature: signature.signature,
+                signatureDescriptor: signature.signatureDescriptor,
+                count: signature.count,
+                indexes: signature.indexes,
+                messageIds: signature.messageIds
+            });
+        }
+    }
+
+    return repeated.sort((first, second) => {
+        if (first.count !== second.count) {
+            return second.count - first.count;
+        }
+        let firstCorrelation = first.correlationId || "";
+        let secondCorrelation = second.correlationId || "";
+        if (firstCorrelation !== secondCorrelation) {
+            return firstCorrelation.localeCompare(secondCorrelation);
+        }
+        return (first.signature || "").localeCompare(second.signature || "");
+    });
+}
+
 function createTraceSummary({
     totalRecords,
     tracedCount,
@@ -349,7 +383,8 @@ function createTraceSummary({
         cycleCount: countWarnings(warnings, "causality-cycle"),
         orphanCount: countWarnings(warnings, "orphan-causation"),
         duplicateMessageIdCount: countWarnings(warnings, "repeated-message-id"),
-        repeatedSignatureCount: repeatedSignatureCount
+        repeatedSignatureCount: repeatedSignatureCount,
+        repeatedSignatures: createRepeatedSignatureSummary(chains)
     };
 }
 

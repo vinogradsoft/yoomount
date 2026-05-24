@@ -803,7 +803,9 @@ Trace chain diagnostics строятся из recorder records через
 повторяющиеся semantic signatures внутри correlation chain и warnings без
 влияния на routing/replay. Top-level `summary` дает быстрые счетчики:
 `chainCount`, `cycleCount`, `orphanCount`, `duplicateMessageIdCount`,
-`repeatedSignatureCount`.
+`repeatedSignatureCount`, а также `repeatedSignatures[]` с correlation id,
+signature descriptor, indexes и message ids для повторяющихся смысловых
+операций.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causality-cycle`,
 `causation-without-correlation` и `repeated-message-id` /
