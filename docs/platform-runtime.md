@@ -901,6 +901,12 @@ blocking violation runtime causality policy.
 causality/remap/filter summaries, агрегат route diagnostics и `rooms` coverage
 по replayable/skipped records. Debug API дополнительно дает
 `recordReplay.createPreflightSummary(records, options)`.
+Если нужно понять replay policy без records, используется
+`createBusReplayPolicyDiagnostics(bus, options)` или debug wrapper
+`recordReplay.getReplayPolicyDiagnostics(options)`. Этот снимок показывает
+effective allowlist, allow/exclude filters, remap policy shape/counts,
+active policy pack ids и effective causality policy с источниками
+`runtime/policyPack/explicit`.
 Для bus-scoped recorder log доступны
 `recordReplay.getRecorderPreflight(key, options)` и
 `recordReplay.getRecorderPreflightSummary(key, options)`: они берут records из

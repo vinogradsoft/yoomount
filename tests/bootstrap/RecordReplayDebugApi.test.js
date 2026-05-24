@@ -98,6 +98,33 @@ describe("RecordReplayDebugApi", () => {
             delayMs: 0
         });
         expect(api.getReplayContributionRegistry()).toBe(registry);
+        expect(api.getReplayPolicyDiagnostics()).toMatchObject({
+            policyPackIds: [],
+            allowlist: ["WORKSPACE_OPEN_CONTEXT"],
+            filter: {
+                allow: ["WORKSPACE_OPEN_CONTEXT"],
+                allowFamilies: [],
+                allowRooms: [],
+                excludeNames: [],
+                excludeFamilies: [],
+                excludeRooms: [],
+                includeTransient: false,
+                delayMs: 0
+            },
+            remap: {
+                active: false,
+                contextIdCount: 0,
+                instanceIdCount: 0,
+                ruleCount: 0
+            },
+            causalityPolicy: {
+                sources: {
+                    runtime: false,
+                    policyPack: false,
+                    explicit: false
+                }
+            }
+        });
         expect(api.getRecorderLog()).toBe(recorderLog);
         expect(api.getRecorderLogs()).toEqual(new Map([["__CH_BUS_RECORDER_LOG__", recorderLog]]));
         expect(api.getRecorderSummary()).toMatchObject({

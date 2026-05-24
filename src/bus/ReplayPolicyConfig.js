@@ -1,8 +1,3 @@
-import {
-    mergeBusCausalityPolicyConfig,
-    normalizeBusCausalityPolicy
-} from "./BusCausalityPolicy";
-
 const ARRAY_KEYS = Object.freeze([
     "allow",
     "allowFamilies",
@@ -19,6 +14,23 @@ function isPlainObject(value) {
 
 function hasOwnProperty(object, key) {
     return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function cloneValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneValue(item));
+    }
+
+    if (isPlainObject(value)) {
+        let result = {};
+        let keys = Object.getOwnPropertyNames(value);
+        for (let i = 0; i < keys.length; i++) {
+            result[keys[i]] = cloneValue(value[keys[i]]);
+        }
+        return result;
+    }
+
+    return value;
 }
 
 function normalizeString(value) {
@@ -63,6 +75,36 @@ function mergeStringArray(...inputs) {
     return merged;
 }
 
+function mergeBlockGraphWarnings(base = null, override = null) {
+    if (base === true || override === true) {
+        return true;
+    }
+    return mergeStringArray(base, override);
+}
+
+function mergeCausalityPolicyDefaults(base = null, override = null) {
+    if (override === false) {
+        return false;
+    }
+    if (base === false && override == null) {
+        return false;
+    }
+
+    let left = isPlainObject(base) ? base : {};
+    let right = isPlainObject(override) ? override : {};
+    let merged = cloneValue(left);
+    let keys = Object.getOwnPropertyNames(right);
+    for (let i = 0; i < keys.length; i++) {
+        merged[keys[i]] = cloneValue(right[keys[i]]);
+    }
+
+    if (hasOwnProperty(left, "blockGraphWarnings") || hasOwnProperty(right, "blockGraphWarnings")) {
+        merged.blockGraphWarnings = mergeBlockGraphWarnings(left.blockGraphWarnings, right.blockGraphWarnings);
+    }
+
+    return merged;
+}
+
 export function normalizeReplayPolicyConfig(input = null) {
     let source = isPlainObject(input) ? input : {};
     let normalized = {
@@ -82,7 +124,7 @@ export function normalizeReplayPolicyConfig(input = null) {
     }
 
     if (hasOwnProperty(source, "causalityPolicy")) {
-        normalized.causalityPolicy = normalizeBusCausalityPolicy(source.causalityPolicy);
+        normalized.causalityPolicy = cloneValue(source.causalityPolicy);
     }
 
     return normalized;
@@ -101,12 +143,9 @@ export function mergeReplayPolicyConfig(base = null, override = null) {
     }
 
     if (hasOwnProperty(base, "causalityPolicy") || hasOwnProperty(override, "causalityPolicy")) {
-        merged.causalityPolicy = mergeBusCausalityPolicyConfig(
+        merged.causalityPolicy = mergeCausalityPolicyDefaults(
             hasOwnProperty(base, "causalityPolicy") ? base.causalityPolicy : null,
-            hasOwnProperty(override, "causalityPolicy") ? override.causalityPolicy : null,
-            {
-                blockGraphWarnings: "merge"
-            }
+            hasOwnProperty(override, "causalityPolicy") ? override.causalityPolicy : null
         );
     }
 

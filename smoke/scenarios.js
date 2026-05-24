@@ -720,6 +720,7 @@
             hasMergeBusCausalityPolicyConfig: typeof (yoomount && yoomount.bus && yoomount.bus.mergeBusCausalityPolicyConfig) === 'function',
             hasCreateBusRecorderSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusRecorderSummary) === 'function',
             hasCreateBusReplayFilterSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayFilterSummary) === 'function',
+            hasCreateBusReplayPolicyDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPolicyDiagnostics) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
             hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
@@ -811,6 +812,7 @@
             report.hasMergeBusCausalityPolicyConfig === true &&
             report.hasCreateBusRecorderSummary === true &&
             report.hasCreateBusReplayFilterSummary === true &&
+            report.hasCreateBusReplayPolicyDiagnostics === true &&
             report.hasCreateBusReplayPreflightSummary === true &&
             report.hasComponentsNamespace === true &&
             report.hasThemeNamespace === true &&

@@ -1,4 +1,8 @@
-import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
+import {
+    createBusReplayPolicyDiagnostics,
+    createBusReplayPreflight,
+    replayBusRecords
+} from "../bus/BusReplay";
 import {createBusReplayPreflightSummary} from "../bus/BusReplayPreflightDiagnostics";
 import {createBusRecorderSummary} from "../bus/BusRecorderDiagnostics";
 import {
@@ -63,6 +67,9 @@ export function createRecordReplayDebugApi(getRuntime = null) {
             return bus != null && typeof bus.getReplayContributionRegistry === "function"
                 ? bus.getReplayContributionRegistry()
                 : null;
+        },
+        getReplayPolicyDiagnostics(options = {}) {
+            return createBusReplayPolicyDiagnostics(requireRuntimeBus(getRuntime), options);
         },
         getRecorderLog(key) {
             return resolveRecorderLog(resolveRuntimeBus(getRuntime), key);

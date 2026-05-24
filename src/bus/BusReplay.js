@@ -10,6 +10,7 @@ import {createBusMessageSemanticDecision} from "./BusMessageSemanticPolicy";
 import {
     applyBusReplayRemap,
     createBusReplayRemapDiagnostics,
+    hasBusReplayRemapRules,
     mergeBusReplayRemapConfig,
     normalizeBusReplayRemapConfig
 } from "./BusReplayRemap";
@@ -43,6 +44,10 @@ function cloneValue(value) {
     } catch (error) {
         return value;
     }
+}
+
+function cloneArray(values = []) {
+    return Array.isArray(values) ? values.slice() : [];
 }
 
 function isPlainObject(value) {
@@ -179,7 +184,8 @@ function createReplayContext(bus = null, options = {}) {
 
     return {
         options: resolvedOptions,
-        registry: registry
+        registry: registry,
+        contributionPolicy: contributionPolicy
     };
 }
 
@@ -193,6 +199,74 @@ function getAllowlist(options = {}, registry = getReplayContributionRegistry(opt
         }));
     }
     return new Set(registry.getDefaultMacroRecordAllowlist());
+}
+
+function getReplayPolicyPackIds(registry = null) {
+    let packs = registry != null && typeof registry.getPolicyPacks === "function"
+        ? registry.getPolicyPacks()
+        : [];
+    return packs.map((pack) => typeof pack.id === "string" && pack.id.length > 0
+        ? pack.id
+        : null
+    ).filter(Boolean);
+}
+
+function createReplayFilterPolicyDiagnostics(options = {}) {
+    return {
+        allow: cloneArray(options.allow),
+        allowFamilies: cloneArray(options.allowFamilies),
+        allowRooms: cloneArray(options.allowRooms),
+        excludeNames: cloneArray(options.excludeNames),
+        excludeFamilies: cloneArray(options.excludeFamilies),
+        excludeRooms: cloneArray(options.excludeRooms),
+        includeTransient: options.includeTransient === true,
+        delayMs: normalizeInteger(options.delayMs, 0)
+    };
+}
+
+function createReplayRemapPolicyDiagnostics(remap = null) {
+    let config = normalizeBusReplayRemapConfig(remap);
+    let contextIds = Object.getOwnPropertyNames(config.contextIds);
+    let instanceIds = Object.getOwnPropertyNames(config.instanceIds);
+
+    return {
+        active: hasBusReplayRemapRules(config),
+        contextIdCount: contextIds.length,
+        instanceIdCount: instanceIds.length,
+        ruleCount: config.rules.length,
+        global: {
+            contextIds: config.contextIds,
+            instanceIds: config.instanceIds
+        },
+        rules: config.rules.map((rule) => ({
+            id: rule.id,
+            match: cloneValue(rule.match),
+            contextIdCount: Object.getOwnPropertyNames(rule.contextIds).length,
+            instanceIdCount: Object.getOwnPropertyNames(rule.instanceIds).length,
+            overrides: cloneArray(rule.overrides)
+        }))
+    };
+}
+
+export function createBusReplayPolicyDiagnostics(bus = null, options = {}) {
+    let context = createReplayContext(bus, options);
+    let resolvedOptions = context.options;
+    let registry = context.registry;
+    let allowlist = Array.from(getAllowlist(resolvedOptions, registry));
+    let causalityPolicy = resolveReplayCausalityPolicyDescriptor(bus, resolvedOptions);
+
+    return {
+        policyPackIds: getReplayPolicyPackIds(registry),
+        contributionPolicy: cloneValue(context.contributionPolicy),
+        allowlist: allowlist,
+        filter: createReplayFilterPolicyDiagnostics(resolvedOptions),
+        remap: createReplayRemapPolicyDiagnostics(resolvedOptions.remap),
+        causalityPolicy: cloneValue(causalityPolicy),
+        options: {
+            hasExplicitCausalityPolicy: hasOwnProperty(resolvedOptions, "causalityPolicy"),
+            hasPolicyPackCausalityPolicy: hasOwnProperty(resolvedOptions, "policyPackCausalityPolicy")
+        }
+    };
 }
 
 function getConfiguredSet(options = {}, key) {

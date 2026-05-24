@@ -157,6 +157,7 @@ export {
     createBusRecorderSummary
 } from "../bus/BusRecorderDiagnostics";
 export {
+    createBusReplayPolicyDiagnostics,
     createBusReplayPreflight,
     replayBusRecords
 } from "../bus/BusReplay";
