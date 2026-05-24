@@ -23,7 +23,8 @@ import {
 } from "../../src/bus/WorkspaceReplayAliases.js";
 import {
     WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_SELECT_CONTEXT
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW
 } from "../../src/planning/WorkspacePlanningIntentNames.js";
 
 function createEnvelope(name, meta = {}) {
@@ -717,6 +718,17 @@ describe("BusRecorder", () => {
         let selectLog = bus.getRecordReplayLog("__TEST_BUS_RECORDER_LOG__");
         expect(selectLog).toHaveLength(2);
         expect(selectLog[1].raw.body.meta.contextAlias).toBe(OPEN_CONTEXT_ALIAS_PREFIX + "1");
+
+        recordBusSend(createEnvelope(WORKSPACE_SET_ACTIVE_VIEW, {
+            contextId: "ctx-1",
+            viewId: "source"
+        }), {
+            bus: bus
+        });
+        let viewLog = bus.getRecordReplayLog("__TEST_BUS_RECORDER_LOG__");
+        expect(viewLog).toHaveLength(3);
+        expect(viewLog[2].raw.body.meta.contextAlias).toBe(OPEN_CONTEXT_ALIAS_PREFIX + "1");
+        expect(viewLog[2].raw.body.meta.viewId).toBe("source");
     });
 
     it("records family and room descriptors and can filter macro records by them", () => {

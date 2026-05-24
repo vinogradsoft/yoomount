@@ -2,7 +2,8 @@ import {
     WORKSPACE_CLOSE_CONTEXT,
     WORKSPACE_CLOSE_ACTIVE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_SELECT_CONTEXT
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW
 } from "../planning/WorkspacePlanningIntentNames";
 import {
     ACTIVE_CONTEXT_ALIAS,
@@ -22,18 +23,21 @@ export const DEFAULT_MACRO_RECORD_ALLOWLIST = Object.freeze([
 
 export const WORKSPACE_SESSION_MACRO_ALLOWLIST = Object.freeze([
     WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_SELECT_CONTEXT
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW
 ]);
 
 export const WORKSPACE_SESSION_CLOSE_MACRO_ALLOWLIST = Object.freeze([
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW,
     WORKSPACE_CLOSE_ACTIVE_CONTEXT
 ]);
 
 export const WORKSPACE_SESSION_DIRECT_CLOSE_MACRO_ALLOWLIST = Object.freeze([
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW,
     WORKSPACE_CLOSE_ACTIVE_CONTEXT,
     WORKSPACE_CLOSE_CONTEXT
 ]);
@@ -86,6 +90,59 @@ function hasContext(workspaceHost, contextId) {
     return false;
 }
 
+function getContextDescriptor(workspaceHost, contextId) {
+    if (typeof contextId !== "string" || contextId.length < 1 || workspaceHost == null) {
+        return null;
+    }
+
+    if (typeof workspaceHost.getContextDescriptorById === "function") {
+        return workspaceHost.getContextDescriptorById(contextId);
+    }
+
+    if (typeof workspaceHost.getContextDescriptors !== "function") {
+        return null;
+    }
+
+    let descriptors = workspaceHost.getContextDescriptors();
+    for (let i = 0; i < descriptors.length; i++) {
+        if (descriptors[i] != null && descriptors[i].contextId === contextId) {
+            return descriptors[i];
+        }
+    }
+
+    return null;
+}
+
+function canObserveContextActiveView(workspaceHost, contextId) {
+    let descriptor = getContextDescriptor(workspaceHost, contextId);
+    if (descriptor == null || typeof descriptor !== "object") {
+        return false;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(descriptor, "activeViewId")) {
+        return true;
+    }
+
+    let contextData = descriptor.contextData;
+    return contextData != null &&
+        typeof contextData === "object" &&
+        Object.prototype.hasOwnProperty.call(contextData, "activeViewId");
+}
+
+function getContextActiveViewId(workspaceHost, contextId) {
+    let descriptor = getContextDescriptor(workspaceHost, contextId);
+    if (descriptor == null || typeof descriptor !== "object") {
+        return null;
+    }
+
+    let contextData = descriptor.contextData;
+    if (contextData != null && typeof contextData === "object" && typeof contextData.activeViewId === "string") {
+        return contextData.activeViewId;
+    }
+
+    return typeof descriptor.activeViewId === "string" ? descriptor.activeViewId : null;
+}
+
 function getMeta(raw) {
     let body = raw != null ? raw.body : null;
     if (body == null || typeof body !== "object") {
@@ -131,6 +188,13 @@ function resolveContextId(raw) {
         return meta.tabId;
     }
     return null;
+}
+
+function resolveViewId(raw) {
+    let meta = getMeta(raw);
+    return meta != null && typeof meta.viewId === "string" && meta.viewId.length > 0
+        ? meta.viewId
+        : null;
 }
 
 function getContextReference(raw) {
@@ -181,6 +245,12 @@ function resolveContextIdFromMessage(message) {
         return meta.tabId;
     }
     return null;
+}
+
+function isContextAliasReplayMessage(name) {
+    return name === WORKSPACE_SELECT_CONTEXT ||
+        name === WORKSPACE_CLOSE_CONTEXT ||
+        name === WORKSPACE_SET_ACTIVE_VIEW;
 }
 
 function waitFor(fn, {timeoutMs = 2000, intervalMs = 20, label = "condition"} = {}) {
@@ -286,7 +356,9 @@ class WorkspaceRecorderSession {
             return;
         }
 
-        if (record.normalizedName !== WORKSPACE_SELECT_CONTEXT && record.normalizedName !== WORKSPACE_CLOSE_CONTEXT) {
+        if (record.normalizedName !== WORKSPACE_SELECT_CONTEXT &&
+            record.normalizedName !== WORKSPACE_CLOSE_CONTEXT &&
+            record.normalizedName !== WORKSPACE_SET_ACTIVE_VIEW) {
             return;
         }
 
@@ -384,8 +456,11 @@ class WorkspaceReplayValidationSession {
 
         let reference = getContextReference(raw);
 
-        if (reference.contextAlias != null &&
-            (item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT)) {
+        if (item.normalizedName === WORKSPACE_SET_ACTIVE_VIEW && resolveViewId(raw) == null) {
+            return "WORKSPACE_SET_ACTIVE_VIEW requires meta.viewId";
+        }
+
+        if (reference.contextAlias != null && isContextAliasReplayMessage(item.normalizedName)) {
             return validateContextAlias(this.state, reference.contextAlias);
         }
 
@@ -415,6 +490,24 @@ class WorkspaceReplayValidationSession {
                 let workspaceHost = getWorkspaceHost(this.state.bus);
                 if (workspaceHost == null) {
                     return "Workspace host capability is required for workspace close replay";
+                }
+
+                if (!hasContext(workspaceHost, contextId)) {
+                    return "Workspace context \"" + contextId + "\" is not available for replay";
+                }
+            }
+        }
+
+        if (item.normalizedName === WORKSPACE_SET_ACTIVE_VIEW) {
+            let contextId = reference.contextId;
+            if (contextId == null && reference.contextAlias == null) {
+                return "WORKSPACE_SET_ACTIVE_VIEW requires meta.contextId or meta.contextAlias";
+            }
+
+            if (reference.contextAlias == null) {
+                let workspaceHost = getWorkspaceHost(this.state.bus);
+                if (workspaceHost == null) {
+                    return "Workspace host capability is required for workspace active view replay";
                 }
 
                 if (!hasContext(workspaceHost, contextId)) {
@@ -524,7 +617,7 @@ class WorkspaceReplayRuntimeSession {
             meta.contextAlias = openAlias;
         }
 
-        if (item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT) {
+        if (isContextAliasReplayMessage(item.normalizedName)) {
             let alias = resolveContextAlias(raw);
             if (alias != null) {
                 let contextId = resolveReplayContextAlias(this.state, alias);
@@ -541,9 +634,10 @@ class WorkspaceReplayRuntimeSession {
 
         return {
             openAlias: openAlias,
-            sentContextId: item.normalizedName === WORKSPACE_SELECT_CONTEXT || item.normalizedName === WORKSPACE_CLOSE_CONTEXT
+            sentContextId: isContextAliasReplayMessage(item.normalizedName)
                 ? resolveContextId(raw)
-                : null
+                : null,
+            sentViewId: item.normalizedName === WORKSPACE_SET_ACTIVE_VIEW ? resolveViewId(raw) : null
         };
     }
 
@@ -551,7 +645,8 @@ class WorkspaceReplayRuntimeSession {
         if (this.state.workspaceHost == null) {
             if (item.normalizedName === WORKSPACE_SELECT_CONTEXT ||
                 item.normalizedName === WORKSPACE_CLOSE_CONTEXT ||
-                item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT) {
+                item.normalizedName === WORKSPACE_CLOSE_ACTIVE_CONTEXT ||
+                item.normalizedName === WORKSPACE_SET_ACTIVE_VIEW) {
                 await Promise.resolve();
             }
             return;
@@ -571,6 +666,19 @@ class WorkspaceReplayRuntimeSession {
                 return getSelectedContextId(this.state.workspaceHost) === context.sentContextId;
             }, {
                 label: "workspace select replay effect"
+            });
+            return;
+        }
+
+        if (item.normalizedName === WORKSPACE_SET_ACTIVE_VIEW &&
+            context != null &&
+            context.sentContextId != null &&
+            context.sentViewId != null &&
+            canObserveContextActiveView(this.state.workspaceHost, context.sentContextId)) {
+            await waitFor(() => {
+                return getContextActiveViewId(this.state.workspaceHost, context.sentContextId) === context.sentViewId;
+            }, {
+                label: "workspace active view replay effect"
             });
             return;
         }

@@ -17,7 +17,8 @@ import {
 import {
     WORKSPACE_CLOSE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
-    WORKSPACE_SELECT_CONTEXT
+    WORKSPACE_SELECT_CONTEXT,
+    WORKSPACE_SET_ACTIVE_VIEW
 } from "../../src/planning/WorkspacePlanningIntentNames.js";
 
 function createEnvelope(name, meta = {}) {
@@ -1642,6 +1643,7 @@ describe("BusReplay", () => {
     it("replays workspace recorder aliases through the workspace policy pack", async () => {
         let sent = [];
         let routeChecks = [];
+        let viewUpdates = [];
         let contexts = [];
         let activeContextId = null;
         let nextContextIndex = 0;
@@ -1650,12 +1652,15 @@ describe("BusReplay", () => {
                 return activeContextId;
             },
             getContextDescriptors() {
-                return contexts.map((contextId) => ({
-                    contextId: contextId
+                return contexts.map((context) => ({
+                    contextId: context.contextId,
+                    contextData: {
+                        activeViewId: context.activeViewId
+                    }
                 }));
             },
             hasContext(contextId) {
-                return contexts.includes(contextId);
+                return contexts.some((context) => context.contextId === contextId);
             }
         };
         let bus = {
@@ -1687,14 +1692,27 @@ describe("BusReplay", () => {
                         if (raw.body.name === WORKSPACE_OPEN_CONTEXT) {
                             nextContextIndex += 1;
                             activeContextId = "ctx-live-" + nextContextIndex;
-                            contexts.push(activeContextId);
+                            contexts.push({
+                                contextId: activeContextId,
+                                activeViewId: null
+                            });
                         }
                         if (raw.body.name === WORKSPACE_SELECT_CONTEXT) {
                             activeContextId = raw.body.meta.contextId;
                         }
+                        if (raw.body.name === WORKSPACE_SET_ACTIVE_VIEW) {
+                            let context = contexts.find((entry) => entry.contextId === raw.body.meta.contextId);
+                            if (context != null) {
+                                context.activeViewId = raw.body.meta.viewId;
+                                viewUpdates.push({
+                                    contextId: raw.body.meta.contextId,
+                                    viewId: raw.body.meta.viewId
+                                });
+                            }
+                        }
                         if (raw.body.name === WORKSPACE_CLOSE_CONTEXT) {
-                            contexts = contexts.filter((contextId) => contextId !== raw.body.meta.contextId);
-                            activeContextId = contexts.length > 0 ? contexts[contexts.length - 1] : null;
+                            contexts = contexts.filter((context) => context.contextId !== raw.body.meta.contextId);
+                            activeContextId = contexts.length > 0 ? contexts[contexts.length - 1].contextId : null;
                         }
                     }
                 };
@@ -1722,6 +1740,14 @@ describe("BusReplay", () => {
             })
         }, {
             phase: "send",
+            normalizedName: WORKSPACE_SET_ACTIVE_VIEW,
+            raw: createEnvelope(WORKSPACE_SET_ACTIVE_VIEW, {
+                contextAlias: "@open:1",
+                contextId: "ctx-recorded-1",
+                viewId: "source"
+            })
+        }, {
+            phase: "send",
             normalizedName: WORKSPACE_CLOSE_CONTEXT,
             raw: createEnvelope(WORKSPACE_CLOSE_CONTEXT, {
                 contextAlias: "@open:1",
@@ -1730,7 +1756,12 @@ describe("BusReplay", () => {
         }];
 
         let options = {
-            allow: [WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT, WORKSPACE_CLOSE_CONTEXT]
+            allow: [
+                WORKSPACE_OPEN_CONTEXT,
+                WORKSPACE_SELECT_CONTEXT,
+                WORKSPACE_SET_ACTIVE_VIEW,
+                WORKSPACE_CLOSE_CONTEXT
+            ]
         };
         let preflight = createBusReplayPreflight(bus, records, options);
         let result = await replayBusRecords(bus, records, options);
@@ -1739,8 +1770,8 @@ describe("BusReplay", () => {
         expect(preflight.remapDiagnostics.active).toBe(false);
         expect(preflight.remapPolicyErrors).toEqual([]);
         expect(result.ok).toBe(true);
-        expect(routeChecks).toHaveLength(6);
-        expect(routeChecks.slice(0, 3)).toEqual([
+        expect(routeChecks).toHaveLength(8);
+        expect(routeChecks.slice(0, 4)).toEqual([
             expect.objectContaining({
                 name: WORKSPACE_OPEN_CONTEXT,
                 meta: expect.objectContaining({
@@ -1755,6 +1786,14 @@ describe("BusReplay", () => {
                 })
             }),
             expect.objectContaining({
+                name: WORKSPACE_SET_ACTIVE_VIEW,
+                meta: expect.objectContaining({
+                    contextAlias: "@open:1",
+                    contextId: "ctx-recorded-1",
+                    viewId: "source"
+                })
+            }),
+            expect.objectContaining({
                 name: WORKSPACE_CLOSE_CONTEXT,
                 meta: expect.objectContaining({
                     contextAlias: "@open:1",
@@ -1762,15 +1801,24 @@ describe("BusReplay", () => {
                 })
             })
         ]);
-        expect(sent).toHaveLength(3);
+        expect(sent).toHaveLength(4);
         expect(sent[1].body.meta).toEqual({
             contextAlias: "@open:1",
             contextId: "ctx-live-1"
         });
         expect(sent[2].body.meta).toEqual({
             contextAlias: "@open:1",
+            contextId: "ctx-live-1",
+            viewId: "source"
+        });
+        expect(sent[3].body.meta).toEqual({
+            contextAlias: "@open:1",
             contextId: "ctx-live-1"
         });
+        expect(viewUpdates).toEqual([{
+            contextId: "ctx-live-1",
+            viewId: "source"
+        }]);
         expect(activeContextId).toBe(null);
         expect(contexts).toEqual([]);
     });
