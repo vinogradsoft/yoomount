@@ -43,6 +43,58 @@ function resolveString(value) {
         : null;
 }
 
+function createTemplateRootElement(html) {
+    if (typeof document === "undefined" || typeof document.createElement !== "function") {
+        return null;
+    }
+
+    let template = document.createElement("template");
+    template.innerHTML = html.trim();
+    return template.content.firstElementChild || null;
+}
+
+function createRoleMarkerSelector(role) {
+    return '[data-ym-role="' + String(role).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"]';
+}
+
+function elementMatchesSelector(root, selector) {
+    return root.matches(selector) || root.querySelector(selector) != null;
+}
+
+function assertTemplateHtmlContract({html, roles, requiredRoles}, path) {
+    let root = createTemplateRootElement(html);
+    if (root == null) {
+        return;
+    }
+
+    let missingRequiredRoles = [];
+    for (let i = 0; i < requiredRoles.length; i++) {
+        let role = requiredRoles[i];
+        if (!elementMatchesSelector(root, createRoleMarkerSelector(role))) {
+            missingRequiredRoles.push(role);
+        }
+    }
+    if (missingRequiredRoles.length > 0) {
+        throw new Error(path + ".requiredRoles missing template roles: " + missingRequiredRoles.join(", "));
+    }
+
+    let roleEntries = Object.entries(roles);
+    for (let i = 0; i < roleEntries.length; i++) {
+        let role = roleEntries[i][0];
+        let selector = roleEntries[i][1];
+        try {
+            if (!elementMatchesSelector(root, selector)) {
+                throw new Error(path + ".roles." + role + " selector did not match template html: " + selector);
+            }
+        } catch (error) {
+            if (error != null && typeof error.message === "string" && error.message.indexOf(path + ".roles.") === 0) {
+                throw error;
+            }
+            throw new Error(path + ".roles." + role + " selector is invalid: " + selector);
+        }
+    }
+}
+
 function normalizeRoleSelectorMap(value = null, path = "roles") {
     if (value == null) {
         return {};
@@ -144,11 +196,19 @@ export function normalizeRuntimeThemeTemplateDescriptor(descriptor, path = "them
         throw new Error(path + ".html must be a non-empty string");
     }
 
+    let roles = normalizeRoleSelectorMap(descriptor.roles, path + ".roles");
+    let requiredRoles = normalizeRequiredRoles(descriptor.requiredRoles, path + ".requiredRoles");
+    assertTemplateHtmlContract({
+        html: html,
+        roles: roles,
+        requiredRoles: requiredRoles
+    }, path);
+
     return createRoleTemplate({
         html: html,
-        roles: normalizeRoleSelectorMap(descriptor.roles, path + ".roles"),
+        roles: roles,
         defaultRole: resolveString(descriptor.defaultRole),
-        requiredRoles: normalizeRequiredRoles(descriptor.requiredRoles, path + ".requiredRoles")
+        requiredRoles: requiredRoles
     });
 }
 

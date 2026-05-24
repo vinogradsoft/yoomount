@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it} from "vitest";
 import {
     diagnoseRuntimeThemeConfig,
@@ -113,6 +115,32 @@ describe("RuntimeThemeConfig", () => {
             }
         }, "theme.templates.Frame")).toThrow("theme.templates.Frame.roles.center must be a non-empty string");
 
+        expect(() => normalizeRuntimeThemeTemplateDescriptor({
+            html: '<main data-ym-role="frame-root"></main>',
+            roles: {
+                center: '[data-ym-role="frame-center"]'
+            },
+            requiredRoles: ["frame-root", "frame-center"]
+        }, "theme.templates.Frame")).toThrow("theme.templates.Frame.requiredRoles missing template roles: frame-center");
+
+        expect(() => normalizeRuntimeThemeTemplateDescriptor({
+            html: '<main data-ym-role="frame-root"></main>',
+            roles: {
+                center: '[data-ym-role="frame-center"]'
+            },
+            requiredRoles: ["frame-root"]
+        }, "theme.templates.Frame")).toThrow(
+            'theme.templates.Frame.roles.center selector did not match template html: [data-ym-role="frame-center"]'
+        );
+
+        expect(() => normalizeRuntimeThemeTemplateDescriptor({
+            html: '<main data-ym-role="frame-root"></main>',
+            roles: {
+                center: "["
+            },
+            requiredRoles: ["frame-root"]
+        }, "theme.templates.Frame")).toThrow("theme.templates.Frame.roles.center selector is invalid: [");
+
         expect(diagnoseRuntimeThemeConfig({
             theme: {
                 templates: []
@@ -138,6 +166,31 @@ describe("RuntimeThemeConfig", () => {
                 templatePack: "missing-pack"
             }
         }).issues[0].message).toContain('unknown theme template pack "missing-pack"');
+
+        expect(diagnoseRuntimeThemeConfig({
+            theme: {
+                templates: {
+                    Frame: {
+                        html: '<main data-ym-role="frame-root"></main>',
+                        requiredRoles: ["frame-root", "frame-center"]
+                    }
+                }
+            }
+        })).toEqual({
+            healthy: false,
+            summary: {
+                templates: 0,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "invalid-runtime-theme-config",
+                severity: "error",
+                message: "theme.templates.Frame.requiredRoles missing template roles: frame-center",
+                details: {}
+            }]
+        });
     });
 
 });

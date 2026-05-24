@@ -244,8 +244,9 @@ targets внутри `layout.children` и `runtime.instanceName` aliases. Theme 
 можно диагностировать через `diagnoseRuntimeThemeConfig(jsonObject)`,
 `RuntimeConfig.getThemeDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getThemeDiagnostics()`. Theme diagnostics
-показывает ошибки `theme.templatePack` и `theme.templates` до создания
-компонентов. Built-in pack, например `theme.templatePack: "studio"`,
+показывает ошибки `theme.templatePack`, `theme.templates`, отсутствующие
+required role markers и role selector mismatches до создания компонентов.
+Built-in pack, например `theme.templatePack: "studio"`,
 разворачивается в обычные template descriptors; явные `theme.templates`
 перекрывают шаблоны из pack-а. Bootstrap применяет результат как полный
 replacement map: если тема объявлена, старые глобальные template registrations
