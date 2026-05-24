@@ -8,6 +8,9 @@ import {
 import {WORKSPACE_REPLAY_POLICY_PACK} from "../../src/bus/WorkspaceReplayPolicyPack.js";
 import {
     CREATE_MENU_ITEMS,
+    EXTERNAL_PLUGIN_HOST_HIDE,
+    EXTERNAL_PLUGIN_HOST_SHOW,
+    EXTERNAL_PLUGIN_HOST_TOGGLE,
     INSTRUMENTS_TOGGLE_PLUGIN,
     PALETTES_TOGGLE_PLUGIN,
     resolvePlatformUiMessageDescriptor
@@ -32,6 +35,13 @@ describe("PlatformUiReplayPolicyPack", () => {
             recordable: true,
             replayable: true
         });
+        expect(resolvePlatformUiMessageDescriptor(EXTERNAL_PLUGIN_HOST_TOGGLE)).toEqual({
+            family: "platform-ui",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
         expect(resolvePlatformUiMessageDescriptor(CREATE_MENU_ITEMS)).toEqual({
             family: "platform-ui",
             room: "platform.ui.menu",
@@ -40,7 +50,7 @@ describe("PlatformUiReplayPolicyPack", () => {
         });
     });
 
-    it("opens only placement toggles for macro record/replay", () => {
+    it("opens platform UI macro commands for record/replay", () => {
         expect(PLATFORM_UI_PLACEMENT_MACRO_ALLOWLIST).toEqual([
             PALETTES_TOGGLE_PLUGIN,
             INSTRUMENTS_TOGGLE_PLUGIN
@@ -53,16 +63,25 @@ describe("PlatformUiReplayPolicyPack", () => {
         ]);
         expect(PLATFORM_UI_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist()).toEqual([
             PALETTES_TOGGLE_PLUGIN,
-            INSTRUMENTS_TOGGLE_PLUGIN
+            INSTRUMENTS_TOGGLE_PLUGIN,
+            EXTERNAL_PLUGIN_HOST_SHOW,
+            EXTERNAL_PLUGIN_HOST_HIDE,
+            EXTERNAL_PLUGIN_HOST_TOGGLE
         ]);
         expect(PLATFORM_UI_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist()).toEqual([
             PALETTES_TOGGLE_PLUGIN,
-            INSTRUMENTS_TOGGLE_PLUGIN
+            INSTRUMENTS_TOGGLE_PLUGIN,
+            EXTERNAL_PLUGIN_HOST_SHOW,
+            EXTERNAL_PLUGIN_HOST_HIDE,
+            EXTERNAL_PLUGIN_HOST_TOGGLE
         ]);
         expect(PLATFORM_UI_REPLAY_POLICY_PACK.getRecorderPolicyConfig()).toEqual({
             allow: [
                 PALETTES_TOGGLE_PLUGIN,
-                INSTRUMENTS_TOGGLE_PLUGIN
+                INSTRUMENTS_TOGGLE_PLUGIN,
+                EXTERNAL_PLUGIN_HOST_SHOW,
+                EXTERNAL_PLUGIN_HOST_HIDE,
+                EXTERNAL_PLUGIN_HOST_TOGGLE
             ],
             recordableFamilies: [
                 "command",
@@ -74,7 +93,10 @@ describe("PlatformUiReplayPolicyPack", () => {
         expect(PLATFORM_UI_REPLAY_POLICY_PACK.getReplayPolicyConfig()).toEqual({
             allow: [
                 PALETTES_TOGGLE_PLUGIN,
-                INSTRUMENTS_TOGGLE_PLUGIN
+                INSTRUMENTS_TOGGLE_PLUGIN,
+                EXTERNAL_PLUGIN_HOST_SHOW,
+                EXTERNAL_PLUGIN_HOST_HIDE,
+                EXTERNAL_PLUGIN_HOST_TOGGLE
             ]
         });
     });
@@ -90,6 +112,9 @@ describe("PlatformUiReplayPolicyPack", () => {
         expect(registry.getDefaultMacroReplayAllowlist()).toEqual([
             PALETTES_TOGGLE_PLUGIN,
             INSTRUMENTS_TOGGLE_PLUGIN,
+            EXTERNAL_PLUGIN_HOST_SHOW,
+            EXTERNAL_PLUGIN_HOST_HIDE,
+            EXTERNAL_PLUGIN_HOST_TOGGLE,
             "WORKSPACE_OPEN_CONTEXT"
         ]);
     });

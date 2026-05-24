@@ -4,6 +4,12 @@ import {describe, expect, it, vi} from "vitest";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 import Plugin from "../../src/components/Plugin.js";
+import {
+    EXTERNAL_PLUGIN_HOST_HIDE,
+    EXTERNAL_PLUGIN_HOST_SHOW,
+    EXTERNAL_PLUGIN_HOST_TOGGLE
+} from "../../src/bus/PlatformUiMessageNames.js";
+import BusRouter from "../../src/bus/BusRouter.js";
 
 function createLivePlugin(name = "ReactWidget") {
     return {
@@ -287,5 +293,157 @@ describe("ExternalPluginHost", () => {
         expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
         expect(livePlugin.init).toHaveBeenCalledTimes(2);
         expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
+    });
+
+    it("accepts targeted visibility commands through the transport adapter", () => {
+        let livePlugin = createLivePlugin("CommandWidget");
+        let host = new ExternalPluginHost();
+        let adapter = new ExternalPluginHostTransportAdapter(host);
+        let target = {
+            pluginId: "WidgetHost",
+            instanceId: "widgetHost"
+        };
+
+        host.setRuntimeContract({
+            pluginId: "WidgetHost",
+            instanceId: "widgetHost",
+            room: "workspace.widget.host"
+        });
+        host.buildFromEnvironment(createEnvironment({
+            state: {
+                visible: false,
+                target: {
+                    pluginId: "CommandWidget",
+                    instanceId: "commandWidget"
+                }
+            }
+        }));
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+
+        expect(adapter.getDefaultRuntimeProfile()).toBe("always-active");
+        expect(adapter.getTransportMessageDescriptors().accept[EXTERNAL_PLUGIN_HOST_SHOW]).toMatchObject({
+            family: "platform-ui",
+            room: "workspace.widget.host",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+        expect(host.isVisible()).toBe(false);
+        expect(host.getPluginContainer()).toBe(null);
+
+        expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_SHOW]({
+            meta: {
+                target: target
+            }
+        })).toBe(true);
+        expect(host.isVisible()).toBe(true);
+        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
+        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+
+        expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_HIDE]({
+            meta: {
+                target: {
+                    pluginId: "OtherHost",
+                    instanceId: "otherHost"
+                }
+            }
+        })).toBe(false);
+        expect(host.isVisible()).toBe(true);
+
+        expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_HIDE]({
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: null
+                }
+            }
+        })).toBe(false);
+        expect(host.isVisible()).toBe(true);
+
+        expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_TOGGLE]({
+            meta: {
+                target: target
+            }
+        })).toBe(true);
+        expect(host.isVisible()).toBe(false);
+        expect(host.getPluginContainer()).toBe(null);
+    });
+
+    it("routes several external host visibility targets by runtime room", () => {
+        let firstPlugin = createLivePlugin("FirstWidget");
+        let secondPlugin = createLivePlugin("SecondWidget");
+        let first = new ExternalPluginHost();
+        let second = new ExternalPluginHost();
+        let firstAdapter = new ExternalPluginHostTransportAdapter(first);
+        let secondAdapter = new ExternalPluginHostTransportAdapter(second);
+        let router = new BusRouter();
+
+        first.setRuntimeContract({
+            pluginId: "WidgetHost",
+            instanceId: "firstHost",
+            room: "workspace.first.host"
+        });
+        second.setRuntimeContract({
+            pluginId: "WidgetHost",
+            instanceId: "secondHost",
+            room: "workspace.second.host"
+        });
+        first.buildFromEnvironment(createEnvironment({
+            state: {
+                visible: false,
+                target: {
+                    pluginId: "FirstWidget",
+                    instanceId: "firstWidget"
+                }
+            }
+        }));
+        second.buildFromEnvironment(createEnvironment({
+            state: {
+                visible: false,
+                target: {
+                    pluginId: "SecondWidget",
+                    instanceId: "secondWidget"
+                }
+            }
+        }));
+        first.setBus(createBus({
+            plugin: firstPlugin
+        }));
+        second.setBus(createBus({
+            plugin: secondPlugin
+        }));
+
+        router.registerPlugin(firstAdapter);
+        router.registerPlugin(secondAdapter);
+        router.dispatch({
+            name: EXTERNAL_PLUGIN_HOST_SHOW,
+            family: "platform-ui",
+            room: "workspace.first.host",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            }
+        });
+        router.dispatch({
+            name: EXTERNAL_PLUGIN_HOST_SHOW,
+            family: "platform-ui",
+            room: "workspace.second.host",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                }
+            }
+        });
+
+        expect(first.isVisible()).toBe(true);
+        expect(first.getPluginContainer().getPlugin()).toBe(firstPlugin);
+        expect(second.isVisible()).toBe(true);
+        expect(second.getPluginContainer().getPlugin()).toBe(secondPlugin);
     });
 });

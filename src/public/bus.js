@@ -25,11 +25,15 @@ export {
     REMOVE_MENU_ITEMS,
     PALETTES_TOGGLE_PLUGIN,
     INSTRUMENTS_TOGGLE_PLUGIN,
+    EXTERNAL_PLUGIN_HOST_SHOW,
+    EXTERNAL_PLUGIN_HOST_HIDE,
+    EXTERNAL_PLUGIN_HOST_TOGGLE,
     normalizePluginPlacementArea,
     resolvePluginPlacementToggleMessageName,
     resolvePlatformUiMessageDescriptor,
     isPlatformUiMessageName,
-    isPluginPlacementMessageName
+    isPluginPlacementMessageName,
+    isExternalPluginHostVisibilityMessageName
 } from "../bus/PlatformUiMessageNames";
 export {createJobMessage} from "../bus/BusJobMessage";
 export {
@@ -195,6 +199,8 @@ export {
 } from "../bus/PluginDefinitionReplayPolicyPack";
 export {
     default as PlatformUiReplayPolicyPack,
+    PLATFORM_UI_HOST_VISIBILITY_MACRO_ALLOWLIST,
+    PLATFORM_UI_MACRO_ALLOWLIST,
     PLATFORM_UI_MACRO_RECORDABLE_FAMILIES,
     PLATFORM_UI_PLACEMENT_MACRO_ALLOWLIST,
     PLATFORM_UI_REPLAY_POLICY_PACK

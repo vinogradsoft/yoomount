@@ -9,6 +9,7 @@ import {
     isPlatformUiPlacementMessage
 } from "../../src/bus/BusMessageClassifier.js";
 import {
+    EXTERNAL_PLUGIN_HOST_TOGGLE,
     INSTRUMENTS_TOGGLE_PLUGIN,
     PALETTES_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
@@ -48,6 +49,14 @@ describe("BusMessageClassifier", () => {
         });
         expect(classifyBusMessage({name: PALETTES_TOGGLE_PLUGIN})).toMatchObject({
             normalizedName: PALETTES_TOGGLE_PLUGIN,
+            family: "platform-ui",
+            classCode: "F",
+            className: "platform-ui",
+            frameworkOwned: true,
+            channel: "bus"
+        });
+        expect(classifyBusMessage({name: EXTERNAL_PLUGIN_HOST_TOGGLE})).toMatchObject({
+            normalizedName: EXTERNAL_PLUGIN_HOST_TOGGLE,
             family: "platform-ui",
             classCode: "F",
             className: "platform-ui",

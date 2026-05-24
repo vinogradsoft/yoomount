@@ -6,6 +6,9 @@ export const REMOVE_MENU_ITEMS = "REMOVE_MENU_ITEMS";
 
 export const PALETTES_TOGGLE_PLUGIN = "PALETTES_TOGGLE_PLUGIN";
 export const INSTRUMENTS_TOGGLE_PLUGIN = "INSTRUMENTS_TOGGLE_PLUGIN";
+export const EXTERNAL_PLUGIN_HOST_SHOW = "EXTERNAL_PLUGIN_HOST_SHOW";
+export const EXTERNAL_PLUGIN_HOST_HIDE = "EXTERNAL_PLUGIN_HOST_HIDE";
+export const EXTERNAL_PLUGIN_HOST_TOGGLE = "EXTERNAL_PLUGIN_HOST_TOGGLE";
 
 export const PLATFORM_UI_MESSAGE_FAMILY = "platform-ui";
 export const PLATFORM_UI_MENU_ROOM = "platform.ui.menu";
@@ -23,11 +26,13 @@ function createPlatformUiMessageDescriptor(room, {
 } = {}) {
     let descriptor = {
         family: PLATFORM_UI_MESSAGE_FAMILY,
-        room: room,
         semantic: PLATFORM_UI_MESSAGE_SEMANTIC,
         transient: false
     };
 
+    if (typeof room === "string" && room.length > 0) {
+        descriptor.room = room;
+    }
     if (recordable === true) {
         descriptor.recordable = true;
     }
@@ -49,6 +54,18 @@ export const PLATFORM_UI_MESSAGE_DESCRIPTORS = Object.freeze({
     [INSTRUMENTS_TOGGLE_PLUGIN]: createPlatformUiMessageDescriptor(PLATFORM_UI_PLACEMENT_ROOM, {
         recordable: true,
         replayable: true
+    }),
+    [EXTERNAL_PLUGIN_HOST_SHOW]: createPlatformUiMessageDescriptor(null, {
+        recordable: true,
+        replayable: true
+    }),
+    [EXTERNAL_PLUGIN_HOST_HIDE]: createPlatformUiMessageDescriptor(null, {
+        recordable: true,
+        replayable: true
+    }),
+    [EXTERNAL_PLUGIN_HOST_TOGGLE]: createPlatformUiMessageDescriptor(null, {
+        recordable: true,
+        replayable: true
     })
 });
 
@@ -57,7 +74,10 @@ const PLATFORM_UI_MESSAGE_NAMES = new Set([
     UPDATE_MENU_ITEMS,
     REMOVE_MENU_ITEMS,
     PALETTES_TOGGLE_PLUGIN,
-    INSTRUMENTS_TOGGLE_PLUGIN
+    INSTRUMENTS_TOGGLE_PLUGIN,
+    EXTERNAL_PLUGIN_HOST_SHOW,
+    EXTERNAL_PLUGIN_HOST_HIDE,
+    EXTERNAL_PLUGIN_HOST_TOGGLE
 ]);
 
 export function normalizePluginPlacementArea(area = null) {
@@ -83,6 +103,15 @@ export function isPluginPlacementMessageName(name = null) {
         && (
             name === PALETTES_TOGGLE_PLUGIN
             || name === INSTRUMENTS_TOGGLE_PLUGIN
+        );
+}
+
+export function isExternalPluginHostVisibilityMessageName(name = null) {
+    return typeof name === "string"
+        && (
+            name === EXTERNAL_PLUGIN_HOST_SHOW
+            || name === EXTERNAL_PLUGIN_HOST_HIDE
+            || name === EXTERNAL_PLUGIN_HOST_TOGGLE
         );
 }
 

@@ -348,6 +348,24 @@ legacy widget или любой другой runtime. Их нельзя свод
 видимым сразу, `ExternalPluginHost.state.visible` можно выставить в `false`.
 Host останется в layout/runtime tree и сохранит `state.target`, но не будет
 монтировать target и занимать место в теме до явного показа.
+Управлять таким host-ом можно platform-ui командами
+`EXTERNAL_PLUGIN_HOST_SHOW`, `EXTERNAL_PLUGIN_HOST_HIDE` и
+`EXTERNAL_PLUGIN_HOST_TOGGLE`. В этих командах `meta.target` указывает на
+runtime identity самого `ExternalPluginHost`, а не на вложенный external plugin:
+
+```json
+{
+    "name": "EXTERNAL_PLUGIN_HOST_TOGGLE",
+    "family": "platform-ui",
+    "room": "workspace.react.editor.host",
+    "meta": {
+        "target": {
+            "pluginId": "ReactEditorHost",
+            "instanceId": "reactEditorHost"
+        }
+    }
+}
+```
 
 `presentation.placementArea` остается механизмом команды/presentation для
 существующих panel hosts, но не является canonical способом описывать layout.
