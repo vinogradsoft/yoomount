@@ -2,6 +2,8 @@
 
 import {beforeAll, describe, expect, it, vi} from "vitest";
 import {normalizeRuntimeThemeConfig} from "../../src/bootstrap/RuntimeThemeConfig.js";
+import {STUDIO_THEME_TEMPLATE_DESCRIPTORS} from "../../src/themes/studio/templateDescriptors.js";
+import {createComponentTemplateCases} from "../support/componentTemplateContract.js";
 
 let Frame;
 let ExternalPluginHost;
@@ -72,6 +74,28 @@ function expectRoles(root, roles) {
     }
 }
 
+function createTemplateCases() {
+    return createComponentTemplateCases({
+        ExternalPluginHost,
+        Frame,
+        HorizontalDndItem,
+        HorizontalDndStrip,
+        IconButton,
+        Instruments,
+        MenuBar,
+        MenuBarItem,
+        MenuItem,
+        Palettes,
+        PopUpMenu,
+        Slot,
+        Tab,
+        TabbedPane,
+        TabContainer,
+        Tool,
+        TopBar
+    });
+}
+
 function withStudioTheme(callback) {
     let themeManager = ThemeManager.getInstance();
     let previousTheme = themeManager.getTheme();
@@ -93,27 +117,25 @@ function withStudioTheme(callback) {
 
 describe("Studio theme contract", () => {
 
+    it("covers the platform component template inventory", () => {
+        let expectedTypeNames = createTemplateCases().map((entry) => entry.typeName).sort();
+        let descriptorNames = Object.keys(STUDIO_THEME_TEMPLATE_DESCRIPTORS).sort();
+        let normalizedNames = Object.keys(normalizeRuntimeThemeConfig({
+            theme: {
+                templatePack: "studio"
+            }
+        }).templates).sort();
+        let expectedExtraDescriptors = ["BasicButton"];
+
+        expect(expectedTypeNames.filter((name) => descriptorNames.indexOf(name) === -1)).toEqual([]);
+        expect(expectedTypeNames.filter((name) => normalizedNames.indexOf(name) === -1)).toEqual([]);
+        expect(descriptorNames.filter((name) => expectedTypeNames.indexOf(name) === -1)).toEqual(expectedExtraDescriptors);
+        expect(normalizedNames.filter((name) => expectedTypeNames.indexOf(name) === -1)).toEqual(expectedExtraDescriptors);
+    });
+
     it("keeps required runtime roles on studio templates", () => {
         withStudioTheme(() => {
-            let cases = [
-                {create: () => new Frame(), roles: ["frame-root", "frame-top", "frame-left", "frame-center", "frame-right", "frame-bottom"]},
-                {create: () => new TopBar(), roles: ["top-bar-root"]},
-                {create: () => new MenuBar(), roles: ["menu-bar-root"]},
-                {create: () => new MenuBarItem(), roles: ["menu-bar-item-root", "menu-bar-item-title"]},
-                {create: () => new PopUpMenu(), roles: ["popup-menu-root"]},
-                {create: () => new MenuItem(), roles: ["menu-item-root", "menu-item-icon", "menu-item-title", "menu-item-info"]},
-                {create: () => new Palettes(), roles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]},
-                {create: () => new Instruments(), roles: ["panel-root", "panel-slots"]},
-                {create: () => new Slot(), roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]},
-                {create: () => new Tool(), roles: ["tool-root", "tool-icon"]},
-                {create: () => new IconButton(), roles: ["icon-button-root"]},
-                {create: () => new TabbedPane(), roles: ["tabs-container", "workspace-container"]},
-                {create: () => new TabContainer(), roles: ["tabs-list", "tabs-overflow-space", "tabs-header-controls"]},
-                {create: () => new Tab(), roles: ["tab-root", "tab-icon", "tab-title", "tab-close-trigger"]},
-                {create: () => new HorizontalDndStrip(), roles: ["horizontal-dnd-strip-root", "horizontal-dnd-strip-items"]},
-                {create: () => new HorizontalDndItem(), roles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]},
-                {create: () => new ExternalPluginHost(), roles: ["external-plugin-host", "external-plugin-content"]}
-            ];
+            let cases = createTemplateCases();
 
             for (let i = 0; i < cases.length; i++) {
                 expectRoles(getRoot(cases[i].create()), cases[i].roles);

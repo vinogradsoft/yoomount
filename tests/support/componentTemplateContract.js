@@ -1,0 +1,71 @@
+export function createComponentTemplateCases(components = {}) {
+    return [{
+        typeName: "Frame",
+        create: () => new components.Frame(),
+        roles: ["frame-root", "frame-top", "frame-left", "frame-center", "frame-right", "frame-bottom"]
+    }, {
+        typeName: "MenuBar",
+        create: () => new components.MenuBar(),
+        roles: ["menu-bar-root"]
+    }, {
+        typeName: "MenuBarItem",
+        create: () => new components.MenuBarItem(),
+        roles: ["menu-bar-item-root", "menu-bar-item-title"]
+    }, {
+        typeName: "PopUpMenu",
+        create: () => new components.PopUpMenu(),
+        roles: ["popup-menu-root"]
+    }, {
+        typeName: "MenuItem",
+        create: () => new components.MenuItem(),
+        roles: ["menu-item-root", "menu-item-icon", "menu-item-title", "menu-item-info"]
+    }, {
+        typeName: "Palettes",
+        create: () => new components.Palettes(),
+        roles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]
+    }, {
+        typeName: "Instruments",
+        create: () => new components.Instruments(),
+        roles: ["panel-root", "panel-slots"]
+    }, {
+        typeName: "Slot",
+        create: () => new components.Slot(),
+        roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]
+    }, {
+        typeName: "Tool",
+        create: () => new components.Tool(),
+        roles: ["tool-root", "tool-icon"]
+    }, {
+        typeName: "TopBar",
+        create: () => new components.TopBar(),
+        roles: ["top-bar-root"]
+    }, {
+        typeName: "IconButton",
+        create: () => new components.IconButton(),
+        roles: ["icon-button-root"]
+    }, {
+        typeName: "TabbedPane",
+        create: () => new components.TabbedPane(),
+        roles: ["tabs-container", "workspace-container"]
+    }, {
+        typeName: "TabContainer",
+        create: () => new components.TabContainer(),
+        roles: ["tabs-list", "tabs-overflow-space", "tabs-header-controls"]
+    }, {
+        typeName: "Tab",
+        create: () => new components.Tab(),
+        roles: ["tab-root", "tab-icon", "tab-title", "tab-close-trigger"]
+    }, {
+        typeName: "HorizontalDndStrip",
+        create: () => new components.HorizontalDndStrip(),
+        roles: ["horizontal-dnd-strip-root", "horizontal-dnd-strip-items"]
+    }, {
+        typeName: "HorizontalDndItem",
+        create: () => new components.HorizontalDndItem(),
+        roles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]
+    }, {
+        typeName: "ExternalPluginHost",
+        create: () => new components.ExternalPluginHost(),
+        roles: ["external-plugin-host", "external-plugin-content"]
+    }];
+}

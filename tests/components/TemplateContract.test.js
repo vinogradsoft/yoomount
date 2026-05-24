@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {beforeAll, describe, expect, it, vi} from "vitest";
+import {createComponentTemplateCases} from "../support/componentTemplateContract.js";
 
 let ExternalPluginHost;
 let Frame;
@@ -87,6 +88,28 @@ function expectRoleTarget(component, role, expectedMarker) {
     expect(target).toBe(getRoleElement(getRoot(component), expectedMarker));
 }
 
+function createTemplateCases() {
+    return createComponentTemplateCases({
+        ExternalPluginHost,
+        Frame,
+        HorizontalDndItem,
+        HorizontalDndStrip,
+        IconButton,
+        Instruments,
+        MenuBar,
+        MenuBarItem,
+        MenuItem,
+        Palettes,
+        PopUpMenu,
+        Slot,
+        Tab,
+        TabbedPane,
+        TabContainer,
+        Tool,
+        TopBar
+    });
+}
+
 describe("Template contract", () => {
 
     it("keeps required role markers on default component templates", () => {
@@ -96,76 +119,7 @@ describe("Template contract", () => {
         try {
             themeManager.setTheme(null);
 
-            let cases = [
-                {
-                    create: () => new Frame(),
-                    roles: ["frame-root", "frame-top", "frame-left", "frame-center", "frame-right", "frame-bottom"]
-                },
-                {
-                    create: () => new MenuBar(),
-                    roles: ["menu-bar-root"]
-                },
-                {
-                    create: () => new MenuBarItem(),
-                    roles: ["menu-bar-item-root", "menu-bar-item-title"]
-                },
-                {
-                    create: () => new PopUpMenu(),
-                    roles: ["popup-menu-root"]
-                },
-                {
-                    create: () => new MenuItem(),
-                    roles: ["menu-item-root", "menu-item-icon", "menu-item-title", "menu-item-info"]
-                },
-                {
-                    create: () => new Palettes(),
-                    roles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]
-                },
-                {
-                    create: () => new Instruments(),
-                    roles: ["panel-root", "panel-slots"]
-                },
-                {
-                    create: () => new Slot(),
-                    roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]
-                },
-                {
-                    create: () => new Tool(),
-                    roles: ["tool-root", "tool-icon"]
-                },
-                {
-                    create: () => new TopBar(),
-                    roles: ["top-bar-root"]
-                },
-                {
-                    create: () => new IconButton(),
-                    roles: ["icon-button-root"]
-                },
-                {
-                    create: () => new TabbedPane(),
-                    roles: ["tabs-container", "workspace-container"]
-                },
-                {
-                    create: () => new TabContainer(),
-                    roles: ["tabs-list", "tabs-overflow-space", "tabs-header-controls"]
-                },
-                {
-                    create: () => new Tab(),
-                    roles: ["tab-root", "tab-icon", "tab-title", "tab-close-trigger"]
-                },
-                {
-                    create: () => new HorizontalDndStrip(),
-                    roles: ["horizontal-dnd-strip-root", "horizontal-dnd-strip-items"]
-                },
-                {
-                    create: () => new HorizontalDndItem(),
-                    roles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]
-                },
-                {
-                    create: () => new ExternalPluginHost(),
-                    roles: ["external-plugin-host", "external-plugin-content"]
-                }
-            ];
+            let cases = createTemplateCases();
 
             for (let i = 0; i < cases.length; i++) {
                 expectRoles(getRoot(cases[i].create()), cases[i].roles);
