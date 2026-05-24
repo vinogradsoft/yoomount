@@ -1,6 +1,5 @@
 import Component from "./Component";
 import PropertyEvent from "./event/PropertyEvent";
-import DocumentEvent from "./event/DocumentEvent";
 import ComponentEvent from "./event/ComponentEvent";
 
 function resolveComponentInsertIndex(container, role, index = null) {
@@ -50,7 +49,6 @@ export default class Container extends Component {
         super();
         this.components = [];
         this.hierarchyManager;
-        this.parent = null;
         this.roleOverrides = new Map();
         this.dropZonePrograms = [];
     }
@@ -174,32 +172,17 @@ export default class Container extends Component {
     }
 
     insertToDocument() {
-        this.setDocumentInserted(true);
-        let event = new DocumentEvent(this, this.getParent(), this);
-        this.fireInsertHtmlToDocument(event);
+        super.insertToDocument();
         for (let component of this.components) {
             component.insertToDocument();
         }
     }
 
     removeFromDocument() {
-        this.setDocumentInserted(false);
-        let event = new DocumentEvent(this, this.getParent(), this);
-        this.fireRemoveHtmlFromDocument(event);
+        super.removeFromDocument();
         for (let component of this.components) {
             component.removeFromDocument();
         }
-    }
-
-    setParent(parent) {
-        let oldValue = this.parent;
-        this.parent = parent;
-        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    getParent() {
-        return this.parent;
     }
 
     addTo(role, component) {

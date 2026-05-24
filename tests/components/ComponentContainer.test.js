@@ -86,6 +86,8 @@ describe("Component and Container", () => {
             "getSender",
             "setRole",
             "getRole",
+            "setParent",
+            "getParent",
             "setRoleTemplate",
             "getRoleTemplate",
             "setRuntimeContract",
@@ -132,6 +134,33 @@ describe("Component and Container", () => {
         for (let method of methods) {
             expect(typeof container[method], method).toBe("function");
         }
+    });
+
+    it("provides document lifecycle events for leaf component authors", () => {
+        let component = new TestComponent();
+        let inserted = [];
+        let removed = [];
+        let listener = {
+            insert(event) {
+                inserted.push(event);
+            },
+            remove(event) {
+                removed.push(event);
+            }
+        };
+
+        component.addDocumentChangedListener(listener);
+
+        component.insertToDocument();
+        component.removeFromDocument();
+
+        expect(component.isDocumentInserted()).toBe(false);
+        expect(inserted).toHaveLength(1);
+        expect(removed).toHaveLength(1);
+        expect(inserted[0].getSource()).toBe(component);
+        expect(inserted[0].getChild()).toBe(component);
+        expect(removed[0].getSource()).toBe(component);
+        expect(removed[0].getChild()).toBe(component);
     });
 
     it("allows clearing menus with null without treating null as an installed menu instance", () => {
@@ -281,6 +310,9 @@ describe("Component and Container", () => {
         expect(parent.isHtmlEmpty).toBeUndefined();
         expect(parent.installUI).toBeUndefined();
         expect(parent.uninstallUI).toBeUndefined();
+        expect(parent.setDocumentInserted).toBeUndefined();
+        expect(parent.fireInsertHtmlToDocument).toBeUndefined();
+        expect(parent.fireRemoveHtmlFromDocument).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);

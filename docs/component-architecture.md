@@ -150,15 +150,19 @@ reaching into internals:
 - identity and serialization hooks, such as `getId()`, `setId()`,
   `getName()`, `setName()`, `getComponentConfigName()`,
   `setComponentConfigName()`
+- hierarchy hooks shared by all components, such as `getParent()` and
+  `setParent()`
 - UI and visibility hooks, such as `setUI()`, `getUI()`, `getHtml()`,
   `setVisible()`, `isVisible()`
 - direct composition APIs on containers, such as `addTo()`, `insertChild()`,
   `removeComponent()`, `moveChildToRoleIndex()`, `getChildComponents()`,
   `getChildrenInRole()`
+- document lifecycle APIs, such as `insertToDocument()`,
+  `removeFromDocument()`, `isDocumentInserted()`, and document listeners
 - role and template APIs, such as `setRoleTemplate()` and role override methods
 - runtime contract APIs, such as `setRuntimeContract()`,
   `getRuntimeIdentity()`, transport descriptors, and capability declarations
-- listener APIs for property, component, and document lifecycle events
+- listener APIs for property and component events
 
 Remove a base method only when it is clearly one of these:
 - a duplicate of a stronger public API

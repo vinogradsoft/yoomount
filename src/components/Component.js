@@ -1,6 +1,7 @@
 import ContextSupport from "./ContextSupport";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
+import DocumentEvent from "./event/DocumentEvent";
 import Rectangle from "./utils/Rectangle";
 import Point from "./utils/Point";
 import {
@@ -37,6 +38,7 @@ export default class Component {
         this.runtimeTransportDescriptors = null;
         this.runtimeCapabilityDeclarations = null;
         this.componentConfigName = null;
+        this.parent = null;
     }
 
     getDraggableProgram() {
@@ -266,6 +268,17 @@ export default class Component {
         return this.role;
     }
 
+    setParent(parent) {
+        let oldValue = this.parent;
+        this.parent = parent;
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_PARENT_CHANGED, oldValue, parent);
+        this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    getParent() {
+        return this.parent;
+    }
+
     setRoleTemplate(roleTemplate) {
         let oldValue = this.roleTemplate;
         this.roleTemplate = roleTemplate;
@@ -302,32 +315,24 @@ export default class Component {
         this.documentChangeListeners.delete(l);
     }
 
-    fireInsertHtmlToDocument(event) {
-        for (let [key, listener] of this.documentChangeListeners) {
-            listener.insert(event);
-        }
-    }
-
-    fireRemoveHtmlFromDocument(event) {
+    removeFromDocument() {
+        this.documentInserted = false;
+        let event = new DocumentEvent(this, this.getParent(), this);
         for (let [key, listener] of this.documentChangeListeners) {
             listener.remove(event);
         }
     }
 
-    removeFromDocument() {
-
-    }
-
     insertToDocument() {
-
+        this.documentInserted = true;
+        let event = new DocumentEvent(this, this.getParent(), this);
+        for (let [key, listener] of this.documentChangeListeners) {
+            listener.insert(event);
+        }
     }
 
     isDocumentInserted() {
         return this.documentInserted;
-    }
-
-    setDocumentInserted(inserted) {
-        this.documentInserted = inserted;
     }
 
     getHtml() {
