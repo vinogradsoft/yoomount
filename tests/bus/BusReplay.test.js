@@ -15,6 +15,7 @@ import {
     replayBusRecords
 } from "../../src/bus/BusReplay.js";
 import {
+    WORKSPACE_CLOSE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
     WORKSPACE_SELECT_CONTEXT
 } from "../../src/planning/WorkspacePlanningIntentNames.js";
@@ -1691,6 +1692,10 @@ describe("BusReplay", () => {
                         if (raw.body.name === WORKSPACE_SELECT_CONTEXT) {
                             activeContextId = raw.body.meta.contextId;
                         }
+                        if (raw.body.name === WORKSPACE_CLOSE_CONTEXT) {
+                            contexts = contexts.filter((contextId) => contextId !== raw.body.meta.contextId);
+                            activeContextId = contexts.length > 0 ? contexts[contexts.length - 1] : null;
+                        }
                     }
                 };
             },
@@ -1715,10 +1720,17 @@ describe("BusReplay", () => {
                 contextAlias: "@open:1",
                 contextId: "ctx-recorded-1"
             })
+        }, {
+            phase: "send",
+            normalizedName: WORKSPACE_CLOSE_CONTEXT,
+            raw: createEnvelope(WORKSPACE_CLOSE_CONTEXT, {
+                contextAlias: "@open:1",
+                contextId: "ctx-recorded-1"
+            })
         }];
 
         let options = {
-            allow: [WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT]
+            allow: [WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT, WORKSPACE_CLOSE_CONTEXT]
         };
         let preflight = createBusReplayPreflight(bus, records, options);
         let result = await replayBusRecords(bus, records, options);
@@ -1727,8 +1739,8 @@ describe("BusReplay", () => {
         expect(preflight.remapDiagnostics.active).toBe(false);
         expect(preflight.remapPolicyErrors).toEqual([]);
         expect(result.ok).toBe(true);
-        expect(routeChecks).toHaveLength(4);
-        expect(routeChecks.slice(0, 2)).toEqual([
+        expect(routeChecks).toHaveLength(6);
+        expect(routeChecks.slice(0, 3)).toEqual([
             expect.objectContaining({
                 name: WORKSPACE_OPEN_CONTEXT,
                 meta: expect.objectContaining({
@@ -1741,14 +1753,26 @@ describe("BusReplay", () => {
                     contextAlias: "@open:1",
                     contextId: "ctx-recorded-1"
                 })
+            }),
+            expect.objectContaining({
+                name: WORKSPACE_CLOSE_CONTEXT,
+                meta: expect.objectContaining({
+                    contextAlias: "@open:1",
+                    contextId: "ctx-recorded-1"
+                })
             })
         ]);
-        expect(sent).toHaveLength(2);
+        expect(sent).toHaveLength(3);
         expect(sent[1].body.meta).toEqual({
             contextAlias: "@open:1",
             contextId: "ctx-live-1"
         });
-        expect(activeContextId).toBe("ctx-live-1");
+        expect(sent[2].body.meta).toEqual({
+            contextAlias: "@open:1",
+            contextId: "ctx-live-1"
+        });
+        expect(activeContextId).toBe(null);
+        expect(contexts).toEqual([]);
     });
 
     it("uses family and room filters and validates routes against the full message descriptor", async () => {

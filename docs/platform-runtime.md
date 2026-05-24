@@ -1027,7 +1027,8 @@ validation и send. Workspace `contextAlias` остается более выс�
 layer: его продолжает обслуживать workspace replay contribution pack.
 Generic remap не принимает alias как config; workspace replay runtime резолвит
 записанный alias в live `contextId` на `prepareEnvelope`, уже после preflight
-route validation и перед send.
+route validation и перед send. Этот path покрыт для open/select/close
+workspace logs.
 Для plugin/group policy есть scoped rules:
 
 ```json
