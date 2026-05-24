@@ -198,6 +198,73 @@ describe("PlanExecutor", () => {
         expect(workspaceHost.closeContext).toHaveBeenCalledWith("ctx-a");
     });
 
+    it("lets hosted components handle planning context updates through root api", () => {
+        let workspaceHost = createWorkspaceHost();
+        let hosted = {
+            activeViewId: null,
+            updates: [],
+            getParent() {
+                return null;
+            },
+            getId() {
+                return "hosted-planning";
+            },
+            updatePlanningContext(patch) {
+                this.updates.push(patch);
+                this.activeViewId = patch.activeViewId;
+                return true;
+            },
+            setActiveViewId: vi.fn()
+        };
+        let executor = new PlanExecutor({
+            resolver: {
+                resolveWorkspaceHost() {
+                    return workspaceHost;
+                },
+                resolvePlanningContext() {
+                    return {
+                        scope: {
+                            workspace: {
+                                activeContextId: null,
+                                openContextIds: []
+                            }
+                        }
+                    };
+                }
+            }
+        });
+
+        let result = executor.execute({
+            steps: [
+                {
+                    type: "intent",
+                    name: WORKSPACE_OPEN_CONTEXT,
+                    meta: {
+                        contextId: "ctx-planning",
+                        component: hosted
+                    }
+                },
+                {
+                    type: "intent",
+                    name: WORKSPACE_SET_ACTIVE_VIEW,
+                    meta: {
+                        contextId: "ctx-planning",
+                        viewId: "outline"
+                    }
+                }
+            ]
+        }, {
+            validate: false
+        });
+
+        expect(result.ok).toBe(true);
+        expect(hosted.updates).toEqual([{
+            activeViewId: "outline"
+        }]);
+        expect(hosted.activeViewId).toBe("outline");
+        expect(hosted.setActiveViewId).not.toHaveBeenCalled();
+    });
+
     it("short-circuits execution on validation errors", () => {
         let validator = {
             validatePlan: vi.fn(() => ({

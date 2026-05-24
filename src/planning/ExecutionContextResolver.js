@@ -63,6 +63,12 @@ function normalizeViewDescriptor(input) {
     };
 }
 
+function hasOwn(value, propertyName) {
+    return value != null
+        && typeof value === 'object'
+        && Object.prototype.hasOwnProperty.call(value, propertyName);
+}
+
 function readContextData(descriptor) {
     if (descriptor == null || typeof descriptor !== 'object') {
         return {};
@@ -71,6 +77,26 @@ function readContextData(descriptor) {
         return {};
     }
     return descriptor.contextData;
+}
+
+function readHostedPlanningDescriptor(hosted) {
+    if (hosted == null
+        || typeof hosted !== 'object'
+        || typeof hosted.getPlanningContextDescriptor !== 'function') {
+        return {};
+    }
+
+    let descriptor = hosted.getPlanningContextDescriptor();
+    return descriptor != null && typeof descriptor === 'object'
+        ? cloneValue(descriptor)
+        : {};
+}
+
+function readActiveViewId(input) {
+    if (input == null || typeof input !== 'object') {
+        return null;
+    }
+    return normalizeNullableString(input.activeViewId) || normalizeNullableString(input.viewId);
 }
 
 export default class ExecutionContextResolver {
@@ -187,7 +213,12 @@ export default class ExecutionContextResolver {
         return null;
     }
 
-    resolveActiveViewId({contextId = null, descriptor = null, hosted = null} = {}) {
+    resolveHostedPlanningDescriptor({contextId = null, hosted = null} = {}) {
+        let resolvedHosted = hosted || this.resolveHostedComponent({contextId: contextId});
+        return readHostedPlanningDescriptor(resolvedHosted);
+    }
+
+    resolveActiveViewId({contextId = null, descriptor = null, hosted = null, hostedDescriptor = null} = {}) {
         let normalizedContextId = this.resolveContextId({contextId: contextId});
         let resolvedDescriptor = descriptor || this.resolveContextDescriptor({contextId: normalizedContextId});
         let contextData = readContextData(resolvedDescriptor);
@@ -198,6 +229,12 @@ export default class ExecutionContextResolver {
         }
 
         let resolvedHosted = hosted || this.resolveHostedComponent({contextId: normalizedContextId});
+        let planningDescriptor = hostedDescriptor || readHostedPlanningDescriptor(resolvedHosted);
+        activeViewId = readActiveViewId(planningDescriptor);
+        if (activeViewId != null) {
+            return activeViewId;
+        }
+
         if (resolvedHosted != null && typeof resolvedHosted.getActiveViewId === 'function') {
             activeViewId = normalizeNullableString(resolvedHosted.getActiveViewId());
             if (activeViewId != null) {
@@ -236,6 +273,23 @@ export default class ExecutionContextResolver {
         let documentSessionId = normalizeNullableString(contextData.documentSessionId);
         let documentType = normalizeNullableString(contextData.documentType);
         let stateRef = normalizeNullable(contextData.stateRef);
+        let hostedPlanningDescriptor = readHostedPlanningDescriptor(hosted);
+
+        if (resourceRef == null) {
+            resourceRef = normalizeNullableString(hostedPlanningDescriptor.resourceRef);
+        }
+        if (projectData == null && hostedPlanningDescriptor.projectData != null && typeof hostedPlanningDescriptor.projectData === 'object') {
+            projectData = cloneValue(hostedPlanningDescriptor.projectData);
+        }
+        if (documentSessionId == null) {
+            documentSessionId = normalizeNullableString(hostedPlanningDescriptor.documentSessionId);
+        }
+        if (documentType == null) {
+            documentType = normalizeNullableString(hostedPlanningDescriptor.documentType);
+        }
+        if (stateRef == null && hasOwn(hostedPlanningDescriptor, 'stateRef')) {
+            stateRef = cloneValue(hostedPlanningDescriptor.stateRef);
+        }
 
         if (resourceRef == null && hosted != null && typeof hosted.getResourceRef === 'function') {
             resourceRef = normalizeNullableString(hosted.getResourceRef());
@@ -266,10 +320,13 @@ export default class ExecutionContextResolver {
             activeViewId: this.resolveActiveViewId({
                 contextId: contextId,
                 descriptor: descriptor,
-                hosted: hosted
+                hosted: hosted,
+                hostedDescriptor: hostedPlanningDescriptor
             }),
             disabled: descriptor.disabled === true,
-            dirty: descriptor.dirty === true
+            dirty: hasOwn(descriptor, 'dirty')
+                ? descriptor.dirty === true
+                : hostedPlanningDescriptor.dirty === true || hostedPlanningDescriptor.draftDirty === true
         };
     }
 
@@ -310,9 +367,13 @@ export default class ExecutionContextResolver {
         let contextId = this.resolveContextId(options);
         let context = this.resolveContext({contextId: contextId});
         let hosted = this.resolveHostedComponent({contextId: contextId});
-        let selection = hosted != null && typeof hosted.getSelection === 'function'
-            ? cloneValue(hosted.getSelection())
-            : null;
+        let hostedPlanningDescriptor = readHostedPlanningDescriptor(hosted);
+        let selection = null;
+        if (hasOwn(hostedPlanningDescriptor, 'selection')) {
+            selection = cloneValue(hostedPlanningDescriptor.selection);
+        } else if (hosted != null && typeof hosted.getSelection === 'function') {
+            selection = cloneValue(hosted.getSelection());
+        }
         let draftDirty = context != null && typeof context.dirty === 'boolean'
             ? context.dirty
             : null;
@@ -325,7 +386,8 @@ export default class ExecutionContextResolver {
             contextId: contextId,
             activeViewId: this.resolveActiveViewId({
                 contextId: contextId,
-                hosted: hosted
+                hosted: hosted,
+                hostedDescriptor: hostedPlanningDescriptor
             }),
             selection: selection,
             draftDirty: draftDirty
@@ -399,6 +461,16 @@ export default class ExecutionContextResolver {
         }
 
         let hosted = this.resolveHostedComponent({contextId: contextId});
+        let hostedPlanningDescriptor = readHostedPlanningDescriptor(hosted);
+        let hostedViews = Array.isArray(hostedPlanningDescriptor.views)
+            ? hostedPlanningDescriptor.views
+            : Array.isArray(hostedPlanningDescriptor.availableViews)
+                ? hostedPlanningDescriptor.availableViews
+                : [];
+        for (let i = 0; i < hostedViews.length; i++) {
+            addView(hostedViews[i]);
+        }
+
         if (hosted != null && typeof hosted.getAvailableViews === 'function') {
             let availableViews = hosted.getAvailableViews();
             if (Array.isArray(availableViews)) {
@@ -408,7 +480,11 @@ export default class ExecutionContextResolver {
             }
         }
 
-        let activeViewId = this.resolveActiveViewId({contextId: contextId, hosted: hosted});
+        let activeViewId = this.resolveActiveViewId({
+            contextId: contextId,
+            hosted: hosted,
+            hostedDescriptor: hostedPlanningDescriptor
+        });
         if (activeViewId != null) {
             addView(activeViewId);
         }

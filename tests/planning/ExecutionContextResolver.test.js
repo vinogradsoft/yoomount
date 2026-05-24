@@ -213,6 +213,97 @@ describe("ExecutionContextResolver", () => {
         ]);
     });
 
+    it("prefers hosted planning descriptors over legacy hosted method probes", () => {
+        let hosted = {
+            getPlanningContextDescriptor() {
+                return {
+                    resourceRef: "resource:descriptor",
+                    projectData: {
+                        source: "planning-descriptor"
+                    },
+                    stateRef: {
+                        version: 2
+                    },
+                    documentSessionId: "session-descriptor",
+                    documentType: "markdown",
+                    activeViewId: "outline",
+                    views: [
+                        {viewId: "outline", type: "tree"},
+                        "preview"
+                    ],
+                    selection: {
+                        path: ["section", "intro"]
+                    },
+                    dirty: true
+                };
+            },
+            getResourceRef() {
+                return "resource:legacy";
+            },
+            getProjectData() {
+                return {
+                    source: "legacy"
+                };
+            },
+            getActiveViewId() {
+                return "legacy-view";
+            },
+            getAvailableViews() {
+                return ["legacy-view"];
+            },
+            getSelection() {
+                return {
+                    legacy: true
+                };
+            }
+        };
+        let resolver = new ExecutionContextResolver({
+            workspaceHost: {
+                getContextDescriptors() {
+                    return [{
+                        contextId: "ctx-descriptor",
+                        label: "Descriptor Context",
+                        contextData: {}
+                    }];
+                },
+                getActiveContextId() {
+                    return "ctx-descriptor";
+                },
+                getContextComponent() {
+                    return hosted;
+                }
+            }
+        });
+
+        expect(resolver.resolveContext()).toMatchObject({
+            id: "ctx-descriptor",
+            resourceRef: "resource:descriptor",
+            projectData: {
+                source: "planning-descriptor"
+            },
+            stateRef: {
+                version: 2
+            },
+            documentSessionId: "session-descriptor",
+            documentType: "markdown",
+            activeViewId: "outline",
+            dirty: true
+        });
+        expect(resolver.resolveRegisteredViews()).toEqual([
+            {viewId: "outline", type: "tree", providerName: null},
+            {viewId: "preview", type: null, providerName: null},
+            {viewId: "legacy-view", type: null, providerName: null}
+        ]);
+        expect(resolver.resolveEditorState()).toEqual({
+            contextId: "ctx-descriptor",
+            activeViewId: "outline",
+            selection: {
+                path: ["section", "intro"]
+            },
+            draftDirty: true
+        });
+    });
+
     it("builds a planning context from current selection, state digest and editor state", () => {
         let resolver = createResolverFixture();
 

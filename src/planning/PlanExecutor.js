@@ -171,6 +171,13 @@ function syncHostedComponentActiveView(workspaceHost, contextId, viewId) {
         return;
     }
 
+    if (typeof hosted.updatePlanningContext === 'function') {
+        let updated = hosted.updatePlanningContext({activeViewId: viewId});
+        if (updated !== false) {
+            return;
+        }
+    }
+
     if (typeof hosted.setActiveViewId === 'function') {
         hosted.setActiveViewId(viewId);
         return;

@@ -1181,6 +1181,16 @@ workspace replay preset profile (`default`, `session`, `sessionClose`,
 `sessionDirectClose`) по-прежнему решает, какие из них входят в macro allowlist
 для данной сборки.
 
+Planning context не должен зависеть от случайного набора методов конкретного
+hosted component. Если hosted component хочет открыть planning/LLM слой наружу,
+он может объявить root API `getPlanningContextDescriptor()`. Resolver читает из
+него `resourceRef`, `projectData`, `stateRef`, `documentSessionId`,
+`documentType`, `activeViewId`/`viewId`, `views`/`availableViews`, `selection`,
+`dirty`/`draftDirty`; данные `contextData` самого workspace descriptor остаются
+первичными. Для write-side active view component может объявить
+`updatePlanningContext({activeViewId})`; старые точечные методы остаются
+совместимостью для уже существующих компонентов.
+
 `TabbedPane` является первым canonical component intent contract: объявленные
 `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_TAB`, `TABBED_PANE_MOVE_TAB` и
 `TABBED_PANE_UPDATE_TAB` обогащаются как semantic `command` intents с
