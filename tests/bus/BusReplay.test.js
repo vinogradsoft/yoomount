@@ -4,6 +4,9 @@ import {
 } from "../../src/bus/ReplayContributionRegistry.js";
 import PLATFORM_UI_REPLAY_POLICY_PACK from "../../src/bus/PlatformUiReplayPolicyPack.js";
 import {
+    createWorkspaceReplayContributionRegistry
+} from "../../src/bus/WorkspaceReplayPreset.js";
+import {
     createPlatformUiJobMessage,
     INSTRUMENTS_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
@@ -11,6 +14,10 @@ import {
     createBusReplayPreflight,
     replayBusRecords
 } from "../../src/bus/BusReplay.js";
+import {
+    WORKSPACE_OPEN_CONTEXT,
+    WORKSPACE_SELECT_CONTEXT
+} from "../../src/planning/WorkspacePlanningIntentNames.js";
 
 function createEnvelope(name, meta = {}) {
     return {
@@ -1629,6 +1636,119 @@ describe("BusReplay", () => {
         expect(result.ok).toBe(false);
         expect(routeChecks).toEqual([]);
         expect(sent).toEqual([]);
+    });
+
+    it("replays workspace recorder aliases through the workspace policy pack", async () => {
+        let sent = [];
+        let routeChecks = [];
+        let contexts = [];
+        let activeContextId = null;
+        let nextContextIndex = 0;
+        let workspaceHost = {
+            getActiveContextId() {
+                return activeContextId;
+            },
+            getContextDescriptors() {
+                return contexts.map((contextId) => ({
+                    contextId: contextId
+                }));
+            },
+            hasContext(contextId) {
+                return contexts.includes(contextId);
+            }
+        };
+        let bus = {
+            getReplayContributionRegistry() {
+                return createWorkspaceReplayContributionRegistry();
+            },
+            getCapabilityResolver() {
+                return {
+                    resolve(name, options) {
+                        if (name !== "workspace-host" || options == null || options.scope !== "global") {
+                            return null;
+                        }
+
+                        return {
+                            capability: {
+                                name: "workspace-host",
+                                scope: "global"
+                            },
+                            ready: true,
+                            api: workspaceHost
+                        };
+                    }
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                        if (raw.body.name === WORKSPACE_OPEN_CONTEXT) {
+                            nextContextIndex += 1;
+                            activeContextId = "ctx-live-" + nextContextIndex;
+                            contexts.push(activeContextId);
+                        }
+                        if (raw.body.name === WORKSPACE_SELECT_CONTEXT) {
+                            activeContextId = raw.body.meta.contextId;
+                        }
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute(message) {
+                        routeChecks.push(message);
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: WORKSPACE_OPEN_CONTEXT,
+            raw: createEnvelope(WORKSPACE_OPEN_CONTEXT, {
+                contextAlias: "@open:1"
+            })
+        }, {
+            phase: "send",
+            normalizedName: WORKSPACE_SELECT_CONTEXT,
+            raw: createEnvelope(WORKSPACE_SELECT_CONTEXT, {
+                contextAlias: "@open:1",
+                contextId: "ctx-recorded-1"
+            })
+        }];
+
+        let options = {
+            allow: [WORKSPACE_OPEN_CONTEXT, WORKSPACE_SELECT_CONTEXT]
+        };
+        let preflight = createBusReplayPreflight(bus, records, options);
+        let result = await replayBusRecords(bus, records, options);
+
+        expect(preflight.ok).toBe(true);
+        expect(preflight.remapDiagnostics.active).toBe(false);
+        expect(preflight.remapPolicyErrors).toEqual([]);
+        expect(result.ok).toBe(true);
+        expect(routeChecks).toHaveLength(4);
+        expect(routeChecks.slice(0, 2)).toEqual([
+            expect.objectContaining({
+                name: WORKSPACE_OPEN_CONTEXT,
+                meta: expect.objectContaining({
+                    contextAlias: "@open:1"
+                })
+            }),
+            expect.objectContaining({
+                name: WORKSPACE_SELECT_CONTEXT,
+                meta: expect.objectContaining({
+                    contextAlias: "@open:1",
+                    contextId: "ctx-recorded-1"
+                })
+            })
+        ]);
+        expect(sent).toHaveLength(2);
+        expect(sent[1].body.meta).toEqual({
+            contextAlias: "@open:1",
+            contextId: "ctx-live-1"
+        });
+        expect(activeContextId).toBe("ctx-live-1");
     });
 
     it("uses family and room filters and validates routes against the full message descriptor", async () => {

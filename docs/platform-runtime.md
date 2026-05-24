@@ -1025,6 +1025,9 @@ runtime target и replay remap его не переписывает. Remap confi
 отклоняются как ambiguous или legacy input. Remap применяется до route
 validation и send. Workspace `contextAlias` остается более высоким policy
 layer: его продолжает обслуживать workspace replay contribution pack.
+Generic remap не принимает alias как config; workspace replay runtime резолвит
+записанный alias в live `contextId` на `prepareEnvelope`, уже после preflight
+route validation и перед send.
 Для plugin/group policy есть scoped rules:
 
 ```json
