@@ -97,6 +97,8 @@ describe("Component and Container", () => {
             "getTransportMessageDescriptors",
             "getCapabilityDeclarations",
             "getCapabilityApi",
+            "getDraggableProgram",
+            "setDraggableProgram",
             "addPropertyChangeListener",
             "removePropertyChangeListener",
             "addComponentChangeListener",
@@ -127,6 +129,8 @@ describe("Component and Container", () => {
             "getRoleTarget",
             "setRoleOverride",
             "getRoleOverride",
+            "setDropZoneProgram",
+            "getDropZoneProgram",
             "applyRoleOverrides",
             "getRoleOverridesEnvironment",
             "setHierarchyManager"
@@ -330,6 +334,34 @@ describe("Component and Container", () => {
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);
+    });
+
+    it("keeps draggable program ownership on the component instead of the UI", () => {
+        let component = new TestComponent();
+        let program = {name: "drag-program"};
+
+        expect(component.getDraggableProgram()).toBe(null);
+        expect(component.setDraggableProgram(program)).toBe(true);
+        expect(component.getDraggableProgram()).toBe(program);
+        expect(component.setDraggableProgram(program)).toBe(false);
+        expect(component.setDraggableProgram(null)).toBe(true);
+        expect(component.getDraggableProgram()).toBe(null);
+    });
+
+    it("stores drop-zone programs by explicit template program name", () => {
+        let container = new TestContainer();
+        let firstProgram = {name: "first"};
+        let secondProgram = {name: "second"};
+
+        expect(container.getDropZoneProgram("slots")).toBe(null);
+        expect(container.setDropZoneProgram("", firstProgram)).toBe(false);
+        expect(container.setDropZoneProgram("slots", firstProgram)).toBe(true);
+        expect(container.getDropZoneProgram("slots")).toBe(firstProgram);
+        expect(container.setDropZoneProgram("slots", firstProgram)).toBe(false);
+        expect(container.setDropZoneProgram("slots", secondProgram)).toBe(true);
+        expect(container.getDropZoneProgram("slots")).toBe(secondProgram);
+        expect(container.setDropZoneProgram("slots", null)).toBe(true);
+        expect(container.getDropZoneProgram("slots")).toBe(null);
     });
 
     it("moves an existing child by role-relative index without moving other roles", () => {

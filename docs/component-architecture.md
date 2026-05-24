@@ -165,6 +165,9 @@ reaching into internals:
 - role and template APIs, such as `setRoleTemplate()` and role override methods
 - runtime contract APIs, such as `setRuntimeContract()`,
   `getRuntimeIdentity()`, transport descriptors, and capability declarations
+- DnD program APIs, such as `setDraggableProgram()`,
+  `getDraggableProgram()`, `setDropZoneProgram()`, and
+  `getDropZoneProgram()`
 - listener APIs for property and component events
 
 Remove a base method only when it is clearly one of these:
@@ -350,8 +353,9 @@ For drop zones:
 Changing a template may move these markers, but must not rename runtime roles or program
 names unless the component contract is changed at the same time.
 
-Component UIs may configure draggable/drop-zone programs, but DnD DOM registration is owned by
-the shared `ComponentUI` lifecycle (`install`, `insert`, `rebuild`, `remove`, `uninstall`).
+Component UIs may configure draggable/drop-zone programs, but the programs belong
+to the component API. DnD DOM registration is owned by the shared `ComponentUI`
+lifecycle (`install`, `insert`, `rebuild`, `remove`, `uninstall`).
 
 ### Overflow and layout helpers
 

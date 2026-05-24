@@ -46,6 +46,8 @@ Drop zone:
 ## DraggableProgram
 
 `DraggableProgram` принадлежит перетаскиваемому компоненту.
+Компонент хранит его через `setDraggableProgram()` / `getDraggableProgram()`;
+UI может настроить program при создании html, но не является владельцем program.
 
 `DraggableProgram.getName()` возвращает dataTransfer format / имя drag handle
 program. Это не имя компонента и не acceptance identity.
@@ -74,6 +76,8 @@ Drop zones сравнивают `DropZoneProgram.getAcceptable()` с
 ## DropZoneProgram
 
 `DropZoneProgram` принадлежит owner component drop zone, а не leaf item.
+Container хранит programs по имени из `data-dnd-dropzone` через
+`setDropZoneProgram(name, program)` / `getDropZoneProgram(name)`.
 
 `getAcceptable()` возвращает имена компонентов, которые drop zone умеет принять:
 

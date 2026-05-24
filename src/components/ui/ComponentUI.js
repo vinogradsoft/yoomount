@@ -165,10 +165,6 @@ export default class ComponentUI {
         return node;
     }
 
-    getDraggableProgram(component) {
-        return component.draggableProgram;
-    }
-
     insertGhost(component, node, role, index) {
         let defaultRole = this.getDefaultRole(component) || role;
         let selector = this.getRoleSelector(component, defaultRole);

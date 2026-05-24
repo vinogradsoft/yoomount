@@ -50,32 +50,42 @@ export default class Container extends Component {
         this.components = [];
         this.hierarchyManager;
         this.roleOverrides = new Map();
-        this.dropZonePrograms = [];
+        this.dropZonePrograms = new Map();
     }
 
     getDropZoneProgram(name) {
-        return this.dropZonePrograms[name] ?? null;
+        if (typeof name !== "string" || name.length < 1) {
+            return null;
+        }
+        return this.dropZonePrograms.get(name) || null;
     }
 
     setDropZoneProgram(name, dropZoneProgram) {
-        if (this.dropZonePrograms.hasOwnProperty(name)) {
-            let oldValue = [];
-            oldValue[name] = this.dropZonePrograms[name];
-            this.dropZonePrograms[name] = dropZoneProgram;
-
-            let newValue = [];
-            newValue[name] = dropZoneProgram;
-            let event = new PropertyEvent(this, 'COMPONENT_DROPZONE_PROGRAM_CHANGED', oldValue, newValue);
-            this.contextSupport.getSupport(this).executeEvent(event);
-            return;
+        if (typeof name !== "string" || name.length < 1) {
+            return false;
         }
 
-        this.dropZonePrograms[name] = dropZoneProgram;
-        let newValue = [];
-        newValue[name] = dropZoneProgram;
+        let oldProgram = this.getDropZoneProgram(name);
+        let normalized = dropZoneProgram == null ? null : dropZoneProgram;
+        if (oldProgram === normalized) {
+            return false;
+        }
 
-        let event = new PropertyEvent(this, 'COMPONENT_DROPZONE_PROGRAM_ADDED', null, newValue);
+        if (normalized == null) {
+            this.dropZonePrograms.delete(name);
+        } else {
+            this.dropZonePrograms.set(name, normalized);
+        }
+
+        let oldValue = {};
+        oldValue[name] = oldProgram;
+        let newValue = {};
+        newValue[name] = normalized;
+        let event = oldProgram == null
+            ? new PropertyEvent(this, 'COMPONENT_DROPZONE_PROGRAM_ADDED', null, newValue)
+            : new PropertyEvent(this, 'COMPONENT_DROPZONE_PROGRAM_CHANGED', oldValue, newValue);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getRoleOverride(role) {

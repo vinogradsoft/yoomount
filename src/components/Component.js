@@ -42,14 +42,20 @@ export default class Component {
     }
 
     getDraggableProgram() {
-        return this.ui.getDraggableProgram(this);
+        return this.draggableProgram;
     }
 
     setDraggableProgram(draggableProgram) {
+        let normalized = draggableProgram == null ? null : draggableProgram;
+        if (this.draggableProgram === normalized) {
+            return false;
+        }
+
         let oldValue = this.draggableProgram;
-        this.draggableProgram = draggableProgram;
-        let event = new PropertyEvent(this, 'COMPONENT_DRAGGABLE_PROGRAM_CHANGED', oldValue, draggableProgram);
+        this.draggableProgram = normalized;
+        let event = new PropertyEvent(this, 'COMPONENT_DRAGGABLE_PROGRAM_CHANGED', oldValue, normalized);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getName() {
