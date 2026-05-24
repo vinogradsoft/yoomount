@@ -2495,6 +2495,119 @@ describe("BusReplay", () => {
         });
     });
 
+    it("blocks replay preflight when owner target identity is top-level meta", () => {
+        let router = new BusRouter();
+        let owner = createReplayOwnerPlugin("SHOW_WIDGET", {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost",
+            room: "workspace.widgets"
+        });
+        router.registerPlugin(owner);
+
+        let preflight = createBusReplayPreflight(createReplayBusWithRouter(router), [{
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            })
+        }, {
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    pluginId: "WidgetHost",
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "firstHost"
+                    }
+                }
+            })
+        }, {
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "firstHost"
+                    }
+                }
+            })
+        }], {
+            allow: ["SHOW_WIDGET"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.replayableCount).toBe(3);
+        expect(preflight.missingHandlers).toEqual([{
+            index: 0,
+            normalizedName: "SHOW_WIDGET",
+            error: "Bus message target identity must be declared in meta.target"
+        }, {
+            index: 1,
+            normalizedName: "SHOW_WIDGET",
+            error: "Bus message target identity must be declared in meta.target"
+        }]);
+        expect(preflight.routeDiagnostics).toEqual([
+            expect.objectContaining({
+                index: 0,
+                routeDiagnosticsAvailable: false,
+                routeDiagnosticsError: "Bus message target identity must be declared in meta.target",
+                error: "Bus message target identity must be declared in meta.target",
+                routeSummary: expect.objectContaining({
+                    routeFound: false,
+                    recipientCount: 0
+                })
+            }),
+            expect.objectContaining({
+                index: 1,
+                routeDiagnosticsAvailable: false,
+                routeDiagnosticsError: "Bus message target identity must be declared in meta.target",
+                error: "Bus message target identity must be declared in meta.target",
+                routeSummary: expect.objectContaining({
+                    routeFound: false,
+                    recipientCount: 0
+                })
+            }),
+            expect.objectContaining({
+                index: 2,
+                routeDiagnosticsAvailable: true,
+                routeSummary: expect.objectContaining({
+                    routeFound: true,
+                    routeType: "owner",
+                    recipientCount: 1,
+                    owner: {
+                        pluginId: "WidgetHost",
+                        instanceId: "firstHost"
+                    }
+                })
+            })
+        ]);
+        expect(preflight.summary).toMatchObject({
+            ok: false,
+            status: "blocked",
+            missingHandlerCount: 2,
+            route: {
+                diagnosticCount: 3,
+                routeFoundCount: 1,
+                routeMissingCount: 0,
+                routeDiagnosticsErrorCount: 2
+            }
+        });
+    });
+
     it("applies target instance remap before owner route preflight validation", () => {
         let router = new BusRouter();
         let first = createReplayOwnerPlugin("SHOW_WIDGET", {

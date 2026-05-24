@@ -1,5 +1,8 @@
 import MessageHandlerBinding from "./MessageHandlerBinding";
-import {normalizePluginRuntimeTarget} from "./PluginRuntimeTarget";
+import {
+    assertPluginRuntimeTargetUsesTarget,
+    normalizePluginRuntimeTarget
+} from "./PluginRuntimeTarget";
 import {resolvePluginId} from "./PluginIdentity";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
@@ -46,9 +49,16 @@ export function createOwnerRouteTargetKey(target = null) {
 
 export function resolveBusMessageRuntimeTarget(message = null) {
     let meta = resolveMeta(message);
-    return meta != null && meta.target != null
-        ? normalizePluginRuntimeTarget(meta.target)
-        : null;
+    if (meta == null) {
+        return null;
+    }
+
+    assertPluginRuntimeTargetUsesTarget(
+        meta,
+        "Bus message target identity must be declared in meta.target"
+    );
+
+    return meta.target != null ? normalizePluginRuntimeTarget(meta.target) : null;
 }
 
 export function doesOwnerRouteTargetMatch(ownerTarget = null, requestedTarget = null) {

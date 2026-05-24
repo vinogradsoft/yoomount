@@ -1518,6 +1518,125 @@
         return report;
     }
 
+    async function t16ReplayInspectorTabsTargetContract() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let recordReplay = debug && typeof debug === 'object' ? debug.recordReplay : null;
+        let target = {
+            pluginId: 'InspectorTabs',
+            instanceId: 'inspectorTabs'
+        };
+        let records = [
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.inspector.tabs', {
+                contextId: 'panel',
+                target: target,
+                messageId: 'smoke-inspector-target-canonical',
+                correlationId: 'smoke-inspector-target-contract'
+            }),
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.inspector.tabs', {
+                contextId: 'panel',
+                pluginId: 'InspectorTabs',
+                instanceId: 'inspectorTabs',
+                messageId: 'smoke-inspector-target-legacy',
+                correlationId: 'smoke-inspector-target-contract'
+            }),
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.inspector.tabs', {
+                contextId: 'panel',
+                pluginId: 'InspectorTabs',
+                target: target,
+                messageId: 'smoke-inspector-target-split',
+                correlationId: 'smoke-inspector-target-contract'
+            })
+        ];
+        let preflight = recordReplay && typeof recordReplay.createPreflight === 'function'
+            ? recordReplay.createPreflight(records)
+            : null;
+        let summary = recordReplay && typeof recordReplay.createPreflightSummary === 'function'
+            ? recordReplay.createPreflightSummary(records)
+            : null;
+        let missingHandlers = preflight && Array.isArray(preflight.missingHandlers)
+            ? preflight.missingHandlers
+            : [];
+        let routeDiagnostics = preflight && Array.isArray(preflight.routeDiagnostics)
+            ? preflight.routeDiagnostics
+            : [];
+        let canonicalRoute = routeDiagnostics[0] || null;
+        let canonicalRouteSummary = canonicalRoute && canonicalRoute.routeSummary
+            ? canonicalRoute.routeSummary
+            : null;
+        let canonicalOwner = canonicalRouteSummary && canonicalRouteSummary.owner
+            ? canonicalRouteSummary.owner
+            : null;
+        let targetContractError = 'Bus message target identity must be declared in meta.target';
+        let routeSummary = summary && summary.route ? summary.route : null;
+        let report = {
+            hasRecordReplayDebugApi: !!recordReplay,
+            hasCreatePreflight: !!(recordReplay && typeof recordReplay.createPreflight === 'function'),
+            hasCreatePreflightSummary: !!(recordReplay && typeof recordReplay.createPreflightSummary === 'function'),
+            preflightOk: preflight && typeof preflight === 'object' ? preflight.ok : null,
+            summaryOk: summary && typeof summary === 'object' ? summary.ok : null,
+            summaryStatus: summary && typeof summary === 'object' ? summary.status : null,
+            replayableCount: preflight && Number.isInteger(preflight.replayableCount) ? preflight.replayableCount : null,
+            skippedCount: preflight && Array.isArray(preflight.skipped) ? preflight.skipped.length : null,
+            missingHandlerCount: missingHandlers.length,
+            missingHandlerErrors: missingHandlers.map(function (entry) {
+                return entry != null ? entry.error : null;
+            }),
+            routeDiagnosticCount: routeDiagnostics.length,
+            routeDiagnosticsUnavailableCount: routeDiagnostics.filter(function (entry) {
+                return entry != null && entry.routeDiagnosticsAvailable === false;
+            }).length,
+            canonicalRouteFound: canonicalRouteSummary ? canonicalRouteSummary.routeFound : null,
+            canonicalRouteType: canonicalRouteSummary ? canonicalRouteSummary.routeType : null,
+            canonicalOwnerPluginId: canonicalOwner ? canonicalOwner.pluginId : null,
+            canonicalOwnerInstanceId: canonicalOwner ? canonicalOwner.instanceId : null,
+            summaryMissingHandlerCount: summary && Number.isInteger(summary.missingHandlerCount)
+                ? summary.missingHandlerCount
+                : null,
+            summaryRouteDiagnosticCount: routeSummary && Number.isInteger(routeSummary.diagnosticCount)
+                ? routeSummary.diagnosticCount
+                : null,
+            summaryRouteFoundCount: routeSummary && Number.isInteger(routeSummary.routeFoundCount)
+                ? routeSummary.routeFoundCount
+                : null,
+            summaryRouteMissingCount: routeSummary && Number.isInteger(routeSummary.routeMissingCount)
+                ? routeSummary.routeMissingCount
+                : null,
+            summaryRouteDiagnosticsErrorCount: routeSummary && Number.isInteger(routeSummary.routeDiagnosticsErrorCount)
+                ? routeSummary.routeDiagnosticsErrorCount
+                : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRecordReplayDebugApi === true &&
+            report.hasCreatePreflight === true &&
+            report.hasCreatePreflightSummary === true &&
+            report.preflightOk === false &&
+            report.summaryOk === false &&
+            report.summaryStatus === 'blocked' &&
+            report.replayableCount === 3 &&
+            report.skippedCount === 0 &&
+            report.missingHandlerCount === 2 &&
+            report.missingHandlerErrors.length === 2 &&
+            report.missingHandlerErrors.every(function (error) {
+                return error === targetContractError;
+            }) &&
+            report.routeDiagnosticCount === 3 &&
+            report.routeDiagnosticsUnavailableCount === 2 &&
+            report.canonicalRouteFound === true &&
+            report.canonicalRouteType === 'owner' &&
+            report.canonicalOwnerPluginId === 'InspectorTabs' &&
+            report.canonicalOwnerInstanceId === 'inspectorTabs' &&
+            report.summaryMissingHandlerCount === 2 &&
+            report.summaryRouteDiagnosticCount === 3 &&
+            report.summaryRouteFoundCount === 1 &&
+            report.summaryRouteMissingCount === 0 &&
+            report.summaryRouteDiagnosticsErrorCount === 2;
+
+        return report;
+    }
+
     async function t9BusClassifier() {
         let yoomount = await getYoomount();
         let provisioning = yoomount.bus.classifyBusEnvelope({
@@ -3839,6 +3958,7 @@
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
         't15-recorder-inspector-tabs-intent': t15RecorderInspectorTabsIntent,
+        't16-replay-inspector-tabs-target-contract': t16ReplayInspectorTabsTargetContract,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -3865,6 +3985,7 @@
             't13-replay-inspector-tabs-preflight',
             't14-replay-inspector-tabs-execution',
             't15-recorder-inspector-tabs-intent',
+            't16-replay-inspector-tabs-target-contract',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

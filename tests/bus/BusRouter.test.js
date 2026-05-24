@@ -549,6 +549,63 @@ describe("BusRouter", () => {
         expect(plugin.handler).not.toHaveBeenCalled();
     });
 
+    it("rejects top-level target identity in owner routed message meta", () => {
+        let router = new BusRouter();
+        let plugin = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost"
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                pluginId: "WidgetHost",
+                instanceId: "firstHost"
+            }
+        })).toThrow("Bus message target identity must be declared in meta.target");
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                pluginId: "WidgetHost",
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            }
+        })).toThrow("Bus message target identity must be declared in meta.target");
+        expect(() => router.getRouteDiagnostics({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                instanceName: "firstHost"
+            }
+        })).toThrow("Bus message target identity must be declared in meta.target");
+        expect(plugin.handler).not.toHaveBeenCalled();
+
+        router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            }
+        });
+        expect(plugin.handler).toHaveBeenCalledTimes(1);
+    });
+
     it("unregisters one addressable owner without clearing sibling owner routes", () => {
         let router = new BusRouter();
         let first = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {

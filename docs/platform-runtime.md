@@ -309,6 +309,11 @@ Panel/host transport adapters не восстанавливают placement targ
 `meta.pluginId`/`meta.instanceId`: bus message без `meta.target` не выбирает
 hosted plugin. То же правило действует для `REGISTER_COMPLETE`, когда panel или
 `ExternalPluginHost` пытается привязать ранее deferred target.
+Owner-routed bus messages тоже проверяют сам контейнер `meta`: top-level
+`meta.pluginId`/`meta.instanceId`/`meta.instanceName` отклоняется, даже если route
+в комнате сейчас единственный и даже если рядом есть совпадающий `meta.target`.
+Иначе старый payload мог бы случайно пройти как "сообщение без target" и
+сломать replay/remap для repeated instances.
 
 Debug API должен показывать repeated instances явно. В
 `__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()` и
@@ -1095,6 +1100,10 @@ Smoke-сценарий `t15-recorder-inspector-tabs-intent` проверяет �
 intent, отправленный через runtime adapter sender, записывается с `family`,
 `room`, `meta.source`, `meta.target` и trace metadata, а recorder preflight по
 этому log остается replay-ready.
+Smoke-сценарий `t16-replay-inspector-tabs-target-contract` закрепляет target
+contract на replay path: canonical `meta.target` роутится в
+`InspectorTabs/inspectorTabs`, а top-level или раздвоенная target identity
+блокируется preflight до запуска replay.
 
 Минимальный declarative contract для plugin manifest:
 
