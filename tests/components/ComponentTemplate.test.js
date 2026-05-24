@@ -7,6 +7,7 @@ import Slot from "../../src/components/Slot.js";
 import TopBar from "../../src/components/TopBar.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
+import ThemeManager from "../../src/components/ui/ThemeManager.js";
 
 describe("Component template contract", () => {
 
@@ -80,6 +81,92 @@ describe("Component template contract", () => {
 
         frame.removeFromDocument();
         mount.remove();
+    });
+
+    it("uses theme template overrides registered before component creation", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+        let customFrameTemplate = createRoleTemplate({
+            html: `
+                <main class="theme-frame" data-ym-role="frame-root">
+                    <header data-ym-role="frame-top"></header>
+                    <aside data-ym-role="frame-left"></aside>
+                    <section data-ym-role="frame-center"></section>
+                    <aside data-ym-role="frame-right"></aside>
+                    <footer data-ym-role="frame-bottom"></footer>
+                </main>
+            `,
+            roles: {
+                top:    '[data-ym-role="frame-top"]',
+                left:   '[data-ym-role="frame-left"]',
+                center: '[data-ym-role="frame-center"]',
+                right:  '[data-ym-role="frame-right"]',
+                bottom: '[data-ym-role="frame-bottom"]'
+            },
+            defaultRole: "center",
+            requiredRoles: [
+                "frame-root",
+                "frame-top",
+                "frame-left",
+                "frame-center",
+                "frame-right",
+                "frame-bottom"
+            ]
+        });
+
+        try {
+            expect(themeManager.setTemplate("Frame", customFrameTemplate)).toBe(true);
+
+            let frame = new Frame();
+
+            expect(frame.getHtml().get().classList.contains("theme-frame")).toBe(true);
+            expect(themeManager.getTemplate("Frame")).toBe(customFrameTemplate);
+            expect(themeManager.clearTemplate("Frame")).toBe(true);
+            expect(themeManager.getTemplate("Frame")).toBe(null);
+        } finally {
+            themeManager.setTheme(previousTheme);
+        }
+    });
+
+    it("reports theme template registration status", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+        let listenerCalls = [];
+        let listener = {
+            themeChanged(oldTheme, newTheme) {
+                listenerCalls.push({oldTheme, newTheme});
+            }
+        };
+        let customTemplate = createRoleTemplate({
+            html: '<div data-ym-role="top-bar-root"></div>',
+            requiredRoles: ["top-bar-root"]
+        });
+
+        try {
+            themeManager.setTheme(null);
+
+            expect(themeManager.addThemeChangeListener(null)).toBe(false);
+            expect(themeManager.addThemeChangeListener(listener)).toBe(true);
+            expect(themeManager.addThemeChangeListener(listener)).toBe(false);
+            expect(themeManager.setTemplate("", customTemplate)).toBe(false);
+            expect(themeManager.setTemplates(null)).toBe(false);
+            expect(themeManager.setTemplates({})).toBe(false);
+            expect(themeManager.setTemplate("TopBar", customTemplate)).toBe(true);
+            expect(themeManager.setTemplate("TopBar", customTemplate)).toBe(false);
+            expect(themeManager.getTemplate("TopBar")).toBe(customTemplate);
+            expect(themeManager.setTemplates({Frame: customTemplate})).toBe(true);
+            expect(themeManager.setTemplates({Frame: customTemplate})).toBe(false);
+            expect(themeManager.getTemplate("Frame")).toBe(customTemplate);
+            expect(themeManager.clearTemplate("Missing")).toBe(false);
+            expect(themeManager.clearTemplate("TopBar")).toBe(true);
+            expect(themeManager.getTemplate("TopBar")).toBe(null);
+            expect(themeManager.removeThemeChangeListener(listener)).toBe(true);
+            expect(themeManager.removeThemeChangeListener(listener)).toBe(false);
+            expect(listenerCalls.length).toBeGreaterThan(0);
+        } finally {
+            themeManager.removeThemeChangeListener(listener);
+            themeManager.setTheme(previousTheme);
+        }
     });
 
     it("rejects inserted template rebuild when a child role has no target selector", () => {

@@ -166,6 +166,9 @@ reaching into internals:
   `isDomMounted()`, when a component needs temporary DOM-level interaction
   without changing logical ownership
 - role and template APIs, such as `setRoleTemplate()` and role override methods
+- initialization-time template replacement through `ThemeManager` template
+  registration, when a platform user needs to replace a component template
+  before components are created
 - runtime contract APIs, such as `setRuntimeContract()`,
   `getRuntimeIdentity()`, transport descriptors, and capability declarations
 - DnD program APIs, such as `setDraggableProgram()`,
@@ -359,6 +362,27 @@ names unless the component contract is changed at the same time.
 Component UIs may configure draggable/drop-zone programs, but the programs belong
 to the component API. DnD DOM registration is owned by the shared `ComponentUI`
 lifecycle (`install`, `insert`, `rebuild`, `remove`, `uninstall`).
+
+### Template Replacement
+
+Platform users may replace component templates during application initialization
+through `ThemeManager` template registration:
+
+```js
+ThemeManager.getInstance().setTemplate("Frame", createRoleTemplate({
+    html: "...",
+    roles: {
+        center: '[data-ym-role="frame-center"]'
+    },
+    defaultRole: "center",
+    requiredRoles: ["frame-root", "frame-center"]
+}));
+```
+
+This is intended for initialization/configuration. Runtime `setRoleTemplate()`
+is a separate rebuild path and should not become the primary theming mechanism.
+Custom templates must keep the component contract markers needed by the
+component UI, DnD, menu/popup attachment, and child-role projection.
 
 ### Overflow and layout helpers
 
