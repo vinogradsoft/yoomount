@@ -810,14 +810,21 @@ Live runtime state guard-а можно смотреть через
 `bus.getCausalityPolicyDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getCausalityPolicyDiagnostics()`. Snapshot
 показывает активную policy, tracked correlation ids, counts по semantic
-signatures, `remaining`, `atLimit` и `overLimit`. Это диагностический surface:
-он не меняет delivery и не участвует в replay decision.
+signatures, `remaining`, `atLimit` и `overLimit`. Для каждой correlation
+snapshot также хранит bounded causality graph по `messageId -> causationId`:
+root ids, edges, orphan causations, duplicate message ids, self-causation и
+cycles. Эти graph warnings являются diagnostics и не блокируют delivery сами по
+себе; жесткая защита live loop-а остается на repeat-limit semantic signature.
+Размер graph history ограничен `maxTrackedMessagesPerCorrelation` (`512` по
+умолчанию), чтобы long-running correlation не превращалась в unbounded memory.
 Для проверки конкретного message без побочных эффектов есть
 `bus.getMessageDiagnostics(message)` и
 `__CH_BOOTSTRAP_DEBUG__.runtime.getMessageDiagnostics(message)`: рядом
 возвращаются `route` diagnostics, компактный `routeSummary` и dry-run
 `causalityPolicy` preview (`currentCount`, `nextCount`, `wouldReachLimit`,
-`wouldExceedLimit`). `routeSummary` не заменяет полный route diagnostics, а
+`wouldExceedLimit`). Preview также показывает, создаст ли message graph warning
+типа orphan causation, duplicate message id, self-causation или cycle без
+мутации live guard state. `routeSummary` не заменяет полный route diagnostics, а
 дает быстрый ответ для живого стенда: найден ли route, какой route type выбран,
 использован ли family/room fallback, кто owner/publisher, сколько recipients
 получит сообщение и какие subscriber scopes сработали. Этот preview не

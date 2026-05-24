@@ -143,7 +143,14 @@ describe("RuntimeDebugApi", () => {
                 maxSignatureCount: 3,
                 atLimitCount: 1,
                 overLimitCount: 0,
-                repeatedSignatureCount: 1
+                repeatedSignatureCount: 1,
+                trackedMessageCount: 4,
+                causalityWarningCount: 2,
+                causalityCycleCount: 1,
+                orphanCausationCount: 1,
+                duplicateMessageIdCount: 1,
+                selfCausationCount: 0,
+                missingMessageIdCount: 0
             }
         };
         let causalityPolicyMessageDiagnostics = {
@@ -324,6 +331,13 @@ describe("RuntimeDebugApi", () => {
                 causalityPolicyAtLimit: 1,
                 causalityPolicyOverLimit: 0,
                 causalityPolicyMaxSignatureCount: 3,
+                causalityPolicyTrackedMessages: 4,
+                causalityPolicyGraphWarnings: 2,
+                causalityPolicyCycles: 1,
+                causalityPolicyOrphans: 1,
+                causalityPolicyDuplicateMessageIds: 1,
+                causalityPolicySelfCausations: 0,
+                causalityPolicyMissingMessageIds: 0,
                 diagnosticErrors: 0
             },
             checks: {

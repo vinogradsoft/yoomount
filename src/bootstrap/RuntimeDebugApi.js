@@ -635,6 +635,34 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         causalityPolicySummary,
                         "maxSignatureCount"
                     ),
+                    causalityPolicyTrackedMessages: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "trackedMessageCount"
+                    ),
+                    causalityPolicyGraphWarnings: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "causalityWarningCount"
+                    ),
+                    causalityPolicyCycles: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "causalityCycleCount"
+                    ),
+                    causalityPolicyOrphans: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "orphanCausationCount"
+                    ),
+                    causalityPolicyDuplicateMessageIds: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "duplicateMessageIdCount"
+                    ),
+                    causalityPolicySelfCausations: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "selfCausationCount"
+                    ),
+                    causalityPolicyMissingMessageIds: resolveDiagnosticSummaryNumber(
+                        causalityPolicySummary,
+                        "missingMessageIdCount"
+                    ),
                     diagnosticErrors: diagnosticErrors
                 },
                 issues: issues,

@@ -1,5 +1,10 @@
 import {createBusMessageDescriptor} from "./BusMessageDescriptor";
 import {resolveBusMessageCausality} from "./BusMessageCausality";
+import {
+    createBusCausalityGraphDiagnostics,
+    createBusCausalityGraphNode,
+    createBusCausalityGraphPreview
+} from "./BusCausalityGraphDiagnostics";
 
 export const BUS_CAUSALITY_POLICY_MODES = Object.freeze({
     OFF: "off",
@@ -8,6 +13,7 @@ export const BUS_CAUSALITY_POLICY_MODES = Object.freeze({
 
 export const DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT = 32;
 export const DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT = 256;
+export const DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT = 512;
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
@@ -48,7 +54,8 @@ export function normalizeBusCausalityPolicy(input = null) {
         return {
             mode: BUS_CAUSALITY_POLICY_MODES.OFF,
             maxRepeatedSignaturePerCorrelation: DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT,
-            maxTrackedCorrelations: DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT
+            maxTrackedCorrelations: DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT,
+            maxTrackedMessagesPerCorrelation: DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT
         };
     }
 
@@ -70,6 +77,10 @@ export function normalizeBusCausalityPolicy(input = null) {
         maxTrackedCorrelations: normalizePositiveInteger(
             source.maxTrackedCorrelations,
             DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT
+        ),
+        maxTrackedMessagesPerCorrelation: normalizePositiveInteger(
+            source.maxTrackedMessagesPerCorrelation,
+            DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT
         )
     };
 }
@@ -138,6 +149,12 @@ function sortSignatureDiagnostics(left, right) {
     return left.signature < right.signature ? -1 : left.signature > right.signature ? 1 : 0;
 }
 
+function getCorrelationMessages(correlation = null) {
+    return correlation != null && Array.isArray(correlation.messages)
+        ? correlation.messages
+        : [];
+}
+
 export function createBusCausalitySignatureDescriptor(message = null) {
     let descriptor = createBusMessageDescriptor(message);
     let causality = resolveBusMessageCausality(message) || {};
@@ -179,6 +196,15 @@ export function createBusCausalityPolicyStateDiagnostics(state = createBusCausal
         atLimitCount: 0,
         overLimitCount: 0,
         maxSignatureCount: 0,
+        trackedMessageCount: 0,
+        truncatedCorrelationCount: 0,
+        droppedMessageCount: 0,
+        causalityWarningCount: 0,
+        causalityCycleCount: 0,
+        orphanCausationCount: 0,
+        duplicateMessageIdCount: 0,
+        selfCausationCount: 0,
+        missingMessageIdCount: 0,
         limit: limit
     };
     let correlationDiagnostics = correlationIds.map((correlationId) => {
@@ -217,6 +243,20 @@ export function createBusCausalityPolicyStateDiagnostics(state = createBusCausal
         });
 
         signatureDiagnostics.sort(sortSignatureDiagnostics);
+        let messages = getCorrelationMessages(correlation);
+        let graphDiagnostics = createBusCausalityGraphDiagnostics(messages, {
+            messageLimit: policy.maxTrackedMessagesPerCorrelation,
+            droppedMessageCount: correlation.droppedMessageCount
+        });
+        summary.trackedMessageCount += graphDiagnostics.trackedMessageCount;
+        summary.truncatedCorrelationCount += graphDiagnostics.truncated ? 1 : 0;
+        summary.droppedMessageCount += graphDiagnostics.droppedMessageCount;
+        summary.causalityWarningCount += graphDiagnostics.warningCount;
+        summary.causalityCycleCount += graphDiagnostics.cycleCount;
+        summary.orphanCausationCount += graphDiagnostics.orphanCausationCount;
+        summary.duplicateMessageIdCount += graphDiagnostics.duplicateMessageIdCount;
+        summary.selfCausationCount += graphDiagnostics.selfCausationCount;
+        summary.missingMessageIdCount += graphDiagnostics.missingMessageIdCount;
 
         return {
             correlationId: normalizeDiagnosticKey(correlationId),
@@ -224,7 +264,8 @@ export function createBusCausalityPolicyStateDiagnostics(state = createBusCausal
             messageCount: totalCount,
             repeatedSignatureCount: signatureDiagnostics.filter((entry) => entry.count > 1).length,
             maxSignatureCount: maxCount,
-            signatures: signatureDiagnostics
+            signatures: signatureDiagnostics,
+            causalityGraph: graphDiagnostics
         };
     });
 
@@ -260,6 +301,14 @@ export function createBusCausalityPolicyMessageDiagnostics(
     let nextCount = enabled && correlationId != null ? currentCount + 1 : currentCount;
     let limit = policy.maxRepeatedSignaturePerCorrelation;
     let wouldExceedLimit = enabled && correlationId != null && nextCount > limit;
+    let graphPreview = enabled && correlationId != null
+        ? createBusCausalityGraphPreview(getCorrelationMessages(correlation), message, {
+            nextIndex: correlation != null && Number.isInteger(correlation.nextMessageIndex)
+                ? correlation.nextMessageIndex
+                : null,
+            messageLimit: policy.maxTrackedMessagesPerCorrelation
+        })
+        : null;
 
     return {
         policy: policy,
@@ -278,6 +327,7 @@ export function createBusCausalityPolicyMessageDiagnostics(
         overLimit: currentCount > limit,
         wouldReachLimit: enabled && correlationId != null && nextCount >= limit,
         wouldExceedLimit: wouldExceedLimit,
+        causalityGraph: graphPreview,
         ok: !wouldExceedLimit,
         reason: wouldExceedLimit ? "causality-signature-repeat-limit" : null
     };
@@ -286,7 +336,10 @@ export function createBusCausalityPolicyMessageDiagnostics(
 function getCorrelationState(state, correlationId, policy) {
     if (!state.correlations.has(correlationId)) {
         state.correlations.set(correlationId, {
-            signatures: new Map()
+            signatures: new Map(),
+            messages: [],
+            nextMessageIndex: 0,
+            droppedMessageCount: 0
         });
         state.correlationOrder.push(correlationId);
     }
@@ -297,6 +350,26 @@ function getCorrelationState(state, correlationId, policy) {
     }
 
     return state.correlations.get(correlationId);
+}
+
+function appendCorrelationMessage(correlation, message, policy) {
+    if (!Array.isArray(correlation.messages)) {
+        correlation.messages = [];
+    }
+    if (!Number.isInteger(correlation.nextMessageIndex)) {
+        correlation.nextMessageIndex = correlation.messages.length;
+    }
+    if (!Number.isInteger(correlation.droppedMessageCount)) {
+        correlation.droppedMessageCount = 0;
+    }
+
+    correlation.messages.push(createBusCausalityGraphNode(message, correlation.nextMessageIndex));
+    correlation.nextMessageIndex++;
+
+    while (correlation.messages.length > policy.maxTrackedMessagesPerCorrelation) {
+        correlation.messages.shift();
+        correlation.droppedMessageCount++;
+    }
 }
 
 export function createBusCausalityPolicyDecision(ok, reason = null, details = {}) {
@@ -339,6 +412,7 @@ export function applyBusCausalityPolicy(message = null, state = createBusCausali
     }
 
     correlation.signatures.set(signature, count);
+    appendCorrelationMessage(correlation, message, policy);
     return createBusCausalityPolicyDecision(true, null, {
         policy: policy,
         correlationId: correlationId,

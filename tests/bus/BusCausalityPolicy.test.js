@@ -18,6 +18,7 @@ function createMessage({
     room = "workspace.loop",
     messageId = "msg-1",
     correlationId = "corr-1",
+    causationId = null,
     source = {
         pluginId: "SourceTool",
         instanceId: "sourceTool"
@@ -27,7 +28,7 @@ function createMessage({
         instanceId: "targetTool"
     }
 } = {}) {
-    return {
+    let message = {
         name: name,
         family: family,
         room: room,
@@ -38,6 +39,10 @@ function createMessage({
             target: target
         }
     };
+    if (causationId != null) {
+        message.meta.causationId = causationId;
+    }
+    return message;
 }
 
 describe("BusCausalityPolicy", () => {
@@ -213,6 +218,114 @@ describe("BusCausalityPolicy", () => {
         });
     });
 
+    it("describes live causality graph warnings per correlation", () => {
+        let state = createBusCausalityPolicyState();
+        let policy = {
+            maxRepeatedSignaturePerCorrelation: 10
+        };
+
+        applyBusCausalityPolicy(createMessage({
+            name: "ROOT",
+            messageId: "msg-a"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "CHILD",
+            messageId: "msg-b",
+            causationId: "msg-a"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "ORPHAN",
+            messageId: "msg-c",
+            causationId: "missing-parent"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "DUPLICATE",
+            messageId: "msg-b"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "SELF",
+            messageId: "msg-self",
+            causationId: "msg-self"
+        }), state, policy);
+
+        let diagnostics = createBusCausalityPolicyStateDiagnostics(state, policy);
+
+        expect(diagnostics.summary).toMatchObject({
+            trackedMessageCount: 5,
+            causalityWarningCount: 3,
+            causalityCycleCount: 0,
+            orphanCausationCount: 1,
+            duplicateMessageIdCount: 1,
+            selfCausationCount: 1,
+            missingMessageIdCount: 0
+        });
+        expect(diagnostics.correlations[0].causalityGraph).toMatchObject({
+            trackedMessageCount: 5,
+            rootMessageIds: ["msg-a", "msg-b"],
+            orphanMessageIds: ["msg-c"],
+            duplicateMessageIds: ["msg-b"],
+            edges: [{
+                fromMessageId: "msg-a",
+                toMessageId: "msg-b",
+                fromIndex: 0,
+                toIndex: 1
+            }],
+            warningCount: 3,
+            warnings: [{
+                code: "repeated-message-id",
+                messageId: "msg-b",
+                firstIndex: 1
+            }, {
+                code: "orphan-causation",
+                messageId: "msg-c",
+                causationId: "missing-parent"
+            }, {
+                code: "self-causation",
+                messageId: "msg-self",
+                causationId: "msg-self"
+            }]
+        });
+    });
+
+    it("detects causality graph cycles in live diagnostics", () => {
+        let state = createBusCausalityPolicyState();
+        let policy = {
+            maxRepeatedSignaturePerCorrelation: 10
+        };
+
+        applyBusCausalityPolicy(createMessage({
+            name: "A",
+            messageId: "msg-a",
+            causationId: "msg-c"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "B",
+            messageId: "msg-b",
+            causationId: "msg-a"
+        }), state, policy);
+        applyBusCausalityPolicy(createMessage({
+            name: "C",
+            messageId: "msg-c",
+            causationId: "msg-b"
+        }), state, policy);
+
+        let diagnostics = createBusCausalityPolicyStateDiagnostics(state, policy);
+
+        expect(diagnostics.summary).toMatchObject({
+            trackedMessageCount: 3,
+            causalityWarningCount: 1,
+            causalityCycleCount: 1,
+            orphanCausationCount: 0
+        });
+        expect(diagnostics.correlations[0].causalityGraph).toMatchObject({
+            cycleCount: 1,
+            warnings: [{
+                code: "causality-cycle",
+                cycleMessageIds: ["msg-a", "msg-c", "msg-b"]
+            }]
+        });
+    });
+
     it("previews causality guard decision for one message without mutating state", () => {
         let state = createBusCausalityPolicyState();
         let policy = {
@@ -244,6 +357,14 @@ describe("BusCausalityPolicy", () => {
             overLimit: false,
             wouldReachLimit: true,
             wouldExceedLimit: false,
+            causalityGraph: {
+                trackedMessageCount: 1,
+                nextTrackedMessageCount: 2,
+                wouldCreateOrphan: false,
+                wouldCreateCycle: false,
+                warningCount: 0,
+                warnings: []
+            },
             ok: true,
             reason: null
         });
@@ -268,8 +389,55 @@ describe("BusCausalityPolicy", () => {
             atLimit: true,
             wouldReachLimit: true,
             wouldExceedLimit: true,
+            causalityGraph: {
+                trackedMessageCount: 2,
+                nextTrackedMessageCount: 3
+            },
             ok: false,
             reason: "causality-signature-repeat-limit"
+        });
+    });
+
+    it("previews causality graph warnings without mutating state", () => {
+        let state = createBusCausalityPolicyState();
+        let policy = {
+            maxRepeatedSignaturePerCorrelation: 10
+        };
+
+        applyBusCausalityPolicy(createMessage({
+            name: "ROOT",
+            messageId: "msg-a"
+        }), state, policy);
+
+        expect(createBusCausalityPolicyMessageDiagnostics(createMessage({
+            name: "ORPHAN",
+            messageId: "msg-b",
+            causationId: "missing-parent"
+        }), state, policy)).toMatchObject({
+            causalityGraph: {
+                trackedMessageCount: 1,
+                nextTrackedMessageCount: 2,
+                messageId: "msg-b",
+                causationId: "missing-parent",
+                wouldTrack: true,
+                wouldRepeatMessageId: false,
+                wouldSelfCause: false,
+                wouldCreateOrphan: true,
+                wouldCreateCycle: false,
+                warningCount: 1,
+                warnings: [{
+                    code: "orphan-causation",
+                    messageId: "msg-b",
+                    causationId: "missing-parent"
+                }]
+            }
+        });
+
+        expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
+            summary: {
+                trackedMessageCount: 1,
+                causalityWarningCount: 0
+            }
         });
     });
 
