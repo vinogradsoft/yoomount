@@ -763,6 +763,17 @@ describe("BusRouter", () => {
         });
     });
 
+    it("rejects room-match syntax in transport subscriber rooms", () => {
+        let router = new BusRouter();
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            room: "workspace/**",
+            scope: "branch"
+        });
+
+        expect(() => router.subscribeDeclaredMessages(subscriber))
+            .toThrow("Transport message TOPIC_CHANGED.room must be a plain room path");
+    });
+
     it("does not include exact parent-room subscribers for descendant published messages", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);

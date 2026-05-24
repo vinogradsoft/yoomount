@@ -598,6 +598,13 @@ Room - это не DOM-позиция и не component ownership. Это лог
 - все rooms через `scope: "global"`
 - явно адресованные ему сообщения
 
+`transport.accept` / `transport.publish` / `transport.subscribe` используют
+только plain room path. Room-match синтаксис `=room`, `exact:room`,
+`branch:room`, `room/**`, `room/*` намеренно запрещен в transport descriptors:
+для routing branch используется `scope: "branch"` рядом с обычным `room`.
+Wildcard/exact room rules принадлежат replay filters/remap policy, где это
+именно matcher, а не адрес route table.
+
 Какие уровни он слушает, должно следовать из его объявления, а не из случайного
 места в DOM или из имени компонента. Подписка без `scope: "global"` и без room
 ловит только unscoped messages, а не все сообщения системы.

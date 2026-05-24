@@ -26,6 +26,32 @@ function resolveString(value) {
         : null;
 }
 
+function isRoomMatchRuleSyntax(room = null) {
+    let value = resolveString(room);
+    if (value == null) {
+        return false;
+    }
+
+    return value.startsWith("=")
+        || value.startsWith("exact:")
+        || value.startsWith("branch:")
+        || value.endsWith("/**")
+        || value.endsWith("/*")
+        || value.endsWith(".**")
+        || value.endsWith(".*");
+}
+
+function assertPlainTransportRoom(room = null, path = "descriptor") {
+    if (!isRoomMatchRuleSyntax(room)) {
+        return;
+    }
+
+    throw new Error(
+        "Transport message " + path + ".room must be a plain room path; " +
+        "room match rules belong to replay filters/remap policy. Use scope \"branch\" for branch subscriptions."
+    );
+}
+
 function resolveInputDescriptor(input = null, messageName = null) {
     if (Array.isArray(input)) {
         return {};
@@ -113,6 +139,7 @@ export function normalizeTransportMessageDescriptors(input = null, {
         let family = resolveTransportMessageFamily(nextDescriptor);
         let room = resolveTransportMessageRoom(nextDescriptor);
         let scope = resolveTransportMessageScope(nextDescriptor) || resolvedDefaultScope;
+        assertPlainTransportRoom(room, messageName);
 
         normalized[messageName] = {
             ...nextDescriptor
