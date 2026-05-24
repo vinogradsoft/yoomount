@@ -1344,6 +1344,180 @@
         return report;
     }
 
+    async function t15RecorderInspectorTabsIntent() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let recordReplay = debug && typeof debug === 'object' ? debug.recordReplay : null;
+        let target = {
+            pluginId: 'InspectorTabs',
+            instanceId: 'inspectorTabs'
+        };
+        let runtimeComponent = await getSmokeRuntimeComponent(target, 'InspectorTabs');
+        let inspectorTabs = runtimeComponent.component;
+        let participant = runtimeComponent.participant;
+        let sender = participant && typeof participant.getSender === 'function'
+            ? participant.getSender()
+            : null;
+        let bus = recordReplay && typeof recordReplay.getBus === 'function'
+            ? recordReplay.getBus()
+            : null;
+        let log = bus && typeof bus.ensureRecordReplayLog === 'function'
+            ? bus.ensureRecordReplayLog('__CH_BUS_RECORDER_LOG__')
+            : recordReplay && typeof recordReplay.getRecorderLog === 'function'
+                ? recordReplay.getRecorderLog('__CH_BUS_RECORDER_LOG__')
+                : null;
+        if (Array.isArray(log)) {
+            log.length = 0;
+        }
+
+        let setupSelectPanel = inspectorTabs && typeof inspectorTabs.selectContext === 'function'
+            ? inspectorTabs.selectContext('panel')
+            : false;
+        let selectedBeforeSend = inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+            ? inspectorTabs.getActiveContextId()
+            : null;
+
+        if (sender && typeof sender.sendMessage === 'function') {
+            sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: 'TABBED_PANE_SELECT_TAB',
+                    family: 'command',
+                    room: 'workspace.inspector.tabs',
+                    meta: {
+                        contextId: 'data',
+                        target: target
+                    }
+                }
+            });
+        }
+
+        let selectedAfterSend = await waitFor(function () {
+            return inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+                && inspectorTabs.getActiveContextId() === 'data'
+                ? inspectorTabs.getActiveContextId()
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'InspectorTabs recorder send selected data'
+        });
+        let recordedLog = recordReplay && typeof recordReplay.getRecorderLog === 'function'
+            ? recordReplay.getRecorderLog('__CH_BUS_RECORDER_LOG__')
+            : log;
+        let records = Array.isArray(recordedLog) ? recordedLog : [];
+        let record = records[0] || null;
+        let rawBody = record && record.raw && record.raw.body ? record.raw.body : null;
+        let rawMeta = rawBody && rawBody.meta && typeof rawBody.meta === 'object' ? rawBody.meta : null;
+        let summary = recordReplay && typeof recordReplay.getRecorderSummary === 'function'
+            ? recordReplay.getRecorderSummary('__CH_BUS_RECORDER_LOG__')
+            : null;
+        let preflight = recordReplay && typeof recordReplay.getRecorderPreflight === 'function'
+            ? recordReplay.getRecorderPreflight('__CH_BUS_RECORDER_LOG__')
+            : null;
+        let restored = inspectorTabs && typeof inspectorTabs.selectContext === 'function'
+            ? inspectorTabs.selectContext('panel')
+            : false;
+        let selectedAfterRestore = inspectorTabs && typeof inspectorTabs.getActiveContextId === 'function'
+            ? inspectorTabs.getActiveContextId()
+            : null;
+        let report = {
+            hasRecordReplayDebugApi: !!recordReplay,
+            hasAdapterSender: !!(sender && typeof sender.sendMessage === 'function'),
+            participantPluginId: participant && typeof participant.getPluginId === 'function' ? participant.getPluginId() : null,
+            participantInstanceId: participant && typeof participant.getInstanceId === 'function' ? participant.getInstanceId() : null,
+            setupSelectPanelResult: setupSelectPanel,
+            selectedBeforeSend: selectedBeforeSend,
+            selectedAfterSend: selectedAfterSend,
+            recordedCount: records.length,
+            recordable: record ? record.recordable : null,
+            replayable: record ? record.replayable : null,
+            phase: record ? record.phase : null,
+            normalizedName: record ? record.normalizedName : null,
+            family: record ? record.family : null,
+            room: record ? record.room : null,
+            semanticKind: record ? record.semanticKind : null,
+            rawName: rawBody ? rawBody.name : null,
+            rawFamily: rawBody ? rawBody.family : null,
+            rawRoom: rawBody ? rawBody.room : null,
+            rawContextId: rawMeta ? rawMeta.contextId : null,
+            rawTargetPluginId: rawMeta && rawMeta.target ? rawMeta.target.pluginId : null,
+            rawTargetInstanceId: rawMeta && rawMeta.target ? rawMeta.target.instanceId : null,
+            rawSourcePluginId: rawMeta && rawMeta.source ? rawMeta.source.pluginId : null,
+            rawSourceInstanceId: rawMeta && rawMeta.source ? rawMeta.source.instanceId : null,
+            rawMessageIdPresent: !!(rawMeta && typeof rawMeta.messageId === 'string' && rawMeta.messageId.length > 0),
+            rawCorrelationIdPresent: !!(rawMeta && typeof rawMeta.correlationId === 'string' && rawMeta.correlationId.length > 0),
+            causalityMessageIdMatchesRaw: !!(record && record.causality && rawMeta && record.causality.messageId === rawMeta.messageId),
+            causalityTargetPluginId: record && record.causality && record.causality.target ? record.causality.target.pluginId : null,
+            causalitySourcePluginId: record && record.causality && record.causality.source ? record.causality.source.pluginId : null,
+            recordDecisionOk: record && record.recordDecision ? record.recordDecision.ok : null,
+            recordDecisionReason: record && record.recordDecision ? record.recordDecision.reason : null,
+            recordFilterReason: record && record.recordDecision && record.recordDecision.filterDecision
+                ? record.recordDecision.filterDecision.reason
+                : null,
+            recordFilterAllowRoom: record &&
+                record.recordDecision &&
+                record.recordDecision.filterDecision &&
+                record.recordDecision.filterDecision.roomMatches
+                ? record.recordDecision.filterDecision.roomMatches.allow
+                : null,
+            summaryRecordedCount: summary && Number.isInteger(summary.recordedCount) ? summary.recordedCount : null,
+            summaryReplayableCount: summary && Number.isInteger(summary.replayableCount) ? summary.replayableCount : null,
+            summaryAllowRoomCount: summary &&
+                summary.roomMatches &&
+                summary.roomMatches.allow &&
+                Number.isInteger(summary.roomMatches.allow.count)
+                ? summary.roomMatches.allow.count
+                : null,
+            preflightOk: preflight && typeof preflight === 'object' ? preflight.ok : null,
+            preflightReplayableCount: preflight && Number.isInteger(preflight.replayableCount) ? preflight.replayableCount : null,
+            restored: restored,
+            selectedAfterRestore: selectedAfterRestore,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRecordReplayDebugApi === true &&
+            report.hasAdapterSender === true &&
+            report.participantPluginId === 'InspectorTabs' &&
+            report.participantInstanceId === 'inspectorTabs' &&
+            report.selectedBeforeSend === 'panel' &&
+            report.selectedAfterSend === 'data' &&
+            report.recordedCount === 1 &&
+            report.recordable === true &&
+            report.replayable === true &&
+            report.phase === 'send' &&
+            report.normalizedName === 'TABBED_PANE_SELECT_TAB' &&
+            report.family === 'command' &&
+            report.room === 'workspace.inspector.tabs' &&
+            report.semanticKind === 'semantic' &&
+            report.rawName === 'TABBED_PANE_SELECT_TAB' &&
+            report.rawFamily === 'command' &&
+            report.rawRoom === 'workspace.inspector.tabs' &&
+            report.rawContextId === 'data' &&
+            report.rawTargetPluginId === 'InspectorTabs' &&
+            report.rawTargetInstanceId === 'inspectorTabs' &&
+            report.rawSourcePluginId === 'InspectorTabs' &&
+            report.rawSourceInstanceId === 'inspectorTabs' &&
+            report.rawMessageIdPresent === true &&
+            report.rawCorrelationIdPresent === true &&
+            report.causalityMessageIdMatchesRaw === true &&
+            report.causalityTargetPluginId === 'InspectorTabs' &&
+            report.causalitySourcePluginId === 'InspectorTabs' &&
+            report.recordDecisionOk === true &&
+            report.recordDecisionReason === null &&
+            report.recordFilterReason === null &&
+            report.recordFilterAllowRoom === 'workspace.inspector.tabs' &&
+            report.summaryRecordedCount === 1 &&
+            report.summaryReplayableCount === 1 &&
+            report.summaryAllowRoomCount === 1 &&
+            report.preflightOk === true &&
+            report.preflightReplayableCount === 1 &&
+            report.restored === true &&
+            report.selectedAfterRestore === 'panel';
+
+        return report;
+    }
+
     async function t9BusClassifier() {
         let yoomount = await getYoomount();
         let provisioning = yoomount.bus.classifyBusEnvelope({
@@ -3664,6 +3838,7 @@
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
+        't15-recorder-inspector-tabs-intent': t15RecorderInspectorTabsIntent,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -3689,6 +3864,7 @@
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',
             't14-replay-inspector-tabs-execution',
+            't15-recorder-inspector-tabs-intent',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

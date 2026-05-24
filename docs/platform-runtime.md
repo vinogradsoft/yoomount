@@ -1091,6 +1091,10 @@ record/replay allowlist из самого component contract. Smoke-сценар
 room отсекается фильтром как `room-not-allowed`. Smoke-сценарий
 `t14-replay-inspector-tabs-execution` выполняет тот же intent через replay и
 проверяет, что active context компонента меняется через публичный API.
+Smoke-сценарий `t15-recorder-inspector-tabs-intent` проверяет обратную сторону:
+intent, отправленный через runtime adapter sender, записывается с `family`,
+`room`, `meta.source`, `meta.target` и trace metadata, а recorder preflight по
+этому log остается replay-ready.
 
 Минимальный declarative contract для plugin manifest:
 
