@@ -4,6 +4,7 @@ import {beforeAll, describe, expect, it, vi} from "vitest";
 import {normalizeRuntimeThemeConfig} from "../../src/bootstrap/RuntimeThemeConfig.js";
 
 let Frame;
+let ExternalPluginHost;
 let HorizontalDndItem;
 let HorizontalDndStrip;
 let IconButton;
@@ -26,6 +27,7 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabUI.js");
     vi.unmock("../../src/components/ui/TabContainerUI.js");
 
+    ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HorizontalDndItem} = await import("../../src/components/HorizontalDndItem.js"));
     ({default: HorizontalDndStrip} = await import("../../src/components/HorizontalDndStrip.js"));
@@ -109,12 +111,24 @@ describe("Studio theme contract", () => {
                 {create: () => new TabContainer(), roles: ["tabs-list", "tabs-overflow-space", "tabs-header-controls"]},
                 {create: () => new Tab(), roles: ["tab-root", "tab-icon", "tab-title", "tab-close-trigger"]},
                 {create: () => new HorizontalDndStrip(), roles: ["horizontal-dnd-strip-root", "horizontal-dnd-strip-items"]},
-                {create: () => new HorizontalDndItem(), roles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]}
+                {create: () => new HorizontalDndItem(), roles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]},
+                {create: () => new ExternalPluginHost(), roles: ["external-plugin-host", "external-plugin-content"]}
             ];
 
             for (let i = 0; i < cases.length; i++) {
                 expectRoles(getRoot(cases[i].create()), cases[i].roles);
             }
+        });
+    });
+
+    it("uses a studio template for external plugin hosts", () => {
+        withStudioTheme(() => {
+            let root = getRoot(new ExternalPluginHost());
+
+            expect(root.classList.contains("studio-external-plugin-host")).toBe(true);
+            expect(root.classList.contains("cmln-external-plugin-host")).toBe(false);
+            expect(getRoleElement(root, "external-plugin-content")
+                .classList.contains("studio-external-plugin-content")).toBe(true);
         });
     });
 

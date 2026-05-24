@@ -1,4 +1,5 @@
 import frameContainer from "./html/frame-container.html";
+import externalPluginHostContainer from "./html/external-plugin-host-container.html";
 import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
 import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.html";
 import iconButtonContainer from "./html/icon-button-container.html";
@@ -146,5 +147,13 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: null,
         requiredRoles: ["horizontal-dnd-item-root", "horizontal-dnd-item-label"]
+    },
+    ExternalPluginHost: {
+        html: externalPluginHostContainer,
+        roles: {
+            content: '[data-ym-role="external-plugin-content"]'
+        },
+        defaultRole: "content",
+        requiredRoles: ["external-plugin-host", "external-plugin-content"]
     }
 });

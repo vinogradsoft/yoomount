@@ -1129,6 +1129,19 @@ body {
   font-family: "Courier New", monospace;
 }
 
+.studio-external-plugin-host,
+.studio-external-plugin-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.studio-external-plugin-content {
+  flex-direction: column;
+}
+
 .studio-status-strip {
   height: 34px;
   min-height: 34px;
