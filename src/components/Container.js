@@ -174,17 +174,19 @@ export default class Container extends Component {
     }
 
     insertToDocument() {
-        super.insertToDocument();
+        let changed = super.insertToDocument();
         for (let component of this.components) {
-            component.insertToDocument();
+            changed = component.insertToDocument() === true || changed;
         }
+        return changed;
     }
 
     removeFromDocument() {
-        super.removeFromDocument();
+        let changed = super.removeFromDocument();
         for (let component of this.components) {
-            component.removeFromDocument();
+            changed = component.removeFromDocument() === true || changed;
         }
+        return changed;
     }
 
     addTo(role, component) {

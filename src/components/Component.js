@@ -328,31 +328,50 @@ export default class Component {
     }
 
     addDocumentChangedListener(listener) {
+        if (listener == null) {
+            return false;
+        }
+        if (this.documentChangeListeners.has(listener)) {
+            return false;
+        }
         this.documentChangeListeners.set(listener, listener);
+        return true;
     }
 
     removeDocumentChangedListener(l) {
-        this.documentChangeListeners.delete(l);
+        return this.documentChangeListeners.delete(l);
     }
 
     removeFromDocument() {
+        if (!this.isDocumentInserted()) {
+            return false;
+        }
         this.documentInserted = false;
         let event = new DocumentEvent(this, this.getParent(), this);
         for (let [key, listener] of this.documentChangeListeners) {
-            listener.remove(event);
+            if (listener != null && typeof listener.remove === "function") {
+                listener.remove(event);
+            }
         }
+        return true;
     }
 
     insertToDocument() {
+        if (this.isDocumentInserted()) {
+            return false;
+        }
         this.documentInserted = true;
         let event = new DocumentEvent(this, this.getParent(), this);
         for (let [key, listener] of this.documentChangeListeners) {
-            listener.insert(event);
+            if (listener != null && typeof listener.insert === "function") {
+                listener.insert(event);
+            }
         }
+        return true;
     }
 
     isDocumentInserted() {
-        return this.documentInserted;
+        return this.documentInserted === true;
     }
 
     getHtml() {

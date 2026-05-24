@@ -159,7 +159,9 @@ reaching into internals:
   `removeComponent()`, `moveChildToRoleIndex()`, `getChildComponents()`,
   `getChildrenInRole()`
 - document lifecycle APIs, such as `insertToDocument()`,
-  `removeFromDocument()`, `isDocumentInserted()`, and document listeners
+  `removeFromDocument()`, `isDocumentInserted()`, and document listeners.
+  Document insertion state is boolean; lifecycle mutators and listener
+  registration/removal return operation status.
 - DOM service APIs, such as `unmountFromDom()`, `mountToDom()`, and
   `isDomMounted()`, when a component needs temporary DOM-level interaction
   without changing logical ownership

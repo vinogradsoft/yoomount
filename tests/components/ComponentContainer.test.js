@@ -154,10 +154,14 @@ describe("Component and Container", () => {
             }
         };
 
-        component.addDocumentChangedListener(listener);
+        expect(component.addDocumentChangedListener(null)).toBe(false);
+        expect(component.addDocumentChangedListener(listener)).toBe(true);
+        expect(component.addDocumentChangedListener(listener)).toBe(false);
 
-        component.insertToDocument();
-        component.removeFromDocument();
+        expect(component.insertToDocument()).toBe(true);
+        expect(component.insertToDocument()).toBe(false);
+        expect(component.removeFromDocument()).toBe(true);
+        expect(component.removeFromDocument()).toBe(false);
 
         expect(component.isDocumentInserted()).toBe(false);
         expect(inserted).toHaveLength(1);
@@ -166,6 +170,51 @@ describe("Component and Container", () => {
         expect(inserted[0].getChild()).toBe(component);
         expect(removed[0].getSource()).toBe(component);
         expect(removed[0].getChild()).toBe(component);
+        expect(component.removeDocumentChangedListener(listener)).toBe(true);
+        expect(component.removeDocumentChangedListener(listener)).toBe(false);
+    });
+
+    it("allows document lifecycle listeners to subscribe to only one direction", () => {
+        let component = new TestComponent();
+        let inserted = [];
+        let listener = {
+            insert(event) {
+                inserted.push(event);
+            }
+        };
+
+        component.addDocumentChangedListener(listener);
+
+        expect(component.insertToDocument()).toBe(true);
+        expect(() => component.removeFromDocument()).not.toThrow();
+        expect(inserted).toHaveLength(1);
+    });
+
+    it("propagates document lifecycle to child components without duplicate events", () => {
+        let parent = new TestContainer();
+        let child = new TestComponent();
+        let inserted = [];
+        let removed = [];
+
+        child.addDocumentChangedListener({
+            insert(event) {
+                inserted.push(event);
+            },
+            remove(event) {
+                removed.push(event);
+            }
+        });
+        parent.add(child);
+
+        expect(parent.insertToDocument()).toBe(true);
+        expect(parent.insertToDocument()).toBe(false);
+        expect(child.isDocumentInserted()).toBe(true);
+        expect(inserted).toHaveLength(1);
+
+        expect(parent.removeFromDocument()).toBe(true);
+        expect(parent.removeFromDocument()).toBe(false);
+        expect(child.isDocumentInserted()).toBe(false);
+        expect(removed).toHaveLength(1);
     });
 
     it("exposes boolean visibility state and listener operation status", () => {
