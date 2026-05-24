@@ -526,6 +526,30 @@ describe("BusCausalityPolicy", () => {
         });
     });
 
+    it("rejects unknown graph warning codes in strict causality policy", () => {
+        expect(() => normalizeBusCausalityPolicy({
+            blockGraphWarnings: ["causality-cyle"]
+        })).toThrow("Unknown causality graph warning code: causality-cyle");
+
+        expect(() => mergeBusCausalityPolicyConfig({
+            blockGraphWarnings: ["self-causation"]
+        }, {
+            blockGraphWarnings: ["unknown-warning"]
+        }, {
+            blockGraphWarnings: "merge"
+        })).toThrow("Unknown causality graph warning code: unknown-warning");
+
+        expect(normalizeBusCausalityPolicy({
+            blockGraphWarnings: [
+                "self-causation",
+                "self-causation",
+                "",
+                null,
+                "causality-cycle"
+            ]
+        }).blockGraphWarnings).toEqual(["self-causation", "causality-cycle"]);
+    });
+
     it("summarizes causality graph warnings for debug surfaces", () => {
         expect(createBusCausalityGraphWarningSummary([{
             code: "causality-cycle",

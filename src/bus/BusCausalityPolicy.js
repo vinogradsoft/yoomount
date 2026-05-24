@@ -47,7 +47,15 @@ function normalizeObject(value) {
 }
 
 function normalizeGraphWarningCode(value) {
-    return typeof value === "string" && value.length > 0 ? value : null;
+    if (typeof value !== "string" || value.length === 0) {
+        return null;
+    }
+
+    if (BUS_CAUSALITY_GRAPH_WARNING_CODES.indexOf(value) === -1) {
+        throw new Error("Unknown causality graph warning code: " + value);
+    }
+
+    return value;
 }
 
 function normalizeBlockedGraphWarnings(value) {

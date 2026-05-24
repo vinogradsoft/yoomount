@@ -910,7 +910,9 @@ cycles. Эти graph warnings являются diagnostics и не блокир�
 себе, пока policy явно не перечислит их в `blockGraphWarnings`. Значение `true`
 блокирует все известные graph warnings, массив строк блокирует только выбранные
 коды, например `["causality-cycle", "self-causation"]`. Repeat-limit semantic
-signature остается default-защитой от живого loop-а.
+signature остается default-защитой от живого loop-а. `blockGraphWarnings`
+принимает только известные warning codes; неизвестная строка отклоняется как
+ошибка config, чтобы опечатка не создавала видимость включенного strict guard-а.
 Размер graph history ограничен `maxTrackedMessagesPerCorrelation` (`512` по
 умолчанию), чтобы long-running correlation не превращалась в unbounded memory.
 Для проверки конкретного message без побочных эффектов есть
