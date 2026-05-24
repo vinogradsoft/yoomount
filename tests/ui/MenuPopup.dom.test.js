@@ -46,7 +46,7 @@ describe("Menu and popup UI", () => {
         let submenu = new PopUpMenu();
         item.setMenu(submenu);
 
-        expect(root.querySelector("[data-ym-role=\"menu-item-info\"]").innerHTML).toContain("<svg");
+        expect(root.querySelector("[data-ym-role=\"menu-item-info\"]").textContent).toBe("›");
     });
 
     it("opens popup menus from selected owner state and closes owner on leaf item click", () => {

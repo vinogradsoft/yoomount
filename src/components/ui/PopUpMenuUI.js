@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/popup-menu-container.html';
+import container from '../../themes/studio/html/popup-menu-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";

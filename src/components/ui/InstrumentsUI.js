@@ -1,5 +1,5 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import container from '../html/instruments-container.html';
+import container from '../../themes/studio/html/instruments-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";

@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from "../html/horizontal-dnd-item-container.html";
+import container from "../../themes/studio/html/horizontal-dnd-item-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
 import HorizontalDndItemDraggableProgram from "../../dnd2/HorizontalDndItemDraggableProgram";
 

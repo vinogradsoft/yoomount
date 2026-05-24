@@ -1,6 +1,5 @@
 import ToolUI from "./ToolUI";
-import container from '../html/menu-item-container.html';
-import arrow from '../html/menu-item-arrow.svg';
+import container from '../../themes/studio/html/menu-item-container.html';
 import Model from "../MenuItemModel";
 import ActionEvent from "../event/ActionEvent";
 import {createRoleTemplate} from "./RoleTemplate";
@@ -19,6 +18,7 @@ const MENU_ITEM_ROLE_TEMPLATE = createRoleTemplate({
 });
 
 var ui = null;
+const MENU_ITEM_ARROW_MARKUP = '<span aria-hidden="true">›</span>';
 
 export default class MenuItemUI extends ToolUI {
 
@@ -82,7 +82,7 @@ export default class MenuItemUI extends ToolUI {
 
     renderArrow(html) {
         let el = $(html).find('[data-ym-role="menu-item-info"]');
-        if (el) el.html(arrow);
+        if (el) el.html(MENU_ITEM_ARROW_MARKUP);
     }
 
     renderLabelInfo(component, html) {

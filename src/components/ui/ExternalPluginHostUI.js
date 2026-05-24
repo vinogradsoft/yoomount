@@ -1,8 +1,9 @@
 import ComponentUI from "./ComponentUI";
+import container from '../../themes/studio/html/external-plugin-host-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 
 const EXTERNAL_PLUGIN_HOST_ROLE_TEMPLATE = createRoleTemplate({
-    html: '<div class="cmln-external-plugin-host" data-ym-role="external-plugin-host"><div class="cmln-external-plugin-content" data-ym-role="external-plugin-content"></div></div>',
+    html: container,
     roles: {
         content: '[data-ym-role="external-plugin-content"]'
     },

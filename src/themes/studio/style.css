@@ -496,6 +496,17 @@ body {
   display: block;
 }
 
+.studio-slot__icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .studio-panel--right .studio-slot {
   position: relative;
   flex: 0 0 var(--right-slot-size);

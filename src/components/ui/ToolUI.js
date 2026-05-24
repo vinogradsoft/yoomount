@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/tool-container.html';
+import container from '../../themes/studio/html/tool-container.html';
 import Model from "../ToolModel";
 import ActionEvent from "../event/ActionEvent";
 import {createRoleTemplate} from "./RoleTemplate";

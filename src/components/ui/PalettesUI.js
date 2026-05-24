@@ -1,7 +1,5 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import panelContainer from '../html/panel-container.html';
-import arrowLeft from '../html/panel-icon-left.svg';
-import arrowRight from '../html/panel-icon-right.svg';
+import panelContainer from '../../themes/studio/html/panel-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
@@ -21,7 +19,6 @@ export default class PalettesUI extends AbstractPanelUI {
 
     constructor() {
         super();
-        this.positionHandler = new PositionHandler();
     }
 
     static createUi(component) {
@@ -148,26 +145,6 @@ export default class PalettesUI extends AbstractPanelUI {
 
             let palettes = propertyEvent.getSource();
             this.positionChanged(palettes, propertyEvent.getOldValue(), propertyEvent.getNewValue());
-            this.positionHandler.setPosition(propertyEvent.getNewValue(), palettes);
-        }
-    }
-
-}
-
-class PositionHandler {
-
-    setPosition(position, component) {
-        let html = component.getHtml();
-        if (position === 'left') {
-            let expand = $(html).find('[data-ym-role="panel-expand-trigger"]');
-            let collapse = $(html).find('[data-ym-role="panel-collapse-trigger"]');
-            if (expand) expand.html(arrowRight);
-            if (collapse) collapse.html(arrowLeft);
-        } else if (position === 'right') {
-            let expand = $(html).find('[data-ym-role="panel-expand-trigger"]');
-            let collapse = $(html).find('[data-ym-role="panel-collapse-trigger"]');
-            if (expand) expand.html(arrowLeft);
-            if (collapse) collapse.html(arrowRight);
         }
     }
 

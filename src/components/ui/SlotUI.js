@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/slot-container.html';
+import container from '../../themes/studio/html/slot-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
@@ -110,10 +110,10 @@ export default class SlotUI extends ComponentUI {
 
             let match = value.match(/[A-Za-zА-Яа-я0-9]/u);
             let glyph = match != null ? match[0].toUpperCase() : value[0].toUpperCase();
-            return '<span class="cmln-slot-icon-fallback">' + escapeHtml(glyph) + '</span>';
+            return '<span class="studio-slot__icon-fallback">' + escapeHtml(glyph) + '</span>';
         }
 
-        return '<span class="cmln-slot-icon-fallback">?</span>';
+        return '<span class="studio-slot__icon-fallback">?</span>';
     }
 
     renderIcon(component, html, icon) {

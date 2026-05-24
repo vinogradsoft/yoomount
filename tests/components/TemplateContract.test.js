@@ -139,21 +139,17 @@ describe("Template contract", () => {
         }
     });
 
-    it("uses studio templates by default for migrated components", () => {
+    it("uses studio templates by default for platform component inventory", () => {
         let themeManager = ThemeManager.getInstance();
         let previousTheme = themeManager.getTheme();
 
         try {
             themeManager.setTheme(null);
 
-            expectNoLegacyClassNamespace(new TopBar());
-            expectNoLegacyClassNamespace(new MenuBar());
-            expectNoLegacyClassNamespace(new MenuBarItem());
-            expectNoLegacyClassNamespace(new IconButton());
-            expectNoLegacyClassNamespace(new Frame());
-            expectNoLegacyClassNamespace(new TabbedPane());
-            expectNoLegacyClassNamespace(new TabContainer());
-            expectNoLegacyClassNamespace(new Tab());
+            let cases = createTemplateCases();
+            for (let i = 0; i < cases.length; i++) {
+                expectNoLegacyClassNamespace(cases[i].create());
+            }
         } finally {
             themeManager.setTheme(previousTheme);
         }
