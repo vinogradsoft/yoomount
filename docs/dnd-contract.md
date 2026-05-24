@@ -22,6 +22,8 @@ DnD не должен ломать component boundaries:
 ## Template markers
 
 DnD-атрибуты в шаблоне являются wiring markers, не domain identity.
+Полный inventory ролей и markers для замены верстки зафиксирован в
+`docs/template-contract.md`.
 
 Draggable root:
 

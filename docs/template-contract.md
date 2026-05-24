@@ -1,0 +1,285 @@
+# Template contract
+
+This document defines the stable wiring markers that custom component templates
+must preserve. It is meant for replacing the current HTML/CSS without changing
+runtime behavior.
+
+CSS classes, wrapper nesting, tag names, spacing, icons, and visual layout are
+presentation details unless a component explicitly reads them. The contract is
+the semantic wiring below.
+
+## Marker kinds
+
+### `data-ym-role`
+
+`data-ym-role` names a DOM role inside a component template.
+
+It is used for:
+- child projection through `RoleTemplate.roles`
+- component event delegation
+- local rendering targets such as label, icon, close button, or content host
+- DnD role fallback when `data-dnd-role` is absent
+- popup/menu hit testing
+
+Role names are component-local. A role named `default` or `items` in one
+component does not mean the same role in another component.
+
+### `data-dnd-draggable`
+
+`data-dnd-draggable` enables native drag listeners on the component root element.
+
+The drag format and permission logic still come from the component's
+`DraggableProgram`; the marker is only DOM wiring.
+
+### `data-dnd-draghandle`
+
+`data-dnd-draghandle` marks an optional handle inside a draggable root.
+
+If it exists, `DragEngine` uses it to gate drag start behavior. If it is omitted,
+the draggable root itself remains the drag surface.
+
+### `data-dnd-dropzone`
+
+`data-dnd-dropzone="name"` selects the drop-zone program through
+`component.getDropZoneProgram(name)`.
+
+The value must be a non-empty program name. Changing this value is a component
+contract change, not a visual refactor.
+
+### `data-dnd-role`
+
+`data-dnd-role="role"` declares the component child role used for DnD indexes
+and `dropCondition/drop` arguments.
+
+If it is omitted, `DragEngine` falls back to the same element's `data-ym-role`.
+
+## Global rules
+
+Custom templates may:
+- change CSS classes
+- change tag names
+- add visual wrappers
+- move role elements deeper in the component subtree
+- restyle controls and slots
+
+Custom templates must not:
+- remove required `data-ym-role` markers
+- rename role markers without changing the component contract
+- rename `data-dnd-dropzone` program names without changing the component API
+- change `data-dnd-role` values when component child roles stay the same
+- put a parent's DnD markers inside a child component's root subtree
+- rely on raw DOM child indexes as component indexes
+
+Only `RoleTemplate.roles` should define where children are projected. A DOM
+wrapper is not a component role until the template maps a role to it.
+
+## Current component markers
+
+### Frame
+
+Required roles:
+- `frame-root`
+- `frame-top`
+- `frame-left`
+- `frame-center`
+- `frame-right`
+- `frame-bottom`
+
+Child projection roles:
+- `top -> [data-ym-role="frame-top"]`
+- `left -> [data-ym-role="frame-left"]`
+- `center -> [data-ym-role="frame-center"]`
+- `right -> [data-ym-role="frame-right"]`
+- `bottom -> [data-ym-role="frame-bottom"]`
+
+`frame-middle-row` is currently present in HTML, but is not a component
+projection role.
+
+### MenuBar
+
+Required roles:
+- `menu-bar-root`
+
+Runtime event delegation expects direct or nested menu-bar items with:
+- `menu-bar-item-root`
+
+### MenuBarItem
+
+Required roles:
+- `menu-bar-item-root`
+- `menu-bar-item-title`
+
+`menu-bar-item-root` is also used by menu-bar click/hover delegation and
+menu-popup hit testing.
+
+### PopUpMenu
+
+Required roles:
+- `popup-menu-root`
+
+Popup/menu managers use `popup-menu-root` to detect whether pointer events are
+inside an open popup chain.
+
+### MenuItem
+
+Required roles:
+- `menu-item-root`
+- `menu-item-icon`
+- `menu-item-title`
+- `menu-item-info`
+
+Child projection roles:
+- `icon -> [data-ym-role="menu-item-icon"]`
+- `label -> [data-ym-role="menu-item-title"]`
+- `info -> [data-ym-role="menu-item-info"]`
+
+`menu-item-root` is used by popup hover/click delegation and outside-click
+detection.
+
+### Palettes
+
+Required roles:
+- `panel-root`
+- `panel-slots`
+- `panel-expand-trigger`
+- `panel-collapse-trigger`
+- `panel-minimize-trigger`
+
+Child projection role:
+- `default -> [data-ym-role="panel-slots"]`
+
+DnD markers:
+- `panel-slots` carries `data-dnd-dropzone="slots"`
+- `panel-slots` carries `data-dnd-role="default"`
+
+Selection event delegation expects hosted slots to expose:
+- `slot-root`
+- `slot-icon`
+
+### Instruments
+
+Required roles:
+- `panel-root`
+- `panel-slots`
+
+Child projection role:
+- `default -> [data-ym-role="panel-slots"]`
+
+Tool click delegation expects tools to expose:
+- `tool-root`
+
+### Slot
+
+Required roles:
+- `slot-root`
+- `slot-icon`
+- `slot-head`
+- `slot-title`
+- `slot-content`
+
+Child projection roles:
+- `head -> [data-ym-role="slot-head"]`
+- `control -> [data-ym-role="slot-content"]`
+
+DnD markers:
+- root carries `data-dnd-draggable`
+
+### Tool
+
+Required roles:
+- `tool-root`
+- `tool-icon`
+
+### IconButton and BasicButton
+
+Required roles:
+- `icon-button-root`
+
+### TabbedPane
+
+Required roles:
+- `tabs-container`
+- `workspace-container`
+
+Child projection roles:
+- `tabContainer -> [data-ym-role="tabs-container"]`
+- `editor -> [data-ym-role="workspace-container"]`
+
+### TabContainer
+
+Required roles:
+- `tabs-list`
+- `tabs-overflow-space`
+- `tabs-header-controls`
+
+Child projection roles:
+- `tabs -> [data-ym-role="tabs-list"]`
+- `tabHeaderControls -> [data-ym-role="tabs-header-controls"]`
+
+DnD markers:
+- `tabs-list` carries `data-dnd-dropzone="tabs"`
+- `tabs-list` carries `data-dnd-role="tabs"`
+
+`TabOverflowController` creates `tabs-overflow-trigger` dynamically inside
+`tabs-overflow-space`; custom templates must keep the host role.
+
+### Tab
+
+Required roles:
+- `tab-root`
+- `tab-icon`
+- `tab-title`
+- `tab-close-trigger`
+
+DnD markers:
+- root carries `data-dnd-draggable`
+- current default template has `data-dnd-draghandle` on the tab content wrapper
+
+### HorizontalDndStrip
+
+Required roles:
+- `horizontal-dnd-strip-root`
+- `horizontal-dnd-strip-items`
+
+Child projection role:
+- `items -> [data-ym-role="horizontal-dnd-strip-items"]`
+
+DnD markers:
+- `horizontal-dnd-strip-items` carries `data-dnd-dropzone="items"`
+- `horizontal-dnd-strip-items` carries `data-dnd-role="items"`
+
+### HorizontalDndItem
+
+Required roles:
+- `horizontal-dnd-item-root`
+- `horizontal-dnd-item-label`
+
+Child projection role:
+- `label -> [data-ym-role="horizontal-dnd-item-label"]`
+
+DnD markers:
+- root carries `data-dnd-draggable`
+
+### ExternalPluginHost
+
+Required roles:
+- `external-plugin-host`
+- `external-plugin-content`
+
+Child projection role:
+- `content -> [data-ym-role="external-plugin-content"]`
+
+External plugin wrappers may render any internal HTML inside
+`external-plugin-content`, but the host/content markers stay platform-owned.
+
+## Replacement flow
+
+When replacing a template:
+
+1. Keep the required roles for that component.
+2. Keep child projection roles or update the component's `RoleTemplate.roles`
+   deliberately.
+3. Keep DnD markers on the owner component's own DOM, not inside child roots.
+4. Verify DOM behavior through tests/smoke, not by matching old wrappers.
+5. Do not preserve old CSS classes unless the new CSS actually needs them.
+

@@ -345,6 +345,8 @@ child arrays.
 
 DnD template attributes are wiring markers, not domain identity.
 The detailed user-facing DnD program contract lives in `docs/dnd-contract.md`.
+The broader template marker inventory for layout replacement lives in
+`docs/template-contract.md`.
 
 For draggable roots:
 - `data-dnd-draggable` marks the DOM node where native drag listeners are installed
