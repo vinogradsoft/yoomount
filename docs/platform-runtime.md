@@ -754,6 +754,13 @@ instances, отклоняется как неоднозначное. Это пр
 использовать `meta.target` как ссылку на hosted plugin, а route owner при этом
 остается сама панель.
 
+Fan-out routes допускают несколько publishers для одного `name/family/room`.
+Это нужно для repeated runtime components: например несколько hidden task
+runtimes могут публиковать один lifecycle fact в одной room и не конфликтовать
+при регистрации. Для совместимости diagnostics сохраняет поле `publisher` как
+первого publisher-а; если publishers несколько, route table дополнительно
+показывает `publisherCount` и `publishers`.
+
 `BusRouter.getRouteDiagnostics(message)` и debug API
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteDiagnostics(message)` показывают, как
 runtime искал route: какая routing policy применена, разрешен ли fallback, какие
@@ -1220,6 +1227,16 @@ Planner output нормализуется на границе plugin как snap
 принятый план. Runtime handles с поведением, например component object в
 `WORKSPACE_OPEN_CONTEXT`, сохраняются ссылками: это явная executable reference,
 а не сериализуемая planning data.
+
+`TaskRuntime` может работать как hidden runtime participant. Он объявляет
+semantic commands `TASK_RUNTIME_RUN_TASK` и `TASK_RUNTIME_CANCEL_TASK` с
+`recordable: true` и `replayable: true`; owner routing выбирает конкретный
+runtime через `meta.target`, поэтому несколько task runtimes могут жить в одной
+room. Lifecycle сообщения `TASK_RUNTIME_TASK_QUEUED`,
+`TASK_RUNTIME_TASK_STARTED`, `TASK_RUNTIME_TASK_PROGRESS`,
+`TASK_RUNTIME_TASK_COMPLETED`, `TASK_RUNTIME_TASK_FAILED` и
+`TASK_RUNTIME_TASK_CANCELLED` являются semantic `fact` messages и публикуются
+как fan-out observations.
 
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`

@@ -1,5 +1,14 @@
 import {describe, expect, it, vi} from "vitest";
+import BusRouter from "../../src/bus/BusRouter.js";
 import TaskRuntime, {TASK_STATUSES} from "../../src/components/TaskRuntime.js";
+import {
+    TASK_RUNTIME_COMMAND_FAMILY,
+    TASK_RUNTIME_FACT_FAMILY,
+    TASK_RUNTIME_RUN_TASK,
+    TASK_RUNTIME_TASK_COMPLETED,
+    TASK_RUNTIME_TASK_QUEUED,
+    TASK_RUNTIME_TASK_STARTED
+} from "../../src/components/TaskRuntimeIntentNames.js";
 
 describe("TaskRuntime", () => {
 
@@ -122,6 +131,126 @@ describe("TaskRuntime", () => {
         });
         expect(cancelled.status).toBe(TASK_STATUSES.FAILED);
         expect(runtime.dispatch("unknown", {})).toBe(null);
+    });
+
+    it("accepts semantic run commands through addressable owner routing", () => {
+        let alpha = new TaskRuntime({
+            instanceId: "tasks-alpha",
+            room: "workspace.tasks"
+        });
+        let bravo = new TaskRuntime({
+            instanceId: "tasks-bravo",
+            room: "workspace.tasks"
+        });
+        let router = new BusRouter();
+
+        alpha.registerHandler("build", ({task}) => ({
+            contextId: task.activeContextId,
+            value: task.input.value
+        }));
+        bravo.registerHandler("build", () => ({
+            ignored: true
+        }));
+
+        router.registerPlugin(alpha);
+        router.registerPlugin(bravo);
+
+        expect(alpha.getTransportMessageDescriptors().accept[TASK_RUNTIME_RUN_TASK]).toMatchObject({
+            family: TASK_RUNTIME_COMMAND_FAMILY,
+            room: "workspace.tasks",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+
+        router.dispatch({
+            name: TASK_RUNTIME_RUN_TASK,
+            family: TASK_RUNTIME_COMMAND_FAMILY,
+            room: "workspace.tasks",
+            meta: {
+                target: {
+                    pluginId: "TaskRuntime",
+                    instanceId: "tasks-alpha"
+                },
+                task: {
+                    taskType: "build",
+                    input: {
+                        value: 7
+                    }
+                },
+                route: {
+                    activeContextId: "ctx-alpha",
+                    activeViewId: "visual"
+                }
+            }
+        });
+
+        expect(alpha.getTasks()).toHaveLength(1);
+        expect(alpha.getTasks()[0]).toMatchObject({
+            taskType: "build",
+            activeContextId: "ctx-alpha",
+            activeViewId: "visual",
+            status: TASK_STATUSES.COMPLETED,
+            output: {
+                contextId: "ctx-alpha",
+                value: 7
+            }
+        });
+        expect(bravo.getTasks()).toEqual([]);
+    });
+
+    it("publishes task lifecycle facts through transport sender", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let runtime = new TaskRuntime({
+            instanceId: "tasks-facts",
+            room: "workspace.tasks"
+        });
+        let router = new BusRouter();
+
+        router.setSender(sender);
+        router.registerPlugin(runtime);
+        runtime.registerHandler("build", () => ({
+            ok: true
+        }));
+
+        runtime.run({
+            taskType: "build"
+        });
+
+        expect(runtime.getTransportMessageDescriptors().publish[TASK_RUNTIME_TASK_COMPLETED]).toMatchObject({
+            family: TASK_RUNTIME_FACT_FAMILY,
+            room: "workspace.tasks",
+            semantic: "semantic",
+            transient: false
+        });
+        expect(sender.sendMessage.mock.calls.map((call) => call[0].body.name)).toEqual([
+            TASK_RUNTIME_TASK_QUEUED,
+            TASK_RUNTIME_TASK_STARTED,
+            TASK_RUNTIME_TASK_COMPLETED
+        ]);
+        expect(sender.sendMessage.mock.calls[2][0].body).toMatchObject({
+            name: TASK_RUNTIME_TASK_COMPLETED,
+            family: TASK_RUNTIME_FACT_FAMILY,
+            room: "workspace.tasks",
+            semantic: "semantic",
+            transient: false,
+            meta: {
+                source: {
+                    pluginId: "TaskRuntime",
+                    instanceId: "tasks-facts"
+                },
+                task: {
+                    taskType: "build",
+                    status: TASK_STATUSES.COMPLETED,
+                    output: {
+                        ok: true
+                    }
+                }
+            }
+        });
     });
 
 });

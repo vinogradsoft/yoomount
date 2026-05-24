@@ -7,6 +7,24 @@ export {default as ExternalPluginHost} from "../components/ExternalPluginHost";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
+export {
+    createTaskRuntimeJobMessage,
+    resolveTaskRuntimeMessageDescriptor,
+    TASK_RUNTIME_CANCEL_TASK,
+    TASK_RUNTIME_COMMAND_FAMILY,
+    TASK_RUNTIME_FACT_FAMILY,
+    TASK_RUNTIME_FACTS,
+    TASK_RUNTIME_INTENTS,
+    TASK_RUNTIME_MESSAGE_DESCRIPTORS,
+    TASK_RUNTIME_MESSAGE_SEMANTIC,
+    TASK_RUNTIME_RUN_TASK,
+    TASK_RUNTIME_TASK_CANCELLED,
+    TASK_RUNTIME_TASK_COMPLETED,
+    TASK_RUNTIME_TASK_FAILED,
+    TASK_RUNTIME_TASK_PROGRESS,
+    TASK_RUNTIME_TASK_QUEUED,
+    TASK_RUNTIME_TASK_STARTED
+} from "../components/TaskRuntimeIntentNames";
 export {default as Frame} from "../components/Frame";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuBar} from "../components/MenuBar";

@@ -107,19 +107,44 @@ export default class MessageSubscriptionHub {
 
     constructor() {
         this.subscribersByMessageName = new Map();
-        this.publisher = null;
+        this.publishers = [];
     }
 
     setPublisher(plugin = null) {
-        this.publisher = plugin;
+        return this.addPublisher(plugin);
+    }
+
+    addPublisher(plugin = null) {
+        if (plugin == null || this.publishers.indexOf(plugin) !== -1) {
+            return false;
+        }
+        this.publishers.push(plugin);
+        return true;
+    }
+
+    removePublisher(plugin = null) {
+        let index = this.publishers.indexOf(plugin);
+        if (index === -1) {
+            return false;
+        }
+        this.publishers.splice(index, 1);
+        return true;
+    }
+
+    getPublisherCount() {
+        return this.publishers.length;
     }
 
     getPublisher() {
-        return this.publisher;
+        return this.publishers.length > 0 ? this.publishers[0] : null;
     }
 
     getPublisherDiagnostics() {
-        return createSubscriberDiagnostics(this.publisher);
+        return createSubscriberDiagnostics(this.getPublisher());
+    }
+
+    getPublisherDiagnosticsList() {
+        return this.publishers.map((publisher) => createSubscriberDiagnostics(publisher));
     }
 
     subscribe(plugin, input, descriptor = null) {

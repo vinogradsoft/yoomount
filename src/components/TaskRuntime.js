@@ -1,3 +1,17 @@
+import {normalizeRuntimeTransportDescriptors} from "../bus/RuntimePluginContract";
+import {
+    createTaskRuntimeJobMessage,
+    resolveTaskRuntimeMessageDescriptor,
+    TASK_RUNTIME_CANCEL_TASK,
+    TASK_RUNTIME_RUN_TASK,
+    TASK_RUNTIME_TASK_CANCELLED,
+    TASK_RUNTIME_TASK_COMPLETED,
+    TASK_RUNTIME_TASK_FAILED,
+    TASK_RUNTIME_TASK_PROGRESS,
+    TASK_RUNTIME_TASK_QUEUED,
+    TASK_RUNTIME_TASK_STARTED
+} from "./TaskRuntimeIntentNames";
+
 function cloneValue(value) {
     if (typeof value === 'undefined') {
         return undefined;
@@ -29,9 +43,35 @@ export const TASK_STATUSES = Object.freeze({
     CANCELLED: 'cancelled'
 });
 
+const TASK_RUNTIME_EVENT_MESSAGES = Object.freeze({
+    taskQueued: TASK_RUNTIME_TASK_QUEUED,
+    taskStarted: TASK_RUNTIME_TASK_STARTED,
+    taskProgress: TASK_RUNTIME_TASK_PROGRESS,
+    taskCompleted: TASK_RUNTIME_TASK_COMPLETED,
+    taskFailed: TASK_RUNTIME_TASK_FAILED,
+    taskCancelled: TASK_RUNTIME_TASK_CANCELLED
+});
+
+function resolveObject(value) {
+    return value != null && typeof value === 'object' && !Array.isArray(value)
+        ? value
+        : null;
+}
+
 export default class TaskRuntime {
 
-    constructor({sessionId = null, documentType = null, resourceRef = null} = {}) {
+    constructor({
+        sessionId = null,
+        documentType = null,
+        resourceRef = null,
+        pluginId = 'TaskRuntime',
+        instanceId = null,
+        room = null
+    } = {}) {
+        this.pluginId = normalizeNullableString(pluginId) || 'TaskRuntime';
+        this.instanceId = normalizeNullableString(instanceId);
+        this.runtimeRoom = normalizeNullableString(room);
+        this.sender = null;
         this.sessionId = null;
         this.documentType = null;
         this.resourceRef = null;
@@ -44,6 +84,113 @@ export default class TaskRuntime {
             documentType: documentType,
             resourceRef: resourceRef
         });
+    }
+
+    getPluginId() {
+        return this.pluginId;
+    }
+
+    getName() {
+        return this.getInstanceId() || this.getPluginId();
+    }
+
+    getInstanceId() {
+        return this.instanceId;
+    }
+
+    getType() {
+        return 'hidden';
+    }
+
+    getRuntimeRoom() {
+        return this.runtimeRoom;
+    }
+
+    setSender(sender) {
+        this.sender = sender || null;
+    }
+
+    getSender() {
+        return this.sender;
+    }
+
+    getDefaultRuntimeProfile() {
+        return 'always-active';
+    }
+
+    getSupportedRuntimeProfiles() {
+        return ['always-active'];
+    }
+
+    getTransportMessageDescriptors() {
+        return normalizeRuntimeTransportDescriptors({
+            accept: {
+                [TASK_RUNTIME_RUN_TASK]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_RUN_TASK),
+                [TASK_RUNTIME_CANCEL_TASK]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_CANCEL_TASK)
+            },
+            publish: {
+                [TASK_RUNTIME_TASK_QUEUED]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_QUEUED),
+                [TASK_RUNTIME_TASK_STARTED]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_STARTED),
+                [TASK_RUNTIME_TASK_PROGRESS]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_PROGRESS),
+                [TASK_RUNTIME_TASK_COMPLETED]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_COMPLETED),
+                [TASK_RUNTIME_TASK_FAILED]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_FAILED),
+                [TASK_RUNTIME_TASK_CANCELLED]: resolveTaskRuntimeMessageDescriptor(TASK_RUNTIME_TASK_CANCELLED)
+            },
+            subscribe: {}
+        }, {
+            room: this.getRuntimeRoom()
+        });
+    }
+
+    getTransportHandlers() {
+        return {
+            accept: {
+                [TASK_RUNTIME_RUN_TASK]: this.acceptRunTask,
+                [TASK_RUNTIME_CANCEL_TASK]: this.acceptCancelTask
+            },
+            subscribe: {}
+        };
+    }
+
+    acceptRunTask(event) {
+        let payload = this.resolveTaskIntentPayload(event);
+        this.run(payload, {
+            route: this.resolveTaskIntentRoute(event)
+        });
+        return true;
+    }
+
+    acceptCancelTask(event) {
+        let payload = this.resolveTaskIntentPayload(event);
+        let taskId = payload != null && typeof payload === 'object'
+            ? payload.taskId
+            : payload;
+        let reason = payload != null && typeof payload === 'object'
+            ? payload.reason
+            : null;
+        return this.cancelTask(taskId, reason) != null;
+    }
+
+    resolveTaskIntentPayload(event = null) {
+        let meta = resolveObject(event != null ? event.meta : null);
+        if (meta == null) {
+            return {};
+        }
+        return resolveObject(meta.task)
+            || resolveObject(meta.payload)
+            || meta;
+    }
+
+    resolveTaskIntentRoute(event = null) {
+        let meta = resolveObject(event != null ? event.meta : null);
+        let explicitRoute = resolveObject(meta != null ? meta.route : null);
+        let source = explicitRoute || meta || {};
+        return {
+            sessionId: normalizeNullableString(source.sessionId),
+            documentType: normalizeNullableString(source.documentType),
+            activeContextId: normalizeNullableString(source.activeContextId),
+            activeViewId: normalizeNullableString(source.activeViewId)
+        };
     }
 
     updateSession({sessionId = undefined, documentType = undefined, resourceRef = undefined} = {}) {
@@ -398,5 +545,21 @@ export default class TaskRuntime {
                 listener[methodName](cloneValue(payload));
             }
         }
+        this.emitTransportFact(methodName, payload);
+    }
+
+    emitTransportFact(methodName, payload) {
+        let messageName = TASK_RUNTIME_EVENT_MESSAGES[methodName] || null;
+        let sender = this.getSender();
+        if (messageName == null || sender == null || typeof sender.sendMessage !== 'function') {
+            return false;
+        }
+
+        sender.sendMessage(createTaskRuntimeJobMessage(messageName, {
+            task: cloneValue(payload)
+        }, {
+            priority: 1
+        }));
+        return true;
     }
 }

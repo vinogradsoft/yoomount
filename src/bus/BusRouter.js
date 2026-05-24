@@ -274,15 +274,21 @@ export default class BusRouter {
             return;
         }
 
-        let hub = publicationHub instanceof MessageSubscriptionHub
-            ? publicationHub
-            : new MessageSubscriptionHub();
-        hub.setPublisher(plugin);
-
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
+            let route = this.resolveExactRoute(descriptor.name, descriptor.family, descriptor.room);
             this.assertPublishRoutingPolicy(descriptor);
-            this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+
+            if (route != null && !(route instanceof MessageSubscriptionHub)) {
+                this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+            }
+
+            let hub = route instanceof MessageSubscriptionHub
+                ? route
+                : publicationHub instanceof MessageSubscriptionHub
+                    ? publicationHub
+                    : new MessageSubscriptionHub();
+            hub.addPublisher(plugin);
             this.setRoute(descriptor.name, descriptor.family, descriptor.room, hub);
         }
     }
@@ -294,16 +300,24 @@ export default class BusRouter {
         }
 
         let publicationHub = null;
+        let retainedRoute = false;
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
             let route = this.resolveExactRoute(descriptor.name, descriptor.family, descriptor.room);
             if (publicationHub == null && route instanceof MessageSubscriptionHub) {
                 publicationHub = route;
             }
+            if (route instanceof MessageSubscriptionHub) {
+                route.removePublisher(plugin);
+                if (route.getPublisherCount() > 0) {
+                    retainedRoute = true;
+                    continue;
+                }
+            }
             this.deleteRoute(descriptor.name, descriptor.family, descriptor.room);
         }
 
-        if (clearSubscribers && publicationHub != null) {
+        if (clearSubscribers && publicationHub != null && retainedRoute !== true) {
             publicationHub.clear();
         }
 
@@ -653,6 +667,13 @@ export default class BusRouter {
         if (route instanceof MessageSubscriptionHub && typeof route.getSubscriptionDiagnostics === "function") {
             if (typeof route.getPublisherDiagnostics === "function") {
                 entry.publisher = route.getPublisherDiagnostics();
+            }
+            if (typeof route.getPublisherDiagnosticsList === "function") {
+                let publishers = route.getPublisherDiagnosticsList();
+                if (publishers.length > 1) {
+                    entry.publishers = publishers;
+                    entry.publisherCount = publishers.length;
+                }
             }
             let subscriptions = route.getSubscriptionDiagnostics(messageName);
             entry.subscriptionRouteCount = subscriptions.routeCount;

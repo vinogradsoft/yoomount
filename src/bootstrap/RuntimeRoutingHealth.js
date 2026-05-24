@@ -100,6 +100,21 @@ function appendSubscriberIdentityIssues(issues, route, routeIndex) {
     }
 }
 
+function appendPublisherIdentityIssues(issues, route, routeIndex) {
+    let publishers = Array.isArray(route != null ? route.publishers : null)
+        ? route.publishers
+        : [];
+
+    if (publishers.length === 0) {
+        appendRouteIdentityIssue(issues, route, routeIndex, "publisher", route != null ? route.publisher : null);
+        return;
+    }
+
+    for (let i = 0; i < publishers.length; i++) {
+        appendRouteIdentityIssue(issues, route, routeIndex, "publisher", publishers[i]);
+    }
+}
+
 export function createRoutingHealthDiagnostics(routeTable = null) {
     let routes = routeTable != null && Array.isArray(routeTable.routes)
         ? routeTable.routes
@@ -111,7 +126,7 @@ export function createRoutingHealthDiagnostics(routeTable = null) {
         if (route.routeType === "owner") {
             appendRouteIdentityIssue(issues, route, i, "owner", route.owner);
         } else if (route.routeType === "fan-out") {
-            appendRouteIdentityIssue(issues, route, i, "publisher", route.publisher);
+            appendPublisherIdentityIssues(issues, route, i);
             appendSubscriberIdentityIssues(issues, route, i);
         } else {
             issues.push(createRoutingDiagnosticIssue({

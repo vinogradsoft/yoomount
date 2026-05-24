@@ -682,6 +682,88 @@ describe("BusRouter", () => {
         expect(subscriber.handler).toHaveBeenCalledTimes(1);
     });
 
+    it("allows repeated publishers for the same fan-out route", () => {
+        let router = new BusRouter();
+        let firstPublisher = withRuntimeTarget(createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic"
+            }
+        }), {
+            pluginId: "TopicPublisher",
+            instanceId: "topicPublisherA"
+        });
+        let secondPublisher = withRuntimeTarget(createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic"
+            }
+        }), {
+            pluginId: "TopicPublisher",
+            instanceId: "topicPublisherB"
+        });
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            room: "workspace.topic"
+        });
+
+        router.registerPlugin(firstPublisher);
+        router.registerPlugin(secondPublisher);
+        router.subscribeDeclaredMessages(subscriber);
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic",
+            payload: {
+                version: 1
+            }
+        });
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(router.getRouteTableDiagnostics()).toMatchObject({
+            routes: expect.arrayContaining([
+                expect.objectContaining({
+                    name: "TOPIC_CHANGED",
+                    routeType: "fan-out",
+                    publisherCount: 2,
+                    publishers: [
+                        {
+                            pluginId: "TopicPublisher",
+                            instanceId: "topicPublisherA"
+                        },
+                        {
+                            pluginId: "TopicPublisher",
+                            instanceId: "topicPublisherB"
+                        }
+                    ]
+                })
+            ])
+        });
+
+        router.unregisterPlugin(firstPublisher);
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic",
+            payload: {
+                version: 2
+            }
+        });
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(2);
+        expect(router.getRouteTableDiagnostics()).toMatchObject({
+            routes: expect.arrayContaining([
+                expect.objectContaining({
+                    name: "TOPIC_CHANGED",
+                    publisher: {
+                        pluginId: "TopicPublisher",
+                        instanceId: "topicPublisherB"
+                    }
+                })
+            ])
+        });
+    });
+
     it("rejects subscriptions without explicit transport handlers", () => {
         let router = new BusRouter();
         let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
