@@ -111,6 +111,7 @@ export {
 } from "../bus/BusMessageDiagnostics";
 export {
     applyBusCausalityPolicy,
+    BUS_CAUSALITY_GRAPH_WARNING_CODES,
     BUS_CAUSALITY_POLICY_MODES,
     createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,

@@ -5,11 +5,13 @@ import Bus from "../../src/bus/Bus.js";
 import BusDispatcher from "../../src/bus/BusDispatcher.js";
 import {
     applyBusCausalityPolicy,
+    BUS_CAUSALITY_GRAPH_WARNING_CODES,
     createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,
     createBusCausalityPolicyStateDiagnostics,
     createBusCausalitySignature,
-    createBusCausalitySignatureDescriptor
+    createBusCausalitySignatureDescriptor,
+    normalizeBusCausalityPolicy
 } from "../../src/bus/BusCausalityPolicy.js";
 
 function createMessage({
@@ -436,6 +438,65 @@ describe("BusCausalityPolicy", () => {
         expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
             summary: {
                 trackedMessageCount: 1,
+                causalityWarningCount: 0
+            }
+        });
+    });
+
+    it("can promote configured graph warnings to blocking policy errors", () => {
+        let state = createBusCausalityPolicyState();
+        let policy = {
+            maxRepeatedSignaturePerCorrelation: 10,
+            blockGraphWarnings: ["self-causation", "causality-cycle"]
+        };
+
+        expect(normalizeBusCausalityPolicy({
+            blockGraphWarnings: true
+        }).blockGraphWarnings).toEqual(BUS_CAUSALITY_GRAPH_WARNING_CODES);
+
+        let preview = createBusCausalityPolicyMessageDiagnostics(createMessage({
+            name: "SELF",
+            messageId: "msg-self",
+            causationId: "msg-self"
+        }), state, policy);
+
+        expect(preview).toMatchObject({
+            ok: false,
+            reason: "causality-graph-warning",
+            wouldBlockGraphWarning: true,
+            blockedGraphWarnings: [{
+                code: "self-causation",
+                messageId: "msg-self",
+                causationId: "msg-self"
+            }],
+            causalityGraph: {
+                wouldSelfCause: true,
+                warningCount: 1
+            }
+        });
+        expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
+            summary: {
+                trackedMessageCount: 0,
+                causalityWarningCount: 0
+            }
+        });
+
+        expect(applyBusCausalityPolicy(createMessage({
+            name: "SELF",
+            messageId: "msg-self",
+            causationId: "msg-self"
+        }), state, policy)).toMatchObject({
+            ok: false,
+            reason: "causality-graph-warning",
+            blockedGraphWarnings: [{
+                code: "self-causation",
+                messageId: "msg-self",
+                causationId: "msg-self"
+            }]
+        });
+        expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
+            summary: {
+                trackedMessageCount: 0,
                 causalityWarningCount: 0
             }
         });

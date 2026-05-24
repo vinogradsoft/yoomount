@@ -817,8 +817,11 @@ ids.
 Replay preflight уже возвращает неблокирующие `causalityWarnings` для первых
 очевидных проблем: `self-causation`, `causality-cycle`,
 `causation-without-correlation` и `repeated-message-id` /
-`repeated-causality-key`. Эти предупреждения не делают preflight `ok: false`;
-жесткая policy появится только после явного проектирования правил replay.
+`repeated-causality-key`. По умолчанию эти предупреждения не делают preflight
+`ok: false`, потому что room-branch replay может легально начинаться с середины
+цепочки. Если runtime config задает
+`automation.causalityPolicy.blockGraphWarnings`, выбранные graph warnings
+становятся жесткой policy и попадают в `causalityPolicyErrors`.
 `summary.causality.warningGroups` группирует эти warnings по причине и
 показывает indexes, normalized names, correlation ids, message ids и causation
 ids, чтобы warning chain можно было прочитать без ручного обхода полного
@@ -848,7 +851,10 @@ signatures, `remaining`, `atLimit` и `overLimit`. Для каждой correlati
 snapshot также хранит bounded causality graph по `messageId -> causationId`:
 root ids, edges, orphan causations, duplicate message ids, self-causation и
 cycles. Эти graph warnings являются diagnostics и не блокируют delivery сами по
-себе; жесткая защита live loop-а остается на repeat-limit semantic signature.
+себе, пока policy явно не перечислит их в `blockGraphWarnings`. Значение `true`
+блокирует все известные graph warnings, массив строк блокирует только выбранные
+коды, например `["causality-cycle", "self-causation"]`. Repeat-limit semantic
+signature остается default-защитой от живого loop-а.
 Размер graph history ограничен `maxTrackedMessagesPerCorrelation` (`512` по
 умолчанию), чтобы long-running correlation не превращалась в unbounded memory.
 Для проверки конкретного message без побочных эффектов есть

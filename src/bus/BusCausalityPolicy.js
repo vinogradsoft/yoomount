@@ -14,6 +14,13 @@ export const BUS_CAUSALITY_POLICY_MODES = Object.freeze({
 export const DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT = 32;
 export const DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT = 256;
 export const DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT = 512;
+export const BUS_CAUSALITY_GRAPH_WARNING_CODES = Object.freeze([
+    "missing-message-id",
+    "repeated-message-id",
+    "orphan-causation",
+    "self-causation",
+    "causality-cycle"
+]);
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
@@ -29,6 +36,28 @@ function normalizeObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value)
         ? value
         : null;
+}
+
+function normalizeGraphWarningCode(value) {
+    return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function normalizeBlockedGraphWarnings(value) {
+    if (value === true) {
+        return BUS_CAUSALITY_GRAPH_WARNING_CODES.slice();
+    }
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    let result = [];
+    for (let i = 0; i < value.length; i++) {
+        let code = normalizeGraphWarningCode(value[i]);
+        if (code != null && result.indexOf(code) === -1) {
+            result.push(code);
+        }
+    }
+    return result;
 }
 
 function cloneStable(value) {
@@ -55,7 +84,8 @@ export function normalizeBusCausalityPolicy(input = null) {
             mode: BUS_CAUSALITY_POLICY_MODES.OFF,
             maxRepeatedSignaturePerCorrelation: DEFAULT_BUS_CAUSALITY_REPEAT_LIMIT,
             maxTrackedCorrelations: DEFAULT_BUS_CAUSALITY_CORRELATION_LIMIT,
-            maxTrackedMessagesPerCorrelation: DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT
+            maxTrackedMessagesPerCorrelation: DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT,
+            blockGraphWarnings: []
         };
     }
 
@@ -81,7 +111,8 @@ export function normalizeBusCausalityPolicy(input = null) {
         maxTrackedMessagesPerCorrelation: normalizePositiveInteger(
             source.maxTrackedMessagesPerCorrelation,
             DEFAULT_BUS_CAUSALITY_MESSAGE_LIMIT
-        )
+        ),
+        blockGraphWarnings: normalizeBlockedGraphWarnings(source.blockGraphWarnings)
     };
 }
 
@@ -153,6 +184,19 @@ function getCorrelationMessages(correlation = null) {
     return correlation != null && Array.isArray(correlation.messages)
         ? correlation.messages
         : [];
+}
+
+function collectBlockedGraphWarnings(graphPreview = null, policy = null) {
+    let blockedCodes = policy != null && Array.isArray(policy.blockGraphWarnings)
+        ? policy.blockGraphWarnings
+        : [];
+    if (blockedCodes.length === 0 || graphPreview == null || !Array.isArray(graphPreview.warnings)) {
+        return [];
+    }
+
+    return graphPreview.warnings.filter((warning) => {
+        return warning != null && blockedCodes.indexOf(warning.code) !== -1;
+    });
 }
 
 export function createBusCausalitySignatureDescriptor(message = null) {
@@ -309,6 +353,9 @@ export function createBusCausalityPolicyMessageDiagnostics(
             messageLimit: policy.maxTrackedMessagesPerCorrelation
         })
         : null;
+    let blockedGraphWarnings = collectBlockedGraphWarnings(graphPreview, policy);
+    let wouldBlockGraphWarning = blockedGraphWarnings.length > 0;
+    let ok = !wouldExceedLimit && !wouldBlockGraphWarning;
 
     return {
         policy: policy,
@@ -327,9 +374,13 @@ export function createBusCausalityPolicyMessageDiagnostics(
         overLimit: currentCount > limit,
         wouldReachLimit: enabled && correlationId != null && nextCount >= limit,
         wouldExceedLimit: wouldExceedLimit,
+        wouldBlockGraphWarning: wouldBlockGraphWarning,
+        blockedGraphWarnings: blockedGraphWarnings,
         causalityGraph: graphPreview,
-        ok: !wouldExceedLimit,
-        reason: wouldExceedLimit ? "causality-signature-repeat-limit" : null
+        ok: ok,
+        reason: wouldExceedLimit
+            ? "causality-signature-repeat-limit"
+            : wouldBlockGraphWarning ? "causality-graph-warning" : null
     };
 }
 
@@ -408,6 +459,26 @@ export function applyBusCausalityPolicy(message = null, state = createBusCausali
             signature: signature,
             count: count,
             limit: policy.maxRepeatedSignaturePerCorrelation
+        });
+    }
+
+    let graphPreview = createBusCausalityGraphPreview(getCorrelationMessages(correlation), message, {
+        nextIndex: Number.isInteger(correlation.nextMessageIndex)
+            ? correlation.nextMessageIndex
+            : null,
+        messageLimit: policy.maxTrackedMessagesPerCorrelation
+    });
+    let blockedGraphWarnings = collectBlockedGraphWarnings(graphPreview, policy);
+    if (blockedGraphWarnings.length > 0) {
+        return createBusCausalityPolicyDecision(false, "causality-graph-warning", {
+            policy: policy,
+            correlationId: correlationId,
+            signatureDescriptor: signatureDescriptor,
+            signature: signature,
+            count: count,
+            limit: policy.maxRepeatedSignaturePerCorrelation,
+            blockedGraphWarnings: blockedGraphWarnings,
+            causalityGraph: graphPreview
         });
     }
 

@@ -1487,6 +1487,117 @@ describe("BusReplay", () => {
         });
     });
 
+    it("blocks replay preflight when causality policy promotes graph warnings", async () => {
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            },
+            getCausalityPolicy() {
+                return {
+                    maxRepeatedSignaturePerCorrelation: 10,
+                    blockGraphWarnings: ["causality-cycle"]
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "LOOP_A",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_A",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-a",
+                        correlationId: "corr-loop",
+                        causationId: "msg-b"
+                    }
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_B",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_B",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-b",
+                        correlationId: "corr-loop",
+                        causationId: "msg-a"
+                    }
+                }
+            }
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records, {
+            allow: ["LOOP_A", "LOOP_B"]
+        });
+        let result = await replayBusRecords(bus, records, {
+            allow: ["LOOP_A", "LOOP_B"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.causalityWarnings).toEqual([
+            expect.objectContaining({
+                code: "causality-cycle",
+                index: 0
+            })
+        ]);
+        expect(preflight.causalityPolicyErrors).toEqual([
+            expect.objectContaining({
+                index: 1,
+                normalizedName: "LOOP_B",
+                reason: "causality-graph-warning",
+                correlationId: "corr-loop",
+                blockedGraphWarnings: [
+                    expect.objectContaining({
+                        code: "causality-cycle",
+                        cycleMessageIds: ["msg-a", "msg-b"]
+                    })
+                ],
+                decision: expect.objectContaining({
+                    reason: "causality-graph-warning"
+                })
+            })
+        ]);
+        expect(preflight.summary).toMatchObject({
+            ok: false,
+            blockingReasons: [{
+                reason: "causality-policy-error",
+                count: 1
+            }],
+            causality: {
+                policyErrorCount: 1,
+                policyErrorReasons: [{
+                    reason: "causality-graph-warning",
+                    count: 1
+                }]
+            }
+        });
+        expect(result).toEqual({
+            preflight: preflight,
+            replayedCount: 0,
+            replayedNames: [],
+            ok: false
+        });
+        expect(sent).toEqual([]);
+    });
+
     it("blocks replay preflight when the plan violates runtime causality policy", async () => {
         let sent = [];
         let bus = {

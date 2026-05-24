@@ -907,7 +907,8 @@ describe("PlatformBootstrap", () => {
                 automation: {
                     causalityPolicy: {
                         maxRepeatedSignaturePerCorrelation: 7,
-                        maxTrackedCorrelations: 11
+                        maxTrackedCorrelations: 11,
+                        blockGraphWarnings: ["causality-cycle"]
                     }
                 }
             },
@@ -919,7 +920,8 @@ describe("PlatformBootstrap", () => {
         expect(bus.getCausalityPolicy()).toMatchObject({
             mode: "throw",
             maxRepeatedSignaturePerCorrelation: 7,
-            maxTrackedCorrelations: 11
+            maxTrackedCorrelations: 11,
+            blockGraphWarnings: ["causality-cycle"]
         });
     });
 

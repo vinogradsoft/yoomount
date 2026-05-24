@@ -436,7 +436,7 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
         if (!decision.ok) {
             let count = normalizeInteger(decision.count, 0);
             let limit = normalizeInteger(decision.limit, 0);
-            errors.push({
+            let error = {
                 index: item.index,
                 normalizedName: item.normalizedName,
                 family: item.family,
@@ -451,7 +451,14 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
                 overLimit: count > limit,
                 overLimitBy: Math.max(count - limit, 0),
                 decision: decision
-            });
+            };
+            if (Array.isArray(decision.blockedGraphWarnings)) {
+                error.blockedGraphWarnings = cloneValue(decision.blockedGraphWarnings);
+            }
+            if (decision.causalityGraph != null) {
+                error.causalityGraph = cloneValue(decision.causalityGraph);
+            }
+            errors.push(error);
         }
     }
     return errors;
