@@ -135,6 +135,16 @@ export {
     passesBusMessageFilters
 } from "../bus/BusMessageFilterDecision";
 export {
+    matchRoomRule,
+    matchesRoomPath,
+    matchesRoomSet,
+    normalizeRoomMatchRule,
+    normalizeRoomPath,
+    resolveRoomPathChain,
+    resolveRoomRouteKeys,
+    ROOM_MATCH_SCOPES
+} from "../bus/RoomPath";
+export {
     BUS_MESSAGE_SEMANTIC_KINDS,
     createBusMessageSemanticDecision
 } from "../bus/BusMessageSemanticPolicy";

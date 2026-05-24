@@ -307,6 +307,61 @@ describe("BusReplayRemap", () => {
         ]);
     });
 
+    it("supports exact and wildcard room rules for scoped remap", () => {
+        let raw = {
+            head: "job",
+            body: {
+                name: "PATCH_SELECTION",
+                family: "command",
+                room: "editor.vector.selection.deep",
+                meta: {
+                    contextId: "ctx-old"
+                }
+            }
+        };
+
+        let decision = applyBusReplayRemap(raw, {
+            rules: [{
+                id: "exact-vector",
+                match: {
+                    rooms: ["=editor.vector"]
+                },
+                contextIds: {
+                    "ctx-old": "ctx-exact"
+                }
+            }, {
+                id: "direct-vector-child",
+                match: {
+                    rooms: ["editor.vector/*"]
+                },
+                contextIds: {
+                    "ctx-old": "ctx-child"
+                }
+            }, {
+                id: "deep-vector",
+                match: {
+                    rooms: ["editor.vector/**"]
+                },
+                contextIds: {
+                    "ctx-old": "ctx-deep"
+                }
+            }]
+        });
+
+        expect(decision.matchedRuleIds).toEqual(["deep-vector"]);
+        expect(decision.raw.body.meta.contextId).toBe("ctx-deep");
+        expect(decision.applied).toEqual([
+            {
+                kind: "contextId",
+                path: "meta.contextId",
+                from: "ctx-old",
+                to: "ctx-deep",
+                source: "rule",
+                ruleId: "deep-vector"
+            }
+        ]);
+    });
+
     it("summarizes remap applications and unused rules", () => {
         let diagnostics = createBusReplayRemapDiagnostics([{
             index: 0,

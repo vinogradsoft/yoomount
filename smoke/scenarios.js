@@ -722,6 +722,7 @@
             hasCreateBusReplayFilterSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayFilterSummary) === 'function',
             hasCreateBusReplayPolicyDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPolicyDiagnostics) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
+            hasRoomPathMatcher: typeof (yoomount && yoomount.bus && yoomount.bus.matchRoomRule) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
             hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
             hasThemeCreateRoleTemplate: typeof (yoomount && yoomount.theme && yoomount.theme.createRoleTemplate) === 'function',
@@ -814,6 +815,7 @@
             report.hasCreateBusReplayFilterSummary === true &&
             report.hasCreateBusReplayPolicyDiagnostics === true &&
             report.hasCreateBusReplayPreflightSummary === true &&
+            report.hasRoomPathMatcher === true &&
             report.hasComponentsNamespace === true &&
             report.hasThemeNamespace === true &&
             report.hasThemeCreateRoleTemplate === true &&

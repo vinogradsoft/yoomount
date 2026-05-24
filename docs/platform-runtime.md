@@ -874,7 +874,12 @@ Replay skipped records содержат `filterDecision`, построенный
 message: allow by name/family/room, exclude by name/family/room или отсутствие
 положительного match при `requirePositiveMatch`. Room filters работают как
 ветки: правило для `workspace.document` совпадает с
-`workspace.document.selection`. Если room filter участвовал в решении,
+`workspace.document.selection`. Явный exact match пишется как
+`=workspace.document` или `exact:workspace.document`; явная глубокая ветка -
+`branch:workspace.document` или `workspace.document/**`; прямой дочерний уровень
+- `workspace.document/*`. Эти правила обрабатываются общим room matcher-ом из
+public bus API: `matchRoomRule(...)`, `matchesRoomPath(...)`,
+`normalizeRoomMatchRule(...)`. Если room filter участвовал в решении,
 `filterDecision.roomMatches.allow` / `exclude` показывает конкретное правило
 room, которое совпало.
 Replay preflight дополнительно содержит `filterSummary`: общий счетчик records,
@@ -1095,8 +1100,12 @@ workspace logs.
 }
 ```
 
-`match.rooms` работает как room branch: rule для `editor.vector` применится к
-`editor.vector.selection`. `match.source` и `match.target` проверяют
+`match.rooms` работает через тот же room matcher, что и record/replay filters:
+plain rule `editor.vector` остается branch и применится к
+`editor.vector.selection`; `=editor.vector` / `exact:editor.vector` ограничит
+rule точной room, `editor.vector/**` оставит глубокую ветку, а
+`editor.vector/*` совпадет только с прямыми дочерними rooms. `match.source` и
+`match.target` проверяют
 `meta.source`/`meta.target` по `pluginIds` и `instanceIds`; эти поля намеренно
 plural, чтобы config не выглядел как runtime target. `rules[].id` после
 нормализации должен быть уникальным, иначе replay config отклоняется до

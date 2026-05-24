@@ -81,6 +81,49 @@ describe("BusMessageFilterDecision", () => {
         });
     });
 
+    it("supports exact and wildcard room rules", () => {
+        let classification = {
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document.selection.detail"
+        };
+
+        expect(createBusMessageFilterDecision(classification, {
+            allowRooms: new Set(["=workspace.document"]),
+            requirePositiveMatch: true
+        })).toEqual({
+            ok: false,
+            reason: "room-not-allowed",
+            positiveMatches: {
+                name: false,
+                family: false,
+                room: false
+            },
+            roomMatches: {
+                allow: null,
+                exclude: null
+            }
+        });
+
+        expect(createBusMessageFilterDecision(classification, {
+            allowRooms: new Set(["workspace.document/**"]),
+            excludeRooms: new Set(["workspace.document/*"]),
+            requirePositiveMatch: true
+        })).toEqual({
+            ok: true,
+            reason: null,
+            positiveMatches: {
+                name: false,
+                family: false,
+                room: true
+            },
+            roomMatches: {
+                allow: "workspace.document/**",
+                exclude: null
+            }
+        });
+    });
+
     it("reports missing positive match when replay requires an allow rule", () => {
         expect(createBusMessageFilterDecision({
             normalizedName: "DOCUMENT_SAVE",
