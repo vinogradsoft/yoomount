@@ -22,6 +22,14 @@ export const BUS_CAUSALITY_GRAPH_WARNING_CODES = Object.freeze([
     "causality-cycle"
 ]);
 
+const BUS_CAUSALITY_POLICY_KEYS = Object.freeze([
+    "enabled",
+    "mode",
+    "maxRepeatedSignaturePerCorrelation",
+    "maxTrackedCorrelations",
+    "maxTrackedMessagesPerCorrelation"
+]);
+
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
@@ -57,6 +65,28 @@ function normalizeBlockedGraphWarnings(value) {
             result.push(code);
         }
     }
+    return result;
+}
+
+function hasOwnProperty(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function mergeUniqueStringArray(...inputs) {
+    let result = [];
+    let seen = new Set();
+
+    for (let i = 0; i < inputs.length; i++) {
+        let values = normalizeBlockedGraphWarnings(inputs[i]);
+        for (let j = 0; j < values.length; j++) {
+            if (seen.has(values[j])) {
+                continue;
+            }
+            seen.add(values[j]);
+            result.push(values[j]);
+        }
+    }
+
     return result;
 }
 
@@ -114,6 +144,43 @@ export function normalizeBusCausalityPolicy(input = null) {
         ),
         blockGraphWarnings: normalizeBlockedGraphWarnings(source.blockGraphWarnings)
     };
+}
+
+export function mergeBusCausalityPolicyConfig(base = null, override = null, {
+    blockGraphWarnings = "replace"
+} = {}) {
+    let baseObject = normalizeObject(base);
+    let overrideObject = normalizeObject(override);
+    if (override === false) {
+        return normalizeBusCausalityPolicy(false);
+    }
+
+    let merged = {};
+    for (let i = 0; i < BUS_CAUSALITY_POLICY_KEYS.length; i++) {
+        let key = BUS_CAUSALITY_POLICY_KEYS[i];
+        if (hasOwnProperty(baseObject, key)) {
+            merged[key] = baseObject[key];
+        }
+        if (hasOwnProperty(overrideObject, key)) {
+            merged[key] = overrideObject[key];
+        }
+    }
+
+    if (hasOwnProperty(baseObject, "blockGraphWarnings")
+        || hasOwnProperty(overrideObject, "blockGraphWarnings")) {
+        if (blockGraphWarnings === "merge") {
+            merged.blockGraphWarnings = mergeUniqueStringArray(
+                baseObject != null ? baseObject.blockGraphWarnings : null,
+                overrideObject != null ? overrideObject.blockGraphWarnings : null
+            );
+        } else if (hasOwnProperty(overrideObject, "blockGraphWarnings")) {
+            merged.blockGraphWarnings = normalizeBlockedGraphWarnings(overrideObject.blockGraphWarnings);
+        } else {
+            merged.blockGraphWarnings = normalizeBlockedGraphWarnings(baseObject.blockGraphWarnings);
+        }
+    }
+
+    return normalizeBusCausalityPolicy(merged);
 }
 
 export function createBusCausalityPolicyState() {

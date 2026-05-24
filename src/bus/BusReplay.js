@@ -19,7 +19,8 @@ import {resolveReplayContributionRegistry} from "./ReplayContributionRegistry";
 import {collectBusCausalityCycles} from "./BusCausalityGraph";
 import {
     applyBusCausalityPolicy,
-    createBusCausalityPolicyState
+    createBusCausalityPolicyState,
+    mergeBusCausalityPolicyConfig
 } from "./BusCausalityPolicy";
 import {createBusTraceDiagnostics} from "./BusTraceDiagnostics";
 import {createBusRouteDiagnosticSummary} from "./BusMessageDiagnostics";
@@ -50,6 +51,10 @@ function isPlainObject(value) {
 
 function normalizeInteger(value, fallback = 0) {
     return Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+function hasOwnProperty(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
 }
 
 function getBusReplayConfig(bus = null) {
@@ -139,14 +144,26 @@ function getReplayContributionRegistry(options = {}, bus = null) {
 function createReplayContext(bus = null, options = {}) {
     let resolvedOptions = mergeReplayOptions(bus, options);
     let registry = getReplayContributionRegistry(resolvedOptions, bus);
+    let explicitCausalityPolicy = hasOwnProperty(resolvedOptions, "causalityPolicy")
+        ? cloneValue(resolvedOptions.causalityPolicy)
+        : undefined;
     let contributionPolicy = typeof registry.getReplayPolicyConfig === "function"
         ? registry.getReplayPolicyConfig({
             bus: bus,
             options: resolvedOptions
         })
         : null;
+    let contributionCausalityPolicy = hasOwnProperty(contributionPolicy, "causalityPolicy")
+        ? cloneValue(contributionPolicy.causalityPolicy)
+        : undefined;
 
     resolvedOptions = applyReplayPolicyDefaults(resolvedOptions, contributionPolicy);
+    if (typeof contributionCausalityPolicy !== "undefined") {
+        resolvedOptions.policyPackCausalityPolicy = contributionCausalityPolicy;
+    }
+    if (typeof explicitCausalityPolicy !== "undefined") {
+        resolvedOptions.causalityPolicy = explicitCausalityPolicy;
+    }
 
     let contributionRemap = typeof registry.getReplayRemapConfig === "function"
         ? registry.getReplayRemapConfig({
@@ -412,18 +429,40 @@ function collectCausalityWarnings(plan = []) {
     return warnings;
 }
 
-function resolveReplayCausalityPolicy(bus = null, options = {}) {
-    if (options != null && typeof options === "object" && Object.prototype.hasOwnProperty.call(options, "causalityPolicy")) {
-        return options.causalityPolicy;
-    }
-
-    return bus != null && typeof bus.getCausalityPolicy === "function"
+function resolveReplayCausalityPolicyDescriptor(bus = null, options = {}) {
+    let runtimePolicy = bus != null && typeof bus.getCausalityPolicy === "function"
         ? bus.getCausalityPolicy()
         : null;
+    let hasPolicyPack = hasOwnProperty(options, "policyPackCausalityPolicy");
+    let hasExplicit = hasOwnProperty(options, "causalityPolicy");
+    let policy = runtimePolicy;
+
+    if (hasPolicyPack) {
+        policy = mergeBusCausalityPolicyConfig(policy, options.policyPackCausalityPolicy, {
+            blockGraphWarnings: "merge"
+        });
+    }
+    if (hasExplicit) {
+        policy = mergeBusCausalityPolicyConfig(policy, options.causalityPolicy, {
+            blockGraphWarnings: "replace"
+        });
+    }
+
+    return {
+        policy: policy,
+        sources: {
+            runtime: runtimePolicy != null,
+            policyPack: hasPolicyPack,
+            explicit: hasExplicit
+        }
+    };
 }
 
-function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
-    let policy = resolveReplayCausalityPolicy(bus, options);
+function collectCausalityPolicyErrors(plan = [], bus = null, options = {}, policyDescriptor = null) {
+    policyDescriptor = policyDescriptor != null
+        ? policyDescriptor
+        : resolveReplayCausalityPolicyDescriptor(bus, options);
+    let policy = policyDescriptor.policy;
     if (policy == null) {
         return [];
     }
@@ -450,6 +489,7 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
                 remaining: Math.max(limit - count, 0),
                 overLimit: count > limit,
                 overLimitBy: Math.max(count - limit, 0),
+                policySources: policyDescriptor.sources,
                 decision: decision
             };
             if (Array.isArray(decision.blockedGraphWarnings)) {
@@ -526,7 +566,8 @@ function createBusReplayPreflightFromContext(bus, records, context) {
     let missingHandlers = [];
     let traceDiagnostics = createBusTraceDiagnostics(normalized.plan);
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
-    let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions);
+    let causalityPolicy = resolveReplayCausalityPolicyDescriptor(bus, resolvedOptions);
+    let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions, causalityPolicy);
     let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
     let remapPolicyErrors = remapDiagnostics.conflicts;
     let filterSummary = createBusReplayFilterSummary({
@@ -579,6 +620,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         validationErrors: validationErrors,
         traceDiagnostics: traceDiagnostics,
         causalityWarnings: causalityWarnings,
+        causalityPolicy: causalityPolicy,
         causalityPolicyErrors: causalityPolicyErrors,
         remapPolicyErrors: remapPolicyErrors,
         remapDiagnostics: remapDiagnostics,

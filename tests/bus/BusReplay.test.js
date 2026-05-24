@@ -1598,6 +1598,132 @@ describe("BusReplay", () => {
         expect(sent).toEqual([]);
     });
 
+    it("uses policy pack causality defaults and lets explicit replay options override them", async () => {
+        let sent = [];
+        let registry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "loop-policy",
+                getReplayPolicyConfig() {
+                    return {
+                        allow: ["LOOP_A", "LOOP_B"],
+                        causalityPolicy: {
+                            blockGraphWarnings: ["causality-cycle"]
+                        }
+                    };
+                },
+                createReplayValidationSession() {
+                    return {
+                        validate() {
+                            return null;
+                        },
+                        consume() {
+                        }
+                    };
+                },
+                createReplayRuntimeSession() {
+                    return {
+                        snapshot() {
+                            return null;
+                        },
+                        async waitForEffect() {
+                        },
+                        consume() {
+                        }
+                    };
+                }
+            }]
+        });
+        let bus = {
+            getReplayContributionRegistry() {
+                return registry;
+            },
+            getCausalityPolicy() {
+                return {
+                    maxRepeatedSignaturePerCorrelation: 10
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "LOOP_A",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_A",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-a",
+                        correlationId: "corr-loop",
+                        causationId: "msg-b"
+                    }
+                }
+            }
+        }, {
+            phase: "send",
+            normalizedName: "LOOP_B",
+            raw: {
+                head: "job",
+                body: {
+                    name: "LOOP_B",
+                    family: "command",
+                    room: "workspace.loop",
+                    meta: {
+                        messageId: "msg-b",
+                        correlationId: "corr-loop",
+                        causationId: "msg-a"
+                    }
+                }
+            }
+        }];
+
+        let blocked = createBusReplayPreflight(bus, records);
+
+        expect(blocked.ok).toBe(false);
+        expect(blocked.causalityPolicyErrors).toEqual([expect.objectContaining({
+            reason: "causality-graph-warning",
+            policySources: {
+                runtime: true,
+                policyPack: true,
+                explicit: false
+            }
+        })]);
+        expect(blocked.summary.causality.policySources).toEqual({
+            runtime: true,
+            policyPack: true,
+            explicit: false,
+            blockGraphWarnings: ["causality-cycle"]
+        });
+
+        let allowed = await replayBusRecords(bus, records, {
+            causalityPolicy: {
+                blockGraphWarnings: []
+            }
+        });
+
+        expect(allowed.ok).toBe(true);
+        expect(allowed.preflight.summary.causality.policySources).toEqual({
+            runtime: true,
+            policyPack: true,
+            explicit: true,
+            blockGraphWarnings: []
+        });
+        expect(sent.map((raw) => raw.body.name)).toEqual(["LOOP_A", "LOOP_B"]);
+    });
+
     it("blocks replay preflight when the plan violates runtime causality policy", async () => {
         let sent = [];
         let bus = {

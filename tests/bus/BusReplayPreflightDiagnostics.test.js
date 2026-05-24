@@ -266,6 +266,12 @@ describe("BusReplayPreflightDiagnostics", () => {
                     overLimit: true,
                     overLimitBy: 1
                 }],
+                policySources: {
+                    runtime: false,
+                    policyPack: false,
+                    explicit: false,
+                    blockGraphWarnings: []
+                },
                 trace: {
                     totalRecords: 2,
                     traced: 2,

@@ -1,3 +1,8 @@
+import {
+    mergeBusCausalityPolicyConfig,
+    normalizeBusCausalityPolicy
+} from "./BusCausalityPolicy";
+
 const ARRAY_KEYS = Object.freeze([
     "allow",
     "allowFamilies",
@@ -10,6 +15,10 @@ const ARRAY_KEYS = Object.freeze([
 
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasOwnProperty(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
 }
 
 function normalizeString(value) {
@@ -72,6 +81,10 @@ export function normalizeReplayPolicyConfig(input = null) {
         normalized[key] = normalizeStringArray(source[key]);
     }
 
+    if (hasOwnProperty(source, "causalityPolicy")) {
+        normalized.causalityPolicy = normalizeBusCausalityPolicy(source.causalityPolicy);
+    }
+
     return normalized;
 }
 
@@ -85,6 +98,16 @@ export function mergeReplayPolicyConfig(base = null, override = null) {
     for (let i = 0; i < ARRAY_KEYS.length; i++) {
         let key = ARRAY_KEYS[i];
         merged[key] = mergeStringArray(left[key], right[key]);
+    }
+
+    if (hasOwnProperty(base, "causalityPolicy") || hasOwnProperty(override, "causalityPolicy")) {
+        merged.causalityPolicy = mergeBusCausalityPolicyConfig(
+            hasOwnProperty(base, "causalityPolicy") ? base.causalityPolicy : null,
+            hasOwnProperty(override, "causalityPolicy") ? override.causalityPolicy : null,
+            {
+                blockGraphWarnings: "merge"
+            }
+        );
     }
 
     return normalizeReplayPolicyConfig(merged);
@@ -111,4 +134,3 @@ export function applyReplayPolicyDefaults(config = null, defaults = null) {
 
     return merged;
 }
-

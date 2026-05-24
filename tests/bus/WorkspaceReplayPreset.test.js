@@ -66,6 +66,11 @@ describe("WorkspaceReplayPreset", () => {
         });
         expect(WORKSPACE_REPLAY_PRESET.policyPack).toBeDefined();
         expect(registry.getDefaultMacroRecordAllowlist()).toEqual(["WORKSPACE_OPEN_CONTEXT"]);
+        expect(registry.getReplayPolicyConfig()).toMatchObject({
+            causalityPolicy: {
+                blockGraphWarnings: ["causality-cycle"]
+            }
+        });
     });
 
 });

@@ -723,6 +723,14 @@ export const WORKSPACE_REPLAY_POLICY_PACK = Object.freeze({
         return new WorkspaceRecorderSession(context);
     },
 
+    getReplayPolicyConfig() {
+        return {
+            causalityPolicy: {
+                blockGraphWarnings: ["causality-cycle"]
+            }
+        };
+    },
+
     createReplayValidationSession(context = {}) {
         return new WorkspaceReplayValidationSession(context);
     },

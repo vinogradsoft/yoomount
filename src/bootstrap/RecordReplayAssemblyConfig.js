@@ -1,6 +1,7 @@
 import {BUS_RECORDER_MODES} from "../bus/BusRecorder";
 import {listBusRecordableFamilyProfiles} from "../bus/BusRecordableFamilyPolicy";
 import {normalizeBusReplayRemapConfig} from "../bus/BusReplayRemap";
+import {normalizeBusCausalityPolicy} from "../bus/BusCausalityPolicy";
 
 export const RECORD_REPLAY_RECORDER_PHASES = Object.freeze([
     "send",
@@ -18,6 +19,10 @@ export const RECORD_REPLAY_RECORDABLE_PROFILES = Object.freeze(listBusRecordable
 
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasOwnProperty(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
 }
 
 function normalizeNullableString(value) {
@@ -121,7 +126,7 @@ export function normalizeReplayConfig(input = null) {
     let source = isPlainObject(input) ? input : {};
     let allow = normalizeStringArray(source.allow);
 
-    return {
+    let config = {
         allowlistProfile: normalizeNullableString(source.allowlistProfile) || "default",
         allow: allow,
         allowFamilies: normalizeStringArray(source.allowFamilies),
@@ -133,6 +138,12 @@ export function normalizeReplayConfig(input = null) {
         includeTransient: normalizeBoolean(source.includeTransient, false),
         delayMs: normalizePositiveInteger(source.delayMs) || 0
     };
+
+    if (hasOwnProperty(source, "causalityPolicy")) {
+        config.causalityPolicy = normalizeBusCausalityPolicy(source.causalityPolicy);
+    }
+
+    return config;
 }
 
 export function normalizeRecordReplayDebugConfig(input = null) {

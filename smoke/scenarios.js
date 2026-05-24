@@ -717,6 +717,7 @@
             hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
             hasCreateBusMessageDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusMessageDiagnostics) === 'function',
             hasCausalityGraphWarningCodes: Array.isArray(yoomount && yoomount.bus && yoomount.bus.BUS_CAUSALITY_GRAPH_WARNING_CODES),
+            hasMergeBusCausalityPolicyConfig: typeof (yoomount && yoomount.bus && yoomount.bus.mergeBusCausalityPolicyConfig) === 'function',
             hasCreateBusRecorderSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusRecorderSummary) === 'function',
             hasCreateBusReplayFilterSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayFilterSummary) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
@@ -807,6 +808,7 @@
             report.hasSyncBusDispatchState === true &&
             report.hasCreateBusMessageDiagnostics === true &&
             report.hasCausalityGraphWarningCodes === true &&
+            report.hasMergeBusCausalityPolicyConfig === true &&
             report.hasCreateBusRecorderSummary === true &&
             report.hasCreateBusReplayFilterSummary === true &&
             report.hasCreateBusReplayPreflightSummary === true &&

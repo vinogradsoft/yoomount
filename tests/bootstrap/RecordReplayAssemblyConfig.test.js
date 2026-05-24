@@ -41,6 +41,9 @@ describe("RecordReplayAssemblyConfig", () => {
                         }
                     }]
                 },
+                causalityPolicy: {
+                    blockGraphWarnings: ["causality-cycle"]
+                },
                 delayMs: 10
             },
             recorder: {
@@ -101,6 +104,13 @@ describe("RecordReplayAssemblyConfig", () => {
                     }]
                 },
                 includeTransient: true,
+                causalityPolicy: {
+                    mode: "throw",
+                    maxRepeatedSignaturePerCorrelation: 32,
+                    maxTrackedCorrelations: 256,
+                    maxTrackedMessagesPerCorrelation: 512,
+                    blockGraphWarnings: ["causality-cycle"]
+                },
                 delayMs: 10
             },
             recorder: {

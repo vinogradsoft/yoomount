@@ -998,6 +998,14 @@ policy pack, который читает live `PluginDefinitionRegistry`, поэ
 plugin из `layout.children` может объявить `recordable/replayable` в runtime
 transport descriptor и попадет в default recorder/replay allowlist без отдельной
 manifest assembly записи.
+Replay policy pack может также вернуть `causalityPolicy` из
+`getReplayPolicyConfig({bus, options})`. Effective policy собирается слоями:
+runtime `automation.causalityPolicy`, затем defaults из policy pack, затем явные
+replay options (`automation.recordReplay.replay.causalityPolicy` или options,
+переданные в replay API). Pack defaults могут усиливать проверку, но точечный
+replay call может явно заменить список `blockGraphWarnings`. Workspace pack по
+умолчанию добавляет только `["causality-cycle"]`: orphan/self warnings остаются
+diagnostics, потому что room-branch replay может начинаться с середины цепочки.
 
 Workspace planning intents (`WORKSPACE_OPEN_CONTEXT`,
 `WORKSPACE_SELECT_CONTEXT`, `WORKSPACE_CLOSE_CONTEXT`,
@@ -1102,7 +1110,7 @@ Replay policy pack может добавить remap программно чер
 явный remap из env/options; scoped rules применяются после global maps, поэтому
 plugin/group pack может задавать default policy, а конкретная сборка может
 переопределить ее своим rule.
-Replay policy pack также может добавить фильтры через
+Replay policy pack также может добавить фильтры и causality defaults через
 `getRecorderPolicyConfig({cfg, bus})` и `getReplayPolicyConfig({bus, options})`,
 а replay-only allowlist - через `getDefaultMacroReplayAllowlist()`. Старый
 `getDefaultMacroRecordAllowlist()` остается совместимым fallback для replay

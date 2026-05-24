@@ -11,6 +11,7 @@ import {
     createBusCausalityPolicyStateDiagnostics,
     createBusCausalitySignature,
     createBusCausalitySignatureDescriptor,
+    mergeBusCausalityPolicyConfig,
     normalizeBusCausalityPolicy
 } from "../../src/bus/BusCausalityPolicy.js";
 
@@ -499,6 +500,36 @@ describe("BusCausalityPolicy", () => {
                 trackedMessageCount: 0,
                 causalityWarningCount: 0
             }
+        });
+    });
+
+    it("merges causality policy defaults while letting explicit warning lists replace defaults", () => {
+        let runtimeAndPack = mergeBusCausalityPolicyConfig({
+            maxRepeatedSignaturePerCorrelation: 7,
+            blockGraphWarnings: ["self-causation"]
+        }, {
+            blockGraphWarnings: ["causality-cycle"]
+        }, {
+            blockGraphWarnings: "merge"
+        });
+
+        expect(runtimeAndPack).toMatchObject({
+            maxRepeatedSignaturePerCorrelation: 7,
+            blockGraphWarnings: ["self-causation", "causality-cycle"]
+        });
+
+        expect(mergeBusCausalityPolicyConfig(runtimeAndPack, {
+            blockGraphWarnings: []
+        }, {
+            blockGraphWarnings: "replace"
+        })).toMatchObject({
+            maxRepeatedSignaturePerCorrelation: 7,
+            blockGraphWarnings: []
+        });
+
+        expect(mergeBusCausalityPolicyConfig(runtimeAndPack, false)).toMatchObject({
+            mode: "off",
+            blockGraphWarnings: []
         });
     });
 

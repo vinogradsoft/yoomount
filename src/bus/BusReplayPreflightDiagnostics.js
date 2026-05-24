@@ -245,7 +245,27 @@ function createPolicyErrorLimitStateSummary(errors = []) {
     };
 }
 
-function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = [], traceDiagnostics = null) {
+function createCausalityPolicySourceSummary(causalityPolicy = null) {
+    let descriptor = resolveObject(causalityPolicy);
+    let sources = resolveObject(descriptor != null ? descriptor.sources : null);
+    let policy = resolveObject(descriptor != null ? descriptor.policy : null);
+
+    return {
+        runtime: sources != null && sources.runtime === true,
+        policyPack: sources != null && sources.policyPack === true,
+        explicit: sources != null && sources.explicit === true,
+        blockGraphWarnings: Array.isArray(policy != null ? policy.blockGraphWarnings : null)
+            ? policy.blockGraphWarnings.slice()
+            : []
+    };
+}
+
+function createCausalitySummary(
+    causalityWarnings = [],
+    causalityPolicyErrors = [],
+    traceDiagnostics = null,
+    causalityPolicy = null
+) {
     return {
         warningCount: causalityWarnings.length,
         warningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
@@ -259,6 +279,7 @@ function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = 
         ),
         policyErrorLimitState: createPolicyErrorLimitStateSummary(causalityPolicyErrors),
         policyErrorSignatures: createPolicyErrorSignatureSummary(causalityPolicyErrors),
+        policySources: createCausalityPolicySourceSummary(causalityPolicy),
         trace: createCausalityTraceSummary(traceDiagnostics)
     };
 }
@@ -414,6 +435,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
     let causalityPolicyErrors = resolveArray(source != null ? source.causalityPolicyErrors : null);
     let remapPolicyErrors = resolveArray(source != null ? source.remapPolicyErrors : null);
     let causalityWarnings = resolveArray(source != null ? source.causalityWarnings : null);
+    let causalityPolicy = resolveObject(source != null ? source.causalityPolicy : null);
     let traceDiagnostics = resolveObject(source != null ? source.traceDiagnostics : null);
     let routeDiagnostics = resolveArray(source != null ? source.routeDiagnostics : null);
     let filterSummary = resolveObject(source != null ? source.filterSummary : null);
@@ -464,7 +486,12 @@ export function createBusReplayPreflightSummary(preflight = null) {
         remapPolicyReasons: countBy(remapPolicyErrors, "reason", (item) => item != null ? item.code : null),
         causalityWarningCount: causalityWarnings.length,
         causalityWarningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
-        causality: createCausalitySummary(causalityWarnings, causalityPolicyErrors, traceDiagnostics),
+        causality: createCausalitySummary(
+            causalityWarnings,
+            causalityPolicyErrors,
+            traceDiagnostics,
+            causalityPolicy
+        ),
         remap: createRemapSummary(remapDiagnostics),
         rooms: createRoomCoverageSummary(routeDiagnostics, skipped),
         filter: createFilterSummary(filterSummary, skipped),
