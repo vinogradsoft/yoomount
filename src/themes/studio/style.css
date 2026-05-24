@@ -910,9 +910,10 @@ body {
 }
 .studio-tab__close::before {
   content: "×";
+  display: block;
   font-size: 16px;
   line-height: 1;
-  transform: translateY(0px);
+  text-align: center;
 }
 .studio-tab__close {
   inline-size: 16px;
@@ -923,8 +924,9 @@ body {
   border: 0;
   border-radius: 999px;
 
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 
   flex-shrink: 0;
 
