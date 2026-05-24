@@ -84,6 +84,10 @@ function loadDistEnv(name) {
     return JSON.parse(readFileSync(new URL("../../dist/env/" + name + ".json", import.meta.url), "utf8"));
 }
 
+function loadSmokeRunnerHtml() {
+    return readFileSync("smoke/runner.html", "utf8");
+}
+
 function collectComponentNodes(node, output = []) {
     if (node == null || typeof node !== "object") {
         return output;
@@ -1410,7 +1414,7 @@ describe("PlatformBootstrap", () => {
             },
             styles: {
                 css: [{
-                    href: "/src/style.css",
+                    href: STUDIO_THEME_STYLE_HREF,
                     rel: "stylesheet"
                 }]
             },
@@ -1757,7 +1761,7 @@ describe("PlatformBootstrap", () => {
             },
             styles: {
                 css: [{
-                    href: "/src/style.css",
+                    href: STUDIO_THEME_STYLE_HREF,
                     rel: "stylesheet"
                 }]
             },
@@ -2139,6 +2143,14 @@ describe("PlatformBootstrap", () => {
             });
             expect(runtimeConfig.getThemeConfig().templates.Frame.html).toContain("studio-page__frame");
         }
+    });
+
+    it("keeps smoke runner free of legacy app stylesheet wiring", () => {
+        let html = loadSmokeRunnerHtml();
+
+        expect(html).not.toContain("/src/style.css");
+        expect(html).not.toContain("cmln-");
+        expect(html).toContain("/dist/yoomount.js");
     });
 
     it("builds distributed env with independent workspace and inspector tabbed panes", () => {
