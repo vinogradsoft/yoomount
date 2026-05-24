@@ -14,6 +14,9 @@ import {
     PLANNING_REQUEST_BUILT,
     PLANNING_REQUEST_FAMILY
 } from "../../src/planning/PlanningMessageNames.js";
+import {
+    WORKSPACE_SET_ACTIVE_VIEW
+} from "../../src/planning/WorkspacePlanningIntentNames.js";
 
 function createWorkspaceHost() {
     return {
@@ -129,6 +132,142 @@ describe("PlanningPlugin", () => {
             room: "workspace.right",
             preferInstanceId: "rightWorkspace"
         });
+    });
+
+    it("snapshots local planner plans before validation and execution", async () => {
+        let hostedComponent = {
+            getParent() {
+                return null;
+            },
+            getId() {
+                return "hosted-a";
+            }
+        };
+        let sourcePlan = {
+            steps: [{
+                type: "intent",
+                name: WORKSPACE_SET_ACTIVE_VIEW,
+                meta: {
+                    contextId: "ctx-a",
+                    viewId: "visual",
+                    component: hostedComponent
+                }
+            }]
+        };
+        let validatorPlan = null;
+        let executorPlan = null;
+        let plugin = new PlanningPlugin({
+            requestBuilder: {
+                build: vi.fn(() => ({
+                    requestId: "req-a",
+                    refs: {
+                        contextId: "ctx-a"
+                    }
+                }))
+            },
+            validator: {
+                validatePlan: vi.fn((plan) => {
+                    validatorPlan = plan;
+                    plan.steps[0].meta.viewId = "validator-mutated";
+                    return {
+                        ok: true,
+                        errors: []
+                    };
+                })
+            },
+            executor: {
+                execute: vi.fn((plan) => {
+                    executorPlan = plan;
+                    plan.steps[0].meta.viewId = "executor-mutated";
+                    return {
+                        ok: true,
+                        errors: [],
+                        executed: []
+                    };
+                })
+            },
+            planner: vi.fn(() => ({
+                plan: sourcePlan,
+                explanation: "Use visual view"
+            }))
+        });
+
+        let result = await plugin.runLocalPlanning();
+
+        expect(result.plan).not.toBe(sourcePlan);
+        expect(result.plan.steps[0].meta.viewId).toBe("visual");
+        expect(result.plan.steps[0].meta.component).toBe(hostedComponent);
+        expect(validatorPlan).not.toBe(sourcePlan);
+        expect(validatorPlan).not.toBe(result.plan);
+        expect(executorPlan).not.toBe(sourcePlan);
+        expect(executorPlan).not.toBe(result.plan);
+
+        sourcePlan.steps[0].meta.viewId = "source-mutated";
+
+        expect(result.plan.steps[0].meta.viewId).toBe("visual");
+    });
+
+    it("snapshots remote planner plans and diagnostics", async () => {
+        let sourcePlan = {
+            steps: [{
+                type: "intent",
+                name: WORKSPACE_SET_ACTIVE_VIEW,
+                meta: {
+                    contextId: "ctx-a",
+                    viewId: "visual"
+                }
+            }]
+        };
+        let diagnostics = [{
+            code: "REMOTE_WARNING",
+            details: {
+                severity: "low"
+            }
+        }];
+        let plugin = new PlanningPlugin({
+            requestBuilder: {
+                build: vi.fn(() => ({
+                    requestId: "req-remote",
+                    refs: {
+                        contextId: "ctx-a"
+                    }
+                }))
+            },
+            validator: {
+                validatePlan: vi.fn(() => ({
+                    ok: true,
+                    errors: []
+                }))
+            },
+            remoteAdapter: {
+                requestPlan: vi.fn(() => ({
+                    plan: sourcePlan,
+                    diagnostics: diagnostics,
+                    status: "ready"
+                }))
+            }
+        });
+
+        let result = await plugin.runRemotePlanning({
+            execute: false
+        });
+
+        expect(result.plan).not.toBe(sourcePlan);
+        expect(result.diagnostics).not.toBe(diagnostics);
+        expect(result.plan.steps[0].meta.viewId).toBe("visual");
+        expect(result.diagnostics[0]).toEqual({
+            code: "REMOTE_WARNING",
+            details: {
+                severity: "low"
+            }
+        });
+        expect(result.status).toBe("ready");
+
+        sourcePlan.steps[0].meta.viewId = "source-mutated";
+        diagnostics[0].details.severity = "high";
+
+        expect(result.plan.steps[0].meta.viewId).toBe("visual");
+        expect(result.diagnostics[0].details.severity).toBe("low");
     });
 
     it("declares and emits planning messages with request/fact descriptors", () => {

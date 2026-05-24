@@ -30,10 +30,65 @@ function normalizeMeta(message) {
     return {};
 }
 
+function isPlainPlanningObject(value) {
+    if (value == null || typeof value !== "object") {
+        return false;
+    }
+
+    let prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+function hasOwnFunctionProperty(value) {
+    let keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++) {
+        if (typeof value[keys[i]] === "function") {
+            return true;
+        }
+    }
+    return false;
+}
+
+function clonePlanningValue(value, seen = new WeakMap()) {
+    if (value == null || typeof value !== "object") {
+        return value;
+    }
+
+    if (seen.has(value)) {
+        return seen.get(value);
+    }
+
+    if (Array.isArray(value)) {
+        let clone = [];
+        seen.set(value, clone);
+        for (let i = 0; i < value.length; i++) {
+            clone.push(clonePlanningValue(value[i], seen));
+        }
+        return clone;
+    }
+
+    if (value instanceof Date) {
+        return new Date(value.getTime());
+    }
+
+    if (!isPlainPlanningObject(value) || hasOwnFunctionProperty(value)) {
+        return value;
+    }
+
+    let clone = {};
+    seen.set(value, clone);
+    let keys = Object.keys(value);
+    for (let i = 0; i < keys.length; i++) {
+        let key = keys[i];
+        clone[key] = clonePlanningValue(value[key], seen);
+    }
+    return clone;
+}
+
 function normalizePlannerOutput(result) {
     if (Array.isArray(result)) {
         return {
-            plan: result,
+            plan: clonePlanningValue(result),
             explanation: null
         };
     }
@@ -41,14 +96,14 @@ function normalizePlannerOutput(result) {
     if (result != null && typeof result === "object") {
         if (Array.isArray(result.steps)) {
             return {
-                plan: result,
+                plan: clonePlanningValue(result),
                 explanation: normalizeNullableString(result.explanation)
             };
         }
 
         if (result.plan != null) {
             return {
-                plan: result.plan,
+                plan: clonePlanningValue(result.plan),
                 explanation: normalizeNullableString(result.explanation)
             };
         }
@@ -60,7 +115,7 @@ function normalizePlannerOutput(result) {
 function normalizePlanningResult(result) {
     let normalized = normalizePlannerOutput(result);
     let diagnostics = result != null && typeof result === "object" && Array.isArray(result.diagnostics)
-        ? result.diagnostics
+        ? clonePlanningValue(result.diagnostics)
         : [];
     let status = result != null && typeof result === "object"
         ? normalizeNullableString(result.status)
@@ -71,6 +126,15 @@ function normalizePlanningResult(result) {
         explanation: normalized.explanation,
         diagnostics: diagnostics,
         status: status
+    };
+}
+
+function normalizePlanningInputResult(input = {}) {
+    return {
+        plan: clonePlanningValue(input.plan),
+        explanation: normalizeNullableString(input.explanation),
+        diagnostics: Array.isArray(input.diagnostics) ? clonePlanningValue(input.diagnostics) : [],
+        status: normalizeNullableString(input.status)
     };
 }
 
@@ -368,14 +432,14 @@ export default class PlanningPlugin {
     }
 
     validatePlan({plan = null, contextId = null, allow = null} = {}) {
-        return this.validator.validatePlan(plan, {
+        return this.validator.validatePlan(clonePlanningValue(plan), {
             contextId: contextId,
             allow: allow
         });
     }
 
     executePlan({plan = null, contextId = null, allow = null, validate = true} = {}) {
-        return this.executor.execute(plan, {
+        return this.executor.execute(clonePlanningValue(plan), {
             contextId: contextId,
             allow: allow,
             validate: validate
@@ -385,10 +449,7 @@ export default class PlanningPlugin {
     async runLocalPlanning(input = {}) {
         let request = input.request != null ? input.request : this.buildRequest(input);
         let plannerResult = input.plan != null
-            ? {
-                plan: input.plan,
-                explanation: normalizeNullableString(input.explanation)
-            }
+            ? normalizePlanningInputResult(input)
             : normalizePlanningResult(await this.resolvePlanner()(request, input, this));
         let plan = plannerResult.plan;
         let validation = this.validatePlan({
@@ -419,12 +480,7 @@ export default class PlanningPlugin {
     async runRemotePlanning(input = {}) {
         let request = input.request != null ? input.request : this.buildRequest(input);
         let plannerResult = input.plan != null
-            ? {
-                plan: input.plan,
-                explanation: normalizeNullableString(input.explanation),
-                diagnostics: Array.isArray(input.diagnostics) ? input.diagnostics : [],
-                status: normalizeNullableString(input.status)
-            }
+            ? normalizePlanningInputResult(input)
             : normalizePlanningResult(await this.resolveRemoteAdapter().requestPlan(request, input, this));
         let plan = plannerResult.plan;
         let validation = this.validatePlan({
@@ -475,10 +531,13 @@ export default class PlanningPlugin {
             input: normalizeMeta(message),
             successMessageName: PLANNING_PLAN_VALIDATED,
             handler: (input) => {
-                let validation = this.validatePlan(input);
+                let plan = input.plan != null ? clonePlanningValue(input.plan) : null;
+                let validation = this.validatePlan(Object.assign({}, input, {
+                    plan: plan
+                }));
                 return {
                     requestId: normalizeNullableString(input.requestId) || normalizeNullableString(input.request != null ? input.request.requestId : null),
-                    plan: input.plan || null,
+                    plan: plan,
                     validation: validation
                 };
             }
@@ -491,10 +550,13 @@ export default class PlanningPlugin {
             input: normalizeMeta(message),
             successMessageName: PLANNING_PLAN_EXECUTED,
             handler: (input) => {
-                let execution = this.executePlan(input);
+                let plan = input.plan != null ? clonePlanningValue(input.plan) : null;
+                let execution = this.executePlan(Object.assign({}, input, {
+                    plan: plan
+                }));
                 return {
                     requestId: normalizeNullableString(input.requestId) || normalizeNullableString(input.request != null ? input.request.requestId : null),
-                    plan: input.plan || null,
+                    plan: plan,
                     execution: execution
                 };
             }

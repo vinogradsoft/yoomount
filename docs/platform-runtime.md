@@ -1214,6 +1214,12 @@ UI-шумового семейства. Сборочные menu messages (`CREAT
 `PLANNING_LOCAL_COMPLETE`, `PLANNING_REMOTE_COMPLETE`, `PLANNING_ERROR`)
 остаются semantic `fact` messages без default macro-записи: replay должен
 повторять request/action, а не подменять выполнение сохраненным результатом.
+Planner output нормализуется на границе plugin как snapshot. Plain
+`plan`/`diagnostics` data клонируется до validation, execution и result emit,
+чтобы planner или remote adapter не могли поздней мутацией поменять уже
+принятый план. Runtime handles с поведением, например component object в
+`WORKSPACE_OPEN_CONTEXT`, сохраняются ссылками: это явная executable reference,
+а не сериализуемая planning data.
 
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
