@@ -211,6 +211,30 @@ function normalizeDiagnosticKey(value) {
     return typeof value === "string" ? value : String(value);
 }
 
+function appendUnique(target, value) {
+    if (typeof value !== "string" || value.length === 0 || target.indexOf(value) !== -1) {
+        return;
+    }
+
+    target.push(value);
+}
+
+function incrementCount(map, key) {
+    if (typeof key !== "string" || key.length === 0) {
+        return;
+    }
+    map.set(key, (map.get(key) || 0) + 1);
+}
+
+function countMapToList(map, keyName) {
+    return Array.from(map.entries())
+        .map(([value, count]) => ({
+            [keyName]: value,
+            count: count
+        }))
+        .sort((first, second) => first[keyName].localeCompare(second[keyName]));
+}
+
 function collectCorrelationIds(state) {
     let correlations = state != null && state.correlations instanceof Map
         ? state.correlations
@@ -264,6 +288,44 @@ function collectBlockedGraphWarnings(graphPreview = null, policy = null) {
     return graphPreview.warnings.filter((warning) => {
         return warning != null && blockedCodes.indexOf(warning.code) !== -1;
     });
+}
+
+export function createBusCausalityGraphWarningSummary(warnings = []) {
+    let items = Array.isArray(warnings) ? warnings : [];
+    let reasons = new Map();
+    let indexes = [];
+    let messageIds = [];
+    let causationIds = [];
+    let cycleMessageIds = [];
+
+    for (let i = 0; i < items.length; i++) {
+        let warning = normalizeObject(items[i]);
+        if (warning == null) {
+            continue;
+        }
+
+        incrementCount(reasons, resolveString(warning.code));
+        if (Number.isInteger(warning.index) && indexes.indexOf(warning.index) === -1) {
+            indexes.push(warning.index);
+        }
+        appendUnique(messageIds, resolveString(warning.messageId));
+        appendUnique(causationIds, resolveString(warning.causationId));
+
+        let warningCycleIds = Array.isArray(warning.cycleMessageIds) ? warning.cycleMessageIds : [];
+        for (let j = 0; j < warningCycleIds.length; j++) {
+            appendUnique(cycleMessageIds, resolveString(warningCycleIds[j]));
+        }
+    }
+
+    indexes.sort((first, second) => first - second);
+    return {
+        count: items.length,
+        reasons: countMapToList(reasons, "reason"),
+        indexes: indexes,
+        messageIds: messageIds,
+        causationIds: causationIds,
+        cycleMessageIds: cycleMessageIds
+    };
 }
 
 export function createBusCausalitySignatureDescriptor(message = null) {
@@ -421,6 +483,7 @@ export function createBusCausalityPolicyMessageDiagnostics(
         })
         : null;
     let blockedGraphWarnings = collectBlockedGraphWarnings(graphPreview, policy);
+    let blockedGraphWarningSummary = createBusCausalityGraphWarningSummary(blockedGraphWarnings);
     let wouldBlockGraphWarning = blockedGraphWarnings.length > 0;
     let ok = !wouldExceedLimit && !wouldBlockGraphWarning;
 
@@ -443,6 +506,7 @@ export function createBusCausalityPolicyMessageDiagnostics(
         wouldExceedLimit: wouldExceedLimit,
         wouldBlockGraphWarning: wouldBlockGraphWarning,
         blockedGraphWarnings: blockedGraphWarnings,
+        blockedGraphWarningSummary: blockedGraphWarningSummary,
         causalityGraph: graphPreview,
         ok: ok,
         reason: wouldExceedLimit
@@ -545,6 +609,7 @@ export function applyBusCausalityPolicy(message = null, state = createBusCausali
             count: count,
             limit: policy.maxRepeatedSignaturePerCorrelation,
             blockedGraphWarnings: blockedGraphWarnings,
+            blockedGraphWarningSummary: createBusCausalityGraphWarningSummary(blockedGraphWarnings),
             causalityGraph: graphPreview
         });
     }

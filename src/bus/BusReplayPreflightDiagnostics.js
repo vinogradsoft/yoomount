@@ -245,6 +245,53 @@ function createPolicyErrorLimitStateSummary(errors = []) {
     };
 }
 
+function createPolicyErrorGraphWarningSummary(errors = []) {
+    let items = resolveArray(errors);
+    let reasons = new Map();
+    let indexes = [];
+    let correlationIds = [];
+    let messageIds = [];
+    let causationIds = [];
+    let cycleMessageIds = [];
+    let count = 0;
+
+    for (let i = 0; i < items.length; i++) {
+        let error = resolveObject(items[i]);
+        let warnings = resolveArray(error != null ? error.blockedGraphWarnings : null);
+        for (let j = 0; j < warnings.length; j++) {
+            let warning = resolveObject(warnings[j]);
+            if (warning == null) {
+                continue;
+            }
+
+            count++;
+            incrementCount(reasons, resolveString(warning.code));
+            if (Number.isInteger(warning.index) && indexes.indexOf(warning.index) === -1) {
+                indexes.push(warning.index);
+            }
+            appendUnique(correlationIds, resolveString(error != null ? error.correlationId : null));
+            appendUnique(messageIds, resolveString(warning.messageId));
+            appendUnique(causationIds, resolveString(warning.causationId));
+
+            let warningCycleIds = resolveArray(warning.cycleMessageIds);
+            for (let k = 0; k < warningCycleIds.length; k++) {
+                appendUnique(cycleMessageIds, resolveString(warningCycleIds[k]));
+            }
+        }
+    }
+
+    indexes.sort((first, second) => first - second);
+    return {
+        count: count,
+        reasons: countMapToList(reasons, "reason"),
+        indexes: indexes,
+        correlationIds: correlationIds,
+        messageIds: messageIds,
+        causationIds: causationIds,
+        cycleMessageIds: cycleMessageIds
+    };
+}
+
 function createCausalityPolicySourceSummary(causalityPolicy = null) {
     let descriptor = resolveObject(causalityPolicy);
     let sources = resolveObject(descriptor != null ? descriptor.sources : null);
@@ -279,6 +326,7 @@ function createCausalitySummary(
         ),
         policyErrorLimitState: createPolicyErrorLimitStateSummary(causalityPolicyErrors),
         policyErrorSignatures: createPolicyErrorSignatureSummary(causalityPolicyErrors),
+        policyErrorGraphWarnings: createPolicyErrorGraphWarningSummary(causalityPolicyErrors),
         policySources: createCausalityPolicySourceSummary(causalityPolicy),
         trace: createCausalityTraceSummary(traceDiagnostics)
     };

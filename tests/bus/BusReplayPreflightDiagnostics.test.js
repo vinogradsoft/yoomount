@@ -266,6 +266,15 @@ describe("BusReplayPreflightDiagnostics", () => {
                     overLimit: true,
                     overLimitBy: 1
                 }],
+                policyErrorGraphWarnings: {
+                    count: 0,
+                    reasons: [],
+                    indexes: [],
+                    correlationIds: [],
+                    messageIds: [],
+                    causationIds: [],
+                    cycleMessageIds: []
+                },
                 policySources: {
                     runtime: false,
                     policyPack: false,

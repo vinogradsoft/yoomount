@@ -866,6 +866,10 @@ Replay preflight уже возвращает неблокирующие `causali
 показывает indexes, normalized names, correlation ids, message ids и causation
 ids, чтобы warning chain можно было прочитать без ручного обхода полного
 массива `causalityWarnings`.
+Когда graph warning становится blocking policy error, decision и replay error
+дополнительно содержат `blockedGraphWarningSummary`: счетчики по причинам,
+indexes, message ids, causation ids и cycle message ids. В preflight summary эта
+выжимка агрегируется в `summary.causality.policyErrorGraphWarnings`.
 Runtime bus дополнительно имеет causality guard против живых message loops:
 внутри одного `correlationId` одинаковая смысловая сигнатура
 `name/family/room/source/target` может повториться только ограниченное число раз

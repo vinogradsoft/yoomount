@@ -569,6 +569,9 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}, polic
             if (Array.isArray(decision.blockedGraphWarnings)) {
                 error.blockedGraphWarnings = cloneValue(decision.blockedGraphWarnings);
             }
+            if (decision.blockedGraphWarningSummary != null) {
+                error.blockedGraphWarningSummary = cloneValue(decision.blockedGraphWarningSummary);
+            }
             if (decision.causalityGraph != null) {
                 error.causalityGraph = cloneValue(decision.causalityGraph);
             }

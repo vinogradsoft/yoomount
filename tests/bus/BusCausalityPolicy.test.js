@@ -6,6 +6,7 @@ import BusDispatcher from "../../src/bus/BusDispatcher.js";
 import {
     applyBusCausalityPolicy,
     BUS_CAUSALITY_GRAPH_WARNING_CODES,
+    createBusCausalityGraphWarningSummary,
     createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,
     createBusCausalityPolicyStateDiagnostics,
@@ -470,6 +471,17 @@ describe("BusCausalityPolicy", () => {
                 messageId: "msg-self",
                 causationId: "msg-self"
             }],
+            blockedGraphWarningSummary: {
+                count: 1,
+                reasons: [{
+                    reason: "self-causation",
+                    count: 1
+                }],
+                indexes: [0],
+                messageIds: ["msg-self"],
+                causationIds: ["msg-self"],
+                cycleMessageIds: []
+            },
             causalityGraph: {
                 wouldSelfCause: true,
                 warningCount: 1
@@ -493,13 +505,58 @@ describe("BusCausalityPolicy", () => {
                 code: "self-causation",
                 messageId: "msg-self",
                 causationId: "msg-self"
-            }]
+            }],
+            blockedGraphWarningSummary: {
+                count: 1,
+                reasons: [{
+                    reason: "self-causation",
+                    count: 1
+                }],
+                indexes: [0],
+                messageIds: ["msg-self"],
+                causationIds: ["msg-self"],
+                cycleMessageIds: []
+            }
         });
         expect(createBusCausalityPolicyStateDiagnostics(state, policy)).toMatchObject({
             summary: {
                 trackedMessageCount: 0,
                 causalityWarningCount: 0
             }
+        });
+    });
+
+    it("summarizes causality graph warnings for debug surfaces", () => {
+        expect(createBusCausalityGraphWarningSummary([{
+            code: "causality-cycle",
+            index: 3,
+            messageId: "msg-c",
+            causationId: "msg-b",
+            cycleMessageIds: ["msg-a", "msg-b", "msg-c"]
+        }, {
+            code: "self-causation",
+            index: 2,
+            messageId: "msg-self",
+            causationId: "msg-self"
+        }, {
+            code: "causality-cycle",
+            index: 5,
+            messageId: "msg-d",
+            causationId: "msg-c",
+            cycleMessageIds: ["msg-c", "msg-d"]
+        }])).toEqual({
+            count: 3,
+            reasons: [{
+                reason: "causality-cycle",
+                count: 2
+            }, {
+                reason: "self-causation",
+                count: 1
+            }],
+            indexes: [2, 3, 5],
+            messageIds: ["msg-c", "msg-self", "msg-d"],
+            causationIds: ["msg-b", "msg-self", "msg-c"],
+            cycleMessageIds: ["msg-a", "msg-b", "msg-c", "msg-d"]
         });
     });
 

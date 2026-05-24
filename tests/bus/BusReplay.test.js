@@ -1638,8 +1638,30 @@ describe("BusReplay", () => {
                         cycleMessageIds: ["msg-a", "msg-b"]
                     })
                 ],
+                blockedGraphWarningSummary: {
+                    count: 1,
+                    reasons: [{
+                        reason: "causality-cycle",
+                        count: 1
+                    }],
+                    indexes: [0],
+                    messageIds: ["msg-a"],
+                    causationIds: [],
+                    cycleMessageIds: ["msg-a", "msg-b"]
+                },
                 decision: expect.objectContaining({
-                    reason: "causality-graph-warning"
+                    reason: "causality-graph-warning",
+                    blockedGraphWarningSummary: {
+                        count: 1,
+                        reasons: [{
+                            reason: "causality-cycle",
+                            count: 1
+                        }],
+                        indexes: [0],
+                        messageIds: ["msg-a"],
+                        causationIds: [],
+                        cycleMessageIds: ["msg-a", "msg-b"]
+                    }
                 })
             })
         ]);
@@ -1654,7 +1676,19 @@ describe("BusReplay", () => {
                 policyErrorReasons: [{
                     reason: "causality-graph-warning",
                     count: 1
-                }]
+                }],
+                policyErrorGraphWarnings: {
+                    count: 1,
+                    reasons: [{
+                        reason: "causality-cycle",
+                        count: 1
+                    }],
+                    indexes: [0],
+                    correlationIds: ["corr-loop"],
+                    messageIds: ["msg-a"],
+                    causationIds: [],
+                    cycleMessageIds: ["msg-a", "msg-b"]
+                }
             }
         });
         expect(result).toEqual({
