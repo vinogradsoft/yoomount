@@ -288,6 +288,8 @@ function countReplayRouteDiagnostics(routeDiagnostics = []) {
     let routeFoundCount = 0;
     let routeMissingCount = 0;
     let ownerRouteCount = 0;
+    let ownerTargetResolvedCount = 0;
+    let ownerTargetUnresolvedCount = 0;
     let fanOutRouteCount = 0;
     let unknownRouteCount = 0;
     let routeUnavailableCount = 0;
@@ -297,11 +299,13 @@ function countReplayRouteDiagnostics(routeDiagnostics = []) {
     let routeErrorCount = 0;
     let routeDiagnosticsErrorCount = 0;
     let routeTypeCounts = new Map();
+    let ownerTargetErrors = new Map();
 
     for (let i = 0; i < routeDiagnostics.length; i++) {
         let entry = resolveObject(routeDiagnostics[i]);
         let summary = entry != null ? resolveObject(entry.routeSummary) : null;
         let routeType = summary != null ? resolveString(summary.routeType) : null;
+        let ownerRouting = summary != null ? resolveObject(summary.ownerRouting) : null;
 
         if (entry != null && entry.error != null) {
             routeErrorCount++;
@@ -326,6 +330,14 @@ function countReplayRouteDiagnostics(routeDiagnostics = []) {
         incrementCount(routeTypeCounts, routeType);
         if (routeType === "owner") {
             ownerRouteCount++;
+            if (ownerRouting != null) {
+                if (ownerRouting.targetResolved === true) {
+                    ownerTargetResolvedCount++;
+                } else {
+                    ownerTargetUnresolvedCount++;
+                    incrementCount(ownerTargetErrors, resolveString(ownerRouting.error) || "owner-target-unresolved");
+                }
+            }
         } else if (routeType === "fan-out") {
             fanOutRouteCount++;
         } else if (routeType != null) {
@@ -348,6 +360,9 @@ function countReplayRouteDiagnostics(routeDiagnostics = []) {
         routeFoundCount: routeFoundCount,
         routeMissingCount: routeMissingCount,
         ownerRouteCount: ownerRouteCount,
+        ownerTargetResolvedCount: ownerTargetResolvedCount,
+        ownerTargetUnresolvedCount: ownerTargetUnresolvedCount,
+        ownerTargetErrors: countMapToList(ownerTargetErrors, "reason"),
         fanOutRouteCount: fanOutRouteCount,
         unknownRouteCount: unknownRouteCount,
         routeUnavailableCount: routeUnavailableCount,

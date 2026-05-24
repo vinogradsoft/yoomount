@@ -15,6 +15,7 @@ import {
     createBusReplayPreflight,
     replayBusRecords
 } from "../../src/bus/BusReplay.js";
+import BusRouter from "../../src/bus/BusRouter.js";
 import {
     WORKSPACE_CLOSE_CONTEXT,
     WORKSPACE_OPEN_CONTEXT,
@@ -30,6 +31,73 @@ function createEnvelope(name, meta = {}) {
             meta: {
                 ...meta
             }
+        }
+    };
+}
+
+function createReplayCommandEnvelope(name, {
+    room = "workspace.document",
+    meta = {}
+} = {}) {
+    return {
+        head: "job",
+        body: {
+            name: name,
+            family: "command",
+            room: room,
+            meta: {
+                ...meta
+            }
+        }
+    };
+}
+
+function createReplayOwnerPlugin(messageName, {
+    pluginId,
+    instanceId,
+    room = "workspace.document"
+}) {
+    return {
+        pluginId: pluginId,
+        handler: vi.fn(),
+        getInstanceId() {
+            return instanceId;
+        },
+        getDefinitionDescriptor() {
+            return {
+                transport: {
+                    accept: {
+                        [messageName]: {
+                            family: "command",
+                            room: room
+                        }
+                    },
+                    publish: {},
+                    subscribe: {}
+                }
+            };
+        },
+        getTransportHandlers() {
+            return {
+                accept: {
+                    [messageName]: this.handler
+                },
+                subscribe: {}
+            };
+        }
+    };
+}
+
+function createReplayBusWithRouter(router) {
+    return {
+        getSender() {
+            return {
+                sendMessage() {
+                }
+            };
+        },
+        getMessageRouter() {
+            return router;
         }
     };
 }
@@ -2257,6 +2325,222 @@ describe("BusReplay", () => {
                 }
             })
         }]);
+    });
+
+    it("blocks replay preflight when owner target routing is ambiguous or missing", () => {
+        let router = new BusRouter();
+        let first = createReplayOwnerPlugin("SHOW_WIDGET", {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost",
+            room: "workspace.widgets"
+        });
+        let second = createReplayOwnerPlugin("SHOW_WIDGET", {
+            pluginId: "WidgetHost",
+            instanceId: "secondHost",
+            room: "workspace.widgets"
+        });
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+
+        let preflight = createBusReplayPreflight(createReplayBusWithRouter(router), [{
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets"
+            })
+        }, {
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    target: {
+                        pluginId: "WidgetHost"
+                    }
+                }
+            })
+        }, {
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "missingHost"
+                    }
+                }
+            })
+        }], {
+            allow: ["SHOW_WIDGET"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([{
+            index: 0,
+            normalizedName: "SHOW_WIDGET",
+            error: "Message SHOW_WIDGET has multiple owner routes; provide meta.target.instanceId"
+        }, {
+            index: 1,
+            normalizedName: "SHOW_WIDGET",
+            error: "Message SHOW_WIDGET target pluginId WidgetHost is ambiguous; provide meta.target.instanceId"
+        }, {
+            index: 2,
+            normalizedName: "SHOW_WIDGET",
+            error: "Message SHOW_WIDGET has no owner route for meta.target"
+        }]);
+        expect(preflight.routeDiagnostics.map((entry) => entry.routeSummary)).toEqual([
+            expect.objectContaining({
+                routeFound: false,
+                routeType: "owner",
+                recipientCount: 0,
+                ownerRouting: expect.objectContaining({
+                    ownerCount: 2,
+                    target: null,
+                    targetResolved: false,
+                    error: "Message SHOW_WIDGET has multiple owner routes; provide meta.target.instanceId"
+                })
+            }),
+            expect.objectContaining({
+                routeFound: false,
+                routeType: "owner",
+                recipientCount: 0,
+                ownerRouting: expect.objectContaining({
+                    ownerCount: 2,
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: null
+                    },
+                    targetResolved: false,
+                    error: "Message SHOW_WIDGET target pluginId WidgetHost is ambiguous; provide meta.target.instanceId"
+                })
+            }),
+            expect.objectContaining({
+                routeFound: false,
+                routeType: "owner",
+                recipientCount: 0,
+                ownerRouting: expect.objectContaining({
+                    ownerCount: 2,
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "missingHost"
+                    },
+                    targetResolved: false,
+                    error: "Message SHOW_WIDGET has no owner route for meta.target"
+                })
+            })
+        ]);
+        expect(preflight.summary).toMatchObject({
+            ok: false,
+            status: "blocked",
+            missingHandlerCount: 3,
+            route: {
+                diagnosticCount: 3,
+                routeFoundCount: 0,
+                routeMissingCount: 3,
+                ownerRouteCount: 3,
+                ownerTargetResolvedCount: 0,
+                ownerTargetUnresolvedCount: 3,
+                ownerTargetErrors: [{
+                    reason: "Message SHOW_WIDGET has multiple owner routes; provide meta.target.instanceId",
+                    count: 1
+                }, {
+                    reason: "Message SHOW_WIDGET has no owner route for meta.target",
+                    count: 1
+                }, {
+                    reason: "Message SHOW_WIDGET target pluginId WidgetHost is ambiguous; provide meta.target.instanceId",
+                    count: 1
+                }]
+            }
+        });
+    });
+
+    it("applies target instance remap before owner route preflight validation", () => {
+        let router = new BusRouter();
+        let first = createReplayOwnerPlugin("SHOW_WIDGET", {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost",
+            room: "workspace.widgets"
+        });
+        let second = createReplayOwnerPlugin("SHOW_WIDGET", {
+            pluginId: "WidgetHost",
+            instanceId: "secondHost",
+            room: "workspace.widgets"
+        });
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+
+        let preflight = createBusReplayPreflight(createReplayBusWithRouter(router), [{
+            phase: "send",
+            normalizedName: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            raw: createReplayCommandEnvelope("SHOW_WIDGET", {
+                room: "workspace.widgets",
+                meta: {
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "recordedSecondHost"
+                    }
+                }
+            })
+        }], {
+            allow: ["SHOW_WIDGET"],
+            remap: {
+                instanceIds: {
+                    recordedSecondHost: "secondHost"
+                }
+            }
+        });
+
+        expect(preflight.ok).toBe(true);
+        expect(preflight.missingHandlers).toEqual([]);
+        expect(preflight.routeDiagnostics).toEqual([expect.objectContaining({
+            routeSummary: expect.objectContaining({
+                routeFound: true,
+                routeType: "owner",
+                recipientCount: 1,
+                owner: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                },
+                ownerRouting: expect.objectContaining({
+                    ownerCount: 2,
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "secondHost"
+                    },
+                    targetResolved: true,
+                    selectedOwner: {
+                        pluginId: "WidgetHost",
+                        instanceId: "secondHost"
+                    }
+                })
+            })
+        })]);
+        expect(preflight.remapDiagnostics.applications).toEqual([expect.objectContaining({
+            index: 0,
+            applied: [expect.objectContaining({
+                kind: "instanceId",
+                path: "meta.target.instanceId",
+                from: "recordedSecondHost",
+                to: "secondHost"
+            })]
+        })]);
+        expect(preflight.summary.route).toMatchObject({
+            routeFoundCount: 1,
+            routeMissingCount: 0,
+            ownerRouteCount: 1,
+            ownerTargetResolvedCount: 1,
+            ownerTargetUnresolvedCount: 0,
+            ownerTargetErrors: []
+        });
     });
 
     it("includes route diagnostics for missing replay handlers without changing missing handler entries", () => {

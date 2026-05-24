@@ -48,6 +48,26 @@ function collectDeliveryRoomKeys(delivery = null) {
     return roomKeys;
 }
 
+function createOwnerRoutingSummary(ownerRouting = null) {
+    let source = resolveObject(ownerRouting);
+    if (source == null) {
+        return null;
+    }
+
+    let owners = Array.isArray(source.owners)
+        ? source.owners.map((owner) => cloneIdentity(owner)).filter((owner) => owner != null)
+        : [];
+
+    return {
+        ownerCount: Number.isInteger(source.ownerCount) && source.ownerCount >= 0 ? source.ownerCount : owners.length,
+        target: cloneIdentity(source.target),
+        targetResolved: source.targetResolved === true,
+        error: typeof source.error === "string" && source.error.length > 0 ? source.error : null,
+        selectedOwner: cloneIdentity(source.selectedOwner),
+        owners: owners
+    };
+}
+
 function createSelectedRouteSummary(selected = null) {
     let source = resolveObject(selected);
     if (source == null) {
@@ -87,6 +107,7 @@ export function createBusRouteDiagnosticSummary(routeDiagnostics = null) {
     let route = resolveObject(routeDiagnostics);
     let delivery = route != null ? resolveObject(route.delivery) : null;
     let selected = route != null ? resolveObject(route.selected) : null;
+    let ownerRouting = route != null ? createOwnerRoutingSummary(route.ownerRouting) : null;
 
     return {
         name: route != null && typeof route.name === "string" ? route.name : null,
@@ -107,6 +128,7 @@ export function createBusRouteDiagnosticSummary(routeDiagnostics = null) {
         subscriberCount: resolveNumber(delivery != null ? delivery.subscriberCount : null),
         deliveryScopes: collectDeliveryScopes(delivery),
         deliveryRoomKeys: collectDeliveryRoomKeys(delivery),
+        ownerRouting: ownerRouting,
         selected: createSelectedRouteSummary(selected)
     };
 }

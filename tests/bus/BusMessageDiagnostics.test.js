@@ -110,6 +110,7 @@ describe("BusMessageDiagnostics", () => {
             subscriberCount: 2,
             deliveryScopes: ["exact", "branch"],
             deliveryRoomKeys: ["workspace.editor.panel", "workspace.editor"],
+            ownerRouting: null,
             selected: {
                 family: null,
                 familyKey: "__unclassified__",
@@ -203,6 +204,7 @@ describe("BusMessageDiagnostics", () => {
             subscriberCount: 0,
             deliveryScopes: [],
             deliveryRoomKeys: [],
+            ownerRouting: null,
             selected: null
         });
     });

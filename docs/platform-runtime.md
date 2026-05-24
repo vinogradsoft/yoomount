@@ -935,6 +935,11 @@ Replay preflight также содержит `routeDiagnostics` для кажд�
 `assertRoute(...)` не нашел handler. Это позволяет до запуска replay увидеть,
 какой owner/fan-out route будет выбран, где использован fallback и почему item
 попал в `missingHandlers`.
+Для addressable owner routes `routeSummary.ownerRouting` показывает список
+возможных owners, запрошенный `meta.target`, выбранного owner-а и ошибку выбора.
+Если recorded command был записан на старый `instanceId`, replay remap применяется
+к `meta.target.instanceId` до route preflight, поэтому diagnostic уже показывает
+live target.
 Replay preflight также строит `traceDiagnostics` по replayable plan: chains,
 causation edges, cycles, orphan/duplicate message ids и repeated semantic
 signatures. Компактная выжимка лежит в `summary.causality`: warning reasons,
