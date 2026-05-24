@@ -8,15 +8,56 @@ function resolveString(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
 }
 
-function normalizeStringMap(input = null) {
-    let source = isPlainObject(input) ? input : {};
+function hasOwn(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function assertPlainObject(value = null, path) {
+    if (value == null) {
+        return {};
+    }
+
+    if (!isPlainObject(value)) {
+        throw new Error("Replay remap " + path + " must be an object");
+    }
+
+    return value;
+}
+
+function assertKnownKeys(source, allowedKeys, path) {
+    let allowed = new Set(allowedKeys);
+    let keys = Object.getOwnPropertyNames(source);
+
+    for (let i = 0; i < keys.length; i++) {
+        if (!allowed.has(keys[i])) {
+            throw new Error("Unsupported replay remap field " + path + "." + keys[i]);
+        }
+    }
+}
+
+function assertNoContextAliasFields(source, path) {
+    if (hasOwn(source, "contextAlias") || hasOwn(source, "contextAliases")) {
+        throw new Error(
+            "Replay remap " + path + " must not declare contextAlias; context aliases belong to replay policy packs"
+        );
+    }
+}
+
+function normalizeStringMap(input = null, path) {
+    let source = assertPlainObject(input, path);
     let result = {};
     let keys = Object.getOwnPropertyNames(source).sort();
 
     for (let i = 0; i < keys.length; i++) {
         let from = resolveString(keys[i]);
         let to = resolveString(source[keys[i]]);
-        if (from == null || to == null || from === to) {
+        if (from == null) {
+            throw new Error("Replay remap " + path + " keys must be non-empty strings");
+        }
+        if (to == null) {
+            throw new Error("Replay remap " + path + " values must be non-empty strings");
+        }
+        if (from === to) {
             continue;
         }
         result[from] = to;
@@ -25,13 +66,16 @@ function normalizeStringMap(input = null) {
     return result;
 }
 
-function normalizeStringArray(values = []) {
-    let inputs = Array.isArray(values) ? values : [];
+function normalizeStringArray(values = [], path = null) {
+    if (!Array.isArray(values)) {
+        throw new Error("Replay remap " + path + " must be an array of strings");
+    }
+
     let normalized = [];
     let seen = new Set();
 
-    for (let i = 0; i < inputs.length; i++) {
-        let value = resolveString(inputs[i]);
+    for (let i = 0; i < values.length; i++) {
+        let value = resolveString(values[i]);
         if (value == null || seen.has(value)) {
             continue;
         }
@@ -42,56 +86,86 @@ function normalizeStringArray(values = []) {
     return normalized;
 }
 
-function normalizeParticipantMatch(input = null) {
-    let source = isPlainObject(input) ? input : {};
+function normalizeOptionalStringArray(source, key, path) {
+    return hasOwn(source, key)
+        ? normalizeStringArray(source[key], path + "." + key)
+        : [];
+}
+
+function normalizeParticipantMatch(input = null, path) {
+    let source = assertPlainObject(input, path);
+    if (hasOwn(source, "pluginId")) {
+        throw new Error("Replay remap " + path + " plugin match must use pluginIds");
+    }
+    if (hasOwn(source, "instanceId") || hasOwn(source, "instanceName") || hasOwn(source, "instanceNames")) {
+        throw new Error("Replay remap " + path + " instance match must use instanceIds");
+    }
+    assertKnownKeys(source, ["pluginIds", "instanceIds"], path);
+
     return {
-        pluginIds: normalizeStringArray(source.pluginIds),
-        instanceIds: normalizeStringArray(source.instanceIds)
+        pluginIds: normalizeOptionalStringArray(source, "pluginIds", path),
+        instanceIds: normalizeOptionalStringArray(source, "instanceIds", path)
     };
 }
 
-function normalizeRuleMatch(input = null) {
-    let source = isPlainObject(input) ? input : {};
+function normalizeRuleMatch(input = null, path) {
+    let source = assertPlainObject(input, path);
+    assertKnownKeys(source, ["names", "families", "rooms", "source", "target"], path);
+
     return {
-        names: normalizeStringArray(source.names),
-        families: normalizeStringArray(source.families),
-        rooms: normalizeStringArray(source.rooms),
-        source: normalizeParticipantMatch(source.source),
-        target: normalizeParticipantMatch(source.target)
+        names: normalizeOptionalStringArray(source, "names", path),
+        families: normalizeOptionalStringArray(source, "families", path),
+        rooms: normalizeOptionalStringArray(source, "rooms", path),
+        source: normalizeParticipantMatch(source.source, path + ".source"),
+        target: normalizeParticipantMatch(source.target, path + ".target")
     };
 }
 
 function normalizeRule(input = null, index = 0) {
     if (!isPlainObject(input)) {
-        return null;
+        throw new Error("Replay remap rules[" + index + "] must be an object");
+    }
+
+    assertNoContextAliasFields(input, "rules[" + index + "]");
+    assertKnownKeys(input, ["id", "match", "contextIds", "instanceIds"], "rules[" + index + "]");
+    if (hasOwn(input, "id") && resolveString(input.id) == null) {
+        throw new Error("Replay remap rules[" + index + "].id must be a non-empty string");
     }
 
     let id = resolveString(input.id) || "rule:" + (index + 1);
     return {
         id: id,
-        match: normalizeRuleMatch(input.match),
-        contextIds: normalizeStringMap(input.contextIds),
-        instanceIds: normalizeStringMap(input.instanceIds)
+        match: normalizeRuleMatch(input.match, "rules[" + index + "].match"),
+        contextIds: normalizeStringMap(input.contextIds, "rules[" + index + "].contextIds"),
+        instanceIds: normalizeStringMap(input.instanceIds, "rules[" + index + "].instanceIds")
     };
 }
 
 function normalizeRules(values = []) {
-    let inputs = Array.isArray(values) ? values : [];
+    if (!Array.isArray(values)) {
+        throw new Error("Replay remap rules must be an array");
+    }
+
     let rules = [];
 
-    for (let i = 0; i < inputs.length; i++) {
-        let rule = normalizeRule(inputs[i], i);
-        if (rule == null) {
-            continue;
-        }
+    for (let i = 0; i < values.length; i++) {
+        let rule = normalizeRule(values[i], i);
         rules.push(rule);
     }
 
     return rules;
 }
 
-function hasOwn(object, key) {
-    return Object.prototype.hasOwnProperty.call(object, key);
+function assertUniqueRuleIds(rules = []) {
+    let seen = new Map();
+
+    for (let i = 0; i < rules.length; i++) {
+        let id = rules[i].id;
+        if (seen.has(id)) {
+            throw new Error("Duplicate replay remap rule id \"" + id + "\"");
+        }
+        seen.set(id, i);
+    }
 }
 
 function getMeta(raw) {
@@ -261,18 +335,23 @@ function applyParticipantInstanceRemap(meta, participantKey, map, applied) {
 }
 
 export function normalizeBusReplayRemapConfig(input = null) {
-    let source = isPlainObject(input) ? input : {};
-    return {
-        contextIds: normalizeStringMap(source.contextIds),
-        instanceIds: normalizeStringMap(source.instanceIds),
-        rules: normalizeRules(source.rules)
+    let source = assertPlainObject(input, "config");
+    assertNoContextAliasFields(source, "config");
+    assertKnownKeys(source, ["contextIds", "instanceIds", "rules"], "config");
+
+    let config = {
+        contextIds: normalizeStringMap(source.contextIds, "contextIds"),
+        instanceIds: normalizeStringMap(source.instanceIds, "instanceIds"),
+        rules: hasOwn(source, "rules") ? normalizeRules(source.rules) : []
     };
+    assertUniqueRuleIds(config.rules);
+    return config;
 }
 
 export function mergeBusReplayRemapConfig(base = null, override = null) {
     let baseConfig = normalizeBusReplayRemapConfig(base);
     let overrideConfig = normalizeBusReplayRemapConfig(override);
-    return {
+    let config = {
         contextIds: {
             ...baseConfig.contextIds,
             ...overrideConfig.contextIds
@@ -283,6 +362,8 @@ export function mergeBusReplayRemapConfig(base = null, override = null) {
         },
         rules: baseConfig.rules.concat(overrideConfig.rules)
     };
+    assertUniqueRuleIds(config.rules);
+    return config;
 }
 
 export function hasBusReplayRemapRules(remap = null) {

@@ -13,8 +13,7 @@ describe("BusReplayRemap", () => {
         expect(normalizeBusReplayRemapConfig({
             contextIds: {
                 "ctx-old": "ctx-new",
-                "ctx-same": "ctx-same",
-                "": "missing"
+                "ctx-same": "ctx-same"
             },
             instanceIds: {
                 "panel-old": "panel-new"
@@ -54,6 +53,46 @@ describe("BusReplayRemap", () => {
                 "panel-old": "panel-new"
             }
         })).toBe(true);
+    });
+
+    it("rejects ambiguous or legacy remap config fields", () => {
+        expect(() => normalizeBusReplayRemapConfig({
+            contextAlias: "@active"
+        })).toThrow("contextAlias");
+
+        expect(() => normalizeBusReplayRemapConfig({
+            contextIds: {
+                "": "ctx-live"
+            }
+        })).toThrow("Replay remap contextIds keys must be non-empty strings");
+
+        expect(() => normalizeBusReplayRemapConfig({
+            rules: [{
+                id: "same"
+            }, {
+                id: "same"
+            }]
+        })).toThrow('Duplicate replay remap rule id "same"');
+
+        expect(() => normalizeBusReplayRemapConfig({
+            rules: [{
+                match: {
+                    target: {
+                        pluginId: "VectorEditor"
+                    }
+                }
+            }]
+        })).toThrow("plugin match must use pluginIds");
+
+        expect(() => normalizeBusReplayRemapConfig({
+            rules: [{
+                match: {
+                    target: {
+                        instanceName: "legacyEditor"
+                    }
+                }
+            }]
+        })).toThrow("instance match must use instanceIds");
     });
 
     it("applies remap rules to replay meta without changing plugin ids", () => {

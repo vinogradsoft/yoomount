@@ -1019,9 +1019,12 @@ Replay поддерживает базовые remap rules в `automation.record
 `contextIds` заменяет recorded context ids в `meta.contextId`, `meta.id` и
 `meta.tabId`, `instanceIds` заменяет `meta.source.instanceId` и
 `meta.target.instanceId`. Top-level `meta.instanceId` не является canonical
-runtime target и replay remap его не переписывает. Remap применяется до route
-validation и send. Workspace `contextAlias` остается более высоким policy layer:
-его продолжает обслуживать workspace replay contribution pack.
+runtime target и replay remap его не переписывает. Remap config строгий:
+поддерживаются только `contextIds`, `instanceIds` и `rules`; singular
+`pluginId`/`instanceId`, `instanceName`, `contextAlias` и неизвестные поля
+отклоняются как ambiguous или legacy input. Remap применяется до route
+validation и send. Workspace `contextAlias` остается более высоким policy
+layer: его продолжает обслуживать workspace replay contribution pack.
 Для plugin/group policy есть scoped rules:
 
 ```json
@@ -1048,9 +1051,12 @@ validation и send. Workspace `contextAlias` остается более выс�
 
 `match.rooms` работает как room branch: rule для `editor.vector` применится к
 `editor.vector.selection`. `match.source` и `match.target` проверяют
-`meta.source`/`meta.target` по `pluginIds` и `instanceIds`. Preflight возвращает
-`remapDiagnostics`: active rules, matched rule ids, фактически примененные
-подстановки, matched room branch для каждого rule, агрегат
+`meta.source`/`meta.target` по `pluginIds` и `instanceIds`; эти поля намеренно
+plural, чтобы config не выглядел как runtime target. `rules[].id` после
+нормализации должен быть уникальным, иначе replay config отклоняется до
+preflight/replay. Preflight возвращает `remapDiagnostics`: active rules,
+matched rule ids, фактически примененные подстановки, matched room branch для
+каждого rule, агрегат
 `roomMatches`, unused mappings/rules и warnings. `summary.remap` поднимает
 matched/applied rule counters и room branch matches, чтобы проверять remap
 policy без ручного обхода plan items. Debug API дает тот же снимок через
