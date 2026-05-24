@@ -1,7 +1,5 @@
-let webpack = require("webpack");
 let path = require("path");
 let fs = require("fs");
-let MiniCssExtractPlugin = require("mini-css-extract-plugin");
 
 function createEntries() {
     let entries = {
@@ -51,10 +49,6 @@ let conf = {
                 test: /\.html$/i,
                 loader: "html-loader",
             },
-            {
-                test: /\.css$/,
-                use: [MiniCssExtractPlugin.loader, "css-loader"],
-            },
         ]
     },
     devServer: {
@@ -64,11 +58,7 @@ let conf = {
         hot: true,
         open: false,
     },
-    plugins: [
-        new MiniCssExtractPlugin({
-            filename: './style.css'
-        })
-    ]
+    plugins: []
 
 };
 module.exports = (env, option) => {
