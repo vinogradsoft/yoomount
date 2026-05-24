@@ -70,6 +70,14 @@ export default class TaskRuntime {
         return this.resourceRef;
     }
 
+    getPlanningContextDescriptor() {
+        return {
+            documentSessionId: this.getSessionId(),
+            documentType: this.getDocumentType(),
+            resourceRef: this.getResourceRef()
+        };
+    }
+
     registerHandler(taskType, handler) {
         let normalizedTaskType = normalizeNullableString(taskType);
         if (normalizedTaskType == null || typeof handler !== 'function') {

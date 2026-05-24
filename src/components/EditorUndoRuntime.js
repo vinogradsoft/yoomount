@@ -53,6 +53,14 @@ export default class EditorUndoRuntime {
         return this.resourceRef;
     }
 
+    getPlanningContextDescriptor() {
+        return {
+            documentSessionId: this.getSessionId(),
+            documentType: this.getDocumentType(),
+            resourceRef: this.getResourceRef()
+        };
+    }
+
     setHistoryRuntime(historyRuntime) {
         this.historyRuntime = historyRuntime;
     }

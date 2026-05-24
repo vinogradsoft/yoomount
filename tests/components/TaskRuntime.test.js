@@ -43,6 +43,11 @@ describe("TaskRuntime", () => {
             }
         });
         expect(runtime.getActiveTasks()).toEqual([]);
+        expect(runtime.getPlanningContextDescriptor()).toEqual({
+            documentSessionId: "sess-1",
+            documentType: "template",
+            resourceRef: "resource:a"
+        });
         expect(listener.taskQueued).toHaveBeenCalledTimes(1);
         expect(listener.taskStarted).toHaveBeenCalledTimes(1);
         expect(listener.taskCompleted).toHaveBeenCalledTimes(1);

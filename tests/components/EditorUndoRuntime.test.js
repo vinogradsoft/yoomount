@@ -55,6 +55,11 @@ describe("EditorUndoRuntime", () => {
             contextId: "ctx-1",
             snapshot: captured
         });
+        expect(runtime.getPlanningContextDescriptor()).toEqual({
+            documentSessionId: "sess-1",
+            documentType: "template",
+            resourceRef: "resource:a"
+        });
         expect(runtime.getCurrentSnapshot({contextId: "ctx-1"})).toBe(captured);
         expect(runtime.canUndo({contextId: "ctx-1"})).toBe(true);
         expect(runtime.canRedo({contextId: "ctx-1"})).toBe(false);
