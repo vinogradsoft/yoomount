@@ -1078,6 +1078,10 @@ Inline preset не вводит второй способ routing/replay нас�
 нормализации он становится обычным `ReplayContributionRegistry` policy pack, а
 env `automation.recordReplay.recorder/replay` остается явным override поверх
 его defaults.
+Например, `dist/env/studio.json` подключает встроенный `workspace` preset и
+inline preset для комнаты `workspace.inspector.tabs`, чтобы инспекторский
+`TabbedPane` получил собственные macro allowlists, `allowRooms` и strict
+`causality-cycle` policy без отдельного registered preset module.
 
 Минимальный declarative contract для plugin manifest:
 

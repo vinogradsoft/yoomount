@@ -1001,6 +1001,7 @@
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
             hasGetThemeDiagnostics: !!(runtime && typeof runtime.getThemeDiagnostics === 'function'),
+            hasGetReplayPolicyDiagnostics: !!(runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'),
             hasDispatchErrorLog: !!(runtime && typeof runtime.getDispatchErrorLog === 'function'),
             hasClearDispatchErrorLog: !!(runtime && typeof runtime.clearDispatchErrorLog === 'function'),
             healthHealthy: health && typeof health === 'object' ? health.healthy : null,
@@ -1014,12 +1015,19 @@
             deferredHealthy: checks && checks.deferred ? checks.deferred.healthy : null,
             dispatchHealthy: checks && checks.dispatch ? checks.dispatch.healthy : null,
             causalityPolicyHealthy: checks && checks.causalityPolicy ? checks.causalityPolicy.healthy : null,
+            replayPolicyHealthy: checks && checks.replayPolicy ? checks.replayPolicy.healthy : null,
             issues: summary && Number.isInteger(summary.issues) ? summary.issues : null,
             issueCount: Array.isArray(issues) ? issues.length : null,
             layoutIssues: summary && Number.isInteger(summary.layoutIssues) ? summary.layoutIssues : null,
             themeIssues: summary && Number.isInteger(summary.themeIssues) ? summary.themeIssues : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
+            replayPolicyPackCount: summary && Number.isInteger(summary.replayPolicyPackCount) ? summary.replayPolicyPackCount : null,
+            replayAllowlistCount: summary && Number.isInteger(summary.replayAllowlistCount) ? summary.replayAllowlistCount : null,
+            replayCausalityPolicyPolicyPack: summary ? summary.replayCausalityPolicyPolicyPack : null,
+            replayCausalityBlockGraphWarningCount: summary && Number.isInteger(summary.replayCausalityBlockGraphWarningCount)
+                ? summary.replayCausalityBlockGraphWarningCount
+                : null,
             ok: false
         };
 
@@ -1027,6 +1035,7 @@
             report.hasRuntimeDebugApi === true &&
             report.hasGetHealth === true &&
             report.hasGetThemeDiagnostics === true &&
+            report.hasGetReplayPolicyDiagnostics === true &&
             report.hasDispatchErrorLog === true &&
             report.hasClearDispatchErrorLog === true &&
             report.healthHealthy === true &&
@@ -1040,12 +1049,17 @@
             report.deferredHealthy === true &&
             report.dispatchHealthy === true &&
             report.causalityPolicyHealthy === true &&
+            report.replayPolicyHealthy === true &&
             report.issues === 0 &&
             report.issueCount === 0 &&
             report.layoutIssues === 0 &&
             report.themeIssues === 0 &&
             report.dispatchErrors === 0 &&
-            report.diagnosticErrors === 0;
+            report.diagnosticErrors === 0 &&
+            report.replayPolicyPackCount >= 4 &&
+            report.replayAllowlistCount >= 4 &&
+            report.replayCausalityPolicyPolicyPack === true &&
+            report.replayCausalityBlockGraphWarningCount >= 1;
 
         return report;
     }
