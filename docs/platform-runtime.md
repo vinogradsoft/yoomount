@@ -1173,6 +1173,11 @@ deferred policy и debug identity до загрузки кода плагина.
 owner route для этих сообщений. Если lazy plugin объявляет `transport.subscribe`,
 endpoint подписывается как обычный observer по тем же `scope` правилам
 `exact/branch/global` и может буферизовать fan-out события до handoff.
+Debug descriptor surrogate-а показывает top-level `room` из definition runtime,
+а buffered message diagnostics сохраняет `name`, `family`, `room` и `meta`.
+При handoff buffered messages повторно отправляются с теми же `family`,
+`room`, `meta.target`, `correlationId` и `causationId`, чтобы deferred plugin не
+ломал room routing и causality chain.
 
 После загрузки реальный plugin instance должен получить только те buffered
 messages, которые еще допустимы. Устаревшие сообщения не должны выполняться

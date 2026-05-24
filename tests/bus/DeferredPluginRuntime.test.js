@@ -358,6 +358,315 @@ describe("DeferredPluginRuntime", () => {
         expect(sender.sendMessage).toHaveBeenCalledTimes(2);
     });
 
+    it("keeps deferred room identity and buffered message context through handoff", () => {
+        let definitionRegistry = new PluginDefinitionRegistry();
+        let instanceRegistry = new PluginInstanceRegistry();
+        let instanceResolver = new PluginInstanceResolver(instanceRegistry);
+        let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let registry = new BusPluginRegistry(instanceRegistry, instanceResolver, router);
+        let runtimeCoordinator = new PluginRuntimeCoordinator(instanceResolver, router);
+        let runtime = new DeferredPluginRuntime(registry, definitionRegistry, instanceResolver, runtimeCoordinator);
+        let publisher = {
+            getPluginId() {
+                return "VectorEditor";
+            },
+            getInstanceId() {
+                return "vectorEditorA";
+            },
+            getDefinitionDescriptor() {
+                return {
+                    pluginId: "VectorEditor",
+                    runtime: {
+                        instanceId: "vectorEditorA",
+                        room: "editor.vector"
+                    },
+                    transport: {
+                        accept: {},
+                        publish: {
+                            SELECTION_CHANGED: {
+                                family: "fact",
+                                room: "editor.vector"
+                            }
+                        },
+                        subscribe: {}
+                    }
+                };
+            }
+        };
+
+        router.setSender(sender);
+        runtime.setSender(sender);
+        router.registerPlugin(publisher);
+        runtime.declareDefinition({
+            meta: {
+                pluginId: "LazyVectorTool",
+                pluginType: "hidden",
+                runtime: {
+                    lazyLoad: true,
+                    instanceId: "vectorToolA",
+                    room: "editor.vector.selection"
+                },
+                self: {
+                    src: "dist/lazy-vector-tool.js",
+                    type: "module"
+                },
+                transport: {
+                    accept: {
+                        SET_WIDTH: {
+                            family: "command",
+                            room: "editor.vector.selection"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {
+                        SELECTION_CHANGED: {
+                            family: "fact",
+                            room: "editor.vector",
+                            scope: "branch"
+                        }
+                    }
+                }
+            }
+        });
+
+        let endpoint = instanceRegistry.getInstanceById("vectorToolA");
+        expect(createPluginRuntimeDescriptor(endpoint)).toMatchObject({
+            pluginId: "LazyVectorTool",
+            instanceId: "vectorToolA",
+            room: "editor.vector.selection",
+            runtimeState: "deferred",
+            ready: false,
+            transportDescriptors: {
+                accept: {
+                    SET_WIDTH: {
+                        family: "command",
+                        room: "editor.vector.selection",
+                        deferredPolicy: "buffer"
+                    }
+                },
+                subscribe: {
+                    SELECTION_CHANGED: {
+                        family: "fact",
+                        room: "editor.vector",
+                        scope: "branch"
+                    }
+                }
+            }
+        });
+        expect(runtime.getByInstanceId("vectorToolA")).toMatchObject({
+            pluginId: "LazyVectorTool",
+            instanceId: "vectorToolA",
+            room: "editor.vector.selection",
+            deferredMessages: {
+                SET_WIDTH: {
+                    policy: "buffer",
+                    family: "command",
+                    room: "editor.vector.selection"
+                },
+                SELECTION_CHANGED: {
+                    policy: "buffer",
+                    source: "subscribe",
+                    family: "fact",
+                    room: "editor.vector",
+                    scope: "branch"
+                }
+            }
+        });
+        expect(router.getRouteDiagnostics({
+            name: "SET_WIDTH",
+            family: "command",
+            room: "editor.vector.selection"
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            selected: {
+                roomKey: "editor.vector.selection",
+                fallback: false
+            },
+            owner: {
+                pluginId: "LazyVectorTool",
+                instanceId: "vectorToolA"
+            }
+        });
+
+        router.dispatch({
+            name: "SET_WIDTH",
+            family: "command",
+            room: "editor.vector.selection",
+            meta: {
+                target: {
+                    pluginId: "LazyVectorTool",
+                    instanceId: "vectorToolA"
+                },
+                correlationId: "corr-1",
+                causationId: "cause-1",
+                width: 120
+            }
+        });
+        router.dispatch({
+            name: "SELECTION_CHANGED",
+            family: "fact",
+            room: "editor.vector.selection.detail",
+            meta: {
+                source: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditorA"
+                },
+                correlationId: "corr-1",
+                causationId: "set-width-1",
+                objectId: "rect-1"
+            }
+        });
+
+        expect(runtime.getBufferedMessages({
+            pluginId: "LazyVectorTool",
+            instanceId: "vectorToolA"
+        })).toMatchObject([{
+            name: "SET_WIDTH",
+            family: "command",
+            room: "editor.vector.selection",
+            meta: {
+                target: {
+                    pluginId: "LazyVectorTool",
+                    instanceId: "vectorToolA"
+                },
+                correlationId: "corr-1",
+                causationId: "cause-1",
+                width: 120
+            }
+        }, {
+            name: "SELECTION_CHANGED",
+            family: "fact",
+            room: "editor.vector.selection.detail",
+            meta: {
+                source: {
+                    pluginId: "VectorEditor",
+                    instanceId: "vectorEditorA"
+                },
+                correlationId: "corr-1",
+                causationId: "set-width-1",
+                objectId: "rect-1"
+            }
+        }]);
+        expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(1, {
+            head: "job",
+            body: {
+                name: "REGISTER_PLUGIN",
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    target: {
+                        pluginId: "LazyVectorTool",
+                        instanceId: "vectorToolA"
+                    },
+                    self: {
+                        src: "dist/lazy-vector-tool.js",
+                        type: "module"
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        let livePlugin = {
+            getPluginId() {
+                return "LazyVectorTool";
+            },
+            getInstanceId() {
+                return "vectorToolA";
+            },
+            getType() {
+                return "hidden";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {
+                        SET_WIDTH: {
+                            family: "command",
+                            room: "editor.vector.selection"
+                        }
+                    },
+                    publish: {},
+                    subscribe: {
+                        SELECTION_CHANGED: {
+                            family: "fact",
+                            room: "editor.vector",
+                            scope: "branch"
+                        }
+                    }
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {
+                        SET_WIDTH() {
+                        }
+                    },
+                    subscribe: {
+                        SELECTION_CHANGED() {
+                        }
+                    }
+                };
+            }
+        };
+
+        registry.update(livePlugin);
+        runtime.handleRegisterComplete({
+            meta: {
+                target: {
+                    pluginId: "LazyVectorTool",
+                    instanceId: "vectorToolA"
+                }
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(2, {
+            head: "job",
+            body: {
+                name: "SET_WIDTH",
+                family: "command",
+                room: "editor.vector.selection",
+                meta: {
+                    target: {
+                        pluginId: "LazyVectorTool",
+                        instanceId: "vectorToolA"
+                    },
+                    correlationId: "corr-1",
+                    causationId: "cause-1",
+                    width: 120
+                }
+            }
+        });
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(3, {
+            head: "job",
+            body: {
+                name: "SELECTION_CHANGED",
+                family: "fact",
+                room: "editor.vector.selection.detail",
+                meta: {
+                    source: {
+                        pluginId: "VectorEditor",
+                        instanceId: "vectorEditorA"
+                    },
+                    correlationId: "corr-1",
+                    causationId: "set-width-1",
+                    objectId: "rect-1"
+                }
+            }
+        });
+        expect(runtime.getByInstanceId("vectorToolA")).toMatchObject({
+            definitionState: "active",
+            endpointState: "detached",
+            activationState: "active",
+            bufferedCount: 0,
+            room: "editor.vector.selection"
+        });
+    });
+
     it("keeps repeated deferred subscription endpoints scoped by instance room", () => {
         let definitionRegistry = new PluginDefinitionRegistry();
         let instanceRegistry = new PluginInstanceRegistry();

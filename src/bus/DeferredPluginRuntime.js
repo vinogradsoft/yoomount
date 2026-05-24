@@ -220,6 +220,13 @@ function createRequirementDescriptors(definition = null) {
     };
 }
 
+function resolveDefinitionRoom(definition = null) {
+    let runtime = definition != null && definition.runtime != null && typeof definition.runtime === "object"
+        ? definition.runtime
+        : null;
+    return resolveString(runtime != null ? runtime.room : null);
+}
+
 function resolveRegisterMeta(definition = null) {
     return definition != null && definition.registerMeta != null && typeof definition.registerMeta === "object"
         ? definition.registerMeta
@@ -827,6 +834,8 @@ export default class DeferredPluginRuntime {
         return record.bufferedEntries.map((entry, index) => ({
             index: index,
             name: entry.message != null ? entry.message.name : null,
+            family: entry.message != null ? entry.message.family : null,
+            room: entry.message != null ? entry.message.room : null,
             meta: cloneValue(entry.message != null ? entry.message.meta : null),
             bufferedAt: entry.bufferedAt,
             expiresAt: entry.expiresAt
@@ -1044,6 +1053,7 @@ export default class DeferredPluginRuntime {
         return {
             pluginId: pluginId,
             instanceId: record.instanceId || resolvePluginInstanceId(plugin),
+            room: resolveDefinitionRoom(record.definition),
             definitionState: record.definitionState,
             endpointState: record.endpointState,
             activationState: record.activationState,

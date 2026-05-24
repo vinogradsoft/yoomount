@@ -335,4 +335,44 @@ describe("PluginRuntimeDescriptor", () => {
         });
     });
 
+    it("falls back to definition runtime room for descriptor-only participants", () => {
+        let plugin = {
+            getPluginId() {
+                return "LazyPanel";
+            },
+            getInstanceId() {
+                return "lazyPanelA";
+            },
+            isReady() {
+                return false;
+            }
+        };
+        let definition = {
+            pluginId: "LazyPanel",
+            runtime: {
+                instanceId: "lazyPanelA",
+                room: "workspace.lazy.panel"
+            },
+            transport: {
+                accept: {
+                    OPEN: {
+                        family: "command",
+                        room: "workspace.lazy.panel"
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            }
+        };
+
+        expect(createPluginRuntimeDescriptor(plugin, {
+            definition: definition
+        })).toMatchObject({
+            pluginId: "LazyPanel",
+            instanceId: "lazyPanelA",
+            room: "workspace.lazy.panel",
+            ready: false
+        });
+    });
+
 });

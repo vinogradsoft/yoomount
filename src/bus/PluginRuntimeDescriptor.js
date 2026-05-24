@@ -107,9 +107,18 @@ function resolvePluginType(plugin) {
         : null;
 }
 
-function resolveRuntimeRoom(plugin) {
+function resolveDefinitionRuntimeRoom(definition = null) {
+    let runtime = definition != null && definition.runtime != null && typeof definition.runtime === "object"
+        ? definition.runtime
+        : null;
+    return typeof (runtime != null ? runtime.room : null) === "string" && runtime.room.length > 0
+        ? runtime.room
+        : null;
+}
+
+function resolveRuntimeRoom(plugin, definition = null) {
     if (plugin == null || typeof plugin !== "object") {
-        return null;
+        return resolveDefinitionRuntimeRoom(definition);
     }
 
     if (typeof plugin.getRuntimeRoom === "function") {
@@ -119,9 +128,11 @@ function resolveRuntimeRoom(plugin) {
             : null;
     }
 
-    return typeof plugin.runtimeRoom === "string" && plugin.runtimeRoom.length > 0
-        ? plugin.runtimeRoom
-        : null;
+    if (typeof plugin.runtimeRoom === "string" && plugin.runtimeRoom.length > 0) {
+        return plugin.runtimeRoom;
+    }
+
+    return resolveDefinitionRuntimeRoom(definition);
 }
 
 function resolveReady(plugin) {
@@ -229,7 +240,7 @@ export function createPluginRuntimeDescriptor(plugin, {
     return {
         pluginId: pluginId || resolvePluginId(plugin),
         instanceId: instanceId || resolveInstanceId(plugin),
-        room: resolveRuntimeRoom(plugin),
+        room: resolveRuntimeRoom(plugin, resolvedDefinition),
         pluginType: pluginType || resolvePluginType(plugin),
         runtimeState: runtimeState || resolveRuntimeState(plugin) || PLUGIN_RUNTIME_STATES.ACTIVE,
         ready: ready != null ? ready : resolveReady(plugin),
