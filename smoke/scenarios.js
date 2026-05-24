@@ -997,6 +997,25 @@
         let summary = health && typeof health === 'object' ? health.summary : null;
         let checks = health && typeof health === 'object' ? health.checks : null;
         let issues = health && typeof health === 'object' ? health.issues : null;
+        let replayPolicyDiagnostics = runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'
+            ? runtime.getReplayPolicyDiagnostics()
+            : null;
+        let replayPolicyPackIds = replayPolicyDiagnostics && Array.isArray(replayPolicyDiagnostics.policyPackIds)
+            ? replayPolicyDiagnostics.policyPackIds
+            : [];
+        let replayPolicyAllowlist = replayPolicyDiagnostics && Array.isArray(replayPolicyDiagnostics.allowlist)
+            ? replayPolicyDiagnostics.allowlist
+            : [];
+        let replayPolicyAllowRooms = replayPolicyDiagnostics &&
+            replayPolicyDiagnostics.filter &&
+            Array.isArray(replayPolicyDiagnostics.filter.allowRooms)
+            ? replayPolicyDiagnostics.filter.allowRooms
+            : [];
+        let replayPolicyContributionAllow = replayPolicyDiagnostics &&
+            replayPolicyDiagnostics.contributionPolicy &&
+            Array.isArray(replayPolicyDiagnostics.contributionPolicy.allow)
+            ? replayPolicyDiagnostics.contributionPolicy.allow
+            : [];
         let report = {
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
@@ -1028,6 +1047,16 @@
             replayCausalityBlockGraphWarningCount: summary && Number.isInteger(summary.replayCausalityBlockGraphWarningCount)
                 ? summary.replayCausalityBlockGraphWarningCount
                 : null,
+            replayPolicyPackIds: replayPolicyPackIds,
+            replayPolicyHasPlatformPack: replayPolicyPackIds.includes('platform-ui'),
+            replayPolicyHasRuntimeDefinitionPack: replayPolicyPackIds.includes('runtime-plugin-definitions'),
+            replayPolicyHasWorkspacePack: replayPolicyPackIds.includes('workspace'),
+            replayPolicyHasInspectorPack: replayPolicyPackIds.includes('studio-inspector-tabs'),
+            replayPolicyAllowlistHasTabbedSelect: replayPolicyAllowlist.includes('TABBED_PANE_SELECT_TAB'),
+            replayPolicyAllowlistHasTabbedMove: replayPolicyAllowlist.includes('TABBED_PANE_MOVE_TAB'),
+            replayPolicyAllowRoomsHasWorkspace: replayPolicyAllowRooms.includes('workspace.host'),
+            replayPolicyAllowRoomsHasInspector: replayPolicyAllowRooms.includes('workspace.inspector.tabs'),
+            replayPolicyContributionAllowsTabbedSelect: replayPolicyContributionAllow.includes('TABBED_PANE_SELECT_TAB'),
             ok: false
         };
 
@@ -1059,7 +1088,16 @@
             report.replayPolicyPackCount >= 4 &&
             report.replayAllowlistCount >= 4 &&
             report.replayCausalityPolicyPolicyPack === true &&
-            report.replayCausalityBlockGraphWarningCount >= 1;
+            report.replayCausalityBlockGraphWarningCount >= 1 &&
+            report.replayPolicyHasPlatformPack === true &&
+            report.replayPolicyHasRuntimeDefinitionPack === true &&
+            report.replayPolicyHasWorkspacePack === true &&
+            report.replayPolicyHasInspectorPack === true &&
+            report.replayPolicyAllowlistHasTabbedSelect === true &&
+            report.replayPolicyAllowlistHasTabbedMove === true &&
+            report.replayPolicyAllowRoomsHasWorkspace === true &&
+            report.replayPolicyAllowRoomsHasInspector === true &&
+            report.replayPolicyContributionAllowsTabbedSelect === true;
 
         return report;
     }

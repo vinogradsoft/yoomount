@@ -1081,7 +1081,10 @@ env `automation.recordReplay.recorder/replay` остается явным overri
 Например, `dist/env/studio.json` подключает встроенный `workspace` preset и
 inline preset для комнаты `workspace.inspector.tabs`, чтобы инспекторский
 `TabbedPane` получил собственные macro allowlists, `allowRooms` и strict
-`causality-cycle` policy без отдельного registered preset module.
+`causality-cycle` policy без отдельного registered preset module. Его runtime
+transport descriptors также явно ставят `recordable: true` и `replayable: true`,
+поэтому `runtime-plugin-definitions` policy pack может вывести default
+record/replay allowlist из самого component contract.
 
 Минимальный declarative contract для plugin manifest:
 
