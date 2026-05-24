@@ -17,6 +17,8 @@ import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
 import createQueueTransport from "../bus/QueueTransportFactory";
 import ComponentTransportParticipantFactory from "../components/transport/ComponentTransportParticipantFactory";
+import ThemeManager from "../components/ui/ThemeManager";
+import {normalizeRuntimeThemeConfig} from "./RuntimeThemeConfig";
 
 const RUNTIME_PARTICIPANT_KEY = Symbol("platform-runtime-participant");
 const RUNTIME_CHILD_REGISTRATION_LISTENER_KEY = Symbol("platform-runtime-child-registration-listener");
@@ -134,6 +136,7 @@ export default class PlatformBootstrap {
     bootstrap(config) {
         this.assertRuntimeConfigDiagnosticsHealthy(config);
 
+        this.applyRuntimeThemeConfig(config);
         let frame = this.frameFactory();
         let bus = this.createBus(config);
         let environment = this.createEnvironment(
@@ -174,6 +177,13 @@ export default class PlatformBootstrap {
             "layout",
             config != null && typeof config.getLayoutDiagnostics === "function"
                 ? config.getLayoutDiagnostics()
+                : null
+        );
+        this.appendRuntimeDiagnosticFailure(
+            failures,
+            "theme",
+            config != null && typeof config.getThemeDiagnostics === "function"
+                ? config.getThemeDiagnostics()
                 : null
         );
 
@@ -440,6 +450,21 @@ export default class PlatformBootstrap {
         let environment = this.environmentFactory();
         environment.setDefinition(definition);
         return environment;
+    }
+
+    applyRuntimeThemeConfig(config = null) {
+        let themeConfig = config != null && typeof config.getThemeConfig === "function"
+            ? config.getThemeConfig()
+            : normalizeRuntimeThemeConfig(config != null && typeof config.getJsonObject === "function"
+                ? config.getJsonObject()
+                : null);
+        let templates = themeConfig != null && themeConfig.templates != null
+            ? themeConfig.templates
+            : {};
+        if (Object.keys(templates).length < 1) {
+            return false;
+        }
+        return ThemeManager.getInstance().setTemplates(templates);
     }
 
     resolveComponentTransportParticipantFactory(factory = null) {

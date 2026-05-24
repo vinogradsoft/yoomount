@@ -20,6 +20,7 @@ import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
+import ThemeManager from "../../src/components/ui/ThemeManager.js";
 import ComponentTransportAdapter from "../../src/components/transport/ComponentTransportAdapter.js";
 import ComponentTransportParticipantFactory from "../../src/components/transport/ComponentTransportParticipantFactory.js";
 import {
@@ -106,6 +107,96 @@ function collectComponentNodes(node, output = []) {
 }
 
 describe("PlatformBootstrap", () => {
+
+    it("rejects unhealthy runtime theme diagnostics before bootstrapping", () => {
+        let created = false;
+        let config = new RuntimeConfig({
+            jsonObject: {
+                theme: {
+                    templates: []
+                }
+            }
+        });
+        let bootstrap = new PlatformBootstrap({
+            frameFactory() {
+                created = true;
+                return new Frame();
+            }
+        });
+
+        expect(() => bootstrap.bootstrap(config))
+            .toThrow("Runtime config diagnostics failed: theme: invalid-runtime-theme-config");
+        expect(created).toBe(false);
+    });
+
+    it("registers runtime theme templates before creating the frame", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+        let config = new RuntimeConfig({
+            jsonObject: {
+                theme: {
+                    templates: {
+                        Frame: {
+                            html: `
+                                <main class="config-frame" data-ym-role="frame-root">
+                                    <header data-ym-role="frame-top"></header>
+                                    <aside data-ym-role="frame-left"></aside>
+                                    <section data-ym-role="frame-center"></section>
+                                    <aside data-ym-role="frame-right"></aside>
+                                    <footer data-ym-role="frame-bottom"></footer>
+                                </main>
+                            `,
+                            roles: {
+                                top:    '[data-ym-role="frame-top"]',
+                                left:   '[data-ym-role="frame-left"]',
+                                center: '[data-ym-role="frame-center"]',
+                                right:  '[data-ym-role="frame-right"]',
+                                bottom: '[data-ym-role="frame-bottom"]'
+                            },
+                            defaultRole: "center",
+                            requiredRoles: [
+                                "frame-root",
+                                "frame-top",
+                                "frame-left",
+                                "frame-center",
+                                "frame-right",
+                                "frame-bottom"
+                            ]
+                        }
+                    }
+                }
+            }
+        });
+        let bootstrap = new PlatformBootstrap({
+            queueTransportFactory() {
+                return {
+                    postMessage() {},
+                    addEventListener() {},
+                    removeEventListener() {}
+                };
+            },
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let runtime = null;
+
+        try {
+            themeManager.setTheme(null);
+
+            runtime = bootstrap.bootstrap(config);
+
+            expect(runtime.frame.getHtml().get().classList.contains("config-frame")).toBe(true);
+            expect(themeManager.getTemplate("Frame")).toBe(config.getThemeConfig().templates.Frame);
+        } finally {
+            if (runtime != null && runtime.frame != null) {
+                runtime.frame.setVisible(false);
+            }
+            themeManager.setTheme(previousTheme);
+        }
+    });
 
     it("rejects unhealthy runtime layout diagnostics before bootstrapping", () => {
         let framesCreated = 0;

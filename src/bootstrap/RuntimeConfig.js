@@ -9,6 +9,10 @@ import {
     diagnoseRuntimeLayoutConfig,
     normalizeRuntimeLayoutConfig
 } from "./RuntimeLayoutConfig";
+import {
+    diagnoseRuntimeThemeConfig,
+    normalizeRuntimeThemeConfig
+} from "./RuntimeThemeConfig";
 import {normalizeBusCausalityPolicy} from "../bus/BusCausalityPolicy";
 
 export default class RuntimeConfig {
@@ -21,6 +25,7 @@ export default class RuntimeConfig {
         this.queueTransportConfig = normalizeQueueTransportConfig(queueTransport);
         this.pluginAssemblyConfig = null;
         this.layoutConfig = null;
+        this.themeConfig = null;
         this.frameEnvironmentDefinition = null;
     }
 
@@ -70,6 +75,17 @@ export default class RuntimeConfig {
 
     getLayoutDiagnostics() {
         return diagnoseRuntimeLayoutConfig(this.jsonObject);
+    }
+
+    getThemeConfig() {
+        if (this.themeConfig == null) {
+            this.themeConfig = normalizeRuntimeThemeConfig(this.jsonObject);
+        }
+        return this.themeConfig;
+    }
+
+    getThemeDiagnostics() {
+        return diagnoseRuntimeThemeConfig(this.jsonObject);
     }
 
     getFrameEnvironmentDefinition() {

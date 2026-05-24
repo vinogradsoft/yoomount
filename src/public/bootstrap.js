@@ -24,6 +24,11 @@ export {
     writeFrameLayoutConfig
 } from "../bootstrap/RuntimeLayoutConfig";
 export {
+    diagnoseRuntimeThemeConfig,
+    normalizeRuntimeThemeConfig,
+    normalizeRuntimeThemeTemplateDescriptor
+} from "../bootstrap/RuntimeThemeConfig";
+export {
     cloneQueueTransportConfig,
     normalizeQueueTransportConfig
 } from "../bootstrap/QueueTransportConfig";

@@ -384,6 +384,26 @@ is a separate rebuild path and should not become the primary theming mechanism.
 Custom templates must keep the component contract markers needed by the
 component UI, DnD, menu/popup attachment, and child-role projection.
 
+The runtime JSON config may also declare the same template replacement under
+`theme.templates` before component construction:
+
+```json
+{
+  "theme": {
+    "templates": {
+      "Frame": {
+        "html": "<main data-ym-role=\"frame-root\"></main>",
+        "roles": {
+          "center": "[data-ym-role=\"frame-center\"]"
+        },
+        "defaultRole": "center",
+        "requiredRoles": ["frame-root", "frame-center"]
+      }
+    }
+  }
+}
+```
+
 ### Overflow and layout helpers
 
 Overflow/layout helpers are allowed when they:

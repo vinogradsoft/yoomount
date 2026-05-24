@@ -1,0 +1,161 @@
+import {createRoleTemplate} from "../components/ui/RoleTemplate";
+
+function createDiagnosticIssue(code, message, details = {}) {
+    return {
+        code: code,
+        severity: "error",
+        message: message,
+        details: cloneConfigValue(details)
+    };
+}
+
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+function isPlainObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function hasOwn(value, propertyName) {
+    return Object.prototype.hasOwnProperty.call(value, propertyName);
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function normalizeRoleSelectorMap(value = null, path = "roles") {
+    if (value == null) {
+        return {};
+    }
+    if (!isPlainObject(value)) {
+        throw new Error(path + " must be an object");
+    }
+
+    let result = {};
+    let entries = Object.entries(value);
+    for (let i = 0; i < entries.length; i++) {
+        let role = resolveString(entries[i][0]);
+        let selector = resolveString(entries[i][1]);
+        if (role == null) {
+            throw new Error(path + " role names must be non-empty strings");
+        }
+        if (selector == null) {
+            throw new Error(path + "." + role + " must be a non-empty string");
+        }
+        result[role] = selector;
+    }
+    return result;
+}
+
+function normalizeRequiredRoles(value = null, path = "requiredRoles") {
+    if (value == null) {
+        return [];
+    }
+    if (!Array.isArray(value)) {
+        throw new Error(path + " must be an array");
+    }
+
+    let result = [];
+    for (let i = 0; i < value.length; i++) {
+        let role = resolveString(value[i]);
+        if (role == null) {
+            throw new Error(path + "[" + i + "] must be a non-empty string");
+        }
+        result.push(role);
+    }
+    return result;
+}
+
+export function normalizeRuntimeThemeTemplateDescriptor(descriptor, path = "theme.templates.*") {
+    if (!isPlainObject(descriptor)) {
+        throw new Error(path + " must be an object");
+    }
+
+    let html = resolveString(descriptor.html);
+    if (html == null) {
+        throw new Error(path + ".html must be a non-empty string");
+    }
+
+    return createRoleTemplate({
+        html: html,
+        roles: normalizeRoleSelectorMap(descriptor.roles, path + ".roles"),
+        defaultRole: resolveString(descriptor.defaultRole),
+        requiredRoles: normalizeRequiredRoles(descriptor.requiredRoles, path + ".requiredRoles")
+    });
+}
+
+export function normalizeRuntimeThemeConfig(jsonObject = null) {
+    let theme = isPlainObject(jsonObject) && isPlainObject(jsonObject.theme)
+        ? jsonObject.theme
+        : null;
+    let result = {
+        templates: {}
+    };
+
+    if (theme == null || !hasOwn(theme, "templates")) {
+        return result;
+    }
+    if (!isPlainObject(theme.templates)) {
+        throw new Error("theme.templates must be an object");
+    }
+
+    let entries = Object.entries(theme.templates);
+    for (let i = 0; i < entries.length; i++) {
+        let componentTypeName = resolveString(entries[i][0]);
+        if (componentTypeName == null) {
+            throw new Error("theme.templates component type names must be non-empty strings");
+        }
+        result.templates[componentTypeName] = normalizeRuntimeThemeTemplateDescriptor(
+            entries[i][1],
+            "theme.templates." + componentTypeName
+        );
+    }
+
+    return result;
+}
+
+export function diagnoseRuntimeThemeConfig(jsonObject = null) {
+    let issues = [];
+    let normalized = null;
+
+    try {
+        normalized = normalizeRuntimeThemeConfig(jsonObject);
+    } catch (error) {
+        issues.push(createDiagnosticIssue(
+            "invalid-runtime-theme-config",
+            error != null && typeof error.message === "string" ? error.message : "Invalid runtime theme config"
+        ));
+    }
+
+    let templateCount = normalized != null && normalized.templates != null
+        ? Object.keys(normalized.templates).length
+        : 0;
+    let errors = issues.filter((issue) => issue.severity === "error").length;
+
+    return {
+        healthy: errors === 0,
+        summary: {
+            templates: templateCount,
+            issues: issues.length,
+            errors: errors,
+            warnings: 0
+        },
+        issues: issues
+    };
+}
