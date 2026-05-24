@@ -675,6 +675,10 @@ Routing должен различать хотя бы две ситуации:
 names являются частью transport contract. `BusRouter` валидирует это до
 регистрации owner route или subscriber route; отсутствующий handler считается
 ошибкой подключения plugin, а не silent no-op при доставке сообщения.
+Debug API для live plugins показывает тот же контракт в
+`__CH_BOOTSTRAP_DEBUG__.plugins.listPlugins()[].transportHandlerCoverage`:
+declared names, реальные function handlers, `missing`, `extra` и общий
+`complete` по `accept` / `subscribe`.
 
 Owner-routed dispatch не использует fallback по parent room, unscoped room или
 unclassified family. Если команда отправлена в `workspace.right`, она должна

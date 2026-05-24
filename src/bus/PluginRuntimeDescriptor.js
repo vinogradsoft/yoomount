@@ -15,6 +15,7 @@ import {
 } from "./PluginCapabilityDescriptor";
 import {createVisualRuntimeProfileDescriptor} from "./VisualRuntimeProfile";
 import {resolvePluginId} from "./PluginIdentity";
+import {resolveTransportHandlers} from "./TransportHandlerContract";
 
 export const PLUGIN_RUNTIME_STATES = Object.freeze({
     ACTIVE: "active",
@@ -30,6 +31,49 @@ function getMessageNames(map) {
     }
 
     return Object.getOwnPropertyNames(map);
+}
+
+function getFunctionHandlerNames(map) {
+    if (map == null || typeof map !== "object") {
+        return [];
+    }
+
+    return Object.getOwnPropertyNames(map).filter((name) => typeof map[name] === "function");
+}
+
+function createTransportHandlerSectionCoverage(declared = [], handlers = []) {
+    let declaredSet = new Set(declared);
+    let handlerSet = new Set(handlers);
+    let missing = declared.filter((name) => !handlerSet.has(name));
+    let extra = handlers.filter((name) => !declaredSet.has(name));
+
+    return {
+        declared: declared,
+        handlers: handlers,
+        missing: missing,
+        extra: extra,
+        complete: missing.length === 0
+    };
+}
+
+function createTransportHandlerCoverage(plugin, acceptedDescriptors = {}, subscribedDescriptors = {}) {
+    let handlers = resolveTransportHandlers(plugin);
+    let accept = createTransportHandlerSectionCoverage(
+        getMessageNames(acceptedDescriptors),
+        getFunctionHandlerNames(handlers.accept)
+    );
+    let subscribe = createTransportHandlerSectionCoverage(
+        getMessageNames(subscribedDescriptors),
+        getFunctionHandlerNames(handlers.subscribe)
+    );
+
+    return {
+        complete: accept.complete && subscribe.complete,
+        missingCount: accept.missing.length + subscribe.missing.length,
+        extraCount: accept.extra.length + subscribe.extra.length,
+        accept: accept,
+        subscribe: subscribe
+    };
 }
 
 function cloneValue(value) {
@@ -180,6 +224,7 @@ export function createPluginRuntimeDescriptor(plugin, {
         runtimeProfile: resolveRuntimeProfile(plugin),
         configuredProfile: resolveDefinitionRuntimeProfileInput(resolvedDefinition)
     });
+    let handlerCoverage = createTransportHandlerCoverage(plugin, acceptedDescriptors, subscribedDescriptors);
 
     return {
         pluginId: pluginId || resolvePluginId(plugin),
@@ -198,6 +243,7 @@ export function createPluginRuntimeDescriptor(plugin, {
             subscribe: cloneValue(subscribedDescriptors),
             publish: cloneValue(publishedDescriptors)
         },
+        transportHandlerCoverage: handlerCoverage,
         capabilities: resolveDeclaredCapabilityDescriptors(plugin, resolvedDefinition),
         requirements: resolveRequirementDescriptors(resolvedDefinition),
         lifecycle: {

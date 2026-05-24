@@ -17,6 +17,10 @@ function createPlugin({
     accept = {},
     subscribe = {},
     publish = {},
+    transportHandlers = {
+        accept: {},
+        subscribe: {}
+    },
     runtimeProfile = null,
     capabilities = [],
     definition = null
@@ -47,6 +51,9 @@ function createPlugin({
                 subscribe
             };
         },
+        getTransportHandlers() {
+            return transportHandlers;
+        },
         getRuntimeProfile() {
             return runtimeProfile;
         },
@@ -68,6 +75,16 @@ describe("PluginRuntimeDebugApi", () => {
             },
             subscribe: {
                 REGISTER_COMPLETE: {}
+            },
+            transportHandlers: {
+                accept: {
+                    WORKSPACE_OPEN_CONTEXT() {
+                    }
+                },
+                subscribe: {
+                    REGISTER_COMPLETE() {
+                    }
+                }
             },
             publish: {
                 WORKSPACE_CONTEXT_OPENED: {}
@@ -207,6 +224,25 @@ describe("PluginRuntimeDebugApi", () => {
                     WORKSPACE_CONTEXT_OPENED: {}
                 }
             },
+            transportHandlerCoverage: {
+                complete: true,
+                missingCount: 0,
+                extraCount: 0,
+                accept: {
+                    declared: ["WORKSPACE_OPEN_CONTEXT"],
+                    handlers: ["WORKSPACE_OPEN_CONTEXT"],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                },
+                subscribe: {
+                    declared: ["REGISTER_COMPLETE"],
+                    handlers: ["REGISTER_COMPLETE"],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                }
+            },
             capabilities: [],
             requirements: {
                 required: [],
@@ -245,6 +281,25 @@ describe("PluginRuntimeDebugApi", () => {
                 },
                 publish: {
                     WORKSPACE_CONTEXT_OPENED: {}
+                }
+            },
+            transportHandlerCoverage: {
+                complete: true,
+                missingCount: 0,
+                extraCount: 0,
+                accept: {
+                    declared: ["WORKSPACE_OPEN_CONTEXT"],
+                    handlers: ["WORKSPACE_OPEN_CONTEXT"],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                },
+                subscribe: {
+                    declared: ["REGISTER_COMPLETE"],
+                    handlers: ["REGISTER_COMPLETE"],
+                    missing: [],
+                    extra: [],
+                    complete: true
                 }
             },
             capabilities: [],

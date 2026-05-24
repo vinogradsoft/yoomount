@@ -42,6 +42,18 @@ describe("PluginRuntimeDescriptor", () => {
                     }
                 };
             },
+            getTransportHandlers() {
+                return {
+                    accept: {
+                        OPEN() {
+                        }
+                    },
+                    subscribe: {
+                        REGISTER_COMPLETE() {
+                        }
+                    }
+                };
+            },
             getCapabilityDeclarations() {
                 return [{
                     name: "panel",
@@ -82,6 +94,25 @@ describe("PluginRuntimeDescriptor", () => {
                         family: "fact",
                         room: "workspace.panel"
                     }
+                }
+            },
+            transportHandlerCoverage: {
+                complete: true,
+                missingCount: 0,
+                extraCount: 0,
+                accept: {
+                    declared: ["OPEN"],
+                    handlers: ["OPEN"],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                },
+                subscribe: {
+                    declared: ["REGISTER_COMPLETE"],
+                    handlers: ["REGISTER_COMPLETE"],
+                    missing: [],
+                    extra: [],
+                    complete: true
                 }
             },
             capabilities: [{
@@ -133,6 +164,25 @@ describe("PluginRuntimeDescriptor", () => {
                 subscribe: {},
                 publish: {}
             },
+            transportHandlerCoverage: {
+                complete: true,
+                missingCount: 0,
+                extraCount: 0,
+                accept: {
+                    declared: [],
+                    handlers: [],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                },
+                subscribe: {
+                    declared: [],
+                    handlers: [],
+                    missing: [],
+                    extra: [],
+                    complete: true
+                }
+            },
             capabilities: [],
             requirements: {
                 required: [],
@@ -144,6 +194,57 @@ describe("PluginRuntimeDescriptor", () => {
                 supportedProfiles: [],
                 acceptingMessages: false,
                 subscriptionsEnabled: false
+            }
+        });
+    });
+
+    it("reports transport handler coverage gaps without mutating route registration", () => {
+        let plugin = {
+            getName() {
+                return "plug.partial";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {
+                        OPEN: {},
+                        CLOSE: {}
+                    },
+                    publish: {},
+                    subscribe: {
+                        REGISTER_COMPLETE: {}
+                    }
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {
+                        OPEN() {
+                        },
+                        EXTRA_ACCEPT() {
+                        }
+                    },
+                    subscribe: {}
+                };
+            }
+        };
+
+        expect(createPluginRuntimeDescriptor(plugin).transportHandlerCoverage).toEqual({
+            complete: false,
+            missingCount: 2,
+            extraCount: 1,
+            accept: {
+                declared: ["OPEN", "CLOSE"],
+                handlers: ["OPEN", "EXTRA_ACCEPT"],
+                missing: ["CLOSE"],
+                extra: ["EXTRA_ACCEPT"],
+                complete: false
+            },
+            subscribe: {
+                declared: ["REGISTER_COMPLETE"],
+                handlers: [],
+                missing: ["REGISTER_COMPLETE"],
+                extra: [],
+                complete: false
             }
         });
     });
