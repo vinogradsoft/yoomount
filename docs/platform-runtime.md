@@ -1050,8 +1050,11 @@ validation и send. Workspace `contextAlias` остается более выс�
 `editor.vector.selection`. `match.source` и `match.target` проверяют
 `meta.source`/`meta.target` по `pluginIds` и `instanceIds`. Preflight возвращает
 `remapDiagnostics`: active rules, matched rule ids, фактически примененные
-подстановки, unused mappings/rules и warnings. Debug API дает тот же снимок
-через `recordReplay.getRemapDiagnostics(records, options)`.
+подстановки, matched room branch для каждого rule, агрегат
+`roomMatches`, unused mappings/rules и warnings. `summary.remap` поднимает
+matched/applied rule counters и room branch matches, чтобы проверять remap
+policy без ручного обхода plan items. Debug API дает тот же снимок через
+`recordReplay.getRemapDiagnostics(records, options)`.
 Replay policy pack может добавить remap программно через
 `getReplayRemapConfig({bus, options})`. Возвращается тот же shape, что и
 `replay.remap`. Runtime сначала сливает remap из selected policy packs, затем

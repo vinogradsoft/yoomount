@@ -1027,6 +1027,10 @@ describe("BusReplay", () => {
         expect(result.preflight.remapDiagnostics.applications).toEqual([expect.objectContaining({
             index: 0,
             matchedRuleIds: ["document-editor-target"],
+            matchedRules: [{
+                id: "document-editor-target",
+                roomMatch: "workspace.document"
+            }],
             applied: [
                 expect.objectContaining({
                     kind: "contextId",
@@ -1051,6 +1055,20 @@ describe("BusReplay", () => {
                 })
             ]
         })]);
+        expect(result.preflight.summary.remap).toMatchObject({
+            active: true,
+            ruleCount: 1,
+            matchedRuleCount: 1,
+            appliedRuleCount: 1,
+            applicationCount: 1,
+            roomMatches: {
+                count: 1,
+                rules: [{
+                    rule: "workspace.document",
+                    count: 1
+                }]
+            }
+        });
     });
 
     it("reports causality warnings without blocking replay preflight", () => {

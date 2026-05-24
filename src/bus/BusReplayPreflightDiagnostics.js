@@ -271,6 +271,41 @@ function createFilterSummary(source = null, skipped = []) {
     };
 }
 
+function countRulesWithPositiveCount(rules = [], key) {
+    return rules.filter((rule) => {
+        let item = resolveObject(rule);
+        return resolveCount(item != null ? item[key] : null, 0) > 0;
+    }).length;
+}
+
+function createRemapSummary(source = null) {
+    let remapDiagnostics = resolveObject(source);
+    let rules = resolveArray(remapDiagnostics != null ? remapDiagnostics.rules : null);
+    let applications = resolveArray(remapDiagnostics != null ? remapDiagnostics.applications : null);
+    let warnings = resolveArray(remapDiagnostics != null ? remapDiagnostics.warnings : null);
+    let unusedMappings = resolveArray(remapDiagnostics != null ? remapDiagnostics.unusedMappings : null);
+    let unusedRules = resolveArray(remapDiagnostics != null ? remapDiagnostics.unusedRules : null);
+    let roomMatches = resolveObject(remapDiagnostics != null ? remapDiagnostics.roomMatches : null);
+
+    return {
+        active: remapDiagnostics != null && remapDiagnostics.active === true,
+        ruleCount: rules.length,
+        matchedRuleCount: countRulesWithPositiveCount(rules, "matchedCount"),
+        appliedRuleCount: countRulesWithPositiveCount(rules, "appliedCount"),
+        applicationCount: applications.length,
+        unusedMappingCount: unusedMappings.length,
+        unusedRuleCount: unusedRules.length,
+        warningCount: warnings.length,
+        warningReasons: countBy(warnings, "reason", (item) => item != null ? item.code : null),
+        roomMatches: roomMatches != null
+            ? roomMatches
+            : {
+                count: 0,
+                rules: []
+            }
+    };
+}
+
 export function createBusReplayPreflightSummary(preflight = null) {
     let source = resolveObject(preflight);
     let skipped = resolveArray(source != null ? source.skipped : null);
@@ -282,7 +317,6 @@ export function createBusReplayPreflightSummary(preflight = null) {
     let routeDiagnostics = resolveArray(source != null ? source.routeDiagnostics : null);
     let filterSummary = resolveObject(source != null ? source.filterSummary : null);
     let remapDiagnostics = resolveObject(source != null ? source.remapDiagnostics : null);
-    let remapWarnings = resolveArray(remapDiagnostics != null ? remapDiagnostics.warnings : null);
     let replayableCount = resolveCount(
         source != null ? source.replayableCount : null,
         filterSummary != null ? resolveCount(filterSummary.replayableCount, 0) : 0
@@ -327,13 +361,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
         causalityWarningCount: causalityWarnings.length,
         causalityWarningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
         causality: createCausalitySummary(causalityWarnings, causalityPolicyErrors, traceDiagnostics),
-        remap: {
-            active: remapDiagnostics != null && remapDiagnostics.active === true,
-            ruleCount: resolveArray(remapDiagnostics != null ? remapDiagnostics.rules : null).length,
-            applicationCount: resolveArray(remapDiagnostics != null ? remapDiagnostics.applications : null).length,
-            warningCount: remapWarnings.length,
-            warningReasons: countBy(remapWarnings, "reason", (item) => item != null ? item.code : null)
-        },
+        remap: createRemapSummary(remapDiagnostics),
         rooms: createRoomCoverageSummary(routeDiagnostics, skipped),
         filter: createFilterSummary(filterSummary, skipped),
         route: countReplayRouteDiagnostics(routeDiagnostics)

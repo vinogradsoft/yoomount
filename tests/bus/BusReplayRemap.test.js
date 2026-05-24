@@ -212,6 +212,10 @@ describe("BusReplayRemap", () => {
         expect(diagnostics.applications).toEqual([expect.objectContaining({
             index: 0,
             matchedRuleIds: ["vector-editor-room"],
+            matchedRules: [{
+                id: "vector-editor-room",
+                roomMatch: "editor.vector"
+            }],
             applied: [expect.objectContaining({
                 from: "ctx-old",
                 to: "ctx-vector"
@@ -221,14 +225,32 @@ describe("BusReplayRemap", () => {
             expect.objectContaining({
                 id: "vector-editor-room",
                 matchedCount: 1,
-                appliedCount: 1
+                appliedCount: 1,
+                roomMatches: {
+                    count: 1,
+                    rules: [{
+                        rule: "editor.vector",
+                        count: 1
+                    }]
+                }
             }),
             expect.objectContaining({
                 id: "unused-room",
                 matchedCount: 0,
-                appliedCount: 0
+                appliedCount: 0,
+                roomMatches: {
+                    count: 0,
+                    rules: []
+                }
             })
         ]);
+        expect(diagnostics.roomMatches).toEqual({
+            count: 1,
+            rules: [{
+                rule: "editor.vector",
+                count: 1
+            }]
+        });
         expect(diagnostics.unusedRules).toEqual(["unused-room"]);
         expect(diagnostics.warnings).toContainEqual({
             code: "unused-remap-rule",

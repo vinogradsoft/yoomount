@@ -1,4 +1,4 @@
-import {matchesRoomSet} from "./RoomPath";
+import {matchesRoomPath, matchesRoomSet} from "./RoomPath";
 
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
@@ -131,6 +131,16 @@ function matchesStringValues(value, values = []) {
 
 function matchesRooms(room, rooms = []) {
     return rooms.length === 0 || matchesRoomSet(room, new Set(rooms));
+}
+
+function findMatchingRoomRule(room = null, rooms = []) {
+    for (let i = 0; i < rooms.length; i++) {
+        if (matchesRoomPath(room, rooms[i])) {
+            return rooms[i];
+        }
+    }
+
+    return null;
 }
 
 function matchesParticipant(participant = {}, match = {}) {
@@ -342,14 +352,64 @@ function createMappingKey(entry) {
     ].join("\u0000");
 }
 
+function incrementCount(map, key) {
+    if (typeof key !== "string" || key.length === 0) {
+        return;
+    }
+
+    map.set(key, (map.get(key) || 0) + 1);
+}
+
+function countMapToList(map, keyName) {
+    return Array.from(map.entries())
+        .map(([value, count]) => ({
+            [keyName]: value,
+            count: count
+        }))
+        .sort((first, second) => first[keyName].localeCompare(second[keyName]));
+}
+
+function createRoomMatchSummary(map) {
+    let rules = countMapToList(map, "rule");
+    return {
+        count: rules.reduce((total, entry) => total + entry.count, 0),
+        rules: rules
+    };
+}
+
+function resolveRuleRoomMatch(rule = null, item = null) {
+    let rooms = rule != null && rule.match != null && Array.isArray(rule.match.rooms)
+        ? rule.match.rooms
+        : [];
+    if (rooms.length === 0) {
+        return null;
+    }
+
+    return findMatchingRoomRule(item != null ? item.room : null, rooms);
+}
+
+function createMatchedRuleDiagnostic(rule = null, item = null, ruleId = null) {
+    let id = rule != null ? rule.id : ruleId;
+    let entry = {
+        id: id
+    };
+    let roomMatch = resolveRuleRoomMatch(rule, item);
+    if (roomMatch != null) {
+        entry.roomMatch = roomMatch;
+    }
+    return entry;
+}
+
 function createRuleSummary(rule, plan) {
     let matchedCount = 0;
     let appliedCount = 0;
+    let roomMatches = new Map();
 
     for (let i = 0; i < plan.length; i++) {
         let item = plan[i];
         if (Array.isArray(item.matchedRuleIds) && item.matchedRuleIds.includes(rule.id)) {
             matchedCount += 1;
+            incrementCount(roomMatches, resolveRuleRoomMatch(rule, item));
         }
         let applied = Array.isArray(item.remap) ? item.remap : [];
         for (let j = 0; j < applied.length; j++) {
@@ -365,15 +425,18 @@ function createRuleSummary(rule, plan) {
         contextIds: rule.contextIds,
         instanceIds: rule.instanceIds,
         matchedCount: matchedCount,
-        appliedCount: appliedCount
+        appliedCount: appliedCount,
+        roomMatches: createRoomMatchSummary(roomMatches)
     };
 }
 
 export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
     let config = normalizeBusReplayRemapConfig(remap);
     let items = Array.isArray(plan) ? plan : [];
+    let rulesById = new Map(config.rules.map((rule) => [rule.id, rule]));
     let appliedKeys = new Set();
     let applications = [];
+    let roomMatches = new Map();
 
     for (let i = 0; i < items.length; i++) {
         let item = items[i];
@@ -381,6 +444,12 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
         let matchedRuleIds = Array.isArray(item != null ? item.matchedRuleIds : null)
             ? item.matchedRuleIds
             : [];
+        let matchedRules = matchedRuleIds.map((ruleId) => {
+            let rule = rulesById.get(ruleId) || null;
+            let diagnostic = createMatchedRuleDiagnostic(rule, item, ruleId);
+            incrementCount(roomMatches, diagnostic.roomMatch);
+            return diagnostic;
+        });
 
         if (applied.length > 0 || matchedRuleIds.length > 0) {
             applications.push({
@@ -389,6 +458,7 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
                 family: item.family,
                 room: item.room,
                 matchedRuleIds: matchedRuleIds,
+                matchedRules: matchedRules,
                 applied: applied
             });
         }
@@ -417,6 +487,7 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
             instanceIds: config.instanceIds
         },
         rules: rules,
+        roomMatches: createRoomMatchSummary(roomMatches),
         applications: applications,
         unusedMappings: unusedMappings,
         unusedRules: unusedRules.map((rule) => rule.id),

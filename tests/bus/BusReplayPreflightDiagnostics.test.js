@@ -215,12 +215,20 @@ describe("BusReplayPreflightDiagnostics", () => {
             remap: {
                 active: true,
                 ruleCount: 1,
+                matchedRuleCount: 0,
+                appliedRuleCount: 0,
                 applicationCount: 2,
+                unusedMappingCount: 0,
+                unusedRuleCount: 0,
                 warningCount: 1,
                 warningReasons: [{
                     reason: "unused-remap-rule",
                     count: 1
-                }]
+                }],
+                roomMatches: {
+                    count: 0,
+                    rules: []
+                }
             },
             rooms: {
                 replayable: {
