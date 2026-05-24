@@ -83,9 +83,23 @@ describe("BusReplayPreflightDiagnostics", () => {
                 code: "conflicting-remap-rule"
             }],
             causalityWarnings: [{
-                code: "self-causation"
+                code: "self-causation",
+                index: 0,
+                normalizedName: "LOOP",
+                causality: {
+                    correlationId: "corr-loop",
+                    messageId: "msg-a",
+                    causationId: "msg-a"
+                }
             }, {
-                code: "self-causation"
+                code: "self-causation",
+                index: 1,
+                normalizedName: "LOOP",
+                causality: {
+                    correlationId: "corr-loop",
+                    messageId: "msg-b",
+                    causationId: "msg-b"
+                }
             }],
             traceDiagnostics: {
                 summary: {
@@ -192,6 +206,15 @@ describe("BusReplayPreflightDiagnostics", () => {
                 warningReasons: [{
                     reason: "self-causation",
                     count: 2
+                }],
+                warningGroups: [{
+                    reason: "self-causation",
+                    count: 2,
+                    indexes: [0, 1],
+                    normalizedNames: ["LOOP"],
+                    correlationIds: ["corr-loop"],
+                    messageIds: ["msg-a", "msg-b"],
+                    causationIds: ["msg-a", "msg-b"]
                 }],
                 policyErrorCount: 1,
                 policyErrorReasons: [{

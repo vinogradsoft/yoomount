@@ -1403,6 +1403,15 @@ describe("BusReplay", () => {
         });
         expect(preflight.summary.causality).toMatchObject({
             warningCount: 1,
+            warningGroups: [{
+                reason: "causality-cycle",
+                count: 1,
+                indexes: [0],
+                normalizedNames: ["LOOP_A"],
+                correlationIds: ["corr-loop"],
+                messageIds: ["msg-a", "msg-b"],
+                causationIds: ["msg-b"]
+            }],
             policyErrorCount: 0,
             trace: {
                 totalRecords: 2,

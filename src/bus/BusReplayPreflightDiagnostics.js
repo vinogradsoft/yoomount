@@ -103,6 +103,57 @@ function createCausalityTraceSummary(traceDiagnostics = null) {
     };
 }
 
+function createCausalityWarningGroups(warnings = []) {
+    let items = resolveArray(warnings);
+    let groups = new Map();
+
+    for (let i = 0; i < items.length; i++) {
+        let warning = resolveObject(items[i]);
+        let reason = resolveString(warning != null ? warning.code : null);
+        if (reason == null) {
+            continue;
+        }
+
+        let group = groups.get(reason);
+        if (group == null) {
+            group = {
+                reason: reason,
+                count: 0,
+                indexes: [],
+                normalizedNames: [],
+                correlationIds: [],
+                messageIds: [],
+                causationIds: []
+            };
+            groups.set(reason, group);
+        }
+
+        group.count++;
+        if (warning != null && Number.isInteger(warning.index)) {
+            group.indexes.push(warning.index);
+        }
+        appendUnique(group.normalizedNames, resolveString(warning != null ? warning.normalizedName : null));
+
+        let causality = resolveObject(warning != null ? warning.causality : null);
+        appendUnique(group.correlationIds, resolveString(causality != null ? causality.correlationId : null));
+        appendUnique(group.messageIds, resolveString(causality != null ? causality.messageId : null));
+        appendUnique(group.causationIds, resolveString(causality != null ? causality.causationId : null));
+
+        let cycleMessageIds = resolveArray(warning != null ? warning.cycleMessageIds : null);
+        for (let j = 0; j < cycleMessageIds.length; j++) {
+            appendUnique(group.messageIds, resolveString(cycleMessageIds[j]));
+        }
+    }
+
+    return Array.from(groups.values())
+        .sort((first, second) => {
+            if (first.count !== second.count) {
+                return second.count - first.count;
+            }
+            return first.reason.localeCompare(second.reason);
+        });
+}
+
 function createPolicyErrorSignatureSummary(errors = []) {
     let items = resolveArray(errors);
     let signatures = new Map();
@@ -196,6 +247,7 @@ function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = 
     return {
         warningCount: causalityWarnings.length,
         warningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
+        warningGroups: createCausalityWarningGroups(causalityWarnings),
         policyErrorCount: causalityPolicyErrors.length,
         policyErrorReasons: countBy(causalityPolicyErrors, "reason", (item) => item != null ? item.reason : null),
         policyErrorCorrelations: countBy(
