@@ -881,6 +881,9 @@
         let pluginAssemblyConfig = runtimeConfig != null && typeof runtimeConfig.getPluginAssemblyConfig === 'function'
             ? runtimeConfig.getPluginAssemblyConfig()
             : null;
+        let exported = frame != null && typeof frame.toConfig === 'function'
+            ? frame.toConfig()
+            : null;
         let report = {
             hasRuntimeConfig: !!runtimeConfig,
             queueTransport: runtimeConfig ? runtimeConfig.getQueueTransportConfig() : null,
@@ -889,6 +892,18 @@
                 : null,
             rootRendered: document.getElementById(frame.getId()) != null,
             busAvailable: !!(frame.getUI() && frame.getUI().bus),
+            exportedName: exported != null ? exported.name : null,
+            exportedHasLayout: exported != null && exported.layout != null && typeof exported.layout === 'object',
+            exportedHasNoTopLevelChildren: exported != null && !Object.prototype.hasOwnProperty.call(exported, 'children'),
+            exportedPluginsCount: Array.isArray(
+                exported != null &&
+                exported.plugins != null &&
+                exported.plugins.assembly != null
+                    ? exported.plugins.assembly
+                    : null
+            )
+                ? exported.plugins.assembly.length
+                : null,
             ok: false
         };
 
@@ -899,7 +914,11 @@
             report.queueTransport.url === '/dist/queue-worker.js' &&
             report.pluginsCount === 0 &&
             report.rootRendered === true &&
-            report.busAvailable === true;
+            report.busAvailable === true &&
+            report.exportedName === 'Probe' &&
+            report.exportedHasLayout === true &&
+            report.exportedHasNoTopLevelChildren === true &&
+            report.exportedPluginsCount === 0;
 
         frame.setVisible(false);
         root.remove();
