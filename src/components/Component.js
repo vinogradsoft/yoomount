@@ -279,6 +279,14 @@ export default class Component {
         return this.parent;
     }
 
+    getTopAncestor() {
+        let parent = this.getParent();
+        if (parent === null) {
+            return this;
+        }
+        return parent.getTopAncestor();
+    }
+
     setRoleTemplate(roleTemplate) {
         let oldValue = this.roleTemplate;
         this.roleTemplate = roleTemplate;

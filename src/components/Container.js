@@ -163,14 +163,6 @@ export default class Container extends Component {
         this.ui.transform(this);
     }
 
-    getTopAncestor() {
-        let parent = this.getParent();
-        if (parent === null) {
-            return this;
-        }
-        return this.getParent().getTopAncestor();
-    }
-
     insertToDocument() {
         super.insertToDocument();
         for (let component of this.components) {

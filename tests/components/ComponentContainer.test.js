@@ -88,6 +88,7 @@ describe("Component and Container", () => {
             "getRole",
             "setParent",
             "getParent",
+            "getTopAncestor",
             "setRoleTemplate",
             "getRoleTemplate",
             "setRuntimeContract",
@@ -161,6 +162,19 @@ describe("Component and Container", () => {
         expect(inserted[0].getChild()).toBe(component);
         expect(removed[0].getSource()).toBe(component);
         expect(removed[0].getChild()).toBe(component);
+    });
+
+    it("reports top ancestor for leaf components in a container chain", () => {
+        let root = new TestContainer();
+        let nested = new TestContainer();
+        let leaf = new TestComponent();
+
+        root.add(nested);
+        nested.add(leaf);
+
+        expect(root.getTopAncestor()).toBe(root);
+        expect(nested.getTopAncestor()).toBe(root);
+        expect(leaf.getTopAncestor()).toBe(root);
     });
 
     it("allows clearing menus with null without treating null as an installed menu instance", () => {

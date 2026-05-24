@@ -151,7 +151,7 @@ reaching into internals:
   `getName()`, `setName()`, `getComponentConfigName()`,
   `setComponentConfigName()`
 - hierarchy hooks shared by all components, such as `getParent()` and
-  `setParent()`
+  `setParent()`, plus ancestor helpers such as `getTopAncestor()`
 - UI and visibility hooks, such as `setUI()`, `getUI()`, `getHtml()`,
   `setVisible()`, `isVisible()`
 - direct composition APIs on containers, such as `addTo()`, `insertChild()`,
