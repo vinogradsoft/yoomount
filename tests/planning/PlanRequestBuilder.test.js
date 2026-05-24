@@ -10,33 +10,35 @@ import {
 describe("PlanRequestBuilder", () => {
 
     it("builds normalized planning requests from the resolver contract", () => {
+        let planningContext = {
+            scope: {
+                workspace: {
+                    activeContextId: "ctx-1",
+                    activeViewId: "visual",
+                    openContextIds: ["ctx-1", "ctx-2"]
+                },
+                selection: {path: ["a"]}
+            },
+            refs: {
+                contextId: "ctx-1",
+                resourceRef: "resource:a",
+                snapshotId: "snap-1"
+            },
+            stateDigest: {
+                kind: "workspace-document",
+                title: "Doc A"
+            }
+        };
+        let registeredViews = [
+            {viewId: "visual"},
+            {viewId: "source", type: "text"}
+        ];
         let resolver = {
             resolvePlanningContext() {
-                return {
-                    scope: {
-                        workspace: {
-                            activeContextId: "ctx-1",
-                            activeViewId: "visual",
-                            openContextIds: ["ctx-1", "ctx-2"]
-                        },
-                        selection: {path: ["a"]}
-                    },
-                    refs: {
-                        contextId: "ctx-1",
-                        resourceRef: "resource:a",
-                        snapshotId: "snap-1"
-                    },
-                    stateDigest: {
-                        kind: "workspace-document",
-                        title: "Doc A"
-                    }
-                };
+                return planningContext;
             },
             resolveRegisteredViews() {
-                return [
-                    {viewId: "visual"},
-                    {viewId: "source", type: "text"}
-                ];
+                return registeredViews;
             }
         };
         let builder = new PlanRequestBuilder({resolver});
@@ -91,6 +93,16 @@ describe("PlanRequestBuilder", () => {
                 {name: "WORKSPACE_SET_ACTIVE_VIEW"}
             ]
         });
+
+        request.scope.selection.path.push("mutated");
+        request.capabilities.views[0].viewId = "mutated";
+        request.refs.contextId = "mutated";
+        request.stateDigest.title = "Mutated";
+
+        expect(planningContext.scope.selection.path).toEqual(["a"]);
+        expect(registeredViews[0].viewId).toBe("visual");
+        expect(planningContext.refs.contextId).toBe("ctx-1");
+        expect(planningContext.stateDigest.title).toBe("Doc A");
     });
 
     it("falls back to default scope and normalizes explicit capabilities", () => {

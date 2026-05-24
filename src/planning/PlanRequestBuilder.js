@@ -17,6 +17,25 @@ function normalizeNullableString(value) {
     return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+function cloneValue(value) {
+    if (typeof value === 'undefined') {
+        return undefined;
+    }
+
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(value);
+        } catch (error) {
+        }
+    }
+
+    try {
+        return JSON.parse(JSON.stringify(value));
+    } catch (error) {
+        return value;
+    }
+}
+
 function createRequestId() {
     return 'plan-req-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
@@ -74,7 +93,7 @@ function normalizeCapabilities(capabilities, resolvedViews) {
 
     return {
         intents: intents,
-        views: Array.isArray(input.views) && input.views.length > 0 ? input.views : resolvedViews,
+        views: cloneValue(Array.isArray(input.views) && input.views.length > 0 ? input.views : resolvedViews),
         readOnly: input.readOnly === true
     };
 }
@@ -109,36 +128,39 @@ export default class PlanRequestBuilder {
             ? resolver.resolveRegisteredViews({contextId: contextId})
             : null;
         let normalizedViews = Array.isArray(views) ? views : [];
+        let scope = resolved != null ? cloneValue(resolved.scope) : {
+            workspace: {
+                activeContextId: null,
+                activeViewId: null,
+                openContextIds: []
+            },
+            selection: null
+        };
+        let refs = resolved != null ? cloneValue(resolved.refs) : {
+            contextId: null,
+            resourceRef: null,
+            snapshotId: null
+        };
+        let stateDigest = resolved != null ? cloneValue(resolved.stateDigest) : {
+            kind: null,
+            title: null,
+            resourceRef: null,
+            source: null,
+            menuPath: null,
+            contentType: null,
+            pluginName: null,
+            activeViewId: null,
+            snapshotId: null,
+            snapshotMessageKey: null
+        };
 
         return {
             requestId: normalizeNullableString(requestId) || createRequestId(),
             sessionId: normalizeNullableString(sessionId),
             goal: normalizeGoal(goal),
-            scope: resolved != null ? resolved.scope : {
-                workspace: {
-                    activeContextId: null,
-                    activeViewId: null,
-                    openContextIds: []
-                },
-                selection: null
-            },
-            refs: resolved != null ? resolved.refs : {
-                contextId: null,
-                resourceRef: null,
-                snapshotId: null
-            },
-            stateDigest: resolved != null ? resolved.stateDigest : {
-                kind: null,
-                title: null,
-                resourceRef: null,
-                source: null,
-                menuPath: null,
-                contentType: null,
-                pluginName: null,
-                activeViewId: null,
-                snapshotId: null,
-                snapshotMessageKey: null
-            },
+            scope: scope,
+            refs: refs,
+            stateDigest: stateDigest,
             capabilities: normalizeCapabilities(capabilities, normalizedViews),
             history: normalizeHistory(history)
         };
