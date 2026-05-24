@@ -1596,6 +1596,9 @@ describe("PlatformBootstrap", () => {
             name: "layout-section-env",
             title: "Layout Section Env",
             mountSelector: "#app2",
+            theme: {
+                templatePack: "studio"
+            },
             platform: {
                 builtinDocumentWorkbench: {
                     enabled: false
@@ -1678,9 +1681,13 @@ describe("PlatformBootstrap", () => {
             name: "layout-section-env",
             title: "Layout Section Env",
             mountSelector: "#app2",
+            theme: {
+                templatePack: "studio"
+            },
             platform: jsonObject.platform,
             plugins: jsonObject.plugins
         });
+        expect(exported.theme).not.toHaveProperty("templates");
         expect(exported).not.toHaveProperty("children");
         expect(exported).not.toHaveProperty("runtime");
         expect(exported).not.toHaveProperty("roleOverrides");

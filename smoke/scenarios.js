@@ -908,6 +908,9 @@
                 name: 'Probe',
                 title: 'Probe',
                 description: 'T5 smoke',
+                theme: {
+                    templatePack: 'studio'
+                },
                 layout: {
                     children: []
                 },
@@ -939,6 +942,10 @@
             exportedName: exported != null ? exported.name : null,
             exportedHasLayout: exported != null && exported.layout != null && typeof exported.layout === 'object',
             exportedHasNoTopLevelChildren: exported != null && !Object.prototype.hasOwnProperty.call(exported, 'children'),
+            exportedThemePack: exported != null && exported.theme != null ? exported.theme.templatePack : null,
+            exportedThemeHasNoTemplates: exported != null &&
+                exported.theme != null &&
+                !Object.prototype.hasOwnProperty.call(exported.theme, 'templates'),
             exportedPluginsCount: Array.isArray(
                 exported != null &&
                 exported.plugins != null &&
@@ -962,6 +969,8 @@
             report.exportedName === 'Probe' &&
             report.exportedHasLayout === true &&
             report.exportedHasNoTopLevelChildren === true &&
+            report.exportedThemePack === 'studio' &&
+            report.exportedThemeHasNoTemplates === true &&
             report.exportedPluginsCount === 0;
 
         frame.setVisible(false);
