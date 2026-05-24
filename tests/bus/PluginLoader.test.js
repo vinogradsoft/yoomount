@@ -294,6 +294,15 @@ describe("PluginLoader", () => {
                 return {
                     getName() {
                         return "LazyTabs";
+                    },
+                    getTransportHandlers() {
+                        return {
+                            accept: {
+                                SELECT_TAB() {
+                                }
+                            },
+                            subscribe: {}
+                        };
                     }
                 };
             })
@@ -431,6 +440,15 @@ describe("PluginLoader", () => {
                 return {
                     getName() {
                         return "LazyPanel";
+                    },
+                    getTransportHandlers() {
+                        return {
+                            accept: {
+                                OPEN() {
+                                }
+                            },
+                            subscribe: {}
+                        };
                     }
                 };
             })

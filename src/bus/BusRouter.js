@@ -23,6 +23,10 @@ import {
     isOwnerRoutedMessage,
     resolveMessageRoutingPolicy
 } from "./MessageRoutingPolicy";
+import {
+    assertAcceptedTransportHandler,
+    assertSubscribedTransportHandler
+} from "./TransportHandlerContract";
 import {resolveRoomRouteKeys, UNSCOPED_ROUTE_KEY} from "./RoomPath";
 import {resolvePluginId} from "./PluginIdentity";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
@@ -150,11 +154,15 @@ export default class BusRouter {
     subscribeDeclaredMessages(plugin) {
         let routeDescriptors = this.resolveSubscribedRouteDescriptors(plugin);
         for (let i = 0; i < routeDescriptors.length; i++) {
+            assertSubscribedTransportHandler(plugin, routeDescriptors[i].name);
+        }
+        for (let i = 0; i < routeDescriptors.length; i++) {
             this.subscribeMessage(plugin, routeDescriptors[i].name, routeDescriptors[i]);
         }
     }
 
     subscribeMessage(plugin, messageName, descriptor = null) {
+        assertSubscribedTransportHandler(plugin, messageName);
         this.requireSubscriptionHub(messageName, descriptor).subscribe(
             plugin,
             this.createRouteDescriptor(messageName, descriptor)
@@ -222,7 +230,12 @@ export default class BusRouter {
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
             this.assertAcceptRoutingPolicy(descriptor);
+            assertAcceptedTransportHandler(plugin, descriptor.name);
             this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+        }
+
+        for (let i = 0; i < routeDescriptors.length; i++) {
+            let descriptor = routeDescriptors[i];
             this.setRoute(descriptor.name, descriptor.family, descriptor.room, handlerBinding);
         }
     }

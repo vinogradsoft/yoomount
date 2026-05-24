@@ -668,6 +668,14 @@ Routing должен различать хотя бы две ситуации:
 - `event` и `fact` являются fan-out сообщениями и должны объявляться в
   `transport.publish` плюс `transport.subscribe`
 
+Каждый declared `transport.accept` и `transport.subscribe` у live plugin должен
+иметь явный handler с тем же message name в `getTransportHandlers().accept` или
+`getTransportHandlers().subscribe`. Runtime не выводит handler name из метода
+компонента и не подставляет fallback по соглашению `acceptFoo`: custom message
+names являются частью transport contract. `BusRouter` валидирует это до
+регистрации owner route или subscriber route; отсутствующий handler считается
+ошибкой подключения plugin, а не silent no-op при доставке сообщения.
+
 Owner-routed dispatch не использует fallback по parent room, unscoped room или
 unclassified family. Если команда отправлена в `workspace.right`, она должна
 попасть в точный owner route `workspace.right` или быть отклонена. Parent/global

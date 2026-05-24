@@ -80,6 +80,27 @@ function createSubscriber(messageName, handler = vi.fn(), descriptor = null) {
     };
 }
 
+function createSubscriberWithoutHandler(messageName, descriptor = null) {
+    return {
+        getName() {
+            return "BrokenSubscriber";
+        },
+        getDefinitionDescriptor() {
+            return createDefinition({
+                subscribe: {
+                    [messageName]: descriptor != null ? descriptor : {}
+                }
+            });
+        },
+        getTransportHandlers() {
+            return {
+                accept: {},
+                subscribe: {}
+            };
+        }
+    };
+}
+
 describe("BusRouter", () => {
 
     it("owns accepted message routing and injects the configured sender into plugins", () => {
@@ -104,6 +125,32 @@ describe("BusRouter", () => {
         router.registerPlugin(first);
 
         expect(() => router.registerPlugin(second)).toThrow("Message PING already registered!");
+    });
+
+    it("rejects accepted messages without explicit transport handlers", () => {
+        let router = new BusRouter();
+        let plugin = {
+            getName() {
+                return "BrokenOwner";
+            },
+            getDefinitionDescriptor() {
+                return createDefinition({
+                    accept: {
+                        PING: {}
+                    }
+                });
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {},
+                    subscribe: {}
+                };
+            }
+        };
+
+        expect(() => router.registerPlugin(plugin)).toThrow(
+            'Plugin "BrokenOwner" declares accept message "PING" but getTransportHandlers().accept["PING"] is missing'
+        );
     });
 
     it("allows one accepted message owner per room and dispatches exact room matches", () => {
@@ -306,6 +353,18 @@ describe("BusRouter", () => {
         router.dispatch({name: "TOPIC_CHANGED", payload: {version: 2}});
 
         expect(subscriber.handler).toHaveBeenCalledTimes(1);
+    });
+
+    it("rejects subscriptions without explicit transport handlers", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let subscriber = createSubscriberWithoutHandler("TOPIC_CHANGED");
+
+        router.registerPlugin(publisher);
+
+        expect(() => router.subscribeDeclaredMessages(subscriber)).toThrow(
+            'Plugin "BrokenSubscriber" declares subscribe message "TOPIC_CHANGED" but getTransportHandlers().subscribe["TOPIC_CHANGED"] is missing'
+        );
     });
 
     it("rejects owner families as published fan-out routes unless routing is explicit", () => {
