@@ -14,7 +14,7 @@ const SLOT_ROLE_TEMPLATE = createRoleTemplate({
         control: '[data-ym-role="slot-content"]'
     },
     defaultRole: 'control',
-    requiredRoles: ['slot-root', 'slot-content', 'slot-head', 'slot-title', 'slot-icon']
+    requiredRoles: ['slot-root', 'slot-content', 'slot-head', 'slot-title', 'slot-icon', 'slot-resize-handle']
 });
 
 function normalizeHtmlContent(content) {

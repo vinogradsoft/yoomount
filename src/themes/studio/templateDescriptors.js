@@ -88,7 +88,7 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             control: '[data-ym-role="slot-content"]'
         },
         defaultRole: "control",
-        requiredRoles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]
+        requiredRoles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content", "slot-resize-handle"]
     },
     Tool: {
         html: toolContainer,

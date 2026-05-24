@@ -186,6 +186,7 @@ Required roles:
 - `slot-head`
 - `slot-title`
 - `slot-content`
+- `slot-resize-handle`
 
 Child projection roles:
 - `head -> [data-ym-role="slot-head"]`
@@ -193,6 +194,10 @@ Child projection roles:
 
 DnD markers:
 - root carries `data-dnd-draggable`
+
+`slot-resize-handle` is reserved for slot-level resize interaction. Templates
+must keep the marker even if the current runtime does not install resize
+behavior yet.
 
 ### Tool
 

@@ -30,7 +30,7 @@ export function createComponentTemplateCases(components = {}) {
     }, {
         typeName: "Slot",
         create: () => new components.Slot(),
-        roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content"]
+        roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content", "slot-resize-handle"]
     }, {
         typeName: "Tool",
         create: () => new components.Tool(),
