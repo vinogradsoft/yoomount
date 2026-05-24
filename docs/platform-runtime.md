@@ -1042,6 +1042,9 @@ Project-level replay preset можно объявить прямо в
 `macroRecordAllowlists` задает named allowlist profiles, `recorder` и `replay`
 используют тот же policy словарь, что `automation.recordReplay.recorder/replay`,
 а `replay.remap` попадает в `getReplayRemapConfig()`.
+Для reusable project preset предпочтительный путь - зарегистрировать preset в
+`ReplayPresetCatalog` и выбрать его в env по id. Inline preset остается удобным
+для стенда/локальной сборки, но не вводит отдельный runtime contract.
 
 ```json
 {

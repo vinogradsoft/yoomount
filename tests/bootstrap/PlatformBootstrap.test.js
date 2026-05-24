@@ -6,7 +6,9 @@ import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
 import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModuleLoader.js";
-import ReplayPresetCatalog from "../../src/bootstrap/ReplayPresetCatalog.js";
+import ReplayPresetCatalog, {
+    createReplayPresetFromConfig
+} from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
 import Bus from "../../src/bus/Bus.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
@@ -760,6 +762,132 @@ describe("PlatformBootstrap", () => {
             ],
             allowFamilies: ["fact", "command"],
             allowRooms: ["editor.vector"]
+        });
+    });
+
+    it("wires registered project-level replay presets by id", () => {
+        let projectPreset = createReplayPresetFromConfig({
+            id: "project-vector-room",
+            macroRecordAllowlists: {
+                default: ["PROJECT_SELECTED"],
+                session: ["PROJECT_SELECTED", "PROJECT_APPLY_STYLE"]
+            },
+            recorder: {
+                allowFamilies: ["fact", "command"],
+                allowRooms: ["project.vector"]
+            },
+            replay: {
+                allowRooms: ["project.vector"],
+                causalityPolicy: {
+                    blockGraphWarnings: ["self-causation", "causality-cycle"]
+                },
+                remap: {
+                    contextIds: {
+                        "recorded-context": "live-context"
+                    },
+                    instanceIds: {
+                        "recorded-vector-editor": "live-vector-editor"
+                    }
+                }
+            }
+        });
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            },
+            replayPresetCatalog: new ReplayPresetCatalog({
+                presets: [projectPreset]
+            })
+        });
+        let bus = {
+            replayContributionRegistry: null,
+            replayConfig: null,
+            recorderConfig: null,
+            recordReplayDebugConfig: null,
+            setReplayContributionRegistry(registry) {
+                this.replayContributionRegistry = registry;
+            },
+            getReplayContributionRegistry() {
+                return this.replayContributionRegistry;
+            },
+            setReplayConfig(config) {
+                this.replayConfig = config;
+            },
+            getReplayConfig() {
+                return this.replayConfig;
+            },
+            setRecorderConfig(config) {
+                this.recorderConfig = config;
+            },
+            getRecorderConfig() {
+                return this.recorderConfig;
+            },
+            setRecordReplayDebugConfig(config) {
+                this.recordReplayDebugConfig = config;
+            }
+        };
+        let config = new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    recordReplay: {
+                        presets: ["project-vector-room"],
+                        replay: {
+                            allowlistProfile: "session"
+                        },
+                        recorder: {
+                            enabled: true,
+                            mode: "macro-record",
+                            allowlistProfile: "session"
+                        }
+                    }
+                }
+            }
+        });
+
+        bootstrap.applyRecordReplayAssembly(config, bus);
+
+        expect(bus.getReplayContributionRegistry().getPolicyPacks().map((pack) => pack.id)).toEqual([
+            "platform-ui",
+            "runtime-plugin-definitions",
+            "project-vector-room"
+        ]);
+        expect(bus.getReplayContributionRegistry().getReplayPolicyConfig()).toMatchObject({
+            allow: PLATFORM_UI_MACRO_ALLOWLIST,
+            allowRooms: ["project.vector"],
+            causalityPolicy: {
+                blockGraphWarnings: ["self-causation", "causality-cycle"]
+            }
+        });
+        expect(bus.getReplayContributionRegistry().getReplayRemapConfig()).toMatchObject({
+            contextIds: {
+                "recorded-context": "live-context"
+            },
+            instanceIds: {
+                "recorded-vector-editor": "live-vector-editor"
+            }
+        });
+        expect(bus.getReplayConfig()).toMatchObject({
+            allowlistProfile: "session",
+            allow: [
+                ...PLATFORM_UI_MACRO_ALLOWLIST,
+                "PROJECT_SELECTED",
+                "PROJECT_APPLY_STYLE"
+            ],
+            allowRooms: ["project.vector"]
+        });
+        expect(bus.getRecorderConfig()).toMatchObject({
+            enabled: true,
+            mode: "macro-record",
+            allowlistProfile: "session",
+            allow: [
+                ...PLATFORM_UI_MACRO_ALLOWLIST,
+                "PROJECT_SELECTED",
+                "PROJECT_APPLY_STYLE"
+            ],
+            allowFamilies: ["fact", "command"],
+            allowRooms: ["project.vector"]
         });
     });
 
