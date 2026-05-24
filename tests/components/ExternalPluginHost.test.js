@@ -235,7 +235,11 @@ describe("ExternalPluginHost", () => {
     });
 
     it("can stay in the layout tree as a hidden external host", () => {
-        let livePlugin = createLivePlugin("HiddenWidget");
+        let livePlugin = {
+            ...createLivePlugin("HiddenWidget"),
+            init: vi.fn(),
+            terminate: vi.fn()
+        };
         let host = new ExternalPluginHost();
 
         host.buildFromEnvironment(createEnvironment({
@@ -254,6 +258,7 @@ describe("ExternalPluginHost", () => {
         expect(host.isVisible()).toBe(false);
         expect(host.getHtml().get().style.display).toBe("none");
         expect(host.getPluginContainer()).toBe(null);
+        expect(livePlugin.init).not.toHaveBeenCalled();
         expect(host.toConfig()).toEqual({
             component: "ExternalPluginHost",
             role: null,
@@ -269,5 +274,18 @@ describe("ExternalPluginHost", () => {
         expect(host.setVisible(true)).toBe(true);
         expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
         expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+        expect(host.getChildComponents()).toEqual([host.getPluginContainer()]);
+        expect(livePlugin.init).toHaveBeenCalledTimes(1);
+
+        expect(host.setVisible(false)).toBe(true);
+        expect(host.getPluginContainer()).toBe(null);
+        expect(host.getChildComponents()).toEqual([]);
+        expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
+
+        expect(host.setVisible(true)).toBe(true);
+        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
+        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+        expect(livePlugin.init).toHaveBeenCalledTimes(2);
+        expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
     });
 });
