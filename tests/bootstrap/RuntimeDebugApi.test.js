@@ -87,6 +87,23 @@ describe("RuntimeDebugApi", () => {
                 }
             }]
         };
+        let themeDiagnostics = {
+            healthy: false,
+            summary: {
+                templates: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "invalid-runtime-theme-config",
+                severity: "error",
+                message: "Bad theme",
+                details: {
+                    path: "theme.templates.Frame"
+                }
+            }]
+        };
         let sent = [];
         let routeDiagnosticsMessage = null;
         let routeDiagnostics = {
@@ -167,6 +184,9 @@ describe("RuntimeDebugApi", () => {
                 },
                 getLayoutDiagnostics() {
                     return layoutDiagnostics;
+                },
+                getThemeDiagnostics() {
+                    return themeDiagnostics;
                 }
             },
             bus: {
@@ -275,13 +295,17 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
-                issues: 6,
+                issues: 7,
                 assemblyIssues: 2,
                 assemblyErrors: 1,
                 assemblyWarnings: 1,
                 layoutIssues: 1,
                 layoutErrors: 1,
                 layoutWarnings: 0,
+                themeTemplates: 1,
+                themeIssues: 1,
+                themeErrors: 1,
+                themeWarnings: 0,
                 deferredActivationIssues: 1,
                 deferredRequirementIssues: 1,
                 routeCount: 1,
@@ -311,6 +335,11 @@ describe("RuntimeDebugApi", () => {
                 layout: {
                     healthy: false,
                     diagnostics: layoutDiagnostics,
+                    error: null
+                },
+                theme: {
+                    healthy: false,
+                    diagnostics: themeDiagnostics,
                     error: null
                 },
                 deferred: {
@@ -374,6 +403,16 @@ describe("RuntimeDebugApi", () => {
                 path: "layout.children"
             },
             raw: layoutDiagnostics.issues[0]
+        }, {
+            source: "theme",
+            check: "theme",
+            code: "invalid-runtime-theme-config",
+            severity: "error",
+            message: "Bad theme",
+            details: {
+                path: "theme.templates.Frame"
+            },
+            raw: themeDiagnostics.issues[0]
         }, {
             source: "deferred",
             check: "deferred",
@@ -461,6 +500,23 @@ describe("RuntimeDebugApi", () => {
                 message: "Bad layout",
                 details: {
                     path: "layout.children"
+                }
+            }]
+        });
+        expect(api.getThemeDiagnostics()).toEqual({
+            healthy: false,
+            summary: {
+                templates: 1,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "invalid-runtime-theme-config",
+                severity: "error",
+                message: "Bad theme",
+                details: {
+                    path: "theme.templates.Frame"
                 }
             }]
         });
@@ -744,6 +800,9 @@ describe("RuntimeDebugApi", () => {
                 },
                 getLayoutDiagnostics() {
                     throw new Error("layout failed");
+                },
+                getThemeDiagnostics() {
+                    throw new Error("theme failed");
                 }
             },
             bus: {
@@ -768,18 +827,21 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
-                issues: 5,
+                issues: 6,
                 assemblyIssues: 0,
                 assemblyErrors: 0,
                 assemblyWarnings: 0,
                 layoutIssues: 0,
                 layoutErrors: 0,
                 layoutWarnings: 0,
+                themeIssues: 0,
+                themeErrors: 0,
+                themeWarnings: 0,
                 deferredActivationIssues: 0,
                 deferredRequirementIssues: 0,
                 dispatchErrors: 0,
                 causalityPolicyEnabled: false,
-                diagnosticErrors: 5
+                diagnosticErrors: 6
             },
             issues: [{
                 source: "runtime-health",
@@ -800,6 +862,16 @@ describe("RuntimeDebugApi", () => {
                 error: {
                     name: "Error",
                     message: "layout failed"
+                }
+            }, {
+                source: "runtime-health",
+                check: "theme",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "theme failed",
+                error: {
+                    name: "Error",
+                    message: "theme failed"
                 }
             }, {
                 source: "runtime-health",
@@ -847,6 +919,14 @@ describe("RuntimeDebugApi", () => {
                     error: {
                         name: "Error",
                         message: "layout failed"
+                    }
+                },
+                theme: {
+                    healthy: false,
+                    diagnostics: null,
+                    error: {
+                        name: "Error",
+                        message: "theme failed"
                     }
                 },
                 deferred: {

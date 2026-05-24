@@ -217,9 +217,9 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 `pluginId` и `manifest.identity.id`, mismatch внутри assembly runtime target, а
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
-assembly diagnostics, layout diagnostics, deferred health, dispatch error log,
-route table diagnostics, текущую causality policy и live causality diagnostics
-summary в `healthy/status/summary/issues/checks`.
+assembly diagnostics, layout diagnostics, theme diagnostics, deferred health,
+dispatch error log, route table diagnostics, текущую causality policy и live
+causality diagnostics summary в `healthy/status/summary/issues/checks`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
 rooms и owner/fan-out/unknown routes. Routing health дополнительно проверяет
@@ -239,15 +239,19 @@ health unhealthy. Layout config можно диагностировать чер
 `RuntimeConfig.getLayoutDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. Layout diagnostics
 показывает top-level layout fields, normalization errors, duplicate runtime
-targets внутри `layout.children` и `runtime.instanceName` aliases. `issues`
-является плоским нормализованным списком
-проблем из assembly/layout/routing/deferred/dispatch/collector checks, а
+targets внутри `layout.children` и `runtime.instanceName` aliases. Theme config
+можно диагностировать через `diagnoseRuntimeThemeConfig(jsonObject)`,
+`RuntimeConfig.getThemeDiagnostics()` или
+`__CH_BOOTSTRAP_DEBUG__.runtime.getThemeDiagnostics()`. Theme diagnostics
+показывает ошибки `theme.templates` до создания компонентов. `issues` является плоским
+нормализованным списком
+проблем из assembly/layout/theme/routing/deferred/dispatch/collector checks, а
 `checks` сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health
 snapshot fail-soft: если отдельная диагностика падает, `getHealth()` не падает
 сам, а добавляет `diagnostic-collector-error` в `issues`, помечает
 соответствующий `checks.*.error` и увеличивает `summary.diagnosticErrors`.
-При запуске platform bootstrap assembly/layout diagnostics являются guard-ом:
+При запуске platform bootstrap assembly/layout/theme diagnostics являются guard-ом:
 unhealthy config останавливает bootstrap до создания frame/bus, чтобы конфликт
 runtime identity не превращался в частично собранное окно.
 

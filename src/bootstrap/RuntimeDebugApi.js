@@ -1,5 +1,6 @@
 import {diagnosePluginAssemblyConfig} from "./PluginAssemblyConfig";
 import {diagnoseRuntimeLayoutConfig} from "./RuntimeLayoutConfig";
+import {diagnoseRuntimeThemeConfig} from "./RuntimeThemeConfig";
 import {
     hasMultiplePluginAssemblyEntries,
     hasMultiplePluginDefinitions,
@@ -70,6 +71,17 @@ function resolveRuntimeLayoutDiagnostics(getRuntime = null) {
     }
 
     return diagnoseRuntimeLayoutConfig(config != null && typeof config.getJsonObject === "function"
+        ? config.getJsonObject()
+        : null);
+}
+
+function resolveRuntimeThemeDiagnostics(getRuntime = null) {
+    let config = resolveRuntimeConfig(getRuntime);
+    if (config != null && typeof config.getThemeDiagnostics === "function") {
+        return config.getThemeDiagnostics();
+    }
+
+    return diagnoseRuntimeThemeConfig(config != null && typeof config.getJsonObject === "function"
         ? config.getJsonObject()
         : null);
 }
@@ -254,6 +266,27 @@ function appendLayoutIssues(issues, layout = null) {
     }
 }
 
+function appendThemeIssues(issues, theme = null) {
+    let themeIssues = theme != null && Array.isArray(theme.issues)
+        ? theme.issues
+        : [];
+
+    for (let i = 0; i < themeIssues.length; i++) {
+        let issue = themeIssues[i] != null && typeof themeIssues[i] === "object"
+            ? themeIssues[i]
+            : {};
+        issues.push(createRuntimeHealthIssue({
+            source: "theme",
+            check: "theme",
+            code: issue.code,
+            severity: issue.severity,
+            message: issue.message || issue.code,
+            details: issue.details || null,
+            raw: themeIssues[i]
+        }));
+    }
+}
+
 function appendDeferredIssues(issues, deferred = null) {
     let activationIssues = deferred != null && Array.isArray(deferred.activationIssues)
         ? deferred.activationIssues
@@ -345,6 +378,8 @@ function collectRuntimeHealthIssues({
     assemblyError = null,
     layout = null,
     layoutError = null,
+    theme = null,
+    themeError = null,
     deferred = null,
     deferredError = null,
     routing = null,
@@ -357,11 +392,13 @@ function collectRuntimeHealthIssues({
 
     appendAssemblyIssues(issues, assembly);
     appendLayoutIssues(issues, layout);
+    appendThemeIssues(issues, theme);
     appendDeferredIssues(issues, deferred);
     appendRoutingIssues(issues, routing);
     appendDispatchIssues(issues, dispatchErrors);
     appendDiagnosticCollectorIssue(issues, "assembly", assemblyError);
     appendDiagnosticCollectorIssue(issues, "layout", layoutError);
+    appendDiagnosticCollectorIssue(issues, "theme", themeError);
     appendDiagnosticCollectorIssue(issues, "deferred", deferredError);
     appendDiagnosticCollectorIssue(issues, "routing", routeTableError);
     appendDiagnosticCollectorIssue(issues, "dispatch", dispatchError);
@@ -426,6 +463,14 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 layoutError = createHealthCheckError(error);
             }
 
+            let theme = null;
+            let themeError = null;
+            try {
+                theme = resolveRuntimeThemeDiagnostics(getRuntime);
+            } catch (error) {
+                themeError = createHealthCheckError(error);
+            }
+
             let deferred = null;
             let deferredError = null;
             try {
@@ -478,12 +523,14 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 : null;
             let assemblyHealthy = assemblyError == null && (assembly == null || assembly.healthy !== false);
             let layoutHealthy = layoutError == null && (layout == null || layout.healthy !== false);
+            let themeHealthy = themeError == null && (theme == null || theme.healthy !== false);
             let deferredHealthy = deferredError == null && (deferred == null || deferred.healthy !== false);
             let routingHealthy = routeTableError == null && routingDiagnostics.healthy === true;
             let dispatchHealthy = dispatchError == null && dispatchErrors.length === 0;
             let causalityPolicyHealthy = causalityPolicyError == null;
             let healthy = assemblyHealthy
                 && layoutHealthy
+                && themeHealthy
                 && deferredHealthy
                 && routingHealthy
                 && dispatchHealthy
@@ -491,6 +538,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
             let diagnosticErrors = countDiagnosticErrors([
                 assemblyError,
                 layoutError,
+                themeError,
                 deferredError,
                 routeTableError,
                 dispatchError,
@@ -501,6 +549,8 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 assemblyError: assemblyError,
                 layout: layout,
                 layoutError: layoutError,
+                theme: theme,
+                themeError: themeError,
                 deferred: deferred,
                 deferredError: deferredError,
                 routing: routingDiagnostics,
@@ -532,6 +582,18 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         : 0,
                     layoutWarnings: layout != null && layout.summary != null
                         ? layout.summary.warnings || 0
+                        : 0,
+                    themeTemplates: theme != null && theme.summary != null
+                        ? theme.summary.templates || 0
+                        : 0,
+                    themeIssues: theme != null && theme.summary != null
+                        ? theme.summary.issues || 0
+                        : 0,
+                    themeErrors: theme != null && theme.summary != null
+                        ? theme.summary.errors || 0
+                        : 0,
+                    themeWarnings: theme != null && theme.summary != null
+                        ? theme.summary.warnings || 0
                         : 0,
                     deferredActivationIssues: deferred != null && deferred.issues != null
                         ? deferred.issues.activation || 0
@@ -586,6 +648,11 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         healthy: layoutHealthy,
                         diagnostics: layout,
                         error: layoutError
+                    },
+                    theme: {
+                        healthy: themeHealthy,
+                        diagnostics: theme,
+                        error: themeError
                     },
                     deferred: {
                         healthy: deferredHealthy,
@@ -679,6 +746,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getLayoutDiagnostics() {
             return resolveRuntimeLayoutDiagnostics(getRuntime);
+        },
+        getThemeDiagnostics() {
+            return resolveRuntimeThemeDiagnostics(getRuntime);
         },
         describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();

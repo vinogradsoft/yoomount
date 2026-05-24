@@ -686,6 +686,7 @@
             hasAppNamespace: typeof (yoomount && yoomount.app && yoomount.app.startYoomountApp) === 'function',
             hasBootstrapNamespace: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.PlatformBootstrap) === 'function',
             hasDiagnoseRuntimeLayoutConfig: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.diagnoseRuntimeLayoutConfig) === 'function',
+            hasDiagnoseRuntimeThemeConfig: typeof (yoomount && yoomount.bootstrap && yoomount.bootstrap.diagnoseRuntimeThemeConfig) === 'function',
             hasBusNamespace: typeof (yoomount && yoomount.bus && yoomount.bus.classifyBusEnvelope) === 'function',
             hasSyncBusDispatchState: typeof (yoomount && yoomount.bus && yoomount.bus.syncBusDispatchState) === 'function',
             hasCreateBusMessageDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusMessageDiagnostics) === 'function',
@@ -764,6 +765,7 @@
             report.hasAppNamespace === true &&
             report.hasBootstrapNamespace === true &&
             report.hasDiagnoseRuntimeLayoutConfig === true &&
+            report.hasDiagnoseRuntimeThemeConfig === true &&
             report.hasBusNamespace === true &&
             report.hasSyncBusDispatchState === true &&
             report.hasCreateBusMessageDiagnostics === true &&
@@ -918,6 +920,7 @@
         let report = {
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
+            hasGetThemeDiagnostics: !!(runtime && typeof runtime.getThemeDiagnostics === 'function'),
             hasDispatchErrorLog: !!(runtime && typeof runtime.getDispatchErrorLog === 'function'),
             hasClearDispatchErrorLog: !!(runtime && typeof runtime.clearDispatchErrorLog === 'function'),
             healthHealthy: health && typeof health === 'object' ? health.healthy : null,
@@ -927,12 +930,14 @@
             hasIssues: Array.isArray(issues),
             assemblyHealthy: checks && checks.assembly ? checks.assembly.healthy : null,
             layoutHealthy: checks && checks.layout ? checks.layout.healthy : null,
+            themeHealthy: checks && checks.theme ? checks.theme.healthy : null,
             deferredHealthy: checks && checks.deferred ? checks.deferred.healthy : null,
             dispatchHealthy: checks && checks.dispatch ? checks.dispatch.healthy : null,
             causalityPolicyHealthy: checks && checks.causalityPolicy ? checks.causalityPolicy.healthy : null,
             issues: summary && Number.isInteger(summary.issues) ? summary.issues : null,
             issueCount: Array.isArray(issues) ? issues.length : null,
             layoutIssues: summary && Number.isInteger(summary.layoutIssues) ? summary.layoutIssues : null,
+            themeIssues: summary && Number.isInteger(summary.themeIssues) ? summary.themeIssues : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
             ok: false
@@ -941,6 +946,7 @@
         report.ok =
             report.hasRuntimeDebugApi === true &&
             report.hasGetHealth === true &&
+            report.hasGetThemeDiagnostics === true &&
             report.hasDispatchErrorLog === true &&
             report.hasClearDispatchErrorLog === true &&
             report.healthHealthy === true &&
@@ -950,12 +956,14 @@
             report.hasIssues === true &&
             report.assemblyHealthy === true &&
             report.layoutHealthy === true &&
+            report.themeHealthy === true &&
             report.deferredHealthy === true &&
             report.dispatchHealthy === true &&
             report.causalityPolicyHealthy === true &&
             report.issues === 0 &&
             report.issueCount === 0 &&
             report.layoutIssues === 0 &&
+            report.themeIssues === 0 &&
             report.dispatchErrors === 0 &&
             report.diagnosticErrors === 0;
 
