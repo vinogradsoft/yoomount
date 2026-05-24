@@ -233,4 +233,41 @@ describe("ExternalPluginHost", () => {
             }
         });
     });
+
+    it("can stay in the layout tree as a hidden external host", () => {
+        let livePlugin = createLivePlugin("HiddenWidget");
+        let host = new ExternalPluginHost();
+
+        host.buildFromEnvironment(createEnvironment({
+            state: {
+                visible: false,
+                target: {
+                    pluginId: "HiddenWidget",
+                    instanceId: "hiddenWidget"
+                }
+            }
+        }));
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+
+        expect(host.isVisible()).toBe(false);
+        expect(host.getHtml().get().style.display).toBe("none");
+        expect(host.getPluginContainer()).toBe(null);
+        expect(host.toConfig()).toEqual({
+            component: "ExternalPluginHost",
+            role: null,
+            state: {
+                target: {
+                    pluginId: "HiddenWidget",
+                    instanceId: "hiddenWidget"
+                },
+                visible: false
+            }
+        });
+
+        expect(host.setVisible(true)).toBe(true);
+        expect(host.getPluginContainer()).toBeInstanceOf(Plugin);
+        expect(host.getPluginContainer().getPlugin()).toBe(livePlugin);
+    });
 });

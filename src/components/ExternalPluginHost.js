@@ -31,6 +31,12 @@ function resolveStateConfig(input = null) {
         : null;
 }
 
+function hasOwn(value, propertyName) {
+    return value != null
+        && typeof value === "object"
+        && Object.prototype.hasOwnProperty.call(value, propertyName);
+}
+
 export default class ExternalPluginHost extends Container {
 
     constructor() {
@@ -107,8 +113,10 @@ export default class ExternalPluginHost extends Container {
             this.contextSupport.getSupport(this).executeEvent(event);
         }
 
-        let bound = this.bindTarget({activateDeferred: activateDeferred});
-        if (bound !== true && changed) {
+        let bound = this.isVisible()
+            ? this.bindTarget({activateDeferred: activateDeferred})
+            : false;
+        if (bound !== true && changed && this.isVisible()) {
             this.clearHostedPlugin();
         }
         return changed || bound;
@@ -196,12 +204,30 @@ export default class ExternalPluginHost extends Container {
             return false;
         }
 
-        return this.bindTarget({activateDeferred: false});
+        return this.isVisible()
+            ? this.bindTarget({activateDeferred: false})
+            : false;
     }
 
     setBus(bus) {
         super.setBus(bus);
-        this.bindTarget();
+        if (this.isVisible()) {
+            this.bindTarget();
+        }
+    }
+
+    setVisible(visible) {
+        let changed = super.setVisible(visible);
+        if (!changed) {
+            return false;
+        }
+
+        if (this.isVisible()) {
+            this.bindTarget();
+        } else {
+            this.clearHostedPlugin();
+        }
+        return true;
     }
 
     buildFromEnvironment(environment) {
@@ -217,13 +243,16 @@ export default class ExternalPluginHost extends Container {
             return false;
         }
 
-        if (Object.prototype.hasOwnProperty.call(state, "runtimeProfile")) {
+        if (hasOwn(state, "visible")) {
+            this.setVisible(state.visible === true);
+        }
+        if (hasOwn(state, "runtimeProfile")) {
             this.setHostedRuntimeProfile(state.runtimeProfile);
         }
-        if (Object.prototype.hasOwnProperty.call(state, "activateDeferred")) {
+        if (hasOwn(state, "activateDeferred")) {
             this.setActivateDeferred(state.activateDeferred);
         }
-        if (Object.prototype.hasOwnProperty.call(state, "target")) {
+        if (hasOwn(state, "target")) {
             this.setTarget(state.target, {
                 activateDeferred: this.getActivateDeferred()
             });
@@ -243,6 +272,9 @@ export default class ExternalPluginHost extends Container {
         }
         if (this.getActivateDeferred() !== true) {
             state.activateDeferred = false;
+        }
+        if (!this.isVisible()) {
+            state.visible = false;
         }
         return Object.keys(state).length > 0 ? state : null;
     }

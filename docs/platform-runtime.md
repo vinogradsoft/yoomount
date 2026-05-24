@@ -344,6 +344,11 @@ legacy widget или любой другой runtime. Их нельзя свод
    появляется только если ему действительно нужен component ownership: parent
    lifecycle, UI slot, host API или сохранение state вместе с layout.
 
+Если внешнему плагину нужен component ownership, но его UI не должен быть
+видимым сразу, `ExternalPluginHost.state.visible` можно выставить в `false`.
+Host останется в layout/runtime tree и сохранит `state.target`, но не будет
+монтировать target и занимать место в теме до явного показа.
+
 `presentation.placementArea` остается механизмом команды/presentation для
 существующих panel hosts, но не является canonical способом описывать layout.
 Top-level `placementArea` в assembly отклоняется. Canonical размещение видимого

@@ -2202,6 +2202,7 @@ describe("PlatformBootstrap", () => {
             pluginId: "PlugVis",
             instanceId: null
         });
+        expect(externalHostNodes[0].state.visible).toBe(false);
 
         for (let i = 0; i < nodes.length; i++) {
             expect(nodes[i]).not.toHaveProperty("space");
@@ -2303,6 +2304,8 @@ describe("PlatformBootstrap", () => {
             pluginId: "PlugVis",
             instanceId: null
         });
+        expect(plugVisHost.getComponent().isVisible()).toBe(false);
+        expect(plugVisHost.getComponent().getPluginContainer()).toBe(null);
         expect(bus.getPluginReferenceResolver().getPresentation({
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"
