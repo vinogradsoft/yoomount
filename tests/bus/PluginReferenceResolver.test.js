@@ -190,6 +190,80 @@ describe("PluginReferenceResolver", () => {
         });
     });
 
+    it("does not treat deferred endpoint instances as live plugin instances", () => {
+        let definitionRegistry = new PluginDefinitionRegistry([{
+            pluginId: "LazyViewer",
+            pluginType: "visible",
+            runtime: {
+                lazyLoad: true,
+                instanceId: "rightViewer"
+            },
+            transport: {
+                accept: {
+                    OPEN: {}
+                },
+                publish: [],
+                subscribe: []
+            }
+        }]);
+        let instanceRegistry = new PluginInstanceRegistry();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let deferredEndpoint = {
+            getName() {
+                return "LazyViewer";
+            },
+            getInstanceId() {
+                return "rightViewer";
+            },
+            isDeferredEndpoint() {
+                return true;
+            },
+            isReady() {
+                return false;
+            }
+        };
+        let resolver = new PluginReferenceResolver(
+            definitionRegistry,
+            new PluginInstanceResolver(instanceRegistry)
+        );
+        instanceRegistry.register(deferredEndpoint);
+        resolver.setSender(sender);
+
+        expect(resolver.getPresentation({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer"
+        })).toMatchObject({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer",
+            deferred: true,
+            ready: false,
+            instanceAvailable: false
+        });
+        expect(resolver.resolve({
+            pluginId: "LazyViewer",
+            instanceId: "rightViewer"
+        }, {
+            activateDeferred: true
+        })).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: ACTIVATE_DEFERRED_PLUGIN,
+                family: "runtime",
+                room: "platform.provisioning",
+                meta: {
+                    target: {
+                        pluginId: "LazyViewer",
+                        instanceId: "rightViewer"
+                    }
+                },
+                priority: 1
+            }
+        });
+    });
+
     it("can request deferred activation from assembly metadata before the definition is declared", () => {
         let sender = {
             sendMessage: vi.fn()

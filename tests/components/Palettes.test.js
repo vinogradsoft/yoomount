@@ -9,7 +9,18 @@ import TabbedPane from "../../src/components/TabbedPane.js";
 import TopBar from "../../src/components/TopBar.js";
 import PalettesDropZone from "../../src/dnd2/PalettesDropZone.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
-import {PALETTES_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
+import MenuBar from "../../src/components/MenuBar.js";
+import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
+import Bus from "../../src/bus/Bus.js";
+import {
+    CREATE_MENU_ITEMS,
+    createPlatformUiJobMessage,
+    PALETTES_TOGGLE_PLUGIN
+} from "../../src/bus/PlatformUiMessageNames.js";
+import {
+    createRuntimeJobMessage,
+    DECLARE_PLUGIN_DEFINITION
+} from "../../src/bus/RuntimeMessageNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 
 function createComponentTestEnvironment(config, registry = {}) {
@@ -41,6 +52,116 @@ function createComponentTestEnvironment(config, registry = {}) {
             return true;
         }
     };
+}
+
+function waitForTimers() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function flushQueue(bus) {
+    bus.getQueueTransport().flush();
+}
+
+async function drainQueue(bus) {
+    flushQueue(bus);
+    await waitForTimers();
+    flushQueue(bus);
+}
+
+function createScriptStub(src) {
+    return {
+        tagName: "SCRIPT",
+        getAttribute(name) {
+            return name === "src" ? src : null;
+        }
+    };
+}
+
+function installImmediatePluginLoadStrategy(bus, entryPoint) {
+    let strategyRecord = {
+        name: "test-immediate",
+        requestedName: "test-immediate",
+        fallback: false,
+        strategy: {
+            load: vi.fn((event, onLoad) => {
+                let script = createScriptStub(event.meta.self.src);
+                onLoad({
+                    type: "load"
+                }, event, script);
+                return script;
+            }),
+            reload: vi.fn((event, onLoad) => {
+                let script = createScriptStub(event.meta.self.src);
+                onLoad({
+                    type: "load"
+                }, event, script);
+                return script;
+            }),
+            resolve: vi.fn(() => entryPoint),
+            clear: vi.fn()
+        }
+    };
+
+    bus.getPluginLoader().strategySelector = {
+        select: vi.fn(() => strategyRecord)
+    };
+
+    return strategyRecord;
+}
+
+function createLazyPanelDefinition() {
+    return {
+        pluginId: "LazyPanel",
+        pluginType: "visible",
+        manifest: {
+            identity: {
+                id: "LazyPanel",
+                title: "Lazy Panel"
+            },
+            presentation: {
+                icon: "<svg>manifest</svg>"
+            }
+        },
+        runtime: {
+            lazyLoad: true,
+            deferredEndpointAllowed: true,
+            instanceId: "lazyPanelA",
+            room: "workspace.lazy.panel",
+            supportedProfiles: ["panel-docked"],
+            defaultProfile: "panel-docked"
+        },
+        registerMeta: {
+            target: {
+                pluginId: "LazyPanel",
+                instanceId: "lazyPanelA"
+            },
+            self: {
+                src: "dist/lazy-panel.js",
+                type: "text/javascript"
+            },
+            loader: {
+                mode: "test-immediate"
+            }
+        },
+        transport: {
+            accept: {
+                OPEN: {
+                    family: "command",
+                    room: "workspace.lazy.panel"
+                }
+            },
+            publish: {},
+            subscribe: {}
+        }
+    };
+}
+
+function triggerMenuItem(menuItem) {
+    menuItem.actionPerformed({
+        getActionCommand() {
+            return menuItem.getActionCommand();
+        }
+    });
 }
 
 describe("Palettes", () => {
@@ -106,6 +227,113 @@ describe("Palettes", () => {
         }, {
             activateDeferred: false
         });
+    });
+
+    it("opens a lazy visible plugin from a menu placement command after runtime handoff", async () => {
+        let bus = new Bus();
+        let menuBar = new MenuBar();
+        let palettes = new Palettes();
+        let menuAdapter = new MenuBarTransportAdapter(menuBar);
+        let palettesAdapter = new PalettesTransportAdapter(palettes);
+        let transportErrors = [];
+        let livePlugin = null;
+        let entryPoint = {
+            createPlugin: vi.fn((context) => {
+                expect(context.pluginId).toBe("LazyPanel");
+                expect(context.instanceId).toBe("lazyPanelA");
+                livePlugin = {
+                    getName() {
+                        return "LazyPanel";
+                    },
+                    getInstanceId() {
+                        return "lazyPanelA";
+                    },
+                    getTitle() {
+                        return "Lazy Panel Live";
+                    },
+                    getIcon() {
+                        return "<svg>live</svg>";
+                    },
+                    getHtml() {
+                        return "<section>Lazy Panel Live</section>";
+                    },
+                    getTransportHandlers() {
+                        return {
+                            accept: {
+                                OPEN() {
+                                }
+                            },
+                            subscribe: {}
+                        };
+                    }
+                };
+                return livePlugin;
+            })
+        };
+        let strategyRecord = installImmediatePluginLoadStrategy(bus, entryPoint);
+        let target = {
+            pluginId: "LazyPanel",
+            instanceId: "lazyPanelA"
+        };
+
+        bus.getQueueTransport().addEventListener("error", (event) => {
+            transportErrors.push(event.error);
+        });
+        menuBar.setBus(bus);
+        palettes.setBus(bus);
+        bus.registerPlugin(menuAdapter);
+        bus.registerPlugin(palettesAdapter);
+
+        bus.getSender().sendMessage(createRuntimeJobMessage(
+            DECLARE_PLUGIN_DEFINITION,
+            createLazyPanelDefinition()
+        ));
+        flushQueue(bus);
+
+        bus.getSender().sendMessage(createPlatformUiJobMessage(CREATE_MENU_ITEMS, {
+            target: target,
+            placementArea: "palettes",
+            menus: [{
+                path: "Window/Show Lazy Panel",
+                icon: "<svg>menu</svg>"
+            }]
+        }));
+        flushQueue(bus);
+
+        let menuItem = menuBar.getMenuEntryByPath("Window/Show Lazy Panel");
+        expect(menuItem).toBeTruthy();
+
+        triggerMenuItem(menuItem);
+        flushQueue(bus);
+
+        let slot = palettes.getSlotByPluginRef(target);
+        expect(slot).toBeTruthy();
+        expect(slot.getPlugin()).toBe(null);
+        expect(slot.getLabel()).toBe("Lazy Panel");
+        expect(slot.getIcon()).toBe("<svg>manifest</svg>");
+        expect(bus.getDeferredPluginRuntime().getByInstanceId("lazyPanelA")).toMatchObject({
+            pluginId: "LazyPanel",
+            instanceId: "lazyPanelA",
+            activationState: "activating",
+            endpointState: "handoff"
+        });
+
+        await drainQueue(bus);
+
+        expect(strategyRecord.strategy.load).toHaveBeenCalledTimes(1);
+        expect(entryPoint.createPlugin).toHaveBeenCalledTimes(1);
+        expect(slot.getPlugin()).toBeInstanceOf(Plugin);
+        expect(slot.getPlugin().getPlugin()).toBe(livePlugin);
+        expect(slot.getPlugin().getRuntimeProfile()).toBe("panel-docked");
+        expect(bus.getDeferredPluginRuntime().getByInstanceId("lazyPanelA")).toMatchObject({
+            definitionState: "active",
+            endpointState: "detached",
+            activationState: "active",
+            bufferedCount: 0,
+            ready: true
+        });
+        expect(transportErrors).toEqual([]);
+        expect(bus.getDispatchErrorLog()).toEqual([]);
     });
 
     it("keeps repeated plugin ids separated by instance target in slots", () => {

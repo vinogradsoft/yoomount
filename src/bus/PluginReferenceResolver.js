@@ -102,6 +102,12 @@ function resolveAssemblyEntryTarget(assemblyEntry = null) {
     return normalizePluginRuntimeTarget(assemblyEntry);
 }
 
+function isDeferredEndpointInstance(instance = null) {
+    return instance != null
+        && typeof instance.isDeferredEndpoint === "function"
+        && instance.isDeferredEndpoint() === true;
+}
+
 export default class PluginReferenceResolver {
 
     constructor(pluginDefinitionRegistry, pluginInstanceResolver, deferredPluginRuntime = null, pluginAssemblyRegistry = null) {
@@ -206,7 +212,8 @@ export default class PluginReferenceResolver {
             return null;
         }
 
-        let instance = this.getInstance(target);
+        let resolvedInstance = this.getInstance(target);
+        let instance = isDeferredEndpointInstance(resolvedInstance) ? null : resolvedInstance;
         let initialDefinition = this.getDefinition(target);
         let initialAssembly = this.getAssemblyEntry(target);
         let initialAssemblyTarget = resolveAssemblyEntryTarget(initialAssembly);
