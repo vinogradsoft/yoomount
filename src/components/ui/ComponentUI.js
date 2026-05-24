@@ -672,7 +672,7 @@ export default class ComponentUI {
         this.createHtml(component);
         this.installDndRuntime(component);
         this.subscribeToTheme(component);
-        if (component.visible) {
+        if (component.isVisible()) {
             component.fireComponentVisible();
         } else {
             component.fireComponentHide();

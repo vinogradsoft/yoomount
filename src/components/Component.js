@@ -459,41 +459,60 @@ export default class Component {
     }
 
     addComponentChangeListener(listener) {
+        if (listener == null) {
+            return false;
+        }
+        if (this.componentListeners.has(listener)) {
+            return false;
+        }
         this.componentListeners.set(listener, listener);
+        return true;
     }
 
     removeComponentChangeListener(listener) {
-        this.componentListeners.delete(listener);
+        return this.componentListeners.delete(listener);
     }
 
     setVisible(visible) {
-        if (visible === this.isVisible()) {
-            return;
+        let normalized = visible === true;
+        if (normalized === this.isVisible()) {
+            return false;
         }
-        this.visible = visible;
-        if (visible) {
+        this.visible = normalized;
+        if (normalized) {
             this.fireComponentVisible();
         } else {
             this.fireComponentHide();
         }
+        return true;
     }
 
     isVisible() {
-        return this.visible;
+        return this.visible === true;
     }
 
     fireComponentVisible() {
         let event = new ComponentEvent(this, {}, 'VISIBLE', true);
+        let count = 0;
         for (let [key, listener] of this.componentListeners) {
-            listener.componentVisible(event);
+            if (listener != null && typeof listener.componentVisible === "function") {
+                listener.componentVisible(event);
+                count++;
+            }
         }
+        return count;
     }
 
     fireComponentHide() {
         let event = new ComponentEvent(this, {}, 'VISIBLE', false);
+        let count = 0;
         for (let [key, listener] of this.componentListeners) {
-            listener.componentHidden(event);
+            if (listener != null && typeof listener.componentHidden === "function") {
+                listener.componentHidden(event);
+                count++;
+            }
         }
+        return count;
     }
 
     setUI(ui) {

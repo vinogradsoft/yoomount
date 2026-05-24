@@ -168,6 +168,56 @@ describe("Component and Container", () => {
         expect(removed[0].getChild()).toBe(component);
     });
 
+    it("exposes boolean visibility state and listener operation status", () => {
+        let component = new TestComponent();
+        let visibleEvents = [];
+        let hiddenEvents = [];
+        let listener = {
+            componentVisible(event) {
+                visibleEvents.push(event);
+            },
+            componentHidden(event) {
+                hiddenEvents.push(event);
+            }
+        };
+
+        expect(component.isVisible()).toBe(true);
+        expect(component.addComponentChangeListener(null)).toBe(false);
+        expect(component.addComponentChangeListener(listener)).toBe(true);
+        expect(component.addComponentChangeListener(listener)).toBe(false);
+
+        expect(component.setVisible(true)).toBe(false);
+        expect(component.setVisible(false)).toBe(true);
+        expect(component.isVisible()).toBe(false);
+        expect(component.setVisible(false)).toBe(false);
+        expect(component.setVisible("truthy")).toBe(false);
+        expect(component.setVisible(true)).toBe(true);
+        expect(component.isVisible()).toBe(true);
+
+        expect(hiddenEvents).toHaveLength(1);
+        expect(hiddenEvents[0].getValue()).toBe(false);
+        expect(visibleEvents).toHaveLength(1);
+        expect(visibleEvents[0].getValue()).toBe(true);
+        expect(component.removeComponentChangeListener(listener)).toBe(true);
+        expect(component.removeComponentChangeListener(listener)).toBe(false);
+    });
+
+    it("allows component visibility listeners to subscribe to only one direction", () => {
+        let component = new TestComponent();
+        let visibleEvents = [];
+        let listener = {
+            componentVisible(event) {
+                visibleEvents.push(event);
+            }
+        };
+
+        component.addComponentChangeListener(listener);
+
+        expect(() => component.setVisible(false)).not.toThrow();
+        expect(component.setVisible(true)).toBe(true);
+        expect(visibleEvents).toHaveLength(1);
+    });
+
     it("reports top ancestor for leaf components in a container chain", () => {
         let root = new TestContainer();
         let nested = new TestContainer();

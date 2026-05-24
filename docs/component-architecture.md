@@ -153,7 +153,8 @@ reaching into internals:
 - hierarchy hooks shared by all components, such as `getParent()` and
   `setParent()`, plus ancestor helpers such as `getTopAncestor()`
 - UI and visibility hooks, such as `setUI()`, `getUI()`, `getHtml()`,
-  `setVisible()`, `isVisible()`
+  `setVisible()`, `isVisible()`. Visibility state is boolean; `setVisible()`
+  returns whether the state changed.
 - direct composition APIs on containers, such as `addTo()`, `insertChild()`,
   `removeComponent()`, `moveChildToRoleIndex()`, `getChildComponents()`,
   `getChildrenInRole()`
