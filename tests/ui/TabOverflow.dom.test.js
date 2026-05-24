@@ -101,6 +101,8 @@ describe("Tab overflow UI", () => {
         let overflowTrigger = root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]");
         expect(overflowTrigger).not.toBe(null);
         expect(overflowTrigger.style.display).not.toBe("none");
+        expect(root.getAttribute("data-ym-scroll-right")).toBe("true");
+        expect(root.hasAttribute("data-ym-scroll-left")).toBe(false);
 
         setElementRect(overflowTrigger, {
             left: 120,
@@ -110,6 +112,18 @@ describe("Tab overflow UI", () => {
             width: 24,
             height: 24
         });
+
+        tabsList.scrollLeft = 40;
+        tabContainer.transform(tabContainer);
+
+        expect(root.getAttribute("data-ym-scroll-left")).toBe("true");
+        expect(root.getAttribute("data-ym-scroll-right")).toBe("true");
+
+        tabsList.scrollLeft = 80;
+        tabContainer.transform(tabContainer);
+
+        expect(root.getAttribute("data-ym-scroll-left")).toBe("true");
+        expect(root.hasAttribute("data-ym-scroll-right")).toBe(false);
 
         overflowTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
 
@@ -182,6 +196,8 @@ describe("Tab overflow UI", () => {
 
         expect(wheelEvent.defaultPrevented).toBe(true);
         expect(tabsList.scrollLeft).toBe(42);
+        expect(root.getAttribute("data-ym-scroll-left")).toBe("true");
+        expect(root.getAttribute("data-ym-scroll-right")).toBe("true");
     });
 
 });

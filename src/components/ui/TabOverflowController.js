@@ -3,7 +3,7 @@ import MenuItem from "../MenuItem";
 import PopUpMenu from "../PopUpMenu";
 import TabOverflowMenuManager from "./TabOverflowMenuManager";
 
-const OVERFLOW_ICON = '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7.88 5.36" aria-hidden="true"><polygon fill="#b2b1b1" points="3.94,0 3.94,1.56 5.58,2.68 3.94,3.79 3.94,5.36 7.88,2.68"></polygon><polygon fill="#b2b1b1" points="0,0 0,1.56 1.64,2.68 0,3.79 0,5.36 3.94,2.68"></polygon></svg>';
+const OVERFLOW_ICON = '<svg viewBox="0 0 500 500" aria-hidden="true"><path d="M250,355 C277.614237,355 300,377.385763 300,405 C300,432.614237 277.614237,455 250,455 C222.385763,455 200,432.614237 200,405 C200,377.385763 222.385763,355 250,355 Z M250,200 C277.614237,200 300,222.385763 300,250 C300,277.614237 277.614237,300 250,300 C222.385763,300 200,277.614237 200,250 C200,222.385763 222.385763,200 250,200 Z M250,45 C277.614237,45 300,67.3857625 300,95 C300,122.614237 277.614237,145 250,145 C222.385763,145 200,122.614237 200,95 C200,67.3857625 222.385763,45 250,45 Z"></path></svg>';
 const VISIBILITY_EPSILON = 1;
 
 export default class TabOverflowController {
@@ -17,6 +17,7 @@ export default class TabOverflowController {
         this.popupSignature = "";
         this.lastSelectedTabId = null;
         this.rootElement = null;
+        this.headerElement = null;
         this.tabsListElement = null;
         this.hostElement = null;
         this.resizeObserver = null;
@@ -74,11 +75,13 @@ export default class TabOverflowController {
         }
 
         this.rootElement = rootElement;
+        this.headerElement = rootElement.closest('[data-ym-role="tabs-container"]');
         this.tabsListElement = rootElement.querySelector('[data-ym-role="tabs-list"]');
         this.hostElement = rootElement.querySelector('[data-ym-role="tabs-overflow-space"]');
 
         if (!(this.tabsListElement instanceof Element) || !(this.hostElement instanceof Element)) {
             this.rootElement = null;
+            this.headerElement = null;
             this.tabsListElement = null;
             this.hostElement = null;
             return false;
@@ -122,7 +125,9 @@ export default class TabOverflowController {
             buttonElement.parentElement.removeChild(buttonElement);
         }
 
+        this.clearScrollState();
         this.rootElement = null;
+        this.headerElement = null;
         this.tabsListElement = null;
         this.hostElement = null;
         this.lastSelectedTabId = null;
@@ -197,6 +202,7 @@ export default class TabOverflowController {
 
         this.button.setEnable(shouldShowButton);
         this.syncPopupItems(hiddenDescriptors);
+        this.syncScrollState();
         this.lastSelectedTabId = selectedTabId;
     }
 
@@ -249,8 +255,54 @@ export default class TabOverflowController {
         }
 
         this.tabsListElement.scrollLeft += event.deltaY;
+        this.syncScrollState();
         event.preventDefault();
         this.scheduleRefresh();
+    }
+
+    getScrollStateTargets() {
+        let targets = [];
+        if (this.rootElement instanceof Element) {
+            targets.push(this.rootElement);
+        }
+        if (this.headerElement instanceof Element && targets.indexOf(this.headerElement) === -1) {
+            targets.push(this.headerElement);
+        }
+        return targets;
+    }
+
+    setScrollStateFlag(name, enabled) {
+        let attrName = "data-ym-" + name;
+        let targets = this.getScrollStateTargets();
+        for (let i = 0; i < targets.length; i++) {
+            if (enabled === true) {
+                targets[i].setAttribute(attrName, "true");
+            } else {
+                targets[i].removeAttribute(attrName);
+            }
+        }
+    }
+
+    clearScrollState() {
+        this.setScrollStateFlag("scroll-left", false);
+        this.setScrollStateFlag("scroll-right", false);
+    }
+
+    syncScrollState() {
+        if (!(this.tabsListElement instanceof Element)) {
+            this.clearScrollState();
+            return false;
+        }
+
+        let maxScrollLeft = Math.max(0, this.tabsListElement.scrollWidth - this.tabsListElement.clientWidth);
+        let hasScrollableOverflow = maxScrollLeft > VISIBILITY_EPSILON;
+        let scrollLeft = this.tabsListElement.scrollLeft;
+        let hasLeftOverflow = hasScrollableOverflow && scrollLeft > VISIBILITY_EPSILON;
+        let hasRightOverflow = hasScrollableOverflow && scrollLeft < maxScrollLeft - VISIBILITY_EPSILON;
+
+        this.setScrollStateFlag("scroll-left", hasLeftOverflow);
+        this.setScrollStateFlag("scroll-right", hasRightOverflow);
+        return hasScrollableOverflow;
     }
 
     handleButtonAction() {
