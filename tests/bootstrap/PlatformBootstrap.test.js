@@ -22,6 +22,7 @@ import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import ThemeManager from "../../src/components/ui/ThemeManager.js";
+import {STUDIO_THEME_STYLE_HREF} from "../../src/themes/studio/templateDescriptors.js";
 import ComponentTransportAdapter from "../../src/components/transport/ComponentTransportAdapter.js";
 import ComponentTransportParticipantFactory from "../../src/components/transport/ComponentTransportParticipantFactory.js";
 import {
@@ -115,6 +116,14 @@ function collectComponentNodes(node, output = []) {
     }
 
     return output;
+}
+
+function collectTopLevelStyleHrefs(env) {
+    let styles = env != null && env.styles != null ? env.styles : null;
+    let css = styles != null && Array.isArray(styles.css) ? styles.css : [];
+    return css
+        .map((entry) => entry != null ? entry.href : null)
+        .filter((href) => typeof href === "string" && href.length > 0);
 }
 
 function createNoopQueueTransport() {
@@ -2104,6 +2113,31 @@ describe("PlatformBootstrap", () => {
             expect(nodes[i]).not.toHaveProperty("space");
             expect(typeof nodes[i].role).toBe("string");
             expect(nodes[i].role.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("keeps distributed envs on the studio template and stylesheet path", () => {
+        let envNames = ["studio", "starter"];
+
+        for (let i = 0; i < envNames.length; i++) {
+            let env = loadDistEnv(envNames[i]);
+            let runtimeConfig = new RuntimeConfig({
+                jsonObject: env
+            });
+
+            expect(env.theme).toEqual({
+                templatePack: "studio"
+            });
+            expect(collectTopLevelStyleHrefs(env)).toContain(STUDIO_THEME_STYLE_HREF);
+            expect(runtimeConfig.getThemeDiagnostics()).toMatchObject({
+                healthy: true,
+                summary: {
+                    templates: expect.any(Number),
+                    errors: 0
+                },
+                issues: []
+            });
+            expect(runtimeConfig.getThemeConfig().templates.Frame.html).toContain("studio-page__frame");
         }
     });
 
