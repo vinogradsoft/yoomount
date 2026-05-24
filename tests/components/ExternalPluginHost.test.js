@@ -372,7 +372,7 @@ describe("ExternalPluginHost", () => {
         expect(host.getPluginContainer()).toBe(null);
     });
 
-    it("routes several external host visibility targets by runtime room", () => {
+    it("routes several external host visibility targets in the same runtime room", () => {
         let firstPlugin = createLivePlugin("FirstWidget");
         let secondPlugin = createLivePlugin("SecondWidget");
         let first = new ExternalPluginHost();
@@ -384,12 +384,12 @@ describe("ExternalPluginHost", () => {
         first.setRuntimeContract({
             pluginId: "WidgetHost",
             instanceId: "firstHost",
-            room: "workspace.first.host"
+            room: "workspace.widgets.host"
         });
         second.setRuntimeContract({
             pluginId: "WidgetHost",
             instanceId: "secondHost",
-            room: "workspace.second.host"
+            room: "workspace.widgets.host"
         });
         first.buildFromEnvironment(createEnvironment({
             state: {
@@ -421,7 +421,7 @@ describe("ExternalPluginHost", () => {
         router.dispatch({
             name: EXTERNAL_PLUGIN_HOST_SHOW,
             family: "platform-ui",
-            room: "workspace.first.host",
+            room: "workspace.widgets.host",
             meta: {
                 target: {
                     pluginId: "WidgetHost",
@@ -432,7 +432,7 @@ describe("ExternalPluginHost", () => {
         router.dispatch({
             name: EXTERNAL_PLUGIN_HOST_SHOW,
             family: "platform-ui",
-            room: "workspace.second.host",
+            room: "workspace.widgets.host",
             meta: {
                 target: {
                     pluginId: "WidgetHost",

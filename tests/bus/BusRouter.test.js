@@ -101,6 +101,19 @@ function createSubscriberWithoutHandler(messageName, descriptor = null) {
     };
 }
 
+function withRuntimeTarget(plugin, {
+    pluginId = null,
+    instanceId = null
+} = {}) {
+    if (pluginId != null) {
+        plugin.pluginId = pluginId;
+    }
+    if (instanceId != null) {
+        plugin.getInstanceId = () => instanceId;
+    }
+    return plugin;
+}
+
 describe("BusRouter", () => {
 
     it("owns accepted message routing and injects the configured sender into plugins", () => {
@@ -300,14 +313,12 @@ describe("BusRouter", () => {
 
     it("describes the owner target for routed owner messages", () => {
         let router = new BusRouter();
-        let plugin = Object.assign(createAcceptingPlugin("PING", vi.fn(), {
+        let plugin = withRuntimeTarget(createAcceptingPlugin("PING", vi.fn(), {
             family: "command",
             room: "workspace.editor"
         }), {
             pluginId: "EditorCommands",
-            getInstanceId() {
-                return "editorCommands";
-            }
+            instanceId: "editorCommands"
         });
 
         router.registerPlugin(plugin);
@@ -322,8 +333,267 @@ describe("BusRouter", () => {
             owner: {
                 pluginId: "EditorCommands",
                 instanceId: "editorCommands"
+            },
+            ownerRouting: {
+                ownerCount: 1,
+                target: null,
+                targetResolved: true,
+                error: null,
+                selectedOwner: {
+                    pluginId: "EditorCommands",
+                    instanceId: "editorCommands"
+                },
+                owners: [{
+                    pluginId: "EditorCommands",
+                    instanceId: "editorCommands"
+                }]
             }
         });
+    });
+
+    it("routes several owner targets on the same message family and room", () => {
+        let router = new BusRouter();
+        let first = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost"
+        });
+        let second = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "secondHost"
+        });
+
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+        router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            }
+        });
+        router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                }
+            }
+        });
+
+        expect(first.handler).toHaveBeenCalledTimes(1);
+        expect(second.handler).toHaveBeenCalledTimes(1);
+        expect(router.getRouteDiagnostics({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                }
+            }
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            owner: {
+                pluginId: "WidgetHost",
+                instanceId: "secondHost"
+            },
+            ownerRouting: {
+                ownerCount: 2,
+                targetResolved: true,
+                selectedOwner: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                },
+                owners: expect.arrayContaining([
+                    {
+                        pluginId: "WidgetHost",
+                        instanceId: "firstHost"
+                    },
+                    {
+                        pluginId: "WidgetHost",
+                        instanceId: "secondHost"
+                    }
+                ])
+            }
+        });
+    });
+
+    it("requires an unambiguous target for repeated owner routes in the same room", () => {
+        let router = new BusRouter();
+        let first = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost"
+        });
+        let second = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "secondHost"
+        });
+
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets"
+        })).toThrow("Message SHOW_WIDGET has multiple owner routes; provide meta.target.instanceId");
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost"
+                }
+            }
+        })).toThrow("Message SHOW_WIDGET target pluginId WidgetHost is ambiguous; provide meta.target.instanceId");
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "missingHost"
+                }
+            }
+        })).toThrow("Message SHOW_WIDGET has no owner route for meta.target");
+        expect(router.getRouteDiagnostics({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost"
+                }
+            }
+        })).toMatchObject({
+            routeFound: false,
+            routeType: "owner",
+            ownerRouting: {
+                ownerCount: 2,
+                targetResolved: false,
+                error: "Message SHOW_WIDGET target pluginId WidgetHost is ambiguous; provide meta.target.instanceId"
+            }
+        });
+    });
+
+    it("rejects duplicate owner routes with the same runtime target", () => {
+        let router = new BusRouter();
+        let first = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "sameHost"
+        });
+        let second = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "sameHost"
+        });
+
+        router.registerPlugin(first);
+
+        expect(() => router.registerPlugin(second)).toThrow(
+            "Message SHOW_WIDGET already registered in family command and room workspace.widgets!"
+        );
+    });
+
+    it("rejects targeted owner dispatch to a different single owner", () => {
+        let router = new BusRouter();
+        let plugin = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost"
+        });
+
+        router.registerPlugin(plugin);
+
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "otherHost"
+                }
+            }
+        })).toThrow("Message SHOW_WIDGET has no owner route for meta.target");
+        expect(plugin.handler).not.toHaveBeenCalled();
+    });
+
+    it("unregisters one addressable owner without clearing sibling owner routes", () => {
+        let router = new BusRouter();
+        let first = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "firstHost"
+        });
+        let second = withRuntimeTarget(createAcceptingPlugin("SHOW_WIDGET", vi.fn(), {
+            family: "command",
+            room: "workspace.widgets"
+        }), {
+            pluginId: "WidgetHost",
+            instanceId: "secondHost"
+        });
+
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+        router.unregisterPlugin(first);
+        router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "secondHost"
+                }
+            }
+        });
+
+        expect(first.handler).not.toHaveBeenCalled();
+        expect(second.handler).toHaveBeenCalledTimes(1);
+        expect(() => router.dispatch({
+            name: "SHOW_WIDGET",
+            family: "command",
+            room: "workspace.widgets",
+            meta: {
+                target: {
+                    pluginId: "WidgetHost",
+                    instanceId: "firstHost"
+                }
+            }
+        })).toThrow("Message SHOW_WIDGET has no owner route for meta.target");
     });
 
     it("keeps room fallback for unclassified accepted routes", () => {

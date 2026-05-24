@@ -723,12 +723,22 @@ unclassified family. Если команда отправлена в `workspace.
 fallback относится к fan-out/observer path, где несколько подписчиков осознанно
 слушают ветку rooms.
 
+В одном точном owner route могут жить несколько runtime owners, если у них разные
+`pluginId`/`instanceId`. Тогда command/request становится addressable: dispatcher
+выбирает владельца через `meta.target.pluginId` и `meta.target.instanceId`.
+Сообщение без target или с одним `pluginId`, который соответствует нескольким
+instances, отклоняется как неоднозначное. Это правило применяется к owner target,
+а не ко всем payload target-ам подряд: например placement-команда панели может
+использовать `meta.target` как ссылку на hosted plugin, а route owner при этом
+остается сама панель.
+
 `BusRouter.getRouteDiagnostics(message)` и debug API
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteDiagnostics(message)` показывают, как
 runtime искал route: какая routing policy применена, разрешен ли fallback, какие
 family/room ключи проверялись, какой route выбран и является ли он owner или
 fan-out. Для owner route diagnostics включает runtime identity владельца
-(`pluginId`/`instanceId`). Для fan-out route diagnostics включает runtime
+(`pluginId`/`instanceId`) и, если route адресуемый, список возможных owners,
+запрошенный target и результат выбора. Для fan-out route diagnostics включает runtime
 identity publisher-а и delivery view: какие подписчики совпали через `exact`,
 `branch` и `global` scope, включая их runtime identity. Это
 debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle

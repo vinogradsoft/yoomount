@@ -1,4 +1,10 @@
 import MessageHandlerBinding from "./MessageHandlerBinding";
+import MessageOwnerRouteHub, {
+    createOwnerRouteTarget,
+    createOwnerRouteTargetKey,
+    doesOwnerRouteTargetMatch,
+    resolveBusMessageRuntimeTarget
+} from "./MessageOwnerRouteHub";
 import MessageSubscriptionHub from "./MessageSubscriptionHub";
 import {
     resolveAcceptedMessageDescriptors,
@@ -65,6 +71,9 @@ function resolveRouteType(route = null) {
     if (route instanceof MessageHandlerBinding) {
         return BUS_ROUTE_TYPES.OWNER;
     }
+    if (route instanceof MessageOwnerRouteHub) {
+        return BUS_ROUTE_TYPES.OWNER;
+    }
     if (route instanceof MessageSubscriptionHub) {
         return BUS_ROUTE_TYPES.FAN_OUT;
     }
@@ -89,13 +98,6 @@ function compareRouteTableDiagnostics(first, second) {
 
 function compareRouteRoomDiagnostics(first, second) {
     return (first.roomKey || "").localeCompare(second.roomKey || "");
-}
-
-function createPluginRouteTarget(plugin = null) {
-    return {
-        pluginId: resolvePluginId(plugin),
-        instanceId: resolvePluginInstanceId(plugin)
-    };
 }
 
 function createRouteRoomSummary(roomKey) {
@@ -206,7 +208,7 @@ export default class BusRouter {
             descriptor.room,
             descriptor.allowFallback
         );
-        let route = match.route;
+        let route = this.resolveMatchedRoute(match.route, message, descriptor);
 
         if (route == null) {
             throw new Error(this.createUnregisteredMessageError(descriptor.name, descriptor.family, descriptor.room));
@@ -249,12 +251,12 @@ export default class BusRouter {
             let descriptor = routeDescriptors[i];
             this.assertAcceptRoutingPolicy(descriptor);
             assertAcceptedTransportHandler(plugin, descriptor.name);
-            this.assertRouteVacant(descriptor.name, descriptor.family, descriptor.room);
+            this.assertOwnerRouteAvailable(plugin, descriptor.name, descriptor.family, descriptor.room);
         }
 
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
-            this.setRoute(descriptor.name, descriptor.family, descriptor.room, handlerBinding);
+            this.addOwnerRoute(descriptor.name, descriptor.family, descriptor.room, handlerBinding);
         }
     }
 
@@ -262,7 +264,7 @@ export default class BusRouter {
         let routeDescriptors = this.resolveAcceptedRouteDescriptors(plugin);
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
-            this.deleteRoute(descriptor.name, descriptor.family, descriptor.room);
+            this.removeOwnerRoute(plugin, descriptor.name, descriptor.family, descriptor.room);
         }
     }
 
@@ -348,6 +350,46 @@ export default class BusRouter {
         bucket.set(resolveRouteKey(room), route);
     }
 
+    addOwnerRoute(messageName, family, room, binding) {
+        let route = this.resolveExactRoute(messageName, family, room);
+        if (route == null) {
+            this.setRoute(messageName, family, room, binding);
+            return;
+        }
+
+        if (route instanceof MessageOwnerRouteHub) {
+            route.add(binding);
+            return;
+        }
+
+        if (route instanceof MessageHandlerBinding) {
+            let hub = new MessageOwnerRouteHub(messageName);
+            hub.add(route);
+            hub.add(binding);
+            this.setRoute(messageName, family, room, hub);
+        }
+    }
+
+    removeOwnerRoute(plugin, messageName, family, room) {
+        let route = this.resolveExactRoute(messageName, family, room);
+        if (route instanceof MessageOwnerRouteHub) {
+            route.removePlugin(plugin);
+            if (route.getSize() === 0) {
+                this.deleteRoute(messageName, family, room);
+            } else if (route.getSize() === 1) {
+                this.setRoute(messageName, family, room, route.getSingleBinding());
+            }
+            return;
+        }
+
+        if (route instanceof MessageHandlerBinding) {
+            let routePlugin = typeof route.getPlugin === "function" ? route.getPlugin() : route.plugin;
+            if (routePlugin === plugin) {
+                this.deleteRoute(messageName, family, room);
+            }
+        }
+    }
+
     deleteRoute(messageName, family, room) {
         let bucket = this.getFamilyBucket(messageName, family, false);
         if (!(bucket instanceof Map)) {
@@ -379,6 +421,39 @@ export default class BusRouter {
 
     resolveRoute(messageName, family = null, room = null, allowFallback = true) {
         return this.resolveRouteMatch(messageName, family, room, allowFallback).route;
+    }
+
+    resolveMatchedRoute(route = null, message = null, descriptor = null) {
+        if (route instanceof MessageOwnerRouteHub) {
+            return route.resolveBinding(message);
+        }
+
+        if (route instanceof MessageHandlerBinding && isOwnerRoutedMessage(descriptor)) {
+            let diagnostics = this.createSingleOwnerRouteDiagnostics(route, message);
+            if (diagnostics.targetResolved === true) {
+                return route;
+            }
+            throw new Error(diagnostics.error);
+        }
+
+        return route;
+    }
+
+    createSingleOwnerRouteDiagnostics(route = null, message = null) {
+        let plugin = route instanceof MessageHandlerBinding && typeof route.getPlugin === "function"
+            ? route.getPlugin()
+            : null;
+        let ownerTarget = createOwnerRouteTarget(plugin);
+        let requestedTarget = resolveBusMessageRuntimeTarget(message);
+        let targetResolved = requestedTarget == null || doesOwnerRouteTargetMatch(ownerTarget, requestedTarget);
+        return {
+            ownerCount: route instanceof MessageHandlerBinding ? 1 : 0,
+            target: requestedTarget,
+            targetResolved: targetResolved,
+            error: targetResolved ? null : this.createNoTargetOwnerRouteError(message),
+            selectedOwner: targetResolved ? ownerTarget : null,
+            owners: route instanceof MessageHandlerBinding ? [ownerTarget] : []
+        };
     }
 
     getRouteDiagnostics(message) {
@@ -414,8 +489,23 @@ export default class BusRouter {
         };
 
         if (match.route instanceof MessageHandlerBinding) {
-            let plugin = typeof match.route.getPlugin === "function" ? match.route.getPlugin() : match.route.plugin;
-            diagnostics.owner = createPluginRouteTarget(plugin);
+            let ownerDiagnostics = isOwnerRoutedMessage(descriptor)
+                ? this.createSingleOwnerRouteDiagnostics(match.route, message)
+                : this.createSingleOwnerRouteDiagnostics(match.route, null);
+            diagnostics.ownerRouting = ownerDiagnostics;
+            diagnostics.routeFound = ownerDiagnostics.targetResolved;
+            if (ownerDiagnostics.selectedOwner != null) {
+                diagnostics.owner = ownerDiagnostics.selectedOwner;
+            }
+        }
+
+        if (match.route instanceof MessageOwnerRouteHub) {
+            let ownerDiagnostics = match.route.getOwnerRouteDiagnostics(message);
+            diagnostics.ownerRouting = ownerDiagnostics;
+            diagnostics.routeFound = ownerDiagnostics.targetResolved;
+            if (ownerDiagnostics.selectedOwner != null) {
+                diagnostics.owner = ownerDiagnostics.selectedOwner;
+            }
         }
 
         if (match.route instanceof MessageSubscriptionHub
@@ -549,7 +639,15 @@ export default class BusRouter {
 
         if (route instanceof MessageHandlerBinding) {
             let plugin = typeof route.getPlugin === "function" ? route.getPlugin() : route.plugin;
-            entry.owner = createPluginRouteTarget(plugin);
+            entry.owner = createOwnerRouteTarget(plugin);
+        }
+
+        if (route instanceof MessageOwnerRouteHub) {
+            let ownerDiagnostics = route.getOwnerRouteDiagnostics({
+                name: messageName
+            });
+            entry.ownerCount = ownerDiagnostics.ownerCount;
+            entry.owners = ownerDiagnostics.owners;
         }
 
         if (route instanceof MessageSubscriptionHub && typeof route.getSubscriptionDiagnostics === "function") {
@@ -757,6 +855,29 @@ export default class BusRouter {
         }
     }
 
+    assertOwnerRouteAvailable(plugin, messageName, family = null, room = null) {
+        let route = this.resolveExactRoute(messageName, family, room);
+        if (route == null) {
+            return;
+        }
+
+        let binding = new MessageHandlerBinding(plugin, this.pluginRuntimeCoordinator);
+        if (route instanceof MessageOwnerRouteHub && route.canAdd(binding)) {
+            return;
+        }
+
+        if (route instanceof MessageHandlerBinding) {
+            let existingPlugin = typeof route.getPlugin === "function" ? route.getPlugin() : route.plugin;
+            let existingTargetKey = createOwnerRouteTargetKey(createOwnerRouteTarget(existingPlugin));
+            let nextTargetKey = createOwnerRouteTargetKey(createOwnerRouteTarget(plugin));
+            if (existingTargetKey != null && nextTargetKey != null && existingTargetKey !== nextTargetKey) {
+                return;
+            }
+        }
+
+        throw new Error(this.createDuplicateMessageError(messageName, family, room));
+    }
+
     assertAcceptRoutingPolicy(descriptor) {
         if (isFanOutMessage(descriptor)) {
             throw new Error("Message " + descriptor.name + " is fan-out routed and cannot be registered as an accepted owner route");
@@ -799,5 +920,14 @@ export default class BusRouter {
         }
 
         return "Messages with the name " + messageName + " in family " + family + " and room " + room + " is not registered!";
+    }
+
+    createNoTargetOwnerRouteError(message = null) {
+        let name = typeof message === "string"
+            ? message
+            : message != null && typeof message.name === "string"
+                ? message.name
+                : "message";
+        return "Message " + name + " has no owner route for meta.target";
     }
 }
