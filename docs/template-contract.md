@@ -100,6 +100,11 @@ Child projection roles:
 `frame-middle-row` is currently present in HTML, but is not a component
 projection role.
 
+### TopBar
+
+Required roles:
+- `top-bar-root`
+
 ### MenuBar
 
 Required roles:
