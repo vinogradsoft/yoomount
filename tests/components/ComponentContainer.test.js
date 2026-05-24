@@ -279,6 +279,8 @@ describe("Component and Container", () => {
         expect(parent.getContextSupport).toBeUndefined();
         expect(parent.setHtml).toBeUndefined();
         expect(parent.isHtmlEmpty).toBeUndefined();
+        expect(parent.installUI).toBeUndefined();
+        expect(parent.uninstallUI).toBeUndefined();
         expect(parent.removeComponentAt).toBeUndefined();
         expect(parent.removeComponentOf).toBeUndefined();
         expect(parent.getChildComponents()).toEqual([first, second]);

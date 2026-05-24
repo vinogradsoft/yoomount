@@ -475,31 +475,21 @@ export default class Component {
         let oldValue = this.ui;
         this.ui = ui;
         if (oldValue != null) {
-            this.uninstallUI(oldValue);
+            oldValue.uninstallUI(this);
+            let event = new PropertyEvent(this, this.contextSupport.UI_UNINSTALLED, null, oldValue);
+            this.contextSupport.getSupport(this).executeEvent(event);
         }
 
-        this.installUI(ui);
+        ui.installUI(this);
+        let installedEvent = new PropertyEvent(this, this.contextSupport.UI_INSTALLED, null, ui);
+        this.contextSupport.getSupport(this).executeEvent(installedEvent);
+
         let event = new PropertyEvent(this, this.contextSupport.UI_CHANGED, oldValue, ui);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     getUI() {
         return this.ui;
-    }
-
-    installUI(ui) {
-        ui.installUI(this);
-        let event = new PropertyEvent(this, this.contextSupport.UI_INSTALLED, null, ui);
-        this.contextSupport.getSupport(this).executeEvent(event);
-    }
-
-    uninstallUI(ui) {
-        if (typeof ui === "undefined") {
-            return;
-        }
-        ui.uninstallUI(this);
-        let event = new PropertyEvent(this, this.contextSupport.UI_UNINSTALLED, null, ui);
-        this.contextSupport.getSupport(this).executeEvent(event);
     }
 
     buildFromEnvironment(environment) {
