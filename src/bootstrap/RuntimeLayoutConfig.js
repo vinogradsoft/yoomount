@@ -119,6 +119,12 @@ function countRuntimeNodes(layout = null) {
                 count++;
             }
             visit(node != null ? node.children : null);
+            let slots = node != null && isPlainObject(node.state) && Array.isArray(node.state.slots)
+                ? node.state.slots
+                : [];
+            for (let j = 0; j < slots.length; j++) {
+                visit(slots[j] != null ? slots[j].children : null);
+            }
         }
     }
 
@@ -207,6 +213,15 @@ function appendRuntimeIdentityDiagnostics(issues, layout = null) {
             }
 
             visit(node != null ? node.children : null, nodePath + ".children");
+            let slots = node != null && isPlainObject(node.state) && Array.isArray(node.state.slots)
+                ? node.state.slots
+                : [];
+            for (let j = 0; j < slots.length; j++) {
+                visit(
+                    slots[j] != null ? slots[j].children : null,
+                    nodePath + ".state.slots[" + j + "].children"
+                );
+            }
         }
     }
 

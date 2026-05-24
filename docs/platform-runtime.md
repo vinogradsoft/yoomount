@@ -437,6 +437,41 @@ canonical input и не используются как fallback. Для runtime
 тоже не является plugin identity fallback; hosted plugin identity живет в
 `target`.
 
+Если полезный компонент должен быть размещен внутри конкретного structural
+`Slot`, slot state entry может объявить `children`. Эти nodes строятся внутрь
+`Slot` по обычному component node контракту и проектируются в роль `control`
+(`slot-content` в текущем template pack). Сам `Slot` при этом не становится
+layout node и не сериализуется как `children` владельца:
+
+```json
+{
+    "component": "Palettes",
+    "role": "right",
+    "state": {
+        "slots": [
+            {
+                "id": "palette-bravo",
+                "target": {
+                    "pluginId": "BravoPanel",
+                    "instanceId": null
+                },
+                "children": [
+                    {
+                        "component": "TabbedPane",
+                        "role": "control",
+                        "runtime": {
+                            "pluginId": "InspectorTabs",
+                            "instanceId": "inspectorTabs",
+                            "room": "workspace.inspector.tabs"
+                        }
+                    }
+                ]
+            }
+        ]
+    }
+}
+```
+
 Для `TabbedPane` вкладки тоже являются state владельца, а не дочерними полезными
 component nodes. Каноническая форма - `state.contexts`; содержимое вкладки, если
 оно является компонентом, живет внутри конкретного context entry:

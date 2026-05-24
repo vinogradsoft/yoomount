@@ -183,6 +183,63 @@ describe("RuntimeLayoutConfig", () => {
         });
     });
 
+    it("diagnoses slot state child runtime targets", () => {
+        expect(diagnoseRuntimeLayoutConfig({
+            layout: {
+                children: [{
+                    component: "TabbedPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceTabs",
+                        instanceId: "workspaceTabs"
+                    }
+                }, {
+                    component: "Palettes",
+                    role: "right",
+                    state: {
+                        slots: [{
+                            id: "palette-bravo",
+                            target: {
+                                pluginId: "BravoPanel",
+                                instanceId: null
+                            },
+                            children: [{
+                                component: "TabbedPane",
+                                role: "control",
+                                runtime: {
+                                    pluginId: "WorkspaceTabs",
+                                    instanceId: "workspaceTabs"
+                                }
+                            }]
+                        }]
+                    }
+                }]
+            }
+        })).toEqual({
+            healthy: false,
+            summary: {
+                children: 2,
+                runtimeNodes: 2,
+                issues: 1,
+                errors: 1,
+                warnings: 0
+            },
+            issues: [{
+                code: "duplicate-layout-runtime-target",
+                severity: "error",
+                message: "Layout runtime target must be unique inside layout.children",
+                details: {
+                    path: "layout.children[1].state.slots[0].children[0]",
+                    firstPath: "layout.children[0]",
+                    target: {
+                        pluginId: "WorkspaceTabs",
+                        instanceId: "workspaceTabs"
+                    }
+                }
+            }]
+        });
+    });
+
     it("diagnoses layout runtime instanceName aliases", () => {
         expect(diagnoseRuntimeLayoutConfig({
             layout: {

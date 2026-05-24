@@ -104,6 +104,16 @@ function collectComponentNodes(node, output = []) {
         collectComponentNodes(layoutChildren[i], output);
     }
 
+    let slotStates = node.state != null && Array.isArray(node.state.slots)
+        ? node.state.slots
+        : [];
+    for (let i = 0; i < slotStates.length; i++) {
+        let slotChildren = Array.isArray(slotStates[i].children) ? slotStates[i].children : [];
+        for (let j = 0; j < slotChildren.length; j++) {
+            collectComponentNodes(slotChildren[j], output);
+        }
+    }
+
     return output;
 }
 
@@ -2129,12 +2139,20 @@ describe("PlatformBootstrap", () => {
 
         expect(rightComponents.map((component) => component.getName())).toEqual([
             "Palettes",
-            "ExternalPluginHost",
-            "TabbedPane"
+            "ExternalPluginHost"
         ]);
         expect(workspaceTabs).toBeTruthy();
         expect(inspectorTabs).toBeTruthy();
         expect(plugVisHost).toBeTruthy();
+        let inspectorTabsComponent = typeof inspectorTabs.getComponent === "function"
+            ? inspectorTabs.getComponent()
+            : inspectorTabs;
+        let bravoSlot = rightComponents[0].getSlotById("palette-bravo");
+        expect(bravoSlot.getChildrenInRole("control")).toContain(inspectorTabsComponent);
+        expect(inspectorTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
+            "Панель",
+            "Данные"
+        ]);
         expect(plugVisHost.getComponent().getTarget()).toEqual({
             pluginId: "PlugVis",
             instanceId: null

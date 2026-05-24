@@ -5,13 +5,14 @@ import Frame from "../../src/components/Frame.js";
 import Palettes from "../../src/components/Palettes.js";
 import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
+import TabbedPane from "../../src/components/TabbedPane.js";
 import TopBar from "../../src/components/TopBar.js";
 import PalettesDropZone from "../../src/dnd2/PalettesDropZone.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import {PALETTES_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 
-function createComponentTestEnvironment(config) {
+function createComponentTestEnvironment(config, registry = {}) {
     let currentDefinition = config;
 
     return {
@@ -31,7 +32,8 @@ function createComponentTestEnvironment(config) {
             }
         },
         createComponent(componentType) {
-            let component = new TopBar();
+            let ComponentType = registry[componentType] || TopBar;
+            let component = new ComponentType();
             component.setComponentConfigName(componentType);
             return component;
         },
@@ -379,6 +381,84 @@ describe("Palettes", () => {
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
         })).not.toBe(null);
+    });
+
+    it("restores useful components inside a slot state entry", () => {
+        let palettes = new Palettes();
+        let config = {
+            state: {
+                position: "right",
+                sizeMode: "normal",
+                slots: [{
+                    id: "palette-bravo",
+                    target: {
+                        pluginId: "BravoPanel",
+                        instanceId: null
+                    },
+                    children: [{
+                        component: "TabbedPane",
+                        role: "control",
+                        runtime: {
+                            pluginId: "InspectorTabs",
+                            instanceId: "inspectorTabs",
+                            room: "workspace.inspector.tabs"
+                        },
+                        state: {
+                            contexts: [{
+                                contextId: "panel",
+                                title: "Панель"
+                            }, {
+                                contextId: "data",
+                                title: "Данные"
+                            }],
+                            activeContextId: "panel"
+                        }
+                    }]
+                }],
+                selectedSlotId: "palette-bravo"
+            }
+        };
+
+        palettes.buildFromEnvironment(createComponentTestEnvironment(config, {
+            TabbedPane: TabbedPane
+        }));
+
+        let slot = palettes.getSlotById("palette-bravo");
+        let child = slot.getChildrenInRole("control")[0];
+        let slotContent = slot.getHtml().get().querySelector('[data-ym-role="slot-content"]');
+
+        expect(slot).toBeInstanceOf(Slot);
+        expect(child).toBeInstanceOf(TabbedPane);
+        expect(child.getRuntimeIdentity()).toEqual({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        expect(child.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
+            "Панель",
+            "Данные"
+        ]);
+        expect(slotContent.querySelector("#" + child.getId())).toBe(child.getHtml().get());
+        expect(palettes.toConfig().state.slots[0].children).toEqual([{
+            component: "TabbedPane",
+            role: "control",
+            runtime: {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs",
+                room: "workspace.inspector.tabs"
+            },
+            state: {
+                contentSwitchStrategy: "retain-mounted",
+                contexts: [{
+                    contextId: "panel",
+                    title: "Панель"
+                }, {
+                    contextId: "data",
+                    title: "Данные"
+                }],
+                activeContextId: "panel"
+            }
+        }]);
     });
 
     it("rejects noncanonical top-level slot target state", () => {

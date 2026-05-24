@@ -1,6 +1,7 @@
 import Panel from "./Panel";
 import Slot from "./Slot";
 import PalettesUI from "./ui/PalettesUI";
+import ComponentEvent from "./event/ComponentEvent";
 import PropertyEvent from "./event/PropertyEvent";
 import PluginEmbeddingSupport from "./PluginEmbeddingSupport";
 import SingleSelectedModel from "./SingleSelectedModel";
@@ -33,6 +34,10 @@ function resolveString(value) {
         : null;
 }
 
+function isPlainConfigObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
 function resolveStateConfig(input = null) {
     return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
         ? input.state
@@ -63,7 +68,85 @@ function createSlotStateConfig(slot = null) {
     if (id != null) {
         result.id = id;
     }
+    let children = createSlotChildConfigs(slot);
+    if (children.length > 0) {
+        result.children = children;
+    }
     return result;
+}
+
+function createSlotChildConfigs(slot = null) {
+    if (slot == null || typeof slot.getChildComponents !== "function") {
+        return [];
+    }
+
+    let plugin = typeof slot.getPlugin === "function" ? slot.getPlugin() : null;
+    return slot.getChildComponents()
+        .filter((component) => component != null && component !== plugin)
+        .map((component) => typeof component.toConfig === "function" ? component.toConfig() : null)
+        .filter(Boolean);
+}
+
+function normalizeSlotChildrenConfig(children, path) {
+    if (children == null) {
+        return [];
+    }
+    if (!Array.isArray(children)) {
+        throw new Error(path + " must be an array");
+    }
+
+    let normalized = [];
+    for (let i = 0; i < children.length; i++) {
+        let child = children[i];
+        let childPath = path + "[" + i + "]";
+        if (!isPlainConfigObject(child)) {
+            throw new Error(childPath + " must be an object");
+        }
+        if (resolveString(child.component) == null) {
+            throw new Error(childPath + ".component must be a non-empty string");
+        }
+        if (resolveString(child.role) == null) {
+            throw new Error(childPath + ".role must be a non-empty string");
+        }
+        normalized.push(cloneConfigValue(child));
+    }
+    return normalized;
+}
+
+function buildSlotChildrenFromState(slot, childConfigs = [], environment = null) {
+    if (!Array.isArray(childConfigs) || childConfigs.length < 1) {
+        return false;
+    }
+    if (environment == null || typeof environment.createComponent !== "function") {
+        throw new Error("Palette slot children require component environment");
+    }
+
+    for (let i = 0; i < childConfigs.length; i++) {
+        let childConfig = childConfigs[i];
+        let componentType = childConfig.component;
+        let role = childConfig.role;
+        let componentConfig = Object.assign({}, childConfig);
+        delete componentConfig.component;
+        delete componentConfig.role;
+
+        let component = environment.createComponent(componentType);
+        if (typeof environment.withDefinition === "function") {
+            environment.withDefinition(componentConfig, () => {
+                component.buildFromEnvironment(environment);
+            });
+        } else {
+            environment.setDefinition(componentConfig);
+            component.buildFromEnvironment(environment);
+        }
+
+        slot.addTo(role, component);
+
+        if (typeof environment.notifyComponentCreated === "function") {
+            let event = new ComponentEvent(environment, {parent: slot}, "COMPONENT_CREATE", component);
+            environment.notifyComponentCreated(event);
+        }
+    }
+    return true;
 }
 
 export default class Palettes extends Panel {
@@ -188,10 +271,10 @@ export default class Palettes extends Panel {
         let object = environment != null && typeof environment.getDefinition === "function"
             ? environment.getDefinition()
             : null;
-        this.applyStateConfig(resolveStateConfig(object));
+        this.applyStateConfig(resolveStateConfig(object), environment);
     }
 
-    applyStateConfig(state = null) {
+    applyStateConfig(state = null, environment = null) {
         if (state == null || typeof state !== "object") {
             return false;
         }
@@ -207,7 +290,7 @@ export default class Palettes extends Panel {
         }
 
         if (Array.isArray(state.slots)) {
-            this.replaceSlotsFromState(state.slots, resolveString(state.selectedSlotId));
+            this.replaceSlotsFromState(state.slots, resolveString(state.selectedSlotId), environment);
         } else if (resolveString(state.selectedSlotId) == null) {
             this.clearSelection();
         }
@@ -215,7 +298,7 @@ export default class Palettes extends Panel {
         return true;
     }
 
-    replaceSlotsFromState(slotConfigs = [], selectedSlotId = null) {
+    replaceSlotsFromState(slotConfigs = [], selectedSlotId = null, environment = null) {
         let slots = [];
         for (let i = 0; i < slotConfigs.length; i++) {
             let config = slotConfigs[i];
@@ -229,7 +312,8 @@ export default class Palettes extends Panel {
             let slotId = resolveString(config != null ? config.id : null);
             slots.push({
                 id: slotId,
-                target: target
+                target: target,
+                children: normalizeSlotChildrenConfig(config != null ? config.children : null, "state.slots[" + i + "].children")
             });
         }
 
@@ -249,6 +333,7 @@ export default class Palettes extends Panel {
                 this.applySlotPresentation(slot, config.target);
             }
             this.add(slot);
+            buildSlotChildrenFromState(slot, config.children, environment);
         }
 
         if (selectedSlotId != null) {
