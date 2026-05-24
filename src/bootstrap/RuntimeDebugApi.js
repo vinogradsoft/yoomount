@@ -8,6 +8,7 @@ import {
 } from "./PluginDebugReferenceGuards";
 import {createBusMessageDiagnostics} from "../bus/BusMessageDiagnostics";
 import {createRoutingHealthDiagnostics} from "./RuntimeRoutingHealth";
+import {createBusReplayPolicyDiagnostics} from "../bus/BusReplay";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -118,6 +119,10 @@ function resolveCausalityPolicyMessageDiagnostics(getRuntime = null, message = n
         : null;
 }
 
+function resolveReplayPolicyDiagnostics(getRuntime = null, options = {}) {
+    return createBusReplayPolicyDiagnostics(resolveRuntimeBus(getRuntime), options);
+}
+
 function resolveDispatchErrorLog(getRuntime = null) {
     let bus = resolveRuntimeBus(getRuntime);
     return bus != null && typeof bus.getDispatchErrorLog === "function"
@@ -164,6 +169,43 @@ function isCausalityPolicyEnabled(policy = null) {
 function resolveDiagnosticSummaryNumber(summary = null, key) {
     let value = summary != null && typeof summary === "object" ? summary[key] : null;
     return Number.isFinite(value) ? value : 0;
+}
+
+function resolveDiagnosticArrayCount(value = null) {
+    return Array.isArray(value) ? value.length : 0;
+}
+
+function resolveReplayPolicyOptions(options = {}) {
+    return options != null && typeof options === "object"
+        && options.replayPolicy != null && typeof options.replayPolicy === "object"
+        ? options.replayPolicy
+        : {};
+}
+
+function createReplayPolicyHealthSummary(diagnostics = null) {
+    let remap = diagnostics != null && diagnostics.remap != null ? diagnostics.remap : {};
+    let causality = diagnostics != null && diagnostics.causalityPolicy != null
+        ? diagnostics.causalityPolicy
+        : {};
+    let causalitySources = causality.sources != null ? causality.sources : {};
+    let causalityPolicy = causality.policy != null && typeof causality.policy === "object"
+        ? causality.policy
+        : {};
+    let blockGraphWarnings = causalityPolicy.blockGraphWarnings;
+
+    return {
+        policyPackCount: resolveDiagnosticArrayCount(diagnostics != null ? diagnostics.policyPackIds : null),
+        allowlistCount: resolveDiagnosticArrayCount(diagnostics != null ? diagnostics.allowlist : null),
+        remapActive: remap.active === true,
+        remapRuleCount: resolveDiagnosticSummaryNumber(remap, "ruleCount"),
+        remapContextIdCount: resolveDiagnosticSummaryNumber(remap, "contextIdCount"),
+        remapInstanceIdCount: resolveDiagnosticSummaryNumber(remap, "instanceIdCount"),
+        causalityPolicyRuntime: causalitySources.runtime === true,
+        causalityPolicyPolicyPack: causalitySources.policyPack === true,
+        causalityPolicyExplicit: causalitySources.explicit === true,
+        causalityBlockGraphWarningsAll: blockGraphWarnings === true,
+        causalityBlockGraphWarningCount: Array.isArray(blockGraphWarnings) ? blockGraphWarnings.length : 0
+    };
 }
 
 function createHealthCheckError(error) {
@@ -386,7 +428,8 @@ function collectRuntimeHealthIssues({
     routeTableError = null,
     dispatchErrors = [],
     dispatchError = null,
-    causalityPolicyError = null
+    causalityPolicyError = null,
+    replayPolicyError = null
 } = {}) {
     let issues = [];
 
@@ -403,6 +446,7 @@ function collectRuntimeHealthIssues({
     appendDiagnosticCollectorIssue(issues, "routing", routeTableError);
     appendDiagnosticCollectorIssue(issues, "dispatch", dispatchError);
     appendDiagnosticCollectorIssue(issues, "causalityPolicy", causalityPolicyError);
+    appendDiagnosticCollectorIssue(issues, "replayPolicy", replayPolicyError);
 
     return issues;
 }
@@ -521,6 +565,14 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 && causalityPolicyDiagnostics.summary != null
                 ? causalityPolicyDiagnostics.summary
                 : null;
+            let replayPolicy = null;
+            let replayPolicyError = null;
+            try {
+                replayPolicy = resolveReplayPolicyDiagnostics(getRuntime, resolveReplayPolicyOptions(options));
+            } catch (error) {
+                replayPolicyError = createHealthCheckError(error);
+            }
+            let replayPolicySummary = createReplayPolicyHealthSummary(replayPolicy);
             let assemblyHealthy = assemblyError == null && (assembly == null || assembly.healthy !== false);
             let layoutHealthy = layoutError == null && (layout == null || layout.healthy !== false);
             let themeHealthy = themeError == null && (theme == null || theme.healthy !== false);
@@ -528,13 +580,15 @@ export function createRuntimeDebugApi(getRuntime = null) {
             let routingHealthy = routeTableError == null && routingDiagnostics.healthy === true;
             let dispatchHealthy = dispatchError == null && dispatchErrors.length === 0;
             let causalityPolicyHealthy = causalityPolicyError == null;
+            let replayPolicyHealthy = replayPolicyError == null;
             let healthy = assemblyHealthy
                 && layoutHealthy
                 && themeHealthy
                 && deferredHealthy
                 && routingHealthy
                 && dispatchHealthy
-                && causalityPolicyHealthy;
+                && causalityPolicyHealthy
+                && replayPolicyHealthy;
             let diagnosticErrors = countDiagnosticErrors([
                 assemblyError,
                 layoutError,
@@ -542,7 +596,8 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 deferredError,
                 routeTableError,
                 dispatchError,
-                causalityPolicyError
+                causalityPolicyError,
+                replayPolicyError
             ]);
             let issues = collectRuntimeHealthIssues({
                 assembly: assembly,
@@ -557,7 +612,8 @@ export function createRuntimeDebugApi(getRuntime = null) {
                 routeTableError: routeTableError,
                 dispatchErrors: dispatchErrors,
                 dispatchError: dispatchError,
-                causalityPolicyError: causalityPolicyError
+                causalityPolicyError: causalityPolicyError,
+                replayPolicyError: replayPolicyError
             });
 
             return {
@@ -677,6 +733,17 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         causalityPolicySummary,
                         "missingMessageIdCount"
                     ),
+                    replayPolicyPackCount: replayPolicySummary.policyPackCount,
+                    replayAllowlistCount: replayPolicySummary.allowlistCount,
+                    replayRemapActive: replayPolicySummary.remapActive,
+                    replayRemapRuleCount: replayPolicySummary.remapRuleCount,
+                    replayRemapContextIdCount: replayPolicySummary.remapContextIdCount,
+                    replayRemapInstanceIdCount: replayPolicySummary.remapInstanceIdCount,
+                    replayCausalityPolicyRuntime: replayPolicySummary.causalityPolicyRuntime,
+                    replayCausalityPolicyPolicyPack: replayPolicySummary.causalityPolicyPolicyPack,
+                    replayCausalityPolicyExplicit: replayPolicySummary.causalityPolicyExplicit,
+                    replayCausalityBlockGraphWarningsAll: replayPolicySummary.causalityBlockGraphWarningsAll,
+                    replayCausalityBlockGraphWarningCount: replayPolicySummary.causalityBlockGraphWarningCount,
                     diagnosticErrors: diagnosticErrors
                 },
                 issues: issues,
@@ -720,6 +787,12 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         policy: causalityPolicy,
                         diagnostics: causalityPolicyDiagnostics,
                         error: causalityPolicyError
+                    },
+                    replayPolicy: {
+                        healthy: replayPolicyHealthy,
+                        diagnostics: replayPolicy,
+                        summary: replayPolicySummary,
+                        error: replayPolicyError
                     }
                 }
             };
@@ -791,6 +864,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getThemeDiagnostics() {
             return resolveRuntimeThemeDiagnostics(getRuntime);
+        },
+        getReplayPolicyDiagnostics(options = {}) {
+            return resolveReplayPolicyDiagnostics(getRuntime, options);
         },
         describePluginReference(ref) {
             let resolver = this.getPluginReferenceResolver();

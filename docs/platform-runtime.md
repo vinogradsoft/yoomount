@@ -218,8 +218,9 @@ definition, неоднозначные pluginId-only ссылки на catalog, 
 также lazy targets без `self.src`/`overrides.self.src`.
 Runtime debug API также дает общий снимок `runtime.getHealth()`: он объединяет
 assembly diagnostics, layout diagnostics, theme diagnostics, deferred health,
-dispatch error log, route table diagnostics, текущую causality policy и live
-causality diagnostics summary в `healthy/status/summary/issues/checks`.
+dispatch error log, route table diagnostics, текущую causality policy, replay
+policy diagnostics и live causality diagnostics summary в
+`healthy/status/summary/issues/checks`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
 rooms, owner/fan-out/unknown routes, unscoped routes, subscription routes и
@@ -235,7 +236,13 @@ identity, а unknown route type становится error issue.
 показывает тот же snapshot, что `runtime.getCausalityPolicyDiagnostics()`, а
 `summary` содержит компактные счетчики tracked correlations/signatures,
 repeated signatures и близость к limit. Эти счетчики сами по себе не делают
-health unhealthy. Layout config можно диагностировать через
+health unhealthy. `checks.replayPolicy.diagnostics` показывает effective replay
+policy без records: active policy packs, allowlist size, remap counts и
+effective causality policy sources. Компактные счетчики лежат в
+`summary.replayPolicyPackCount`, `summary.replayAllowlistCount`,
+`summary.replayRemapRuleCount` и `summary.replayCausalityBlockGraphWarningCount`;
+они нужны для выбора strict replay defaults и сами по себе не делают health
+unhealthy. Layout config можно диагностировать через
 `diagnoseRuntimeLayoutConfig(jsonObject)`,
 `RuntimeConfig.getLayoutDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getLayoutDiagnostics()`. Layout diagnostics
@@ -957,9 +964,11 @@ causality/remap/filter summaries, агрегат route diagnostics и `rooms` co
 `recordReplay.createPreflightSummary(records, options)`.
 Если нужно понять replay policy без records, используется
 `createBusReplayPolicyDiagnostics(bus, options)` или debug wrapper
-`recordReplay.getReplayPolicyDiagnostics(options)`. Этот снимок показывает
-effective allowlist, allow/exclude filters, remap policy shape/counts,
-active policy pack ids и effective causality policy с источниками
+`recordReplay.getReplayPolicyDiagnostics(options)`. Runtime debug API также
+дает тот же снимок через `runtime.getReplayPolicyDiagnostics(options)` и
+поднимает compact summary в `runtime.getHealth().checks.replayPolicy`. Этот
+снимок показывает effective allowlist, allow/exclude filters, remap policy
+shape/counts, active policy pack ids и effective causality policy с источниками
 `runtime/policyPack/explicit`.
 Для bus-scoped recorder log доступны
 `recordReplay.getRecorderPreflight(key, options)` и

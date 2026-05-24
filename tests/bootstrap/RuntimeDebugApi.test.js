@@ -3,6 +3,7 @@ import {
     createRuntimeDebugApi,
     syncRuntimeDebugApi
 } from "../../src/bootstrap/RuntimeDebugApi.js";
+import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
 
 describe("RuntimeDebugApi", () => {
 
@@ -163,6 +164,35 @@ describe("RuntimeDebugApi", () => {
             nextCount: 2,
             wouldExceedLimit: false
         };
+        let replayContributionRegistry = createReplayContributionRegistry({
+            policyPacks: [{
+                id: "workspace",
+                getReplayPolicyConfig() {
+                    return {
+                        allow: ["WORKSPACE_OPEN_CONTEXT"],
+                        causalityPolicy: {
+                            blockGraphWarnings: ["causality-cycle"]
+                        }
+                    };
+                },
+                getReplayRemapConfig() {
+                    return {
+                        contextIds: {
+                            "ctx-recorded": "ctx-live"
+                        },
+                        rules: [{
+                            id: "workspace-room",
+                            match: {
+                                rooms: ["workspace"]
+                            },
+                            instanceIds: {
+                                "panel-recorded": "panel-live"
+                            }
+                        }]
+                    };
+                }
+            }]
+        });
         let messageDiagnostics = {
             route: routeDiagnostics,
             causalityPolicy: causalityPolicyMessageDiagnostics
@@ -226,7 +256,8 @@ describe("RuntimeDebugApi", () => {
                 getCausalityPolicy() {
                     return {
                         mode: "throw",
-                        maxRepeatedSignaturePerCorrelation: 32
+                        maxRepeatedSignaturePerCorrelation: 32,
+                        blockGraphWarnings: ["self-causation"]
                     };
                 },
                 getCausalityPolicyDiagnostics() {
@@ -239,6 +270,9 @@ describe("RuntimeDebugApi", () => {
                 getMessageDiagnostics(message) {
                     messageDiagnosticsMessage = message;
                     return messageDiagnostics;
+                },
+                getReplayContributionRegistry() {
+                    return replayContributionRegistry;
                 },
                 getDeferredEndpointInspector() {
                     return {
@@ -298,6 +332,28 @@ describe("RuntimeDebugApi", () => {
         expect(messageDiagnosticsMessage).toEqual({
             name: "TOPIC_CHANGED"
         });
+        expect(api.getReplayPolicyDiagnostics()).toMatchObject({
+            policyPackIds: ["workspace"],
+            allowlist: ["WORKSPACE_OPEN_CONTEXT"],
+            remap: {
+                active: true,
+                contextIdCount: 1,
+                instanceIdCount: 0,
+                ruleCount: 1
+            },
+            causalityPolicy: {
+                sources: {
+                    runtime: true,
+                    policyPack: true,
+                    explicit: false
+                },
+                policy: {
+                    mode: "throw",
+                    maxRepeatedSignaturePerCorrelation: 32,
+                    blockGraphWarnings: ["self-causation", "causality-cycle"]
+                }
+            }
+        });
         let health = api.getHealth({
             deferred: {
                 includeOptional: true
@@ -348,6 +404,17 @@ describe("RuntimeDebugApi", () => {
                 causalityPolicyDuplicateMessageIds: 1,
                 causalityPolicySelfCausations: 0,
                 causalityPolicyMissingMessageIds: 0,
+                replayPolicyPackCount: 1,
+                replayAllowlistCount: 1,
+                replayRemapActive: true,
+                replayRemapRuleCount: 1,
+                replayRemapContextIdCount: 1,
+                replayRemapInstanceIdCount: 0,
+                replayCausalityPolicyRuntime: true,
+                replayCausalityPolicyPolicyPack: true,
+                replayCausalityPolicyExplicit: false,
+                replayCausalityBlockGraphWarningsAll: false,
+                replayCausalityBlockGraphWarningCount: 2,
                 diagnosticErrors: 0
             },
             checks: {
@@ -393,9 +460,27 @@ describe("RuntimeDebugApi", () => {
                     enabled: true,
                     policy: {
                         mode: "throw",
-                        maxRepeatedSignaturePerCorrelation: 32
+                        maxRepeatedSignaturePerCorrelation: 32,
+                        blockGraphWarnings: ["self-causation"]
                     },
                     diagnostics: causalityPolicyDiagnostics,
+                    error: null
+                },
+                replayPolicy: {
+                    healthy: true,
+                    summary: {
+                        policyPackCount: 1,
+                        allowlistCount: 1,
+                        remapActive: true,
+                        remapRuleCount: 1,
+                        remapContextIdCount: 1,
+                        remapInstanceIdCount: 0,
+                        causalityPolicyRuntime: true,
+                        causalityPolicyPolicyPack: true,
+                        causalityPolicyExplicit: false,
+                        causalityBlockGraphWarningsAll: false,
+                        causalityBlockGraphWarningCount: 2
+                    },
                     error: null
                 }
             }
@@ -861,7 +946,7 @@ describe("RuntimeDebugApi", () => {
             healthy: false,
             status: "degraded",
             summary: {
-                issues: 6,
+                issues: 7,
                 assemblyIssues: 0,
                 assemblyErrors: 0,
                 assemblyWarnings: 0,
@@ -875,7 +960,18 @@ describe("RuntimeDebugApi", () => {
                 deferredRequirementIssues: 0,
                 dispatchErrors: 0,
                 causalityPolicyEnabled: false,
-                diagnosticErrors: 6
+                replayPolicyPackCount: 0,
+                replayAllowlistCount: 0,
+                replayRemapActive: false,
+                replayRemapRuleCount: 0,
+                replayRemapContextIdCount: 0,
+                replayRemapInstanceIdCount: 0,
+                replayCausalityPolicyRuntime: false,
+                replayCausalityPolicyPolicyPack: false,
+                replayCausalityPolicyExplicit: false,
+                replayCausalityBlockGraphWarningsAll: false,
+                replayCausalityBlockGraphWarningCount: 0,
+                diagnosticErrors: 7
             },
             issues: [{
                 source: "runtime-health",
@@ -937,6 +1033,16 @@ describe("RuntimeDebugApi", () => {
                     name: "Error",
                     message: "causality policy failed"
                 }
+            }, {
+                source: "runtime-health",
+                check: "replayPolicy",
+                code: "diagnostic-collector-error",
+                severity: "error",
+                message: "causality policy failed",
+                error: {
+                    name: "Error",
+                    message: "causality policy failed"
+                }
             }],
             checks: {
                 assembly: {
@@ -984,6 +1090,27 @@ describe("RuntimeDebugApi", () => {
                     healthy: false,
                     enabled: false,
                     policy: null,
+                    error: {
+                        name: "Error",
+                        message: "causality policy failed"
+                    }
+                },
+                replayPolicy: {
+                    healthy: false,
+                    diagnostics: null,
+                    summary: {
+                        policyPackCount: 0,
+                        allowlistCount: 0,
+                        remapActive: false,
+                        remapRuleCount: 0,
+                        remapContextIdCount: 0,
+                        remapInstanceIdCount: 0,
+                        causalityPolicyRuntime: false,
+                        causalityPolicyPolicyPack: false,
+                        causalityPolicyExplicit: false,
+                        causalityBlockGraphWarningsAll: false,
+                        causalityBlockGraphWarningCount: 0
+                    },
                     error: {
                         name: "Error",
                         message: "causality policy failed"
