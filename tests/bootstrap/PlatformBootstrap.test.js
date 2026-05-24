@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
-import {existsSync, readFileSync} from "node:fs";
+import {existsSync, readFileSync, readdirSync, statSync} from "node:fs";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
@@ -86,6 +86,19 @@ function loadDistEnv(name) {
 
 function loadSmokeRunnerHtml() {
     return readFileSync("smoke/runner.html", "utf8");
+}
+
+function collectFilesUnder(directory) {
+    if (!existsSync(directory)) {
+        return [];
+    }
+
+    return readdirSync(directory).flatMap((entry) => {
+        let fullPath = directory + "/" + entry;
+        return statSync(fullPath).isDirectory()
+            ? collectFilesUnder(fullPath)
+            : [fullPath];
+    });
 }
 
 function collectComponentNodes(node, output = []) {
@@ -2155,6 +2168,10 @@ describe("PlatformBootstrap", () => {
 
     it("does not ship the legacy app stylesheet source", () => {
         expect(existsSync("src/style.css")).toBe(false);
+    });
+
+    it("does not ship legacy component html template sources", () => {
+        expect(collectFilesUnder("src/components/html")).toEqual([]);
     });
 
     it("builds distributed env with independent workspace and inspector tabbed panes", () => {
