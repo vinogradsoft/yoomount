@@ -555,11 +555,7 @@
     }
 
     function getVisiblePopupElements() {
-        return Array.from(document.querySelectorAll(
-            '[data-ym-role="popup-menu-root"][data-ym-state-open], ' +
-            '[data-ym-role="popup-menu-root"].cmln-show, ' +
-            '[data-ym-role="popup-menu-root"].studio-popup--open'
-        ));
+        return Array.from(document.querySelectorAll('[data-ym-role="popup-menu-root"][data-ym-state-open]'));
     }
 
     function getVisiblePopupCount() {
