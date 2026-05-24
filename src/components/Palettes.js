@@ -75,6 +75,39 @@ function createSlotStateConfig(slot = null) {
     return result;
 }
 
+function createSlotDescriptor(slot = null, index = -1, component = null) {
+    if (!(slot instanceof Slot)) {
+        return null;
+    }
+
+    let pluginContainer = typeof slot.getPlugin === "function" ? slot.getPlugin() : null;
+    let hostedPlugin = pluginContainer != null && typeof pluginContainer.getPlugin === "function"
+        ? pluginContainer.getPlugin()
+        : null;
+    let runtimeProfile = pluginContainer != null && typeof pluginContainer.getRuntimeProfile === "function"
+        ? pluginContainer.getRuntimeProfile()
+        : null;
+    let icon = typeof slot.getIcon === "function" ? slot.getIcon() : null;
+    let label = typeof slot.getLabel === "function" ? slot.getLabel() : null;
+
+    let descriptor = {
+        id: typeof slot.getId === "function" ? resolveString(slot.getId()) : null,
+        target: createSlotTargetConfig(slot),
+        selected: component != null && typeof component.isSelected === "function"
+            ? component.isSelected(index)
+            : false,
+        label: typeof label === "string" ? label : "",
+        icon: typeof icon === "string" ? icon : null,
+        pluginBound: hostedPlugin != null
+    };
+
+    if (runtimeProfile != null) {
+        descriptor.runtimeProfile = runtimeProfile;
+    }
+
+    return descriptor;
+}
+
 function createSlotChildConfigs(slot = null) {
     if (slot == null || typeof slot.getChildComponents !== "function") {
         return [];
@@ -455,6 +488,62 @@ export default class Palettes extends Panel {
             }
         }
         return null;
+    }
+
+    getSlotDescriptors() {
+        let slots = this.getSlots();
+        let result = [];
+        for (let i = 0; i < slots.length; i++) {
+            let descriptor = createSlotDescriptor(slots[i], i, this);
+            if (descriptor != null) {
+                result.push(descriptor);
+            }
+        }
+        return result;
+    }
+
+    getSlotDescriptorById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1) {
+            return null;
+        }
+
+        let descriptors = this.getSlotDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === slotId) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    getSlotDescriptorByPluginRef(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return null;
+        }
+
+        let descriptors = this.getSlotDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (isSameHostedPluginRef(descriptors[i].target, target)) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    getSlotComponents(slotId, role = null) {
+        let slot = this.getSlotById(slotId);
+        if (!(slot instanceof Slot)) {
+            return [];
+        }
+
+        if (typeof role === "string" && role.length > 0 && typeof slot.getChildrenInRole === "function") {
+            return slot.getChildrenInRole(role).slice();
+        }
+
+        return typeof slot.getChildComponents === "function"
+            ? slot.getChildComponents().slice()
+            : [];
     }
 
     getSelectedSlotId() {

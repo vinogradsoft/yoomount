@@ -72,13 +72,29 @@ describe("Instruments", () => {
             }
         });
 
-        expect(instruments.modelHandler.currentContainer).toBeFalsy();
+        expect(instruments.getActivePluginBindingDescriptor()).toMatchObject({
+            itemId: "tool-a",
+            target: {
+                pluginId: "LazyTool",
+                instanceId: null
+            },
+            bound: false,
+            pluginName: null,
+            runtimeProfile: null
+        });
 
         instruments.handlePluginRegistered("LazyTool");
 
-        expect(instruments.modelHandler.currentContainer).toBeTruthy();
-        expect(instruments.modelHandler.currentContainer.getPlugin()).toBe(livePlugin);
-        expect(instruments.modelHandler.currentContainer.getRuntimeProfile()).toBe("panel-docked");
+        expect(instruments.getActivePluginBindingDescriptor()).toMatchObject({
+            itemId: "tool-a",
+            target: {
+                pluginId: "LazyTool",
+                instanceId: null
+            },
+            bound: true,
+            pluginName: "LazyTool",
+            runtimeProfile: "panel-docked"
+        });
         expect(resolver.resolve).toHaveBeenNthCalledWith(1, {
             pluginId: "LazyTool",
             instanceId: null
@@ -105,8 +121,8 @@ describe("Instruments", () => {
             instanceId: "rightInspectorTool"
         })).toBe(true);
 
-        expect(instruments.getModel().items).toHaveLength(2);
-        expect(instruments.getItemByPluginRef({
+        expect(instruments.getItemDescriptors()).toHaveLength(2);
+        expect(instruments.getItemDescriptorByPluginRef({
             pluginId: "InspectorTool",
             instanceId: "leftInspectorTool"
         })).toMatchObject({
@@ -116,7 +132,7 @@ describe("Instruments", () => {
                 instanceId: "leftInspectorTool"
             }
         });
-        expect(instruments.getItemByPluginRef({
+        expect(instruments.getItemDescriptorByPluginRef({
             pluginId: "InspectorTool",
             instanceId: "rightInspectorTool"
         })).toMatchObject({
@@ -131,11 +147,31 @@ describe("Instruments", () => {
             pluginId: "InspectorTool",
             instanceId: "leftInspectorTool"
         })).toBe(true);
-        expect(instruments.getModel().items).toHaveLength(1);
-        expect(instruments.getItemByPluginRef({
+        expect(instruments.getItemDescriptors()).toHaveLength(1);
+        expect(instruments.getItemDescriptorByPluginRef({
             pluginId: "InspectorTool",
             instanceId: "rightInspectorTool"
         })).not.toBe(null);
+    });
+
+    it("returns cloned item descriptors without exposing model item mutation", () => {
+        let instruments = new Instruments();
+
+        instruments.addItem({
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: "alphaTool"
+            }
+        });
+
+        let descriptor = instruments.getItemDescriptors()[0];
+        descriptor.target.instanceId = "changed";
+
+        expect(instruments.getItemDescriptorById("tool-a").target).toEqual({
+            pluginId: "Alpha",
+            instanceId: "alphaTool"
+        });
     });
 
     it("passes placement target payloads through the transport adapter", () => {
@@ -192,7 +228,7 @@ describe("Instruments", () => {
         instruments.setSelected(1);
 
         expect(instruments.moveItemById("tool-a", "tool-c", "before")).toBe(true);
-        expect(instruments.getModel().items.map((item) => item.id)).toEqual([
+        expect(instruments.getItemDescriptors().map((item) => item.id)).toEqual([
             "tool-b",
             "tool-a",
             "tool-c"
@@ -252,7 +288,7 @@ describe("Instruments", () => {
         restored.buildFromEnvironment(createComponentTestEnvironment(config));
 
         expect(restored.getPosition()).toBe("right");
-        expect(restored.getModel().items).toEqual([{
+        expect(restored.getItemDescriptors()).toMatchObject([{
             id: "tool-a",
             name: "InspectorTool",
             target: {
@@ -288,7 +324,7 @@ describe("Instruments", () => {
             instanceId: "leftInspectorTool"
         }])).toThrow("Instrument item target identity must be declared in target");
 
-        expect(instruments.getModel().items).toEqual([{
+        expect(instruments.getItemDescriptors()).toMatchObject([{
             id: "tool-existing",
             name: "ExistingTool",
             target: {
@@ -306,7 +342,10 @@ describe("Instruments", () => {
             name: "LegacyTool"
         });
 
-        expect(instruments.resolveItemPluginRef(instruments.getModel().items[0])).toBe(null);
+        expect(instruments.getItemDescriptorById("tool-a")).toMatchObject({
+            name: "LegacyTool",
+            target: null
+        });
         expect(instruments.getStateEnvironment().items).toBeUndefined();
     });
 

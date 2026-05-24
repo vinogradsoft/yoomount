@@ -206,15 +206,28 @@ describe("Palettes", () => {
 
         let slot = palettes.getSlotByPluginRef("LazyViewer");
         expect(slot).toBeTruthy();
-        expect(slot.getPlugin()).toBe(null);
-        expect(slot.getLabel()).toBe("Lazy Viewer");
-        expect(slot.getIcon()).toBe("<svg>menu</svg>");
+        expect(palettes.getSlotDescriptorByPluginRef("LazyViewer")).toMatchObject({
+            target: {
+                pluginId: "LazyViewer",
+                instanceId: null
+            },
+            label: "Lazy Viewer",
+            icon: "<svg>menu</svg>",
+            pluginBound: false
+        });
 
         palettes.handlePluginRegistered("LazyViewer");
 
         expect(slot.getPlugin()).toBeInstanceOf(Plugin);
+        expect(palettes.getSlotDescriptorByPluginRef("LazyViewer")).toMatchObject({
+            target: {
+                pluginId: "LazyViewer",
+                instanceId: null
+            },
+            pluginBound: true,
+            runtimeProfile: "panel-docked"
+        });
         expect(slot.getPlugin().getPlugin()).toBe(livePlugin);
-        expect(slot.getPlugin().getRuntimeProfile()).toBe("panel-docked");
         expect(resolver.resolve).toHaveBeenNthCalledWith(1, {
             pluginId: "LazyViewer",
             instanceId: null
@@ -348,25 +361,55 @@ describe("Palettes", () => {
             instanceId: "rightInspector"
         })).toBe(true);
 
-        expect(palettes.getSlots()).toHaveLength(2);
-        expect(palettes.getSlotByPluginRef({
+        expect(palettes.getSlotDescriptors()).toHaveLength(2);
+        expect(palettes.getSlotDescriptorByPluginRef({
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
-        })).toBe(palettes.getSlots()[0]);
-        expect(palettes.getSlotByPluginRef({
+        })).toMatchObject({
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "leftInspector"
+            }
+        });
+        expect(palettes.getSlotDescriptorByPluginRef({
             pluginId: "InspectorPanel",
             instanceId: "rightInspector"
-        })).toBe(palettes.getSlots()[1]);
+        })).toMatchObject({
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "rightInspector"
+            }
+        });
 
         expect(palettes.togglePlugin({
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
         })).toBe(true);
-        expect(palettes.getSlots()).toHaveLength(1);
-        expect(palettes.getSlotByPluginRef({
+        expect(palettes.getSlotDescriptors()).toHaveLength(1);
+        expect(palettes.getSlotDescriptorByPluginRef({
             pluginId: "InspectorPanel",
             instanceId: "rightInspector"
         })).not.toBe(null);
+    });
+
+    it("returns cloned slot descriptors without exposing slot target mutation", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+
+        slot.setId("slot-a");
+        palettes.applySlotPresentation(slot, {
+            pluginId: "Alpha",
+            instanceId: "alphaPanel"
+        });
+        palettes.add(slot);
+
+        let descriptor = palettes.getSlotDescriptors()[0];
+        descriptor.target.instanceId = "changed";
+
+        expect(palettes.getSlotDescriptorById("slot-a").target).toEqual({
+            pluginId: "Alpha",
+            instanceId: "alphaPanel"
+        });
     });
 
     it("passes placement target payloads through the transport adapter", () => {
@@ -603,9 +646,9 @@ describe("Palettes", () => {
 
         expect(restored.getPosition()).toBe("left");
         expect(restored.getSizeMode()).toBe("normal");
-        expect(restored.getSlots()).toHaveLength(1);
+        expect(restored.getSlotDescriptors()).toHaveLength(1);
         expect(restored.getSelectedSlotId()).toBe("slot-a");
-        expect(restored.getSlotByPluginRef({
+        expect(restored.getSlotDescriptorByPluginRef({
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
         })).not.toBe(null);
@@ -652,7 +695,7 @@ describe("Palettes", () => {
         }));
 
         let slot = palettes.getSlotById("palette-bravo");
-        let child = slot.getChildrenInRole("control")[0];
+        let child = palettes.getSlotComponents("palette-bravo", "control")[0];
         let slotContent = slot.getHtml().get().querySelector('[data-ym-role="slot-content"]');
 
         expect(slot).toBeInstanceOf(Slot);
@@ -706,9 +749,9 @@ describe("Palettes", () => {
             instanceId: "leftInspector"
         }])).toThrow("Palette slot target identity must be declared in target");
 
-        expect(palettes.getSlots()).toHaveLength(1);
-        expect(palettes.getSlots()[0].getId()).toBe("slot-existing");
-        expect(palettes.getSlotByPluginRef({
+        expect(palettes.getSlotDescriptors()).toHaveLength(1);
+        expect(palettes.getSlotDescriptors()[0].id).toBe("slot-existing");
+        expect(palettes.getSlotDescriptorByPluginRef({
             pluginId: "ExistingPanel",
             instanceId: "existingPanel"
         })).not.toBe(null);

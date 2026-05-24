@@ -449,6 +449,15 @@ construction name, под которым component был создан из fact
 управляет `Slot`, а `Instruments` управляет `Tool`, их layout/UI-состояние
 сохраняется в `state` владельца:
 
+Внешний runtime/debug/application code должен читать такое состояние через
+root-level API владельца. Для panel hosts это descriptor методы вроде
+`Palettes.getSlotDescriptors()` / `getSlotDescriptorByPluginRef(...)` и
+`Instruments.getItemDescriptors()` / `getItemDescriptorByPluginRef(...)`.
+Если нужен полезный компонент, размещенный внутри slot, владелец должен дать
+предметный метод вроде `Palettes.getSlotComponents(slotId, role)`. Внешний код
+не должен строить цепочку `getSlotBy...().getChildrenInRole(...)` ради доступа к
+вложенной полезной единице.
+
 ```json
 {
     "component": "Palettes",

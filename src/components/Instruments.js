@@ -80,6 +80,28 @@ function createItemStateConfig(item = null) {
     return result;
 }
 
+function createItemDescriptor(item = null, index = -1, component = null) {
+    if (item == null || typeof item !== "object") {
+        return null;
+    }
+
+    let target = resolveItemTarget(item);
+    let itemId = resolveString(item.id);
+    let descriptor = {
+        id: itemId,
+        name: target != null ? target.pluginId : resolveString(item.name),
+        target: target != null ? cloneConfigValue(target) : null,
+        selected: component != null && typeof component.getSelected === "function"
+            ? component.getSelected() === index
+            : false,
+        disabled: component != null && itemId != null && typeof component.isDisabled === "function"
+            ? component.isDisabled(itemId)
+            : false
+    };
+
+    return descriptor;
+}
+
 function createFallbackIcon(pluginName) {
     let label = typeof pluginName === "string" && pluginName.length > 0
         ? pluginName
@@ -190,6 +212,85 @@ export default class Instruments extends Panel {
             return null;
         }
         return this.model.getItemAt(idx);
+    }
+
+    getItemDescriptors() {
+        let model = this.getModel();
+        if (model == null || typeof model.getCount !== "function" || typeof model.getItemAt !== "function") {
+            return [];
+        }
+
+        let result = [];
+        let count = model.getCount();
+        for (let i = 0; i < count; i++) {
+            let descriptor = createItemDescriptor(model.getItemAt(i), i, this);
+            if (descriptor != null) {
+                result.push(descriptor);
+            }
+        }
+        return result;
+    }
+
+    getItemDescriptorById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return null;
+        }
+
+        let descriptors = this.getItemDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === itemId) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    getItemDescriptorByPluginRef(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return null;
+        }
+
+        let descriptors = this.getItemDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (isSameHostedPluginRef(descriptors[i].target, target)) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    getSelectedItemDescriptor() {
+        let index = this.getSelected();
+        let model = this.getModel();
+        let item = model != null && typeof model.getItemAt === "function"
+            ? model.getItemAt(index)
+            : null;
+        return createItemDescriptor(item, index, this);
+    }
+
+    getActivePluginBindingDescriptor() {
+        let selected = this.getSelectedItemDescriptor();
+        let container = this.modelHandler != null && typeof this.modelHandler.getCurrentContainer === "function"
+            ? this.modelHandler.getCurrentContainer()
+            : null;
+        let plugin = container != null && typeof container.getPlugin === "function"
+            ? container.getPlugin()
+            : null;
+        let runtimeProfile = container != null && typeof container.getRuntimeProfile === "function"
+            ? container.getRuntimeProfile()
+            : null;
+        let pluginName = plugin != null && typeof plugin.getName === "function"
+            ? plugin.getName()
+            : null;
+
+        return {
+            itemId: selected != null ? selected.id : null,
+            target: selected != null && selected.target != null ? cloneConfigValue(selected.target) : null,
+            bound: plugin != null,
+            pluginName: pluginName,
+            runtimeProfile: runtimeProfile
+        };
     }
 
     setModel(model) {
@@ -532,6 +633,10 @@ class ModelHandler {
         this.comp = comp;
         this.comp.addPropertyChangeListener(this);
         this.currentContainer;
+    }
+
+    getCurrentContainer() {
+        return this.currentContainer || null;
     }
 
     firePropertyChange(propertyEvent) {
