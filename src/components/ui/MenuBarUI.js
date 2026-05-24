@@ -1,5 +1,5 @@
 import AbstractPanelUI from "./AbstractPanelUI";
-import container from '../html/menu-bar-container.html';
+import container from '../../themes/studio/html/menu-bar-container.html';
 import MBIMenuManager from "../MBIMenuManager";
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";

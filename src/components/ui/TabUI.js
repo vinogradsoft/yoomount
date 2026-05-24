@@ -1,4 +1,4 @@
-import container from '../html/tab-container.html';
+import container from '../../themes/studio/html/tab-container.html';
 import Model from "../TabModel";
 import ActionEvent from "../event/ActionEvent";
 import ToolUI from "./ToolUI";

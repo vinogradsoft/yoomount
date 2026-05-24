@@ -1,5 +1,5 @@
 import BasicButtonUI from "./BasicButtonUI";
-import container from '../html/icon-button-container.html';
+import container from '../../themes/studio/html/icon-button-container.html';
 import Model from "../ToolModel";
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";

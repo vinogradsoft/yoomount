@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/top-bar-container.html';
+import container from '../../themes/studio/html/top-bar-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 
 const TOP_BAR_ROLE_TEMPLATE = createRoleTemplate({

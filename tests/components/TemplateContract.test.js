@@ -88,6 +88,16 @@ function expectRoleTarget(component, role, expectedMarker) {
     expect(target).toBe(getRoleElement(getRoot(component), expectedMarker));
 }
 
+function expectNoLegacyClassNamespace(component) {
+    let root = getRoot(component);
+    let elements = [root].concat(Array.from(root.querySelectorAll("*")));
+    let legacyClassNames = elements
+        .flatMap((element) => Array.from(element.classList))
+        .filter((className) => className.startsWith("cmln-"));
+
+    expect(legacyClassNames).toEqual([]);
+}
+
 function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
@@ -124,6 +134,26 @@ describe("Template contract", () => {
             for (let i = 0; i < cases.length; i++) {
                 expectRoles(getRoot(cases[i].create()), cases[i].roles);
             }
+        } finally {
+            themeManager.setTheme(previousTheme);
+        }
+    });
+
+    it("uses studio templates by default for migrated components", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+
+        try {
+            themeManager.setTheme(null);
+
+            expectNoLegacyClassNamespace(new TopBar());
+            expectNoLegacyClassNamespace(new MenuBar());
+            expectNoLegacyClassNamespace(new MenuBarItem());
+            expectNoLegacyClassNamespace(new IconButton());
+            expectNoLegacyClassNamespace(new Frame());
+            expectNoLegacyClassNamespace(new TabbedPane());
+            expectNoLegacyClassNamespace(new TabContainer());
+            expectNoLegacyClassNamespace(new Tab());
         } finally {
             themeManager.setTheme(previousTheme);
         }

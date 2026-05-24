@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from '../html/frame-container.html';
+import container from '../../themes/studio/html/frame-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
 

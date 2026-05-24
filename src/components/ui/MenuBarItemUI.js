@@ -1,5 +1,5 @@
 import ToolUI from "./ToolUI";
-import container from '../html/menu-bar-item-container.html';
+import container from '../../themes/studio/html/menu-bar-item-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
 

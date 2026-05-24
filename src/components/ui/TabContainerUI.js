@@ -1,5 +1,5 @@
 import ComponentUI from "./ComponentUI";
-import container from "../html/tab-container-container.html";
+import container from "../../themes/studio/html/tab-container-container.html";
 import TabOverflowController from "./TabOverflowController";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";

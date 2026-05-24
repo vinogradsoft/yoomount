@@ -1,7 +1,31 @@
 (function () {
+    const SMOKE_RUNTIME_STYLE_HREF = '/src/themes/studio/style.css';
+
     function sleep(ms) {
         return new Promise(function (resolve) {
             setTimeout(resolve, ms);
+        });
+    }
+
+    function ensureSmokeRuntimeStyles() {
+        let selector = 'link[data-smoke-runtime-style="studio"]';
+        let existing = document.querySelector(selector);
+        if (existing instanceof HTMLLinkElement) {
+            return Promise.resolve(existing);
+        }
+
+        return new Promise(function (resolve, reject) {
+            let link = document.createElement('link');
+            link.setAttribute('data-smoke-runtime-style', 'studio');
+            link.rel = 'stylesheet';
+            link.href = SMOKE_RUNTIME_STYLE_HREF;
+            link.onload = function () {
+                resolve(link);
+            };
+            link.onerror = function () {
+                reject(new Error('Failed to load smoke runtime stylesheet: ' + SMOKE_RUNTIME_STYLE_HREF));
+            };
+            document.head.appendChild(link);
         });
     }
 
@@ -584,6 +608,8 @@
 
 
     async function createStandaloneFrameRoot(yoomount, rootId) {
+        await ensureSmokeRuntimeStyles();
+
         let existingRoot = document.getElementById(rootId);
         if (existingRoot) {
             existingRoot.remove();
