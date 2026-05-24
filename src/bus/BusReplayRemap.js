@@ -127,7 +127,7 @@ function normalizeRule(input = null, index = 0) {
     }
 
     assertNoContextAliasFields(input, "rules[" + index + "]");
-    assertKnownKeys(input, ["id", "match", "contextIds", "instanceIds"], "rules[" + index + "]");
+    assertKnownKeys(input, ["id", "match", "contextIds", "instanceIds", "overrides"], "rules[" + index + "]");
     if (hasOwn(input, "id") && resolveString(input.id) == null) {
         throw new Error("Replay remap rules[" + index + "].id must be a non-empty string");
     }
@@ -137,7 +137,10 @@ function normalizeRule(input = null, index = 0) {
         id: id,
         match: normalizeRuleMatch(input.match, "rules[" + index + "].match"),
         contextIds: normalizeStringMap(input.contextIds, "rules[" + index + "].contextIds"),
-        instanceIds: normalizeStringMap(input.instanceIds, "rules[" + index + "].instanceIds")
+        instanceIds: normalizeStringMap(input.instanceIds, "rules[" + index + "].instanceIds"),
+        overrides: hasOwn(input, "overrides")
+            ? normalizeStringArray(input.overrides, "rules[" + index + "].overrides")
+            : []
     };
 }
 
@@ -247,10 +250,72 @@ function createEntryMap(values = {}, {
     return entries;
 }
 
+function createRuleRemapConflict(kind, from, previous, next) {
+    return {
+        code: "conflicting-remap-rule",
+        kind: kind,
+        from: from,
+        previous: {
+            to: previous.to,
+            ruleId: previous.ruleId
+        },
+        next: {
+            to: next.to,
+            ruleId: next.ruleId
+        }
+    };
+}
+
+function createRuleRemapOverride(kind, from, previous, next) {
+    return {
+        code: "overridden-remap-rule",
+        kind: kind,
+        from: from,
+        previous: {
+            to: previous.to,
+            ruleId: previous.ruleId
+        },
+        next: {
+            to: next.to,
+            ruleId: next.ruleId
+        }
+    };
+}
+
+function putRuleEntry(target, kind, from, next, rule, conflicts, overrides) {
+    let previous = target[from];
+    if (previous != null &&
+        previous.source === "rule" &&
+        previous.to !== next.to &&
+        rule.overrides.includes(previous.ruleId)) {
+        overrides.push(createRuleRemapOverride(kind, from, previous, next));
+    } else if (previous != null &&
+        previous.source === "rule" &&
+        previous.to !== next.to) {
+        conflicts.push(createRuleRemapConflict(kind, from, previous, next));
+    }
+
+    target[from] = next;
+}
+
+function applyRuleMapEntries(target, kind, rule, values, conflicts, overrides) {
+    let entries = createEntryMap(values, {
+        source: "rule",
+        ruleId: rule.id
+    });
+    let keys = Object.getOwnPropertyNames(entries);
+
+    for (let i = 0; i < keys.length; i++) {
+        putRuleEntry(target, kind, keys[i], entries[keys[i]], rule, conflicts, overrides);
+    }
+}
+
 function createEffectiveRemap(config, descriptor) {
     let contextIds = createEntryMap(config.contextIds);
     let instanceIds = createEntryMap(config.instanceIds);
     let matchedRuleIds = [];
+    let conflicts = [];
+    let overrides = [];
 
     for (let i = 0; i < config.rules.length; i++) {
         let rule = config.rules[i];
@@ -258,26 +323,16 @@ function createEffectiveRemap(config, descriptor) {
             continue;
         }
         matchedRuleIds.push(rule.id);
-        contextIds = {
-            ...contextIds,
-            ...createEntryMap(rule.contextIds, {
-                source: "rule",
-                ruleId: rule.id
-            })
-        };
-        instanceIds = {
-            ...instanceIds,
-            ...createEntryMap(rule.instanceIds, {
-                source: "rule",
-                ruleId: rule.id
-            })
-        };
+        applyRuleMapEntries(contextIds, "contextId", rule, rule.contextIds, conflicts, overrides);
+        applyRuleMapEntries(instanceIds, "instanceId", rule, rule.instanceIds, conflicts, overrides);
     }
 
     return {
         contextIds: contextIds,
         instanceIds: instanceIds,
-        matchedRuleIds: matchedRuleIds
+        matchedRuleIds: matchedRuleIds,
+        conflicts: conflicts,
+        overrides: overrides
     };
 }
 
@@ -392,7 +447,9 @@ export function applyBusReplayRemap(raw, remap = null, descriptor = null) {
         raw: raw,
         applied: applied,
         descriptor: replayDescriptor,
-        matchedRuleIds: effective.matchedRuleIds
+        matchedRuleIds: effective.matchedRuleIds,
+        conflicts: effective.conflicts,
+        overrides: effective.overrides
     };
 }
 
@@ -431,6 +488,16 @@ function createMappingKey(entry) {
         entry.source,
         entry.ruleId || ""
     ].join("\u0000");
+}
+
+function createOverriddenMappingKey(entry) {
+    return createMappingKey({
+        kind: entry.kind,
+        from: entry.from,
+        to: entry.previous.to,
+        source: "rule",
+        ruleId: entry.previous.ruleId
+    });
 }
 
 function incrementCount(map, key) {
@@ -505,6 +572,7 @@ function createRuleSummary(rule, plan) {
         match: rule.match,
         contextIds: rule.contextIds,
         instanceIds: rule.instanceIds,
+        overrides: rule.overrides,
         matchedCount: matchedCount,
         appliedCount: appliedCount,
         roomMatches: createRoomMatchSummary(roomMatches)
@@ -518,10 +586,15 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
     let appliedKeys = new Set();
     let applications = [];
     let roomMatches = new Map();
+    let conflicts = [];
+    let overrides = [];
+    let overriddenMappingKeys = new Set();
 
     for (let i = 0; i < items.length; i++) {
         let item = items[i];
         let applied = Array.isArray(item != null ? item.remap : null) ? item.remap : [];
+        let itemConflicts = Array.isArray(item != null ? item.remapConflicts : null) ? item.remapConflicts : [];
+        let itemOverrides = Array.isArray(item != null ? item.remapOverrides : null) ? item.remapOverrides : [];
         let matchedRuleIds = Array.isArray(item != null ? item.matchedRuleIds : null)
             ? item.matchedRuleIds
             : [];
@@ -544,13 +617,35 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
             });
         }
 
+        for (let j = 0; j < itemConflicts.length; j++) {
+            conflicts.push({
+                index: item.index,
+                normalizedName: item.normalizedName,
+                family: item.family,
+                room: item.room,
+                ...itemConflicts[j]
+            });
+        }
+
+        for (let j = 0; j < itemOverrides.length; j++) {
+            let entry = {
+                index: item.index,
+                normalizedName: item.normalizedName,
+                family: item.family,
+                room: item.room,
+                ...itemOverrides[j]
+            };
+            overrides.push(entry);
+            overriddenMappingKeys.add(createOverriddenMappingKey(entry));
+        }
+
         for (let j = 0; j < applied.length; j++) {
             appliedKeys.add(createMappingKey(applied[j]));
         }
     }
 
     let unusedMappings = createMappingEntries(config)
-        .filter((entry) => !appliedKeys.has(createMappingKey(entry)));
+        .filter((entry) => !appliedKeys.has(createMappingKey(entry)) && !overriddenMappingKeys.has(createMappingKey(entry)));
     let rules = config.rules.map((rule) => createRuleSummary(rule, items));
     let unusedRules = rules.filter((rule) => rule.matchedCount === 0);
     let warnings = unusedMappings.map((entry) => ({
@@ -570,6 +665,8 @@ export function createBusReplayRemapDiagnostics(plan = [], remap = null) {
         rules: rules,
         roomMatches: createRoomMatchSummary(roomMatches),
         applications: applications,
+        conflicts: conflicts,
+        overrides: overrides,
         unusedMappings: unusedMappings,
         unusedRules: unusedRules.map((rule) => rule.id),
         warnings: warnings

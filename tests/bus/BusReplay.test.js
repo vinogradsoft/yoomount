@@ -382,6 +382,7 @@ describe("BusReplay", () => {
             remap: {
                 rules: [{
                     id: "option-document-target",
+                    overrides: ["pack-document-target"],
                     match: {
                         rooms: ["workspace.document"],
                         target: {
@@ -448,6 +449,35 @@ describe("BusReplay", () => {
                 })
             ]
         })]);
+        expect(result.preflight.remapDiagnostics.conflicts).toEqual([]);
+        expect(result.preflight.remapDiagnostics.overrides).toEqual([
+            expect.objectContaining({
+                code: "overridden-remap-rule",
+                from: "ctx-recorded",
+                previous: {
+                    to: "ctx-pack",
+                    ruleId: "pack-document-target"
+                },
+                next: {
+                    to: "ctx-option",
+                    ruleId: "option-document-target"
+                }
+            }),
+            expect.objectContaining({
+                code: "overridden-remap-rule",
+                from: "editor-recorded",
+                previous: {
+                    to: "editor-pack",
+                    ruleId: "pack-document-target"
+                },
+                next: {
+                    to: "editor-option",
+                    ruleId: "option-document-target"
+                }
+            })
+        ]);
+        expect(result.preflight.remapDiagnostics.unusedMappings).toEqual([]);
+        expect(result.preflight.summary.remap.overrideCount).toBe(2);
     });
 
     it("uses bus-scoped replay config defaults and lets explicit options override them", async () => {
@@ -1069,6 +1099,128 @@ describe("BusReplay", () => {
                 }]
             }
         });
+    });
+
+    it("blocks replay when matched remap rules conflict without explicit override", async () => {
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "DOCUMENT_SAVE",
+            family: "command",
+            room: "workspace.document.selection",
+            raw: {
+                head: "job",
+                body: {
+                    name: "DOCUMENT_SAVE",
+                    family: "command",
+                    room: "workspace.document.selection",
+                    meta: {
+                        contextId: "ctx-recorded"
+                    }
+                }
+            }
+        }];
+
+        let blocked = await replayBusRecords(bus, records, {
+            allow: ["DOCUMENT_SAVE"],
+            remap: {
+                rules: [{
+                    id: "document-default",
+                    match: {
+                        rooms: ["workspace.document"]
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-default"
+                    }
+                }, {
+                    id: "document-option",
+                    match: {
+                        rooms: ["workspace.document"]
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-option"
+                    }
+                }]
+            }
+        });
+
+        expect(blocked.ok).toBe(false);
+        expect(sent).toEqual([]);
+        expect(blocked.preflight.remapPolicyErrors).toEqual([expect.objectContaining({
+            code: "conflicting-remap-rule",
+            kind: "contextId",
+            from: "ctx-recorded",
+            previous: {
+                to: "ctx-default",
+                ruleId: "document-default"
+            },
+            next: {
+                to: "ctx-option",
+                ruleId: "document-option"
+            }
+        })]);
+        expect(blocked.preflight.summary).toMatchObject({
+            ok: false,
+            status: "blocked",
+            remapPolicyErrorCount: 1,
+            blockingReasons: expect.arrayContaining([{
+                reason: "remap-policy-error",
+                count: 1
+            }]),
+            remap: {
+                conflictCount: 1,
+                conflictReasons: [{
+                    reason: "conflicting-remap-rule",
+                    count: 1
+                }]
+            }
+        });
+
+        let allowed = await replayBusRecords(bus, records, {
+            allow: ["DOCUMENT_SAVE"],
+            remap: {
+                rules: [{
+                    id: "document-default",
+                    match: {
+                        rooms: ["workspace.document"]
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-default"
+                    }
+                }, {
+                    id: "document-option",
+                    overrides: ["document-default"],
+                    match: {
+                        rooms: ["workspace.document"]
+                    },
+                    contextIds: {
+                        "ctx-recorded": "ctx-option"
+                    }
+                }]
+            }
+        });
+
+        expect(allowed.ok).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body.meta.contextId).toBe("ctx-option");
+        expect(allowed.preflight.remapPolicyErrors).toEqual([]);
+        expect(allowed.preflight.summary.remap.conflictCount).toBe(0);
+        expect(allowed.preflight.summary.remap.overrideCount).toBe(1);
     });
 
     it("reports causality warnings without blocking replay preflight", () => {

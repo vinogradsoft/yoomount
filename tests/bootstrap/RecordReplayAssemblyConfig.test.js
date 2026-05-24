@@ -96,7 +96,8 @@ describe("RecordReplayAssemblyConfig", () => {
                         contextIds: {
                             "ctx-room-old": "ctx-room-new"
                         },
-                        instanceIds: {}
+                        instanceIds: {},
+                        overrides: []
                     }]
                 },
                 includeTransient: true,

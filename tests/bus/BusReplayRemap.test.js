@@ -95,6 +95,101 @@ describe("BusReplayRemap", () => {
         })).toThrow("instance match must use instanceIds");
     });
 
+    it("reports matched rule conflicts unless the later rule explicitly overrides", () => {
+        let conflict = applyBusReplayRemap({
+            head: "job",
+            body: {
+                name: "PATCH_SELECTION",
+                family: "command",
+                room: "editor.vector.selection",
+                meta: {
+                    contextId: "ctx-recorded"
+                }
+            }
+        }, {
+            rules: [{
+                id: "base-room",
+                match: {
+                    rooms: ["editor.vector"]
+                },
+                contextIds: {
+                    "ctx-recorded": "ctx-base"
+                }
+            }, {
+                id: "option-room",
+                match: {
+                    rooms: ["editor.vector"]
+                },
+                contextIds: {
+                    "ctx-recorded": "ctx-option"
+                }
+            }]
+        });
+
+        expect(conflict.raw.body.meta.contextId).toBe("ctx-option");
+        expect(conflict.conflicts).toEqual([{
+            code: "conflicting-remap-rule",
+            kind: "contextId",
+            from: "ctx-recorded",
+            previous: {
+                to: "ctx-base",
+                ruleId: "base-room"
+            },
+            next: {
+                to: "ctx-option",
+                ruleId: "option-room"
+            }
+        }]);
+        expect(conflict.overrides).toEqual([]);
+
+        let override = applyBusReplayRemap({
+            head: "job",
+            body: {
+                name: "PATCH_SELECTION",
+                family: "command",
+                room: "editor.vector.selection",
+                meta: {
+                    contextId: "ctx-recorded"
+                }
+            }
+        }, {
+            rules: [{
+                id: "base-room",
+                match: {
+                    rooms: ["editor.vector"]
+                },
+                contextIds: {
+                    "ctx-recorded": "ctx-base"
+                }
+            }, {
+                id: "option-room",
+                overrides: ["base-room"],
+                match: {
+                    rooms: ["editor.vector"]
+                },
+                contextIds: {
+                    "ctx-recorded": "ctx-option"
+                }
+            }]
+        });
+
+        expect(override.raw.body.meta.contextId).toBe("ctx-option");
+        expect(override.conflicts).toEqual([]);
+        expect(override.overrides).toEqual([{
+            code: "overridden-remap-rule",
+            kind: "contextId",
+            from: "ctx-recorded",
+            previous: {
+                to: "ctx-base",
+                ruleId: "base-room"
+            },
+            next: {
+                to: "ctx-option",
+                ruleId: "option-room"
+            }
+        }]);
+    });
+
     it("applies remap rules to replay meta without changing plugin ids", () => {
         let raw = {
             head: "job",
@@ -290,6 +385,8 @@ describe("BusReplayRemap", () => {
                 count: 1
             }]
         });
+        expect(diagnostics.conflicts).toEqual([]);
+        expect(diagnostics.overrides).toEqual([]);
         expect(diagnostics.unusedRules).toEqual(["unused-room"]);
         expect(diagnostics.warnings).toContainEqual({
             code: "unused-remap-rule",

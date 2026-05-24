@@ -1054,12 +1054,15 @@ layer: его продолжает обслуживать workspace replay contr
 `meta.source`/`meta.target` по `pluginIds` и `instanceIds`; эти поля намеренно
 plural, чтобы config не выглядел как runtime target. `rules[].id` после
 нормализации должен быть уникальным, иначе replay config отклоняется до
-preflight/replay. Preflight возвращает `remapDiagnostics`: active rules,
-matched rule ids, фактически примененные подстановки, matched room branch для
-каждого rule, агрегат
+preflight/replay. Если несколько matched rules переписывают один и тот же
+`contextId` или `instanceId` в разные значения, preflight блокирует replay через
+`remapPolicyErrors`. Осознанный override задается явно:
+`overrides: ["base-rule-id"]` на более позднем rule. Preflight возвращает
+`remapDiagnostics`: active rules, matched rule ids, фактически примененные
+подстановки, explicit overrides, matched room branch для каждого rule, агрегат
 `roomMatches`, unused mappings/rules и warnings. `summary.remap` поднимает
-matched/applied rule counters и room branch matches, чтобы проверять remap
-policy без ручного обхода plan items. Debug API дает тот же снимок через
+matched/applied rule counters, conflict/override counters и room branch matches,
+чтобы проверять remap policy без ручного обхода plan items. Debug API дает тот же снимок через
 `recordReplay.getRemapDiagnostics(records, options)`.
 Replay policy pack может добавить remap программно через
 `getReplayRemapConfig({bus, options})`. Возвращается тот же shape, что и

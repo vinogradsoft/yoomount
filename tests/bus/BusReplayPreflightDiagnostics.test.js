@@ -79,6 +79,9 @@ describe("BusReplayPreflightDiagnostics", () => {
                     limit: 1
                 }
             }],
+            remapPolicyErrors: [{
+                code: "conflicting-remap-rule"
+            }],
             causalityWarnings: [{
                 code: "self-causation"
             }, {
@@ -102,6 +105,9 @@ describe("BusReplayPreflightDiagnostics", () => {
                 active: true,
                 rules: [{}],
                 applications: [{}, {}],
+                conflicts: [{
+                    code: "conflicting-remap-rule"
+                }],
                 warnings: [{
                     code: "unused-remap-rule"
                 }]
@@ -147,7 +153,7 @@ describe("BusReplayPreflightDiagnostics", () => {
             skippedCount: 1,
             senderAvailable: false,
             messageRouterAvailable: true,
-            blockingIssueCount: 4,
+            blockingIssueCount: 5,
             blockingReasons: [{
                 reason: "sender-unavailable",
                 count: 1
@@ -160,12 +166,20 @@ describe("BusReplayPreflightDiagnostics", () => {
             }, {
                 reason: "causality-policy-error",
                 count: 1
+            }, {
+                reason: "remap-policy-error",
+                count: 1
             }],
             missingHandlerCount: 1,
             validationErrorCount: 1,
             causalityPolicyErrorCount: 1,
+            remapPolicyErrorCount: 1,
             causalityPolicyReasons: [{
                 reason: "causality-signature-repeat-limit",
+                count: 1
+            }],
+            remapPolicyReasons: [{
+                reason: "conflicting-remap-rule",
                 count: 1
             }],
             causalityWarningCount: 2,
@@ -218,6 +232,12 @@ describe("BusReplayPreflightDiagnostics", () => {
                 matchedRuleCount: 0,
                 appliedRuleCount: 0,
                 applicationCount: 2,
+                conflictCount: 1,
+                conflictReasons: [{
+                    reason: "conflicting-remap-rule",
+                    count: 1
+                }],
+                overrideCount: 0,
                 unusedMappingCount: 0,
                 unusedRuleCount: 0,
                 warningCount: 1,

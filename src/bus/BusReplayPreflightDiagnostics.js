@@ -282,6 +282,8 @@ function createRemapSummary(source = null) {
     let remapDiagnostics = resolveObject(source);
     let rules = resolveArray(remapDiagnostics != null ? remapDiagnostics.rules : null);
     let applications = resolveArray(remapDiagnostics != null ? remapDiagnostics.applications : null);
+    let conflicts = resolveArray(remapDiagnostics != null ? remapDiagnostics.conflicts : null);
+    let overrides = resolveArray(remapDiagnostics != null ? remapDiagnostics.overrides : null);
     let warnings = resolveArray(remapDiagnostics != null ? remapDiagnostics.warnings : null);
     let unusedMappings = resolveArray(remapDiagnostics != null ? remapDiagnostics.unusedMappings : null);
     let unusedRules = resolveArray(remapDiagnostics != null ? remapDiagnostics.unusedRules : null);
@@ -293,6 +295,9 @@ function createRemapSummary(source = null) {
         matchedRuleCount: countRulesWithPositiveCount(rules, "matchedCount"),
         appliedRuleCount: countRulesWithPositiveCount(rules, "appliedCount"),
         applicationCount: applications.length,
+        conflictCount: conflicts.length,
+        conflictReasons: countBy(conflicts, "reason", (item) => item != null ? item.code : null),
+        overrideCount: overrides.length,
         unusedMappingCount: unusedMappings.length,
         unusedRuleCount: unusedRules.length,
         warningCount: warnings.length,
@@ -312,6 +317,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
     let missingHandlers = resolveArray(source != null ? source.missingHandlers : null);
     let validationErrors = resolveArray(source != null ? source.validationErrors : null);
     let causalityPolicyErrors = resolveArray(source != null ? source.causalityPolicyErrors : null);
+    let remapPolicyErrors = resolveArray(source != null ? source.remapPolicyErrors : null);
     let causalityWarnings = resolveArray(source != null ? source.causalityWarnings : null);
     let traceDiagnostics = resolveObject(source != null ? source.traceDiagnostics : null);
     let routeDiagnostics = resolveArray(source != null ? source.routeDiagnostics : null);
@@ -343,6 +349,7 @@ export function createBusReplayPreflightSummary(preflight = null) {
     pushBlockingReason(blockingReasons, "missing-handler", missingHandlers.length);
     pushBlockingReason(blockingReasons, "validation-error", validationErrors.length);
     pushBlockingReason(blockingReasons, "causality-policy-error", causalityPolicyErrors.length);
+    pushBlockingReason(blockingReasons, "remap-policy-error", remapPolicyErrors.length);
 
     return {
         ok: source != null && source.ok === true,
@@ -357,7 +364,9 @@ export function createBusReplayPreflightSummary(preflight = null) {
         missingHandlerCount: missingHandlers.length,
         validationErrorCount: validationErrors.length,
         causalityPolicyErrorCount: causalityPolicyErrors.length,
+        remapPolicyErrorCount: remapPolicyErrors.length,
         causalityPolicyReasons: countBy(causalityPolicyErrors, "reason", (item) => item != null ? item.reason : null),
+        remapPolicyReasons: countBy(remapPolicyErrors, "reason", (item) => item != null ? item.code : null),
         causalityWarningCount: causalityWarnings.length,
         causalityWarningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
         causality: createCausalitySummary(causalityWarnings, causalityPolicyErrors, traceDiagnostics),

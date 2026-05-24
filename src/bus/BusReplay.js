@@ -318,6 +318,8 @@ function normalizeReplayRecords(records, options = {}, registry = getReplayContr
             causality: resolveBusMessageCausality(remapDecision.raw),
             causalityKey: createBusMessageCausalityKey(remapDecision.raw, classification),
             remap: remapDecision.applied,
+            remapConflicts: remapDecision.conflicts,
+            remapOverrides: remapDecision.overrides,
             matchedRuleIds: remapDecision.matchedRuleIds,
             raw: remapDecision.raw
         });
@@ -514,6 +516,7 @@ function createBusReplayPreflightFromContext(bus, records, context) {
     let causalityWarnings = collectCausalityWarnings(normalized.plan);
     let causalityPolicyErrors = collectCausalityPolicyErrors(normalized.plan, bus, resolvedOptions);
     let remapDiagnostics = createBusReplayRemapDiagnostics(normalized.plan, resolvedOptions.remap);
+    let remapPolicyErrors = remapDiagnostics.conflicts;
     let filterSummary = createBusReplayFilterSummary({
         totalCount: Array.isArray(records) ? records.length : 0,
         plan: normalized.plan,
@@ -565,13 +568,15 @@ function createBusReplayPreflightFromContext(bus, records, context) {
         traceDiagnostics: traceDiagnostics,
         causalityWarnings: causalityWarnings,
         causalityPolicyErrors: causalityPolicyErrors,
+        remapPolicyErrors: remapPolicyErrors,
         remapDiagnostics: remapDiagnostics,
         ok: sender != null &&
             messageRouter != null &&
             normalized.plan.length > 0 &&
             missingHandlers.length === 0 &&
             validationErrors.length === 0 &&
-            causalityPolicyErrors.length === 0
+            causalityPolicyErrors.length === 0 &&
+            remapPolicyErrors.length === 0
     };
     preflight.summary = createBusReplayPreflightSummary(preflight);
     return preflight;
