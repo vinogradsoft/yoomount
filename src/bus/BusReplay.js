@@ -434,6 +434,8 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
         let item = plan[i];
         let decision = applyBusCausalityPolicy(buildReplayMessage(item), state, policy);
         if (!decision.ok) {
+            let count = normalizeInteger(decision.count, 0);
+            let limit = normalizeInteger(decision.limit, 0);
             errors.push({
                 index: item.index,
                 normalizedName: item.normalizedName,
@@ -443,8 +445,11 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}) {
                 correlationId: decision.correlationId,
                 signature: decision.signature,
                 signatureDescriptor: cloneValue(decision.signatureDescriptor),
-                count: decision.count,
-                limit: decision.limit,
+                count: count,
+                limit: limit,
+                remaining: Math.max(limit - count, 0),
+                overLimit: count > limit,
+                overLimitBy: Math.max(count - limit, 0),
                 decision: decision
             });
         }

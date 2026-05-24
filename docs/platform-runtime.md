@@ -822,7 +822,10 @@ preflight применяет ту же policy к replay plan и возвраща
 Causality policy decision содержит и стабильную строковую `signature`, и
 читаемый `signatureDescriptor` с `name`, `family`, `room`, `source`, `target`.
 Это позволяет понять, какая именно смысловая операция повторилась в correlation
-chain, не парся JSON-строку.
+chain, не парся JSON-строку. Replay preflight также поднимает limit state:
+каждый policy error содержит `remaining`, `overLimit` и `overLimitBy`, а
+`summary.causality.policyErrorLimitState` агрегирует observed count, limit и
+перелет через лимит по всему replay plan.
 Live runtime state guard-а можно смотреть через
 `bus.getCausalityPolicyDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getCausalityPolicyDiagnostics()`. Snapshot

@@ -202,6 +202,14 @@ describe("BusReplayPreflightDiagnostics", () => {
                     correlationId: "corr-loop",
                     count: 1
                 }],
+                policyErrorLimitState: {
+                    errorCount: 1,
+                    overLimitCount: 1,
+                    atLimitBeforeViolationCount: 1,
+                    maxObservedCount: 2,
+                    maxLimit: 1,
+                    maxOverLimitBy: 1
+                },
                 policyErrorSignatures: [{
                     signature: "{\"name\":\"LOOP\"}",
                     signatureDescriptor: {
@@ -211,7 +219,10 @@ describe("BusReplayPreflightDiagnostics", () => {
                     indexes: [2],
                     correlationIds: ["corr-loop"],
                     limit: 1,
-                    observedCount: 2
+                    observedCount: 2,
+                    remaining: 0,
+                    overLimit: true,
+                    overLimitBy: 1
                 }],
                 trace: {
                     totalRecords: 2,

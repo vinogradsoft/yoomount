@@ -1499,6 +1499,9 @@ describe("BusReplay", () => {
                 reason: "causality-signature-repeat-limit",
                 count: 2,
                 limit: 1,
+                remaining: 0,
+                overLimit: true,
+                overLimitBy: 1,
                 decision: expect.objectContaining({
                     correlationId: "corr-loop",
                     signatureDescriptor: {
@@ -1526,6 +1529,14 @@ describe("BusReplay", () => {
                 correlationId: "corr-loop",
                 count: 1
             }],
+            policyErrorLimitState: {
+                errorCount: 1,
+                overLimitCount: 1,
+                atLimitBeforeViolationCount: 1,
+                maxObservedCount: 2,
+                maxLimit: 1,
+                maxOverLimitBy: 1
+            },
             policyErrorSignatures: [{
                 signatureDescriptor: {
                     name: "LOOP_PROBE",
@@ -1544,7 +1555,10 @@ describe("BusReplay", () => {
                 indexes: [1],
                 correlationIds: ["corr-loop"],
                 limit: 1,
-                observedCount: 2
+                observedCount: 2,
+                remaining: 0,
+                overLimit: true,
+                overLimitBy: 1
             }],
             trace: {
                 totalRecords: 2,

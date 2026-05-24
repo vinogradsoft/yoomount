@@ -144,12 +144,52 @@ function createPolicyErrorSignatureSummary(errors = []) {
     }
 
     return Array.from(signatures.values())
+        .map((entry) => ({
+            ...entry,
+            remaining: Math.max(entry.limit - entry.observedCount, 0),
+            overLimit: entry.limit > 0 && entry.observedCount > entry.limit,
+            overLimitBy: Math.max(entry.observedCount - entry.limit, 0)
+        }))
         .sort((first, second) => {
             if (first.count !== second.count) {
                 return second.count - first.count;
             }
             return first.signature.localeCompare(second.signature);
         });
+}
+
+function createPolicyErrorLimitStateSummary(errors = []) {
+    let items = resolveArray(errors);
+    let maxObservedCount = 0;
+    let maxLimit = 0;
+    let maxOverLimitBy = 0;
+    let overLimitCount = 0;
+    let atLimitBeforeViolationCount = 0;
+
+    for (let i = 0; i < items.length; i++) {
+        let count = resolvePolicyErrorCount(items[i], "count");
+        let limit = resolvePolicyErrorCount(items[i], "limit");
+        let overLimitBy = Math.max(count - limit, 0);
+
+        maxObservedCount = Math.max(maxObservedCount, count);
+        maxLimit = Math.max(maxLimit, limit);
+        maxOverLimitBy = Math.max(maxOverLimitBy, overLimitBy);
+        if (count > limit) {
+            overLimitCount++;
+        }
+        if (limit > 0 && count - 1 >= limit) {
+            atLimitBeforeViolationCount++;
+        }
+    }
+
+    return {
+        errorCount: items.length,
+        overLimitCount: overLimitCount,
+        atLimitBeforeViolationCount: atLimitBeforeViolationCount,
+        maxObservedCount: maxObservedCount,
+        maxLimit: maxLimit,
+        maxOverLimitBy: maxOverLimitBy
+    };
 }
 
 function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = [], traceDiagnostics = null) {
@@ -163,6 +203,7 @@ function createCausalitySummary(causalityWarnings = [], causalityPolicyErrors = 
             "correlationId",
             (item) => resolvePolicyErrorString(item, "correlationId")
         ),
+        policyErrorLimitState: createPolicyErrorLimitStateSummary(causalityPolicyErrors),
         policyErrorSignatures: createPolicyErrorSignatureSummary(causalityPolicyErrors),
         trace: createCausalityTraceSummary(traceDiagnostics)
     };
