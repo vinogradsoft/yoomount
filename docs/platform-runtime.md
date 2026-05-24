@@ -243,7 +243,11 @@ targets внутри `layout.children` и `runtime.instanceName` aliases. Theme 
 можно диагностировать через `diagnoseRuntimeThemeConfig(jsonObject)`,
 `RuntimeConfig.getThemeDiagnostics()` или
 `__CH_BOOTSTRAP_DEBUG__.runtime.getThemeDiagnostics()`. Theme diagnostics
-показывает ошибки `theme.templates` до создания компонентов. `issues` является плоским
+показывает ошибки `theme.templates` до создания компонентов. Bootstrap применяет
+`theme.templates` как полный replacement map: если секция объявлена, старые
+глобальные template registrations заменяются ровно этим набором; явный
+`theme.templates: {}` очищает их. Если `theme.templates` отсутствует, ручная
+инициализация `ThemeManager` перед bootstrap сохраняется. `issues` является плоским
 нормализованным списком
 проблем из assembly/layout/theme/routing/deferred/dispatch/collector checks, а
 `checks` сохраняет детальный drill-down. Для deferred-specific options можно передать

@@ -404,6 +404,12 @@ The runtime JSON config may also declare the same template replacement under
 }
 ```
 
+`theme.templates` is a bootstrap-level replacement map, not an incremental
+patch over the previous global `ThemeManager` state. If `theme.templates` is
+declared, bootstrap installs exactly that map; an explicitly empty object clears
+previous template registrations. If `theme.templates` is omitted, bootstrap does
+not touch templates registered programmatically before startup.
+
 ### Overflow and layout helpers
 
 Overflow/layout helpers are allowed when they:

@@ -105,12 +105,14 @@ export function normalizeRuntimeThemeConfig(jsonObject = null) {
         ? jsonObject.theme
         : null;
     let result = {
+        declared: false,
         templates: {}
     };
 
     if (theme == null || !hasOwn(theme, "templates")) {
         return result;
     }
+    result.declared = true;
     if (!isPlainObject(theme.templates)) {
         throw new Error("theme.templates must be an object");
     }

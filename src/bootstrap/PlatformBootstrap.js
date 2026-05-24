@@ -458,13 +458,15 @@ export default class PlatformBootstrap {
             : normalizeRuntimeThemeConfig(config != null && typeof config.getJsonObject === "function"
                 ? config.getJsonObject()
                 : null);
+        if (themeConfig == null || themeConfig.declared !== true) {
+            return false;
+        }
         let templates = themeConfig != null && themeConfig.templates != null
             ? themeConfig.templates
             : {};
-        if (Object.keys(templates).length < 1) {
-            return false;
-        }
-        return ThemeManager.getInstance().setTemplates(templates);
+        return ThemeManager.getInstance().setTheme({
+            templates: Object.assign({}, templates)
+        });
     }
 
     resolveComponentTransportParticipantFactory(factory = null) {

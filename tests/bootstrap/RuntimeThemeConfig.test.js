@@ -23,6 +23,7 @@ describe("RuntimeThemeConfig", () => {
             }
         });
 
+        expect(config.declared).toBe(true);
         expect(config.templates.Frame.html).toContain('data-ym-role="frame-root"');
         expect(config.templates.Frame.roles).toEqual({
             center: '[data-ym-role="frame-center"]'
@@ -32,7 +33,10 @@ describe("RuntimeThemeConfig", () => {
     });
 
     it("returns an empty template map when no theme config is declared", () => {
-        expect(normalizeRuntimeThemeConfig({}).templates).toEqual({});
+        expect(normalizeRuntimeThemeConfig({})).toEqual({
+            declared: false,
+            templates: {}
+        });
         expect(diagnoseRuntimeThemeConfig({})).toEqual({
             healthy: true,
             summary: {
@@ -42,6 +46,17 @@ describe("RuntimeThemeConfig", () => {
                 warnings: 0
             },
             issues: []
+        });
+    });
+
+    it("keeps explicit empty theme templates declared", () => {
+        expect(normalizeRuntimeThemeConfig({
+            theme: {
+                templates: {}
+            }
+        })).toEqual({
+            declared: true,
+            templates: {}
         });
     });
 
