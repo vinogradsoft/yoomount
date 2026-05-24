@@ -482,6 +482,24 @@
         return ensureSmokeBootstrap();
     }
 
+    function createSmokeReplayRecord(name, family, room, meta) {
+        return {
+            phase: 'send',
+            normalizedName: name,
+            family: family,
+            room: room,
+            raw: {
+                head: 'job',
+                body: {
+                    name: name,
+                    family: family,
+                    room: room,
+                    meta: meta != null && typeof meta === 'object' ? Object.assign({}, meta) : {}
+                }
+            }
+        };
+    }
+
     async function getPluginRuntimeDebugApi() {
         let debug = await getDebugApi();
         let plugins = debug && typeof debug === 'object' ? debug.plugins : null;
@@ -1098,6 +1116,123 @@
             report.replayPolicyAllowRoomsHasWorkspace === true &&
             report.replayPolicyAllowRoomsHasInspector === true &&
             report.replayPolicyContributionAllowsTabbedSelect === true;
+
+        return report;
+    }
+
+    async function t13ReplayInspectorTabsPreflight() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let recordReplay = debug && typeof debug === 'object' ? debug.recordReplay : null;
+        let target = {
+            pluginId: 'InspectorTabs',
+            instanceId: 'inspectorTabs'
+        };
+        let records = [
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.inspector.tabs', {
+                tabId: 'panel',
+                target: target,
+                messageId: 'smoke-inspector-select',
+                correlationId: 'smoke-inspector-tabs'
+            }),
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.left.tabs', {
+                tabId: 'panel',
+                target: target,
+                messageId: 'smoke-left-select',
+                correlationId: 'smoke-inspector-tabs'
+            })
+        ];
+        let preflight = recordReplay && typeof recordReplay.createPreflight === 'function'
+            ? recordReplay.createPreflight(records)
+            : null;
+        let summary = recordReplay && typeof recordReplay.createPreflightSummary === 'function'
+            ? recordReplay.createPreflightSummary(records)
+            : null;
+        let skipped = preflight && Array.isArray(preflight.skipped) ? preflight.skipped : [];
+        let skippedEntry = skipped[0] || null;
+        let routeDiagnostics = preflight && Array.isArray(preflight.routeDiagnostics) ? preflight.routeDiagnostics : [];
+        let routeEntry = routeDiagnostics[0] || null;
+        let routeSummary = routeEntry && routeEntry.routeSummary ? routeEntry.routeSummary : null;
+        let owner = routeSummary && routeSummary.owner ? routeSummary.owner : null;
+        let rooms = summary && summary.rooms ? summary.rooms : null;
+        let replayableRooms = rooms && rooms.replayable && Array.isArray(rooms.replayable.rooms)
+            ? rooms.replayable.rooms
+            : [];
+        let skippedRooms = rooms && rooms.skipped && Array.isArray(rooms.skipped.rooms)
+            ? rooms.skipped.rooms
+            : [];
+        let filter = summary && summary.filter ? summary.filter : null;
+        let allowRoomRules = filter &&
+            filter.roomMatches &&
+            filter.roomMatches.allow &&
+            Array.isArray(filter.roomMatches.allow.rules)
+            ? filter.roomMatches.allow.rules
+            : [];
+        let report = {
+            hasRecordReplayDebugApi: !!recordReplay,
+            hasCreatePreflight: !!(recordReplay && typeof recordReplay.createPreflight === 'function'),
+            hasCreatePreflightSummary: !!(recordReplay && typeof recordReplay.createPreflightSummary === 'function'),
+            preflightOk: preflight && typeof preflight === 'object' ? preflight.ok : null,
+            summaryOk: summary && typeof summary === 'object' ? summary.ok : null,
+            summaryStatus: summary && typeof summary === 'object' ? summary.status : null,
+            totalCount: summary && Number.isInteger(summary.totalCount) ? summary.totalCount : null,
+            replayableCount: summary && Number.isInteger(summary.replayableCount) ? summary.replayableCount : null,
+            skippedCount: summary && Number.isInteger(summary.skippedCount) ? summary.skippedCount : null,
+            blockingIssueCount: summary && Number.isInteger(summary.blockingIssueCount) ? summary.blockingIssueCount : null,
+            skippedReason: skippedEntry ? skippedEntry.reason : null,
+            skippedFilterReason: skippedEntry && skippedEntry.filterDecision ? skippedEntry.filterDecision.reason : null,
+            skippedRoom: skippedEntry ? skippedEntry.room : null,
+            routeDiagnosticCount: routeDiagnostics.length,
+            routeFound: routeSummary ? routeSummary.routeFound : null,
+            routeType: routeSummary ? routeSummary.routeType : null,
+            ownerPluginId: owner ? owner.pluginId : null,
+            ownerInstanceId: owner ? owner.instanceId : null,
+            replayableRoomCount: rooms && rooms.replayable ? rooms.replayable.roomCount : null,
+            skippedRoomCount: rooms && rooms.skipped ? rooms.skipped.roomCount : null,
+            replayableRooms: replayableRooms,
+            skippedRooms: skippedRooms,
+            allowRoomRules: allowRoomRules,
+            filterAllowedByCount: filter && Number.isInteger(filter.allowedByFilterCount) ? filter.allowedByFilterCount : null,
+            filterBlockedByCount: filter && Number.isInteger(filter.blockedByFilterCount) ? filter.blockedByFilterCount : null,
+            causalityPolicyErrorCount: summary && Number.isInteger(summary.causalityPolicyErrorCount)
+                ? summary.causalityPolicyErrorCount
+                : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRecordReplayDebugApi === true &&
+            report.hasCreatePreflight === true &&
+            report.hasCreatePreflightSummary === true &&
+            report.preflightOk === true &&
+            report.summaryOk === true &&
+            report.summaryStatus === 'ready' &&
+            report.totalCount === 2 &&
+            report.replayableCount === 1 &&
+            report.skippedCount === 1 &&
+            report.blockingIssueCount === 0 &&
+            report.skippedReason === 'not-allowlisted' &&
+            report.skippedFilterReason === 'room-not-allowed' &&
+            report.skippedRoom === 'workspace.left.tabs' &&
+            report.routeDiagnosticCount === 1 &&
+            report.routeFound === true &&
+            report.routeType === 'owner' &&
+            report.ownerPluginId === 'InspectorTabs' &&
+            report.ownerInstanceId === 'inspectorTabs' &&
+            report.replayableRoomCount === 1 &&
+            report.skippedRoomCount === 1 &&
+            report.replayableRooms.some(function (entry) {
+                return entry && entry.room === 'workspace.inspector.tabs' && entry.count === 1;
+            }) &&
+            report.skippedRooms.some(function (entry) {
+                return entry && entry.room === 'workspace.left.tabs' && entry.count === 1;
+            }) &&
+            report.allowRoomRules.some(function (entry) {
+                return entry && entry.rule === 'workspace.inspector.tabs' && entry.count === 1;
+            }) &&
+            report.filterAllowedByCount === 1 &&
+            report.filterBlockedByCount === 1 &&
+            report.causalityPolicyErrorCount === 0;
 
         return report;
     }
@@ -3420,6 +3555,7 @@
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't12-runtime-health': t12RuntimeHealth,
+        't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -3443,6 +3579,7 @@
             't11-public-api',
             't5-platform-bootstrap',
             't12-runtime-health',
+            't13-replay-inspector-tabs-preflight',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

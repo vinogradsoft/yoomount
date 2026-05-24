@@ -1084,7 +1084,11 @@ inline preset для комнаты `workspace.inspector.tabs`, чтобы ин�
 `causality-cycle` policy без отдельного registered preset module. Его runtime
 transport descriptors также явно ставят `recordable: true` и `replayable: true`,
 поэтому `runtime-plugin-definitions` policy pack может вывести default
-record/replay allowlist из самого component contract.
+record/replay allowlist из самого component contract. Smoke-сценарий
+`t13-replay-inspector-tabs-preflight` проверяет уже не только diagnostics:
+`TABBED_PANE_SELECT_TAB` в `workspace.inspector.tabs` попадает в replay plan и
+роутится в owner `InspectorTabs/inspectorTabs`, а та же команда из соседней
+room отсекается фильтром как `room-not-allowed`.
 
 Минимальный declarative contract для plugin manifest:
 
