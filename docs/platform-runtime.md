@@ -252,7 +252,12 @@ Built-in pack, например `theme.templatePack: "studio"`,
 replacement map: если тема объявлена, старые глобальные template registrations
 заменяются ровно этим набором; явный `theme.templates: {}` без pack-а очищает
 их. Если theme config отсутствует, ручная инициализация `ThemeManager` перед
-bootstrap сохраняется. `issues` является плоским нормализованным списком
+bootstrap сохраняется. Публичный runtime вход для авторов приложений -
+`Yoomount.theme`; там доступны `ThemeManager`, `createRoleTemplate`,
+diagnostics и built-in pack resolver. Template replacement применяется до
+создания frame/layout, поэтому действует и на компоненты, которые появляются
+глубже из `layout.children` или component state, например `Slot` из
+`Palettes.state.slots`. `issues` является плоским нормализованным списком
 проблем из assembly/layout/theme/routing/deferred/dispatch/collector checks, а
 `checks` сохраняет детальный drill-down. Для deferred-specific options можно передать
 `runtime.getHealth({ deferred: { includeOptional: true } })`. Health

@@ -30,6 +30,7 @@ import {
     WORKSPACE_HOST_CAPABILITY_DECLARATION
 } from "../../src/planning/WorkspaceCapabilityNames.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
+import {CUSTOM_SLOT_TEMPLATE_DESCRIPTOR} from "../support/customThemeDescriptors.js";
 
 class TestRoot extends Container {
 
@@ -275,6 +276,73 @@ describe("PlatformBootstrap", () => {
 
             expect(runtime.frame.getHtml().get().classList.contains("studio-page__frame")).toBe(true);
             expect(themeManager.getTemplate("Palettes").html).toContain('data-ym-role="panel-root"');
+        } finally {
+            if (runtime != null && runtime.frame != null) {
+                runtime.frame.setVisible(false);
+            }
+            themeManager.setTheme(previousTheme);
+        }
+    });
+
+    it("applies runtime theme template overrides to components created from layout state", () => {
+        let themeManager = ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+        let bootstrap = createThemeBootstrap();
+        let runtime = null;
+        let config = new RuntimeConfig({
+            jsonObject: {
+                theme: {
+                    templatePack: "studio",
+                    templates: {
+                        Slot: CUSTOM_SLOT_TEMPLATE_DESCRIPTOR
+                    }
+                },
+                layout: {
+                    children: [{
+                        component: "Palettes",
+                        role: "right",
+                        state: {
+                            position: "right",
+                            slots: [{
+                                id: "palette-custom",
+                                target: {
+                                    pluginId: "CustomPanel",
+                                    instanceId: null
+                                },
+                                children: [{
+                                    component: "TabbedPane",
+                                    role: "control",
+                                    state: {
+                                        contexts: [{
+                                            contextId: "custom-context",
+                                            title: "Custom"
+                                        }],
+                                        activeContextId: "custom-context"
+                                    }
+                                }]
+                            }]
+                        }
+                    }]
+                }
+            }
+        });
+
+        try {
+            themeManager.setTheme(null);
+
+            runtime = bootstrap.bootstrap(config);
+
+            let palettes = runtime.frame.getChildrenInRole("right")[0];
+            let slot = palettes.getSlotById("palette-custom");
+            let slotRoot = slot.getHtml().get();
+            let child = slot.getChildrenInRole("control")[0];
+
+            expect(themeManager.getTemplate("Slot")).toBe(config.getThemeConfig().templates.Slot);
+            expect(slotRoot.classList.contains("custom-slot")).toBe(true);
+            expect(slotRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(slotRoot.querySelector('[data-ym-role="slot-resize-handle"]')).toBeInstanceOf(Element);
+            expect(child).toBeInstanceOf(TabbedPane);
+            expect(child.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual(["Custom"]);
         } finally {
             if (runtime != null && runtime.frame != null) {
                 runtime.frame.setVisible(false);

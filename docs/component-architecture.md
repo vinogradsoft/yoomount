@@ -431,6 +431,10 @@ declared, bootstrap installs exactly that map; an explicitly empty object clears
 previous template registrations. If `theme.templates` is omitted, bootstrap does
 not touch templates registered programmatically before startup.
 
+Template replacement is applied before frame/layout construction. It therefore
+affects components created from `layout.children` and components created later
+from component state, such as `Slot` instances created by `Palettes.state.slots`.
+
 ### Overflow and layout helpers
 
 Overflow/layout helpers are allowed when they:

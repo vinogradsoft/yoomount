@@ -4,28 +4,7 @@ import {describe, expect, it} from "vitest";
 import * as bootstrapApi from "../../src/public/bootstrap.js";
 import * as componentsApi from "../../src/public/components.js";
 import * as themeApi from "../../src/public/theme.js";
-
-const CUSTOM_SLOT_TEMPLATE = {
-    html: '<article class="custom-slot" data-ym-role="slot-root" data-dnd-draggable>'
-        + '<div data-ym-role="slot-icon"></div>'
-        + '<header data-ym-role="slot-head"><strong data-ym-role="slot-title"></strong></header>'
-        + '<main data-ym-role="slot-content"></main>'
-        + '<button type="button" data-ym-role="slot-resize-handle"></button>'
-        + '</article>',
-    roles: {
-        head: '[data-ym-role="slot-head"]',
-        control: '[data-ym-role="slot-content"]'
-    },
-    defaultRole: "control",
-    requiredRoles: [
-        "slot-root",
-        "slot-icon",
-        "slot-head",
-        "slot-title",
-        "slot-content",
-        "slot-resize-handle"
-    ]
-};
+import {CUSTOM_SLOT_TEMPLATE_DESCRIPTOR} from "../support/customThemeDescriptors.js";
 
 describe("public theme API", () => {
 
@@ -48,7 +27,7 @@ describe("public theme API", () => {
         let previousTheme = themeManager.getTheme();
 
         try {
-            let slotTemplate = themeApi.createRoleTemplate(CUSTOM_SLOT_TEMPLATE);
+            let slotTemplate = themeApi.createRoleTemplate(CUSTOM_SLOT_TEMPLATE_DESCRIPTOR);
 
             themeManager.setTheme(null);
             expect(themeManager.setTemplate("Slot", slotTemplate)).toBe(true);
@@ -72,7 +51,7 @@ describe("public theme API", () => {
             theme: {
                 templatePack: "studio",
                 templates: {
-                    Slot: CUSTOM_SLOT_TEMPLATE
+                    Slot: CUSTOM_SLOT_TEMPLATE_DESCRIPTOR
                 }
             }
         });
@@ -83,7 +62,7 @@ describe("public theme API", () => {
         expect(themeApi.diagnoseRuntimeThemeConfig({
             theme: {
                 templates: {
-                    Slot: CUSTOM_SLOT_TEMPLATE
+                    Slot: CUSTOM_SLOT_TEMPLATE_DESCRIPTOR
                 }
             }
         })).toMatchObject({
