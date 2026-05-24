@@ -304,15 +304,21 @@ export default class Component {
     }
 
     unmountFromDom() {
-        this.ui.unmountFromDom(this);
+        return this.ui != null && typeof this.ui.unmountFromDom === "function"
+            ? this.ui.unmountFromDom(this) === true
+            : false;
     }
 
     mountToDom(role, index) {
-        this.ui.mountToDom(this, role, index);
+        return this.ui != null && typeof this.ui.mountToDom === "function"
+            ? this.ui.mountToDom(this, role, index) === true
+            : false;
     }
 
     isDomMounted() {
-        return this.ui.isDomMounted(this);
+        return this.ui != null && typeof this.ui.isDomMounted === "function"
+            ? this.ui.isDomMounted(this) === true
+            : false;
     }
 
     addDocumentChangedListener(listener) {

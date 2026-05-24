@@ -159,6 +159,9 @@ reaching into internals:
   `getChildrenInRole()`
 - document lifecycle APIs, such as `insertToDocument()`,
   `removeFromDocument()`, `isDocumentInserted()`, and document listeners
+- DOM service APIs, such as `unmountFromDom()`, `mountToDom()`, and
+  `isDomMounted()`, when a component needs temporary DOM-level interaction
+  without changing logical ownership
 - role and template APIs, such as `setRoleTemplate()` and role override methods
 - runtime contract APIs, such as `setRuntimeContract()`,
   `getRuntimeIdentity()`, transport descriptors, and capability declarations

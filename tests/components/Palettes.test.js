@@ -457,10 +457,13 @@ describe("Palettes", () => {
             .getElementById(palettes.getId())
             .querySelector('[data-ym-role="panel-slots"]');
 
-        first.unmountFromDom();
+        expect(first.isDomMounted()).toBe(true);
+        expect(first.unmountFromDom()).toBe(true);
+        expect(first.isDomMounted()).toBe(false);
         slotsContainer.insertBefore(ghost, slotsContainer.children[2]);
 
         expect(palettes.moveSlotToIndex("slot-a", 2)).toBe(true);
+        expect(first.isDomMounted()).toBe(true);
 
         let ids = Array.from(slotsContainer.children)
             .map((element) => element.id)

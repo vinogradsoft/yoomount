@@ -302,26 +302,29 @@ export default class ComponentUI {
 
     unmountFromDom(component) {
         let el = this.resolveElement(component);
-        if (el != null) {
-            component.html = $(el);
+        if (el == null) {
+            return false;
         }
-        if (el != null && el.parentNode != null) {
-            el.parentNode.removeChild(el);
+        component.html = $(el);
+        if (el.parentNode == null) {
+            return false;
         }
+        el.parentNode.removeChild(el);
+        return true;
     }
 
     mountToDom(component, role, index) {
         let parent = component.getParent();
         if (parent == null) {
-            return;
+            return false;
         }
         let target = parent.getUI().resolveRoleTarget(parent, role);
         if (target == null) {
-            return;
+            return false;
         }
         let el = this.resolveElement(component);
         if (el == null) {
-            return;
+            return false;
         }
         let children = Array.from(target.children);
         if (Number.isInteger(index) && index >= 0 && index < children.length) {
@@ -329,6 +332,7 @@ export default class ComponentUI {
         } else {
             target.appendChild(el);
         }
+        return true;
     }
 
     isDomMounted(component) {
