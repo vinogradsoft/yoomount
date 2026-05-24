@@ -12,7 +12,10 @@ export {default as PlatformBootstrap} from "../bootstrap/PlatformBootstrap";
 export {default as PluginCatalogManifestResolver} from "../bootstrap/PluginCatalogManifestResolver";
 export {default as PluginDefinitionCatalog} from "../bootstrap/PluginDefinitionCatalog";
 export {default as PluginManifestModuleLoader} from "../bootstrap/PluginManifestModuleLoader";
-export {default as ReplayPresetCatalog} from "../bootstrap/ReplayPresetCatalog";
+export {
+    default as ReplayPresetCatalog,
+    createReplayPresetFromConfig
+} from "../bootstrap/ReplayPresetCatalog";
 export {
     diagnosePluginAssemblyConfig,
     normalizePluginAssemblyConfig
@@ -35,6 +38,7 @@ export {
 export {
     normalizeRecordReplayConfig,
     normalizeRecordReplayDebugConfig,
+    normalizeReplayPresetConfig,
     normalizeReplayConfig,
     normalizeRecorderConfig,
     normalizeReplayPresetRefs,

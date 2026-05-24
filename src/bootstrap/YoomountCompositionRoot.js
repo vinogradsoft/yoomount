@@ -50,11 +50,14 @@ import {
     createRuntimeDebugApi,
     syncRuntimeDebugApi
 } from "./RuntimeDebugApi";
-import ReplayPresetCatalog from "./ReplayPresetCatalog";
+import ReplayPresetCatalog, {
+    createReplayPresetFromConfig
+} from "./ReplayPresetCatalog";
 import {
     normalizeRecordReplayConfig,
     normalizeRecordReplayDebugConfig,
     normalizeReplayConfig,
+    normalizeReplayPresetConfig,
     normalizeRecorderConfig,
     normalizeReplayPresetRefs,
     RECORD_REPLAY_RECORDABLE_PROFILES,
@@ -113,9 +116,11 @@ export function createBootstrapDebugApi() {
         PlatformBootstrap: PlatformBootstrap,
         JsonUrlConfigProvider: JsonUrlConfigProvider,
         ReplayPresetCatalog: ReplayPresetCatalog,
+        createReplayPresetFromConfig: createReplayPresetFromConfig,
         normalizeRecordReplayConfig: normalizeRecordReplayConfig,
         normalizeRecordReplayDebugConfig: normalizeRecordReplayDebugConfig,
         normalizeReplayConfig: normalizeReplayConfig,
+        normalizeReplayPresetConfig: normalizeReplayPresetConfig,
         normalizeRecorderConfig: normalizeRecorderConfig,
         normalizeReplayPresetRefs: normalizeReplayPresetRefs,
         RECORD_REPLAY_RECORDABLE_PROFILES: RECORD_REPLAY_RECORDABLE_PROFILES,

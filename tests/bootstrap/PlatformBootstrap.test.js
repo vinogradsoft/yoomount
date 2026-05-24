@@ -641,6 +641,128 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("wires project-level inline replay presets from env config", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = {
+            replayContributionRegistry: null,
+            replayConfig: null,
+            recorderConfig: null,
+            recordReplayDebugConfig: null,
+            setReplayContributionRegistry(registry) {
+                this.replayContributionRegistry = registry;
+            },
+            getReplayContributionRegistry() {
+                return this.replayContributionRegistry;
+            },
+            setReplayConfig(config) {
+                this.replayConfig = config;
+            },
+            getReplayConfig() {
+                return this.replayConfig;
+            },
+            setRecorderConfig(config) {
+                this.recorderConfig = config;
+            },
+            getRecorderConfig() {
+                return this.recorderConfig;
+            },
+            setRecordReplayDebugConfig(config) {
+                this.recordReplayDebugConfig = config;
+            }
+        };
+        let config = new RuntimeConfig({
+            jsonObject: {
+                automation: {
+                    recordReplay: {
+                        presets: [{
+                            id: "vector-room",
+                            macroRecordAllowlists: {
+                                default: ["SELECTION_CHANGED"],
+                                session: ["SELECTION_CHANGED", "SET_WIDTH"]
+                            },
+                            recorder: {
+                                allowFamilies: ["fact", "command"],
+                                allowRooms: ["editor.vector"]
+                            },
+                            replay: {
+                                allowRooms: ["editor.vector"],
+                                causalityPolicy: {
+                                    blockGraphWarnings: ["causality-cycle"]
+                                },
+                                remap: {
+                                    instanceIds: {
+                                        "vector-recorded": "vector-live"
+                                    }
+                                }
+                            }
+                        }],
+                        replay: {
+                            allowlistProfile: "session",
+                            delayMs: 5
+                        },
+                        recorder: {
+                            enabled: true,
+                            mode: "macro-record",
+                            allowlistProfile: "session"
+                        }
+                    }
+                }
+            }
+        });
+
+        bootstrap.applyRecordReplayAssembly(config, bus);
+
+        expect(bus.getReplayContributionRegistry().getPolicyPacks().map((pack) => pack.id)).toEqual([
+            "platform-ui",
+            "runtime-plugin-definitions",
+            "vector-room"
+        ]);
+        expect(bus.getReplayContributionRegistry().getDefaultMacroReplayAllowlist()).toEqual([
+            ...PLATFORM_UI_MACRO_ALLOWLIST,
+            "SELECTION_CHANGED"
+        ]);
+        expect(bus.getReplayContributionRegistry().getReplayPolicyConfig()).toMatchObject({
+            allow: PLATFORM_UI_MACRO_ALLOWLIST,
+            allowRooms: ["editor.vector"],
+            causalityPolicy: {
+                blockGraphWarnings: ["causality-cycle"]
+            }
+        });
+        expect(bus.getReplayContributionRegistry().getReplayRemapConfig()).toMatchObject({
+            instanceIds: {
+                "vector-recorded": "vector-live"
+            }
+        });
+        expect(bus.getReplayConfig()).toMatchObject({
+            allowlistProfile: "session",
+            allow: [
+                ...PLATFORM_UI_MACRO_ALLOWLIST,
+                "SELECTION_CHANGED",
+                "SET_WIDTH"
+            ],
+            allowRooms: ["editor.vector"],
+            delayMs: 5
+        });
+        expect(bus.getRecorderConfig()).toMatchObject({
+            enabled: true,
+            mode: "macro-record",
+            allowlistProfile: "session",
+            allow: [
+                ...PLATFORM_UI_MACRO_ALLOWLIST,
+                "SELECTION_CHANGED",
+                "SET_WIDTH"
+            ],
+            allowFamilies: ["fact", "command"],
+            allowRooms: ["editor.vector"]
+        });
+    });
+
     it("wires plugin manifest replay policies into the bus registry", () => {
         let bootstrap = new PlatformBootstrap({
             assetLoader: {

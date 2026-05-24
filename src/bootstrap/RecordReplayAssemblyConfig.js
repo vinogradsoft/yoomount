@@ -57,6 +57,94 @@ function normalizeStringArray(values = []) {
     return normalized;
 }
 
+function normalizeStringArrayMap(input = null) {
+    let source = isPlainObject(input) ? input : {};
+    let normalized = {};
+    let keys = Object.getOwnPropertyNames(source);
+
+    for (let i = 0; i < keys.length; i++) {
+        let key = normalizeNullableString(keys[i]);
+        if (key == null) {
+            continue;
+        }
+
+        let values = normalizeStringArray(source[key]);
+        if (values.length > 0) {
+            normalized[key] = values;
+        }
+    }
+
+    return normalized;
+}
+
+function hasValues(input = null) {
+    return input != null && typeof input === "object" && Object.getOwnPropertyNames(input).length > 0;
+}
+
+function hasReplayPresetDefinitionFields(input = null) {
+    return isPlainObject(input) && (
+        hasOwnProperty(input, "macroRecordAllowlists") ||
+        hasOwnProperty(input, "recorder") ||
+        hasOwnProperty(input, "replay")
+    );
+}
+
+function normalizeReplayPresetPolicySection(input = null, {
+    includeRemap = false
+} = {}) {
+    let source = isPlainObject(input) ? input : {};
+    let policy = {
+        allow: normalizeStringArray(source.allow),
+        recordableFamilies: normalizeStringArray(source.recordableFamilies),
+        allowFamilies: normalizeStringArray(source.allowFamilies),
+        allowRooms: normalizeStringArray(source.allowRooms),
+        excludeNames: normalizeStringArray(source.excludeNames),
+        excludeFamilies: normalizeStringArray(source.excludeFamilies),
+        excludeRooms: normalizeStringArray(source.excludeRooms)
+    };
+
+    if (hasOwnProperty(source, "causalityPolicy")) {
+        policy.causalityPolicy = normalizeBusCausalityPolicy(source.causalityPolicy);
+    }
+    if (includeRemap && hasOwnProperty(source, "remap")) {
+        policy.remap = normalizeBusReplayRemapConfig(source.remap);
+    }
+
+    return policy;
+}
+
+export function normalizeReplayPresetConfig(input = null) {
+    if (!isPlainObject(input)) {
+        return null;
+    }
+
+    let id = normalizeNullableString(input.id);
+    if (id == null) {
+        return null;
+    }
+
+    let preset = {
+        id: id
+    };
+    let macroRecordAllowlists = normalizeStringArrayMap(input.macroRecordAllowlists);
+    let recorder = normalizeReplayPresetPolicySection(input.recorder);
+    let replay = normalizeReplayPresetPolicySection(input.replay, {
+        includeRemap: true
+    });
+
+    if (hasValues(macroRecordAllowlists)) {
+        preset.macroRecordAllowlists = macroRecordAllowlists;
+    }
+    if (hasReplayPresetDefinitionFields(input) && hasOwnProperty(input, "recorder")) {
+        preset.recorder = recorder;
+    }
+    if (hasReplayPresetDefinitionFields(input) && hasOwnProperty(input, "replay")) {
+        preset.replay = replay;
+    }
+
+    return preset;
+}
+
 export function normalizeReplayPresetRefs(values = []) {
     let inputs = Array.isArray(values) ? values : [];
     let normalized = [];
@@ -72,9 +160,12 @@ export function normalizeReplayPresetRefs(values = []) {
             continue;
         }
 
-        normalized.push({
-            id: id
-        });
+        normalized.push(hasReplayPresetDefinitionFields(input)
+            ? normalizeReplayPresetConfig(input)
+            : {
+                id: id
+            }
+        );
         seen.add(id);
     }
 

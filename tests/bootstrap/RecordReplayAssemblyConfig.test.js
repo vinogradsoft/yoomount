@@ -17,7 +17,25 @@ describe("RecordReplayAssemblyConfig", () => {
                     id: "workspace"
                 },
                 {
-                    id: "document"
+                    id: "document",
+                    macroRecordAllowlists: {
+                        session: ["DOCUMENT_OPEN", "DOCUMENT_SAVE", "DOCUMENT_OPEN"]
+                    },
+                    recorder: {
+                        allowFamilies: ["command", "command"],
+                        allowRooms: ["workspace.document"]
+                    },
+                    replay: {
+                        allowRooms: ["workspace.document"],
+                        remap: {
+                            instanceIds: {
+                                "doc-recorded": "doc-live"
+                            }
+                        },
+                        causalityPolicy: {
+                            blockGraphWarnings: ["causality-cycle"]
+                        }
+                    }
                 }
             ],
             replay: {
@@ -64,7 +82,44 @@ describe("RecordReplayAssemblyConfig", () => {
         expect(normalized).toEqual({
             presets: [
                 {id: "workspace"},
-                {id: "document"}
+                {
+                    id: "document",
+                    macroRecordAllowlists: {
+                        session: ["DOCUMENT_OPEN", "DOCUMENT_SAVE"]
+                    },
+                    recorder: {
+                        allow: [],
+                        recordableFamilies: [],
+                        allowFamilies: ["command"],
+                        allowRooms: ["workspace.document"],
+                        excludeNames: [],
+                        excludeFamilies: [],
+                        excludeRooms: []
+                    },
+                    replay: {
+                        allow: [],
+                        recordableFamilies: [],
+                        allowFamilies: [],
+                        allowRooms: ["workspace.document"],
+                        excludeNames: [],
+                        excludeFamilies: [],
+                        excludeRooms: [],
+                        remap: {
+                            contextIds: {},
+                            instanceIds: {
+                                "doc-recorded": "doc-live"
+                            },
+                            rules: []
+                        },
+                        causalityPolicy: {
+                            mode: "throw",
+                            maxRepeatedSignaturePerCorrelation: 32,
+                            maxTrackedCorrelations: 256,
+                            maxTrackedMessagesPerCorrelation: 512,
+                            blockGraphWarnings: ["causality-cycle"]
+                        }
+                    }
+                }
             ],
             replay: {
                 allowlistProfile: "session",

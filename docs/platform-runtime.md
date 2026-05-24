@@ -1027,6 +1027,58 @@ Replay/macro должен работать с semantic messages, а не с DOM 
 `manifest.replay` не должен добавляться пустой секцией: пустая секция не меняет
 поведение и только создает ложное ощущение активной политики.
 
+Project-level replay preset можно объявить прямо в
+`automation.recordReplay.presets`. Строка или объект только с `id` остается
+ссылкой на заранее зарегистрированный preset, а объект с `recorder`, `replay`
+или `macroRecordAllowlists` становится inline env preset-ом и превращается в
+обычный replay policy pack. Это тот же механизм, что и programmatic presets:
+`macroRecordAllowlists` задает named allowlist profiles, `recorder` и `replay`
+используют тот же policy словарь, что `automation.recordReplay.recorder/replay`,
+а `replay.remap` попадает в `getReplayRemapConfig()`.
+
+```json
+{
+    "automation": {
+        "recordReplay": {
+            "presets": [{
+                "id": "vector-room",
+                "macroRecordAllowlists": {
+                    "default": ["SELECTION_CHANGED"],
+                    "session": ["SELECTION_CHANGED", "SET_WIDTH"]
+                },
+                "recorder": {
+                    "allowFamilies": ["fact", "command"],
+                    "allowRooms": ["editor.vector"]
+                },
+                "replay": {
+                    "allowRooms": ["editor.vector"],
+                    "causalityPolicy": {
+                        "blockGraphWarnings": ["causality-cycle"]
+                    },
+                    "remap": {
+                        "instanceIds": {
+                            "vector-recorded": "vector-live"
+                        }
+                    }
+                }
+            }],
+            "replay": {
+                "allowlistProfile": "session"
+            },
+            "recorder": {
+                "enabled": true,
+                "allowlistProfile": "session"
+            }
+        }
+    }
+}
+```
+
+Inline preset не вводит второй способ routing/replay настройки: после
+нормализации он становится обычным `ReplayContributionRegistry` policy pack, а
+env `automation.recordReplay.recorder/replay` остается явным override поверх
+его defaults.
+
 Минимальный declarative contract для plugin manifest:
 
 ```json
