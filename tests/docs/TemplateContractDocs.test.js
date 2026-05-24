@@ -47,4 +47,15 @@ describe("Template contract docs", () => {
         expect(missingRoles).toEqual([]);
     });
 
+    it("documents the public template replacement flow", () => {
+        let contract = readTemplateContract();
+
+        expect(contract).toContain("Yoomount.theme.ThemeManager");
+        expect(contract).toContain("Yoomount.theme.createRoleTemplate");
+        expect(contract).toContain("Yoomount.theme.diagnoseRuntimeThemeConfig");
+        expect(contract).toContain('"templatePack": "studio"');
+        expect(contract).toContain('"templates"');
+        expect(contract).toContain("slot-resize-handle");
+    });
+
 });

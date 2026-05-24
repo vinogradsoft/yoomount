@@ -302,3 +302,84 @@ When replacing a template:
 3. Keep DnD markers on the owner component's own DOM, not inside child roots.
 4. Verify DOM behavior through tests/smoke, not by matching old wrappers.
 5. Do not preserve old CSS classes unless the new CSS actually needs them.
+
+### Programmatic initialization
+
+Use `Yoomount.theme` before constructing the affected components:
+
+```js
+const slotTemplate = Yoomount.theme.createRoleTemplate({
+    html: `
+        <article class="my-slot" data-ym-role="slot-root" data-dnd-draggable>
+            <div data-ym-role="slot-icon"></div>
+            <header data-ym-role="slot-head">
+                <strong data-ym-role="slot-title"></strong>
+            </header>
+            <main data-ym-role="slot-content"></main>
+            <button type="button" data-ym-role="slot-resize-handle"></button>
+        </article>
+    `,
+    roles: {
+        head: '[data-ym-role="slot-head"]',
+        control: '[data-ym-role="slot-content"]'
+    },
+    defaultRole: "control",
+    requiredRoles: [
+        "slot-root",
+        "slot-icon",
+        "slot-head",
+        "slot-title",
+        "slot-content",
+        "slot-resize-handle"
+    ]
+});
+
+Yoomount.theme.ThemeManager.getInstance().setTemplate("Slot", slotTemplate);
+```
+
+The template key is the component type name. This replacement applies to new
+instances created after registration. Existing runtime rebuild APIs are separate
+component behavior and should not be used as the normal theme-loading path.
+
+### Runtime config initialization
+
+The same replacement can be declared in JSON:
+
+```json
+{
+  "theme": {
+    "templatePack": "studio",
+    "templates": {
+      "Slot": {
+        "html": "<article class=\"my-slot\" data-ym-role=\"slot-root\" data-dnd-draggable><div data-ym-role=\"slot-icon\"></div><header data-ym-role=\"slot-head\"><strong data-ym-role=\"slot-title\"></strong></header><main data-ym-role=\"slot-content\"></main><button type=\"button\" data-ym-role=\"slot-resize-handle\"></button></article>",
+        "roles": {
+          "head": "[data-ym-role=\"slot-head\"]",
+          "control": "[data-ym-role=\"slot-content\"]"
+        },
+        "defaultRole": "control",
+        "requiredRoles": [
+          "slot-root",
+          "slot-icon",
+          "slot-head",
+          "slot-title",
+          "slot-content",
+          "slot-resize-handle"
+        ]
+      }
+    }
+  }
+}
+```
+
+`templatePack` is expanded first; explicit `theme.templates` entries override
+the pack. Omit `theme.templates` when programmatic initialization should stay in
+effect. Declare `theme.templates: {}` only when the app intentionally clears all
+previous template registrations.
+
+### Validation
+
+`Yoomount.theme.diagnoseRuntimeThemeConfig(config)` validates descriptors before
+bootstrap. It checks non-empty HTML, selector validity, and required role
+presence when a DOM parser is available. A descriptor that moves a child host
+must update `roles`; a descriptor that only restyles wrappers should keep roles
+unchanged.
