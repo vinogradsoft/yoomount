@@ -16,6 +16,7 @@ import * as bootstrapApi from "../public/bootstrap";
 import * as busApi from "../public/bus";
 import * as componentsApi from "../public/components";
 import * as planningApi from "../public/planning";
+import * as themeApi from "../public/theme";
 import {classifyBusEnvelope, classifyBusMessage} from "../bus/BusMessageClassifier";
 import ComponentFactory from "./ComponentFactory";
 import {createBusReplayPreflight, replayBusRecords} from "../bus/BusReplay";
@@ -106,6 +107,7 @@ export function createBootstrapDebugApi() {
         bootstrap: bootstrapApi,
         bus: busApi,
         components: componentsApi,
+        theme: themeApi,
         planning: planningApi,
         ComponentFactory: ComponentFactory,
         PlatformBootstrap: PlatformBootstrap,

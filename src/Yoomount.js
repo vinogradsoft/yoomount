@@ -12,6 +12,7 @@ import * as bootstrapApi from "./public/bootstrap";
 import * as busApi from "./public/bus";
 import * as componentsApi from "./public/components";
 import * as planningApi from "./public/planning";
+import * as themeApi from "./public/theme";
 
 let appApi = {
     createBootstrapDebugApi,
@@ -29,6 +30,7 @@ export {
     bootstrapApi as bootstrap,
     busApi as bus,
     componentsApi as components,
+    themeApi as theme,
     createBootstrapDebugApi,
     createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,

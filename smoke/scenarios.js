@@ -720,6 +720,13 @@
             hasCreateBusReplayFilterSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayFilterSummary) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
+            hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
+            hasThemeCreateRoleTemplate: typeof (yoomount && yoomount.theme && yoomount.theme.createRoleTemplate) === 'function',
+            hasThemeDiagnostics: typeof (yoomount && yoomount.theme && yoomount.theme.diagnoseRuntimeThemeConfig) === 'function',
+            hasThemePackResolver: typeof (yoomount && yoomount.theme && yoomount.theme.resolveRuntimeThemePackTemplateDescriptors) === 'function',
+            studioThemeStyleHref: yoomount && yoomount.theme
+                ? yoomount.theme.STUDIO_THEME_STYLE_HREF
+                : null,
             hasActiveDocumentRouter: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentRouter) === 'function',
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
             hasActiveDocumentMenuBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentMenuBinder) === 'function',
@@ -753,6 +760,7 @@
             debugBootstrapMirrorsYoomount: yoomount && debug && yoomount.bootstrap.PlatformBootstrap === debug.bootstrap.PlatformBootstrap,
             debugBusMirrorsYoomount: yoomount && debug && yoomount.bus.Bus === debug.bus.Bus,
             debugComponentsMirrorsYoomount: yoomount && debug && yoomount.components.TabbedPane === debug.components.TabbedPane,
+            debugThemeMirrorsYoomount: yoomount && debug && yoomount.theme.ThemeManager === debug.theme.ThemeManager,
             debugContributionBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentContributionBinder === debug.components.ActiveDocumentContributionBinder,
             debugMenuBinderMirrorsYoomount: yoomount && debug && yoomount.components.ActiveDocumentMenuBinder === debug.components.ActiveDocumentMenuBinder,
             debugPlanningMirrorsYoomount: yoomount && debug && yoomount.planning.PlanRequestBuilder === debug.planning.PlanRequestBuilder,
@@ -799,6 +807,11 @@
             report.hasCreateBusReplayFilterSummary === true &&
             report.hasCreateBusReplayPreflightSummary === true &&
             report.hasComponentsNamespace === true &&
+            report.hasThemeNamespace === true &&
+            report.hasThemeCreateRoleTemplate === true &&
+            report.hasThemeDiagnostics === true &&
+            report.hasThemePackResolver === true &&
+            report.studioThemeStyleHref === '/src/themes/studio/style.css' &&
             report.hasActiveDocumentRouter === false &&
             report.hasActiveDocumentContributionBinder === false &&
             report.hasActiveDocumentMenuBinder === false &&
@@ -832,6 +845,7 @@
             report.debugBootstrapMirrorsYoomount === true &&
             report.debugBusMirrorsYoomount === true &&
             report.debugComponentsMirrorsYoomount === true &&
+            report.debugThemeMirrorsYoomount === true &&
             report.debugContributionBinderMirrorsYoomount === true &&
             report.debugMenuBinderMirrorsYoomount === true &&
             report.debugPlanningMirrorsYoomount === true &&

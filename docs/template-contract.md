@@ -13,6 +13,11 @@ The repository includes a built-in `studio` template pack under
 `theme.templatePack: "studio"`; the pack still expands to normal
 `RoleTemplate` descriptors and follows this contract.
 
+Application code can reach the same theming surface through the public
+`Yoomount.theme` namespace: `ThemeManager`, `createRoleTemplate`,
+runtime theme diagnostics, the built-in pack resolver, and the studio pack
+descriptors are exported there for initialization-time template replacement.
+
 ## Marker kinds
 
 ### `data-ym-role`

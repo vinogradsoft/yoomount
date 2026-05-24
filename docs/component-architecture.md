@@ -368,10 +368,10 @@ lifecycle (`install`, `insert`, `rebuild`, `remove`, `uninstall`).
 ### Template Replacement
 
 Platform users may replace component templates during application initialization
-through `ThemeManager` template registration:
+through the public theme API:
 
 ```js
-ThemeManager.getInstance().setTemplate("Frame", createRoleTemplate({
+Yoomount.theme.ThemeManager.getInstance().setTemplate("Frame", Yoomount.theme.createRoleTemplate({
     html: "...",
     roles: {
         center: '[data-ym-role="frame-center"]'
@@ -380,6 +380,10 @@ ThemeManager.getInstance().setTemplate("Frame", createRoleTemplate({
     requiredRoles: ["frame-root", "frame-center"]
 }));
 ```
+
+Direct module imports of `ThemeManager` and `createRoleTemplate` remain useful
+inside platform code, but application/plugin authors should treat
+`Yoomount.theme` as the stable public namespace.
 
 This is intended for initialization/configuration. Runtime `setRoleTemplate()`
 is a separate rebuild path and should not become the primary theming mechanism.
