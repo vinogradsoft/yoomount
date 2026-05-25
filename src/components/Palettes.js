@@ -535,6 +535,42 @@ export default class Palettes extends Panel {
         return null;
     }
 
+    getSelectedSlotDescriptor() {
+        let selectedModel = this.getSelectedModel();
+        let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
+            ? selectedModel.getSelectedIndex()
+            : -1;
+        let slot = this.getSlot(selectedIndex);
+        return createSlotDescriptor(slot, selectedIndex, this);
+    }
+
+    getActivePluginBindingDescriptor() {
+        let selected = this.getSelectedSlotDescriptor();
+        let slot = selected != null && typeof selected.id === "string"
+            ? this.getSlotById(selected.id)
+            : null;
+        let container = slot != null && typeof slot.getPlugin === "function"
+            ? slot.getPlugin()
+            : null;
+        let plugin = container != null && typeof container.getPlugin === "function"
+            ? container.getPlugin()
+            : null;
+        let runtimeProfile = container != null && typeof container.getRuntimeProfile === "function"
+            ? container.getRuntimeProfile()
+            : null;
+        let pluginName = plugin != null && typeof plugin.getName === "function"
+            ? plugin.getName()
+            : null;
+
+        return {
+            slotId: selected != null ? selected.id : null,
+            target: selected != null && selected.target != null ? cloneConfigValue(selected.target) : null,
+            bound: plugin != null,
+            pluginName: pluginName,
+            runtimeProfile: runtimeProfile
+        };
+    }
+
     canMoveSlotToIndex(slotId, index) {
         let sourceIndex = this.getSlotIndexById(slotId);
         if (sourceIndex === -1 || !Number.isInteger(index)) {
@@ -722,13 +758,7 @@ export default class Palettes extends Panel {
     }
 
     setPosition(position) {
-        let changed = super.setPosition(position);
-        if (!changed) {
-            return false;
-        }
-
-        this.clearSelection(); // TODO: и что получается изменена позиция и выделение пропало?!
-        return true;
+        return super.setPosition(position);
     }
 
     setSizeMode(sizeMode) {
@@ -740,7 +770,6 @@ export default class Palettes extends Panel {
         this.sizeMode = sizeMode;
         let event = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
         this.contextSupport.getSupport(this).executeEvent(event);
-        this.clearSelection();
         return true;
     }
 

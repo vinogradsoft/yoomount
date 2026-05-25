@@ -413,6 +413,104 @@ describe("Palettes", () => {
         });
     });
 
+    it("exposes selected slot and binding state through root descriptors", () => {
+        let livePlugin = {
+            getName() {
+                return "AlphaPanel";
+            },
+            getTitle() {
+                return "Alpha Panel";
+            },
+            getHtml() {
+                return "<section>Alpha Panel</section>";
+            }
+        };
+        let resolver = {
+            resolve: vi.fn(() => livePlugin),
+            getPresentation: vi.fn(() => ({
+                title: "Alpha Panel"
+            }))
+        };
+        let palettes = new Palettes();
+        palettes.bus = {
+            getPluginReferenceResolver() {
+                return resolver;
+            },
+            getSender() {
+                return {
+                    sendMessage() {
+                        return true;
+                    }
+                };
+            }
+        };
+
+        expect(palettes.getSelectedSlotDescriptor()).toBe(null);
+        expect(palettes.getActivePluginBindingDescriptor()).toEqual({
+            slotId: null,
+            target: null,
+            bound: false,
+            pluginName: null,
+            runtimeProfile: null
+        });
+
+        palettes.togglePlugin({
+            pluginId: "AlphaPanel",
+            instanceId: "alphaPanel"
+        });
+        let slot = palettes.getSlotByPluginRef({
+            pluginId: "AlphaPanel",
+            instanceId: "alphaPanel"
+        });
+        palettes.selectSlotById(slot.getId());
+
+        expect(palettes.getSelectedSlotDescriptor()).toMatchObject({
+            id: slot.getId(),
+            target: {
+                pluginId: "AlphaPanel",
+                instanceId: "alphaPanel"
+            },
+            selected: true,
+            label: "Alpha Panel",
+            pluginBound: true
+        });
+        expect(palettes.getActivePluginBindingDescriptor()).toMatchObject({
+            slotId: slot.getId(),
+            target: {
+                pluginId: "AlphaPanel",
+                instanceId: "alphaPanel"
+            },
+            bound: true,
+            pluginName: "AlphaPanel",
+            runtimeProfile: "panel-docked"
+        });
+    });
+
+    it("keeps selected slot when panel layout mode changes", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+
+        slot.setId("slot-a");
+        palettes.applySlotPresentation(slot, {
+            pluginId: "Alpha",
+            instanceId: "alphaPanel"
+        });
+        palettes.add(slot);
+        palettes.selectSlotById("slot-a");
+
+        expect(palettes.setPosition("left")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(slot.isSelected()).toBe(true);
+
+        expect(palettes.setSizeMode("min")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(slot.isSelected()).toBe(true);
+
+        expect(palettes.setSizeMode("normal")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(slot.isSelected()).toBe(true);
+    });
+
     it("passes placement target payloads through the transport adapter", () => {
         let palettes = new Palettes();
         let adapter = new PalettesTransportAdapter(palettes);
