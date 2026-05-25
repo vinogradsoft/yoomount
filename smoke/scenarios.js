@@ -1049,6 +1049,10 @@
             : null;
         let summary = health && typeof health === 'object' ? health.summary : null;
         let checks = health && typeof health === 'object' ? health.checks : null;
+        let routingCheck = checks && checks.routing ? checks.routing : null;
+        let routingSummary = routingCheck && routingCheck.summary ? routingCheck.summary : null;
+        let routeTable = routingCheck && routingCheck.diagnostics ? routingCheck.diagnostics : null;
+        let routeCoverage = routeTable && routeTable.coverage ? routeTable.coverage : null;
         let issues = health && typeof health === 'object' ? health.issues : null;
         let replayPolicyDiagnostics = runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'
             ? runtime.getReplayPolicyDiagnostics()
@@ -1094,6 +1098,35 @@
             themeIssues: summary && Number.isInteger(summary.themeIssues) ? summary.themeIssues : null,
             dispatchErrors: summary && Number.isInteger(summary.dispatchErrors) ? summary.dispatchErrors : null,
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
+            routeCount: summary && Number.isInteger(summary.routeCount) ? summary.routeCount : null,
+            routeRoomCount: summary && Number.isInteger(summary.routeRoomCount) ? summary.routeRoomCount : null,
+            unscopedRouteCount: summary && Number.isInteger(summary.unscopedRouteCount)
+                ? summary.unscopedRouteCount
+                : null,
+            unscopedSubscriptionRouteCount: summary && Number.isInteger(summary.unscopedSubscriptionRouteCount)
+                ? summary.unscopedSubscriptionRouteCount
+                : null,
+            globalSubscriptionRouteCount: summary && Number.isInteger(summary.globalSubscriptionRouteCount)
+                ? summary.globalSubscriptionRouteCount
+                : null,
+            routingRouteCount: routingSummary && Number.isInteger(routingSummary.routeCount)
+                ? routingSummary.routeCount
+                : null,
+            routingUnscopedRouteCount: routingSummary && Number.isInteger(routingSummary.unscopedRouteCount)
+                ? routingSummary.unscopedRouteCount
+                : null,
+            routingGlobalSubscriptionRouteCount:
+                routingSummary && Number.isInteger(routingSummary.globalSubscriptionRouteCount)
+                    ? routingSummary.globalSubscriptionRouteCount
+                    : null,
+            hasRouteCoverage: !!routeCoverage,
+            routeCoverageUnscopedRouteCount: routeCoverage && Array.isArray(routeCoverage.unscopedRoutes)
+                ? routeCoverage.unscopedRoutes.length
+                : null,
+            routeCoverageGlobalSubscriptionRouteCount:
+                routeCoverage && Array.isArray(routeCoverage.globalSubscriptionRoutes)
+                    ? routeCoverage.globalSubscriptionRoutes.length
+                    : null,
             replayPolicyPackCount: summary && Number.isInteger(summary.replayPolicyPackCount) ? summary.replayPolicyPackCount : null,
             replayAllowlistCount: summary && Number.isInteger(summary.replayAllowlistCount) ? summary.replayAllowlistCount : null,
             replayCausalityPolicyPolicyPack: summary ? summary.replayCausalityPolicyPolicyPack : null,
@@ -1138,6 +1171,17 @@
             report.themeIssues === 0 &&
             report.dispatchErrors === 0 &&
             report.diagnosticErrors === 0 &&
+            Number.isInteger(report.routeCount) &&
+            Number.isInteger(report.routeRoomCount) &&
+            Number.isInteger(report.unscopedRouteCount) &&
+            Number.isInteger(report.unscopedSubscriptionRouteCount) &&
+            Number.isInteger(report.globalSubscriptionRouteCount) &&
+            report.routingRouteCount === report.routeCount &&
+            report.routingUnscopedRouteCount === report.unscopedRouteCount &&
+            report.routingGlobalSubscriptionRouteCount === report.globalSubscriptionRouteCount &&
+            report.hasRouteCoverage === true &&
+            Number.isInteger(report.routeCoverageUnscopedRouteCount) &&
+            Number.isInteger(report.routeCoverageGlobalSubscriptionRouteCount) &&
             report.replayPolicyPackCount >= 4 &&
             report.replayAllowlistCount >= 4 &&
             report.replayCausalityPolicyPolicyPack === true &&

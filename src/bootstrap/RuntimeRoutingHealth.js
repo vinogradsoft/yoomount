@@ -2,6 +2,11 @@ function countIssuesBySeverity(issues = [], severity) {
     return issues.filter((issue) => issue != null && issue.severity === severity).length;
 }
 
+function resolveDiagnosticSummaryNumber(summary = null, key) {
+    let value = summary != null && typeof summary === "object" ? summary[key] : null;
+    return Number.isFinite(value) ? value : 0;
+}
+
 function hasRuntimeIdentity(identity = null) {
     return identity != null
         && typeof identity === "object"
@@ -115,6 +120,32 @@ function appendPublisherIdentityIssues(issues, route, routeIndex) {
     }
 }
 
+function createRouteTableSummary(routeTable = null) {
+    return {
+        routeCount: resolveDiagnosticSummaryNumber(routeTable, "routeCount"),
+        routeRoomCount: resolveDiagnosticSummaryNumber(routeTable, "roomCount"),
+        ownerRouteCount: resolveDiagnosticSummaryNumber(routeTable, "ownerRouteCount"),
+        fanOutRouteCount: resolveDiagnosticSummaryNumber(routeTable, "fanOutRouteCount"),
+        unknownRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unknownRouteCount"),
+        unscopedRouteCount: resolveDiagnosticSummaryNumber(routeTable, "unscopedRouteCount"),
+        subscriptionRouteCount: resolveDiagnosticSummaryNumber(routeTable, "subscriptionRouteCount"),
+        subscriptionSubscriberCount: resolveDiagnosticSummaryNumber(routeTable, "subscriptionSubscriberCount"),
+        unscopedSubscriptionRouteCount: resolveDiagnosticSummaryNumber(
+            routeTable,
+            "unscopedSubscriptionRouteCount"
+        ),
+        unscopedSubscriptionSubscriberCount: resolveDiagnosticSummaryNumber(
+            routeTable,
+            "unscopedSubscriptionSubscriberCount"
+        ),
+        globalSubscriptionRouteCount: resolveDiagnosticSummaryNumber(routeTable, "globalSubscriptionRouteCount"),
+        globalSubscriptionSubscriberCount: resolveDiagnosticSummaryNumber(
+            routeTable,
+            "globalSubscriptionSubscriberCount"
+        )
+    };
+}
+
 export function createRoutingHealthDiagnostics(routeTable = null) {
     let routes = routeTable != null && Array.isArray(routeTable.routes)
         ? routeTable.routes
@@ -145,11 +176,11 @@ export function createRoutingHealthDiagnostics(routeTable = null) {
     let warnings = countIssuesBySeverity(issues, "warning");
     return {
         healthy: errors === 0,
-        summary: {
+        summary: Object.assign(createRouteTableSummary(routeTable), {
             issues: issues.length,
             errors: errors,
             warnings: warnings
-        },
+        }),
         issues: issues
     };
 }
