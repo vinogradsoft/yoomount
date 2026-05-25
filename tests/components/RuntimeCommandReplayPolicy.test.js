@@ -44,6 +44,7 @@ import Slot from "../../src/components/Slot.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
 import {
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
@@ -133,11 +134,28 @@ describe("runtime command replay policy", () => {
 
     it("contributes semantic component commands from runtime definitions", () => {
         let registry = new PluginDefinitionRegistry();
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
         registry.upsert(createRuntimePluginDefinitionDescriptor(
             new PalettesTransportAdapter(new Palettes())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
             new InstrumentsTransportAdapter(new Instruments())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new TabbedPaneTransportAdapter(tabbedPane)
         ));
 
         let bus = {
@@ -170,6 +188,14 @@ describe("runtime command replay policy", () => {
             .toContain(INSTRUMENTS_MOVE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(INSTRUMENTS_MOVE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TABBED_PANE_SELECT_TAB);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TABBED_PANE_SELECT_TAB);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .not.toContain(TABBED_PANE_ACTIVE_CONTEXT_CHANGED);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .not.toContain(TABBED_PANE_ACTIVE_CONTEXT_CHANGED);
     });
 
     it("records and replays real component intents without visual interaction noise", async () => {
