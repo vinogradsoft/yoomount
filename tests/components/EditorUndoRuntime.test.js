@@ -1,5 +1,12 @@
 import {describe, expect, it, vi} from "vitest";
+import BusRouter from "../../src/bus/BusRouter.js";
 import EditorUndoRuntime, {EDITOR_UNDO_ENTRY_TYPES} from "../../src/components/EditorUndoRuntime.js";
+import {
+    EDITOR_UNDO_CAPTURE_SNAPSHOT,
+    EDITOR_UNDO_COMMAND_FAMILY,
+    EDITOR_UNDO_FACT_FAMILY,
+    EDITOR_UNDO_SNAPSHOT_CAPTURED
+} from "../../src/components/EditorUndoRuntimeIntentNames.js";
 import Snapshot from "../../src/components/Snapshot.js";
 
 describe("EditorUndoRuntime", () => {
@@ -124,6 +131,125 @@ describe("EditorUndoRuntime", () => {
         expect(runtime.dispatch("size", {contextId: "ctx-1"})).toBe(7);
         expect(runtime.size).toHaveBeenCalledWith({contextId: "ctx-1"}, {route: undefined});
         expect(runtime.dispatch("unknown", {})).toBe(null);
+    });
+
+    it("accepts semantic capture commands through addressable owner routing", () => {
+        let captured = new Snapshot(201, {title: "A1"}, "capture-a1");
+        let alphaHistory = {
+            captureOf: vi.fn(() => captured)
+        };
+        let bravoHistory = {
+            captureOf: vi.fn()
+        };
+        let alpha = new EditorUndoRuntime({
+            instanceId: "undo-alpha",
+            room: "workspace.undo",
+            historyRuntime: alphaHistory
+        });
+        let bravo = new EditorUndoRuntime({
+            instanceId: "undo-bravo",
+            room: "workspace.undo",
+            historyRuntime: bravoHistory
+        });
+        let router = new BusRouter();
+
+        router.registerPlugin(alpha);
+        router.registerPlugin(bravo);
+
+        expect(alpha.getTransportMessageDescriptors().accept[EDITOR_UNDO_CAPTURE_SNAPSHOT]).toMatchObject({
+            family: EDITOR_UNDO_COMMAND_FAMILY,
+            room: "workspace.undo",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+
+        router.dispatch({
+            name: EDITOR_UNDO_CAPTURE_SNAPSHOT,
+            family: EDITOR_UNDO_COMMAND_FAMILY,
+            room: "workspace.undo",
+            meta: {
+                target: {
+                    pluginId: "EditorUndoRuntime",
+                    instanceId: "undo-alpha"
+                },
+                payload: {
+                    contextId: "ctx-alpha",
+                    state: {
+                        title: "A1"
+                    },
+                    messageKey: "capture-a1",
+                    time: 201
+                }
+            }
+        });
+
+        expect(alphaHistory.captureOf).toHaveBeenCalledWith("ctx-alpha", {title: "A1"}, "capture-a1", 201);
+        expect(bravoHistory.captureOf).not.toHaveBeenCalled();
+    });
+
+    it("publishes serializable undo facts through transport sender without local listeners", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let captured = new Snapshot(301, {title: "A2"}, "capture-a2");
+        let runtime = new EditorUndoRuntime({
+            sessionId: "sess-facts",
+            documentType: "template",
+            resourceRef: "resource:facts",
+            instanceId: "undo-facts",
+            room: "workspace.undo",
+            historyRuntime: {
+                captureOf: vi.fn(() => captured)
+            }
+        });
+        let router = new BusRouter();
+
+        router.setSender(sender);
+        router.registerPlugin(runtime);
+        runtime.capture({
+            contextId: "ctx-facts",
+            state: {
+                title: "A2"
+            },
+            messageKey: "capture-a2",
+            time: 301
+        });
+
+        expect(runtime.getTransportMessageDescriptors().publish[EDITOR_UNDO_SNAPSHOT_CAPTURED]).toMatchObject({
+            family: EDITOR_UNDO_FACT_FAMILY,
+            room: "workspace.undo",
+            semantic: "semantic",
+            transient: false
+        });
+        expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+        expect(sender.sendMessage.mock.calls[0][0].body).toMatchObject({
+            name: EDITOR_UNDO_SNAPSHOT_CAPTURED,
+            family: EDITOR_UNDO_FACT_FAMILY,
+            room: "workspace.undo",
+            semantic: "semantic",
+            transient: false,
+            meta: {
+                source: {
+                    pluginId: "EditorUndoRuntime",
+                    instanceId: "undo-facts"
+                },
+                type: EDITOR_UNDO_ENTRY_TYPES.CAPTURE,
+                sessionId: "sess-facts",
+                documentType: "template",
+                resourceRef: "resource:facts",
+                contextId: "ctx-facts",
+                snapshot: {
+                    snapshotTime: 301,
+                    snapshotMessageKey: "capture-a2",
+                    state: {
+                        title: "A2"
+                    }
+                }
+            }
+        });
+        expect(sender.sendMessage.mock.calls[0][0].body.meta.snapshot).not.toBe(captured);
     });
 
 });

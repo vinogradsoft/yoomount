@@ -1238,6 +1238,15 @@ room. Lifecycle сообщения `TASK_RUNTIME_TASK_QUEUED`,
 `TASK_RUNTIME_TASK_CANCELLED` являются semantic `fact` messages и публикуются
 как fan-out observations.
 
+`EditorUndoRuntime` также может работать как hidden runtime participant. Он
+объявляет semantic commands `EDITOR_UNDO_CAPTURE_SNAPSHOT`,
+`EDITOR_UNDO_UNDO` и `EDITOR_UNDO_REDO` с `recordable: true` и
+`replayable: true`; owner routing выбирает конкретный undo runtime через
+`meta.target`. Result messages `EDITOR_UNDO_SNAPSHOT_CAPTURED`,
+`EDITOR_UNDO_UNDO_APPLIED` и `EDITOR_UNDO_REDO_APPLIED` являются semantic
+`fact` messages. В fact payload уходит serializable snapshot descriptor
+(`snapshotTime`, `snapshotMessageKey`, `state`), а не live `Snapshot` object.
+
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
 явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого

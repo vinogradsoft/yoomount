@@ -3,6 +3,22 @@ export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
 export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
+export {
+    createEditorUndoJobMessage,
+    EDITOR_UNDO_CAPTURE_SNAPSHOT,
+    EDITOR_UNDO_COMMAND_FAMILY,
+    EDITOR_UNDO_FACT_FAMILY,
+    EDITOR_UNDO_FACTS,
+    EDITOR_UNDO_INTENTS,
+    EDITOR_UNDO_MESSAGE_DESCRIPTORS,
+    EDITOR_UNDO_MESSAGE_SEMANTIC,
+    EDITOR_UNDO_REDO,
+    EDITOR_UNDO_REDO_APPLIED,
+    EDITOR_UNDO_SNAPSHOT_CAPTURED,
+    EDITOR_UNDO_UNDO,
+    EDITOR_UNDO_UNDO_APPLIED,
+    resolveEditorUndoMessageDescriptor
+} from "../components/EditorUndoRuntimeIntentNames";
 export {default as ExternalPluginHost} from "../components/ExternalPluginHost";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";

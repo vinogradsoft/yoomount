@@ -1,5 +1,36 @@
+import {normalizeRuntimeTransportDescriptors} from "../bus/RuntimePluginContract";
+import {
+    createEditorUndoJobMessage,
+    EDITOR_UNDO_CAPTURE_SNAPSHOT,
+    EDITOR_UNDO_REDO,
+    EDITOR_UNDO_REDO_APPLIED,
+    EDITOR_UNDO_SNAPSHOT_CAPTURED,
+    EDITOR_UNDO_UNDO,
+    EDITOR_UNDO_UNDO_APPLIED,
+    resolveEditorUndoMessageDescriptor
+} from "./EditorUndoRuntimeIntentNames";
+
 function normalizeNullableString(value) {
     return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+function cloneValue(value) {
+    if (typeof value === 'undefined') {
+        return undefined;
+    }
+
+    if (typeof structuredClone === 'function') {
+        try {
+            return structuredClone(value);
+        } catch (error) {
+        }
+    }
+
+    try {
+        return JSON.parse(JSON.stringify(value));
+    } catch (error) {
+        return value;
+    }
 }
 
 function createRuntimeEntryId() {
@@ -12,9 +43,35 @@ export const EDITOR_UNDO_ENTRY_TYPES = Object.freeze({
     REDO: 'undo:redo'
 });
 
+const EDITOR_UNDO_ENTRY_MESSAGES = Object.freeze({
+    [EDITOR_UNDO_ENTRY_TYPES.CAPTURE]: EDITOR_UNDO_SNAPSHOT_CAPTURED,
+    [EDITOR_UNDO_ENTRY_TYPES.UNDO]: EDITOR_UNDO_UNDO_APPLIED,
+    [EDITOR_UNDO_ENTRY_TYPES.REDO]: EDITOR_UNDO_REDO_APPLIED
+});
+
+function resolveObject(value) {
+    return value != null && typeof value === 'object' && !Array.isArray(value)
+        ? value
+        : null;
+}
+
 export default class EditorUndoRuntime {
 
-    constructor({sessionId = null, documentType = null, resourceRef = null, historyRuntime = null, sessionManager = null, eventLogRuntime = null} = {}) {
+    constructor({
+        sessionId = null,
+        documentType = null,
+        resourceRef = null,
+        historyRuntime = null,
+        sessionManager = null,
+        eventLogRuntime = null,
+        pluginId = 'EditorUndoRuntime',
+        instanceId = null,
+        room = null
+    } = {}) {
+        this.pluginId = normalizeNullableString(pluginId) || 'EditorUndoRuntime';
+        this.instanceId = normalizeNullableString(instanceId);
+        this.runtimeRoom = normalizeNullableString(room);
+        this.sender = null;
         this.sessionId = null;
         this.documentType = null;
         this.resourceRef = null;
@@ -27,6 +84,112 @@ export default class EditorUndoRuntime {
             documentType: documentType,
             resourceRef: resourceRef
         });
+    }
+
+    getPluginId() {
+        return this.pluginId;
+    }
+
+    getName() {
+        return this.getInstanceId() || this.getPluginId();
+    }
+
+    getInstanceId() {
+        return this.instanceId;
+    }
+
+    getType() {
+        return 'hidden';
+    }
+
+    getRuntimeRoom() {
+        return this.runtimeRoom;
+    }
+
+    setSender(sender) {
+        this.sender = sender || null;
+    }
+
+    getSender() {
+        return this.sender;
+    }
+
+    getDefaultRuntimeProfile() {
+        return 'always-active';
+    }
+
+    getSupportedRuntimeProfiles() {
+        return ['always-active'];
+    }
+
+    getTransportMessageDescriptors() {
+        return normalizeRuntimeTransportDescriptors({
+            accept: {
+                [EDITOR_UNDO_CAPTURE_SNAPSHOT]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_CAPTURE_SNAPSHOT),
+                [EDITOR_UNDO_UNDO]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_UNDO),
+                [EDITOR_UNDO_REDO]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_REDO)
+            },
+            publish: {
+                [EDITOR_UNDO_SNAPSHOT_CAPTURED]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_SNAPSHOT_CAPTURED),
+                [EDITOR_UNDO_UNDO_APPLIED]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_UNDO_APPLIED),
+                [EDITOR_UNDO_REDO_APPLIED]: resolveEditorUndoMessageDescriptor(EDITOR_UNDO_REDO_APPLIED)
+            },
+            subscribe: {}
+        }, {
+            room: this.getRuntimeRoom()
+        });
+    }
+
+    getTransportHandlers() {
+        return {
+            accept: {
+                [EDITOR_UNDO_CAPTURE_SNAPSHOT]: this.acceptCaptureSnapshot,
+                [EDITOR_UNDO_UNDO]: this.acceptUndo,
+                [EDITOR_UNDO_REDO]: this.acceptRedo
+            },
+            subscribe: {}
+        };
+    }
+
+    acceptCaptureSnapshot(event) {
+        return this.capture(this.resolveUndoIntentPayload(event), {
+            route: this.resolveUndoIntentRoute(event)
+        }) != null;
+    }
+
+    acceptUndo(event) {
+        return this.undo(this.resolveUndoIntentPayload(event), {
+            route: this.resolveUndoIntentRoute(event)
+        }) != null;
+    }
+
+    acceptRedo(event) {
+        return this.redo(this.resolveUndoIntentPayload(event), {
+            route: this.resolveUndoIntentRoute(event)
+        }) != null;
+    }
+
+    resolveUndoIntentPayload(event = null) {
+        let meta = resolveObject(event != null ? event.meta : null);
+        if (meta == null) {
+            return {};
+        }
+        return resolveObject(meta.snapshot)
+            || resolveObject(meta.payload)
+            || resolveObject(meta.input)
+            || meta;
+    }
+
+    resolveUndoIntentRoute(event = null) {
+        let meta = resolveObject(event != null ? event.meta : null);
+        let explicitRoute = resolveObject(meta != null ? meta.route : null);
+        let source = explicitRoute || meta || {};
+        return {
+            sessionId: normalizeNullableString(source.sessionId),
+            documentType: normalizeNullableString(source.documentType),
+            activeContextId: normalizeNullableString(source.activeContextId),
+            activeViewId: normalizeNullableString(source.activeViewId)
+        };
     }
 
     updateSession({sessionId = undefined, documentType = undefined, resourceRef = undefined} = {}) {
@@ -261,10 +424,6 @@ export default class EditorUndoRuntime {
     }
 
     fireChanged(entryType, contextId, snapshot) {
-        if (this.changeListeners.size === 0) {
-            return;
-        }
-
         let event = {
             type: entryType,
             sessionId: this.getSessionId(),
@@ -279,5 +438,42 @@ export default class EditorUndoRuntime {
                 listener.stateChanged(event);
             }
         }
+        this.emitTransportFact(event);
+    }
+
+    emitTransportFact(event) {
+        let messageName = EDITOR_UNDO_ENTRY_MESSAGES[event != null ? event.type : null] || null;
+        let sender = this.getSender();
+        if (messageName == null || sender == null || typeof sender.sendMessage !== 'function') {
+            return false;
+        }
+
+        sender.sendMessage(createEditorUndoJobMessage(messageName, this.createTransportEventMeta(event), {
+            priority: 1
+        }));
+        return true;
+    }
+
+    createTransportEventMeta(event) {
+        return {
+            type: event.type,
+            sessionId: event.sessionId,
+            documentType: event.documentType,
+            resourceRef: event.resourceRef,
+            contextId: event.contextId,
+            snapshot: this.createSnapshotDescriptor(event.snapshot)
+        };
+    }
+
+    createSnapshotDescriptor(snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+
+        return {
+            snapshotTime: typeof snapshot.getTime === 'function' ? snapshot.getTime() : null,
+            snapshotMessageKey: typeof snapshot.getMessageKey === 'function' ? snapshot.getMessageKey() : null,
+            state: typeof snapshot.getState === 'function' ? cloneValue(snapshot.getState()) : null
+        };
     }
 }
