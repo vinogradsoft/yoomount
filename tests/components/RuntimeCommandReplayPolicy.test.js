@@ -3,6 +3,9 @@
 import {describe, expect, it} from "vitest";
 import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../../src/bus/PluginDefinitionReplayPolicyPack.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
+import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
+import {replayBusRecords} from "../../src/bus/BusReplay.js";
+import Bus from "../../src/bus/Bus.js";
 import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
@@ -20,6 +23,50 @@ import {
 import Palettes from "../../src/components/Palettes.js";
 import {PALETTES_MOVE_SLOT} from "../../src/components/PalettesIntentNames.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
+import Slot from "../../src/components/Slot.js";
+import TabbedPane from "../../src/components/TabbedPane.js";
+import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
+import {
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "../../src/components/TabbedPaneIntentNames.js";
+
+function createSlot(slotId) {
+    let slot = new Slot();
+    slot.setId(slotId);
+    return slot;
+}
+
+function createRuntimeBusWithDefinitionPolicy() {
+    let bus = new Bus();
+    let replayContributionRegistry = createReplayContributionRegistry({
+        policyPacks: [PLUGIN_DEFINITION_REPLAY_POLICY_PACK]
+    });
+
+    bus.setReplayContributionRegistry(replayContributionRegistry);
+    bus.setRecorderConfig({
+        enabled: true,
+        mode: "macro-record",
+        phases: ["send"],
+        max: 100
+    });
+    bus.setReplayConfig({
+        delayMs: 0
+    });
+
+    return bus;
+}
+
+function registerRuntimeParticipant(bus, participant) {
+    bus.getPluginDefinitionRegistry().upsert(createRuntimePluginDefinitionDescriptor(participant));
+    bus.registerPlugin(participant);
+    return participant;
+}
+
+function flushBus(bus) {
+    bus.getQueueTransport().flush();
+}
 
 describe("runtime command replay policy", () => {
 
@@ -79,6 +126,172 @@ describe("runtime command replay policy", () => {
             .toContain(PALETTES_MOVE_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(PALETTES_MOVE_SLOT);
+    });
+
+    it("records and replays real component intents without visual interaction noise", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let palettes = new Palettes();
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.add(createSlot("slot-a"));
+        palettes.add(createSlot("slot-b"));
+        palettes.add(createSlot("slot-c"));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(palettes));
+
+        let tabbedPane = new TabbedPane();
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {},
+                    [TABBED_PANE_MOVE_TAB]: {},
+                    [TABBED_PANE_UPDATE_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: true
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-c",
+            title: "C",
+            select: false
+        });
+        registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(tabbedPane));
+
+        expect(palettes.requestMoveSlotToIndex("slot-c", 0)).toBe(true);
+        expect(tabbedPane.requestSelectContext("ctx-b")).toBe(true);
+        expect(tabbedPane.requestMoveContextToIndex("ctx-b", 0)).toBe(true);
+        expect(tabbedPane.requestUpdateContext("ctx-a", {
+            title: "A*"
+        })).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            PALETTES_MOVE_SLOT,
+            TABBED_PANE_SELECT_TAB,
+            TABBED_PANE_MOVE_TAB,
+            TABBED_PANE_UPDATE_TAB
+        ]);
+        expect(records.every((record) => record.phase === "send")).toBe(true);
+        expect(records.every((record) => record.family === "command")).toBe(true);
+        expect(records.every((record) => record.semanticKind === "semantic")).toBe(true);
+        expect(records.every((record) => record.replayable === true)).toBe(true);
+        expect(records.map((record) => record.raw.body.meta.target)).toEqual([
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            }
+        ]);
+
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-c",
+            "slot-a",
+            "slot-b"
+        ]);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-b",
+            "ctx-a",
+            "ctx-c"
+        ]);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-b");
+        expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
+            label: "A*"
+        });
+
+        palettes.moveSlotToIndex("slot-c", 2);
+        tabbedPane.moveContextToIndex("ctx-b", 1);
+        tabbedPane.selectContext("ctx-a");
+        tabbedPane.updateContext("ctx-a", {
+            title: "A"
+        });
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-a",
+            "slot-b",
+            "slot-c"
+        ]);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-a",
+            "ctx-b",
+            "ctx-c"
+        ]);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-a");
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(4);
+        expect(result.replayedNames).toEqual([
+            PALETTES_MOVE_SLOT,
+            TABBED_PANE_SELECT_TAB,
+            TABBED_PANE_MOVE_TAB,
+            TABBED_PANE_UPDATE_TAB
+        ]);
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            }
+        ]);
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-c",
+            "slot-a",
+            "slot-b"
+        ]);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-b",
+            "ctx-a",
+            "ctx-c"
+        ]);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-b");
+        expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
+            label: "A*"
+        });
     });
 
 });
