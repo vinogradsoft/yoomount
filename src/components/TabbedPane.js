@@ -213,6 +213,7 @@ export default class TabbedPane extends Container {
         this.sharedEditorComponent = null;
         this.boundSelectedModel = null;
         this.name = 'TabbedPane';
+        this.tabSelectionRequestHandler = this.handleTabSelectionRequest.bind(this);
         this.selectedModelListener = {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
@@ -290,10 +291,20 @@ export default class TabbedPane extends Container {
         if (oldValue != null && oldValue !== normalized && this.contentHost != null) {
             this.contentHost.clear();
         }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getSelectionRequestHandler === "function"
+            && oldValue.getSelectionRequestHandler() === this.tabSelectionRequestHandler
+            && typeof oldValue.setSelectionRequestHandler === "function") {
+            oldValue.setSelectionRequestHandler(null);
+        }
 
         this.tabContainer = normalized;
         if (this.tabContainer != null && this.tabContainer.getParent() !== this) {
             this.addTo("tabContainer", this.tabContainer);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setSelectionRequestHandler === "function") {
+            this.tabContainer.setSelectionRequestHandler(this.tabSelectionRequestHandler);
         }
 
         if (this.tabContainer != null) {
@@ -316,6 +327,10 @@ export default class TabbedPane extends Container {
 
     getTabContainer() {
         return this.tabContainer;
+    }
+
+    handleTabSelectionRequest(tabId) {
+        return this.requestSelectContext(tabId);
     }
 
     getContentSwitchStrategy() {

@@ -145,6 +145,26 @@ describe("TabContainer", () => {
         expect(getLabels(tabContainer)).toEqual(["Owned"]);
     });
 
+    it("delegates user-facing selection requests through an optional owner handler", () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab({id: "ctx-a", title: "Alpha"});
+        let second = tabContainer.addTab({id: "ctx-b", title: "Beta", select: false});
+        let requested = [];
+
+        tabContainer.setSelectionRequestHandler((tabId) => {
+            requested.push(tabId);
+            return true;
+        });
+
+        expect(tabContainer.requestSelectTabById(second.tabId)).toBe(true);
+        expect(requested).toEqual(["ctx-b"]);
+        expect(tabContainer.getSelectedTabId()).toBe(first.tabId);
+
+        expect(tabContainer.setSelectionRequestHandler(null)).toBe(true);
+        expect(tabContainer.requestSelectTabById(second.tabId)).toBe(true);
+        expect(tabContainer.getSelectedTabId()).toBe(second.tabId);
+    });
+
     it("refuses to select disabled tabs and keeps canonical selection owner in the container", () => {
         let tabContainer = new TabContainer();
         let first = tabContainer.addTab(null, {title: "Alpha"});

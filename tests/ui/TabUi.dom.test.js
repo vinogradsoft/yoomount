@@ -105,4 +105,28 @@ describe("TabContainer UI", () => {
         expect(root.querySelector("#" + third.tabId).getAttribute("data-ym-state-selected")).toBe(null);
     });
 
+    it("delegates tab click selection through the request API", () => {
+        let tabContainer = new TabContainer();
+        let requested = [];
+
+        appendRoot(tabContainer);
+
+        let first = tabContainer.addTab({id: "ctx-a", title: "One"});
+        let second = tabContainer.addTab({id: "ctx-b", title: "Two", select: false});
+        tabContainer.setSelectionRequestHandler((tabId) => {
+            requested.push(tabId);
+            return true;
+        });
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        tabContainer.getHtml()
+            .get()
+            .querySelector("#" + second.tabId)
+            .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(requested).toEqual(["ctx-b"]);
+        expect(tabContainer.getSelectedTabId()).toBe(first.tabId);
+    });
+
 });

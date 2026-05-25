@@ -276,6 +276,51 @@ describe("TabbedPane", () => {
         });
     });
 
+    it("routes structural tab selection requests through the owning TabbedPane command path", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.getTabContainer().requestSelectTabById("ctx-a")).toBe(true);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-b");
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: TABBED_PANE_SELECT_TAB,
+                family: "command",
+                room: "workspace.inspector.tabs",
+                meta: {
+                    target: {
+                        pluginId: "InspectorTabs",
+                        instanceId: "inspectorTabs"
+                    },
+                    contextId: "ctx-a"
+                }
+            }
+        });
+    });
+
     it("keeps runtime target authoritative when requesting a semantic command", () => {
         let tabbedPane = new TabbedPane();
         let sent = [];
