@@ -99,6 +99,7 @@ describe("public runtime command API", () => {
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
+        expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
     });
 

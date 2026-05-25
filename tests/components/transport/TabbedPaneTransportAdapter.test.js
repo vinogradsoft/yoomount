@@ -84,6 +84,34 @@ describe("TabbedPaneTransportAdapter", () => {
         expect(component.moveContext).toHaveBeenCalledWith("ctx-a", "ctx-b", "after");
     });
 
+    it("moves a resolved context to an explicit index through the TabbedPane root api", () => {
+        let component = {
+            addComponentChangeListener() {
+            },
+            addDocumentChangedListener() {
+            },
+            resolveContextId: vi.fn((reference) => {
+                return reference != null && reference.contextId === "ctx-b" ? "ctx-b" : null;
+            }),
+            moveContextToIndex: vi.fn(() => true)
+        };
+        let adapter = new TabbedPaneTransportAdapter(component);
+
+        let handled = adapter.getTransportHandlers().accept[TABBED_PANE_MOVE_TAB]({
+            meta: {
+                contextId: "ctx-b",
+                toIndex: 0
+            }
+        });
+
+        expect(handled).toBe(true);
+        expect(component.resolveContextId).toHaveBeenCalledWith({
+            contextId: "ctx-b",
+            toIndex: 0
+        });
+        expect(component.moveContextToIndex).toHaveBeenCalledWith("ctx-b", 0);
+    });
+
     it("uses runtime identity and room to route several tabbed panes independently", () => {
         let inspector = new TabbedPane();
         let workspace = new TabbedPane();

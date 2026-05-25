@@ -333,6 +333,10 @@
     }
 
     function requestSmokeSelectTab(tabbedPane, intents, payload = {}) {
+        if (tabbedPane != null && typeof tabbedPane.requestSelectContext === 'function') {
+            return tabbedPane.requestSelectContext(payload);
+        }
+
         let normalizedIntents = normalizeSmokeTabIntents(intents);
         let sender = tabbedPane != null && typeof tabbedPane.getSender === 'function'
             ? tabbedPane.getSender()
@@ -1911,6 +1915,7 @@
             updateOk: updateOk,
             closeOk: closeOk,
             labelsAfterClose: labelsAfterClose,
+            hasRequestApi: typeof tabbedPane.requestSelectContext === 'function',
             requestWithSender: requestWithSender,
             sentIntentName: sentEnvelopes[0] && sentEnvelopes[0].body ? sentEnvelopes[0].body.name : null,
             selectedBeforeSenderRequest: selectedBeforeSenderRequest,
@@ -1934,6 +1939,7 @@
             report.updateOk === true &&
             report.closeOk === true &&
             report.labelsAfterClose.join(',') === 'A*,B' &&
+            report.hasRequestApi === true &&
             report.requestWithSender === true &&
             report.sentIntentName === intents.SELECT_TAB &&
             report.selectedAfterSenderRequest === report.selectedBeforeSenderRequest &&

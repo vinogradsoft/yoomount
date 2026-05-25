@@ -69,6 +69,7 @@ export {default as TabbedPane} from "../components/TabbedPane";
 export {default as ComponentTransportAdapter} from "../components/transport/ComponentTransportAdapter";
 export {default as ComponentTransportParticipantFactory} from "../components/transport/ComponentTransportParticipantFactory";
 export {
+    createTabbedPaneIntentJobMessage,
     TABBED_PANE_INTENTS,
     TABBED_PANE_CLOSE_TAB,
     enrichTabbedPaneIntentDescriptor,

@@ -5,7 +5,14 @@ import ComponentEvent from "./event/ComponentEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
-import {enrichTabbedPaneIntentTransportDescriptors} from "./TabbedPaneIntentNames";
+import {
+    createTabbedPaneIntentJobMessage,
+    enrichTabbedPaneIntentTransportDescriptors,
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "./TabbedPaneIntentNames";
 
 export const TABBED_PANE_CONTENT_SWITCH_STRATEGIES = Object.freeze({
     RETAIN_MOUNTED: "retain-mounted",
@@ -387,6 +394,104 @@ export default class TabbedPane extends Container {
 
     getTransportMessageDescriptors() {
         return enrichTabbedPaneIntentTransportDescriptors(super.getTransportMessageDescriptors());
+    }
+
+    createRuntimeTarget() {
+        let pluginId = typeof this.getRuntimePluginId === "function" && this.getRuntimePluginId() != null
+            ? this.getRuntimePluginId()
+            : this.getName();
+        let instanceId = typeof this.getRuntimeInstanceId === "function"
+            ? this.getRuntimeInstanceId()
+            : null;
+        if (pluginId == null && instanceId == null) {
+            return null;
+        }
+        return {
+            pluginId: pluginId,
+            instanceId: instanceId
+        };
+    }
+
+    requestIntent(name, meta = {}, fallback = null) {
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createTabbedPaneIntentJobMessage(name, {
+            ...cloneConfigValue(meta),
+            target: target
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    requestSelectContext(reference) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null) {
+            return false;
+        }
+
+        return this.requestIntent(TABBED_PANE_SELECT_TAB, {
+            contextId: contextId
+        }, () => this.getActiveContextId() === contextId || this.selectContext(contextId));
+    }
+
+    requestCloseContext(reference) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null) {
+            return false;
+        }
+
+        return this.requestIntent(TABBED_PANE_CLOSE_TAB, {
+            contextId: contextId
+        }, () => this.closeContext(contextId));
+    }
+
+    requestMoveContext(sourceReference, targetReference, position = "before") {
+        let sourceContextId = this.resolveContextId(sourceReference);
+        let targetContextId = this.resolveContextId(targetReference);
+        if (sourceContextId == null || targetContextId == null) {
+            return false;
+        }
+
+        return this.requestIntent(TABBED_PANE_MOVE_TAB, {
+            sourceTabId: sourceContextId,
+            targetTabId: targetContextId,
+            position: position
+        }, () => this.moveContext(sourceContextId, targetContextId, position));
+    }
+
+    requestMoveContextToIndex(reference, index) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null || !Number.isInteger(index) || this.getContextDescriptorAt(index) == null) {
+            return false;
+        }
+
+        return this.requestIntent(TABBED_PANE_MOVE_TAB, {
+            contextId: contextId,
+            toIndex: index
+        }, () => this.moveContextToIndex(contextId, index));
+    }
+
+    requestUpdateContext(reference, patch) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null || patch == null || typeof patch !== "object") {
+            return false;
+        }
+
+        return this.requestIntent(TABBED_PANE_UPDATE_TAB, {
+            contextId: contextId,
+            patch: cloneConfigValue(patch)
+        }, () => this.updateContext(contextId, patch));
     }
 
     setTabSpaceOverride(selector) {

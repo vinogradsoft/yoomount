@@ -93,6 +93,15 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
             return component.moveContext(payload.sourceTabId, payload.targetTabId, payload.position);
         }
 
+        if (payload != null
+            && Number.isInteger(payload.toIndex)
+            && typeof component.moveContextToIndex === "function") {
+            let contextId = resolveContextIdFromReference(component, payload);
+            return contextId != null
+                ? component.moveContextToIndex(contextId, payload.toIndex)
+                : false;
+        }
+
         let sourceContextId = resolveContextIdFromReference(component, {
             index: payload != null && Number.isInteger(payload.fromIndex) ? payload.fromIndex : -1
         });

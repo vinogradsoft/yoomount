@@ -4,7 +4,11 @@ import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
-import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
+import {
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
+} from "../../src/components/TabbedPaneIntentNames.js";
 
 function createComponentTestEnvironment(config) {
     let currentDefinition = config;
@@ -220,6 +224,171 @@ describe("TabbedPane", () => {
         expect(tabbedPane.resolveContextId({
             index: 99
         })).toBe(null);
+    });
+
+    it("requests context selection through semantic command when a sender is available", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.requestSelectContext({
+            index: 0
+        })).toBe(true);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-b");
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            head: "job",
+            body: {
+                name: TABBED_PANE_SELECT_TAB,
+                family: "command",
+                room: "workspace.inspector.tabs",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "InspectorTabs",
+                        instanceId: "inspectorTabs"
+                    },
+                    contextId: "ctx-a"
+                }
+            }
+        });
+    });
+
+    it("keeps runtime target authoritative when requesting a semantic command", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.requestIntent(TABBED_PANE_SELECT_TAB, {
+            target: {
+                pluginId: "Wrong",
+                instanceId: "wrong"
+            },
+            contextId: "ctx-a"
+        })).toBe(true);
+        expect(sent[0].body.meta).toMatchObject({
+            target: {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            contextId: "ctx-a"
+        });
+    });
+
+    it("requests context movement and update through semantic commands", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: false
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.requestMoveContextToIndex("ctx-b", 0)).toBe(true);
+        expect(tabbedPane.requestUpdateContext("ctx-a", {
+            title: "A*"
+        })).toBe(true);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-a",
+            "ctx-b"
+        ]);
+        expect(sent.map((message) => message.body.name)).toEqual([
+            TABBED_PANE_MOVE_TAB,
+            TABBED_PANE_UPDATE_TAB
+        ]);
+        expect(sent[0].body.meta).toMatchObject({
+            target: {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            contextId: "ctx-b",
+            toIndex: 0
+        });
+        expect(sent[1].body.meta).toMatchObject({
+            target: {
+                pluginId: "InspectorTabs",
+                instanceId: "inspectorTabs"
+            },
+            contextId: "ctx-a",
+            patch: {
+                title: "A*"
+            }
+        });
+    });
+
+    it("falls back to local context requests without a sender", () => {
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+
+        expect(tabbedPane.requestSelectContext("ctx-a")).toBe(true);
+        expect(tabbedPane.getActiveContextId()).toBe("ctx-a");
+        expect(tabbedPane.requestSelectContext("ctx-a")).toBe(true);
+        expect(tabbedPane.requestUpdateContext("ctx-a", {
+            title: "A*"
+        })).toBe(true);
+        expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
+            label: "A*"
+        });
     });
 
     it("reads hosted content through the content host contract", () => {

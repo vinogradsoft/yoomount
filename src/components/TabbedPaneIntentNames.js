@@ -1,3 +1,5 @@
+import {createJobMessage} from "../bus/BusJobMessage";
+
 export const TABBED_PANE_SELECT_TAB = 'TABBED_PANE_SELECT_TAB';
 export const TABBED_PANE_CLOSE_TAB = 'TABBED_PANE_CLOSE_TAB';
 export const TABBED_PANE_MOVE_TAB = 'TABBED_PANE_MOVE_TAB';
@@ -91,4 +93,24 @@ export function enrichTabbedPaneIntentTransportDescriptors(transport = null) {
         publish: source.publish != null ? cloneValue(source.publish) : {},
         subscribe: source.subscribe != null ? cloneValue(source.subscribe) : {}
     };
+}
+
+export function createTabbedPaneIntentJobMessage(name, meta = undefined, options = {}) {
+    let descriptor = resolveTabbedPaneIntentDescriptor(name) || {};
+    let semantic = typeof options.semantic === "string"
+        ? options.semantic
+        : descriptor.semantic;
+    let transient = typeof options.transient === "boolean"
+        ? options.transient
+        : descriptor.transient;
+
+    return createJobMessage(name, {
+        meta: meta,
+        family: descriptor.family,
+        room: typeof options.room === "string" ? options.room : descriptor.room,
+        semantic: semantic,
+        transient: transient,
+        priority: options.priority,
+        sessionId: options.sessionId
+    });
 }

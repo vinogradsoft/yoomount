@@ -1263,6 +1263,14 @@ facts.
 sender остается прямой локальный fallback. Pointer hover, ghost preview и
 threshold-расчеты DnD остаются локальной interaction/rendering логикой.
 
+`TabbedPane` поддерживает такой же request-layer поверх своего root API:
+`requestSelectContext()`, `requestCloseContext()`, `requestMoveContext()`,
+`requestMoveContextToIndex()` и `requestUpdateContext()`. При наличии runtime
+sender они отправляют `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_TAB`,
+`TABBED_PANE_MOVE_TAB` или `TABBED_PANE_UPDATE_TAB` с `meta.target`; без sender
+вызывают соответствующие локальные методы `selectContext`/`closeContext`/
+`moveContext`/`moveContextToIndex`/`updateContext`.
+
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
 явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого
