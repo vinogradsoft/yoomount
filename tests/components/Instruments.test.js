@@ -8,6 +8,7 @@ import {INSTRUMENTS_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js
 import {
     INSTRUMENTS_INTENT_FAMILY,
     INSTRUMENTS_INTENT_ROOM,
+    INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM,
     resolveInstrumentsIntentDescriptor
 } from "../../src/components/InstrumentsIntentNames.js";
@@ -44,9 +45,16 @@ function createComponentTestEnvironment(config) {
 
 describe("Instruments", () => {
 
-    it("declares item selection as a generic semantic command", () => {
+    it("declares item operations as generic semantic commands", () => {
         expect(INSTRUMENTS_INTENT_ROOM).toBe(null);
         expect(resolveInstrumentsIntentDescriptor(INSTRUMENTS_SELECT_ITEM)).toEqual({
+            family: INSTRUMENTS_INTENT_FAMILY,
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+        expect(resolveInstrumentsIntentDescriptor(INSTRUMENTS_MOVE_ITEM)).toEqual({
             family: INSTRUMENTS_INTENT_FAMILY,
             semantic: "semantic",
             transient: false,
@@ -56,6 +64,13 @@ describe("Instruments", () => {
 
         let adapter = new InstrumentsTransportAdapter(new Instruments());
         expect(adapter.getTransportMessageDescriptors().accept[INSTRUMENTS_SELECT_ITEM]).toMatchObject({
+            family: "command",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+        expect(adapter.getTransportMessageDescriptors().accept[INSTRUMENTS_MOVE_ITEM]).toMatchObject({
             family: "command",
             semantic: "semantic",
             transient: false,
@@ -260,6 +275,53 @@ describe("Instruments", () => {
         expect(instruments.getSelectedItemId()).toBe("tool-b");
     });
 
+    it("moves items through the transport adapter root api", () => {
+        let instruments = new Instruments();
+        let adapter = new InstrumentsTransportAdapter(instruments);
+
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        }, {
+            id: "tool-c",
+            target: {
+                pluginId: "Gamma",
+                instanceId: null
+            }
+        }]);
+        instruments.selectItemById("tool-b");
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_MOVE_ITEM]({
+            meta: {
+                sourceItemId: "tool-a",
+                targetItemId: "tool-c",
+                position: "before"
+            }
+        })).toBe(true);
+        expect(instruments.getItemDescriptors().map((item) => item.id)).toEqual([
+            "tool-b",
+            "tool-a",
+            "tool-c"
+        ]);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_MOVE_ITEM]({
+            meta: {
+                sourceItemId: "tool-missing",
+                targetItemId: "tool-c"
+            }
+        })).toBe(false);
+    });
+
     it("requests item selection through semantic command when a sender is available", () => {
         let instruments = new Instruments();
 
@@ -310,6 +372,74 @@ describe("Instruments", () => {
             }
         });
         expect(instruments.getSelectedItemId()).toBe("tool-b");
+    });
+
+    it("requests item movement through semantic command when a sender is available", () => {
+        let instruments = new Instruments();
+
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        }, {
+            id: "tool-c",
+            target: {
+                pluginId: "Gamma",
+                instanceId: null
+            }
+        }]);
+
+        expect(instruments.requestMoveItem("tool-a", "tool-c", "before")).toBe(true);
+        expect(instruments.getItemDescriptors().map((item) => item.id)).toEqual([
+            "tool-b",
+            "tool-a",
+            "tool-c"
+        ]);
+
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        instruments.setRuntimeContract({
+            pluginId: "Instruments",
+            instanceId: "leftInstruments",
+            room: "workspace.instruments"
+        });
+        instruments.setSender(sender);
+
+        expect(instruments.requestMoveItem("tool-a", "tool-c", "after")).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: INSTRUMENTS_MOVE_ITEM,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "Instruments",
+                        instanceId: "leftInstruments"
+                    },
+                    sourceItemId: "tool-a",
+                    targetItemId: "tool-c",
+                    position: "after"
+                },
+                family: "command",
+                room: "workspace.instruments",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+        expect(instruments.getItemDescriptors().map((item) => item.id)).toEqual([
+            "tool-b",
+            "tool-a",
+            "tool-c"
+        ]);
     });
 
     it("moves items by id and preserves the selected item", () => {

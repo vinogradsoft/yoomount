@@ -842,6 +842,9 @@
             instrumentsSelectItemIntent: yoomount && yoomount.components
                 ? yoomount.components.INSTRUMENTS_SELECT_ITEM
                 : null,
+            instrumentsMoveItemIntent: yoomount && yoomount.components
+                ? yoomount.components.INSTRUMENTS_MOVE_ITEM
+                : null,
             ok: false
         };
 
@@ -923,7 +926,8 @@
             report.taskQueuedStatus === 'queued' &&
             report.undoCaptureEntryType === 'undo:capture' &&
             report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT' &&
-            report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM';
+            report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM' &&
+            report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM';
 
         return report;
     }

@@ -14,6 +14,7 @@ import {
 } from "./HostedPluginReference";
 import {
     createInstrumentsIntentJobMessage,
+    INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM
 } from "./InstrumentsIntentNames";
 
@@ -208,6 +209,22 @@ export default class Instruments extends Panel {
         return model.moveItemById(sourceId, targetId, position);
     }
 
+    canMoveItemById(sourceId, targetId) {
+        if (typeof sourceId !== "string" || sourceId.length < 1
+            || typeof targetId !== "string" || targetId.length < 1) {
+            return false;
+        }
+
+        let model = this.getModel();
+        if (model == null || typeof model.getIndexOfId !== "function") {
+            return false;
+        }
+
+        let sourceIndex = model.getIndexOfId(sourceId);
+        let targetIndex = model.getIndexOfId(targetId);
+        return sourceIndex !== -1 && targetIndex !== -1 && sourceIndex !== targetIndex;
+    }
+
     getItemByPluginRef(pluginRef) {
         let idx = typeof this.model.getIndexOfPluginRef === "function"
             ? this.model.getIndexOfPluginRef(pluginRef)
@@ -374,6 +391,35 @@ export default class Instruments extends Panel {
         sender.sendMessage(createInstrumentsIntentJobMessage(INSTRUMENTS_SELECT_ITEM, {
             target: target,
             itemId: itemId
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    requestMoveItem(sourceItemId, targetItemId, position = "before") {
+        if (!this.canMoveItemById(sourceItemId, targetItemId)) {
+            return false;
+        }
+
+        let normalizedPosition = position === "after" ? "after" : "before";
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
+        }
+
+        sender.sendMessage(createInstrumentsIntentJobMessage(INSTRUMENTS_MOVE_ITEM, {
+            target: target,
+            sourceItemId: sourceItemId,
+            targetItemId: targetItemId,
+            position: normalizedPosition
         }, {
             room: this.getRuntimeRoom()
         }));

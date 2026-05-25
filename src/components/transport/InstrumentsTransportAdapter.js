@@ -4,6 +4,7 @@ import {
     resolvePlatformUiMessageDescriptor
 } from "../../bus/PlatformUiMessageNames";
 import {
+    INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM,
     resolveInstrumentsIntentDescriptor
 } from "../InstrumentsIntentNames";
@@ -31,6 +32,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     getTransportMessageDescriptors() {
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
+                [INSTRUMENTS_MOVE_ITEM]: resolveInstrumentsIntentDescriptor(INSTRUMENTS_MOVE_ITEM),
                 [INSTRUMENTS_SELECT_ITEM]: resolveInstrumentsIntentDescriptor(INSTRUMENTS_SELECT_ITEM),
                 [INSTRUMENTS_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(INSTRUMENTS_TOGGLE_PLUGIN)
             },
@@ -44,6 +46,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     getTransportHandlers() {
         return {
             accept: {
+                [INSTRUMENTS_MOVE_ITEM]: this.acceptMoveItem.bind(this),
                 [INSTRUMENTS_SELECT_ITEM]: this.acceptSelectItem.bind(this),
                 [INSTRUMENTS_TOGGLE_PLUGIN]: this.acceptTogglePlugin.bind(this)
             },
@@ -51,6 +54,24 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
                 [REGISTER_COMPLETE]: this.handlePluginRegistered.bind(this)
             }
         };
+    }
+
+    acceptMoveItem(event) {
+        let payload = this.resolveIntentPayload(event);
+        let sourceItemId = payload != null && typeof payload.sourceItemId === "string"
+            ? payload.sourceItemId
+            : null;
+        let targetItemId = payload != null && typeof payload.targetItemId === "string"
+            ? payload.targetItemId
+            : null;
+        if (sourceItemId == null || targetItemId == null) {
+            return false;
+        }
+
+        let component = this.getComponent();
+        return component != null && typeof component.moveItemById === "function"
+            ? component.moveItemById(sourceItemId, targetItemId, payload.position)
+            : false;
     }
 
     acceptSelectItem(event) {

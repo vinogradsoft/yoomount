@@ -97,6 +97,7 @@ describe("public runtime command API", () => {
         expect(api.components.EDITOR_UNDO_UNDO).toBe("EDITOR_UNDO_UNDO");
         expect(api.components.PALETTES_MOVE_SLOT).toBe("PALETTES_MOVE_SLOT");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
+        expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");

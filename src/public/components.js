@@ -49,6 +49,7 @@ export {
     INSTRUMENTS_INTENT_ROOM,
     INSTRUMENTS_INTENT_SEMANTIC,
     INSTRUMENTS_INTENTS,
+    INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM,
     resolveInstrumentsIntentDescriptor
 } from "../components/InstrumentsIntentNames";

@@ -1,6 +1,7 @@
 import {createJobMessage} from "../bus/BusJobMessage";
 
 export const INSTRUMENTS_SELECT_ITEM = "INSTRUMENTS_SELECT_ITEM";
+export const INSTRUMENTS_MOVE_ITEM = "INSTRUMENTS_MOVE_ITEM";
 
 export const INSTRUMENTS_INTENT_FAMILY = "command";
 export const INSTRUMENTS_INTENT_ROOM = null;
@@ -17,11 +18,13 @@ function createInstrumentsIntentDescriptor() {
 }
 
 export const INSTRUMENTS_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
-    [INSTRUMENTS_SELECT_ITEM]: createInstrumentsIntentDescriptor()
+    [INSTRUMENTS_SELECT_ITEM]: createInstrumentsIntentDescriptor(),
+    [INSTRUMENTS_MOVE_ITEM]: createInstrumentsIntentDescriptor()
 });
 
 export const INSTRUMENTS_INTENTS = Object.freeze({
-    SELECT_ITEM: INSTRUMENTS_SELECT_ITEM
+    SELECT_ITEM: INSTRUMENTS_SELECT_ITEM,
+    MOVE_ITEM: INSTRUMENTS_MOVE_ITEM
 });
 
 export function resolveInstrumentsIntentDescriptor(name = null) {
