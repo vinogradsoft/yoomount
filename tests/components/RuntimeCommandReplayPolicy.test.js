@@ -33,7 +33,12 @@ import {
     TASK_RUNTIME_TASK_COMPLETED
 } from "../../src/components/TaskRuntimeIntentNames.js";
 import Palettes from "../../src/components/Palettes.js";
-import {PALETTES_MOVE_SLOT} from "../../src/components/PalettesIntentNames.js";
+import {
+    PALETTES_MOVE_SLOT,
+    PALETTES_SELECT_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION
+} from "../../src/components/PalettesIntentNames.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import Slot from "../../src/components/Slot.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
@@ -145,6 +150,18 @@ describe("runtime command replay policy", () => {
             .toContain(PALETTES_MOVE_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(PALETTES_MOVE_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(PALETTES_SELECT_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(PALETTES_SELECT_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(PALETTES_TOGGLE_SLOT_SELECTION);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(PALETTES_TOGGLE_SLOT_SELECTION);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(PALETTES_SET_SIZE_MODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(PALETTES_SET_SIZE_MODE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(INSTRUMENTS_SELECT_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))

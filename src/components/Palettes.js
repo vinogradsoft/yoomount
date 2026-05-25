@@ -13,7 +13,10 @@ import {
 } from "./HostedPluginReference";
 import {
     createPalettesIntentJobMessage,
-    PALETTES_MOVE_SLOT
+    PALETTES_MOVE_SLOT,
+    PALETTES_SELECT_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION
 } from "./PalettesIntentNames";
 
 function cloneConfigValue(value) {
@@ -442,6 +445,26 @@ export default class Palettes extends Panel {
         return true;
     }
 
+    requestSelectSlotById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1 || this.getSlotIndexById(slotId) === -1) {
+            return false;
+        }
+
+        return this.requestIntent(PALETTES_SELECT_SLOT, {
+            slotId: slotId
+        }, () => this.getSelectedSlotId() === slotId || this.selectSlotById(slotId));
+    }
+
+    requestToggleSlotSelectionById(slotId) {
+        if (typeof slotId !== "string" || slotId.length < 1 || this.getSlotIndexById(slotId) === -1) {
+            return false;
+        }
+
+        return this.requestIntent(PALETTES_TOGGLE_SLOT_SELECTION, {
+            slotId: slotId
+        }, () => this.toggleSlotSelectionById(slotId));
+    }
+
     isSelected(idx) {
         return this.selectedModel.getSelectedIndex() === idx;
     }
@@ -586,26 +609,10 @@ export default class Palettes extends Panel {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.moveSlotToIndex(slotId, index);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.moveSlotToIndex(slotId, index);
-        }
-
-        sender.sendMessage(createPalettesIntentJobMessage(PALETTES_MOVE_SLOT, {
-            target: target,
+        return this.requestIntent(PALETTES_MOVE_SLOT, {
             slotId: slotId,
             toIndex: index
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, () => this.moveSlotToIndex(slotId, index));
     }
 
     getSlotComponents(slotId, role = null) {
@@ -770,6 +777,38 @@ export default class Palettes extends Panel {
         this.sizeMode = sizeMode;
         let event = new PropertyEvent(this, this.contextSupport.SIZE_MODE_CHANGED, oldValue, sizeMode);
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    requestSetSizeMode(sizeMode) {
+        if (typeof sizeMode !== "string" || sizeMode.length < 1) {
+            return false;
+        }
+
+        return this.requestIntent(PALETTES_SET_SIZE_MODE, {
+            sizeMode: sizeMode
+        }, () => this.getSizeMode() === sizeMode || this.setSizeMode(sizeMode));
+    }
+
+    requestIntent(name, meta = {}, fallback = null) {
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createPalettesIntentJobMessage(name, {
+            ...cloneConfigValue(meta),
+            target: target
+        }, {
+            room: this.getRuntimeRoom()
+        }));
         return true;
     }
 

@@ -167,6 +167,34 @@ describe("MenuBar", () => {
         expect(menuBar.getMenuBarItemIndexById(edit.getId())).toBe(1);
     });
 
+    it("delegates menu bar UI selection through request APIs", () => {
+        let menuBar = new MenuBar();
+        let itemElement = document.createElement("div");
+        itemElement.id = "menu-file";
+        let requestToggle = vi.spyOn(menuBar, "requestToggleItemSelectionById").mockReturnValue(true);
+        let requestHover = vi.spyOn(menuBar, "requestHoverItemById").mockReturnValue(true);
+        let toggle = vi.spyOn(menuBar, "toggleItemSelectionById").mockReturnValue(true);
+        let hover = vi.spyOn(menuBar, "hoverItemById").mockReturnValue(true);
+
+        menuBar.getUI().clickHandler({
+            currentTarget: itemElement,
+            data: {
+                menubar: menuBar
+            }
+        });
+        menuBar.getUI().executeHandle({
+            currentTarget: itemElement,
+            data: {
+                menubar: menuBar
+            }
+        });
+
+        expect(requestToggle).toHaveBeenCalledWith("menu-file");
+        expect(requestHover).toHaveBeenCalledWith("menu-file");
+        expect(toggle).not.toHaveBeenCalled();
+        expect(hover).not.toHaveBeenCalled();
+    });
+
     it("resolves family and room for plugin-owned menu commands from plugin definitions", () => {
         let menuBar = new MenuBar();
         let sender = {

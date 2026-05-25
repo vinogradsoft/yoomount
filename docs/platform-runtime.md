@@ -1266,12 +1266,14 @@ facts.
 `__CH_BOOTSTRAP_DEBUG__.components.*` в dev/debug сценарии. Пользовательский код
 не должен копировать строковые имена сообщений вручную.
 
-`Palettes` объявляет `PALETTES_MOVE_SLOT` как semantic component command для
-перестановки slot-ов через root API (`moveSlotToIndex`/`moveSlotById`). Это
-итоговая операция, которую можно послать через worker/replay. DnD drop вызывает
-`requestMoveSlotToIndex()`: при наличии runtime sender отправляется command, без
-sender остается прямой локальный fallback. Pointer hover, ghost preview и
-threshold-расчеты DnD остаются локальной interaction/rendering логикой.
+`Palettes` объявляет semantic component commands `PALETTES_MOVE_SLOT`,
+`PALETTES_SELECT_SLOT`, `PALETTES_TOGGLE_SLOT_SELECTION` и
+`PALETTES_SET_SIZE_MODE` для перестановки slot-ов, выбора slot-а и смены
+layout size mode через root API. Это итоговые операции, которые можно послать
+через worker/replay. DnD drop вызывает `requestMoveSlotToIndex()`: при наличии
+runtime sender отправляется command, без sender остается прямой локальный
+fallback. Pointer hover, ghost preview и threshold-расчеты DnD остаются
+локальной interaction/rendering логикой.
 
 `TabbedPane` поддерживает такой же request-layer поверх своего root API:
 `requestSelectContext()`, `requestCloseContext()`, `requestMoveContext()`,

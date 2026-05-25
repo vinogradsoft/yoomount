@@ -67,6 +67,9 @@ export {
     PALETTES_INTENT_SEMANTIC,
     PALETTES_INTENTS,
     PALETTES_MOVE_SLOT,
+    PALETTES_SELECT_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../components/PalettesIntentNames";
 export {default as Slot} from "../components/Slot";

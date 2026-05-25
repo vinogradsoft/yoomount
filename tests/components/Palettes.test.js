@@ -17,7 +17,11 @@ import {
     createPlatformUiJobMessage,
     PALETTES_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
-import {PALETTES_MOVE_SLOT} from "../../src/components/PalettesIntentNames.js";
+import {
+    PALETTES_MOVE_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION
+} from "../../src/components/PalettesIntentNames.js";
 import {
     createRuntimeJobMessage,
     DECLARE_PLUGIN_DEFINITION
@@ -690,6 +694,87 @@ describe("Palettes", () => {
         });
     });
 
+    it("requests slot selection toggle through semantic command when a sender is available", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let sent = [];
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.selectSlotById("slot-a");
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(palettes.requestToggleSlotSelectionById("slot-b")).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            head: "job",
+            body: {
+                name: PALETTES_TOGGLE_SLOT_SELECTION,
+                family: "command",
+                room: "workspace.panels",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    slotId: "slot-b"
+                }
+            }
+        });
+    });
+
+    it("requests panel size mode through semantic command when a sender is available", () => {
+        let palettes = new Palettes();
+        let sent = [];
+
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(palettes.requestSetSizeMode("min")).toBe(true);
+        expect(palettes.getSizeMode()).toBe("normal");
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: PALETTES_SET_SIZE_MODE,
+                family: "command",
+                room: "workspace.panels",
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    sizeMode: "min"
+                }
+            }
+        });
+    });
+
     it("sends palette dnd drop as a semantic command when runtime sender is available", () => {
         let palettes = new Palettes();
         let first = new Slot();
@@ -780,6 +865,7 @@ describe("Palettes", () => {
         slot.setId("slot-a");
         slot.setPluginId("Alpha");
         palettes.add(slot);
+        let requestToggleSlotSelectionById = vi.spyOn(palettes, "requestToggleSlotSelectionById");
 
         document.body.appendChild(palettes.getHtml().get());
         palettes.insertToDocument();
@@ -787,6 +873,7 @@ describe("Palettes", () => {
         let icon = document.querySelector("#slot-a [data-ym-role=\"slot-icon\"]");
         icon.dispatchEvent(new MouseEvent("click", {bubbles: true}));
 
+        expect(requestToggleSlotSelectionById).toHaveBeenCalledWith("slot-a");
         expect(palettes.getSelectedSlotId()).toBe("slot-a");
         expect(slot.isSelected()).toBe(true);
 
@@ -794,6 +881,34 @@ describe("Palettes", () => {
 
         expect(palettes.getSelectedSlotId()).toBe(null);
         expect(slot.isSelected()).toBe(false);
+
+        palettes.removeFromDocument();
+        let root = document.getElementById(palettes.getId());
+        if (root != null) {
+            root.remove();
+        }
+    });
+
+    it("delegates panel size controls through the size-mode request API", () => {
+        let palettes = new Palettes();
+        let requestSetSizeMode = vi.spyOn(palettes, "requestSetSizeMode");
+
+        document.body.appendChild(palettes.getHtml().get());
+        palettes.insertToDocument();
+
+        document
+            .querySelector("#" + palettes.getId() + " [data-ym-role=\"panel-minimize-trigger\"]")
+            .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(requestSetSizeMode).toHaveBeenCalledWith("min");
+        expect(palettes.getSizeMode()).toBe("min");
+
+        document
+            .querySelector("#" + palettes.getId() + " [data-ym-role=\"panel-collapse-trigger\"]")
+            .dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(requestSetSizeMode).toHaveBeenCalledWith("normal");
+        expect(palettes.getSizeMode()).toBe("normal");
 
         palettes.removeFromDocument();
         let root = document.getElementById(palettes.getId());

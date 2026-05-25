@@ -197,6 +197,10 @@ export default class MenuBar extends Container {
         return true;
     }
 
+    requestToggleItemSelectionById(itemId) {
+        return this.toggleItemSelectionById(itemId);
+    }
+
     hoverItemById(itemId) {
         if (typeof itemId !== "string" || itemId.length < 1) {
             return false;
@@ -213,6 +217,10 @@ export default class MenuBar extends Container {
 
         this.setSelected(index);
         return true;
+    }
+
+    requestHoverItemById(itemId) {
+        return this.hoverItemById(itemId);
     }
 
     getMenuBarItems() {

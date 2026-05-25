@@ -7,6 +7,9 @@ import {
     PALETTES_INTENT_FAMILY,
     PALETTES_INTENT_ROOM,
     PALETTES_MOVE_SLOT,
+    PALETTES_SELECT_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../../../src/components/PalettesIntentNames.js";
 import Slot from "../../../src/components/Slot.js";
@@ -47,23 +50,37 @@ describe("PalettesTransportAdapter", () => {
         expect(palettes.getSender()).toBe(null);
     });
 
-    it("declares slot reorder as a generic semantic command", () => {
+    it("declares palette operations as generic semantic commands", () => {
         expect(PALETTES_INTENT_ROOM).toBe(null);
-        expect(resolvePalettesIntentDescriptor(PALETTES_MOVE_SLOT)).toEqual({
-            family: PALETTES_INTENT_FAMILY,
-            semantic: "semantic",
-            transient: false,
-            recordable: true,
-            replayable: true
+        [
+            PALETTES_MOVE_SLOT,
+            PALETTES_SELECT_SLOT,
+            PALETTES_TOGGLE_SLOT_SELECTION,
+            PALETTES_SET_SIZE_MODE
+        ].forEach((name) => {
+            expect(resolvePalettesIntentDescriptor(name)).toEqual({
+                family: PALETTES_INTENT_FAMILY,
+                semantic: "semantic",
+                transient: false,
+                recordable: true,
+                replayable: true
+            });
         });
 
         let adapter = new PalettesTransportAdapter(new Palettes());
-        expect(adapter.getTransportMessageDescriptors().accept[PALETTES_MOVE_SLOT]).toMatchObject({
-            family: "command",
-            semantic: "semantic",
-            transient: false,
-            recordable: true,
-            replayable: true
+        [
+            PALETTES_MOVE_SLOT,
+            PALETTES_SELECT_SLOT,
+            PALETTES_TOGGLE_SLOT_SELECTION,
+            PALETTES_SET_SIZE_MODE
+        ].forEach((name) => {
+            expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
+                family: "command",
+                semantic: "semantic",
+                transient: false,
+                recordable: true,
+                replayable: true
+            });
         });
     });
 
@@ -96,6 +113,42 @@ describe("PalettesTransportAdapter", () => {
 
         expect(handled).toBe(true);
         expect(slotIds(palettes)).toEqual(["slot-b", "slot-c", "slot-a"]);
+    });
+
+    it("selects and toggles slots through the Palettes root api", () => {
+        let palettes = createPalettes(["slot-a", "slot-b"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_SELECT_SLOT]({
+            meta: {
+                slotId: "slot-a"
+            }
+        })).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_TOGGLE_SLOT_SELECTION]({
+            meta: {
+                slotId: "slot-a"
+            }
+        })).toBe(true);
+        expect(palettes.getSelectedSlotId()).toBe(null);
+    });
+
+    it("sets panel size mode through the Palettes root api", () => {
+        let palettes = createPalettes(["slot-a"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_SET_SIZE_MODE]({
+            meta: {
+                sizeMode: "min"
+            }
+        })).toBe(true);
+        expect(palettes.getSizeMode()).toBe("min");
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_SET_SIZE_MODE]({
+            meta: {}
+        })).toBe(false);
+        expect(palettes.getSizeMode()).toBe("min");
     });
 
     it("routes repeated palettes independently through runtime target identity", () => {
