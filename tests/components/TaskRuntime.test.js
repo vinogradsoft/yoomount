@@ -200,6 +200,26 @@ describe("TaskRuntime", () => {
         expect(bravo.getTasks()).toEqual([]);
     });
 
+    it("rejects legacy task command payload aliases", () => {
+        let runtime = new TaskRuntime();
+
+        expect(() => runtime.acceptRunTask({
+            meta: {
+                payload: {
+                    taskType: "build"
+                }
+            }
+        })).toThrow("TaskRuntime command data must use meta.task");
+
+        expect(() => runtime.acceptCancelTask({
+            meta: {
+                input: {
+                    taskId: "task-1"
+                }
+            }
+        })).toThrow("TaskRuntime command data must use meta.task");
+    });
+
     it("publishes task lifecycle facts through transport sender", () => {
         let sender = {
             sendMessage: vi.fn()

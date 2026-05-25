@@ -58,6 +58,16 @@ function resolveObject(value) {
         : null;
 }
 
+function hasOwn(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function assertTaskCommandMetadataContract(meta) {
+    if (hasOwn(meta, 'payload') || hasOwn(meta, 'input')) {
+        throw new Error('TaskRuntime command data must use meta.task; meta.payload/meta.input are not supported');
+    }
+}
+
 export default class TaskRuntime {
 
     constructor({
@@ -176,9 +186,8 @@ export default class TaskRuntime {
         if (meta == null) {
             return {};
         }
-        return resolveObject(meta.task)
-            || resolveObject(meta.payload)
-            || meta;
+        assertTaskCommandMetadataContract(meta);
+        return resolveObject(meta.task) || {};
     }
 
     resolveTaskIntentRoute(event = null) {

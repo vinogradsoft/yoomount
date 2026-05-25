@@ -1243,7 +1243,9 @@ Planner output нормализуется на границе plugin как snap
 semantic commands `TASK_RUNTIME_RUN_TASK` и `TASK_RUNTIME_CANCEL_TASK` с
 `recordable: true` и `replayable: true`; owner routing выбирает конкретный
 runtime через `meta.target`, поэтому несколько task runtimes могут жить в одной
-room. Lifecycle сообщения `TASK_RUNTIME_TASK_QUEUED`,
+room. Данные task command передаются в `meta.task`; generic aliases
+`meta.payload`/`meta.input` не являются supported input. Lifecycle сообщения
+`TASK_RUNTIME_TASK_QUEUED`,
 `TASK_RUNTIME_TASK_STARTED`, `TASK_RUNTIME_TASK_PROGRESS`,
 `TASK_RUNTIME_TASK_COMPLETED`, `TASK_RUNTIME_TASK_FAILED` и
 `TASK_RUNTIME_TASK_CANCELLED` являются semantic `fact` messages и публикуются
@@ -1255,7 +1257,9 @@ commands в macro record/replay allowlist; lifecycle facts остаются ре
 объявляет semantic commands `EDITOR_UNDO_CAPTURE_SNAPSHOT`,
 `EDITOR_UNDO_UNDO` и `EDITOR_UNDO_REDO` с `recordable: true` и
 `replayable: true`; owner routing выбирает конкретный undo runtime через
-`meta.target`. Result messages `EDITOR_UNDO_SNAPSHOT_CAPTURED`,
+`meta.target`. Undo commands читают данные из direct `meta` fields или
+`meta.snapshot` для capture input; `meta.payload`/`meta.input` не являются
+supported input. Result messages `EDITOR_UNDO_SNAPSHOT_CAPTURED`,
 `EDITOR_UNDO_UNDO_APPLIED` и `EDITOR_UNDO_REDO_APPLIED` являются semantic
 `fact` messages. В fact payload уходит serializable snapshot descriptor
 (`snapshotTime`, `snapshotMessageKey`, `state`), а не live `Snapshot` object.

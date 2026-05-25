@@ -174,19 +174,38 @@ describe("EditorUndoRuntime", () => {
                     pluginId: "EditorUndoRuntime",
                     instanceId: "undo-alpha"
                 },
-                payload: {
-                    contextId: "ctx-alpha",
-                    state: {
-                        title: "A1"
-                    },
-                    messageKey: "capture-a1",
-                    time: 201
-                }
+                contextId: "ctx-alpha",
+                state: {
+                    title: "A1"
+                },
+                messageKey: "capture-a1",
+                time: 201
             }
         });
 
         expect(alphaHistory.captureOf).toHaveBeenCalledWith("ctx-alpha", {title: "A1"}, "capture-a1", 201);
         expect(bravoHistory.captureOf).not.toHaveBeenCalled();
+    });
+
+    it("rejects legacy undo command payload aliases", () => {
+        let runtime = new EditorUndoRuntime();
+
+        expect(() => runtime.acceptCaptureSnapshot({
+            meta: {
+                payload: {
+                    contextId: "ctx-1",
+                    state: {}
+                }
+            }
+        })).toThrow("EditorUndoRuntime command data must use direct meta fields or meta.snapshot");
+
+        expect(() => runtime.acceptUndo({
+            meta: {
+                input: {
+                    contextId: "ctx-1"
+                }
+            }
+        })).toThrow("EditorUndoRuntime command data must use direct meta fields or meta.snapshot");
     });
 
     it("publishes serializable undo facts through transport sender without local listeners", () => {

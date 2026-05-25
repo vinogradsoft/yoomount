@@ -55,6 +55,16 @@ function resolveObject(value) {
         : null;
 }
 
+function hasOwn(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function assertEditorUndoCommandMetadataContract(meta) {
+    if (hasOwn(meta, 'payload') || hasOwn(meta, 'input')) {
+        throw new Error('EditorUndoRuntime command data must use direct meta fields or meta.snapshot; meta.payload/meta.input are not supported');
+    }
+}
+
 export default class EditorUndoRuntime {
 
     constructor({
@@ -174,10 +184,8 @@ export default class EditorUndoRuntime {
         if (meta == null) {
             return {};
         }
-        return resolveObject(meta.snapshot)
-            || resolveObject(meta.payload)
-            || resolveObject(meta.input)
-            || meta;
+        assertEditorUndoCommandMetadataContract(meta);
+        return resolveObject(meta.snapshot) || meta;
     }
 
     resolveUndoIntentRoute(event = null) {
