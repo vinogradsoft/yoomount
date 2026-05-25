@@ -1,0 +1,102 @@
+import {describe, expect, it} from "vitest";
+import {createBootstrapDebugApi} from "../../src/bootstrap/YoomountCompositionRoot.js";
+import * as componentsApi from "../../src/public/components.js";
+
+describe("public runtime command API", () => {
+
+    it("exports task runtime message names and helpers through the components namespace", () => {
+        expect(componentsApi.TASK_RUNTIME_INTENTS.RUN_TASK).toBe(componentsApi.TASK_RUNTIME_RUN_TASK);
+        expect(componentsApi.TASK_RUNTIME_INTENTS.CANCEL_TASK).toBe(componentsApi.TASK_RUNTIME_CANCEL_TASK);
+        expect(componentsApi.TASK_RUNTIME_FACTS.TASK_COMPLETED).toBe(componentsApi.TASK_RUNTIME_TASK_COMPLETED);
+
+        expect(componentsApi.resolveTaskRuntimeMessageDescriptor(componentsApi.TASK_RUNTIME_RUN_TASK))
+            .toMatchObject({
+                family: "command",
+                semantic: "semantic",
+                recordable: true,
+                replayable: true
+            });
+        expect(componentsApi.resolveTaskRuntimeMessageDescriptor(componentsApi.TASK_RUNTIME_TASK_COMPLETED))
+            .toMatchObject({
+                family: "fact",
+                semantic: "semantic"
+            });
+
+        expect(componentsApi.createTaskRuntimeJobMessage(componentsApi.TASK_RUNTIME_RUN_TASK, {
+            target: {
+                pluginId: "TaskRuntime",
+                instanceId: "tasks-main"
+            }
+        })).toMatchObject({
+            head: "job",
+            body: {
+                name: componentsApi.TASK_RUNTIME_RUN_TASK,
+                family: "command",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "TaskRuntime",
+                        instanceId: "tasks-main"
+                    }
+                }
+            }
+        });
+    });
+
+    it("exports editor undo runtime message names and helpers through the components namespace", () => {
+        expect(componentsApi.EDITOR_UNDO_INTENTS.CAPTURE_SNAPSHOT)
+            .toBe(componentsApi.EDITOR_UNDO_CAPTURE_SNAPSHOT);
+        expect(componentsApi.EDITOR_UNDO_INTENTS.UNDO).toBe(componentsApi.EDITOR_UNDO_UNDO);
+        expect(componentsApi.EDITOR_UNDO_INTENTS.REDO).toBe(componentsApi.EDITOR_UNDO_REDO);
+        expect(componentsApi.EDITOR_UNDO_FACTS.SNAPSHOT_CAPTURED)
+            .toBe(componentsApi.EDITOR_UNDO_SNAPSHOT_CAPTURED);
+
+        expect(componentsApi.resolveEditorUndoMessageDescriptor(componentsApi.EDITOR_UNDO_UNDO))
+            .toMatchObject({
+                family: "command",
+                semantic: "semantic",
+                recordable: true,
+                replayable: true
+            });
+        expect(componentsApi.resolveEditorUndoMessageDescriptor(componentsApi.EDITOR_UNDO_UNDO_APPLIED))
+            .toMatchObject({
+                family: "fact",
+                semantic: "semantic"
+            });
+
+        expect(componentsApi.createEditorUndoJobMessage(componentsApi.EDITOR_UNDO_UNDO, {
+            target: {
+                pluginId: "EditorUndoRuntime",
+                instanceId: "undo-main"
+            },
+            contextId: "ctx-main"
+        })).toMatchObject({
+            head: "job",
+            body: {
+                name: componentsApi.EDITOR_UNDO_UNDO,
+                family: "command",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "EditorUndoRuntime",
+                        instanceId: "undo-main"
+                    },
+                    contextId: "ctx-main"
+                }
+            }
+        });
+    });
+
+    it("exposes the same runtime command API through bootstrap debug components namespace", () => {
+        let api = createBootstrapDebugApi();
+
+        expect(api.components).toBe(componentsApi);
+        expect(api.components.TASK_RUNTIME_RUN_TASK).toBe("TASK_RUNTIME_RUN_TASK");
+        expect(api.components.EDITOR_UNDO_UNDO).toBe("EDITOR_UNDO_UNDO");
+        expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
+        expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
+    });
+
+});

@@ -1251,6 +1251,11 @@ commands в macro record/replay allowlist; lifecycle facts остаются ре
 Macro record/replay policy аналогично берет только undo commands, а не result
 facts.
 
+Имена runtime commands/facts, descriptor resolvers и job-message helpers
+экспортируются через public components API: `yoomount.components.*` или
+`__CH_BOOTSTRAP_DEBUG__.components.*` в dev/debug сценарии. Пользовательский код
+не должен копировать строковые имена сообщений вручную.
+
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
 явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого
