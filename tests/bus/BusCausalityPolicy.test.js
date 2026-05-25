@@ -6,6 +6,7 @@ import BusDispatcher from "../../src/bus/BusDispatcher.js";
 import {
     applyBusCausalityPolicy,
     BUS_CAUSALITY_GRAPH_WARNING_CODES,
+    BUS_CAUSALITY_REPLAY_WARNING_CODES,
     createBusCausalityGraphWarningSummary,
     createBusCausalityPolicyMessageDiagnostics,
     createBusCausalityPolicyState,
@@ -550,6 +551,28 @@ describe("BusCausalityPolicy", () => {
         }).blockGraphWarnings).toEqual(["self-causation", "causality-cycle"]);
     });
 
+    it("normalizes replay warning codes separately from live graph warnings", () => {
+        expect(normalizeBusCausalityPolicy({
+            blockReplayWarnings: true
+        }).blockReplayWarnings).toEqual(BUS_CAUSALITY_REPLAY_WARNING_CODES);
+
+        expect(normalizeBusCausalityPolicy({
+            blockReplayWarnings: [
+                "causation-without-correlation",
+                "causation-without-correlation",
+                "",
+                "repeated-causality-key"
+            ]
+        }).blockReplayWarnings).toEqual([
+            "causation-without-correlation",
+            "repeated-causality-key"
+        ]);
+
+        expect(() => normalizeBusCausalityPolicy({
+            blockReplayWarnings: ["missing-replay-warning"]
+        })).toThrow("Unknown causality replay warning code: missing-replay-warning");
+    });
+
     it("summarizes causality graph warnings for debug surfaces", () => {
         expect(createBusCausalityGraphWarningSummary([{
             code: "causality-cycle",
@@ -587,25 +610,32 @@ describe("BusCausalityPolicy", () => {
     it("merges causality policy defaults while letting explicit warning lists replace defaults", () => {
         let runtimeAndPack = mergeBusCausalityPolicyConfig({
             maxRepeatedSignaturePerCorrelation: 7,
-            blockGraphWarnings: ["self-causation"]
+            blockGraphWarnings: ["self-causation"],
+            blockReplayWarnings: ["causation-without-correlation"]
         }, {
-            blockGraphWarnings: ["causality-cycle"]
+            blockGraphWarnings: ["causality-cycle"],
+            blockReplayWarnings: ["repeated-causality-key"]
         }, {
-            blockGraphWarnings: "merge"
+            blockGraphWarnings: "merge",
+            blockReplayWarnings: "merge"
         });
 
         expect(runtimeAndPack).toMatchObject({
             maxRepeatedSignaturePerCorrelation: 7,
-            blockGraphWarnings: ["self-causation", "causality-cycle"]
+            blockGraphWarnings: ["self-causation", "causality-cycle"],
+            blockReplayWarnings: ["causation-without-correlation", "repeated-causality-key"]
         });
 
         expect(mergeBusCausalityPolicyConfig(runtimeAndPack, {
-            blockGraphWarnings: []
+            blockGraphWarnings: [],
+            blockReplayWarnings: []
         }, {
-            blockGraphWarnings: "replace"
+            blockGraphWarnings: "replace",
+            blockReplayWarnings: "replace"
         })).toMatchObject({
             maxRepeatedSignaturePerCorrelation: 7,
-            blockGraphWarnings: []
+            blockGraphWarnings: [],
+            blockReplayWarnings: []
         });
 
         expect(mergeBusCausalityPolicyConfig(runtimeAndPack, false)).toMatchObject({

@@ -21,6 +21,15 @@ export const BUS_CAUSALITY_GRAPH_WARNING_CODES = Object.freeze([
     "self-causation",
     "causality-cycle"
 ]);
+export const BUS_CAUSALITY_REPLAY_WARNING_CODES = Object.freeze([
+    "causation-without-correlation",
+    "repeated-causality-key",
+    "missing-message-id",
+    "repeated-message-id",
+    "orphan-causation",
+    "self-causation",
+    "causality-cycle"
+]);
 
 const BUS_CAUSALITY_POLICY_KEYS = Object.freeze([
     "enabled",
@@ -76,6 +85,36 @@ function normalizeBlockedGraphWarnings(value) {
     return result;
 }
 
+function normalizeReplayWarningCode(value) {
+    if (typeof value !== "string" || value.length === 0) {
+        return null;
+    }
+
+    if (BUS_CAUSALITY_REPLAY_WARNING_CODES.indexOf(value) === -1) {
+        throw new Error("Unknown causality replay warning code: " + value);
+    }
+
+    return value;
+}
+
+function normalizeBlockedReplayWarnings(value) {
+    if (value === true) {
+        return BUS_CAUSALITY_REPLAY_WARNING_CODES.slice();
+    }
+    if (!Array.isArray(value)) {
+        return [];
+    }
+
+    let result = [];
+    for (let i = 0; i < value.length; i++) {
+        let code = normalizeReplayWarningCode(value[i]);
+        if (code != null && result.indexOf(code) === -1) {
+            result.push(code);
+        }
+    }
+    return result;
+}
+
 function hasOwnProperty(object, key) {
     return object != null && Object.prototype.hasOwnProperty.call(object, key);
 }
@@ -86,6 +125,24 @@ function mergeUniqueStringArray(...inputs) {
 
     for (let i = 0; i < inputs.length; i++) {
         let values = normalizeBlockedGraphWarnings(inputs[i]);
+        for (let j = 0; j < values.length; j++) {
+            if (seen.has(values[j])) {
+                continue;
+            }
+            seen.add(values[j]);
+            result.push(values[j]);
+        }
+    }
+
+    return result;
+}
+
+function mergeUniqueReplayWarningArray(...inputs) {
+    let result = [];
+    let seen = new Set();
+
+    for (let i = 0; i < inputs.length; i++) {
+        let values = normalizeBlockedReplayWarnings(inputs[i]);
         for (let j = 0; j < values.length; j++) {
             if (seen.has(values[j])) {
                 continue;
@@ -136,7 +193,7 @@ export function normalizeBusCausalityPolicy(input = null) {
         mode = BUS_CAUSALITY_POLICY_MODES.THROW;
     }
 
-    return {
+    let normalized = {
         mode: mode,
         maxRepeatedSignaturePerCorrelation: normalizePositiveInteger(
             source.maxRepeatedSignaturePerCorrelation,
@@ -152,10 +209,15 @@ export function normalizeBusCausalityPolicy(input = null) {
         ),
         blockGraphWarnings: normalizeBlockedGraphWarnings(source.blockGraphWarnings)
     };
+    if (hasOwnProperty(source, "blockReplayWarnings")) {
+        normalized.blockReplayWarnings = normalizeBlockedReplayWarnings(source.blockReplayWarnings);
+    }
+    return normalized;
 }
 
 export function mergeBusCausalityPolicyConfig(base = null, override = null, {
-    blockGraphWarnings = "replace"
+    blockGraphWarnings = "replace",
+    blockReplayWarnings = "replace"
 } = {}) {
     let baseObject = normalizeObject(base);
     let overrideObject = normalizeObject(override);
@@ -185,6 +247,19 @@ export function mergeBusCausalityPolicyConfig(base = null, override = null, {
             merged.blockGraphWarnings = normalizeBlockedGraphWarnings(overrideObject.blockGraphWarnings);
         } else {
             merged.blockGraphWarnings = normalizeBlockedGraphWarnings(baseObject.blockGraphWarnings);
+        }
+    }
+    if (hasOwnProperty(baseObject, "blockReplayWarnings")
+        || hasOwnProperty(overrideObject, "blockReplayWarnings")) {
+        if (blockReplayWarnings === "merge") {
+            merged.blockReplayWarnings = mergeUniqueReplayWarningArray(
+                baseObject != null ? baseObject.blockReplayWarnings : null,
+                overrideObject != null ? overrideObject.blockReplayWarnings : null
+            );
+        } else if (hasOwnProperty(overrideObject, "blockReplayWarnings")) {
+            merged.blockReplayWarnings = normalizeBlockedReplayWarnings(overrideObject.blockReplayWarnings);
+        } else {
+            merged.blockReplayWarnings = normalizeBlockedReplayWarnings(baseObject.blockReplayWarnings);
         }
     }
 

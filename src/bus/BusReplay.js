@@ -21,7 +21,8 @@ import {collectBusCausalityCycles} from "./BusCausalityGraph";
 import {
     applyBusCausalityPolicy,
     createBusCausalityPolicyState,
-    mergeBusCausalityPolicyConfig
+    mergeBusCausalityPolicyConfig,
+    normalizeBusCausalityPolicy
 } from "./BusCausalityPolicy";
 import {createBusTraceDiagnostics} from "./BusTraceDiagnostics";
 import {createBusRouteDiagnosticSummary} from "./BusMessageDiagnostics";
@@ -52,6 +53,10 @@ function cloneArray(values = []) {
 
 function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 function normalizeInteger(value, fallback = 0) {
@@ -434,6 +439,83 @@ function createCausalityWarning(code, item, details = {}) {
     };
 }
 
+function resolveCausalityWarningValue(warning = null, key) {
+    let source = isPlainObject(warning) ? warning : {};
+    if (typeof source[key] === "string" && source[key].length > 0) {
+        return source[key];
+    }
+    let causality = isPlainObject(source.causality) ? source.causality : {};
+    return typeof causality[key] === "string" && causality[key].length > 0
+        ? causality[key]
+        : null;
+}
+
+function createCausalityWarningKey(warning = null) {
+    let source = isPlainObject(warning) ? warning : {};
+    return [
+        resolveString(source.code),
+        Number.isInteger(source.index) ? String(source.index) : "",
+        resolveCausalityWarningValue(source, "messageId") || "",
+        resolveCausalityWarningValue(source, "causationId") || ""
+    ].join("\u0000");
+}
+
+function appendUniqueWarningValue(target, value) {
+    if (typeof value !== "string" || value.length === 0 || target.indexOf(value) !== -1) {
+        return;
+    }
+    target.push(value);
+}
+
+function createReplayWarningSummary(warnings = []) {
+    let items = Array.isArray(warnings) ? warnings : [];
+    let reasons = new Map();
+    let indexes = [];
+    let correlationIds = [];
+    let messageIds = [];
+    let causationIds = [];
+    let cycleMessageIds = [];
+    let count = 0;
+
+    for (let i = 0; i < items.length; i++) {
+        let warning = isPlainObject(items[i]) ? items[i] : null;
+        if (warning == null) {
+            continue;
+        }
+
+        count++;
+        let code = resolveString(warning.code);
+        if (code != null) {
+            reasons.set(code, (reasons.get(code) || 0) + 1);
+        }
+        if (Number.isInteger(warning.index) && indexes.indexOf(warning.index) === -1) {
+            indexes.push(warning.index);
+        }
+        appendUniqueWarningValue(correlationIds, resolveCausalityWarningValue(warning, "correlationId"));
+        appendUniqueWarningValue(messageIds, resolveCausalityWarningValue(warning, "messageId"));
+        appendUniqueWarningValue(causationIds, resolveCausalityWarningValue(warning, "causationId"));
+
+        let warningCycleIds = Array.isArray(warning.cycleMessageIds) ? warning.cycleMessageIds : [];
+        for (let j = 0; j < warningCycleIds.length; j++) {
+            appendUniqueWarningValue(cycleMessageIds, resolveString(warningCycleIds[j]));
+        }
+    }
+
+    indexes.sort((first, second) => first - second);
+    return {
+        count: count,
+        reasons: Array.from(reasons.entries()).map(([reason, count]) => ({
+            reason: reason,
+            count: count
+        })).sort((first, second) => first.reason.localeCompare(second.reason)),
+        indexes: indexes,
+        correlationIds: correlationIds,
+        messageIds: messageIds,
+        causationIds: causationIds,
+        cycleMessageIds: cycleMessageIds
+    };
+}
+
 function collectCausalityWarnings(plan = []) {
     let warnings = [];
     let seenKeys = new Map();
@@ -513,7 +595,8 @@ function resolveReplayCausalityPolicyDescriptor(bus = null, options = {}) {
 
     if (hasPolicyPack) {
         policy = mergeBusCausalityPolicyConfig(policy, options.policyPackCausalityPolicy, {
-            blockGraphWarnings: "merge"
+            blockGraphWarnings: "merge",
+            blockReplayWarnings: "merge"
         });
     }
     if (hasExplicit) {
@@ -541,8 +624,10 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}, polic
         return [];
     }
 
+    let normalizedPolicy = normalizeBusCausalityPolicy(policy);
     let state = createBusCausalityPolicyState();
     let errors = [];
+    let graphPolicyErrorKeys = new Set();
     for (let i = 0; i < plan.length; i++) {
         let item = plan[i];
         let decision = applyBusCausalityPolicy(buildReplayMessage(item), state, policy);
@@ -568,6 +653,9 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}, polic
             };
             if (Array.isArray(decision.blockedGraphWarnings)) {
                 error.blockedGraphWarnings = cloneValue(decision.blockedGraphWarnings);
+                for (let j = 0; j < decision.blockedGraphWarnings.length; j++) {
+                    graphPolicyErrorKeys.add(createCausalityWarningKey(decision.blockedGraphWarnings[j]));
+                }
             }
             if (decision.blockedGraphWarningSummary != null) {
                 error.blockedGraphWarningSummary = cloneValue(decision.blockedGraphWarningSummary);
@@ -576,6 +664,42 @@ function collectCausalityPolicyErrors(plan = [], bus = null, options = {}, polic
                 error.causalityGraph = cloneValue(decision.causalityGraph);
             }
             errors.push(error);
+        }
+    }
+    if (normalizedPolicy.mode !== "off" && Array.isArray(normalizedPolicy.blockReplayWarnings)) {
+        let blockedCodes = normalizedPolicy.blockReplayWarnings;
+        let warnings = collectCausalityWarnings(plan);
+        for (let i = 0; i < warnings.length; i++) {
+            let warning = warnings[i];
+            let code = warning != null ? warning.code : null;
+            if (blockedCodes.indexOf(code) === -1) {
+                continue;
+            }
+            if (graphPolicyErrorKeys.has(createCausalityWarningKey(warning))) {
+                continue;
+            }
+
+            let blockedReplayWarnings = [cloneValue(warning)];
+            let blockedReplayWarningSummary = createReplayWarningSummary(blockedReplayWarnings);
+            errors.push({
+                index: warning.index,
+                normalizedName: warning.normalizedName,
+                family: warning.family,
+                room: warning.room,
+                reason: "causality-replay-warning",
+                correlationId: resolveCausalityWarningValue(warning, "correlationId"),
+                warningCode: code,
+                blockedReplayWarnings: blockedReplayWarnings,
+                blockedReplayWarningSummary: blockedReplayWarningSummary,
+                policySources: policyDescriptor.sources,
+                decision: {
+                    ok: false,
+                    reason: "causality-replay-warning",
+                    warningCode: code,
+                    blockedReplayWarnings: blockedReplayWarnings,
+                    blockedReplayWarningSummary: blockedReplayWarningSummary
+                }
+            });
         }
     }
     return errors;

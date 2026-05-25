@@ -292,12 +292,68 @@ function createPolicyErrorGraphWarningSummary(errors = []) {
     };
 }
 
+function resolveWarningValue(warning = null, key) {
+    let source = resolveObject(warning);
+    if (source != null && resolveString(source[key]) != null) {
+        return resolveString(source[key]);
+    }
+    let causality = resolveObject(source != null ? source.causality : null);
+    return resolveString(causality != null ? causality[key] : null);
+}
+
+function createPolicyErrorReplayWarningSummary(errors = []) {
+    let items = resolveArray(errors);
+    let reasons = new Map();
+    let indexes = [];
+    let correlationIds = [];
+    let messageIds = [];
+    let causationIds = [];
+    let cycleMessageIds = [];
+    let count = 0;
+
+    for (let i = 0; i < items.length; i++) {
+        let error = resolveObject(items[i]);
+        let warnings = resolveArray(error != null ? error.blockedReplayWarnings : null);
+        for (let j = 0; j < warnings.length; j++) {
+            let warning = resolveObject(warnings[j]);
+            if (warning == null) {
+                continue;
+            }
+
+            count++;
+            incrementCount(reasons, resolveString(warning.code));
+            if (Number.isInteger(warning.index) && indexes.indexOf(warning.index) === -1) {
+                indexes.push(warning.index);
+            }
+            appendUnique(correlationIds, resolveWarningValue(warning, "correlationId"));
+            appendUnique(messageIds, resolveWarningValue(warning, "messageId"));
+            appendUnique(causationIds, resolveWarningValue(warning, "causationId"));
+
+            let warningCycleIds = resolveArray(warning.cycleMessageIds);
+            for (let k = 0; k < warningCycleIds.length; k++) {
+                appendUnique(cycleMessageIds, resolveString(warningCycleIds[k]));
+            }
+        }
+    }
+
+    indexes.sort((first, second) => first - second);
+    return {
+        count: count,
+        reasons: countMapToList(reasons, "reason"),
+        indexes: indexes,
+        correlationIds: correlationIds,
+        messageIds: messageIds,
+        causationIds: causationIds,
+        cycleMessageIds: cycleMessageIds
+    };
+}
+
 function createCausalityPolicySourceSummary(causalityPolicy = null) {
     let descriptor = resolveObject(causalityPolicy);
     let sources = resolveObject(descriptor != null ? descriptor.sources : null);
     let policy = resolveObject(descriptor != null ? descriptor.policy : null);
 
-    return {
+    let summary = {
         runtime: sources != null && sources.runtime === true,
         policyPack: sources != null && sources.policyPack === true,
         explicit: sources != null && sources.explicit === true,
@@ -305,6 +361,10 @@ function createCausalityPolicySourceSummary(causalityPolicy = null) {
             ? policy.blockGraphWarnings.slice()
             : []
     };
+    if (Array.isArray(policy != null ? policy.blockReplayWarnings : null)) {
+        summary.blockReplayWarnings = policy.blockReplayWarnings.slice();
+    }
+    return summary;
 }
 
 function createCausalitySummary(
@@ -313,7 +373,8 @@ function createCausalitySummary(
     traceDiagnostics = null,
     causalityPolicy = null
 ) {
-    return {
+    let replayWarningSummary = createPolicyErrorReplayWarningSummary(causalityPolicyErrors);
+    let summary = {
         warningCount: causalityWarnings.length,
         warningReasons: countBy(causalityWarnings, "reason", (item) => item != null ? item.code : null),
         warningGroups: createCausalityWarningGroups(causalityWarnings),
@@ -330,6 +391,10 @@ function createCausalitySummary(
         policySources: createCausalityPolicySourceSummary(causalityPolicy),
         trace: createCausalityTraceSummary(traceDiagnostics)
     };
+    if (replayWarningSummary.count > 0) {
+        summary.policyErrorReplayWarnings = replayWarningSummary;
+    }
+    return summary;
 }
 
 function countReplayRouteDiagnostics(routeDiagnostics = []) {

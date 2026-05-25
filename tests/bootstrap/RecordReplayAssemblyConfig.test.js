@@ -60,7 +60,8 @@ describe("RecordReplayAssemblyConfig", () => {
                     }]
                 },
                 causalityPolicy: {
-                    blockGraphWarnings: ["causality-cycle"]
+                    blockGraphWarnings: ["causality-cycle"],
+                    blockReplayWarnings: ["causation-without-correlation"]
                 },
                 delayMs: 10
             },
@@ -164,7 +165,8 @@ describe("RecordReplayAssemblyConfig", () => {
                     maxRepeatedSignaturePerCorrelation: 32,
                     maxTrackedCorrelations: 256,
                     maxTrackedMessagesPerCorrelation: 512,
-                    blockGraphWarnings: ["causality-cycle"]
+                    blockGraphWarnings: ["causality-cycle"],
+                    blockReplayWarnings: ["causation-without-correlation"]
                 },
                 delayMs: 10
             },

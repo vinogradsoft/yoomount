@@ -16,7 +16,8 @@ describe("BusReplayPolicyDiagnostics", () => {
                         allowFamilies: ["command"],
                         allowRooms: ["workspace"],
                         causalityPolicy: {
-                            blockGraphWarnings: ["causality-cycle"]
+                            blockGraphWarnings: ["causality-cycle"],
+                            blockReplayWarnings: ["repeated-causality-key"]
                         }
                     };
                 },
@@ -65,7 +66,8 @@ describe("BusReplayPolicyDiagnostics", () => {
             getCausalityPolicy() {
                 return {
                     maxRepeatedSignaturePerCorrelation: 7,
-                    blockGraphWarnings: ["self-causation"]
+                    blockGraphWarnings: ["self-causation"],
+                    blockReplayWarnings: ["causation-without-correlation"]
                 };
             }
         };
@@ -111,7 +113,8 @@ describe("BusReplayPolicyDiagnostics", () => {
                 },
                 policy: {
                     maxRepeatedSignaturePerCorrelation: 7,
-                    blockGraphWarnings: ["self-causation", "causality-cycle"]
+                    blockGraphWarnings: ["self-causation", "causality-cycle"],
+                    blockReplayWarnings: ["causation-without-correlation", "repeated-causality-key"]
                 }
             },
             options: {
@@ -124,7 +127,8 @@ describe("BusReplayPolicyDiagnostics", () => {
             allowFamilies: ["command"],
             allowRooms: ["workspace"],
             causalityPolicy: {
-                blockGraphWarnings: ["causality-cycle"]
+                blockGraphWarnings: ["causality-cycle"],
+                blockReplayWarnings: ["repeated-causality-key"]
             }
         });
     });

@@ -1466,6 +1466,126 @@ describe("BusReplay", () => {
         ]);
     });
 
+    it("blocks configured replay-only causality warnings before replay", async () => {
+        let sent = [];
+        let bus = {
+            getSender() {
+                return {
+                    sendMessage(raw) {
+                        sent.push(raw);
+                    }
+                };
+            },
+            getMessageRouter() {
+                return {
+                    assertRoute() {
+                    }
+                };
+            },
+            getCausalityPolicy() {
+                return {
+                    maxRepeatedSignaturePerCorrelation: 10,
+                    blockReplayWarnings: ["causation-without-correlation"]
+                };
+            }
+        };
+        let records = [{
+            phase: "send",
+            normalizedName: "CHAIN_CHILD",
+            raw: {
+                head: "job",
+                body: {
+                    name: "CHAIN_CHILD",
+                    family: "command",
+                    room: "workspace.chain",
+                    meta: {
+                        messageId: "msg-child",
+                        causationId: "msg-parent"
+                    }
+                }
+            }
+        }];
+
+        let preflight = createBusReplayPreflight(bus, records, {
+            allow: ["CHAIN_CHILD"]
+        });
+        let result = await replayBusRecords(bus, records, {
+            allow: ["CHAIN_CHILD"]
+        });
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.causalityWarnings).toEqual([
+            expect.objectContaining({
+                code: "causation-without-correlation",
+                index: 0,
+                normalizedName: "CHAIN_CHILD"
+            })
+        ]);
+        expect(preflight.causalityPolicyErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: "CHAIN_CHILD",
+                reason: "causality-replay-warning",
+                correlationId: null,
+                warningCode: "causation-without-correlation",
+                blockedReplayWarnings: [
+                    expect.objectContaining({
+                        code: "causation-without-correlation",
+                        index: 0,
+                        normalizedName: "CHAIN_CHILD"
+                    })
+                ],
+                blockedReplayWarningSummary: {
+                    count: 1,
+                    reasons: [{
+                        reason: "causation-without-correlation",
+                        count: 1
+                    }],
+                    indexes: [0],
+                    correlationIds: [],
+                    messageIds: ["msg-child"],
+                    causationIds: ["msg-parent"],
+                    cycleMessageIds: []
+                },
+                decision: expect.objectContaining({
+                    reason: "causality-replay-warning",
+                    warningCode: "causation-without-correlation"
+                })
+            })
+        ]);
+        expect(preflight.summary.causality).toMatchObject({
+            policyErrorReasons: [{
+                reason: "causality-replay-warning",
+                count: 1
+            }],
+            policyErrorReplayWarnings: {
+                count: 1,
+                reasons: [{
+                    reason: "causation-without-correlation",
+                    count: 1
+                }],
+                indexes: [0],
+                correlationIds: [],
+                messageIds: ["msg-child"],
+                causationIds: ["msg-parent"],
+                cycleMessageIds: []
+            },
+            policySources: {
+                runtime: true,
+                policyPack: false,
+                explicit: false,
+                blockReplayWarnings: ["causation-without-correlation"]
+            }
+        });
+        expect(result).toEqual({
+            preflight: preflight,
+            replayedCount: 0,
+            replayedNames: [],
+            ok: false
+        });
+        expect(sent).toEqual([]);
+    });
+
     it("reports multi-message causality cycles without blocking replay preflight", () => {
         let bus = {
             getSender() {

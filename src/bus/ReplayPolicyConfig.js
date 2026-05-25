@@ -101,6 +101,9 @@ function mergeCausalityPolicyDefaults(base = null, override = null) {
     if (hasOwnProperty(left, "blockGraphWarnings") || hasOwnProperty(right, "blockGraphWarnings")) {
         merged.blockGraphWarnings = mergeBlockGraphWarnings(left.blockGraphWarnings, right.blockGraphWarnings);
     }
+    if (hasOwnProperty(left, "blockReplayWarnings") || hasOwnProperty(right, "blockReplayWarnings")) {
+        merged.blockReplayWarnings = mergeBlockGraphWarnings(left.blockReplayWarnings, right.blockReplayWarnings);
+    }
 
     return merged;
 }

@@ -891,6 +891,10 @@ Replay preflight уже возвращает неблокирующие `causali
 цепочки. Если runtime config задает
 `automation.causalityPolicy.blockGraphWarnings`, выбранные graph warnings
 становятся жесткой policy и попадают в `causalityPolicyErrors`.
+Для replay-only warnings, которые не являются live graph warning-ами, есть
+отдельный strict список `automation.causalityPolicy.blockReplayWarnings`.
+Например, он может заблокировать `causation-without-correlation` или
+`repeated-causality-key` в replay preflight, не меняя live dispatch guard.
 `summary.causality.warningGroups` группирует эти warnings по причине и
 показывает indexes, normalized names, correlation ids, message ids и causation
 ids, чтобы warning chain можно было прочитать без ручного обхода полного
@@ -899,6 +903,9 @@ ids, чтобы warning chain можно было прочитать без ру
 дополнительно содержат `blockedGraphWarningSummary`: счетчики по причинам,
 indexes, message ids, causation ids и cycle message ids. В preflight summary эта
 выжимка агрегируется в `summary.causality.policyErrorGraphWarnings`.
+Когда replay-only warning становится blocking policy error, error содержит
+`blockedReplayWarningSummary`, а summary поднимает
+`summary.causality.policyErrorReplayWarnings`.
 Runtime bus дополнительно имеет causality guard против живых message loops:
 внутри одного `correlationId` одинаковая смысловая сигнатура
 `name/family/room/source/target` может повториться только ограниченное число раз
