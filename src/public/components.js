@@ -42,6 +42,16 @@ export {
     TASK_RUNTIME_TASK_STARTED
 } from "../components/TaskRuntimeIntentNames";
 export {default as Frame} from "../components/Frame";
+export {
+    createInstrumentsIntentJobMessage,
+    INSTRUMENTS_INTENT_FAMILY,
+    INSTRUMENTS_INTENT_MESSAGE_DESCRIPTORS,
+    INSTRUMENTS_INTENT_ROOM,
+    INSTRUMENTS_INTENT_SEMANTIC,
+    INSTRUMENTS_INTENTS,
+    INSTRUMENTS_SELECT_ITEM,
+    resolveInstrumentsIntentDescriptor
+} from "../components/InstrumentsIntentNames";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuBar} from "../components/MenuBar";
 export {default as MenuBarItem} from "../components/MenuBarItem";

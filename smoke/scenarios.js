@@ -839,6 +839,9 @@
             palettesMoveSlotIntent: yoomount && yoomount.components
                 ? yoomount.components.PALETTES_MOVE_SLOT
                 : null,
+            instrumentsSelectItemIntent: yoomount && yoomount.components
+                ? yoomount.components.INSTRUMENTS_SELECT_ITEM
+                : null,
             ok: false
         };
 
@@ -919,7 +922,8 @@
             report.planningIntentKeys.join(',') === 'CLOSE_ACTIVE_CONTEXT,CLOSE_CONTEXT,OPEN_CONTEXT,SELECT_CONTEXT,SET_ACTIVE_VIEW' &&
             report.taskQueuedStatus === 'queued' &&
             report.undoCaptureEntryType === 'undo:capture' &&
-            report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT';
+            report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT' &&
+            report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM';
 
         return report;
     }

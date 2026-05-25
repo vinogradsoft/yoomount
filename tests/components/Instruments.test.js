@@ -5,6 +5,12 @@ import Instruments from "../../src/components/Instruments.js";
 import TopBar from "../../src/components/TopBar.js";
 import InstrumentsTransportAdapter from "../../src/components/transport/InstrumentsTransportAdapter.js";
 import {INSTRUMENTS_TOGGLE_PLUGIN} from "../../src/bus/PlatformUiMessageNames.js";
+import {
+    INSTRUMENTS_INTENT_FAMILY,
+    INSTRUMENTS_INTENT_ROOM,
+    INSTRUMENTS_SELECT_ITEM,
+    resolveInstrumentsIntentDescriptor
+} from "../../src/components/InstrumentsIntentNames.js";
 
 function createComponentTestEnvironment(config) {
     let currentDefinition = config;
@@ -37,6 +43,26 @@ function createComponentTestEnvironment(config) {
 }
 
 describe("Instruments", () => {
+
+    it("declares item selection as a generic semantic command", () => {
+        expect(INSTRUMENTS_INTENT_ROOM).toBe(null);
+        expect(resolveInstrumentsIntentDescriptor(INSTRUMENTS_SELECT_ITEM)).toEqual({
+            family: INSTRUMENTS_INTENT_FAMILY,
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+
+        let adapter = new InstrumentsTransportAdapter(new Instruments());
+        expect(adapter.getTransportMessageDescriptors().accept[INSTRUMENTS_SELECT_ITEM]).toMatchObject({
+            family: "command",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+    });
 
     it("activates deferred tool plugins and binds the live plugin after register complete", () => {
         let livePlugin = {
@@ -199,6 +225,91 @@ describe("Instruments", () => {
             }
         })).toBe(false);
         expect(instruments.togglePlugin).toHaveBeenCalledTimes(1);
+    });
+
+    it("selects items through the transport adapter root api", () => {
+        let instruments = new Instruments();
+        let adapter = new InstrumentsTransportAdapter(instruments);
+
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        }]);
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_SELECT_ITEM]({
+            meta: {
+                itemId: "tool-b"
+            }
+        })).toBe(true);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_SELECT_ITEM]({
+            meta: {
+                itemId: "tool-missing"
+            }
+        })).toBe(false);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
+    });
+
+    it("requests item selection through semantic command when a sender is available", () => {
+        let instruments = new Instruments();
+
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        }]);
+
+        expect(instruments.requestSelectItem("tool-b")).toBe(true);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
+
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        instruments.setRuntimeContract({
+            pluginId: "Instruments",
+            instanceId: "leftInstruments",
+            room: "workspace.instruments"
+        });
+        instruments.setSender(sender);
+
+        expect(instruments.requestSelectItem("tool-a")).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: INSTRUMENTS_SELECT_ITEM,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "Instruments",
+                        instanceId: "leftInstruments"
+                    },
+                    itemId: "tool-a"
+                },
+                family: "command",
+                room: "workspace.instruments",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
     });
 
     it("moves items by id and preserves the selected item", () => {

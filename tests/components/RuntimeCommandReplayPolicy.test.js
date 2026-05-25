@@ -13,6 +13,11 @@ import {
 } from "../../src/bus/PlatformUiMessageNames.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
+import Instruments from "../../src/components/Instruments.js";
+import {
+    INSTRUMENTS_SELECT_ITEM
+} from "../../src/components/InstrumentsIntentNames.js";
+import InstrumentsTransportAdapter from "../../src/components/transport/InstrumentsTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
     EDITOR_UNDO_CAPTURE_SNAPSHOT,
@@ -120,10 +125,13 @@ describe("runtime command replay policy", () => {
         expect(replayAllowlist).not.toContain(EDITOR_UNDO_SNAPSHOT_CAPTURED);
     });
 
-    it("contributes Palettes semantic component commands from runtime definitions", () => {
+    it("contributes semantic component commands from runtime definitions", () => {
         let registry = new PluginDefinitionRegistry();
         registry.upsert(createRuntimePluginDefinitionDescriptor(
             new PalettesTransportAdapter(new Palettes())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new InstrumentsTransportAdapter(new Instruments())
         ));
 
         let bus = {
@@ -136,6 +144,10 @@ describe("runtime command replay policy", () => {
             .toContain(PALETTES_MOVE_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(PALETTES_MOVE_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(INSTRUMENTS_SELECT_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(INSTRUMENTS_SELECT_ITEM);
     });
 
     it("records and replays real component intents without visual interaction noise", async () => {
@@ -364,6 +376,82 @@ describe("runtime command replay policy", () => {
         ]);
         expect(result.preflight.routeDiagnostics[0].routeSummary.owner).toEqual(target);
         expect(host.isVisible()).toBe(true);
+    });
+
+    it("records and replays instruments selection intents", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let instruments = new Instruments();
+        let target = {
+            pluginId: "Instruments",
+            instanceId: "leftInstruments"
+        };
+
+        instruments.setRuntimeContract({
+            ...target,
+            room: "workspace.instruments"
+        });
+        instruments.replaceItemsFromState([{
+            id: "tool-a",
+            target: {
+                pluginId: "Alpha",
+                instanceId: null
+            }
+        }, {
+            id: "tool-b",
+            target: {
+                pluginId: "Beta",
+                instanceId: null
+            }
+        }]);
+        instruments.selectItemById("tool-a");
+        registerRuntimeParticipant(bus, new InstrumentsTransportAdapter(instruments));
+
+        expect(instruments.requestSelectItem("tool-b")).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            INSTRUMENTS_SELECT_ITEM
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: INSTRUMENTS_SELECT_ITEM,
+            family: "command",
+            room: "workspace.instruments",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: INSTRUMENTS_SELECT_ITEM,
+            family: "command",
+            room: "workspace.instruments",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                itemId: "tool-b"
+            }
+        });
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
+
+        instruments.selectItemById("tool-a");
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(1);
+        expect(result.replayedNames).toEqual([
+            INSTRUMENTS_SELECT_ITEM
+        ]);
+        expect(result.preflight.routeDiagnostics[0].routeSummary.owner).toEqual(target);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
     });
 
 });

@@ -96,11 +96,14 @@ describe("public runtime command API", () => {
         expect(api.components.TASK_RUNTIME_RUN_TASK).toBe("TASK_RUNTIME_RUN_TASK");
         expect(api.components.EDITOR_UNDO_UNDO).toBe("EDITOR_UNDO_UNDO");
         expect(api.components.PALETTES_MOVE_SLOT).toBe("PALETTES_MOVE_SLOT");
+        expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
+        expect(typeof api.components.createInstrumentsIntentJobMessage).toBe("function");
         expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
+        expect(typeof api.components.resolveInstrumentsIntentDescriptor).toBe("function");
     });
 
 });

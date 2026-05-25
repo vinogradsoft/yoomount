@@ -4,6 +4,10 @@ import {
     resolvePlatformUiMessageDescriptor
 } from "../../bus/PlatformUiMessageNames";
 import {
+    INSTRUMENTS_SELECT_ITEM,
+    resolveInstrumentsIntentDescriptor
+} from "../InstrumentsIntentNames";
+import {
     REGISTER_COMPLETE,
     resolveRuntimeMessageDescriptor
 } from "../../bus/RuntimeMessageNames";
@@ -27,6 +31,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     getTransportMessageDescriptors() {
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
+                [INSTRUMENTS_SELECT_ITEM]: resolveInstrumentsIntentDescriptor(INSTRUMENTS_SELECT_ITEM),
                 [INSTRUMENTS_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(INSTRUMENTS_TOGGLE_PLUGIN)
             },
             publish: {},
@@ -39,12 +44,32 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     getTransportHandlers() {
         return {
             accept: {
+                [INSTRUMENTS_SELECT_ITEM]: this.acceptSelectItem.bind(this),
                 [INSTRUMENTS_TOGGLE_PLUGIN]: this.acceptTogglePlugin.bind(this)
             },
             subscribe: {
                 [REGISTER_COMPLETE]: this.handlePluginRegistered.bind(this)
             }
         };
+    }
+
+    acceptSelectItem(event) {
+        let payload = this.resolveIntentPayload(event);
+        let itemId = payload != null && typeof payload.itemId === "string"
+            ? payload.itemId
+            : null;
+        if (itemId == null) {
+            return false;
+        }
+
+        let component = this.getComponent();
+        if (component == null || typeof component.selectItemById !== "function") {
+            return false;
+        }
+        if (typeof component.getSelectedItemId === "function" && component.getSelectedItemId() === itemId) {
+            return true;
+        }
+        return component.selectItemById(itemId);
     }
 
     acceptTogglePlugin(event) {
@@ -67,6 +92,19 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
         return component != null && typeof component.handlePluginRegistered === "function"
             ? component.handlePluginRegistered(pluginRef)
             : false;
+    }
+
+    resolveIntentPayload(event) {
+        if (event == null || typeof event !== "object") {
+            return {};
+        }
+        if (event.meta != null && typeof event.meta === "object") {
+            return event.meta;
+        }
+        if (event.payload != null && typeof event.payload === "object") {
+            return event.payload;
+        }
+        return event;
     }
 
     resolvePlacementPluginRef(event) {

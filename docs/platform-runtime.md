@@ -1281,6 +1281,11 @@ sender они отправляют `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_
 вызывают соответствующие локальные методы `selectContext`/`closeContext`/
 `moveContext`/`moveContextToIndex`/`updateContext`.
 
+`Instruments` объявляет `INSTRUMENTS_SELECT_ITEM` как semantic component
+command для выбора tool item по стабильному `itemId`. `requestSelectItem()`
+отправляет owner-routed command с `meta.target` и runtime room; без sender
+использует локальный root API `selectItemById()`.
+
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют
 `EXTERNAL_PLUGIN_HOST_SHOW/HIDE/TOGGLE` с owner `meta.target` и runtime room;

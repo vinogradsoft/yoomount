@@ -12,6 +12,10 @@ import {
     normalizeHostedPluginRef,
     resolveHostedPluginLabel
 } from "./HostedPluginReference";
+import {
+    createInstrumentsIntentJobMessage,
+    INSTRUMENTS_SELECT_ITEM
+} from "./InstrumentsIntentNames";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -347,6 +351,32 @@ export default class Instruments extends Panel {
         }
 
         selectedModel.setSelectedIndex(index);
+        return true;
+    }
+
+    requestSelectItem(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return false;
+        }
+
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+        }
+
+        sender.sendMessage(createInstrumentsIntentJobMessage(INSTRUMENTS_SELECT_ITEM, {
+            target: target,
+            itemId: itemId
+        }, {
+            room: this.getRuntimeRoom()
+        }));
         return true;
     }
 
