@@ -58,8 +58,6 @@ export default class MenuBarUI extends AbstractPanelUI {
         let menubar = e.data.menubar;
         if (typeof menubar.requestToggleItemSelectionById === "function") {
             menubar.requestToggleItemSelectionById(id);
-        } else if (typeof menubar.toggleItemSelectionById === "function") {
-            menubar.toggleItemSelectionById(id);
         }
     }
 
@@ -70,8 +68,6 @@ export default class MenuBarUI extends AbstractPanelUI {
         let menubar = e.data.menubar;
         if (typeof menubar.requestHoverItemById === "function") {
             menubar.requestHoverItemById(id);
-        } else if (typeof menubar.hoverItemById === "function") {
-            menubar.hoverItemById(id);
         }
     }
 

@@ -53,10 +53,6 @@ export default class PalettesUI extends AbstractPanelUI {
         let palettes = e.data.palettes;
         if (typeof palettes.requestToggleSlotSelectionById === "function") {
             palettes.requestToggleSlotSelectionById(id);
-        } else if (typeof palettes.toggleSlotSelectionById === "function") {
-            palettes.toggleSlotSelectionById(id);
-        } else if (typeof palettes.selectSlotById === "function") {
-            palettes.selectSlotById(id);
         }
         return true;
     }
@@ -66,24 +62,18 @@ export default class PalettesUI extends AbstractPanelUI {
         $(id + ' [data-ym-role="panel-expand-trigger"]').on('click', function (e) {
             if (typeof component.requestSetSizeMode === "function") {
                 component.requestSetSizeMode('max');
-            } else {
-                component.setSizeMode('max');
             }
         });
 
         $(id + ' [data-ym-role="panel-collapse-trigger"]').on('click', function (e) {
             if (typeof component.requestSetSizeMode === "function") {
                 component.requestSetSizeMode('normal');
-            } else {
-                component.setSizeMode('normal');
             }
         });
 
         $(id + ' [data-ym-role="panel-minimize-trigger"]').on('click', function (e) {
             if (typeof component.requestSetSizeMode === "function") {
                 component.requestSetSizeMode('min');
-            } else {
-                component.setSizeMode('min');
             }
         });
 

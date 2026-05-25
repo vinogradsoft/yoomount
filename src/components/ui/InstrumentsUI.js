@@ -49,8 +49,6 @@ export default class InstrumentsUI extends AbstractPanelUI {
         let component = e.data.component;
         if (typeof component.requestSelectItem === "function") {
             component.requestSelectItem(id);
-        } else if (typeof component.selectItemById === "function") {
-            component.selectItemById(id);
         }
         return true;
     }

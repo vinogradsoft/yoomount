@@ -82,8 +82,6 @@ export default class TabContainerUI extends ComponentUI {
 
         if (typeof component.requestSelectTabById === "function") {
             component.requestSelectTabById(tabId);
-        } else if (typeof component.selectTabById === "function") {
-            component.selectTabById(tabId);
         }
 
         return true;
