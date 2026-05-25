@@ -57,7 +57,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     }
 
     acceptMoveItem(event) {
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let sourceItemId = payload != null && typeof payload.sourceItemId === "string"
             ? payload.sourceItemId
             : null;
@@ -75,7 +75,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     }
 
     acceptSelectItem(event) {
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let itemId = payload != null && typeof payload.itemId === "string"
             ? payload.itemId
             : null;
@@ -115,7 +115,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
             : false;
     }
 
-    resolveIntentPayload(event) {
+    resolveIntentMeta(event) {
         return this.resolveMessageMeta(event) || {};
     }
 

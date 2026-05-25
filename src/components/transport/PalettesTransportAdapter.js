@@ -68,7 +68,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
             return false;
         }
 
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         if (payload != null
             && typeof payload.sourceSlotId === "string"
             && typeof payload.targetSlotId === "string"
@@ -109,7 +109,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
     acceptSelectSlot(event) {
         let component = this.getComponent();
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let slotId = payload != null && typeof payload.slotId === "string"
             ? payload.slotId
             : null;
@@ -120,7 +120,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
     acceptToggleSlotSelection(event) {
         let component = this.getComponent();
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let slotId = payload != null && typeof payload.slotId === "string"
             ? payload.slotId
             : null;
@@ -131,7 +131,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
     acceptSetSizeMode(event) {
         let component = this.getComponent();
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let sizeMode = payload != null && typeof payload.sizeMode === "string"
             ? payload.sizeMode
             : null;
@@ -162,7 +162,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
             : false;
     }
 
-    resolveIntentPayload(event) {
+    resolveIntentMeta(event) {
         return this.resolveMessageMeta(event) || {};
     }
 

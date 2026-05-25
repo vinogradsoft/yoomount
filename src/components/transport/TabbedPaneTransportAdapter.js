@@ -72,7 +72,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
 
     acceptSelectTab(event) {
         let component = this.getComponent();
-        let contextId = resolveContextIdFromReference(component, this.resolveIntentPayload(event));
+        let contextId = resolveContextIdFromReference(component, this.resolveIntentMeta(event));
         if (contextId == null || component == null) {
             return false;
         }
@@ -81,7 +81,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
 
     acceptCloseTab(event) {
         let component = this.getComponent();
-        let contextId = resolveContextIdFromReference(component, this.resolveIntentPayload(event));
+        let contextId = resolveContextIdFromReference(component, this.resolveIntentMeta(event));
         if (contextId == null || component == null) {
             return false;
         }
@@ -94,7 +94,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
             return false;
         }
 
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         if (payload != null
             && typeof payload.sourceTabId === "string"
             && typeof payload.targetTabId === "string") {
@@ -125,7 +125,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
 
     acceptUpdateTab(event) {
         let component = this.getComponent();
-        let payload = this.resolveIntentPayload(event);
+        let payload = this.resolveIntentMeta(event);
         let patch = payload != null && typeof payload.patch === "object" ? payload.patch : null;
         let contextId = resolveContextIdFromReference(component, payload);
         if (component == null || contextId == null || patch == null) {
@@ -135,7 +135,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
         return component.updateContext(contextId, patch);
     }
 
-    resolveIntentPayload(event) {
+    resolveIntentMeta(event) {
         return this.resolveMessageMeta(event) || {};
     }
 }
