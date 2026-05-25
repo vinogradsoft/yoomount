@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it, vi} from "vitest";
+import Bus from "../../src/bus/Bus.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
 import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
 import {
@@ -41,6 +43,44 @@ function createComponentTestEnvironment(config) {
         },
         notifyComponentCreated(event) {
             createdComponents.push(event.getValue());
+        }
+    };
+}
+
+function createActiveContextObserver(handler = vi.fn(), {
+    room = "workspace.inspector.tabs",
+    scope = "exact"
+} = {}) {
+    return {
+        getName() {
+            return "ActiveContextObserver";
+        },
+        getInstanceId() {
+            return "activeContextObserver";
+        },
+        getType() {
+            return "system";
+        },
+        getTransportMessageDescriptors() {
+            return {
+                accept: {},
+                publish: {},
+                subscribe: {
+                    [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: {
+                        family: TABBED_PANE_FACT_FAMILY,
+                        room: room,
+                        scope: scope
+                    }
+                }
+            };
+        },
+        getTransportHandlers() {
+            return {
+                accept: {},
+                subscribe: {
+                    [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: handler
+                }
+            };
         }
     };
 }
@@ -421,6 +461,55 @@ describe("TabbedPane", () => {
             meta: {
                 contextId: "ctx-a",
                 previousContextId: "ctx-b",
+                context: {
+                    contextId: "ctx-a",
+                    label: "A",
+                    active: true
+                }
+            }
+        });
+    });
+
+    it("fans out active context facts to room subscribers", () => {
+        let bus = new Bus();
+        let tabbedPane = new TabbedPane();
+        let observerHandler = vi.fn();
+        let observer = createActiveContextObserver(observerHandler);
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+
+        bus.registerPlugin(new TabbedPaneTransportAdapter(tabbedPane));
+        bus.registerPlugin(observer);
+
+        expect(tabbedPane.selectContext("ctx-a")).toBe(true);
+        bus.getQueueTransport().flush();
+
+        expect(observerHandler).toHaveBeenCalledTimes(1);
+        expect(observerHandler.mock.calls[0][0]).toMatchObject({
+            name: TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+            family: TABBED_PANE_FACT_FAMILY,
+            room: "workspace.inspector.tabs",
+            meta: {
+                contextId: "ctx-a",
+                previousContextId: "ctx-b",
+                source: {
+                    pluginId: "InspectorTabs",
+                    instanceId: "inspectorTabs"
+                },
                 context: {
                     contextId: "ctx-a",
                     label: "A",
