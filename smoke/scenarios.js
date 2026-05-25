@@ -839,6 +839,15 @@
             palettesMoveSlotIntent: yoomount && yoomount.components
                 ? yoomount.components.PALETTES_MOVE_SLOT
                 : null,
+            palettesSelectSlotIntent: yoomount && yoomount.components
+                ? yoomount.components.PALETTES_SELECT_SLOT
+                : null,
+            palettesToggleSlotSelectionIntent: yoomount && yoomount.components
+                ? yoomount.components.PALETTES_TOGGLE_SLOT_SELECTION
+                : null,
+            palettesSetSizeModeIntent: yoomount && yoomount.components
+                ? yoomount.components.PALETTES_SET_SIZE_MODE
+                : null,
             instrumentsSelectItemIntent: yoomount && yoomount.components
                 ? yoomount.components.INSTRUMENTS_SELECT_ITEM
                 : null,
@@ -929,6 +938,9 @@
             report.taskQueuedStatus === 'queued' &&
             report.undoCaptureEntryType === 'undo:capture' &&
             report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT' &&
+            report.palettesSelectSlotIntent === 'PALETTES_SELECT_SLOT' &&
+            report.palettesToggleSlotSelectionIntent === 'PALETTES_TOGGLE_SLOT_SELECTION' &&
+            report.palettesSetSizeModeIntent === 'PALETTES_SET_SIZE_MODE' &&
             report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM' &&
             report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM' &&
             report.tabbedPaneActiveContextFact === 'TABBED_PANE_ACTIVE_CONTEXT_CHANGED';
