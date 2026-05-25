@@ -80,17 +80,26 @@ export {default as TabbedPane} from "../components/TabbedPane";
 export {default as ComponentTransportAdapter} from "../components/transport/ComponentTransportAdapter";
 export {default as ComponentTransportParticipantFactory} from "../components/transport/ComponentTransportParticipantFactory";
 export {
+    createTabbedPaneFactJobMessage,
     createTabbedPaneIntentJobMessage,
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+    TABBED_PANE_FACT_FAMILY,
+    TABBED_PANE_FACT_MESSAGE_DESCRIPTORS,
+    TABBED_PANE_FACTS,
     TABBED_PANE_INTENTS,
     TABBED_PANE_CLOSE_TAB,
+    enrichTabbedPaneFactDescriptor,
     enrichTabbedPaneIntentDescriptor,
     enrichTabbedPaneIntentTransportDescriptors,
     TABBED_PANE_INTENT_FAMILY,
     TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS,
     TABBED_PANE_INTENT_ROOM,
     TABBED_PANE_INTENT_SEMANTIC,
+    TABBED_PANE_MESSAGE_DESCRIPTORS,
     TABBED_PANE_MOVE_TAB,
+    resolveTabbedPaneFactDescriptor,
     resolveTabbedPaneIntentDescriptor,
+    resolveTabbedPaneMessageDescriptor,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
 } from "../components/TabbedPaneIntentNames";

@@ -6,8 +6,10 @@ import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
 import {
+    createTabbedPaneFactJobMessage,
     createTabbedPaneIntentJobMessage,
     enrichTabbedPaneIntentTransportDescriptors,
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
     TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
@@ -403,12 +405,16 @@ export default class TabbedPane extends Container {
 
     setRuntimeTransportDescriptors(transport = null) {
         let descriptors = super.setRuntimeTransportDescriptors(transport);
-        this.runtimeTransportDescriptors = enrichTabbedPaneIntentTransportDescriptors(descriptors);
+        this.runtimeTransportDescriptors = enrichTabbedPaneIntentTransportDescriptors(descriptors, {
+            room: this.getRuntimeRoom()
+        });
         return this.runtimeTransportDescriptors;
     }
 
     getTransportMessageDescriptors() {
-        return enrichTabbedPaneIntentTransportDescriptors(super.getTransportMessageDescriptors());
+        return enrichTabbedPaneIntentTransportDescriptors(super.getTransportMessageDescriptors(), {
+            room: this.getRuntimeRoom()
+        });
     }
 
     requestIntent(name, meta = {}, fallback = null) {
@@ -648,11 +654,32 @@ export default class TabbedPane extends Container {
             return false;
         }
 
+        let previousContextId = this.getActiveContextId();
         let selected = tabContainer.selectTabById(contextId);
         if (selected) {
             this.syncContentHost();
+            this.publishActiveContextChanged(contextId, previousContextId);
         }
         return selected;
+    }
+
+    publishActiveContextChanged(contextId, previousContextId = null) {
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return false;
+        }
+
+        sender.sendMessage(createTabbedPaneFactJobMessage(TABBED_PANE_ACTIVE_CONTEXT_CHANGED, {
+            contextId: contextId,
+            previousContextId: previousContextId,
+            context: this.getContextDescriptorById(contextId)
+        }, {
+            room: this.getRuntimeRoom(),
+            priority: 1
+        }));
+        return true;
     }
 
     moveContext(sourceContextId, targetContextId, position = "before") {

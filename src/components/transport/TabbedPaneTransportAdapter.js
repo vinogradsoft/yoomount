@@ -1,7 +1,9 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {createTabbedPaneWorkspaceHostCapabilityApi} from "../capabilities/TabbedPaneWorkspaceHostCapability";
 import {
+    resolveTabbedPaneFactDescriptor,
     TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
@@ -24,7 +26,13 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
     }
 
     getTransportMessageDescriptors() {
-        return this.resolveRuntimeTransportMessageDescriptors();
+        return this.resolveRuntimeTransportMessageDescriptors({
+            accept: {},
+            publish: {
+                [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: resolveTabbedPaneFactDescriptor(TABBED_PANE_ACTIVE_CONTEXT_CHANGED)
+            },
+            subscribe: {}
+        });
     }
 
     getTransportHandlers() {

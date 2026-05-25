@@ -845,6 +845,9 @@
             instrumentsMoveItemIntent: yoomount && yoomount.components
                 ? yoomount.components.INSTRUMENTS_MOVE_ITEM
                 : null,
+            tabbedPaneActiveContextFact: yoomount && yoomount.components
+                ? yoomount.components.TABBED_PANE_ACTIVE_CONTEXT_CHANGED
+                : null,
             ok: false
         };
 
@@ -927,7 +930,8 @@
             report.undoCaptureEntryType === 'undo:capture' &&
             report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT' &&
             report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM' &&
-            report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM';
+            report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM' &&
+            report.tabbedPaneActiveContextFact === 'TABBED_PANE_ACTIVE_CONTEXT_CHANGED';
 
         return report;
     }

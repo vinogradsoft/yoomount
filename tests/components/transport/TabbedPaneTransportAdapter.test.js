@@ -9,8 +9,11 @@ import {
     WORKSPACE_HOST_CAPABILITY_DECLARATION
 } from "../../../src/planning/WorkspaceCapabilityNames.js";
 import {
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+    TABBED_PANE_FACT_FAMILY,
     TABBED_PANE_INTENT_FAMILY,
     TABBED_PANE_INTENT_ROOM,
+    resolveTabbedPaneFactDescriptor,
     resolveTabbedPaneIntentDescriptor,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB
@@ -26,6 +29,11 @@ describe("TabbedPaneTransportAdapter", () => {
             transient: false,
             recordable: true,
             replayable: true
+        });
+        expect(resolveTabbedPaneFactDescriptor(TABBED_PANE_ACTIVE_CONTEXT_CHANGED)).toEqual({
+            family: TABBED_PANE_FACT_FAMILY,
+            semantic: "semantic",
+            transient: false
         });
     });
 
@@ -157,6 +165,12 @@ describe("TabbedPaneTransportAdapter", () => {
             recordable: true,
             replayable: true
         });
+        expect(inspectorAdapter.getTransportMessageDescriptors().publish[TABBED_PANE_ACTIVE_CONTEXT_CHANGED]).toMatchObject({
+            family: TABBED_PANE_FACT_FAMILY,
+            room: "workspace.inspector.tabs",
+            semantic: "semantic",
+            transient: false
+        });
 
         router.dispatch({
             name: TABBED_PANE_SELECT_TAB,
@@ -179,6 +193,90 @@ describe("TabbedPaneTransportAdapter", () => {
         expect(inspector.selectContext).toHaveBeenCalledWith("ctx-inspector");
         expect(workspace.selectContext).toHaveBeenCalledTimes(1);
         expect(workspace.selectContext).toHaveBeenCalledWith("ctx-workspace");
+    });
+
+    it("publishes active-context facts in the tabbed pane room for subscribers", () => {
+        let tabbedPane = new TabbedPane();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let subscriberHandler = vi.fn();
+        let subscriber = {
+            getName() {
+                return "InspectorEditor";
+            },
+            getTransportMessageDescriptors() {
+                return {
+                    accept: {},
+                    publish: {},
+                    subscribe: {
+                        [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: {
+                            family: TABBED_PANE_FACT_FAMILY,
+                            room: "workspace.inspector.tabs"
+                        }
+                    }
+                };
+            },
+            getTransportHandlers() {
+                return {
+                    accept: {},
+                    subscribe: {
+                        [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: subscriberHandler
+                    }
+                };
+            }
+        };
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {
+                        family: TABBED_PANE_INTENT_FAMILY
+                    }
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        let adapter = new TabbedPaneTransportAdapter(tabbedPane);
+        let router = new BusRouter();
+
+        router.setSender(sender);
+        router.registerPlugin(adapter);
+        router.subscribeDeclaredMessages(subscriber);
+
+        expect(tabbedPane.selectContext("ctx-a")).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledTimes(1);
+        expect(sender.sendMessage.mock.calls[0][0].body).toMatchObject({
+            name: TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+            family: TABBED_PANE_FACT_FAMILY,
+            room: "workspace.inspector.tabs",
+            meta: {
+                source: {
+                    pluginId: "InspectorTabs",
+                    instanceId: "inspectorTabs"
+                },
+                contextId: "ctx-a",
+                previousContextId: "ctx-b"
+            }
+        });
+
+        router.dispatch(sender.sendMessage.mock.calls[0][0]);
+
+        expect(subscriberHandler).toHaveBeenCalledTimes(1);
+        expect(subscriberHandler.mock.calls[0][0].body.meta.contextId).toBe("ctx-a");
     });
 
     it("uses the component runtime transport contract instead of hardcoded tab intents", () => {
@@ -219,6 +317,12 @@ describe("TabbedPaneTransportAdapter", () => {
                 }
             },
             publish: {
+                [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: {
+                    family: TABBED_PANE_FACT_FAMILY,
+                    room: "workspace.inspector.tabs",
+                    semantic: "semantic",
+                    transient: false
+                },
                 INSPECTOR_SELECTED: {
                     family: "event",
                     room: "workspace.inspector.tabs"

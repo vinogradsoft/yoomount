@@ -5,6 +5,8 @@ import TabbedPane from "../../src/components/TabbedPane.js";
 import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
 import {
+    TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+    TABBED_PANE_FACT_FAMILY,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
@@ -157,7 +159,14 @@ describe("TabbedPane", () => {
                     replayable: true
                 }
             },
-            publish: {},
+            publish: {
+                [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: {
+                    family: TABBED_PANE_FACT_FAMILY,
+                    room: "workspace.inspector.tabs",
+                    semantic: "semantic",
+                    transient: false
+                }
+            },
             subscribe: {}
         });
         expect(tabbedPane.getCapabilityDeclarations()).toEqual([]);
@@ -179,7 +188,14 @@ describe("TabbedPane", () => {
                             replayable: true
                         }
                     },
-                    publish: {},
+                    publish: {
+                        [TABBED_PANE_ACTIVE_CONTEXT_CHANGED]: {
+                            family: TABBED_PANE_FACT_FAMILY,
+                            room: "workspace.inspector.tabs",
+                            semantic: "semantic",
+                            transient: false
+                        }
+                    },
                     subscribe: {}
                 }
             }
@@ -316,6 +332,53 @@ describe("TabbedPane", () => {
                         instanceId: "inspectorTabs"
                     },
                     contextId: "ctx-a"
+                }
+            }
+        });
+    });
+
+    it("publishes an active context changed fact after successful selection", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.selectContext("ctx-a")).toBe(true);
+        expect(tabbedPane.selectContext("ctx-a")).toBe(false);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body).toMatchObject({
+            name: TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+            family: TABBED_PANE_FACT_FAMILY,
+            room: "workspace.inspector.tabs",
+            semantic: "semantic",
+            transient: false,
+            meta: {
+                contextId: "ctx-a",
+                previousContextId: "ctx-b",
+                context: {
+                    contextId: "ctx-a",
+                    label: "A",
+                    active: true
                 }
             }
         });
