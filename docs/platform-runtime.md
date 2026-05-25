@@ -288,7 +288,8 @@ history тоже хранит identity в `history[].target`; top-level
 input.
 
 Placement-команды, которые просят panel/host показать plugin, тоже должны
-передавать runtime target. Каноническая форма payload:
+передавать runtime target. Каноническая форма command `meta` для placement
+input:
 
 ```json
 {
@@ -1265,6 +1266,16 @@ facts.
 экспортируются через public components API: `yoomount.components.*` или
 `__CH_BOOTSTRAP_DEBUG__.components.*` в dev/debug сценарии. Пользовательский код
 не должен копировать строковые имена сообщений вручную.
+
+Контракт metadata для component commands: semantic component commands передают
+owner target и command-specific данные в `event.meta`. Например `slotId`,
+`itemId`, `contextId`, `sizeMode`, `source*`/`target*` и `patch` живут рядом с
+`meta.target`, потому что это один command metadata envelope, который виден
+routing, replay/remap и transport adapter-у. `event.payload` не является
+fallback для таких команд, а top-level поля event-а не являются вторым входным
+форматом. Это правило не запрещает общий bus payload для произвольных
+event/fact сообщений; оно фиксирует только canonical shape owner-routed
+component commands.
 
 `Palettes` объявляет semantic component commands `PALETTES_MOVE_SLOT`,
 `PALETTES_SELECT_SLOT`, `PALETTES_TOGGLE_SLOT_SELECTION` и
