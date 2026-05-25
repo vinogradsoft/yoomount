@@ -48,6 +48,7 @@ export {default as MenuBarItem} from "../components/MenuBarItem";
 export {default as MenuItem} from "../components/MenuItem";
 export {default as PopUpMenu} from "../components/PopUpMenu";
 export {
+    createPalettesIntentJobMessage,
     enrichPalettesIntentDescriptor,
     PALETTES_INTENT_FAMILY,
     PALETTES_INTENT_MESSAGE_DESCRIPTORS,

@@ -11,6 +11,10 @@ import {
     normalizeHostedPluginRef,
     resolveHostedPluginLabel
 } from "./HostedPluginReference";
+import {
+    createPalettesIntentJobMessage,
+    PALETTES_MOVE_SLOT
+} from "./PalettesIntentNames";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -531,6 +535,59 @@ export default class Palettes extends Panel {
         return null;
     }
 
+    createRuntimeTarget() {
+        let pluginId = typeof this.getRuntimePluginId === "function" && this.getRuntimePluginId() != null
+            ? this.getRuntimePluginId()
+            : this.getName();
+        let instanceId = typeof this.getRuntimeInstanceId === "function"
+            ? this.getRuntimeInstanceId()
+            : null;
+        if (pluginId == null && instanceId == null) {
+            return null;
+        }
+        return {
+            pluginId: pluginId,
+            instanceId: instanceId
+        };
+    }
+
+    canMoveSlotToIndex(slotId, index) {
+        let sourceIndex = this.getSlotIndexById(slotId);
+        if (sourceIndex === -1 || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let slots = this.getSlots();
+        return index >= 0 && index < slots.length;
+    }
+
+    requestMoveSlotToIndex(slotId, index) {
+        if (!this.canMoveSlotToIndex(slotId, index)) {
+            return false;
+        }
+
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.moveSlotToIndex(slotId, index);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.moveSlotToIndex(slotId, index);
+        }
+
+        sender.sendMessage(createPalettesIntentJobMessage(PALETTES_MOVE_SLOT, {
+            target: target,
+            slotId: slotId,
+            toIndex: index
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
     getSlotComponents(slotId, role = null) {
         let slot = this.getSlotById(slotId);
         if (!(slot instanceof Slot)) {
@@ -572,16 +629,11 @@ export default class Palettes extends Panel {
     }
 
     moveSlotToIndex(slotId, index) {
+        if (!this.canMoveSlotToIndex(slotId, index)) {
+            return false;
+        }
+
         let sourceIndex = this.getSlotIndexById(slotId);
-        if (sourceIndex === -1 || !Number.isInteger(index)) {
-            return false;
-        }
-
-        let slots = this.getSlots();
-        if (index < 0 || index >= slots.length) {
-            return false;
-        }
-
         return this._moveSlotToIndex(sourceIndex, index);
     }
 

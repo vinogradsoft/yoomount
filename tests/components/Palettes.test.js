@@ -17,6 +17,7 @@ import {
     createPlatformUiJobMessage,
     PALETTES_TOGGLE_PLUGIN
 } from "../../src/bus/PlatformUiMessageNames.js";
+import {PALETTES_MOVE_SLOT} from "../../src/components/PalettesIntentNames.js";
 import {
     createRuntimeJobMessage,
     DECLARE_PLUGIN_DEFINITION
@@ -536,6 +537,103 @@ describe("Palettes", () => {
             "slot-a"
         ]);
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
+    });
+
+    it("requests slot reorder through semantic command when a sender is available", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+        let sent = [];
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+        third.setId("slot-c");
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.add(third);
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(palettes.requestMoveSlotToIndex("slot-c", 0)).toBe(true);
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-a",
+            "slot-b",
+            "slot-c"
+        ]);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            head: "job",
+            body: {
+                name: PALETTES_MOVE_SLOT,
+                family: "command",
+                room: "workspace.panels",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    slotId: "slot-c",
+                    toIndex: 0
+                }
+            }
+        });
+    });
+
+    it("sends palette dnd drop as a semantic command when runtime sender is available", () => {
+        let palettes = new Palettes();
+        let first = new Slot();
+        let second = new Slot();
+        let third = new Slot();
+        let dropZone = new PalettesDropZone();
+        let sent = [];
+
+        first.setId("slot-a");
+        second.setId("slot-b");
+        third.setId("slot-c");
+
+        palettes.add(first);
+        palettes.add(second);
+        palettes.add(third);
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(dropZone.drop(first, palettes, 0, "default", palettes, 2, "default")).toBe(true);
+        expect(palettes.getSlots().map((slot) => slot.getId())).toEqual([
+            "slot-a",
+            "slot-b",
+            "slot-c"
+        ]);
+        expect(sent[0].body.name).toBe(PALETTES_MOVE_SLOT);
+        expect(sent[0].body.meta).toMatchObject({
+            target: {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            slotId: "slot-a",
+            toIndex: 2
+        });
     });
 
     it("rejects invalid palette dnd indexes instead of clamping them", () => {

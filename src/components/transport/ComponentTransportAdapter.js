@@ -102,6 +102,10 @@ export default class ComponentTransportAdapter {
 
     setSender(sender) {
         this.sender = sender || null;
+        let component = this.getComponent();
+        if (component != null && typeof component.setSender === "function") {
+            component.setSender(this.sender);
+        }
         return this.sender;
     }
 

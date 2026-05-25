@@ -56,9 +56,13 @@ export default class PalettesDropZone extends DropZoneProgram {
         }
 
         let targetIndex = this.normalizeSlotIndex(toDropzoneComponent, newIndex);
-        return targetIndex !== -1
-            ? toDropzoneComponent.moveSlotToIndex(draggableComponent.getId(), targetIndex)
-            : false;
+        if (targetIndex === -1) {
+            return false;
+        }
+
+        return typeof toDropzoneComponent.requestMoveSlotToIndex === "function"
+            ? toDropzoneComponent.requestMoveSlotToIndex(draggableComponent.getId(), targetIndex)
+            : toDropzoneComponent.moveSlotToIndex(draggableComponent.getId(), targetIndex);
     }
 
     insertGhost(

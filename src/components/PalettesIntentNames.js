@@ -1,3 +1,5 @@
+import {createJobMessage} from "../bus/BusJobMessage";
+
 export const PALETTES_MOVE_SLOT = "PALETTES_MOVE_SLOT";
 
 export const PALETTES_INTENT_FAMILY = "command";
@@ -58,4 +60,24 @@ export function enrichPalettesIntentDescriptor(name = null, descriptor = null) {
         ...cloneValue(canonical),
         ...source
     };
+}
+
+export function createPalettesIntentJobMessage(name, meta = undefined, options = {}) {
+    let descriptor = resolvePalettesIntentDescriptor(name) || {};
+    let semantic = typeof options.semantic === "string"
+        ? options.semantic
+        : descriptor.semantic;
+    let transient = typeof options.transient === "boolean"
+        ? options.transient
+        : descriptor.transient;
+
+    return createJobMessage(name, {
+        meta: meta,
+        family: descriptor.family,
+        room: typeof options.room === "string" ? options.room : descriptor.room,
+        semantic: semantic,
+        transient: transient,
+        priority: options.priority,
+        sessionId: options.sessionId
+    });
 }

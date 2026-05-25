@@ -32,6 +32,21 @@ function slotIds(palettes) {
 
 describe("PalettesTransportAdapter", () => {
 
+    it("propagates the runtime sender to the component root", () => {
+        let palettes = new Palettes();
+        let adapter = new PalettesTransportAdapter(palettes);
+        let sender = {
+            sendMessage() {
+            }
+        };
+
+        expect(adapter.setSender(sender)).toBe(sender);
+        expect(palettes.getSender()).toBe(sender);
+
+        adapter.setSender(null);
+        expect(palettes.getSender()).toBe(null);
+    });
+
     it("declares slot reorder as a generic semantic command", () => {
         expect(PALETTES_INTENT_ROOM).toBe(null);
         expect(resolvePalettesIntentDescriptor(PALETTES_MOVE_SLOT)).toEqual({

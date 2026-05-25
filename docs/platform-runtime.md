@@ -1258,9 +1258,10 @@ facts.
 
 `Palettes` объявляет `PALETTES_MOVE_SLOT` как semantic component command для
 перестановки slot-ов через root API (`moveSlotToIndex`/`moveSlotById`). Это
-итоговая операция, которую можно послать через worker/replay; pointer hover,
-ghost preview и threshold-расчеты DnD остаются локальной interaction/rendering
-логикой.
+итоговая операция, которую можно послать через worker/replay. DnD drop вызывает
+`requestMoveSlotToIndex()`: при наличии runtime sender отправляется command, без
+sender остается прямой локальный fallback. Pointer hover, ghost preview и
+threshold-расчеты DnD остаются локальной interaction/rendering логикой.
 
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`

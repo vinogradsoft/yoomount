@@ -98,6 +98,7 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_MOVE_SLOT).toBe("PALETTES_MOVE_SLOT");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
+        expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
     });
 
