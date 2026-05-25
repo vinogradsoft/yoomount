@@ -47,6 +47,16 @@ export {default as MenuBar} from "../components/MenuBar";
 export {default as MenuBarItem} from "../components/MenuBarItem";
 export {default as MenuItem} from "../components/MenuItem";
 export {default as PopUpMenu} from "../components/PopUpMenu";
+export {
+    enrichPalettesIntentDescriptor,
+    PALETTES_INTENT_FAMILY,
+    PALETTES_INTENT_MESSAGE_DESCRIPTORS,
+    PALETTES_INTENT_ROOM,
+    PALETTES_INTENT_SEMANTIC,
+    PALETTES_INTENTS,
+    PALETTES_MOVE_SLOT,
+    resolvePalettesIntentDescriptor
+} from "../components/PalettesIntentNames";
 export {default as Slot} from "../components/Slot";
 export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";

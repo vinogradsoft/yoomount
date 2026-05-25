@@ -831,6 +831,9 @@
             undoCaptureEntryType: yoomount && yoomount.components && yoomount.components.EDITOR_UNDO_ENTRY_TYPES
                 ? yoomount.components.EDITOR_UNDO_ENTRY_TYPES.CAPTURE
                 : null,
+            palettesMoveSlotIntent: yoomount && yoomount.components
+                ? yoomount.components.PALETTES_MOVE_SLOT
+                : null,
             ok: false
         };
 
@@ -909,7 +912,8 @@
             report.hasNoPlanningUnregisterEditorViewIntent === true &&
             report.planningIntentKeys.join(',') === 'CLOSE_ACTIVE_CONTEXT,CLOSE_CONTEXT,OPEN_CONTEXT,SELECT_CONTEXT,SET_ACTIVE_VIEW' &&
             report.taskQueuedStatus === 'queued' &&
-            report.undoCaptureEntryType === 'undo:capture';
+            report.undoCaptureEntryType === 'undo:capture' &&
+            report.palettesMoveSlotIntent === 'PALETTES_MOVE_SLOT';
 
         return report;
     }

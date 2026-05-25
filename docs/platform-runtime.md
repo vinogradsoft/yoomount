@@ -1256,6 +1256,12 @@ facts.
 `__CH_BOOTSTRAP_DEBUG__.components.*` в dev/debug сценарии. Пользовательский код
 не должен копировать строковые имена сообщений вручную.
 
+`Palettes` объявляет `PALETTES_MOVE_SLOT` как semantic component command для
+перестановки slot-ов через root API (`moveSlotToIndex`/`moveSlotById`). Это
+итоговая операция, которую можно послать через worker/replay; pointer hover,
+ghost preview и threshold-расчеты DnD остаются локальной interaction/rendering
+логикой.
+
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
 явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого

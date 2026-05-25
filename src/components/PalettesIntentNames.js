@@ -1,0 +1,61 @@
+export const PALETTES_MOVE_SLOT = "PALETTES_MOVE_SLOT";
+
+export const PALETTES_INTENT_FAMILY = "command";
+export const PALETTES_INTENT_ROOM = null;
+export const PALETTES_INTENT_SEMANTIC = "semantic";
+
+function createPalettesIntentDescriptor() {
+    return Object.freeze({
+        family: PALETTES_INTENT_FAMILY,
+        semantic: PALETTES_INTENT_SEMANTIC,
+        transient: false,
+        recordable: true,
+        replayable: true
+    });
+}
+
+function cloneValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+export const PALETTES_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
+    [PALETTES_MOVE_SLOT]: createPalettesIntentDescriptor()
+});
+
+export const PALETTES_INTENTS = Object.freeze({
+    MOVE_SLOT: PALETTES_MOVE_SLOT
+});
+
+export function resolvePalettesIntentDescriptor(name = null) {
+    return typeof name === "string" && Object.prototype.hasOwnProperty.call(PALETTES_INTENT_MESSAGE_DESCRIPTORS, name)
+        ? PALETTES_INTENT_MESSAGE_DESCRIPTORS[name]
+        : null;
+}
+
+export function enrichPalettesIntentDescriptor(name = null, descriptor = null) {
+    let canonical = resolvePalettesIntentDescriptor(name);
+    let source = descriptor != null && typeof descriptor === "object" && !Array.isArray(descriptor)
+        ? cloneValue(descriptor)
+        : {};
+
+    if (canonical == null) {
+        return source;
+    }
+
+    return {
+        ...cloneValue(canonical),
+        ...source
+    };
+}
