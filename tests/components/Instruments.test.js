@@ -374,6 +374,24 @@ describe("Instruments", () => {
         expect(instruments.getSelectedItemId()).toBe("tool-b");
     });
 
+    it("delegates UI item clicks through the selection request API", () => {
+        let instruments = new Instruments();
+        let toolElement = document.createElement("div");
+        toolElement.id = "tool-b";
+        let requestSelectItem = vi.spyOn(instruments, "requestSelectItem").mockReturnValue(true);
+        let selectItemById = vi.spyOn(instruments, "selectItemById").mockReturnValue(true);
+
+        instruments.getUI().executeHandle({
+            currentTarget: toolElement,
+            data: {
+                component: instruments
+            }
+        });
+
+        expect(requestSelectItem).toHaveBeenCalledWith("tool-b");
+        expect(selectItemById).not.toHaveBeenCalled();
+    });
+
     it("requests item movement through semantic command when a sender is available", () => {
         let instruments = new Instruments();
 
