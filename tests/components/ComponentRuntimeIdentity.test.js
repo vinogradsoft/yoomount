@@ -56,4 +56,25 @@ describe("Component runtime identity", () => {
         expect(component.toConfig().runtime).not.toHaveProperty("instanceName");
     });
 
+    it("creates canonical runtime target for component intents", () => {
+        let component = new Component();
+        component.setName("FallbackComponent");
+
+        expect(component.createRuntimeTarget()).toEqual({
+            pluginId: "FallbackComponent",
+            instanceId: null
+        });
+
+        component.setRuntimeContract({
+            pluginId: "InspectorPane",
+            instanceId: "rightInspectorPane",
+            room: "workspace.inspector"
+        });
+
+        expect(component.createRuntimeTarget()).toEqual({
+            pluginId: "InspectorPane",
+            instanceId: "rightInspectorPane"
+        });
+    });
+
 });

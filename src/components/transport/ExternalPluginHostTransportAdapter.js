@@ -63,10 +63,9 @@ export default class ExternalPluginHostTransportAdapter extends ComponentTranspo
             return false;
         }
         let component = this.getComponent();
-        if (component == null || typeof component.isVisible !== "function" || typeof component.setVisible !== "function") {
-            return false;
-        }
-        return component.setVisible(!component.isVisible());
+        return component != null && typeof component.toggleHostVisibility === "function"
+            ? component.toggleHostVisibility()
+            : false;
     }
 
     setHostVisible(event, visible) {
@@ -74,13 +73,9 @@ export default class ExternalPluginHostTransportAdapter extends ComponentTranspo
             return false;
         }
         let component = this.getComponent();
-        if (component == null || typeof component.isVisible !== "function" || typeof component.setVisible !== "function") {
-            return false;
-        }
-        if (component.isVisible() === visible) {
-            return true;
-        }
-        return component.setVisible(visible);
+        return component != null && typeof component.setHostVisible === "function"
+            ? component.setHostVisible(visible)
+            : false;
     }
 
     handlePluginRegistered(event) {

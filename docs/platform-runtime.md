@@ -454,6 +454,9 @@ root-level API владельца. Для panel hosts это descriptor мето
 `Palettes.getSlotDescriptors()` / `getSlotDescriptorByPluginRef(...)`,
 `Instruments.getItemDescriptors()` / `getItemDescriptorByPluginRef(...)` и
 `ExternalPluginHost.getHostedPluginDescriptor()`.
+Для исходящих owner-routed component intents базовый `Component` дает
+`createRuntimeTarget()`: он формирует canonical `meta.target` из
+`runtime.pluginId`/`runtime.instanceId` с fallback-ом на имя компонента.
 Если нужен полезный компонент, размещенный внутри slot, владелец должен дать
 предметный метод вроде `Palettes.getSlotComponents(slotId, role)`. Внешний код
 не должен строить цепочку `getSlotBy...().getChildrenInRole(...)` ради доступа к
@@ -1277,6 +1280,13 @@ sender они отправляют `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_
 `TABBED_PANE_MOVE_TAB` или `TABBED_PANE_UPDATE_TAB` с `meta.target`; без sender
 вызывают соответствующие локальные методы `selectContext`/`closeContext`/
 `moveContext`/`moveContextToIndex`/`updateContext`.
+
+`ExternalPluginHost` поддерживает request-layer для host visibility:
+`requestShow()`, `requestHide()` и `requestToggle()` отправляют
+`EXTERNAL_PLUGIN_HOST_SHOW/HIDE/TOGGLE` с owner `meta.target` и runtime room;
+без sender они используют локальный idempotent root API
+`setHostVisible(...)` / `toggleHostVisibility()`. Сам hosted plugin target при
+этом остается состоянием host-а, а не routing identity команды.
 
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`

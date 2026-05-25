@@ -195,6 +195,22 @@ export default class Component {
         };
     }
 
+    createRuntimeTarget() {
+        let pluginId = this.getRuntimePluginId();
+        if (pluginId == null && typeof this.getName === "function") {
+            pluginId = this.getName();
+        }
+
+        let instanceId = this.getRuntimeInstanceId();
+        if (pluginId == null && instanceId == null) {
+            return null;
+        }
+        return {
+            pluginId: pluginId,
+            instanceId: instanceId
+        };
+    }
+
     getRuntimeIdentityEnvironment() {
         let runtime = this.getRuntimeIdentity();
         let env = {};

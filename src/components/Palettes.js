@@ -535,22 +535,6 @@ export default class Palettes extends Panel {
         return null;
     }
 
-    createRuntimeTarget() {
-        let pluginId = typeof this.getRuntimePluginId === "function" && this.getRuntimePluginId() != null
-            ? this.getRuntimePluginId()
-            : this.getName();
-        let instanceId = typeof this.getRuntimeInstanceId === "function"
-            ? this.getRuntimeInstanceId()
-            : null;
-        if (pluginId == null && instanceId == null) {
-            return null;
-        }
-        return {
-            pluginId: pluginId,
-            instanceId: instanceId
-        };
-    }
-
     canMoveSlotToIndex(slotId, index) {
         let sourceIndex = this.getSlotIndexById(slotId);
         if (sourceIndex === -1 || !Number.isInteger(index)) {

@@ -454,6 +454,49 @@ describe("ExternalPluginHost", () => {
         });
     });
 
+    it("requests visibility commands through the root component api", () => {
+        let host = new ExternalPluginHost();
+
+        host.setVisible(false);
+        expect(host.requestShow()).toBe(true);
+        expect(host.isVisible()).toBe(true);
+        expect(host.requestShow()).toBe(true);
+        expect(host.isVisible()).toBe(true);
+        expect(host.requestHide()).toBe(true);
+        expect(host.isVisible()).toBe(false);
+        expect(host.requestToggle()).toBe(true);
+        expect(host.isVisible()).toBe(true);
+
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        host.setRuntimeContract({
+            pluginId: "WidgetHost",
+            instanceId: "widgetHost",
+            room: "workspace.widget.host"
+        });
+        host.setSender(sender);
+
+        expect(host.requestShow()).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: EXTERNAL_PLUGIN_HOST_SHOW,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "WidgetHost",
+                        instanceId: "widgetHost"
+                    }
+                },
+                family: "platform-ui",
+                room: "workspace.widget.host",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+    });
+
     it("routes several external host visibility targets in the same runtime room", () => {
         let firstPlugin = createLivePlugin("FirstWidget");
         let secondPlugin = createLivePlugin("SecondWidget");

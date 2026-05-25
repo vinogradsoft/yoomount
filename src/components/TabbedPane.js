@@ -396,22 +396,6 @@ export default class TabbedPane extends Container {
         return enrichTabbedPaneIntentTransportDescriptors(super.getTransportMessageDescriptors());
     }
 
-    createRuntimeTarget() {
-        let pluginId = typeof this.getRuntimePluginId === "function" && this.getRuntimePluginId() != null
-            ? this.getRuntimePluginId()
-            : this.getName();
-        let instanceId = typeof this.getRuntimeInstanceId === "function"
-            ? this.getRuntimeInstanceId()
-            : null;
-        if (pluginId == null && instanceId == null) {
-            return null;
-        }
-        return {
-            pluginId: pluginId,
-            instanceId: instanceId
-        };
-    }
-
     requestIntent(name, meta = {}, fallback = null) {
         let sender = typeof this.getSender === "function"
             ? this.getSender()

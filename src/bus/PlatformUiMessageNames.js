@@ -136,7 +136,7 @@ export function createPlatformUiJobMessage(name, meta = undefined, options = {})
     return createJobMessage(name, {
         meta: meta,
         family: descriptor.family,
-        room: descriptor.room,
+        room: typeof options.room === "string" ? options.room : descriptor.room,
         semantic: semantic,
         transient: transient,
         priority: options.priority,

@@ -8,6 +8,12 @@ import {
     normalizeHostedPluginRef
 } from "./HostedPluginReference";
 import {normalizeVisualRuntimeProfile, VISUAL_RUNTIME_PROFILES} from "../bus/VisualRuntimeProfile";
+import {
+    createPlatformUiJobMessage,
+    EXTERNAL_PLUGIN_HOST_HIDE,
+    EXTERNAL_PLUGIN_HOST_SHOW,
+    EXTERNAL_PLUGIN_HOST_TOGGLE
+} from "../bus/PlatformUiMessageNames";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -221,6 +227,60 @@ export default class ExternalPluginHost extends Container {
             pluginName: pluginName,
             runtimeProfile: runtimeProfile
         };
+    }
+
+    setHostVisible(visible) {
+        let normalized = visible === true;
+        if (this.isVisible() === normalized) {
+            return true;
+        }
+        return this.setVisible(normalized);
+    }
+
+    toggleHostVisibility() {
+        return this.setVisible(!this.isVisible());
+    }
+
+    requestVisibilityIntent(name, fallback) {
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createPlatformUiJobMessage(name, {
+            target: target
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    requestShow() {
+        return this.requestVisibilityIntent(
+            EXTERNAL_PLUGIN_HOST_SHOW,
+            () => this.setHostVisible(true)
+        );
+    }
+
+    requestHide() {
+        return this.requestVisibilityIntent(
+            EXTERNAL_PLUGIN_HOST_HIDE,
+            () => this.setHostVisible(false)
+        );
+    }
+
+    requestToggle() {
+        return this.requestVisibilityIntent(
+            EXTERNAL_PLUGIN_HOST_TOGGLE,
+            () => this.toggleHostVisibility()
+        );
     }
 
     handlePluginRegistered(pluginRef) {

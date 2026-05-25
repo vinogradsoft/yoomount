@@ -2,11 +2,17 @@
 
 import {describe, expect, it} from "vitest";
 import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../../src/bus/PluginDefinitionReplayPolicyPack.js";
+import PLATFORM_UI_REPLAY_POLICY_PACK from "../../src/bus/PlatformUiReplayPolicyPack.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
 import {replayBusRecords} from "../../src/bus/BusReplay.js";
 import Bus from "../../src/bus/Bus.js";
 import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
+import {
+    EXTERNAL_PLUGIN_HOST_SHOW
+} from "../../src/bus/PlatformUiMessageNames.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
     EDITOR_UNDO_CAPTURE_SNAPSHOT,
@@ -38,10 +44,10 @@ function createSlot(slotId) {
     return slot;
 }
 
-function createRuntimeBusWithDefinitionPolicy() {
+function createRuntimeBusWithPolicyPacks(policyPacks) {
     let bus = new Bus();
     let replayContributionRegistry = createReplayContributionRegistry({
-        policyPacks: [PLUGIN_DEFINITION_REPLAY_POLICY_PACK]
+        policyPacks: policyPacks
     });
 
     bus.setReplayContributionRegistry(replayContributionRegistry);
@@ -56,6 +62,10 @@ function createRuntimeBusWithDefinitionPolicy() {
     });
 
     return bus;
+}
+
+function createRuntimeBusWithDefinitionPolicy() {
+    return createRuntimeBusWithPolicyPacks([PLUGIN_DEFINITION_REPLAY_POLICY_PACK]);
 }
 
 function registerRuntimeParticipant(bus, participant) {
@@ -292,6 +302,68 @@ describe("runtime command replay policy", () => {
         expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
             label: "A*"
         });
+    });
+
+    it("records and replays external host visibility intents", async () => {
+        let bus = createRuntimeBusWithPolicyPacks([PLATFORM_UI_REPLAY_POLICY_PACK]);
+        let host = new ExternalPluginHost();
+        let target = {
+            pluginId: "WidgetHost",
+            instanceId: "widgetHost"
+        };
+
+        host.setRuntimeContract({
+            ...target,
+            room: "workspace.widget.host"
+        });
+        host.setVisible(false);
+        registerRuntimeParticipant(bus, new ExternalPluginHostTransportAdapter(host));
+
+        expect(host.requestShow()).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            EXTERNAL_PLUGIN_HOST_SHOW
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: EXTERNAL_PLUGIN_HOST_SHOW,
+            family: "platform-ui",
+            room: "workspace.widget.host",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: EXTERNAL_PLUGIN_HOST_SHOW,
+            family: "platform-ui",
+            room: "workspace.widget.host",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target
+            }
+        });
+        expect(host.isVisible()).toBe(true);
+
+        host.setVisible(false);
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(1);
+        expect(result.replayedNames).toEqual([
+            EXTERNAL_PLUGIN_HOST_SHOW
+        ]);
+        expect(result.preflight.routeDiagnostics[0].routeSummary.owner).toEqual(target);
+        expect(host.isVisible()).toBe(true);
     });
 
 });
