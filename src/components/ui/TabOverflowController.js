@@ -342,7 +342,9 @@ export default class TabOverflowController {
 
         if (action === "select") {
             this.revealTab(tabId);
-            if (typeof this.tabContainer.selectTabById === "function") {
+            if (typeof this.tabContainer.requestSelectTabById === "function") {
+                this.tabContainer.requestSelectTabById(tabId);
+            } else if (typeof this.tabContainer.selectTabById === "function") {
                 this.tabContainer.selectTabById(tabId);
             }
             this.scheduleRefresh();

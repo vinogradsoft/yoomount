@@ -165,6 +165,27 @@ describe("TabContainer", () => {
         expect(tabContainer.getSelectedTabId()).toBe(second.tabId);
     });
 
+    it("delegates user-facing close requests through an optional owner handler", () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab({id: "ctx-a", title: "Alpha"});
+        let second = tabContainer.addTab({id: "ctx-b", title: "Beta", select: false});
+        let requested = [];
+
+        tabContainer.setCloseRequestHandler((tabId) => {
+            requested.push(tabId);
+            return true;
+        });
+
+        expect(tabContainer.requestCloseTabById(second.tabId)).toBe(true);
+        expect(requested).toEqual(["ctx-b"]);
+        expect(tabContainer.hasTab(second.tabId)).toBe(true);
+
+        expect(tabContainer.setCloseRequestHandler(null)).toBe(true);
+        expect(tabContainer.requestCloseTabById(second.tabId)).toBe(true);
+        expect(tabContainer.hasTab(second.tabId)).toBe(false);
+        expect(tabContainer.hasTab(first.tabId)).toBe(true);
+    });
+
     it("refuses to select disabled tabs and keeps canonical selection owner in the container", () => {
         let tabContainer = new TabContainer();
         let first = tabContainer.addTab(null, {title: "Alpha"});

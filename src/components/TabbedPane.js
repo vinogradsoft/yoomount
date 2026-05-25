@@ -216,6 +216,7 @@ export default class TabbedPane extends Container {
         this.boundSelectedModel = null;
         this.name = 'TabbedPane';
         this.tabSelectionRequestHandler = this.handleTabSelectionRequest.bind(this);
+        this.tabCloseRequestHandler = this.handleTabCloseRequest.bind(this);
         this.selectedModelListener = {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
@@ -300,6 +301,13 @@ export default class TabbedPane extends Container {
             && typeof oldValue.setSelectionRequestHandler === "function") {
             oldValue.setSelectionRequestHandler(null);
         }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getCloseRequestHandler === "function"
+            && oldValue.getCloseRequestHandler() === this.tabCloseRequestHandler
+            && typeof oldValue.setCloseRequestHandler === "function") {
+            oldValue.setCloseRequestHandler(null);
+        }
 
         this.tabContainer = normalized;
         if (this.tabContainer != null && this.tabContainer.getParent() !== this) {
@@ -307,6 +315,9 @@ export default class TabbedPane extends Container {
         }
         if (this.tabContainer != null && typeof this.tabContainer.setSelectionRequestHandler === "function") {
             this.tabContainer.setSelectionRequestHandler(this.tabSelectionRequestHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setCloseRequestHandler === "function") {
+            this.tabContainer.setCloseRequestHandler(this.tabCloseRequestHandler);
         }
 
         if (this.tabContainer != null) {
@@ -333,6 +344,10 @@ export default class TabbedPane extends Container {
 
     handleTabSelectionRequest(tabId) {
         return this.requestSelectContext(tabId);
+    }
+
+    handleTabCloseRequest(tabId) {
+        return this.requestCloseContext(tabId);
     }
 
     getContentSwitchStrategy() {

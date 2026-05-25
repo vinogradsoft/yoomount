@@ -44,6 +44,7 @@ export default class TabContainer extends Container {
         this.modelHandler = null;
         this.tabHeaderControls = null;
         this.selectionRequestHandler = null;
+        this.closeRequestHandler = null;
         this.init();
     }
 
@@ -127,6 +128,20 @@ export default class TabContainer extends Container {
 
     getSelectionRequestHandler() {
         return this.selectionRequestHandler;
+    }
+
+    setCloseRequestHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.closeRequestHandler === normalized) {
+            return false;
+        }
+
+        this.closeRequestHandler = normalized;
+        return true;
+    }
+
+    getCloseRequestHandler() {
+        return this.closeRequestHandler;
     }
 
     getDisabledTabIds() {
@@ -287,6 +302,18 @@ export default class TabContainer extends Container {
             return null;
         }
         return this._removeTabAtIndex(index);
+    }
+
+    requestCloseTabById(tabId) {
+        if (this.getTabIndexById(tabId) === -1) {
+            return false;
+        }
+
+        if (this.closeRequestHandler != null) {
+            return this.closeRequestHandler(tabId) === true;
+        }
+
+        return this.removeTabById(tabId) != null;
     }
 
     selectTabById(tabId) {
@@ -630,7 +657,7 @@ class ModelHandler {
             return;
         }
 
-        this.component.removeTabById(tabId);
+        this.component.requestCloseTabById(tabId);
     }
 
 }

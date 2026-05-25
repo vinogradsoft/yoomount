@@ -95,6 +95,7 @@ describe("Tab overflow UI", () => {
 
         let hiddenTabElement = document.getElementById(third.tabId);
         hiddenTabElement.scrollIntoView = vi.fn();
+        let requestSelectTabById = vi.spyOn(tabContainer, "requestSelectTabById");
 
         tabContainer.transform(tabContainer);
 
@@ -140,6 +141,7 @@ describe("Tab overflow UI", () => {
 
         await new Promise((resolve) => setTimeout(resolve, 0));
 
+        expect(requestSelectTabById).toHaveBeenCalledWith(third.tabId);
         expect(tabContainer.getSelectedTabId()).toBe(third.tabId);
         expect(hiddenTabElement.scrollIntoView).toHaveBeenCalled();
         expect(document.getElementById(popupRoot.id)).toBe(null);

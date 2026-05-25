@@ -6,6 +6,7 @@ import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
 import {
     TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+    TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_FACT_FAMILY,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
@@ -324,6 +325,51 @@ describe("TabbedPane", () => {
         expect(sent[0]).toMatchObject({
             body: {
                 name: TABBED_PANE_SELECT_TAB,
+                family: "command",
+                room: "workspace.inspector.tabs",
+                meta: {
+                    target: {
+                        pluginId: "InspectorTabs",
+                        instanceId: "inspectorTabs"
+                    },
+                    contextId: "ctx-a"
+                }
+            }
+        });
+    });
+
+    it("routes structural tab close requests through the owning TabbedPane command path", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: true
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs",
+            room: "workspace.inspector.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(tabbedPane.getTabContainer().requestCloseTabById("ctx-a")).toBe(true);
+        expect(tabbedPane.hasContext("ctx-a")).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: TABBED_PANE_CLOSE_TAB,
                 family: "command",
                 room: "workspace.inspector.tabs",
                 meta: {
