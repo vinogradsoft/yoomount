@@ -218,6 +218,9 @@ describe("runtime command replay policy", () => {
         registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(tabbedPane));
 
         expect(palettes.requestMoveSlotToIndex("slot-c", 0)).toBe(true);
+        expect(palettes.requestSelectSlotById("slot-b")).toBe(true);
+        expect(palettes.requestToggleSlotSelectionById("slot-a")).toBe(true);
+        expect(palettes.requestSetSizeMode("min")).toBe(true);
         expect(tabbedPane.requestSelectContext("ctx-b")).toBe(true);
         expect(tabbedPane.requestMoveContextToIndex("ctx-b", 0)).toBe(true);
         expect(tabbedPane.requestUpdateContext("ctx-a", {
@@ -228,6 +231,9 @@ describe("runtime command replay policy", () => {
         let records = bus.getRecordReplayLog() || [];
         expect(records.map((record) => record.normalizedName)).toEqual([
             PALETTES_MOVE_SLOT,
+            PALETTES_SELECT_SLOT,
+            PALETTES_TOGGLE_SLOT_SELECTION,
+            PALETTES_SET_SIZE_MODE,
             TABBED_PANE_SELECT_TAB,
             TABBED_PANE_MOVE_TAB,
             TABBED_PANE_UPDATE_TAB
@@ -237,6 +243,18 @@ describe("runtime command replay policy", () => {
         expect(records.every((record) => record.semanticKind === "semantic")).toBe(true);
         expect(records.every((record) => record.replayable === true)).toBe(true);
         expect(records.map((record) => record.raw.body.meta.target)).toEqual([
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
             {
                 pluginId: "Palettes",
                 instanceId: "rightPalettes"
@@ -260,6 +278,8 @@ describe("runtime command replay policy", () => {
             "slot-a",
             "slot-b"
         ]);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(palettes.getSizeMode()).toBe("min");
         expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
             "ctx-b",
             "ctx-a",
@@ -271,6 +291,8 @@ describe("runtime command replay policy", () => {
         });
 
         palettes.moveSlotToIndex("slot-c", 2);
+        palettes.clearSelection();
+        palettes.setSizeMode("normal");
         tabbedPane.moveContextToIndex("ctx-b", 1);
         tabbedPane.selectContext("ctx-a");
         tabbedPane.updateContext("ctx-a", {
@@ -281,6 +303,8 @@ describe("runtime command replay policy", () => {
             "slot-b",
             "slot-c"
         ]);
+        expect(palettes.getSelectedSlotId()).toBe(null);
+        expect(palettes.getSizeMode()).toBe("normal");
         expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
             "ctx-a",
             "ctx-b",
@@ -297,14 +321,29 @@ describe("runtime command replay policy", () => {
         expect(result.ok).toBe(true);
         expect(result.preflight.ok).toBe(true);
         expect(result.preflight.skipped).toEqual([]);
-        expect(result.preflight.replayableCount).toBe(4);
+        expect(result.preflight.replayableCount).toBe(7);
         expect(result.replayedNames).toEqual([
             PALETTES_MOVE_SLOT,
+            PALETTES_SELECT_SLOT,
+            PALETTES_TOGGLE_SLOT_SELECTION,
+            PALETTES_SET_SIZE_MODE,
             TABBED_PANE_SELECT_TAB,
             TABBED_PANE_MOVE_TAB,
             TABBED_PANE_UPDATE_TAB
         ]);
         expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
             {
                 pluginId: "Palettes",
                 instanceId: "rightPalettes"
@@ -327,6 +366,8 @@ describe("runtime command replay policy", () => {
             "slot-a",
             "slot-b"
         ]);
+        expect(palettes.getSelectedSlotId()).toBe("slot-a");
+        expect(palettes.getSizeMode()).toBe("min");
         expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
             "ctx-b",
             "ctx-a",
