@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {createBootstrapDebugApi} from "../../src/bootstrap/YoomountCompositionRoot.js";
+import * as busApi from "../../src/public/bus.js";
 import * as componentsApi from "../../src/public/components.js";
 
 describe("public runtime command API", () => {
@@ -93,6 +94,7 @@ describe("public runtime command API", () => {
         let api = createBootstrapDebugApi();
 
         expect(api.components).toBe(componentsApi);
+        expect(api.bus).toBe(busApi);
         expect(api.components.TASK_RUNTIME_RUN_TASK).toBe("TASK_RUNTIME_RUN_TASK");
         expect(api.components.EDITOR_UNDO_UNDO).toBe("EDITOR_UNDO_UNDO");
         expect(api.components.PALETTES_MOVE_SLOT).toBe("PALETTES_MOVE_SLOT");
@@ -108,6 +110,45 @@ describe("public runtime command API", () => {
         expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveInstrumentsIntentDescriptor).toBe("function");
+    });
+
+    it("exports external plugin host visibility commands through the bus namespace", () => {
+        expect(busApi.EXTERNAL_PLUGIN_HOST_SHOW).toBe("EXTERNAL_PLUGIN_HOST_SHOW");
+        expect(busApi.EXTERNAL_PLUGIN_HOST_HIDE).toBe("EXTERNAL_PLUGIN_HOST_HIDE");
+        expect(busApi.EXTERNAL_PLUGIN_HOST_TOGGLE).toBe("EXTERNAL_PLUGIN_HOST_TOGGLE");
+        expect(busApi.isExternalPluginHostVisibilityMessageName(busApi.EXTERNAL_PLUGIN_HOST_SHOW)).toBe(true);
+
+        expect(busApi.resolvePlatformUiMessageDescriptor(busApi.EXTERNAL_PLUGIN_HOST_TOGGLE)).toMatchObject({
+            family: "platform-ui",
+            semantic: "semantic",
+            transient: false,
+            recordable: true,
+            replayable: true
+        });
+
+        expect(busApi.createPlatformUiJobMessage(busApi.EXTERNAL_PLUGIN_HOST_TOGGLE, {
+            target: {
+                pluginId: "ExternalPluginHost",
+                instanceId: "react-widget-host"
+            }
+        }, {
+            room: "workspace.widgets"
+        })).toMatchObject({
+            head: "job",
+            body: {
+                name: busApi.EXTERNAL_PLUGIN_HOST_TOGGLE,
+                family: "platform-ui",
+                room: "workspace.widgets",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "ExternalPluginHost",
+                        instanceId: "react-widget-host"
+                    }
+                }
+            }
+        });
     });
 
 });

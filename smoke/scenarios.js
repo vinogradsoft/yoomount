@@ -763,6 +763,20 @@
             hasCreateBusReplayPolicyDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPolicyDiagnostics) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasRoomPathMatcher: typeof (yoomount && yoomount.bus && yoomount.bus.matchRoomRule) === 'function',
+            externalPluginHostShowIntent: yoomount && yoomount.bus
+                ? yoomount.bus.EXTERNAL_PLUGIN_HOST_SHOW
+                : null,
+            externalPluginHostHideIntent: yoomount && yoomount.bus
+                ? yoomount.bus.EXTERNAL_PLUGIN_HOST_HIDE
+                : null,
+            externalPluginHostToggleIntent: yoomount && yoomount.bus
+                ? yoomount.bus.EXTERNAL_PLUGIN_HOST_TOGGLE
+                : null,
+            hasExternalPluginHostVisibilityClassifier: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.isExternalPluginHostVisibilityMessageName
+            ) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
             hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
             hasThemeCreateRoleTemplate: typeof (yoomount && yoomount.theme && yoomount.theme.createRoleTemplate) === 'function',
@@ -878,6 +892,10 @@
             report.hasCreateBusReplayPolicyDiagnostics === true &&
             report.hasCreateBusReplayPreflightSummary === true &&
             report.hasRoomPathMatcher === true &&
+            report.externalPluginHostShowIntent === 'EXTERNAL_PLUGIN_HOST_SHOW' &&
+            report.externalPluginHostHideIntent === 'EXTERNAL_PLUGIN_HOST_HIDE' &&
+            report.externalPluginHostToggleIntent === 'EXTERNAL_PLUGIN_HOST_TOGGLE' &&
+            report.hasExternalPluginHostVisibilityClassifier === true &&
             report.hasComponentsNamespace === true &&
             report.hasThemeNamespace === true &&
             report.hasThemeCreateRoleTemplate === true &&
