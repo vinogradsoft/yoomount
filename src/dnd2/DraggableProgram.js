@@ -39,10 +39,8 @@ export default class DraggableProgram {
      * @param draggableComponent компонент которого тащат
      * @param format dataTransfer format из DraggableProgram.getName()
      * @param setDragImageCallable e.dataTransfer.setDragImage
-     * @param dragEvent native dragstart event
-     * @param ghost role-keyed ghost object created by createGhost()
      */
-    dragImage(draggableComponent, format, setDragImageCallable, dragEvent, ghost) {
+    dragImage(draggableComponent, format, setDragImageCallable) {
     }
 
     /**

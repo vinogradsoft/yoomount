@@ -667,13 +667,6 @@ export default class DragEngine {
         }
     }
 
-    resolveSetDragImage(dataTransfer) {
-        if (dataTransfer != null && typeof dataTransfer.setDragImage === "function") {
-            return dataTransfer.setDragImage.bind(dataTransfer);
-        }
-        return function () {};
-    }
-
     resolveComponentElement(component) {
         if (component == null || typeof component.getHtml !== "function") {
             return null;
@@ -1169,6 +1162,8 @@ export default class DragEngine {
 
         let value = this.convertFormat(this.component, this.component.draggableFormat);
 
+        this.dragImage(this.component, this.component.draggableFormat, e.dataTransfer.setDragImage);
+
         e.dataTransfer.setData(this.component.draggableFormat, value);
         this.manager.currentDragged = this.component;
         this.manager.demoGhost = this.manager.normalizeGhost(this.createDemoFragment(this.component));
@@ -1181,14 +1176,6 @@ export default class DragEngine {
             delete this.manager.demoFragment;
             return;
         }
-        let setDragImage = this.manager.resolveSetDragImage(e.dataTransfer);
-        this.dragImage(
-            this.component,
-            this.component.draggableFormat,
-            setDragImage,
-            e,
-            this.manager.demoGhost
-        );
 
         this.addActiveDraggableSelectors(draggable, this.component);
         this.addDemoDraggableSelectors(draggable, this.manager.demoFragment);

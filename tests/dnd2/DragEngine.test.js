@@ -61,23 +61,6 @@ class FormatDraggableProgram extends DraggableProgram {
 
 }
 
-class CustomDragImageProgram extends FormatDraggableProgram {
-
-    constructor(customImage) {
-        super();
-        this.customImage = customImage;
-        this.receivedEvent = null;
-        this.receivedGhost = null;
-    }
-
-    dragImage(draggableComponent, format, setDragImageCallable, dragEvent, ghost) {
-        this.receivedEvent = dragEvent;
-        this.receivedGhost = ghost;
-        setDragImageCallable(this.customImage, 5, 6);
-    }
-
-}
-
 class BoundDropZoneProgram extends DropZoneProgram {
 
     constructor() {
@@ -259,63 +242,6 @@ describe("DragEngine", () => {
 
         expect(component.draggableFormat).toBe("program-format");
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("program-format", "converted");
-        expect(event.dataTransfer.setDragImage).not.toHaveBeenCalled();
-    });
-
-    it("passes drag event and ghost to draggable program drag image hooks", () => {
-        vi.useFakeTimers();
-        let engine = new DragEngine();
-        let customImage = document.createElement("div");
-        let program = new CustomDragImageProgram(customImage);
-        let root = document.createElement("div");
-        let listeners = {};
-        let parent = {
-            getChildIndexInRole: vi.fn(() => 0),
-            getRoleTarget: vi.fn(() => root),
-            ui: {
-                insertElement: vi.fn()
-            }
-        };
-        let component = {
-            getHtml() {
-                return $(root);
-            },
-            getDraggableProgram() {
-                return program;
-            },
-            getParent() {
-                return parent;
-            },
-            unmountFromDom: vi.fn()
-        };
-        let event = {
-            preventDefault: vi.fn(),
-            dataTransfer: {
-                setData: vi.fn(),
-                setDragImage: vi.fn()
-            },
-            clientX: 12,
-            clientY: 18
-        };
-
-        root.setAttribute("data-dnd-draggable", "");
-        root.addEventListener = function(type, listener) {
-            listeners[type] = listener;
-        };
-
-        try {
-            engine.detectAndInstall(component);
-            listeners.dragstart.handleEvent.call(listeners.dragstart, event);
-            vi.runOnlyPendingTimers();
-        } finally {
-            vi.useRealTimers();
-        }
-
-        expect(event.dataTransfer.setDragImage).toHaveBeenCalledTimes(1);
-        expect(event.dataTransfer.setDragImage.mock.calls[0]).toEqual([customImage, 5, 6]);
-        expect(program.receivedEvent).toBe(event);
-        expect(program.receivedGhost.default).toBeInstanceOf(Element);
-        expect(program.receivedGhost.draggable).toBe(program.receivedGhost.default);
     });
 
     it("requires a non-empty draggable program name when a template marks a draggable root", () => {
