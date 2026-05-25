@@ -1236,7 +1236,9 @@ room. Lifecycle сообщения `TASK_RUNTIME_TASK_QUEUED`,
 `TASK_RUNTIME_TASK_STARTED`, `TASK_RUNTIME_TASK_PROGRESS`,
 `TASK_RUNTIME_TASK_COMPLETED`, `TASK_RUNTIME_TASK_FAILED` и
 `TASK_RUNTIME_TASK_CANCELLED` являются semantic `fact` messages и публикуются
-как fan-out observations.
+как fan-out observations. Runtime definition replay policy подхватывает только
+commands в macro record/replay allowlist; lifecycle facts остаются результатом
+выполнения и по умолчанию не записываются.
 
 `EditorUndoRuntime` также может работать как hidden runtime participant. Он
 объявляет semantic commands `EDITOR_UNDO_CAPTURE_SNAPSHOT`,
@@ -1246,6 +1248,8 @@ room. Lifecycle сообщения `TASK_RUNTIME_TASK_QUEUED`,
 `EDITOR_UNDO_UNDO_APPLIED` и `EDITOR_UNDO_REDO_APPLIED` являются semantic
 `fact` messages. В fact payload уходит serializable snapshot descriptor
 (`snapshotTime`, `snapshotMessageKey`, `state`), а не live `Snapshot` object.
+Macro record/replay policy аналогично берет только undo commands, а не result
+facts.
 
 Menu free-command является transport bridge к command descriptor целевого
 plugin. Если command не задает `family`, `room`, `semantic` или `transient`
