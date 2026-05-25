@@ -151,6 +151,21 @@ describe("PalettesTransportAdapter", () => {
         expect(palettes.getSizeMode()).toBe("min");
     });
 
+    it("rejects non-canonical intent payload locations", () => {
+        let palettes = createPalettes(["slot-a"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_SET_SIZE_MODE]({
+            payload: {
+                sizeMode: "max"
+            }
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[PALETTES_SET_SIZE_MODE]({
+            sizeMode: "max"
+        })).toBe(false);
+        expect(palettes.getSizeMode()).not.toBe("max");
+    });
+
     it("routes repeated palettes independently through runtime target identity", () => {
         let left = createPalettes(["left-a", "left-b"]);
         let right = createPalettes(["right-a", "right-b"]);

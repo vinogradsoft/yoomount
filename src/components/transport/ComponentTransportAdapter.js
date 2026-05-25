@@ -93,6 +93,16 @@ export default class ComponentTransportAdapter {
         return this.resolveRuntimeTransportMessageDescriptors();
     }
 
+    resolveMessageMeta(event) {
+        return event != null
+            && typeof event === "object"
+            && event.meta != null
+            && typeof event.meta === "object"
+            && !Array.isArray(event.meta)
+            ? event.meta
+            : null;
+    }
+
     getType() {
         let component = this.getComponent();
         return component != null && typeof component.getType === "function"

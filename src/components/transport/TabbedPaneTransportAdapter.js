@@ -136,15 +136,6 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
     }
 
     resolveIntentPayload(event) {
-        if (event == null || typeof event !== "object") {
-            return {};
-        }
-        if (event.meta != null && typeof event.meta === "object") {
-            return event.meta;
-        }
-        if (event.payload != null && typeof event.payload === "object") {
-            return event.payload;
-        }
-        return event;
+        return this.resolveMessageMeta(event) || {};
     }
 }

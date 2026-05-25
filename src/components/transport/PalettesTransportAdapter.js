@@ -163,22 +163,11 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
     }
 
     resolveIntentPayload(event) {
-        if (event == null || typeof event !== "object") {
-            return {};
-        }
-        if (event.meta != null && typeof event.meta === "object") {
-            return event.meta;
-        }
-        if (event.payload != null && typeof event.payload === "object") {
-            return event.payload;
-        }
-        return event;
+        return this.resolveMessageMeta(event) || {};
     }
 
     resolvePlacementPluginRef(event) {
-        let meta = event != null && event.meta != null && typeof event.meta === "object"
-            ? event.meta
-            : null;
+        let meta = this.resolveMessageMeta(event);
         return meta != null && meta.target != null ? meta.target : null;
     }
 }

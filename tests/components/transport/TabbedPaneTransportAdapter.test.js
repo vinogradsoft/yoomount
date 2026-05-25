@@ -50,6 +50,16 @@ describe("TabbedPaneTransportAdapter", () => {
 
         expect(handled).toBe(true);
         expect(tabbedPane.selectContext).toHaveBeenCalledWith("ctx-a");
+
+        expect(adapter.getTransportHandlers().accept[TABBED_PANE_SELECT_TAB]({
+            payload: {
+                contextId: "ctx-b"
+            }
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[TABBED_PANE_SELECT_TAB]({
+            contextId: "ctx-b"
+        })).toBe(false);
+        expect(tabbedPane.selectContext).toHaveBeenCalledTimes(1);
     });
 
     it("resolves indexed transport references through the TabbedPane root api", () => {

@@ -441,6 +441,13 @@ describe("ExternalPluginHost", () => {
         })).toBe(false);
         expect(host.isVisible()).toBe(true);
 
+        expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_HIDE]({
+            payload: {
+                target: target
+            }
+        })).toBe(false);
+        expect(host.isVisible()).toBe(true);
+
         expect(adapter.getTransportHandlers().accept[EXTERNAL_PLUGIN_HOST_TOGGLE]({
             meta: {
                 target: target

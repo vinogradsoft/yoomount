@@ -273,6 +273,16 @@ describe("Instruments", () => {
             }
         })).toBe(false);
         expect(instruments.getSelectedItemId()).toBe("tool-b");
+
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_SELECT_ITEM]({
+            payload: {
+                itemId: "tool-a"
+            }
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[INSTRUMENTS_SELECT_ITEM]({
+            itemId: "tool-a"
+        })).toBe(false);
+        expect(instruments.getSelectedItemId()).toBe("tool-b");
     });
 
     it("moves items through the transport adapter root api", () => {

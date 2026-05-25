@@ -90,9 +90,7 @@ export default class ExternalPluginHostTransportAdapter extends ComponentTranspo
     }
 
     resolvePluginRef(event) {
-        let meta = event != null && event.meta != null && typeof event.meta === "object"
-            ? event.meta
-            : null;
+        let meta = this.resolveMessageMeta(event);
         return meta != null && meta.target != null ? meta.target : null;
     }
 
