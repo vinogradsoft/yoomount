@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import Container from "../../src/components/Container.js";
+import Tab from "../../src/components/Tab.js";
 import TabContainer from "../../src/components/TabContainer.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
@@ -63,6 +64,85 @@ describe("TabContainer", () => {
                 contextData: {}
             }
         ]);
+    });
+
+    it("creates tabs from developer-facing config objects without dropping identity", () => {
+        let tabContainer = new TabContainer();
+
+        let first = tabContainer.addTab({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            icon: "icon-alpha",
+            tooltip: "Alpha tip",
+            contextData: {kind: "doc"}
+        });
+        let second = tabContainer.addTab({
+            id: "ctx-beta",
+            title: "Beta",
+            select: false
+        });
+
+        expect(first.tabId).toBe("ctx-alpha");
+        expect(second.tabId).toBe("ctx-beta");
+        expect(tabContainer.getSelectedTabId()).toBe("ctx-alpha");
+        expect(getLabels(tabContainer)).toEqual(["Alpha", "Beta"]);
+        expect(tabContainer.getTabDescriptors()).toEqual([
+            {
+                contextId: "ctx-alpha",
+                label: "Alpha",
+                icon: "icon-alpha",
+                active: true,
+                disabled: false,
+                closable: true,
+                dirty: false,
+                tooltip: "Alpha tip",
+                contextData: {kind: "doc"}
+            },
+            {
+                contextId: "ctx-beta",
+                label: "Beta",
+                icon: null,
+                active: false,
+                disabled: false,
+                closable: true,
+                dirty: false,
+                tooltip: "Beta",
+                contextData: {}
+            }
+        ]);
+    });
+
+    it("lets explicit addTab options override config-object defaults", () => {
+        let tabContainer = new TabContainer();
+
+        let created = tabContainer.addTab({
+            id: "config-id",
+            title: "Config title",
+            tooltip: "Config tooltip"
+        }, {
+            id: "option-id",
+            title: "Option title"
+        });
+
+        expect(created.tabId).toBe("option-id");
+        expect(getLabels(tabContainer)).toEqual(["Option title"]);
+        expect(tabContainer.getTabDescriptors()[0].tooltip).toBe("Config tooltip");
+    });
+
+    it("keeps an existing Tab identity when options include fallback ids", () => {
+        let tabContainer = new TabContainer();
+        let tab = new Tab();
+
+        tab.setId("owned-tab");
+
+        let created = tabContainer.addTab(tab, {
+            id: "ignored-id",
+            title: "Owned"
+        });
+
+        expect(created.tabId).toBe("owned-tab");
+        expect(tabContainer.getTabById("owned-tab")).toBe(tab);
+        expect(getLabels(tabContainer)).toEqual(["Owned"]);
     });
 
     it("refuses to select disabled tabs and keeps canonical selection owner in the container", () => {

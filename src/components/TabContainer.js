@@ -4,6 +4,37 @@ import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
 import TabSelectionModel from "./TabSelectionModel";
 
+function isTabConfig(value = null) {
+    if (value == null || typeof value !== "object" || Array.isArray(value) || value instanceof Tab) {
+        return false;
+    }
+
+    let prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+}
+
+function normalizeTabOptions(component = null, options = {}) {
+    let baseOptions = isTabConfig(component) ? component : {};
+    let overrideOptions = options != null && typeof options === "object" && !Array.isArray(options)
+        ? options
+        : {};
+    return Object.assign({}, baseOptions, overrideOptions);
+}
+
+function resolveTabId(options = null) {
+    if (options == null || typeof options !== "object") {
+        return null;
+    }
+
+    let candidates = [options.tabId, options.contextId, options.id];
+    for (let i = 0; i < candidates.length; i++) {
+        if (typeof candidates[i] === "string" && candidates[i].length > 0) {
+            return candidates[i];
+        }
+    }
+    return null;
+}
+
 export default class TabContainer extends Container {
 
     constructor() {
@@ -170,20 +201,27 @@ export default class TabContainer extends Container {
         return this.hasTab(tabId) ? tabId : null;
     }
 
-    createTab(component) { //TODO: это очень странный метод!
-        return component instanceof Tab ? component : new Tab();
+    createTab(component, options = {}) {
+        let isExistingTab = component instanceof Tab;
+        let tab = isExistingTab ? component : new Tab();
+        let tabId = resolveTabId(options);
+        if (tabId != null && (!isExistingTab || tab.getId() == null)) {
+            tab.setId(tabId);
+        }
+        return tab;
     }
 
     addTab(component, options = {}) {
-        let tab = this.createTab(component);
-        this._applyTabOptions(tab, options, this.countTabs() + 1);
+        let tabOptions = normalizeTabOptions(component, options);
+        let tab = this.createTab(component, tabOptions);
+        this._applyTabOptions(tab, tabOptions, this.countTabs() + 1);
 
         if (tab.getParent() !== this) {
             this.add(tab);
         }
 
         let index = this.getTabIndexById(tab.getId());
-        if (options.select !== false) {
+        if (tabOptions.select !== false) {
             this._selectTabAtIndex(index);
         } else {
             this.syncSelectionAfterMutation();
