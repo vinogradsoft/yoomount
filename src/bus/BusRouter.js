@@ -17,7 +17,8 @@ import {
     normalizeTransportMessageDescriptors,
     resolveTransportMessageFamily,
     resolveTransportMessageRoom,
-    resolveTransportMessageScope
+    resolveTransportMessageScope,
+    TRANSPORT_MESSAGE_SCOPES
 } from "./TransportMessageDescriptor";
 import {
     resolveBusMessageFamily,
@@ -129,6 +130,23 @@ function findRoomSummary(roomSummaries, roomKey) {
     }
 
     return null;
+}
+
+function cloneRuntimeIdentity(identity = null) {
+    if (identity == null || typeof identity !== "object") {
+        return null;
+    }
+
+    return {
+        pluginId: Object.prototype.hasOwnProperty.call(identity, "pluginId") ? identity.pluginId : null,
+        instanceId: Object.prototype.hasOwnProperty.call(identity, "instanceId") ? identity.instanceId : null
+    };
+}
+
+function cloneRuntimeIdentityList(identities = null) {
+    return Array.isArray(identities)
+        ? identities.map((identity) => cloneRuntimeIdentity(identity))
+        : [];
 }
 
 export default class BusRouter {
@@ -562,6 +580,9 @@ export default class BusRouter {
             subscriptionSubscriberCount: coverage.subscriptionSubscriberCount,
             unscopedSubscriptionRouteCount: coverage.unscopedSubscriptionRouteCount,
             unscopedSubscriptionSubscriberCount: coverage.unscopedSubscriptionSubscriberCount,
+            globalSubscriptionRouteCount: coverage.globalSubscriptionRouteCount,
+            globalSubscriptionSubscriberCount: coverage.globalSubscriptionSubscriberCount,
+            coverage: coverage,
             roomCount: roomSummaries.length,
             roomSummaries: roomSummaries,
             routes: routes
@@ -572,6 +593,11 @@ export default class BusRouter {
         let subscriptionRouteCount = 0;
         let subscriptionSubscriberCount = 0;
         let unscopedRouteCount = 0;
+        let unscopedRoutes = [];
+        let unscopedSubscriptionRoutes = [];
+        let globalSubscriptionRoutes = [];
+        let globalSubscriptionRouteCount = 0;
+        let globalSubscriptionSubscriberCount = 0;
 
         for (let i = 0; i < routes.length; i++) {
             let route = routes[i];
@@ -581,10 +607,32 @@ export default class BusRouter {
 
             if (route.roomKey === UNSCOPED_ROUTE_KEY) {
                 unscopedRouteCount++;
+                unscopedRoutes.push(this.createRouteCoverageDescriptor(route));
             }
 
             subscriptionRouteCount += resolveCount(route.subscriptionRouteCount);
             subscriptionSubscriberCount += resolveCount(route.subscriberCount);
+
+            if (!Array.isArray(route.subscriptions)) {
+                continue;
+            }
+
+            for (let j = 0; j < route.subscriptions.length; j++) {
+                let subscription = route.subscriptions[j];
+                if (subscription == null || typeof subscription !== "object") {
+                    continue;
+                }
+
+                if (subscription.roomKey === UNSCOPED_ROUTE_KEY) {
+                    unscopedSubscriptionRoutes.push(this.createSubscriptionCoverageDescriptor(route, subscription));
+                }
+
+                if (subscription.scope === TRANSPORT_MESSAGE_SCOPES.GLOBAL) {
+                    globalSubscriptionRouteCount++;
+                    globalSubscriptionSubscriberCount += resolveCount(subscription.subscriberCount);
+                    globalSubscriptionRoutes.push(this.createSubscriptionCoverageDescriptor(route, subscription));
+                }
+            }
         }
 
         let unscopedSummary = findRoomSummary(roomSummaries, UNSCOPED_ROUTE_KEY);
@@ -597,8 +645,63 @@ export default class BusRouter {
                 : null),
             unscopedSubscriptionSubscriberCount: resolveCount(unscopedSummary != null
                 ? unscopedSummary.subscriberCount
-                : null)
+                : null),
+            globalSubscriptionRouteCount: globalSubscriptionRouteCount,
+            globalSubscriptionSubscriberCount: globalSubscriptionSubscriberCount,
+            unscopedRoutes: unscopedRoutes,
+            unscopedSubscriptionRoutes: unscopedSubscriptionRoutes,
+            globalSubscriptionRoutes: globalSubscriptionRoutes
         };
+    }
+
+    createRouteCoverageDescriptor(route = null) {
+        let descriptor = {
+            name: route != null && typeof route.name === "string" ? route.name : null,
+            family: route != null && typeof route.family === "string" ? route.family : null,
+            familyKey: route != null && typeof route.familyKey === "string" ? route.familyKey : null,
+            room: route != null && typeof route.room === "string" ? route.room : null,
+            roomKey: route != null && typeof route.roomKey === "string" ? route.roomKey : null,
+            routeType: route != null && typeof route.routeType === "string" ? route.routeType : null
+        };
+
+        if (route != null && route.owner != null) {
+            descriptor.owner = cloneRuntimeIdentity(route.owner);
+        }
+        if (route != null && route.publisher != null) {
+            descriptor.publisher = cloneRuntimeIdentity(route.publisher);
+        }
+        if (route != null && Array.isArray(route.publishers)) {
+            descriptor.publishers = cloneRuntimeIdentityList(route.publishers);
+            descriptor.publisherCount = resolveCount(route.publisherCount);
+        }
+        if (route != null && Number.isInteger(route.subscriptionRouteCount)) {
+            descriptor.subscriptionRouteCount = route.subscriptionRouteCount;
+        }
+        if (route != null && Number.isInteger(route.subscriberCount)) {
+            descriptor.subscriberCount = route.subscriberCount;
+        }
+
+        return descriptor;
+    }
+
+    createSubscriptionCoverageDescriptor(route = null, subscription = null) {
+        let descriptor = {
+            name: subscription != null && typeof subscription.name === "string"
+                ? subscription.name
+                : (route != null && typeof route.name === "string" ? route.name : null),
+            family: subscription != null && typeof subscription.family === "string" ? subscription.family : null,
+            familyKey: subscription != null && typeof subscription.familyKey === "string"
+                ? subscription.familyKey
+                : null,
+            scope: subscription != null && typeof subscription.scope === "string" ? subscription.scope : null,
+            room: subscription != null && typeof subscription.room === "string" ? subscription.room : null,
+            roomKey: subscription != null && typeof subscription.roomKey === "string" ? subscription.roomKey : null,
+            subscriberCount: subscription != null ? resolveCount(subscription.subscriberCount) : 0,
+            subscribers: cloneRuntimeIdentityList(subscription != null ? subscription.subscribers : null),
+            route: this.createRouteCoverageDescriptor(route)
+        };
+
+        return descriptor;
     }
 
     createRouteRoomSummaries(routes = []) {

@@ -655,8 +655,10 @@ describe("RuntimeDebugApi", () => {
             unscopedRouteCount: 1,
             subscriptionRouteCount: 1,
             subscriptionSubscriberCount: 2,
-            unscopedSubscriptionRouteCount: 0,
-            unscopedSubscriptionSubscriberCount: 0,
+            unscopedSubscriptionRouteCount: 1,
+            unscopedSubscriptionSubscriberCount: 2,
+            globalSubscriptionRouteCount: 1,
+            globalSubscriptionSubscriberCount: 2,
             routes: [{
                 name: "OPEN_CONTEXT",
                 family: "command",
@@ -681,9 +683,9 @@ describe("RuntimeDebugApi", () => {
                 },
                 subscriberCount: 2,
                 subscriptions: [{
-                    scope: "exact",
-                    room: "workspace.editor",
-                    roomKey: "workspace.editor",
+                    scope: "global",
+                    room: null,
+                    roomKey: "__unscoped__",
                     subscriberCount: 2,
                     subscribers: [{
                         pluginId: "TopicSubscriber",
@@ -756,8 +758,10 @@ describe("RuntimeDebugApi", () => {
                 unscopedRouteCount: 1,
                 subscriptionRouteCount: 1,
                 subscriptionSubscriberCount: 2,
-                unscopedSubscriptionRouteCount: 0,
-                unscopedSubscriptionSubscriberCount: 0,
+                unscopedSubscriptionRouteCount: 1,
+                unscopedSubscriptionSubscriberCount: 2,
+                globalSubscriptionRouteCount: 1,
+                globalSubscriptionSubscriberCount: 2,
                 routingIssues: 4,
                 routingErrors: 4,
                 routingWarnings: 0
@@ -800,8 +804,8 @@ describe("RuntimeDebugApi", () => {
                 routeIndex: 1,
                 subscriptionIndex: 0,
                 subscriberIndex: 1,
-                scope: "exact",
-                subscriptionRoom: "workspace.editor",
+                scope: "global",
+                subscriptionRoom: null,
                 pluginId: "BrokenSubscriber",
                 instanceId: null
             }

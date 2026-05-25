@@ -676,6 +676,14 @@ export function createRuntimeDebugApi(getRuntime = null) {
                         routeTable,
                         "unscopedSubscriptionSubscriberCount"
                     ),
+                    globalSubscriptionRouteCount: resolveDiagnosticSummaryNumber(
+                        routeTable,
+                        "globalSubscriptionRouteCount"
+                    ),
+                    globalSubscriptionSubscriberCount: resolveDiagnosticSummaryNumber(
+                        routeTable,
+                        "globalSubscriptionSubscriberCount"
+                    ),
                     routingIssues: routingDiagnostics.summary.issues,
                     routingErrors: routingDiagnostics.summary.errors,
                     routingWarnings: routingDiagnostics.summary.warnings,

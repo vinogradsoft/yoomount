@@ -1051,6 +1051,20 @@ describe("BusRouter", () => {
             subscriptionSubscriberCount: 1,
             unscopedSubscriptionRouteCount: 0,
             unscopedSubscriptionSubscriberCount: 0,
+            globalSubscriptionRouteCount: 0,
+            globalSubscriptionSubscriberCount: 0,
+            coverage: {
+                unscopedRouteCount: 0,
+                subscriptionRouteCount: 1,
+                subscriptionSubscriberCount: 1,
+                unscopedSubscriptionRouteCount: 0,
+                unscopedSubscriptionSubscriberCount: 0,
+                globalSubscriptionRouteCount: 0,
+                globalSubscriptionSubscriberCount: 0,
+                unscopedRoutes: [],
+                unscopedSubscriptionRoutes: [],
+                globalSubscriptionRoutes: []
+            },
             roomCount: 1,
             roomSummaries: [{
                 room: "workspace.editor",
@@ -1105,15 +1119,21 @@ describe("BusRouter", () => {
 
     it("summarizes route table by route and subscription room", () => {
         let router = new BusRouter();
-        let publisher = createPublishingPlugin(["TOPIC_CHANGED"]);
+        let publisher = withRuntimeTarget(createPublishingPlugin(["TOPIC_CHANGED"]), {
+            pluginId: "TopicPublisher",
+            instanceId: "topicPublisher"
+        });
         let branchSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
             family: "event",
             room: "workspace.editor",
             scope: "branch"
         });
-        let globalSubscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+        let globalSubscriber = withRuntimeTarget(createSubscriber("TOPIC_CHANGED", vi.fn(), {
             family: "event",
             scope: "global"
+        }), {
+            pluginId: "GlobalTopicObserver",
+            instanceId: "globalTopicObserver"
         });
 
         router.registerPlugin(publisher);
@@ -1130,7 +1150,59 @@ describe("BusRouter", () => {
             subscriptionSubscriberCount: 2,
             unscopedSubscriptionRouteCount: 1,
             unscopedSubscriptionSubscriberCount: 1,
+            globalSubscriptionRouteCount: 1,
+            globalSubscriptionSubscriberCount: 1,
             roomCount: 2
+        });
+        expect(diagnostics.coverage).toMatchObject({
+            unscopedRouteCount: 1,
+            subscriptionRouteCount: 2,
+            subscriptionSubscriberCount: 2,
+            unscopedSubscriptionRouteCount: 1,
+            unscopedSubscriptionSubscriberCount: 1,
+            globalSubscriptionRouteCount: 1,
+            globalSubscriptionSubscriberCount: 1,
+            unscopedRoutes: [expect.objectContaining({
+                name: "TOPIC_CHANGED",
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: "TopicPublisher",
+                    instanceId: "topicPublisher"
+                },
+                subscriberCount: 2
+            })],
+            unscopedSubscriptionRoutes: [expect.objectContaining({
+                name: "TOPIC_CHANGED",
+                family: "event",
+                scope: "global",
+                room: null,
+                roomKey: "__unscoped__",
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "GlobalTopicObserver",
+                    instanceId: "globalTopicObserver"
+                }]
+            })],
+            globalSubscriptionRoutes: [expect.objectContaining({
+                name: "TOPIC_CHANGED",
+                family: "event",
+                scope: "global",
+                room: null,
+                roomKey: "__unscoped__",
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "GlobalTopicObserver",
+                    instanceId: "globalTopicObserver"
+                }]
+            })]
+        });
+        expect(diagnostics.coverage.globalSubscriptionRoutes[0].route).toMatchObject({
+            name: "TOPIC_CHANGED",
+            routeType: "fan-out",
+            publisher: {
+                pluginId: "TopicPublisher",
+                instanceId: "topicPublisher"
+            }
         });
         expect(diagnostics.roomSummaries).toEqual(expect.arrayContaining([
             expect.objectContaining({
