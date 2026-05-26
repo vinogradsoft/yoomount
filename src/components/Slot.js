@@ -110,6 +110,20 @@ export default class Slot extends Container {
         return this.model.isEnabled();
     }
 
+    setHeightPx(heightPx) {
+        let model = this.getModel();
+        return model != null && typeof model.setHeightPx === "function"
+            ? model.setHeightPx(heightPx)
+            : false;
+    }
+
+    getHeightPx() {
+        let model = this.getModel();
+        return model != null && typeof model.getHeightPx === "function"
+            ? model.getHeightPx()
+            : null;
+    }
+
     getPlugin() {
         return this.plugin;
     }

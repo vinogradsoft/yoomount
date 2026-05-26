@@ -39,4 +39,62 @@ describe("SlotUI", () => {
         expect(slot.draggableElement).toBe(slot.getHtml().get());
     });
 
+    it("applies slot height state as a template-level css variable", () => {
+        let slot = new Slot();
+        let root = slot.getHtml().get();
+
+        expect(slot.setHeightPx(146.4)).toBe(true);
+
+        expect(slot.getHeightPx()).toBe(146);
+        expect(root.style.getPropertyValue("--studio-slot-height")).toBe("146px");
+        expect(root.getAttribute("data-ym-state-resized")).toBe("true");
+        expect(slot.setHeightPx("tall")).toBe(false);
+        expect(slot.getHeightPx()).toBe(146);
+
+        expect(slot.setHeightPx(null)).toBe(true);
+
+        expect(root.style.getPropertyValue("--studio-slot-height")).toBe("");
+        expect(root.hasAttribute("data-ym-state-resized")).toBe(false);
+    });
+
+    it("resizes a slot through the resize handle without starting native DnD", () => {
+        let slot = new Slot();
+        let root = slot.getHtml().get();
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let handle = root.querySelector('[data-ym-role="slot-resize-handle"]');
+
+        content.getBoundingClientRect = () => ({height: 120});
+
+        let down = new MouseEvent("mousedown", {
+            button: 0,
+            clientY: 10,
+            bubbles: true,
+            cancelable: true
+        });
+        let move = new MouseEvent("mousemove", {
+            clientY: 45,
+            bubbles: true,
+            cancelable: true
+        });
+        let up = new MouseEvent("mouseup", {
+            clientY: 45,
+            bubbles: true,
+            cancelable: true
+        });
+
+        handle.dispatchEvent(down);
+        root.ownerDocument.dispatchEvent(move);
+
+        expect(down.defaultPrevented).toBe(true);
+        expect(slot.getHeightPx()).toBe(155);
+        expect(root.getAttribute("data-ym-state-resizing")).toBe("true");
+        expect(handle.getAttribute("draggable")).toBe("false");
+        expect(handle.hasAttribute("data-dnd-no-drag")).toBe(true);
+
+        root.ownerDocument.dispatchEvent(up);
+
+        expect(slot.getHeightPx()).toBe(155);
+        expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+    });
+
 });

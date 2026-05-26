@@ -75,6 +75,12 @@ function createSlotStateConfig(slot = null) {
     if (id != null) {
         result.id = id;
     }
+    let heightPx = slot != null && typeof slot.getHeightPx === "function"
+        ? slot.getHeightPx()
+        : null;
+    if (Number.isFinite(heightPx)) {
+        result.heightPx = heightPx;
+    }
     let children = createSlotChildConfigs(slot);
     if (children.length > 0) {
         result.children = children;
@@ -107,6 +113,10 @@ function createSlotDescriptor(slot = null, index = -1, component = null) {
         icon: typeof icon === "string" ? icon : null,
         pluginBound: hostedPlugin != null
     };
+    let heightPx = typeof slot.getHeightPx === "function" ? slot.getHeightPx() : null;
+    if (Number.isFinite(heightPx)) {
+        descriptor.heightPx = heightPx;
+    }
 
     if (runtimeProfile != null) {
         descriptor.runtimeProfile = runtimeProfile;
@@ -353,6 +363,9 @@ export default class Palettes extends Panel {
             slots.push({
                 id: slotId,
                 target: target,
+                heightPx: Number.isFinite(config != null ? config.heightPx : null)
+                    ? config.heightPx
+                    : null,
                 children: normalizeSlotChildrenConfig(config != null ? config.children : null, "state.slots[" + i + "].children")
             });
         }
@@ -365,6 +378,9 @@ export default class Palettes extends Panel {
             let slotId = config.id;
             if (slotId != null) {
                 slot.setId(slotId);
+            }
+            if (Number.isFinite(config.heightPx)) {
+                slot.setHeightPx(config.heightPx);
             }
 
             if (selectedSlotId != null && slotId === selectedSlotId) {
@@ -556,6 +572,20 @@ export default class Palettes extends Panel {
             }
         }
         return null;
+    }
+
+    getSlotHeightPx(slotId) {
+        let slot = this.getSlotById(slotId);
+        return slot != null && typeof slot.getHeightPx === "function"
+            ? slot.getHeightPx()
+            : null;
+    }
+
+    setSlotHeightPx(slotId, heightPx) {
+        let slot = this.getSlotById(slotId);
+        return slot != null && typeof slot.setHeightPx === "function"
+            ? slot.setHeightPx(heightPx)
+            : false;
     }
 
     getSelectedSlotDescriptor() {

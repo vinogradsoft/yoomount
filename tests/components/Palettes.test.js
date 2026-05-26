@@ -1043,6 +1043,37 @@ describe("Palettes", () => {
         }]);
     });
 
+    it("persists slot height state by stable slot id", () => {
+        let palettes = new Palettes();
+
+        palettes.replaceSlotsFromState([{
+            id: "slot-a",
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "leftInspector"
+            },
+            heightPx: 214
+        }], "slot-a");
+
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(214);
+        expect(palettes.getSlotDescriptorById("slot-a")).toMatchObject({
+            id: "slot-a",
+            heightPx: 214
+        });
+        expect(palettes.toConfig().state.slots[0]).toMatchObject({
+            id: "slot-a",
+            heightPx: 214,
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "leftInspector"
+            }
+        });
+
+        expect(palettes.setSlotHeightPx("slot-a", 340)).toBe(true);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(340);
+        expect(palettes.setSlotHeightPx("missing", 120)).toBe(false);
+    });
+
     it("rejects noncanonical top-level slot target state", () => {
         let palettes = new Palettes();
 

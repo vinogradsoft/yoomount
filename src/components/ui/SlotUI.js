@@ -4,8 +4,10 @@ import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
 import SlotDraggableProgram from "../../dnd2/SlotDraggableProgram";
+import {SLOT_MIN_HEIGHT_PX, SLOT_MAX_HEIGHT_PX} from "../SlotModel";
 
 var ui = null;
+const SLOT_RESIZE_INTERACTION = Symbol("slot-resize-interaction");
 
 const SLOT_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -41,6 +43,24 @@ function escapeHtml(value) {
         .replaceAll("'", "&#39;");
 }
 
+function clampHeightPx(value) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+        return SLOT_MIN_HEIGHT_PX;
+    }
+    return Math.max(SLOT_MIN_HEIGHT_PX, Math.min(SLOT_MAX_HEIGHT_PX, Math.round(value)));
+}
+
+function resolveEventClientY(event) {
+    if (event != null && typeof event.clientY === "number") {
+        return event.clientY;
+    }
+    let touches = event != null && event.touches != null ? event.touches : null;
+    if (touches != null && touches.length > 0 && typeof touches[0].clientY === "number") {
+        return touches[0].clientY;
+    }
+    return 0;
+}
+
 export default class SlotUI extends ComponentUI {
 
     constructor() {
@@ -63,10 +83,6 @@ export default class SlotUI extends ComponentUI {
         component.addPropertyChangeListener(this);
     }
 
-    uninstallListeners(component) {
-        component.removePropertyChangeListener(this);
-    }
-
     installModels(component) {
         let model = component.getModel();
         if (model == null) {
@@ -77,6 +93,8 @@ export default class SlotUI extends ComponentUI {
     createHtml(component) {
         super.createHtml(component);
         component.setDraggableProgram(new SlotDraggableProgram());
+        this.installResizeInteraction(component);
+        this.transform(component);
     }
 
     transform(component) {
@@ -89,6 +107,217 @@ export default class SlotUI extends ComponentUI {
         } else {
             setStateFlag(component.getHtml(), "selected", false);
         }
+        this.applyHeightState(component);
+    }
+
+    installResizeInteraction(component) {
+        this.uninstallResizeInteraction(component);
+
+        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
+            ? component.getHtml().get()
+            : null;
+        let handle = root instanceof Element
+            ? root.querySelector('[data-ym-role="slot-resize-handle"]')
+            : null;
+        if (!(handle instanceof Element)) {
+            return false;
+        }
+
+        let interaction = {
+            active: null,
+            handle: handle,
+            pointerDown: (event) => this.startResize(component, event),
+            mouseDown: (event) => this.startResize(component, event)
+        };
+        handle.addEventListener("pointerdown", interaction.pointerDown);
+        handle.addEventListener("mousedown", interaction.mouseDown);
+        handle.addEventListener("dragstart", this.preventResizeHandleDrag);
+        component[SLOT_RESIZE_INTERACTION] = interaction;
+        return true;
+    }
+
+    uninstallResizeInteraction(component) {
+        let interaction = component[SLOT_RESIZE_INTERACTION];
+        if (interaction == null) {
+            return false;
+        }
+
+        if (interaction.handle instanceof Element) {
+            interaction.handle.removeEventListener("pointerdown", interaction.pointerDown);
+            interaction.handle.removeEventListener("mousedown", interaction.mouseDown);
+            interaction.handle.removeEventListener("dragstart", this.preventResizeHandleDrag);
+        }
+        this.finishResize(component);
+        delete component[SLOT_RESIZE_INTERACTION];
+        return true;
+    }
+
+    preventResizeHandleDrag(event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    resolveMeasuredHeight(component) {
+        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
+            ? component.getHtml().get()
+            : null;
+        if (!(root instanceof Element)) {
+            return null;
+        }
+
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let candidates = [content, root];
+        for (let i = 0; i < candidates.length; i++) {
+            let element = candidates[i];
+            if (!(element instanceof Element) || typeof element.getBoundingClientRect !== "function") {
+                continue;
+            }
+            let rect = element.getBoundingClientRect();
+            if (rect != null && Number.isFinite(rect.height) && rect.height > 0) {
+                return rect.height;
+            }
+        }
+        return null;
+    }
+
+    resolveStartHeight(component) {
+        let configuredHeight = typeof component.getHeightPx === "function"
+            ? component.getHeightPx()
+            : null;
+        if (Number.isFinite(configuredHeight)) {
+            return configuredHeight;
+        }
+
+        let measuredHeight = this.resolveMeasuredHeight(component);
+        return Number.isFinite(measuredHeight)
+            ? measuredHeight
+            : SLOT_MIN_HEIGHT_PX;
+    }
+
+    startResize(component, event) {
+        let interaction = component[SLOT_RESIZE_INTERACTION];
+        if (interaction == null || interaction.active != null) {
+            if (event != null) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            return false;
+        }
+
+        if (event != null && typeof event.button === "number" && event.button !== 0) {
+            return false;
+        }
+
+        let doc = event != null && event.currentTarget != null && event.currentTarget.ownerDocument != null
+            ? event.currentTarget.ownerDocument
+            : typeof document !== "undefined"
+                ? document
+                : null;
+        if (doc == null) {
+            return false;
+        }
+        let startY = resolveEventClientY(event);
+        interaction.active = {
+            document: doc,
+            startY: startY,
+            startHeight: this.resolveStartHeight(component),
+            move: (moveEvent) => this.moveResize(component, moveEvent),
+            stop: (stopEvent) => this.stopResize(component, stopEvent)
+        };
+
+        doc.addEventListener("pointermove", interaction.active.move);
+        doc.addEventListener("pointerup", interaction.active.stop);
+        doc.addEventListener("pointercancel", interaction.active.stop);
+        doc.addEventListener("mousemove", interaction.active.move);
+        doc.addEventListener("mouseup", interaction.active.stop);
+
+        let handle = event != null ? event.currentTarget : null;
+        if (handle instanceof Element
+            && typeof handle.setPointerCapture === "function"
+            && event != null
+            && typeof event.pointerId === "number") {
+            try {
+                handle.setPointerCapture(event.pointerId);
+            } catch (error) {
+            }
+        }
+
+        setStateFlag(component.getHtml(), "resizing", true);
+        if (event != null) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        return true;
+    }
+
+    moveResize(component, event) {
+        let interaction = component[SLOT_RESIZE_INTERACTION];
+        let active = interaction != null ? interaction.active : null;
+        if (active == null) {
+            return false;
+        }
+
+        let nextHeight = clampHeightPx(active.startHeight + resolveEventClientY(event) - active.startY);
+        if (typeof component.setHeightPx === "function") {
+            component.setHeightPx(nextHeight);
+        }
+
+        if (event != null) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        return true;
+    }
+
+    stopResize(component, event) {
+        this.moveResize(component, event);
+        this.finishResize(component);
+        if (event != null) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        return true;
+    }
+
+    finishResize(component) {
+        let interaction = component[SLOT_RESIZE_INTERACTION];
+        let active = interaction != null ? interaction.active : null;
+        if (active == null) {
+            setStateFlag(component.getHtml(), "resizing", false);
+            return false;
+        }
+
+        let doc = active.document;
+        doc.removeEventListener("pointermove", active.move);
+        doc.removeEventListener("pointerup", active.stop);
+        doc.removeEventListener("pointercancel", active.stop);
+        doc.removeEventListener("mousemove", active.move);
+        doc.removeEventListener("mouseup", active.stop);
+        interaction.active = null;
+        setStateFlag(component.getHtml(), "resizing", false);
+        return true;
+    }
+
+    applyHeightState(component) {
+        let html = component.getHtml();
+        let root = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (!(root instanceof Element)) {
+            return false;
+        }
+
+        let heightPx = typeof component.getHeightPx === "function"
+            ? component.getHeightPx()
+            : null;
+        if (Number.isFinite(heightPx)) {
+            root.style.setProperty("--studio-slot-height", heightPx + "px");
+            setStateFlag(html, "resized", true);
+        } else {
+            root.style.removeProperty("--studio-slot-height");
+            setStateFlag(html, "resized", false);
+        }
+        return true;
     }
 
     renderLabel(component, html) {
@@ -153,6 +382,11 @@ export default class SlotUI extends ComponentUI {
             }
             this.renderIcon(slot, slot.getHtml(), icon);
         }
+    }
+
+    uninstallListeners(component) {
+        component.removePropertyChangeListener(this);
+        this.uninstallResizeInteraction(component);
     }
 
 }

@@ -203,8 +203,9 @@ DnD markers:
 - root carries `data-dnd-draggable`
 
 `slot-resize-handle` is reserved for slot-level resize interaction. Templates
-must keep the marker even if the current runtime does not install resize
-behavior yet.
+must keep the marker and should keep it pointer-accessible. The built-in Slot UI
+uses it for local vertical resize; the gesture is rendering interaction, while
+the resulting size lives on the slot model/config.
 
 ### Tool
 
