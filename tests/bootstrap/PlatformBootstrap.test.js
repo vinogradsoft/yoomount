@@ -12,6 +12,10 @@ import ReplayPresetCatalog, {
 } from "../../src/bootstrap/ReplayPresetCatalog.js";
 import RuntimeConfig from "../../src/bootstrap/RuntimeConfig.js";
 import Bus from "../../src/bus/Bus.js";
+import {
+    createBusReplayPreflight,
+    replayBusRecords
+} from "../../src/bus/BusReplay.js";
 import WORKSPACE_REPLAY_PRESET from "../../src/bus/WorkspaceReplayPreset.js";
 import {
     PLATFORM_UI_MACRO_ALLOWLIST
@@ -89,12 +93,20 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
     }
 
     acceptRefresh(event) {
-        this.getComponent().lastRefreshPayload = event != null ? event.payload : null;
+        this.getComponent().lastRefreshPayload = event != null && typeof event.payload !== "undefined"
+            ? event.payload
+            : event != null && typeof event.meta !== "undefined"
+                ? event.meta
+                : null;
         return true;
     }
 
     acceptChanged(event) {
-        this.getComponent().lastChangedPayload = event != null ? event.payload : null;
+        this.getComponent().lastChangedPayload = event != null && typeof event.payload !== "undefined"
+            ? event.payload
+            : event != null && typeof event.meta !== "undefined"
+                ? event.meta
+                : null;
         return true;
     }
 
@@ -168,6 +180,40 @@ function createNoopQueueTransport() {
         postMessage() {},
         addEventListener() {},
         removeEventListener() {}
+    };
+}
+
+function createSynchronousQueueTransport() {
+    let listeners = new Set();
+    return {
+        postMessage(message) {
+            let normalizedMessage = message != null
+                && typeof message === "object"
+                && message.body != null
+                && typeof message.body === "object"
+                && !Array.isArray(message.body)
+                ? {
+                    ...message.body,
+                    name: message.body.name || message.head
+                }
+                : message;
+
+            for (let listener of listeners) {
+                listener({
+                    data: normalizedMessage
+                });
+            }
+        },
+        addEventListener(type, listener) {
+            if (type === "message" && typeof listener === "function") {
+                listeners.add(listener);
+            }
+        },
+        removeEventListener(type, listener) {
+            if (type === "message") {
+                listeners.delete(listener);
+            }
+        }
     };
 }
 
@@ -2546,6 +2592,169 @@ describe("PlatformBootstrap", () => {
         });
         expect(health.summary.subscriptionRouteCount).toBeGreaterThanOrEqual(2);
         expect(health.summary.subscriptionSubscriberCount).toBeGreaterThanOrEqual(2);
+    });
+
+    it("records and replays nested split pane owner commands with canonical room targets", async () => {
+        let logKey = "__SPLIT_ROOM_REPLAY_LOG__";
+        let jsonObject = {
+            name: "split-room-replay-env",
+            theme: {
+                templatePack: "studio"
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            automation: {
+                recordReplay: {
+                    recorder: {
+                        enabled: true,
+                        mode: "macro-record",
+                        allow: ["PROJECT_PANEL_REFRESH"],
+                        logKey: logKey
+                    },
+                    replay: {
+                        allow: ["PROJECT_PANEL_REFRESH"],
+                        delayMs: 0
+                    }
+                }
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit",
+                        room: "workspace.layout"
+                    },
+                    children: [{
+                        component: "ProjectPanel",
+                        role: "start",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "leftPropertyPanel",
+                            room: "workspace.left.properties"
+                        }
+                    }, {
+                        component: "ProjectPanel",
+                        role: "end",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "rightPropertyPanel",
+                            room: "workspace.right.properties"
+                        }
+                    }]
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            componentTransportParticipantFactory: new ComponentTransportParticipantFactory({
+                ProjectPanel: ProjectPanelTransportAdapter
+            }),
+            queueTransportFactory() {
+                return createSynchronousQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
+        let leftPanel = rootSplit.getStartComponents()[0];
+        let rightPanel = rootSplit.getEndComponents()[0];
+
+        runtime.bus.getSender().sendMessage({
+            head: "job",
+            body: {
+                name: "PROJECT_PANEL_REFRESH",
+                family: "command",
+                room: "workspace.left.properties",
+                meta: {
+                    target: {
+                        pluginId: "PropertyPanel",
+                        instanceId: "leftPropertyPanel"
+                    },
+                    source: "recorded-left"
+                }
+            }
+        });
+
+        let records = runtime.bus.getRecordReplayLog(logKey);
+
+        expect(leftPanel.lastRefreshPayload).toMatchObject({
+            target: {
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel"
+            },
+            source: "recorded-left"
+        });
+        expect(rightPanel.lastRefreshPayload).toBeUndefined();
+        expect(records).toHaveLength(1);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.left.properties",
+            recordable: true,
+            replayable: true,
+            raw: {
+                head: "job",
+                body: {
+                    name: "PROJECT_PANEL_REFRESH",
+                    family: "command",
+                    room: "workspace.left.properties",
+                    meta: {
+                        target: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "leftPropertyPanel"
+                        }
+                    }
+                }
+            }
+        });
+
+        leftPanel.lastRefreshPayload = undefined;
+        rightPanel.lastRefreshPayload = undefined;
+        runtime.bus.setRecorderConfig(null);
+
+        let preflight = createBusReplayPreflight(runtime.bus, records);
+        let replay = await replayBusRecords(runtime.bus, records);
+
+        expect(preflight).toMatchObject({
+            ok: true,
+            replayableCount: 1,
+            missingHandlers: [],
+            routeDiagnostics: [{
+                normalizedName: "PROJECT_PANEL_REFRESH",
+                family: "command",
+                room: "workspace.left.properties",
+                route: {
+                    routeFound: true,
+                    routeType: "owner",
+                    owner: {
+                        pluginId: "PropertyPanel",
+                        instanceId: "leftPropertyPanel"
+                    }
+                }
+            }]
+        });
+        expect(replay).toMatchObject({
+            ok: true,
+            replayedCount: 1,
+            replayedNames: ["PROJECT_PANEL_REFRESH"]
+        });
+        expect(leftPanel.lastRefreshPayload).toMatchObject({
+            target: {
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel"
+            },
+            source: "recorded-left"
+        });
+        expect(rightPanel.lastRefreshPayload).toBeUndefined();
     });
 
     it("keeps visible component tree assembly independent from plugin assembly presentation", () => {
