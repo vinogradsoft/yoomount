@@ -14,12 +14,14 @@ import {
 import {
     createPalettesIntentJobMessage,
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "./PalettesIntentNames";
 import {normalizeSlotHeightPx} from "./SlotModel";
+import {normalizePalettesPanelWidthPx} from "./PalettesModel";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -341,6 +343,10 @@ export default class Palettes extends Panel {
             this.setSizeMode(sizeMode);
         }
 
+        if (Object.prototype.hasOwnProperty.call(state, "widthPx")) {
+            this.setPanelWidthPx(state.widthPx);
+        }
+
         if (Array.isArray(state.slots)) {
             this.replaceSlotsFromState(state.slots, resolveString(state.selectedSlotId), environment);
         } else if (resolveString(state.selectedSlotId) == null) {
@@ -614,6 +620,50 @@ export default class Palettes extends Panel {
             || this.setSlotHeightPx(slotId, normalizedHeightPx));
     }
 
+    getPanelWidthPx() {
+        return Number.isFinite(this.widthPx)
+            ? this.widthPx
+            : null;
+    }
+
+    setPanelWidthPx(widthPx) {
+        let normalizedWidthPx = normalizePalettesPanelWidthPx(widthPx);
+        if (typeof normalizedWidthPx === "undefined") {
+            return false;
+        }
+        let oldValue = this.getPanelWidthPx();
+        if (oldValue === normalizedWidthPx) {
+            return false;
+        }
+
+        this.widthPx = normalizedWidthPx;
+        let event = new PropertyEvent(this, "PANEL_WIDTH_CHANGED", oldValue, normalizedWidthPx);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    canSetPanelWidthPx(widthPx) {
+        if (typeof widthPx === "undefined") {
+            return false;
+        }
+        return typeof normalizePalettesPanelWidthPx(widthPx) !== "undefined";
+    }
+
+    requestSetPanelWidthPx(widthPx) {
+        if (typeof widthPx === "undefined") {
+            return false;
+        }
+        let normalizedWidthPx = normalizePalettesPanelWidthPx(widthPx);
+        if (typeof normalizedWidthPx === "undefined") {
+            return false;
+        }
+
+        return this.requestIntent(PALETTES_RESIZE_PANEL, {
+            widthPx: normalizedWidthPx
+        }, () => this.getPanelWidthPx() === normalizedWidthPx
+            || this.setPanelWidthPx(normalizedWidthPx));
+    }
+
     getSelectedSlotDescriptor() {
         let selectedModel = this.getSelectedModel();
         let selectedIndex = selectedModel != null && typeof selectedModel.getSelectedIndex === "function"
@@ -785,6 +835,11 @@ export default class Palettes extends Panel {
         let sizeMode = resolveString(this.getSizeMode());
         if (sizeMode != null) {
             state.sizeMode = sizeMode;
+        }
+
+        let widthPx = this.getPanelWidthPx();
+        if (Number.isFinite(widthPx)) {
+            state.widthPx = widthPx;
         }
 
         let slots = this.getSlots()

@@ -71,7 +71,14 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             default: '[data-ym-role="panel-slots"]'
         },
         defaultRole: "default",
-        requiredRoles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]
+        requiredRoles: [
+            "panel-root",
+            "panel-slots",
+            "panel-resize-handle",
+            "panel-expand-trigger",
+            "panel-collapse-trigger",
+            "panel-minimize-trigger"
+        ]
     },
     Instruments: {
         html: instrumentsContainer,

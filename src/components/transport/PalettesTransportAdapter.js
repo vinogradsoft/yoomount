@@ -5,12 +5,14 @@ import {
 } from "../../bus/PlatformUiMessageNames";
 import {
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../PalettesIntentNames";
+import {normalizePalettesPanelWidthPx} from "../PalettesModel";
 import {normalizeSlotHeightPx} from "../SlotModel";
 import {
     REGISTER_COMPLETE,
@@ -41,6 +43,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
                 [PALETTES_TOGGLE_SLOT_SELECTION]: resolvePalettesIntentDescriptor(PALETTES_TOGGLE_SLOT_SELECTION),
                 [PALETTES_SET_SIZE_MODE]: resolvePalettesIntentDescriptor(PALETTES_SET_SIZE_MODE),
                 [PALETTES_RESIZE_SLOT]: resolvePalettesIntentDescriptor(PALETTES_RESIZE_SLOT),
+                [PALETTES_RESIZE_PANEL]: resolvePalettesIntentDescriptor(PALETTES_RESIZE_PANEL),
                 [PALETTES_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(PALETTES_TOGGLE_PLUGIN)
             },
             publish: {},
@@ -58,6 +61,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
                 [PALETTES_TOGGLE_SLOT_SELECTION]: this.acceptToggleSlotSelection.bind(this),
                 [PALETTES_SET_SIZE_MODE]: this.acceptSetSizeMode.bind(this),
                 [PALETTES_RESIZE_SLOT]: this.acceptResizeSlot.bind(this),
+                [PALETTES_RESIZE_PANEL]: this.acceptResizePanel.bind(this),
                 [PALETTES_TOGGLE_PLUGIN]: this.acceptTogglePlugin.bind(this)
             },
             subscribe: {
@@ -165,6 +169,25 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
             && component.getSlotHeightPx(slotId) === normalizedHeightPx
             ? true
             : component.setSlotHeightPx(slotId, normalizedHeightPx);
+    }
+
+    acceptResizePanel(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let hasWidthPx = payload != null && Object.prototype.hasOwnProperty.call(payload, "widthPx");
+        let normalizedWidthPx = hasWidthPx
+            ? normalizePalettesPanelWidthPx(payload.widthPx)
+            : undefined;
+        if (typeof normalizedWidthPx === "undefined"
+            || component == null
+            || typeof component.setPanelWidthPx !== "function") {
+            return false;
+        }
+
+        return typeof component.getPanelWidthPx === "function"
+            && component.getPanelWidthPx() === normalizedWidthPx
+            ? true
+            : component.setPanelWidthPx(normalizedWidthPx);
     }
 
     acceptTogglePlugin(event) {

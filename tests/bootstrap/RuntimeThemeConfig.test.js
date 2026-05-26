@@ -75,6 +75,7 @@ describe("RuntimeThemeConfig", () => {
         expect(config.templates.Palettes.requiredRoles).toEqual([
             "panel-root",
             "panel-slots",
+            "panel-resize-handle",
             "panel-expand-trigger",
             "panel-collapse-trigger",
             "panel-minimize-trigger"

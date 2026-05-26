@@ -158,6 +158,7 @@ detection.
 Required roles:
 - `panel-root`
 - `panel-slots`
+- `panel-resize-handle`
 - `panel-expand-trigger`
 - `panel-collapse-trigger`
 - `panel-minimize-trigger`
@@ -168,6 +169,10 @@ Child projection role:
 DnD markers:
 - `panel-slots` carries `data-dnd-dropzone="slots"`
 - `panel-slots` carries `data-dnd-role="default"`
+
+`panel-resize-handle` is reserved for panel-level width resize interaction. The
+gesture is rendering interaction, while the resulting width lives on the panel
+model/config.
 
 Selection event delegation expects hosted slots to expose:
 - `slot-root`

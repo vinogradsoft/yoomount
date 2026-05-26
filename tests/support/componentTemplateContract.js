@@ -22,7 +22,14 @@ export function createComponentTemplateCases(components = {}) {
     }, {
         typeName: "Palettes",
         create: () => new components.Palettes(),
-        roles: ["panel-root", "panel-slots", "panel-expand-trigger", "panel-collapse-trigger", "panel-minimize-trigger"]
+        roles: [
+            "panel-root",
+            "panel-slots",
+            "panel-resize-handle",
+            "panel-expand-trigger",
+            "panel-collapse-trigger",
+            "panel-minimize-trigger"
+        ]
     }, {
         typeName: "Instruments",
         create: () => new components.Instruments(),

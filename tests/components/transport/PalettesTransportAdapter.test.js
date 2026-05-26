@@ -7,6 +7,7 @@ import {
     PALETTES_INTENT_FAMILY,
     PALETTES_INTENT_ROOM,
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
@@ -58,7 +59,8 @@ describe("PalettesTransportAdapter", () => {
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
             PALETTES_SET_SIZE_MODE,
-            PALETTES_RESIZE_SLOT
+            PALETTES_RESIZE_SLOT,
+            PALETTES_RESIZE_PANEL
         ].forEach((name) => {
             expect(resolvePalettesIntentDescriptor(name)).toEqual({
                 family: PALETTES_INTENT_FAMILY,
@@ -75,7 +77,8 @@ describe("PalettesTransportAdapter", () => {
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
             PALETTES_SET_SIZE_MODE,
-            PALETTES_RESIZE_SLOT
+            PALETTES_RESIZE_SLOT,
+            PALETTES_RESIZE_PANEL
         ].forEach((name) => {
             expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
                 family: "command",
@@ -190,6 +193,37 @@ describe("PalettesTransportAdapter", () => {
         expect(palettes.getSlotHeightPx("slot-a")).toBe(82);
     });
 
+    it("resizes panels through the Palettes root api", () => {
+        let palettes = createPalettes(["slot-a"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_PANEL]({
+            meta: {
+                widthPx: 336.4
+            }
+        })).toBe(true);
+        expect(palettes.getPanelWidthPx()).toBe(336);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_PANEL]({
+            meta: {
+                widthPx: 42
+            }
+        })).toBe(true);
+        expect(palettes.getPanelWidthPx()).toBe(160);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_PANEL]({
+            meta: {
+                widthPx: "wide"
+            }
+        })).toBe(false);
+        expect(palettes.getPanelWidthPx()).toBe(160);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_PANEL]({
+            meta: {}
+        })).toBe(false);
+        expect(palettes.getPanelWidthPx()).toBe(160);
+    });
+
     it("rejects non-canonical intent payload locations", () => {
         let palettes = createPalettes(["slot-a"]);
         let adapter = new PalettesTransportAdapter(palettes);
@@ -208,8 +242,14 @@ describe("PalettesTransportAdapter", () => {
                 heightPx: 220
             }
         })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_PANEL]({
+            payload: {
+                widthPx: 330
+            }
+        })).toBe(false);
         expect(palettes.getSizeMode()).not.toBe("max");
         expect(palettes.getSlotHeightPx("slot-a")).toBe(null);
+        expect(palettes.getPanelWidthPx()).toBe(null);
     });
 
     it("routes repeated palettes independently through runtime target identity", () => {

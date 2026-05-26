@@ -1283,14 +1283,15 @@ component commands.
 
 `Palettes` объявляет semantic component commands `PALETTES_MOVE_SLOT`,
 `PALETTES_SELECT_SLOT`, `PALETTES_TOGGLE_SLOT_SELECTION`,
-`PALETTES_SET_SIZE_MODE` и `PALETTES_RESIZE_SLOT` для перестановки slot-ов,
-выбора slot-а, смены layout size mode и итогового изменения высоты slot-а через
-root API. Это итоговые операции, которые можно послать через worker/replay. DnD
-drop вызывает `requestMoveSlotToIndex()`: при наличии runtime sender
+`PALETTES_SET_SIZE_MODE`, `PALETTES_RESIZE_SLOT` и
+`PALETTES_RESIZE_PANEL` для перестановки slot-ов, выбора slot-а, смены layout
+size mode, итогового изменения высоты slot-а и итогового изменения ширины
+панели через root API. Это итоговые операции, которые можно послать через
+worker/replay. DnD drop вызывает `requestMoveSlotToIndex()`: при наличии runtime sender
 отправляется command, без sender остается прямой локальный fallback. Pointer
-hover, ghost preview, threshold-расчеты DnD и live slot resize остаются
-локальной interaction/rendering логикой; mouseup resize фиксируется через
-`requestSetSlotHeightPx()`.
+hover, ghost preview, threshold-расчеты DnD, live slot resize и live panel
+resize остаются локальной interaction/rendering логикой; mouseup resize
+фиксируется через `requestSetSlotHeightPx()` или `requestSetPanelWidthPx()`.
 
 `TabbedPane` поддерживает такой же request-layer поверх своего root API:
 `requestSelectContext()`, `requestCloseContext()`, `requestMoveContext()`,

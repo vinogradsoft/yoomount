@@ -5,6 +5,7 @@ export const PALETTES_SELECT_SLOT = "PALETTES_SELECT_SLOT";
 export const PALETTES_TOGGLE_SLOT_SELECTION = "PALETTES_TOGGLE_SLOT_SELECTION";
 export const PALETTES_SET_SIZE_MODE = "PALETTES_SET_SIZE_MODE";
 export const PALETTES_RESIZE_SLOT = "PALETTES_RESIZE_SLOT";
+export const PALETTES_RESIZE_PANEL = "PALETTES_RESIZE_PANEL";
 
 export const PALETTES_INTENT_FAMILY = "command";
 export const PALETTES_INTENT_ROOM = null;
@@ -41,7 +42,8 @@ export const PALETTES_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
     [PALETTES_SELECT_SLOT]: createPalettesIntentDescriptor(),
     [PALETTES_TOGGLE_SLOT_SELECTION]: createPalettesIntentDescriptor(),
     [PALETTES_SET_SIZE_MODE]: createPalettesIntentDescriptor(),
-    [PALETTES_RESIZE_SLOT]: createPalettesIntentDescriptor()
+    [PALETTES_RESIZE_SLOT]: createPalettesIntentDescriptor(),
+    [PALETTES_RESIZE_PANEL]: createPalettesIntentDescriptor()
 });
 
 export const PALETTES_INTENTS = Object.freeze({
@@ -49,7 +51,8 @@ export const PALETTES_INTENTS = Object.freeze({
     SELECT_SLOT: PALETTES_SELECT_SLOT,
     TOGGLE_SLOT_SELECTION: PALETTES_TOGGLE_SLOT_SELECTION,
     SET_SIZE_MODE: PALETTES_SET_SIZE_MODE,
-    RESIZE_SLOT: PALETTES_RESIZE_SLOT
+    RESIZE_SLOT: PALETTES_RESIZE_SLOT,
+    RESIZE_PANEL: PALETTES_RESIZE_PANEL
 });
 
 export function resolvePalettesIntentDescriptor(name = null) {

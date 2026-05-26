@@ -19,6 +19,7 @@ import {
 } from "../../src/bus/PlatformUiMessageNames.js";
 import {
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION
@@ -815,6 +816,41 @@ describe("Palettes", () => {
         });
     });
 
+    it("requests panel resize through semantic command when a sender is available", () => {
+        let palettes = new Palettes();
+        let sent = [];
+
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(palettes.requestSetPanelWidthPx(321.6)).toBe(true);
+        expect(palettes.getPanelWidthPx()).toBe(null);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: PALETTES_RESIZE_PANEL,
+                family: "command",
+                room: "workspace.panels",
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    widthPx: 322
+                }
+            }
+        });
+    });
+
     it("uses local fallback for slot resize when runtime sender is unavailable", () => {
         let palettes = new Palettes();
         let slot = new Slot();
@@ -827,6 +863,15 @@ describe("Palettes", () => {
         expect(palettes.requestSetSlotHeightPx("missing", 120)).toBe(false);
         expect(palettes.requestSetSlotHeightPx("slot-a", "tall")).toBe(false);
         expect(palettes.requestSetSlotHeightPx("slot-a", undefined)).toBe(false);
+    });
+
+    it("uses local fallback for panel resize when runtime sender is unavailable", () => {
+        let palettes = new Palettes();
+
+        expect(palettes.requestSetPanelWidthPx(1240)).toBe(true);
+        expect(palettes.getPanelWidthPx()).toBe(960);
+        expect(palettes.requestSetPanelWidthPx("wide")).toBe(false);
+        expect(palettes.requestSetPanelWidthPx(undefined)).toBe(false);
     });
 
     it("sends palette dnd drop as a semantic command when runtime sender is available", () => {
@@ -971,12 +1016,55 @@ describe("Palettes", () => {
         }
     });
 
+    it("resizes the expanded panel through the panel resize handle", () => {
+        let palettes = new Palettes();
+        let requestSetPanelWidthPx = vi.spyOn(palettes, "requestSetPanelWidthPx");
+        let root = palettes.getHtml().get();
+        let handle = root.querySelector('[data-ym-role="panel-resize-handle"]');
+
+        palettes.setSizeMode("max");
+        root.getBoundingClientRect = () => ({width: 266});
+        document.body.appendChild(root);
+        palettes.insertToDocument();
+
+        handle.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 300,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 240,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(palettes.getPanelWidthPx()).toBe(326);
+        expect(root.style.getPropertyValue("--studio-panel-width")).toBe("326px");
+        expect(root.getAttribute("data-ym-state-resizing")).toBe("true");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 240,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetPanelWidthPx).toHaveBeenCalledWith(326);
+        expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+
+        palettes.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("roundtrips panel layout state without serializing slot children", () => {
         let palettes = new Palettes();
         let slot = new Slot();
         let usefulChild = new TopBar();
 
         palettes.setPosition("left");
+        palettes.setPanelWidthPx(354);
         usefulChild.setComponentConfigName("InspectorPane");
         palettes.addTo("body", usefulChild);
         slot.setId("slot-a");
@@ -996,6 +1084,7 @@ describe("Palettes", () => {
         expect(config.state).toEqual({
             position: "left",
             sizeMode: "normal",
+            widthPx: 354,
             slots: [{
                 id: "slot-a",
                 target: {
@@ -1011,6 +1100,7 @@ describe("Palettes", () => {
 
         expect(restored.getPosition()).toBe("left");
         expect(restored.getSizeMode()).toBe("normal");
+        expect(restored.getPanelWidthPx()).toBe(354);
         expect(restored.getSlotDescriptors()).toHaveLength(1);
         expect(restored.getSelectedSlotId()).toBe("slot-a");
         expect(restored.getSlotDescriptorByPluginRef({
