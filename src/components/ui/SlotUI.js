@@ -61,6 +61,35 @@ function resolveEventClientY(event) {
     return 0;
 }
 
+function resolveRectHeight(element) {
+    if (!(element instanceof Element) || typeof element.getBoundingClientRect !== "function") {
+        return null;
+    }
+    let rect = element.getBoundingClientRect();
+    return rect != null && Number.isFinite(rect.height) && rect.height > 0
+        ? rect.height
+        : null;
+}
+
+function resolveCommonAncestor(elements, boundary) {
+    let items = elements.filter((element) => element instanceof Element);
+    if (items.length < 1) {
+        return boundary instanceof Element ? boundary : null;
+    }
+
+    let current = items[0];
+    while (current instanceof Element) {
+        if (items.every((element) => current.contains(element))) {
+            return current;
+        }
+        if (current === boundary) {
+            break;
+        }
+        current = current.parentElement;
+    }
+    return boundary instanceof Element ? boundary : null;
+}
+
 export default class SlotUI extends ComponentUI {
 
     constructor() {
@@ -165,16 +194,15 @@ export default class SlotUI extends ComponentUI {
             return null;
         }
 
+        let head = root.querySelector('[data-ym-role="slot-head"]');
         let content = root.querySelector('[data-ym-role="slot-content"]');
-        let candidates = [content, root];
+        let handle = root.querySelector('[data-ym-role="slot-resize-handle"]');
+        let resizeBox = resolveCommonAncestor([head, content, handle], root);
+        let candidates = [resizeBox, content, root];
         for (let i = 0; i < candidates.length; i++) {
-            let element = candidates[i];
-            if (!(element instanceof Element) || typeof element.getBoundingClientRect !== "function") {
-                continue;
-            }
-            let rect = element.getBoundingClientRect();
-            if (rect != null && Number.isFinite(rect.height) && rect.height > 0) {
-                return rect.height;
+            let height = resolveRectHeight(candidates[i]);
+            if (Number.isFinite(height)) {
+                return height;
             }
         }
         return null;

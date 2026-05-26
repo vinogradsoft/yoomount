@@ -101,6 +101,31 @@ describe("SlotUI", () => {
         expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
     });
 
+    it("uses the visible slot panel as the resize start height", () => {
+        let slot = new Slot();
+        let root = slot.getHtml().get();
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let handle = root.querySelector('[data-ym-role="slot-resize-handle"]');
+        let visiblePanel = handle.parentElement;
+
+        visiblePanel.getBoundingClientRect = () => ({height: 155});
+        content.getBoundingClientRect = () => ({height: 120});
+
+        handle.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientY: 10,
+            bubbles: true,
+            cancelable: true
+        }));
+        root.ownerDocument.dispatchEvent(new MouseEvent("mousemove", {
+            clientY: 10,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(slot.getHeightPx()).toBe(155);
+    });
+
     it("commits final slot resize through the parent request api", () => {
         let palettes = new Palettes();
         let slot = new Slot();
