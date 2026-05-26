@@ -5,7 +5,10 @@ import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../../src/bus/PluginDefinition
 import PLATFORM_UI_REPLAY_POLICY_PACK from "../../src/bus/PlatformUiReplayPolicyPack.js";
 import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
-import {replayBusRecords} from "../../src/bus/BusReplay.js";
+import {
+    createBusReplayPreflight,
+    replayBusRecords
+} from "../../src/bus/BusReplay.js";
 import Bus from "../../src/bus/Bus.js";
 import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
 import {
@@ -96,6 +99,26 @@ function registerRuntimeParticipant(bus, participant) {
 
 function flushBus(bus) {
     bus.getQueueTransport().flush();
+}
+
+function createRuntimeReplayRecord(name, meta = {}, {room = null} = {}) {
+    return {
+        phase: "send",
+        normalizedName: name,
+        family: "command",
+        room: room,
+        semanticKind: "semantic",
+        raw: {
+            head: "job",
+            body: {
+                name: name,
+                family: "command",
+                room: room,
+                semantic: "semantic",
+                meta: meta
+            }
+        }
+    };
 }
 
 describe("runtime command replay policy", () => {
@@ -460,6 +483,134 @@ describe("runtime command replay policy", () => {
         expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
             label: "A*"
         });
+    });
+
+    it("blocks legacy runtime command shapes during replay preflight", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let paletteTarget = {
+            pluginId: "Palettes",
+            instanceId: "rightPalettes"
+        };
+        let tabTarget = {
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        };
+        let taskTarget = {
+            pluginId: "TaskRuntime",
+            instanceId: "tasks"
+        };
+        let undoTarget = {
+            pluginId: "EditorUndoRuntime",
+            instanceId: "undo"
+        };
+        let palettes = new Palettes();
+        let tabbedPane = new TabbedPane();
+
+        palettes.setRuntimeContract({
+            ...paletteTarget,
+            room: "workspace.panels"
+        });
+        palettes.add(createSlot("slot-a"));
+        palettes.add(createSlot("slot-b"));
+        palettes.add(createSlot("slot-c"));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(palettes));
+
+        tabbedPane.setRuntimeContract({
+            ...tabTarget,
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_MOVE_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A"
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: false
+        });
+        registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(tabbedPane));
+        registerRuntimeParticipant(bus, new TaskRuntime({
+            ...taskTarget,
+            room: "workspace.tasks"
+        }));
+        registerRuntimeParticipant(bus, new EditorUndoRuntime({
+            ...undoTarget,
+            room: "workspace.undo"
+        }));
+
+        let records = [
+            createRuntimeReplayRecord(PALETTES_MOVE_SLOT, {
+                target: paletteTarget,
+                source: paletteTarget,
+                fromIndex: 2,
+                toIndex: 0
+            }, {
+                room: "workspace.panels"
+            }),
+            createRuntimeReplayRecord(TABBED_PANE_MOVE_TAB, {
+                target: tabTarget,
+                source: tabTarget,
+                fromIndex: 1,
+                toIndex: 0
+            }, {
+                room: "workspace.inspector.tabs"
+            }),
+            createRuntimeReplayRecord(TASK_RUNTIME_RUN_TASK, {
+                target: taskTarget,
+                source: taskTarget,
+                payload: {
+                    taskType: "demo"
+                }
+            }, {
+                room: "workspace.tasks"
+            }),
+            createRuntimeReplayRecord(EDITOR_UNDO_CAPTURE_SNAPSHOT, {
+                target: undoTarget,
+                source: undoTarget,
+                input: {
+                    contextId: "ctx-a",
+                    state: {
+                        value: 1
+                    }
+                }
+            }, {
+                room: "workspace.undo"
+            })
+        ];
+
+        let preflight = createBusReplayPreflight(bus, records);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([]);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: PALETTES_MOVE_SLOT,
+                error: expect.stringContaining("sourceSlotId+targetSlotId")
+            }),
+            expect.objectContaining({
+                index: 1,
+                normalizedName: TABBED_PANE_MOVE_TAB,
+                error: expect.stringContaining("context reference+toIndex")
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: TASK_RUNTIME_RUN_TASK,
+                error: expect.stringContaining("meta.task")
+            }),
+            expect.objectContaining({
+                index: 3,
+                normalizedName: EDITOR_UNDO_CAPTURE_SNAPSHOT,
+                error: expect.stringContaining("meta.payload/meta.input")
+            })
+        ]);
     });
 
     it("filters repeated component intents by room branch during replay", async () => {
