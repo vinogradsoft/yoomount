@@ -702,6 +702,107 @@ describe("runtime command replay policy", () => {
         expect(getMenuItemByPath(menuBar, "Window/Canonical")).not.toBe(null);
     });
 
+    it("blocks legacy instruments and split pane command shapes during replay preflight", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let instrumentsTarget = {
+            pluginId: "Instruments",
+            instanceId: "leftInstruments"
+        };
+        let splitPaneTarget = {
+            pluginId: "SplitPane",
+            instanceId: "mainSplit"
+        };
+        let instruments = new Instruments();
+        let splitPane = new SplitPane();
+
+        instruments.setRuntimeContract({
+            ...instrumentsTarget,
+            room: "workspace.instruments"
+        });
+        instruments.replaceItemsFromState([{
+            id: "tool-a"
+        }, {
+            id: "tool-b"
+        }, {
+            id: "tool-c"
+        }]);
+        splitPane.setRuntimeContract({
+            ...splitPaneTarget,
+            room: "workspace.layout"
+        });
+        registerRuntimeParticipant(bus, new InstrumentsTransportAdapter(instruments));
+        registerRuntimeParticipant(bus, new SplitPaneTransportAdapter(splitPane));
+
+        let selectLegacyPayload = createRuntimeReplayRecord(INSTRUMENTS_SELECT_ITEM, {
+            target: instrumentsTarget,
+            source: instrumentsTarget
+        }, {
+            room: "workspace.instruments"
+        });
+        selectLegacyPayload.raw.body.payload = {
+            itemId: "tool-b"
+        };
+
+        let moveLegacyIndex = createRuntimeReplayRecord(INSTRUMENTS_MOVE_ITEM, {
+            target: instrumentsTarget,
+            source: instrumentsTarget,
+            fromIndex: 0,
+            toIndex: 2
+        }, {
+            room: "workspace.instruments"
+        });
+
+        let resizeLegacyPayload = createRuntimeReplayRecord(SPLIT_PANE_RESIZE, {
+            target: splitPaneTarget,
+            source: splitPaneTarget
+        }, {
+            room: "workspace.layout"
+        });
+        resizeLegacyPayload.raw.body.payload = {
+            primarySizePx: 420
+        };
+
+        let orientationLegacyField = createRuntimeReplayRecord(SPLIT_PANE_SET_ORIENTATION, {
+            target: splitPaneTarget,
+            source: splitPaneTarget,
+            direction: "vertical"
+        }, {
+            room: "workspace.layout"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            selectLegacyPayload,
+            moveLegacyIndex,
+            resizeLegacyPayload,
+            orientationLegacyField
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([]);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: INSTRUMENTS_SELECT_ITEM,
+                error: expect.stringContaining("event.meta")
+            }),
+            expect.objectContaining({
+                index: 1,
+                normalizedName: INSTRUMENTS_MOVE_ITEM,
+                error: expect.stringContaining("sourceItemId+targetItemId")
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: SPLIT_PANE_RESIZE,
+                error: expect.stringContaining("event.meta")
+            }),
+            expect.objectContaining({
+                index: 3,
+                normalizedName: SPLIT_PANE_SET_ORIENTATION,
+                error: expect.stringContaining("orientation")
+            })
+        ]);
+    });
+
     it("filters repeated component intents by room branch during replay", async () => {
         let bus = createRuntimeBusWithDefinitionPolicy();
         let left = new Palettes();

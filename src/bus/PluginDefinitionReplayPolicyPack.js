@@ -18,8 +18,16 @@ import {
     EDITOR_UNDO_UNDO
 } from "../components/EditorUndoRuntimeIntentNames";
 import {
+    INSTRUMENTS_MOVE_ITEM,
+    INSTRUMENTS_SELECT_ITEM
+} from "../components/InstrumentsIntentNames";
+import {
     PALETTES_MOVE_SLOT
 } from "../components/PalettesIntentNames";
+import {
+    SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_ORIENTATION
+} from "../components/SplitPaneIntentNames";
 import {
     TABBED_PANE_MOVE_TAB
 } from "../components/TabbedPaneIntentNames";
@@ -214,6 +222,54 @@ function validateMenuMutationCommand(item = null) {
     return validateMetaOnlyCommand(item, "MenuBar mutation command");
 }
 
+function validateInstrumentsSelectItemCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, INSTRUMENTS_SELECT_ITEM);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.itemId === "string"
+        ? null
+        : `${INSTRUMENTS_SELECT_ITEM} replay metadata must use itemId`;
+}
+
+function validateInstrumentsMoveItemCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, INSTRUMENTS_MOVE_ITEM);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.sourceItemId === "string" && typeof meta.targetItemId === "string"
+        ? null
+        : `${INSTRUMENTS_MOVE_ITEM} replay metadata must use sourceItemId+targetItemId`;
+}
+
+function validateSplitPaneResizeCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return hasOwn(meta, "primarySizePx")
+        ? null
+        : `${SPLIT_PANE_RESIZE} replay metadata must use primarySizePx`;
+}
+
+function validateSplitPaneSetOrientationCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_SET_ORIENTATION);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.orientation === "string"
+        ? null
+        : `${SPLIT_PANE_SET_ORIENTATION} replay metadata must use orientation`;
+}
+
 const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [CREATE_MENU_ITEMS]: validateMenuMutationCommand,
     [UPDATE_MENU_ITEMS]: validateMenuMutationCommand,
@@ -221,7 +277,11 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [EDITOR_UNDO_CAPTURE_SNAPSHOT]: validateEditorUndoCommand,
     [EDITOR_UNDO_UNDO]: validateEditorUndoCommand,
     [EDITOR_UNDO_REDO]: validateEditorUndoCommand,
+    [INSTRUMENTS_SELECT_ITEM]: validateInstrumentsSelectItemCommand,
+    [INSTRUMENTS_MOVE_ITEM]: validateInstrumentsMoveItemCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
+    [SPLIT_PANE_RESIZE]: validateSplitPaneResizeCommand,
+    [SPLIT_PANE_SET_ORIENTATION]: validateSplitPaneSetOrientationCommand,
     [TABBED_PANE_MOVE_TAB]: validateTabbedPaneMoveTabCommand,
     [TASK_RUNTIME_RUN_TASK]: validateTaskRuntimeCommand,
     [TASK_RUNTIME_CANCEL_TASK]: validateTaskRuntimeCommand
