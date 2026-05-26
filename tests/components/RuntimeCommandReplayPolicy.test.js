@@ -12,10 +12,13 @@ import {
 import Bus from "../../src/bus/Bus.js";
 import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
 import {
+    CREATE_MENU_ITEMS,
     EXTERNAL_PLUGIN_HOST_SHOW
 } from "../../src/bus/PlatformUiMessageNames.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
+import MenuBar from "../../src/components/MenuBar.js";
+import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
 import Instruments from "../../src/components/Instruments.js";
 import {
     INSTRUMENTS_MOVE_ITEM,
@@ -119,6 +122,45 @@ function createRuntimeReplayRecord(name, meta = {}, {room = null} = {}) {
             }
         }
     };
+}
+
+function createPlatformUiReplayRecord(name, body = {}) {
+    return {
+        phase: "send",
+        normalizedName: name,
+        family: "platform-ui",
+        room: "platform.ui.menu",
+        semanticKind: "semantic",
+        raw: {
+            head: "job",
+            body: {
+                name: name,
+                family: "platform-ui",
+                room: "platform.ui.menu",
+                semantic: "semantic",
+                ...body
+            }
+        }
+    };
+}
+
+function getMenuItemByPath(menuBar, path) {
+    let parts = typeof path === "string" ? path.split("/") : [];
+    if (parts.length === 0) {
+        return null;
+    }
+
+    let current = menuBar.getMenuBarItemByLabel(parts[0]);
+    for (let i = 1; i < parts.length; i++) {
+        let menu = current != null && typeof current.getMenu === "function"
+            ? current.getMenu()
+            : null;
+        current = menu != null && typeof menu.getMenuItemByLabel === "function"
+            ? menu.getMenuItemByLabel(parts[i])
+            : null;
+    }
+
+    return current;
 }
 
 describe("runtime command replay policy", () => {
@@ -611,6 +653,53 @@ describe("runtime command replay policy", () => {
                 error: expect.stringContaining("meta.payload/meta.input")
             })
         ]);
+    });
+
+    it("validates explicitly replayed menu mutation metadata shape", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let menuBar = new MenuBar();
+        let legacyRecord = createPlatformUiReplayRecord(CREATE_MENU_ITEMS, {
+            payload: {
+                menus: [{
+                    path: "Window/Legacy"
+                }]
+            }
+        });
+        let canonicalRecord = createPlatformUiReplayRecord(CREATE_MENU_ITEMS, {
+            meta: {
+                menus: [{
+                    path: "Window/Canonical"
+                }]
+            }
+        });
+
+        registerRuntimeParticipant(bus, new MenuBarTransportAdapter(menuBar));
+
+        let blocked = createBusReplayPreflight(bus, [legacyRecord], {
+            allow: [CREATE_MENU_ITEMS]
+        });
+
+        expect(blocked.ok).toBe(false);
+        expect(blocked.missingHandlers).toEqual([]);
+        expect(blocked.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: CREATE_MENU_ITEMS,
+                error: expect.stringContaining("event.meta")
+            })
+        ]);
+
+        let allowed = await replayBusRecords(bus, [canonicalRecord], {
+            allow: [CREATE_MENU_ITEMS]
+        });
+        flushBus(bus);
+
+        expect(allowed.ok).toBe(true);
+        expect(allowed.preflight.validationErrors).toEqual([]);
+        expect(allowed.replayedNames).toEqual([
+            CREATE_MENU_ITEMS
+        ]);
+        expect(getMenuItemByPath(menuBar, "Window/Canonical")).not.toBe(null);
     });
 
     it("filters repeated component intents by room branch during replay", async () => {
