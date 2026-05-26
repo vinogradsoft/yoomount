@@ -133,6 +133,10 @@ function resolvePluginId(event) {
     return resolveProvisioningPluginId(event);
 }
 
+function hasInstanceSpecificRecord(record = null) {
+    return record != null && resolveString(record.instanceId) != null;
+}
+
 function resolveReady(plugin) {
     if (plugin != null && typeof plugin.isReady === "function") {
         let ready = plugin.isReady();
@@ -401,9 +405,13 @@ export default class DeferredPluginRuntime {
             return false;
         }
 
-        return this.requestActivation({
+        let record = this.resolveProvisioningRecord({
             pluginId: pluginId,
             instanceId: resolveEventInstanceId(event)
+        });
+        return record != null && this.requestActivation({
+            pluginId: record.pluginId,
+            instanceId: record.instanceId
         }, {
             trigger: "explicit"
         });
@@ -585,10 +593,9 @@ export default class DeferredPluginRuntime {
             return;
         }
 
-        let instanceId = resolveEventInstanceId(event);
-        let record = this.resolveRecord({
+        let record = this.resolveProvisioningRecord({
             pluginId: pluginId,
-            instanceId: instanceId
+            instanceId: resolveEventInstanceId(event)
         });
         if (record == null) {
             return;
@@ -649,7 +656,7 @@ export default class DeferredPluginRuntime {
             return;
         }
 
-        let record = this.resolveRecord({
+        let record = this.resolveProvisioningRecord({
             pluginId: pluginId,
             instanceId: resolveEventInstanceId(event)
         });
@@ -792,6 +799,31 @@ export default class DeferredPluginRuntime {
         }
 
         return this.getUniqueRecordByPluginId(pluginId);
+    }
+
+    resolveProvisioningRecord(target) {
+        let pluginId = target != null && typeof target === "object"
+            ? resolveString(target.pluginId)
+            : null;
+        let instanceId = target != null && typeof target === "object"
+            ? resolveString(target.instanceId)
+            : null;
+
+        if (pluginId == null) {
+            return null;
+        }
+        if (instanceId != null) {
+            return this.resolveRecord({
+                pluginId: pluginId,
+                instanceId: instanceId
+            });
+        }
+
+        let record = this.resolveRecord({
+            pluginId: pluginId,
+            instanceId: null
+        });
+        return hasInstanceSpecificRecord(record) ? null : record;
     }
 
     getByPluginId(pluginId) {

@@ -910,6 +910,19 @@ describe("DeferredPluginRuntime", () => {
             meta: {
                 target: {
                     pluginId: "LazyViewer",
+                    instanceId: null
+                }
+            }
+        })).toBe(false);
+        expect(sender.sendMessage).not.toHaveBeenCalled();
+        expect(runtime.getByInstanceId("rightViewer")).toMatchObject({
+            activationState: "idle"
+        });
+
+        expect(runtime.activateDefinition({
+            meta: {
+                target: {
+                    pluginId: "LazyViewer",
                     instanceId: "rightViewer"
                 }
             }
@@ -965,6 +978,19 @@ describe("DeferredPluginRuntime", () => {
         };
 
         registry.update(livePlugin);
+        runtime.handleRegisterComplete({
+            meta: {
+                target: {
+                    pluginId: "LazyViewer",
+                    instanceId: null
+                }
+            }
+        });
+        expect(runtime.getByInstanceId("rightViewer")).toMatchObject({
+            activationState: "activating",
+            endpointState: "handoff"
+        });
+
         runtime.handleRegisterComplete({
             meta: {
                 target: {
