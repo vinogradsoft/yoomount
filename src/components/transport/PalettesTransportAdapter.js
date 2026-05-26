@@ -86,30 +86,12 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
 
         let slotId = payload != null && typeof payload.slotId === "string"
             ? payload.slotId
-            : payload != null && typeof payload.sourceSlotId === "string"
-                ? payload.sourceSlotId
-                : null;
+            : null;
         let toIndex = payload != null && Number.isInteger(payload.toIndex)
             ? payload.toIndex
-            : payload != null && Number.isInteger(payload.index)
-                ? payload.index
-                : null;
+            : null;
         if (slotId != null && toIndex != null && typeof component.moveSlotToIndex === "function") {
             return component.moveSlotToIndex(slotId, toIndex);
-        }
-
-        if (payload != null
-            && Number.isInteger(payload.fromIndex)
-            && Number.isInteger(payload.toIndex)
-            && typeof component.getSlot === "function"
-            && typeof component.moveSlotToIndex === "function") {
-            let sourceSlot = component.getSlot(payload.fromIndex);
-            let sourceSlotId = sourceSlot != null && typeof sourceSlot.getId === "function"
-                ? sourceSlot.getId()
-                : null;
-            return typeof sourceSlotId === "string" && sourceSlotId.length > 0
-                ? component.moveSlotToIndex(sourceSlotId, payload.toIndex)
-                : false;
         }
 
         return false;

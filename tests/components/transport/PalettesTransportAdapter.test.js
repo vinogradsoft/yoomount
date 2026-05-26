@@ -121,6 +121,32 @@ describe("PalettesTransportAdapter", () => {
         expect(slotIds(palettes)).toEqual(["slot-b", "slot-c", "slot-a"]);
     });
 
+    it("rejects legacy move slot aliases", () => {
+        let palettes = createPalettes(["slot-a", "slot-b", "slot-c"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+        let handler = adapter.getTransportHandlers().accept[PALETTES_MOVE_SLOT];
+
+        expect(handler({
+            meta: {
+                fromIndex: 2,
+                toIndex: 0
+            }
+        })).toBe(false);
+        expect(handler({
+            meta: {
+                sourceSlotId: "slot-c",
+                toIndex: 0
+            }
+        })).toBe(false);
+        expect(handler({
+            meta: {
+                slotId: "slot-c",
+                index: 0
+            }
+        })).toBe(false);
+        expect(slotIds(palettes)).toEqual(["slot-a", "slot-b", "slot-c"]);
+    });
+
     it("selects and toggles slots through the Palettes root api", () => {
         let palettes = createPalettes(["slot-a", "slot-b"]);
         let adapter = new PalettesTransportAdapter(palettes);
