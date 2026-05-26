@@ -101,6 +101,8 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_SELECT_SLOT).toBe("PALETTES_SELECT_SLOT");
         expect(api.components.PALETTES_TOGGLE_SLOT_SELECTION).toBe("PALETTES_TOGGLE_SLOT_SELECTION");
         expect(api.components.PALETTES_SET_SIZE_MODE).toBe("PALETTES_SET_SIZE_MODE");
+        expect(api.components.PALETTES_RESIZE_SLOT).toBe("PALETTES_RESIZE_SLOT");
+        expect(api.components.PALETTES_INTENTS.RESIZE_SLOT).toBe("PALETTES_RESIZE_SLOT");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");

@@ -5,11 +5,13 @@ import {
 } from "../../bus/PlatformUiMessageNames";
 import {
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../PalettesIntentNames";
+import {normalizeSlotHeightPx} from "../SlotModel";
 import {
     REGISTER_COMPLETE,
     resolveRuntimeMessageDescriptor
@@ -38,6 +40,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
                 [PALETTES_SELECT_SLOT]: resolvePalettesIntentDescriptor(PALETTES_SELECT_SLOT),
                 [PALETTES_TOGGLE_SLOT_SELECTION]: resolvePalettesIntentDescriptor(PALETTES_TOGGLE_SLOT_SELECTION),
                 [PALETTES_SET_SIZE_MODE]: resolvePalettesIntentDescriptor(PALETTES_SET_SIZE_MODE),
+                [PALETTES_RESIZE_SLOT]: resolvePalettesIntentDescriptor(PALETTES_RESIZE_SLOT),
                 [PALETTES_TOGGLE_PLUGIN]: resolvePlatformUiMessageDescriptor(PALETTES_TOGGLE_PLUGIN)
             },
             publish: {},
@@ -54,6 +57,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
                 [PALETTES_SELECT_SLOT]: this.acceptSelectSlot.bind(this),
                 [PALETTES_TOGGLE_SLOT_SELECTION]: this.acceptToggleSlotSelection.bind(this),
                 [PALETTES_SET_SIZE_MODE]: this.acceptSetSizeMode.bind(this),
+                [PALETTES_RESIZE_SLOT]: this.acceptResizeSlot.bind(this),
                 [PALETTES_TOGGLE_PLUGIN]: this.acceptTogglePlugin.bind(this)
             },
             subscribe: {
@@ -138,6 +142,29 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
         return sizeMode != null && component != null && typeof component.setSizeMode === "function"
             ? component.setSizeMode(sizeMode)
             : false;
+    }
+
+    acceptResizeSlot(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let slotId = payload != null && typeof payload.slotId === "string"
+            ? payload.slotId
+            : null;
+        let hasHeightPx = payload != null && Object.prototype.hasOwnProperty.call(payload, "heightPx");
+        let normalizedHeightPx = hasHeightPx
+            ? normalizeSlotHeightPx(payload.heightPx)
+            : undefined;
+        if (slotId == null
+            || typeof normalizedHeightPx === "undefined"
+            || component == null
+            || typeof component.setSlotHeightPx !== "function") {
+            return false;
+        }
+
+        return typeof component.getSlotHeightPx === "function"
+            && component.getSlotHeightPx(slotId) === normalizedHeightPx
+            ? true
+            : component.setSlotHeightPx(slotId, normalizedHeightPx);
     }
 
     acceptTogglePlugin(event) {

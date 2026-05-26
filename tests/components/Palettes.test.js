@@ -19,6 +19,7 @@ import {
 } from "../../src/bus/PlatformUiMessageNames.js";
 import {
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "../../src/components/PalettesIntentNames.js";
@@ -773,6 +774,59 @@ describe("Palettes", () => {
                 }
             }
         });
+    });
+
+    it("requests slot resize through semantic command when a sender is available", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+        let sent = [];
+
+        slot.setId("slot-a");
+        palettes.add(slot);
+        palettes.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        palettes.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(palettes.requestSetSlotHeightPx("slot-a", 175.7)).toBe(true);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(null);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: PALETTES_RESIZE_SLOT,
+                family: "command",
+                room: "workspace.panels",
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    slotId: "slot-a",
+                    heightPx: 176
+                }
+            }
+        });
+    });
+
+    it("uses local fallback for slot resize when runtime sender is unavailable", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+
+        slot.setId("slot-a");
+        palettes.add(slot);
+
+        expect(palettes.requestSetSlotHeightPx("slot-a", 64)).toBe(true);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(82);
+        expect(palettes.requestSetSlotHeightPx("missing", 120)).toBe(false);
+        expect(palettes.requestSetSlotHeightPx("slot-a", "tall")).toBe(false);
+        expect(palettes.requestSetSlotHeightPx("slot-a", undefined)).toBe(false);
     });
 
     it("sends palette dnd drop as a semantic command when runtime sender is available", () => {

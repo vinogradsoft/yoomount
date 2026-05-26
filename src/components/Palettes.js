@@ -14,10 +14,12 @@ import {
 import {
     createPalettesIntentJobMessage,
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "./PalettesIntentNames";
+import {normalizeSlotHeightPx} from "./SlotModel";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -586,6 +588,30 @@ export default class Palettes extends Panel {
         return slot != null && typeof slot.setHeightPx === "function"
             ? slot.setHeightPx(heightPx)
             : false;
+    }
+
+    canSetSlotHeightPx(slotId, heightPx) {
+        if (typeof heightPx === "undefined") {
+            return false;
+        }
+        return this.getSlotById(slotId) != null
+            && typeof normalizeSlotHeightPx(heightPx) !== "undefined";
+    }
+
+    requestSetSlotHeightPx(slotId, heightPx) {
+        if (typeof heightPx === "undefined") {
+            return false;
+        }
+        let normalizedHeightPx = normalizeSlotHeightPx(heightPx);
+        if (this.getSlotById(slotId) == null || typeof normalizedHeightPx === "undefined") {
+            return false;
+        }
+
+        return this.requestIntent(PALETTES_RESIZE_SLOT, {
+            slotId: slotId,
+            heightPx: normalizedHeightPx
+        }, () => this.getSlotHeightPx(slotId) === normalizedHeightPx
+            || this.setSlotHeightPx(slotId, normalizedHeightPx));
     }
 
     getSelectedSlotDescriptor() {

@@ -3,7 +3,7 @@ import AbstractModel from "./AbstractModel";
 export const SLOT_MIN_HEIGHT_PX = 82;
 export const SLOT_MAX_HEIGHT_PX = 800;
 
-function normalizeHeightPx(value) {
+export function normalizeSlotHeightPx(value) {
     if (value == null) {
         return null;
     }
@@ -45,7 +45,7 @@ export default class SlotModel extends AbstractModel {
     }
 
     setHeightPx(heightPx) {
-        let normalizedHeightPx = normalizeHeightPx(heightPx);
+        let normalizedHeightPx = normalizeSlotHeightPx(heightPx);
         if (typeof normalizedHeightPx === "undefined") {
             return false;
         }

@@ -270,8 +270,13 @@ export default class SlotUI extends ComponentUI {
     }
 
     stopResize(component, event) {
+        let interaction = component[SLOT_RESIZE_INTERACTION];
+        let wasActive = interaction != null && interaction.active != null;
         this.moveResize(component, event);
         this.finishResize(component);
+        if (wasActive) {
+            this.commitResize(component);
+        }
         if (event != null) {
             event.preventDefault();
             event.stopPropagation();
@@ -296,6 +301,25 @@ export default class SlotUI extends ComponentUI {
         interaction.active = null;
         setStateFlag(component.getHtml(), "resizing", false);
         return true;
+    }
+
+    commitResize(component) {
+        let parent = component != null && typeof component.getParent === "function"
+            ? component.getParent()
+            : null;
+        let slotId = component != null && typeof component.getId === "function"
+            ? component.getId()
+            : null;
+        let heightPx = component != null && typeof component.getHeightPx === "function"
+            ? component.getHeightPx()
+            : null;
+        return parent != null
+            && typeof parent.requestSetSlotHeightPx === "function"
+            && typeof slotId === "string"
+            && slotId.length > 0
+            && Number.isFinite(heightPx)
+            ? parent.requestSetSlotHeightPx(slotId, heightPx)
+            : false;
     }
 
     applyHeightState(component) {

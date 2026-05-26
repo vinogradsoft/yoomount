@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
+import Palettes from "../../src/components/Palettes.js";
 import Slot from "../../src/components/Slot.js";
 import SlotUI from "../../src/components/ui/SlotUI.js";
 import SlotDraggableProgram from "../../src/dnd2/SlotDraggableProgram.js";
@@ -98,6 +99,40 @@ describe("SlotUI", () => {
 
         expect(slot.getHeightPx()).toBe(155);
         expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+    });
+
+    it("commits final slot resize through the parent request api", () => {
+        let palettes = new Palettes();
+        let slot = new Slot();
+        slot.setId("slot-a");
+        palettes.add(slot);
+        let requestResize = vi.spyOn(palettes, "requestSetSlotHeightPx").mockReturnValue(true);
+
+        let root = slot.getHtml().get();
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let handle = root.querySelector('[data-ym-role="slot-resize-handle"]');
+
+        content.getBoundingClientRect = () => ({height: 120});
+
+        handle.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientY: 10,
+            bubbles: true,
+            cancelable: true
+        }));
+        root.ownerDocument.dispatchEvent(new MouseEvent("mousemove", {
+            clientY: 45,
+            bubbles: true,
+            cancelable: true
+        }));
+        root.ownerDocument.dispatchEvent(new MouseEvent("mouseup", {
+            clientY: 45,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestResize).toHaveBeenCalledTimes(1);
+        expect(requestResize).toHaveBeenCalledWith("slot-a", 155);
     });
 
     it("does not resize a slot below the visual minimum", () => {

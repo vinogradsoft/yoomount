@@ -7,6 +7,7 @@ import {
     PALETTES_INTENT_FAMILY,
     PALETTES_INTENT_ROOM,
     PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
     PALETTES_TOGGLE_SLOT_SELECTION,
@@ -56,7 +57,8 @@ describe("PalettesTransportAdapter", () => {
             PALETTES_MOVE_SLOT,
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
-            PALETTES_SET_SIZE_MODE
+            PALETTES_SET_SIZE_MODE,
+            PALETTES_RESIZE_SLOT
         ].forEach((name) => {
             expect(resolvePalettesIntentDescriptor(name)).toEqual({
                 family: PALETTES_INTENT_FAMILY,
@@ -72,7 +74,8 @@ describe("PalettesTransportAdapter", () => {
             PALETTES_MOVE_SLOT,
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
-            PALETTES_SET_SIZE_MODE
+            PALETTES_SET_SIZE_MODE,
+            PALETTES_RESIZE_SLOT
         ].forEach((name) => {
             expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
                 family: "command",
@@ -151,6 +154,42 @@ describe("PalettesTransportAdapter", () => {
         expect(palettes.getSizeMode()).toBe("min");
     });
 
+    it("resizes slots through the Palettes root api", () => {
+        let palettes = createPalettes(["slot-a"]);
+        let adapter = new PalettesTransportAdapter(palettes);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_SLOT]({
+            meta: {
+                slotId: "slot-a",
+                heightPx: 214.4
+            }
+        })).toBe(true);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(214);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_SLOT]({
+            meta: {
+                slotId: "slot-a",
+                heightPx: 12
+            }
+        })).toBe(true);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(82);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_SLOT]({
+            meta: {
+                slotId: "slot-a",
+                heightPx: "tall"
+            }
+        })).toBe(false);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(82);
+
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_SLOT]({
+            meta: {
+                slotId: "slot-a"
+            }
+        })).toBe(false);
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(82);
+    });
+
     it("rejects non-canonical intent payload locations", () => {
         let palettes = createPalettes(["slot-a"]);
         let adapter = new PalettesTransportAdapter(palettes);
@@ -163,7 +202,14 @@ describe("PalettesTransportAdapter", () => {
         expect(adapter.getTransportHandlers().accept[PALETTES_SET_SIZE_MODE]({
             sizeMode: "max"
         })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[PALETTES_RESIZE_SLOT]({
+            payload: {
+                slotId: "slot-a",
+                heightPx: 220
+            }
+        })).toBe(false);
         expect(palettes.getSizeMode()).not.toBe("max");
+        expect(palettes.getSlotHeightPx("slot-a")).toBe(null);
     });
 
     it("routes repeated palettes independently through runtime target identity", () => {
