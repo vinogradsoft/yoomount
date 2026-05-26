@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import {existsSync, readFileSync, readdirSync, statSync} from "node:fs";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import PlatformBootstrap from "../../src/bootstrap/PlatformBootstrap.js";
+import {createRuntimeDebugApi} from "../../src/bootstrap/RuntimeDebugApi.js";
 import PluginCatalogManifestResolver from "../../src/bootstrap/PluginCatalogManifestResolver.js";
 import PluginManifestModuleLoader from "../../src/bootstrap/PluginManifestModuleLoader.js";
 import ReplayPresetCatalog, {
@@ -2416,6 +2417,135 @@ describe("PlatformBootstrap", () => {
                 }]
             }
         });
+    });
+
+    it("exposes nested split pane routes through runtime debug health", () => {
+        let jsonObject = {
+            name: "split-routing-health-env",
+            theme: {
+                templatePack: "studio"
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit",
+                        room: "workspace.layout"
+                    },
+                    children: [{
+                        component: "ProjectPanel",
+                        role: "start",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "leftPropertyPanel",
+                            room: "workspace.left.properties"
+                        }
+                    }, {
+                        component: "ProjectPanel",
+                        role: "end",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "rightPropertyPanel",
+                            room: "workspace.right.properties"
+                        }
+                    }]
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            componentTransportParticipantFactory: new ComponentTransportParticipantFactory({
+                ProjectPanel: ProjectPanelTransportAdapter
+            }),
+            queueTransportFactory() {
+                return createNoopQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let api = createRuntimeDebugApi(() => runtime);
+        let routeTable = api.getRouteTableDiagnostics();
+        let health = api.getHealth();
+        let findRoute = (name, family, room) => routeTable.routes.find((route) => route.name === name
+            && route.family === family
+            && route.room === room);
+        let leftCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.left.properties");
+        let rightCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.right.properties");
+        let leftFactRoute = findRoute("PROJECT_PANEL_CHANGED", "fact", "workspace.left.properties");
+        let rightFactRoute = findRoute("PROJECT_PANEL_CHANGED", "fact", "workspace.right.properties");
+
+        expect(leftCommandRoute).toMatchObject({
+            routeType: "owner",
+            owner: {
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel"
+            }
+        });
+        expect(rightCommandRoute).toMatchObject({
+            routeType: "owner",
+            owner: {
+                pluginId: "PropertyPanel",
+                instanceId: "rightPropertyPanel"
+            }
+        });
+        expect(leftFactRoute).toMatchObject({
+            routeType: "fan-out",
+            publisher: {
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel"
+            },
+            subscriptions: [{
+                scope: "branch",
+                roomKey: "workspace.left.properties",
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "PropertyPanel",
+                    instanceId: "leftPropertyPanel"
+                }]
+            }]
+        });
+        expect(rightFactRoute).toMatchObject({
+            routeType: "fan-out",
+            publisher: {
+                pluginId: "PropertyPanel",
+                instanceId: "rightPropertyPanel"
+            },
+            subscriptions: [{
+                scope: "branch",
+                roomKey: "workspace.right.properties",
+                subscriberCount: 1,
+                subscribers: [{
+                    pluginId: "PropertyPanel",
+                    instanceId: "rightPropertyPanel"
+                }]
+            }]
+        });
+        expect(health).toMatchObject({
+            healthy: true,
+            checks: {
+                routing: {
+                    healthy: true
+                }
+            },
+            summary: {
+                routingIssues: 0,
+                routingErrors: 0,
+                subscriptionRouteCount: expect.any(Number),
+                subscriptionSubscriberCount: expect.any(Number)
+            }
+        });
+        expect(health.summary.subscriptionRouteCount).toBeGreaterThanOrEqual(2);
+        expect(health.summary.subscriptionSubscriberCount).toBeGreaterThanOrEqual(2);
     });
 
     it("keeps visible component tree assembly independent from plugin assembly presentation", () => {
