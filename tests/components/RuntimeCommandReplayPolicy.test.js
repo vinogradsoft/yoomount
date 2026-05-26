@@ -554,6 +554,103 @@ describe("runtime command replay policy", () => {
         ]);
     });
 
+    it("filters repeated component intents by room branch during recording", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let skipped = [];
+        let left = new Palettes();
+        let right = new Palettes();
+
+        left.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "leftPalettes",
+            room: "workspace.left.panels"
+        });
+        right.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.right.panels"
+        });
+        left.add(createSlot("left-a"));
+        left.add(createSlot("left-b"));
+        right.add(createSlot("right-a"));
+        right.add(createSlot("right-b"));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(left));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(right));
+        bus.setRecorderConfig({
+            enabled: true,
+            mode: "macro-record",
+            phases: ["send"],
+            allowRooms: ["workspace.right"],
+            onSkip(record) {
+                skipped.push(record);
+            }
+        });
+
+        expect(left.requestSetSlotHeightPx("left-b", 150)).toBe(true);
+        expect(right.requestSetSlotHeightPx("right-b", 222)).toBe(true);
+        expect(left.requestMoveSlotToIndex("left-b", 0)).toBe(true);
+        expect(right.requestMoveSlotToIndex("right-b", 0)).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => ({
+            name: record.normalizedName,
+            room: record.room,
+            target: record.raw.body.meta.target
+        }))).toEqual([{
+            name: PALETTES_RESIZE_SLOT,
+            room: "workspace.right.panels",
+            target: {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            }
+        }, {
+            name: PALETTES_MOVE_SLOT,
+            room: "workspace.right.panels",
+            target: {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            }
+        }]);
+        expect(records.map((record) => record.recordDecision.filterDecision.roomMatches)).toEqual([{
+            allow: "workspace.right",
+            exclude: null
+        }, {
+            allow: "workspace.right",
+            exclude: null
+        }]);
+        expect(skipped).toEqual([
+            expect.objectContaining({
+                normalizedName: PALETTES_RESIZE_SLOT,
+                room: "workspace.left.panels",
+                recordDecision: expect.objectContaining({
+                    reason: "filter-blocked",
+                    filterDecision: expect.objectContaining({
+                        reason: "room-not-allowed",
+                        roomMatches: {
+                            allow: null,
+                            exclude: null
+                        }
+                    })
+                })
+            }),
+            expect.objectContaining({
+                normalizedName: PALETTES_MOVE_SLOT,
+                room: "workspace.left.panels",
+                recordDecision: expect.objectContaining({
+                    reason: "filter-blocked",
+                    filterDecision: expect.objectContaining({
+                        reason: "room-not-allowed",
+                        roomMatches: {
+                            allow: null,
+                            exclude: null
+                        }
+                    })
+                })
+            })
+        ]);
+    });
+
     it("records and replays external host visibility intents", async () => {
         let bus = createRuntimeBusWithPolicyPacks([PLATFORM_UI_REPLAY_POLICY_PACK]);
         let host = new ExternalPluginHost();
