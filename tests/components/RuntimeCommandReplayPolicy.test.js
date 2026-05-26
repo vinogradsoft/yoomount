@@ -591,6 +591,135 @@ describe("runtime command replay policy", () => {
         ]);
     });
 
+    it("filters repeated split pane intents by room branch during replay", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let left = new SplitPane();
+        let right = new SplitPane();
+
+        left.setRuntimeContract({
+            pluginId: "SplitPane",
+            instanceId: "leftSplit",
+            room: "workspace.left.layout"
+        });
+        right.setRuntimeContract({
+            pluginId: "SplitPane",
+            instanceId: "rightSplit",
+            room: "workspace.right.layout"
+        });
+        registerRuntimeParticipant(bus, new SplitPaneTransportAdapter(left));
+        registerRuntimeParticipant(bus, new SplitPaneTransportAdapter(right));
+
+        expect(left.requestSetPrimarySizePx(260)).toBe(true);
+        expect(right.requestSetPrimarySizePx(420)).toBe(true);
+        expect(left.requestSetOrientation("vertical")).toBe(true);
+        expect(right.requestSetOrientation("vertical")).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => ({
+            name: record.normalizedName,
+            room: record.room,
+            target: record.raw.body.meta.target
+        }))).toEqual([{
+            name: SPLIT_PANE_RESIZE,
+            room: "workspace.left.layout",
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "leftSplit"
+            }
+        }, {
+            name: SPLIT_PANE_RESIZE,
+            room: "workspace.right.layout",
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "rightSplit"
+            }
+        }, {
+            name: SPLIT_PANE_SET_ORIENTATION,
+            room: "workspace.left.layout",
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "leftSplit"
+            }
+        }, {
+            name: SPLIT_PANE_SET_ORIENTATION,
+            room: "workspace.right.layout",
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "rightSplit"
+            }
+        }]);
+        expect(records.every((record) => record.family === "command")).toBe(true);
+        expect(records.every((record) => record.semanticKind === "semantic")).toBe(true);
+        expect(records.every((record) => record.replayable === true)).toBe(true);
+        expect(left.getPrimarySizePx()).toBe(260);
+        expect(right.getPrimarySizePx()).toBe(420);
+        expect(left.getOrientation()).toBe("vertical");
+        expect(right.getOrientation()).toBe("vertical");
+
+        left.setPrimarySizePx(100);
+        right.setPrimarySizePx(100);
+        left.setOrientation("horizontal");
+        right.setOrientation("horizontal");
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        let result = await replayBusRecords(bus, records, {
+            allowRooms: ["workspace.right"]
+        });
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.preflight.skipped).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: SPLIT_PANE_RESIZE,
+                room: "workspace.left.layout",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: SPLIT_PANE_SET_ORIENTATION,
+                room: "workspace.left.layout",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            })
+        ]);
+        expect(result.preflight.filterSummary.roomMatches.allow).toEqual({
+            count: 2,
+            rules: [{
+                rule: "workspace.right",
+                count: 2
+            }]
+        });
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            {
+                pluginId: "SplitPane",
+                instanceId: "rightSplit"
+            },
+            {
+                pluginId: "SplitPane",
+                instanceId: "rightSplit"
+            }
+        ]);
+        expect(result.replayedNames).toEqual([
+            SPLIT_PANE_RESIZE,
+            SPLIT_PANE_SET_ORIENTATION
+        ]);
+        expect(left.getPrimarySizePx()).toBe(100);
+        expect(left.getOrientation()).toBe("horizontal");
+        expect(right.getPrimarySizePx()).toBe(420);
+        expect(right.getOrientation()).toBe("vertical");
+    });
+
     it("filters repeated component intents by room branch during recording", () => {
         let bus = createRuntimeBusWithDefinitionPolicy();
         let skipped = [];
