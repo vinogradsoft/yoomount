@@ -164,6 +164,9 @@ export default class TaskRuntime {
 
     acceptRunTask(event) {
         let payload = this.resolveTaskIntentPayload(event);
+        if (payload == null) {
+            return false;
+        }
         this.run(payload, {
             route: this.resolveTaskIntentRoute(event)
         });
@@ -172,6 +175,9 @@ export default class TaskRuntime {
 
     acceptCancelTask(event) {
         let payload = this.resolveTaskIntentPayload(event);
+        if (payload == null) {
+            return false;
+        }
         let taskId = payload != null && typeof payload === 'object'
             ? payload.taskId
             : payload;
@@ -184,10 +190,10 @@ export default class TaskRuntime {
     resolveTaskIntentPayload(event = null) {
         let meta = resolveObject(event != null ? event.meta : null);
         if (meta == null) {
-            return {};
+            return null;
         }
         assertTaskCommandMetadataContract(meta);
-        return resolveObject(meta.task) || {};
+        return resolveObject(meta.task);
     }
 
     resolveTaskIntentRoute(event = null) {

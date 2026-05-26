@@ -218,6 +218,19 @@ describe("TaskRuntime", () => {
                 }
             }
         })).toThrow("TaskRuntime command data must use meta.task");
+
+        expect(runtime.acceptRunTask({
+            meta: {}
+        })).toBe(false);
+        expect(runtime.getTasks()).toEqual([]);
+
+        expect(runtime.acceptCancelTask({
+            meta: {
+                route: {
+                    activeContextId: "ctx-1"
+                }
+            }
+        })).toBe(false);
     });
 
     it("publishes task lifecycle facts through transport sender", () => {
