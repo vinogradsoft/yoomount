@@ -179,12 +179,21 @@ describe("Studio theme contract", () => {
         });
     });
 
-    it("keeps slot content overflow owned by nested plugin UI", () => {
+    it("clips slot and external plugin shells while nested plugin UI owns scrolling", () => {
         let style = getStudioThemeStyle();
+        let baseBodyRule = style.match(/\.studio-slot__body\s*\{[^}]*\}/);
         let bodyRule = style.match(/\.studio-page__right-space:not\(\[data-ym-size-mode="max"\]\) \.studio-slot__body\s*\{[^}]*\}/);
+        let externalHostRule = style.match(/\.studio-external-plugin-host,\s*\.studio-external-plugin-content\s*\{[^}]*\}/);
 
+        expect(baseBodyRule).not.toBeNull();
+        expect(baseBodyRule[0]).toContain("min-width: 0;");
+        expect(baseBodyRule[0]).toContain("max-width: 100%;");
+        expect(baseBodyRule[0]).toContain("overflow: hidden;");
         expect(bodyRule).not.toBeNull();
         expect(bodyRule[0]).toContain("overflow: hidden;");
+        expect(externalHostRule).not.toBeNull();
+        expect(externalHostRule[0]).toContain("max-width: 100%;");
+        expect(externalHostRule[0]).toContain("overflow: hidden;");
         expect(style).not.toContain("data-ym-size-height");
         expect(style).not.toContain(".studio-slot__body .cmln-cont");
     });

@@ -562,9 +562,11 @@ body {
 .studio-slot__content {
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   display: none;
   background: var(--transparent);
   padding: 4px 6px;
+  overflow: hidden;
 }
 
 .studio-page__right-space:not([data-ym-size-mode="max"]) .studio-slot__content {
@@ -657,8 +659,11 @@ body {
 .studio-slot__body {
   background: var(--bg-editor);
   padding: 0;
+  min-width: 0;
+  max-width: 100%;
   min-height: 5px;
   margin: 1px 0;
+  overflow: hidden;
 }
 
 .studio-page__right-space:not([data-ym-size-mode="max"]) .studio-slot__body {
@@ -1164,8 +1169,11 @@ body {
   display: flex;
   flex: 1 1 auto;
   min-width: 0;
+  max-width: 100%;
   min-height: 0;
   width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .studio-external-plugin-content {
