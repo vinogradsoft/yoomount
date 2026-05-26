@@ -18,6 +18,7 @@ let MenuItem;
 let Palettes;
 let PopUpMenu;
 let Slot;
+let SplitPane;
 let Tab;
 let TabbedPane;
 let TabContainer;
@@ -42,6 +43,7 @@ beforeAll(async () => {
     ({default: Palettes} = await import("../../src/components/Palettes.js"));
     ({default: PopUpMenu} = await import("../../src/components/PopUpMenu.js"));
     ({default: Slot} = await import("../../src/components/Slot.js"));
+    ({default: SplitPane} = await import("../../src/components/SplitPane.js"));
     ({default: Tab} = await import("../../src/components/Tab.js"));
     ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
@@ -89,6 +91,7 @@ function createTemplateCases() {
         Palettes,
         PopUpMenu,
         Slot,
+        SplitPane,
         Tab,
         TabbedPane,
         TabContainer,

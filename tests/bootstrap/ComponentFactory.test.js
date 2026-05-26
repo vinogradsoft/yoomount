@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Component from "../../src/components/Component.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import SplitPane from "../../src/components/SplitPane.js";
 
 class ProjectPanel extends Component {
 }
@@ -23,6 +24,7 @@ describe("ComponentFactory", () => {
 
         expect(factory.has("TabbedPane")).toBe(true);
         expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
+        expect(factory.create("SplitPane")).toBeInstanceOf(SplitPane);
         expect(factory.has("ProjectPanel")).toBe(true);
         expect(factory.has("StaticNamedPanel")).toBe(true);
         expect(factory.create("ProjectPanel")).toBeInstanceOf(ProjectPanel);

@@ -43,6 +43,12 @@ import {
 } from "../../src/components/PalettesIntentNames.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import Slot from "../../src/components/Slot.js";
+import SplitPane from "../../src/components/SplitPane.js";
+import {
+    SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_ORIENTATION
+} from "../../src/components/SplitPaneIntentNames.js";
+import SplitPaneTransportAdapter from "../../src/components/transport/SplitPaneTransportAdapter.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
 import {
@@ -157,6 +163,9 @@ describe("runtime command replay policy", () => {
             new InstrumentsTransportAdapter(new Instruments())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new SplitPaneTransportAdapter(new SplitPane())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new TabbedPaneTransportAdapter(tabbedPane)
         ));
 
@@ -198,6 +207,14 @@ describe("runtime command replay policy", () => {
             .toContain(INSTRUMENTS_MOVE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(INSTRUMENTS_MOVE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(SPLIT_PANE_RESIZE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(SPLIT_PANE_RESIZE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(SPLIT_PANE_SET_ORIENTATION);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(SPLIT_PANE_SET_ORIENTATION);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(TABBED_PANE_SELECT_TAB);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))

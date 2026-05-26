@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it} from "vitest";
+import SplitPane from "../../../src/components/SplitPane.js";
+import {
+    resolveSplitPaneIntentDescriptor,
+    SPLIT_PANE_INTENT_FAMILY,
+    SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_ORIENTATION
+} from "../../../src/components/SplitPaneIntentNames.js";
+import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
+
+describe("SplitPaneTransportAdapter", () => {
+
+    it("declares split pane operations as semantic commands", () => {
+        [
+            SPLIT_PANE_RESIZE,
+            SPLIT_PANE_SET_ORIENTATION
+        ].forEach((name) => {
+            expect(resolveSplitPaneIntentDescriptor(name)).toEqual({
+                family: SPLIT_PANE_INTENT_FAMILY,
+                semantic: "semantic",
+                transient: false,
+                recordable: true,
+                replayable: true
+            });
+        });
+
+        let adapter = new SplitPaneTransportAdapter(new SplitPane());
+        [
+            SPLIT_PANE_RESIZE,
+            SPLIT_PANE_SET_ORIENTATION
+        ].forEach((name) => {
+            expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
+                family: "command",
+                semantic: "semantic",
+                transient: false,
+                recordable: true,
+                replayable: true
+            });
+        });
+    });
+
+    it("resizes and orients split panes through the root api", () => {
+        let splitPane = new SplitPane();
+        let adapter = new SplitPaneTransportAdapter(splitPane);
+
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
+            meta: {
+                primarySizePx: 360.4
+            }
+        })).toBe(true);
+        expect(splitPane.getPrimarySizePx()).toBe(360);
+
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_ORIENTATION]({
+            meta: {
+                orientation: "vertical"
+            }
+        })).toBe(true);
+        expect(splitPane.getOrientation()).toBe("vertical");
+
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
+            meta: {
+                primarySizePx: "wide"
+            }
+        })).toBe(false);
+        expect(splitPane.getPrimarySizePx()).toBe(360);
+
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_ORIENTATION]({
+            meta: {
+                orientation: "diagonal"
+            }
+        })).toBe(false);
+        expect(splitPane.getOrientation()).toBe("vertical");
+    });
+
+    it("rejects non-canonical intent payload locations", () => {
+        let splitPane = new SplitPane();
+        let adapter = new SplitPaneTransportAdapter(splitPane);
+
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
+            payload: {
+                primarySizePx: 360
+            }
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_ORIENTATION]({
+            orientation: "vertical"
+        })).toBe(false);
+        expect(splitPane.getPrimarySizePx()).toBe(null);
+        expect(splitPane.getOrientation()).toBe("horizontal");
+    });
+
+});

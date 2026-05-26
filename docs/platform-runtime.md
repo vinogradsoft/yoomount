@@ -1307,6 +1307,13 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 с `meta.target` и runtime room; без sender используют локальный root API
 `selectItemById()` / `moveItemById()`.
 
+`SplitPane` объявляет `SPLIT_PANE_RESIZE` и `SPLIT_PANE_SET_ORIENTATION` для
+layout-разделителей. Live divider drag остается локальной rendering interaction,
+а итоговая primary pane size фиксируется через `requestSetPrimarySizePx()` и
+может записываться/replay-иться как semantic command. В pane-ы монтируются
+только полезные root components через роли `start` и `end`; `SplitPane` не
+обращается к внутренностям вложенных компонентов.
+
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют
 `EXTERNAL_PLUGIN_HOST_SHOW/HIDE/TOGGLE` с owner `meta.target` и runtime room;

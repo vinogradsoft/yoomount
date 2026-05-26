@@ -216,6 +216,23 @@ The built-in slot viewport is not the scrolling owner for plugin content. If a
 nested plugin needs scrolling, responsive rearrangement, or its own viewport, it
 should provide that behavior inside `slot-content` with its own markup/CSS.
 
+### SplitPane
+
+Required roles:
+- `split-pane-root`
+- `split-pane-start`
+- `split-pane-divider`
+- `split-pane-end`
+
+Child projection roles:
+- `start -> [data-ym-role="split-pane-start"]`
+- `end -> [data-ym-role="split-pane-end"]`
+
+`split-pane-divider` is reserved for split-pane resize interaction. Templates
+must keep it pointer-accessible. The live gesture is local rendering
+interaction; the final primary pane size lives on the component state/config and
+is handled through the root component API.
+
 ### Tool
 
 Required roles:

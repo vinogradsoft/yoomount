@@ -75,6 +75,19 @@ export {
     resolvePalettesIntentDescriptor
 } from "../components/PalettesIntentNames";
 export {default as Slot} from "../components/Slot";
+export {default as SplitPane} from "../components/SplitPane";
+export {
+    createSplitPaneIntentJobMessage,
+    enrichSplitPaneIntentDescriptor,
+    resolveSplitPaneIntentDescriptor,
+    SPLIT_PANE_INTENT_FAMILY,
+    SPLIT_PANE_INTENT_MESSAGE_DESCRIPTORS,
+    SPLIT_PANE_INTENT_ROOM,
+    SPLIT_PANE_INTENT_SEMANTIC,
+    SPLIT_PANE_INTENTS,
+    SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_ORIENTATION
+} from "../components/SplitPaneIntentNames";
 export {default as Snapshot} from "../components/Snapshot";
 export {default as SnapshotHistoryRuntime} from "../components/SnapshotHistoryRuntime";
 export {default as Tab} from "../components/Tab";

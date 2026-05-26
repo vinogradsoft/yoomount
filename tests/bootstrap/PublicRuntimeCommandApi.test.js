@@ -105,14 +105,19 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
         expect(api.components.PALETTES_INTENTS.RESIZE_SLOT).toBe("PALETTES_RESIZE_SLOT");
         expect(api.components.PALETTES_INTENTS.RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
+        expect(api.components.SPLIT_PANE_RESIZE).toBe("SPLIT_PANE_RESIZE");
+        expect(api.components.SPLIT_PANE_SET_ORIENTATION).toBe("SPLIT_PANE_SET_ORIENTATION");
+        expect(api.components.SPLIT_PANE_INTENTS.RESIZE).toBe("SPLIT_PANE_RESIZE");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
+        expect(typeof api.components.createSplitPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.createInstrumentsIntentJobMessage).toBe("function");
         expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
+        expect(typeof api.components.resolveSplitPaneIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveInstrumentsIntentDescriptor).toBe("function");
     });
 

@@ -1,11 +1,13 @@
 import Instruments from "../Instruments";
 import MenuBar from "../MenuBar";
 import Palettes from "../Palettes";
+import SplitPane from "../SplitPane";
 import TabbedPane from "../TabbedPane";
 import ExternalPluginHost from "../ExternalPluginHost";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
 import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
 import PalettesTransportAdapter from "./PalettesTransportAdapter";
+import SplitPaneTransportAdapter from "./SplitPaneTransportAdapter";
 import TabbedPaneTransportAdapter from "./TabbedPaneTransportAdapter";
 import ExternalPluginHostTransportAdapter from "./ExternalPluginHostTransportAdapter";
 
@@ -75,6 +77,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(TabbedPane, TabbedPaneTransportAdapter);
         this.register(MenuBar, MenuBarTransportAdapter);
         this.register(Palettes, PalettesTransportAdapter);
+        this.register(SplitPane, SplitPaneTransportAdapter);
         this.register(Instruments, InstrumentsTransportAdapter);
         this.register(ExternalPluginHost, ExternalPluginHostTransportAdapter);
         return this;

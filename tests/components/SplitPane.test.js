@@ -1,0 +1,194 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it, vi} from "vitest";
+import SplitPane from "../../src/components/SplitPane.js";
+import TabbedPane from "../../src/components/TabbedPane.js";
+import {
+    SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_ORIENTATION
+} from "../../src/components/SplitPaneIntentNames.js";
+import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
+
+function createEnvironment(config) {
+    let currentDefinition = config;
+    let factory = new ComponentFactory();
+
+    return {
+        getDefinition() {
+            return currentDefinition;
+        },
+        setDefinition(definition) {
+            currentDefinition = definition;
+        },
+        withDefinition(definition, callback) {
+            let previousDefinition = currentDefinition;
+            currentDefinition = definition;
+            try {
+                return callback();
+            } finally {
+                currentDefinition = previousDefinition;
+            }
+        },
+        createComponent(name) {
+            return factory.create(name);
+        },
+        notifyComponentCreated() {
+        }
+    };
+}
+
+describe("SplitPane", () => {
+
+    it("owns start and end panes through root component roles", () => {
+        let splitPane = new SplitPane();
+        let start = new TabbedPane();
+        let end = new TabbedPane();
+
+        splitPane.addTo("start", start);
+        splitPane.addTo("end", end);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        expect(splitPane.getStartComponents()).toEqual([start]);
+        expect(splitPane.getEndComponents()).toEqual([end]);
+        expect(root.querySelector('[data-ym-role="split-pane-start"]').contains(start.getHtml().get())).toBe(true);
+        expect(root.querySelector('[data-ym-role="split-pane-end"]').contains(end.getHtml().get())).toBe(true);
+    });
+
+    it("roundtrips orientation, primary size and nested panes through config", () => {
+        let splitPane = new SplitPane();
+        let nested = new SplitPane({
+            orientation: "vertical",
+            primarySizePx: 180
+        });
+
+        splitPane.setOrientation("horizontal");
+        splitPane.setPrimarySizePx(320.4);
+        splitPane.addTo("start", nested);
+        splitPane.addTo("end", new TabbedPane());
+
+        let config = splitPane.toConfig();
+
+        expect(config).toMatchObject({
+            component: "SplitPane",
+            state: {
+                primarySizePx: 320
+            },
+            children: [{
+                component: "SplitPane",
+                role: "start",
+                state: {
+                    orientation: "vertical",
+                    primarySizePx: 180
+                }
+            }, {
+                component: "TabbedPane",
+                role: "end"
+            }]
+        });
+
+        let restored = new SplitPane();
+        restored.buildFromEnvironment(createEnvironment(config));
+
+        expect(restored.getOrientation()).toBe("horizontal");
+        expect(restored.getPrimarySizePx()).toBe(320);
+        expect(restored.getStartComponents()[0]).toBeInstanceOf(SplitPane);
+        expect(restored.getStartComponents()[0].getOrientation()).toBe("vertical");
+        expect(restored.getEndComponents()[0]).toBeInstanceOf(TabbedPane);
+    });
+
+    it("requests split pane resize and orientation through semantic commands when sender is available", () => {
+        let splitPane = new SplitPane();
+        let sent = [];
+
+        splitPane.setRuntimeContract({
+            pluginId: "WorkspaceSplit",
+            instanceId: "workspaceSplit",
+            room: "workspace.layout"
+        });
+        splitPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(splitPane.requestSetPrimarySizePx(412.6)).toBe(true);
+        expect(splitPane.requestSetOrientation("vertical")).toBe(true);
+        expect(splitPane.getPrimarySizePx()).toBe(null);
+        expect(splitPane.getOrientation()).toBe("horizontal");
+        expect(sent).toHaveLength(2);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_RESIZE,
+                family: "command",
+                room: "workspace.layout",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit"
+                    },
+                    dividerIndex: 0,
+                    primarySizePx: 413
+                }
+            }
+        });
+        expect(sent[1]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_SET_ORIENTATION,
+                family: "command",
+                room: "workspace.layout",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit"
+                    },
+                    orientation: "vertical"
+                }
+            }
+        });
+    });
+
+    it("resizes through the divider without recording pointer movement as commands", () => {
+        let splitPane = new SplitPane();
+        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let root = splitPane.getHtml().get();
+        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(290);
+        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("290px");
+        expect(root.getAttribute("data-ym-state-resizing")).toBe("true");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(290);
+        expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
+});

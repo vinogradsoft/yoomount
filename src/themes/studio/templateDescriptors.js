@@ -10,6 +10,7 @@ import menuItemContainer from "./html/menu-item-container.html";
 import panelContainer from "./html/panel-container.html";
 import popupMenuContainer from "./html/popup-menu-container.html";
 import slotContainer from "./html/slot-container.html";
+import splitPaneContainer from "./html/split-pane-container.html";
 import tabContainerContainer from "./html/tab-container-container.html";
 import tabContainer from "./html/tab-container.html";
 import tabbedPaneContainer from "./html/tabbed-pane-container.html";
@@ -96,6 +97,15 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "control",
         requiredRoles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content", "slot-resize-handle"]
+    },
+    SplitPane: {
+        html: splitPaneContainer,
+        roles: {
+            start: '[data-ym-role="split-pane-start"]',
+            end:   '[data-ym-role="split-pane-end"]'
+        },
+        defaultRole: "start",
+        requiredRoles: ["split-pane-root", "split-pane-start", "split-pane-divider", "split-pane-end"]
     },
     Tool: {
         html: toolContainer,

@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import Instruments from "../../../src/components/Instruments.js";
 import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
+import SplitPane from "../../../src/components/SplitPane.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
 import ExternalPluginHost from "../../../src/components/ExternalPluginHost.js";
 import Component from "../../../src/components/Component.js";
@@ -12,6 +13,7 @@ import ComponentTransportAdapter from "../../../src/components/transport/Compone
 import InstrumentsTransportAdapter from "../../../src/components/transport/InstrumentsTransportAdapter.js";
 import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTransportAdapter.js";
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
+import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
 import ExternalPluginHostTransportAdapter from "../../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 
@@ -29,6 +31,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new TabbedPane())).toBeInstanceOf(TabbedPaneTransportAdapter);
         expect(factory.create(new MenuBar())).toBeInstanceOf(MenuBarTransportAdapter);
         expect(factory.create(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);
+        expect(factory.create(new SplitPane())).toBeInstanceOf(SplitPaneTransportAdapter);
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
         expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
     });

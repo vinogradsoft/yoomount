@@ -2,6 +2,7 @@ import TopBar from "../components/TopBar";
 import MenuBar from "../components/MenuBar";
 import Instruments from "../components/Instruments";
 import Palettes from "../components/Palettes";
+import SplitPane from "../components/SplitPane";
 import TabbedPane from "../components/TabbedPane";
 import ExternalPluginHost from "../components/ExternalPluginHost";
 import HorizontalDndStrip from "../components/HorizontalDndStrip";
@@ -20,6 +21,7 @@ export default class ComponentFactory {
         this.register('MenuBar', MenuBar);
         this.register('Instruments', Instruments);
         this.register('Palettes', Palettes);
+        this.register('SplitPane', SplitPane);
         this.register('TabbedPane', TabbedPane);
         this.register('ExternalPluginHost', ExternalPluginHost);
         this.register('HorizontalDndStrip', HorizontalDndStrip);
