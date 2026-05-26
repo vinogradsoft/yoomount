@@ -1,6 +1,6 @@
 import AbstractModel from "./AbstractModel";
 
-export const SLOT_MIN_HEIGHT_PX = 48;
+export const SLOT_MIN_HEIGHT_PX = 82;
 export const SLOT_MAX_HEIGHT_PX = 800;
 
 function normalizeHeightPx(value) {

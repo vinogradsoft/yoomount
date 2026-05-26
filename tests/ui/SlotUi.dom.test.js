@@ -51,6 +51,9 @@ describe("SlotUI", () => {
         expect(slot.setHeightPx("tall")).toBe(false);
         expect(slot.getHeightPx()).toBe(146);
 
+        expect(slot.setHeightPx(20)).toBe(true);
+        expect(slot.getHeightPx()).toBe(82);
+
         expect(slot.setHeightPx(null)).toBe(true);
 
         expect(root.style.getPropertyValue("--studio-slot-height")).toBe("");
@@ -95,6 +98,29 @@ describe("SlotUI", () => {
 
         expect(slot.getHeightPx()).toBe(155);
         expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+    });
+
+    it("does not resize a slot below the visual minimum", () => {
+        let slot = new Slot();
+        let root = slot.getHtml().get();
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let handle = root.querySelector('[data-ym-role="slot-resize-handle"]');
+
+        content.getBoundingClientRect = () => ({height: 120});
+
+        handle.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientY: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        root.ownerDocument.dispatchEvent(new MouseEvent("mousemove", {
+            clientY: 0,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(slot.getHeightPx()).toBe(82);
     });
 
 });
