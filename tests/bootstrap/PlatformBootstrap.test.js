@@ -19,6 +19,7 @@ import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
+import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
@@ -1965,6 +1966,177 @@ describe("PlatformBootstrap", () => {
             role: "right"
         });
         expect(jsonObject.layout.children).toHaveLength(2);
+    });
+
+    it("builds nested split pane trees through runtime layout config", () => {
+        let jsonObject = {
+            name: "split-layout-env",
+            title: "Split Layout Env",
+            mountSelector: "#app2",
+            theme: {
+                templatePack: "studio"
+            },
+            platform: {
+                builtinDocumentWorkbench: {
+                    enabled: false
+                }
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit",
+                        room: "workspace.layout"
+                    },
+                    state: {
+                        primarySizePx: 520
+                    },
+                    children: [{
+                        component: "TabbedPane",
+                        role: "start",
+                        runtime: {
+                            pluginId: "WorkspaceTabs",
+                            instanceId: "workspaceTabs",
+                            room: "workspace.tabs"
+                        }
+                    }, {
+                        component: "SplitPane",
+                        role: "end",
+                        runtime: {
+                            pluginId: "InspectorSplit",
+                            instanceId: "inspectorSplit",
+                            room: "workspace.inspector.layout"
+                        },
+                        state: {
+                            orientation: "vertical",
+                            primarySizePx: 260
+                        },
+                        children: [{
+                            component: "ProjectPanel",
+                            role: "start",
+                            runtime: {
+                                pluginId: "InspectorTop",
+                                instanceId: "inspectorTop",
+                                room: "workspace.inspector.top"
+                            }
+                        }, {
+                            component: "ExternalPluginHost",
+                            role: "end",
+                            runtime: {
+                                pluginId: "InspectorPluginHost",
+                                instanceId: "inspectorPluginHost",
+                                room: "workspace.inspector.plugin.host"
+                            },
+                            state: {
+                                target: {
+                                    pluginId: "InspectorPlugin",
+                                    instanceId: "inspectorPlugin"
+                                }
+                            }
+                        }]
+                    }]
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            queueTransportFactory() {
+                return createNoopQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
+        let nestedSplit = rootSplit.getEndComponents()[0];
+        let inspectorHost = nestedSplit.getEndComponents()[0];
+        let rootSplitParticipant = runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceSplit",
+            instanceId: "workspaceSplit"
+        });
+        let nestedSplitParticipant = runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "InspectorSplit",
+            instanceId: "inspectorSplit"
+        });
+        let exported = runtime.frame.toConfig();
+
+        expect(rootSplit).toBeInstanceOf(SplitPane);
+        expect(rootSplit.getPrimarySizePx()).toBe(520);
+        expect(rootSplit.getStartComponents()[0]).toBeInstanceOf(TabbedPane);
+        expect(nestedSplit).toBeInstanceOf(SplitPane);
+        expect(nestedSplit.getOrientation()).toBe("vertical");
+        expect(nestedSplit.getPrimarySizePx()).toBe(260);
+        expect(nestedSplit.getStartComponents()[0]).toBeInstanceOf(ProjectPanel);
+        expect(inspectorHost).toBeInstanceOf(ExternalPluginHost);
+        expect(rootSplitParticipant.getComponent().getId()).toBe(rootSplit.getId());
+        expect(nestedSplitParticipant.getComponent().getId()).toBe(nestedSplit.getId());
+        expect(exported).not.toHaveProperty("children");
+        expect(exported.layout.children).toHaveLength(1);
+        expect(exported.layout.children[0]).toMatchObject({
+            component: "SplitPane",
+            role: "center",
+            runtime: {
+                pluginId: "WorkspaceSplit",
+                instanceId: "workspaceSplit",
+                room: "workspace.layout"
+            },
+            state: {
+                primarySizePx: 520
+            },
+            children: [{
+                component: "TabbedPane",
+                role: "start",
+                runtime: {
+                    pluginId: "WorkspaceTabs",
+                    instanceId: "workspaceTabs",
+                    room: "workspace.tabs"
+                }
+            }, {
+                component: "SplitPane",
+                role: "end",
+                runtime: {
+                    pluginId: "InspectorSplit",
+                    instanceId: "inspectorSplit",
+                    room: "workspace.inspector.layout"
+                },
+                state: {
+                    orientation: "vertical",
+                    primarySizePx: 260
+                },
+                children: [{
+                    component: "ProjectPanel",
+                    role: "start",
+                    runtime: {
+                        pluginId: "InspectorTop",
+                        instanceId: "inspectorTop",
+                        room: "workspace.inspector.top"
+                    }
+                }, {
+                    component: "ExternalPluginHost",
+                    role: "end",
+                    runtime: {
+                        pluginId: "InspectorPluginHost",
+                        instanceId: "inspectorPluginHost",
+                        room: "workspace.inspector.plugin.host"
+                    },
+                    state: {
+                        target: {
+                            pluginId: "InspectorPlugin",
+                            instanceId: "inspectorPlugin"
+                        }
+                    }
+                }]
+            }]
+        });
     });
 
     it("keeps visible component tree assembly independent from plugin assembly presentation", () => {
