@@ -133,6 +133,22 @@ describe("MenuBar", () => {
         expect(menuBar.createMenuItems).toHaveBeenCalledWith(createPayload);
         expect(menuBar.updateMenuItems).toHaveBeenCalledWith(updatePayload);
         expect(menuBar.removeMenuItems).toHaveBeenCalledWith(removePayload);
+
+        menuBar.createMenuItems.mockClear();
+        menuBar.updateMenuItems.mockClear();
+        menuBar.removeMenuItems.mockClear();
+
+        expect(handlers[CREATE_MENU_ITEMS](createPayload)).toBe(false);
+        expect(handlers[UPDATE_MENU_ITEMS]({
+            payload: updatePayload
+        })).toBe(false);
+        expect(handlers[REMOVE_MENU_ITEMS]({
+            menus: removePayload.menus
+        })).toBe(false);
+
+        expect(menuBar.createMenuItems).not.toHaveBeenCalled();
+        expect(menuBar.updateMenuItems).not.toHaveBeenCalled();
+        expect(menuBar.removeMenuItems).not.toHaveBeenCalled();
     });
 
     it("selects root menu items by menu item order instead of raw child index", () => {

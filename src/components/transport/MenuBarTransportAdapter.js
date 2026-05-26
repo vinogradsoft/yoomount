@@ -58,33 +58,37 @@ export default class MenuBarTransportAdapter extends ComponentTransportAdapter {
 
     acceptCreateMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.createMenuItems === "function"
-            ? component.createMenuItems(this.resolveMenuMutationPayload(event))
+        let payload = this.resolveMenuMutationPayload(event);
+        return component != null && payload != null && typeof component.createMenuItems === "function"
+            ? component.createMenuItems(payload)
             : false;
     }
 
     acceptUpdateMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.updateMenuItems === "function"
-            ? component.updateMenuItems(this.resolveMenuMutationPayload(event))
+        let payload = this.resolveMenuMutationPayload(event);
+        return component != null && payload != null && typeof component.updateMenuItems === "function"
+            ? component.updateMenuItems(payload)
             : false;
     }
 
     acceptRemoveMenuItems(event) {
         let component = this.getComponent();
-        return component != null && typeof component.removeMenuItems === "function"
-            ? component.removeMenuItems(this.resolveMenuMutationPayload(event))
+        let payload = this.resolveMenuMutationPayload(event);
+        return component != null && payload != null && typeof component.removeMenuItems === "function"
+            ? component.removeMenuItems(payload)
             : false;
     }
 
     resolveMenuMutationPayload(event) {
-        if (event == null || typeof event !== "object") {
-            return {};
-        }
-        if (event.meta != null && typeof event.meta === "object") {
+        if (event != null
+            && typeof event === "object"
+            && event.meta != null
+            && typeof event.meta === "object"
+            && !Array.isArray(event.meta)) {
             return event.meta;
         }
-        return event;
+        return null;
     }
 
     executeMenuCommand(commandSpec = null) {
