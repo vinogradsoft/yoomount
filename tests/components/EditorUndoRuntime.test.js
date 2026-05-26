@@ -188,7 +188,22 @@ describe("EditorUndoRuntime", () => {
     });
 
     it("rejects legacy undo command payload aliases", () => {
-        let runtime = new EditorUndoRuntime();
+        let historyRuntime = {
+            undoOf: vi.fn(),
+            redoOf: vi.fn()
+        };
+        let runtime = new EditorUndoRuntime({
+            historyRuntime,
+            sessionManager: {
+                getSession() {
+                    return {
+                        getActiveContextId() {
+                            return "ctx-session";
+                        }
+                    };
+                }
+            }
+        });
 
         expect(() => runtime.acceptCaptureSnapshot({
             meta: {
@@ -206,6 +221,12 @@ describe("EditorUndoRuntime", () => {
                 }
             }
         })).toThrow("EditorUndoRuntime command data must use direct meta fields or meta.snapshot");
+
+        expect(runtime.acceptCaptureSnapshot({})).toBe(false);
+        expect(runtime.acceptUndo({})).toBe(false);
+        expect(runtime.acceptRedo({})).toBe(false);
+        expect(historyRuntime.undoOf).not.toHaveBeenCalled();
+        expect(historyRuntime.redoOf).not.toHaveBeenCalled();
     });
 
     it("publishes serializable undo facts through transport sender without local listeners", () => {

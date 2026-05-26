@@ -162,19 +162,31 @@ export default class EditorUndoRuntime {
     }
 
     acceptCaptureSnapshot(event) {
-        return this.capture(this.resolveUndoIntentPayload(event), {
+        let payload = this.resolveUndoIntentPayload(event);
+        if (payload == null) {
+            return false;
+        }
+        return this.capture(payload, {
             route: this.resolveUndoIntentRoute(event)
         }) != null;
     }
 
     acceptUndo(event) {
-        return this.undo(this.resolveUndoIntentPayload(event), {
+        let payload = this.resolveUndoIntentPayload(event);
+        if (payload == null) {
+            return false;
+        }
+        return this.undo(payload, {
             route: this.resolveUndoIntentRoute(event)
         }) != null;
     }
 
     acceptRedo(event) {
-        return this.redo(this.resolveUndoIntentPayload(event), {
+        let payload = this.resolveUndoIntentPayload(event);
+        if (payload == null) {
+            return false;
+        }
+        return this.redo(payload, {
             route: this.resolveUndoIntentRoute(event)
         }) != null;
     }
@@ -182,7 +194,7 @@ export default class EditorUndoRuntime {
     resolveUndoIntentPayload(event = null) {
         let meta = resolveObject(event != null ? event.meta : null);
         if (meta == null) {
-            return {};
+            return null;
         }
         assertEditorUndoCommandMetadataContract(meta);
         return resolveObject(meta.snapshot) || meta;
