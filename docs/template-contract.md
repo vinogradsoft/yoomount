@@ -207,6 +207,11 @@ must keep the marker and should keep it pointer-accessible. The built-in Slot UI
 uses it for local vertical resize; the gesture is rendering interaction, while
 the resulting size lives on the slot model/config.
 
+When a slot has an explicit resized height, the built-in Slot UI also writes
+`data-ym-size-height="compact|regular|tall"` on both `slot-root` and
+`slot-content`. External/plugin CSS may use this marker for responsive layout
+inside a palette slot without reading component internals.
+
 ### Tool
 
 Required roles:

@@ -8,6 +8,9 @@ import {SLOT_MIN_HEIGHT_PX, SLOT_MAX_HEIGHT_PX} from "../SlotModel";
 
 var ui = null;
 const SLOT_RESIZE_INTERACTION = Symbol("slot-resize-interaction");
+const SLOT_SIZE_HEIGHT_ATTRIBUTE = "data-ym-size-height";
+const SLOT_SIZE_HEIGHT_COMPACT_LIMIT_PX = 150;
+const SLOT_SIZE_HEIGHT_TALL_LIMIT_PX = 240;
 
 const SLOT_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -59,6 +62,19 @@ function resolveEventClientY(event) {
         return touches[0].clientY;
     }
     return 0;
+}
+
+function resolveSlotSizeHeight(heightPx) {
+    if (!Number.isFinite(heightPx)) {
+        return null;
+    }
+    if (heightPx < SLOT_SIZE_HEIGHT_COMPACT_LIMIT_PX) {
+        return "compact";
+    }
+    if (heightPx < SLOT_SIZE_HEIGHT_TALL_LIMIT_PX) {
+        return "regular";
+    }
+    return "tall";
 }
 
 function resolveRectHeight(element) {
@@ -362,12 +378,28 @@ export default class SlotUI extends ComponentUI {
         let heightPx = typeof component.getHeightPx === "function"
             ? component.getHeightPx()
             : null;
+        let content = root.querySelector('[data-ym-role="slot-content"]');
+        let sizeHeight = resolveSlotSizeHeight(heightPx);
         if (Number.isFinite(heightPx)) {
             root.style.setProperty("--studio-slot-height", heightPx + "px");
             setStateFlag(html, "resized", true);
         } else {
             root.style.removeProperty("--studio-slot-height");
             setStateFlag(html, "resized", false);
+        }
+        this.applySizeHeightAttribute(root, sizeHeight);
+        this.applySizeHeightAttribute(content, sizeHeight);
+        return true;
+    }
+
+    applySizeHeightAttribute(element, sizeHeight = null) {
+        if (!(element instanceof Element)) {
+            return false;
+        }
+        if (typeof sizeHeight === "string" && sizeHeight.length > 0) {
+            element.setAttribute(SLOT_SIZE_HEIGHT_ATTRIBUTE, sizeHeight);
+        } else {
+            element.removeAttribute(SLOT_SIZE_HEIGHT_ATTRIBUTE);
         }
         return true;
     }

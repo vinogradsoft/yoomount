@@ -49,16 +49,29 @@ describe("SlotUI", () => {
         expect(slot.getHeightPx()).toBe(146);
         expect(root.style.getPropertyValue("--studio-slot-height")).toBe("146px");
         expect(root.getAttribute("data-ym-state-resized")).toBe("true");
+        expect(root.getAttribute("data-ym-size-height")).toBe("compact");
+        expect(root.querySelector('[data-ym-role="slot-content"]').getAttribute("data-ym-size-height"))
+            .toBe("compact");
         expect(slot.setHeightPx("tall")).toBe(false);
         expect(slot.getHeightPx()).toBe(146);
 
         expect(slot.setHeightPx(20)).toBe(true);
         expect(slot.getHeightPx()).toBe(82);
+        expect(root.getAttribute("data-ym-size-height")).toBe("compact");
+
+        expect(slot.setHeightPx(190)).toBe(true);
+        expect(root.getAttribute("data-ym-size-height")).toBe("regular");
+
+        expect(slot.setHeightPx(260)).toBe(true);
+        expect(root.getAttribute("data-ym-size-height")).toBe("tall");
 
         expect(slot.setHeightPx(null)).toBe(true);
 
         expect(root.style.getPropertyValue("--studio-slot-height")).toBe("");
         expect(root.hasAttribute("data-ym-state-resized")).toBe(false);
+        expect(root.hasAttribute("data-ym-size-height")).toBe(false);
+        expect(root.querySelector('[data-ym-role="slot-content"]').hasAttribute("data-ym-size-height"))
+            .toBe(false);
     });
 
     it("resizes a slot through the resize handle without starting native DnD", () => {
