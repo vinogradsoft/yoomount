@@ -425,6 +425,135 @@ describe("runtime command replay policy", () => {
         });
     });
 
+    it("filters repeated component intents by room branch during replay", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let left = new Palettes();
+        let right = new Palettes();
+
+        left.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "leftPalettes",
+            room: "workspace.left.panels"
+        });
+        right.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.right.panels"
+        });
+        left.add(createSlot("left-a"));
+        left.add(createSlot("left-b"));
+        left.add(createSlot("left-c"));
+        right.add(createSlot("right-a"));
+        right.add(createSlot("right-b"));
+        right.add(createSlot("right-c"));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(left));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(right));
+
+        expect(left.requestSetSlotHeightPx("left-b", 150)).toBe(true);
+        expect(right.requestSetSlotHeightPx("right-b", 222)).toBe(true);
+        expect(left.requestMoveSlotToIndex("left-c", 0)).toBe(true);
+        expect(right.requestMoveSlotToIndex("right-c", 0)).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            PALETTES_RESIZE_SLOT,
+            PALETTES_RESIZE_SLOT,
+            PALETTES_MOVE_SLOT,
+            PALETTES_MOVE_SLOT
+        ]);
+        expect(left.getSlots().map((slot) => slot.getId())).toEqual([
+            "left-c",
+            "left-a",
+            "left-b"
+        ]);
+        expect(right.getSlots().map((slot) => slot.getId())).toEqual([
+            "right-c",
+            "right-a",
+            "right-b"
+        ]);
+
+        left.setSlotHeightPx("left-b", null);
+        right.setSlotHeightPx("right-b", null);
+        left.moveSlotToIndex("left-c", 2);
+        right.moveSlotToIndex("right-c", 2);
+        expect(left.getSlots().map((slot) => slot.getId())).toEqual([
+            "left-a",
+            "left-b",
+            "left-c"
+        ]);
+        expect(right.getSlots().map((slot) => slot.getId())).toEqual([
+            "right-a",
+            "right-b",
+            "right-c"
+        ]);
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        let result = await replayBusRecords(bus, records, {
+            allowRooms: ["workspace.right"]
+        });
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.preflight.skipped).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: PALETTES_RESIZE_SLOT,
+                room: "workspace.left.panels",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: PALETTES_MOVE_SLOT,
+                room: "workspace.left.panels",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            })
+        ]);
+        expect(result.preflight.filterSummary.roomMatches.allow).toEqual({
+            count: 2,
+            rules: [{
+                rule: "workspace.right",
+                count: 2
+            }]
+        });
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            },
+            {
+                pluginId: "Palettes",
+                instanceId: "rightPalettes"
+            }
+        ]);
+        expect(result.replayedNames).toEqual([
+            PALETTES_RESIZE_SLOT,
+            PALETTES_MOVE_SLOT
+        ]);
+        expect(left.getSlotHeightPx("left-b")).toBe(null);
+        expect(left.getSlots().map((slot) => slot.getId())).toEqual([
+            "left-a",
+            "left-b",
+            "left-c"
+        ]);
+        expect(right.getSlotHeightPx("right-b")).toBe(222);
+        expect(right.getSlots().map((slot) => slot.getId())).toEqual([
+            "right-c",
+            "right-a",
+            "right-b"
+        ]);
+    });
+
     it("records and replays external host visibility intents", async () => {
         let bus = createRuntimeBusWithPolicyPacks([PLATFORM_UI_REPLAY_POLICY_PACK]);
         let host = new ExternalPluginHost();
