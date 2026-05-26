@@ -2139,6 +2139,155 @@ describe("PlatformBootstrap", () => {
         });
     });
 
+    it("keeps nested split pane room commands scoped to their branch owners", () => {
+        let jsonObject = {
+            name: "split-room-routing-env",
+            theme: {
+                templatePack: "studio"
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit",
+                        room: "workspace.layout"
+                    },
+                    children: [{
+                        component: "ProjectPanel",
+                        role: "start",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "leftPropertyPanel",
+                            room: "workspace.left.properties"
+                        }
+                    }, {
+                        component: "ProjectPanel",
+                        role: "end",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "rightPropertyPanel",
+                            room: "workspace.right.properties"
+                        }
+                    }]
+                }]
+            }
+        };
+        let componentFactory = new ComponentFactory({
+            ProjectPanel: ProjectPanel
+        });
+        let participantFactory = new ComponentTransportParticipantFactory({
+            ProjectPanel: ProjectPanelTransportAdapter
+        });
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: componentFactory,
+            componentTransportParticipantFactory: participantFactory,
+            queueTransportFactory() {
+                return createNoopQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
+        let leftPanel = rootSplit.getStartComponents()[0];
+        let rightPanel = rootSplit.getEndComponents()[0];
+        let router = runtime.bus.getMessageRouter();
+
+        expect(leftPanel).toBeInstanceOf(ProjectPanel);
+        expect(rightPanel).toBeInstanceOf(ProjectPanel);
+        expect(runtime.bus.getPluginInstanceResolver().resolveAllByPluginId("PropertyPanel")).toHaveLength(2);
+        expect(runtime.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "PropertyPanel",
+            instanceId: "leftPropertyPanel"
+        })).toMatchObject({
+            transport: {
+                accept: {
+                    PROJECT_PANEL_REFRESH: {
+                        family: "command",
+                        room: "workspace.left.properties"
+                    }
+                }
+            }
+        });
+        expect(runtime.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "PropertyPanel",
+            instanceId: "rightPropertyPanel"
+        })).toMatchObject({
+            transport: {
+                accept: {
+                    PROJECT_PANEL_REFRESH: {
+                        family: "command",
+                        room: "workspace.right.properties"
+                    }
+                }
+            }
+        });
+
+        router.dispatch({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.left.properties",
+            payload: {
+                source: "left"
+            }
+        });
+
+        expect(leftPanel.lastRefreshPayload).toEqual({
+            source: "left"
+        });
+        expect(rightPanel.lastRefreshPayload).toBeUndefined();
+
+        router.dispatch({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.right.properties",
+            payload: {
+                source: "right"
+            }
+        });
+
+        expect(leftPanel.lastRefreshPayload).toEqual({
+            source: "left"
+        });
+        expect(rightPanel.lastRefreshPayload).toEqual({
+            source: "right"
+        });
+        expect(router.getRouteDiagnostics({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.left.properties"
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            owner: {
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel"
+            },
+            selected: {
+                roomKey: "workspace.left.properties",
+                fallback: false
+            }
+        });
+        expect(() => router.dispatch({
+            name: "PROJECT_PANEL_REFRESH",
+            family: "command",
+            room: "workspace.properties",
+            payload: {
+                source: "parent"
+            }
+        })).toThrow("Messages with the name PROJECT_PANEL_REFRESH in family command and room workspace.properties is not registered!");
+        expect(rightPanel.lastRefreshPayload).toEqual({
+            source: "right"
+        });
+    });
+
     it("keeps visible component tree assembly independent from plugin assembly presentation", () => {
         let jsonObject = {
             name: "layout-only-visible-tree",
