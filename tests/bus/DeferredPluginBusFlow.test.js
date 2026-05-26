@@ -3,6 +3,10 @@ import Bus from "../../src/bus/Bus.js";
 import {BUS_RECORDER_MODES} from "../../src/bus/BusRecorder.js";
 import {createJobMessage} from "../../src/bus/BusJobMessage.js";
 import {
+    createBusReplayPreflight,
+    replayBusRecords
+} from "../../src/bus/BusReplay.js";
+import {
     createRuntimeJobMessage,
     DECLARE_PLUGIN_DEFINITION,
     REGISTER_PLUGIN
@@ -134,6 +138,17 @@ function createSetWidthMessage() {
             width: 120
         }
     });
+}
+
+function createReplayRecord(raw) {
+    return {
+        phase: "send",
+        normalizedName: raw.body.name,
+        family: raw.body.family,
+        room: raw.body.room,
+        replayable: true,
+        raw: raw
+    };
 }
 
 function findRecords(log, phase, name) {
@@ -282,6 +297,149 @@ describe("Deferred plugin Bus flow", () => {
             },
             correlationId: "corr-vector-1",
             causationId: "set-width-1"
+        });
+        expect(transportErrors).toEqual([]);
+        expect(bus.getDispatchErrorLog()).toEqual([]);
+    });
+
+    it("replays owner commands through a deferred endpoint without losing the runtime target", async () => {
+        ensureDocumentGlobal();
+
+        let bus = new Bus();
+        let transportErrors = [];
+        let receivedCommands = [];
+        let entryPoint = {
+            createPlugin: vi.fn((context) => {
+                expect(context.pluginId).toBe("LazyVectorTool");
+                expect(context.instanceId).toBe("vectorToolA");
+                expect(context.definition.runtime.room).toBe("editor.vector.selection");
+                return {
+                    getName() {
+                        return "LazyVectorTool";
+                    },
+                    getType() {
+                        return "hidden";
+                    },
+                    getTransportHandlers() {
+                        return {
+                            accept: {
+                                SET_WIDTH(message) {
+                                    receivedCommands.push(message);
+                                }
+                            },
+                            subscribe: {}
+                        };
+                    }
+                };
+            })
+        };
+        let strategyRecord = installImmediatePluginLoadStrategy(bus, entryPoint);
+        let replayOptions = {
+            allow: ["SET_WIDTH"],
+            allowRooms: ["editor.vector"],
+            delayMs: 0
+        };
+        let records = [
+            createReplayRecord(createSetWidthMessage()),
+            createReplayRecord(createJobMessage("SET_WIDTH", {
+                family: "command",
+                room: "editor.markdown.selection",
+                meta: {
+                    target: {
+                        pluginId: "LazyMarkdownTool",
+                        instanceId: "markdownToolA"
+                    },
+                    messageId: "markdown-width-1",
+                    correlationId: "corr-markdown-1",
+                    width: 80
+                }
+            }))
+        ];
+
+        bus.getQueueTransport().addEventListener("error", (event) => {
+            transportErrors.push(event.error);
+        });
+        bus.getSender().sendMessage(createRuntimeJobMessage(
+            DECLARE_PLUGIN_DEFINITION,
+            createLazyVectorToolDefinition()
+        ));
+        flushQueue(bus);
+
+        let preflight = createBusReplayPreflight(bus, records, replayOptions);
+
+        expect(preflight).toMatchObject({
+            ok: true,
+            replayableCount: 1,
+            skipped: [{
+                index: 1,
+                normalizedName: "SET_WIDTH",
+                family: "command",
+                room: "editor.markdown.selection",
+                reason: "not-allowlisted",
+                filterDecision: {
+                    reason: "room-not-allowed"
+                }
+            }]
+        });
+        expect(preflight.routeDiagnostics).toEqual([
+            expect.objectContaining({
+                normalizedName: "SET_WIDTH",
+                family: "command",
+                room: "editor.vector.selection",
+                routeSummary: expect.objectContaining({
+                    routeFound: true,
+                    routeType: "owner",
+                    fallbackUsed: false,
+                    recipientCount: 1,
+                    owner: {
+                        pluginId: "LazyVectorTool",
+                        instanceId: "vectorToolA"
+                    }
+                })
+            })
+        ]);
+
+        let replay = await replayBusRecords(bus, records, replayOptions);
+
+        expect(replay).toMatchObject({
+            ok: true,
+            replayedCount: 1,
+            replayedNames: ["SET_WIDTH"]
+        });
+        expect(bus.getDeferredPluginRuntime().getByInstanceId("vectorToolA")).toMatchObject({
+            pluginId: "LazyVectorTool",
+            instanceId: "vectorToolA",
+            room: "editor.vector.selection",
+            definitionState: "deferred",
+            endpointState: "deferred",
+            activationState: "idle"
+        });
+
+        await drainQueue(bus);
+
+        expect(strategyRecord.strategy.load).toHaveBeenCalledTimes(1);
+        expect(entryPoint.createPlugin).toHaveBeenCalledTimes(1);
+        expect(receivedCommands).toEqual([expect.objectContaining({
+            name: "SET_WIDTH",
+            family: "command",
+            room: "editor.vector.selection",
+            meta: {
+                target: {
+                    pluginId: "LazyVectorTool",
+                    instanceId: "vectorToolA"
+                },
+                messageId: "set-width-1",
+                correlationId: "corr-vector-1",
+                causationId: "menu-show-1",
+                width: 120
+            }
+        })]);
+        expect(bus.getDeferredPluginRuntime().getByInstanceId("vectorToolA")).toMatchObject({
+            definitionState: "active",
+            endpointState: "detached",
+            activationState: "active",
+            bufferedCount: 0,
+            ready: true
         });
         expect(transportErrors).toEqual([]);
         expect(bus.getDispatchErrorLog()).toEqual([]);
