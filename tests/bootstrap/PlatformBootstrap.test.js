@@ -62,8 +62,17 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
                     family: "command"
                 }
             },
-            publish: {},
-            subscribe: {}
+            publish: {
+                PROJECT_PANEL_CHANGED: {
+                    family: "fact"
+                }
+            },
+            subscribe: {
+                PROJECT_PANEL_CHANGED: {
+                    family: "fact",
+                    scope: "branch"
+                }
+            }
         });
     }
 
@@ -72,12 +81,19 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
             accept: {
                 PROJECT_PANEL_REFRESH: this.acceptRefresh.bind(this)
             },
-            subscribe: {}
+            subscribe: {
+                PROJECT_PANEL_CHANGED: this.acceptChanged.bind(this)
+            }
         };
     }
 
     acceptRefresh(event) {
         this.getComponent().lastRefreshPayload = event != null ? event.payload : null;
+        return true;
+    }
+
+    acceptChanged(event) {
+        this.getComponent().lastChangedPayload = event != null ? event.payload : null;
         return true;
     }
 
@@ -2285,6 +2301,120 @@ describe("PlatformBootstrap", () => {
         })).toThrow("Messages with the name PROJECT_PANEL_REFRESH in family command and room workspace.properties is not registered!");
         expect(rightPanel.lastRefreshPayload).toEqual({
             source: "right"
+        });
+    });
+
+    it("keeps nested split pane branch facts scoped away from sibling subscribers", () => {
+        let jsonObject = {
+            name: "split-branch-fanout-env",
+            theme: {
+                templatePack: "studio"
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit",
+                        room: "workspace.layout"
+                    },
+                    children: [{
+                        component: "ProjectPanel",
+                        role: "start",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "leftPropertyPanel",
+                            room: "workspace.left.properties"
+                        }
+                    }, {
+                        component: "ProjectPanel",
+                        role: "end",
+                        runtime: {
+                            pluginId: "PropertyPanel",
+                            instanceId: "rightPropertyPanel",
+                            room: "workspace.right.properties"
+                        }
+                    }]
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            componentFactory: new ComponentFactory({
+                ProjectPanel: ProjectPanel
+            }),
+            componentTransportParticipantFactory: new ComponentTransportParticipantFactory({
+                ProjectPanel: ProjectPanelTransportAdapter
+            }),
+            queueTransportFactory() {
+                return createNoopQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
+        let leftPanel = rootSplit.getStartComponents()[0];
+        let rightPanel = rootSplit.getEndComponents()[0];
+        let router = runtime.bus.getMessageRouter();
+
+        router.dispatch({
+            name: "PROJECT_PANEL_CHANGED",
+            family: "fact",
+            room: "workspace.left.properties.field",
+            payload: {
+                source: "left"
+            }
+        });
+
+        expect(leftPanel.lastChangedPayload).toEqual({
+            source: "left"
+        });
+        expect(rightPanel.lastChangedPayload).toBeUndefined();
+
+        router.dispatch({
+            name: "PROJECT_PANEL_CHANGED",
+            family: "fact",
+            room: "workspace.right.properties.field",
+            payload: {
+                source: "right"
+            }
+        });
+
+        expect(leftPanel.lastChangedPayload).toEqual({
+            source: "left"
+        });
+        expect(rightPanel.lastChangedPayload).toEqual({
+            source: "right"
+        });
+        expect(router.getRouteDiagnostics({
+            name: "PROJECT_PANEL_CHANGED",
+            family: "fact",
+            room: "workspace.left.properties.field"
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "fan-out",
+            selected: {
+                roomKey: "workspace.left.properties",
+                roomFallback: true
+            },
+            delivery: {
+                subscriberCount: 1,
+                routes: [{
+                    scope: "branch",
+                    roomKey: "workspace.left.properties",
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "PropertyPanel",
+                        instanceId: "leftPropertyPanel"
+                    }]
+                }]
+            }
         });
     });
 
