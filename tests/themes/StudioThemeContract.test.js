@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import {readFileSync} from "node:fs";
 import {beforeAll, describe, expect, it, vi} from "vitest";
 import {normalizeRuntimeThemeConfig} from "../../src/bootstrap/RuntimeThemeConfig.js";
 import {STUDIO_THEME_TEMPLATE_DESCRIPTORS} from "../../src/themes/studio/templateDescriptors.js";
@@ -115,6 +116,10 @@ function withStudioTheme(callback) {
     }
 }
 
+function getStudioThemeStyle() {
+    return readFileSync("src/themes/studio/style.css", "utf8");
+}
+
 describe("Studio theme contract", () => {
 
     it("covers the platform component template inventory", () => {
@@ -172,6 +177,16 @@ describe("Studio theme contract", () => {
             expect(getRoot(new Tab()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new HorizontalDndItem()).hasAttribute("data-dnd-draggable")).toBe(true);
         });
+    });
+
+    it("keeps slot content overflow owned by nested plugin UI", () => {
+        let style = getStudioThemeStyle();
+        let bodyRule = style.match(/\.studio-page__right-space:not\(\[data-ym-size-mode="max"\]\) \.studio-slot__body\s*\{[^}]*\}/);
+
+        expect(bodyRule).not.toBeNull();
+        expect(bodyRule[0]).toContain("overflow: hidden;");
+        expect(style).not.toContain("data-ym-size-height");
+        expect(style).not.toContain(".studio-slot__body .cmln-cont");
     });
 
 });
