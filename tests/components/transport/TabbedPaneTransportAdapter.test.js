@@ -62,21 +62,12 @@ describe("TabbedPaneTransportAdapter", () => {
         expect(tabbedPane.selectContext).toHaveBeenCalledTimes(1);
     });
 
-    it("resolves indexed transport references through the TabbedPane root api", () => {
+    it("moves tabs through source/target ids without inspecting child components", () => {
         let component = {
             addComponentChangeListener() {
             },
             addDocumentChangedListener() {
             },
-            resolveContextId: vi.fn((reference) => {
-                if (reference != null && reference.index === 0) {
-                    return "ctx-a";
-                }
-                if (reference != null && reference.index === 1) {
-                    return "ctx-b";
-                }
-                return null;
-            }),
             moveContext: vi.fn(() => true),
             getTabContainer() {
                 throw new Error("adapter must not inspect child tab container");
@@ -86,20 +77,46 @@ describe("TabbedPaneTransportAdapter", () => {
 
         let handled = adapter.getTransportHandlers().accept[TABBED_PANE_MOVE_TAB]({
             meta: {
-                fromIndex: 0,
-                toIndex: 1,
+                sourceTabId: "ctx-a",
+                targetTabId: "ctx-b",
                 position: "after"
             }
         });
 
         expect(handled).toBe(true);
-        expect(component.resolveContextId).toHaveBeenCalledWith({
-            index: 0
-        });
-        expect(component.resolveContextId).toHaveBeenCalledWith({
-            index: 1
-        });
         expect(component.moveContext).toHaveBeenCalledWith("ctx-a", "ctx-b", "after");
+    });
+
+    it("rejects legacy indexed move tab aliases", () => {
+        let component = {
+            addComponentChangeListener() {
+            },
+            addDocumentChangedListener() {
+            },
+            resolveContextId: vi.fn((reference) => {
+                if (reference != null && reference.contextId === "ctx-a") {
+                    return "ctx-a";
+                }
+                if (reference != null && reference.contextId === "ctx-b") {
+                    return "ctx-b";
+                }
+                return null;
+            }),
+            moveContext: vi.fn(() => true),
+            moveContextToIndex: vi.fn(() => true)
+        };
+        let adapter = new TabbedPaneTransportAdapter(component);
+        let handler = adapter.getTransportHandlers().accept[TABBED_PANE_MOVE_TAB];
+
+        expect(handler({
+            meta: {
+                fromIndex: 0,
+                toIndex: 1,
+                position: "after"
+            }
+        })).toBe(false);
+        expect(component.moveContext).not.toHaveBeenCalled();
+        expect(component.moveContextToIndex).not.toHaveBeenCalled();
     });
 
     it("moves a resolved context to an explicit index through the TabbedPane root api", () => {

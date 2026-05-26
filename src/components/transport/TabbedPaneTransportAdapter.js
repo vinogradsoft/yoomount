@@ -110,17 +110,7 @@ export default class TabbedPaneTransportAdapter extends ComponentTransportAdapte
                 : false;
         }
 
-        let sourceContextId = resolveContextIdFromReference(component, {
-            index: payload != null && Number.isInteger(payload.fromIndex) ? payload.fromIndex : -1
-        });
-        let targetContextId = resolveContextIdFromReference(component, {
-            index: payload != null && Number.isInteger(payload.toIndex) ? payload.toIndex : -1
-        });
-        if (sourceContextId == null || targetContextId == null) {
-            return false;
-        }
-
-        return component.moveContext(sourceContextId, targetContextId, payload.position);
+        return false;
     }
 
     acceptUpdateTab(event) {
