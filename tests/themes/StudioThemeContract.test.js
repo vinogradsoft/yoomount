@@ -181,10 +181,17 @@ describe("Studio theme contract", () => {
 
     it("clips slot and external plugin shells while nested plugin UI owns scrolling", () => {
         let style = getStudioThemeStyle();
+        let floatingContentRule = style.match(/\.studio-page__right-space:not\(\[data-ym-size-mode="max"\]\) \.studio-slot__content\s*\{[^}]*\}/);
+        let maxContentRule = style.match(/\.studio-page__right-space\[data-ym-size-mode="max"\] \.studio-slot__content\s*\{[^}]*\}/);
         let baseBodyRule = style.match(/\.studio-slot__body\s*\{[^}]*\}/);
         let bodyRule = style.match(/\.studio-page__right-space:not\(\[data-ym-size-mode="max"\]\) \.studio-slot__body\s*\{[^}]*\}/);
         let externalHostRule = style.match(/\.studio-external-plugin-host,\s*\.studio-external-plugin-content\s*\{[^}]*\}/);
 
+        expect(floatingContentRule).not.toBeNull();
+        expect(floatingContentRule[0]).toContain("width: 240px;");
+        expect(floatingContentRule[0]).not.toContain("max-width: 100%;");
+        expect(maxContentRule).not.toBeNull();
+        expect(maxContentRule[0]).toContain("max-width: 100%;");
         expect(baseBodyRule).not.toBeNull();
         expect(baseBodyRule[0]).toContain("min-width: 0;");
         expect(baseBodyRule[0]).toContain("max-width: 100%;");
