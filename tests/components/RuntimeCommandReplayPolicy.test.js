@@ -59,6 +59,7 @@ import TabbedPane from "../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
 import {
     TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
+    TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
     TABBED_PANE_UPDATE_TAB
@@ -799,6 +800,178 @@ describe("runtime command replay policy", () => {
                 index: 3,
                 normalizedName: SPLIT_PANE_SET_ORIENTATION,
                 error: expect.stringContaining("orientation")
+            })
+        ]);
+    });
+
+    it("blocks legacy palettes and tabbed pane command shapes during replay preflight", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let paletteTarget = {
+            pluginId: "Palettes",
+            instanceId: "rightPalettes"
+        };
+        let tabTarget = {
+            pluginId: "InspectorTabs",
+            instanceId: "inspectorTabs"
+        };
+        let palettes = new Palettes();
+        let tabbedPane = new TabbedPane();
+
+        palettes.setRuntimeContract({
+            ...paletteTarget,
+            room: "workspace.panels"
+        });
+        palettes.add(createSlot("slot-a"));
+        palettes.add(createSlot("slot-b"));
+        registerRuntimeParticipant(bus, new PalettesTransportAdapter(palettes));
+
+        tabbedPane.setRuntimeContract({
+            ...tabTarget,
+            room: "workspace.inspector.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {},
+                    [TABBED_PANE_CLOSE_TAB]: {},
+                    [TABBED_PANE_UPDATE_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "A"
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "B",
+            select: false
+        });
+        registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(tabbedPane));
+
+        let selectSlotLegacyPayload = createRuntimeReplayRecord(PALETTES_SELECT_SLOT, {
+            target: paletteTarget,
+            source: paletteTarget
+        }, {
+            room: "workspace.panels"
+        });
+        selectSlotLegacyPayload.raw.body.payload = {
+            slotId: "slot-b"
+        };
+
+        let toggleSlotLegacyId = createRuntimeReplayRecord(PALETTES_TOGGLE_SLOT_SELECTION, {
+            target: paletteTarget,
+            source: paletteTarget,
+            id: "slot-a"
+        }, {
+            room: "workspace.panels"
+        });
+
+        let sizeModeLegacyField = createRuntimeReplayRecord(PALETTES_SET_SIZE_MODE, {
+            target: paletteTarget,
+            source: paletteTarget,
+            mode: "min"
+        }, {
+            room: "workspace.panels"
+        });
+
+        let resizeSlotLegacyField = createRuntimeReplayRecord(PALETTES_RESIZE_SLOT, {
+            target: paletteTarget,
+            source: paletteTarget,
+            slotId: "slot-a",
+            height: 240
+        }, {
+            room: "workspace.panels"
+        });
+
+        let resizePanelLegacyField = createRuntimeReplayRecord(PALETTES_RESIZE_PANEL, {
+            target: paletteTarget,
+            source: paletteTarget,
+            width: 360
+        }, {
+            room: "workspace.panels"
+        });
+
+        let selectTabLegacyPayload = createRuntimeReplayRecord(TABBED_PANE_SELECT_TAB, {
+            target: tabTarget,
+            source: tabTarget
+        }, {
+            room: "workspace.inspector.tabs"
+        });
+        selectTabLegacyPayload.raw.body.payload = {
+            contextId: "ctx-b"
+        };
+
+        let closeTabLegacyField = createRuntimeReplayRecord(TABBED_PANE_CLOSE_TAB, {
+            target: tabTarget,
+            source: tabTarget,
+            tabIndex: 1
+        }, {
+            room: "workspace.inspector.tabs"
+        });
+
+        let updateTabLegacyPatch = createRuntimeReplayRecord(TABBED_PANE_UPDATE_TAB, {
+            target: tabTarget,
+            source: tabTarget,
+            contextId: "ctx-a",
+            title: "A*"
+        }, {
+            room: "workspace.inspector.tabs"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            selectSlotLegacyPayload,
+            toggleSlotLegacyId,
+            sizeModeLegacyField,
+            resizeSlotLegacyField,
+            resizePanelLegacyField,
+            selectTabLegacyPayload,
+            closeTabLegacyField,
+            updateTabLegacyPatch
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([]);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: PALETTES_SELECT_SLOT,
+                error: expect.stringContaining("event.meta")
+            }),
+            expect.objectContaining({
+                index: 1,
+                normalizedName: PALETTES_TOGGLE_SLOT_SELECTION,
+                error: expect.stringContaining("slotId")
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: PALETTES_SET_SIZE_MODE,
+                error: expect.stringContaining("sizeMode")
+            }),
+            expect.objectContaining({
+                index: 3,
+                normalizedName: PALETTES_RESIZE_SLOT,
+                error: expect.stringContaining("heightPx")
+            }),
+            expect.objectContaining({
+                index: 4,
+                normalizedName: PALETTES_RESIZE_PANEL,
+                error: expect.stringContaining("widthPx")
+            }),
+            expect.objectContaining({
+                index: 5,
+                normalizedName: TABBED_PANE_SELECT_TAB,
+                error: expect.stringContaining("event.meta")
+            }),
+            expect.objectContaining({
+                index: 6,
+                normalizedName: TABBED_PANE_CLOSE_TAB,
+                error: expect.stringContaining("context reference")
+            }),
+            expect.objectContaining({
+                index: 7,
+                normalizedName: TABBED_PANE_UPDATE_TAB,
+                error: expect.stringContaining("patch")
             })
         ]);
     });

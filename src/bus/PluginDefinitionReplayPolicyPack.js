@@ -22,14 +22,22 @@ import {
     INSTRUMENTS_SELECT_ITEM
 } from "../components/InstrumentsIntentNames";
 import {
-    PALETTES_MOVE_SLOT
+    PALETTES_MOVE_SLOT,
+    PALETTES_RESIZE_PANEL,
+    PALETTES_RESIZE_SLOT,
+    PALETTES_SELECT_SLOT,
+    PALETTES_SET_SIZE_MODE,
+    PALETTES_TOGGLE_SLOT_SELECTION
 } from "../components/PalettesIntentNames";
 import {
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../components/SplitPaneIntentNames";
 import {
-    TABBED_PANE_MOVE_TAB
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_MOVE_TAB,
+    TABBED_PANE_SELECT_TAB,
+    TABBED_PANE_UPDATE_TAB
 } from "../components/TabbedPaneIntentNames";
 import {
     TASK_RUNTIME_CANCEL_TASK,
@@ -191,6 +199,54 @@ function validatePalettesMoveSlotCommand(item = null) {
         : `${PALETTES_MOVE_SLOT} replay metadata must use sourceSlotId+targetSlotId or slotId+toIndex`;
 }
 
+function validatePalettesSlotIdCommand(item = null, commandName = "Palettes slot command") {
+    let metaError = validateMetaOnlyCommand(item, commandName);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.slotId === "string"
+        ? null
+        : `${commandName} replay metadata must use slotId`;
+}
+
+function validatePalettesSetSizeModeCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, PALETTES_SET_SIZE_MODE);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.sizeMode === "string"
+        ? null
+        : `${PALETTES_SET_SIZE_MODE} replay metadata must use sizeMode`;
+}
+
+function validatePalettesResizeSlotCommand(item = null) {
+    let slotError = validatePalettesSlotIdCommand(item, PALETTES_RESIZE_SLOT);
+    if (slotError != null) {
+        return slotError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return hasOwn(meta, "heightPx")
+        ? null
+        : `${PALETTES_RESIZE_SLOT} replay metadata must use heightPx`;
+}
+
+function validatePalettesResizePanelCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, PALETTES_RESIZE_PANEL);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return hasOwn(meta, "widthPx")
+        ? null
+        : `${PALETTES_RESIZE_PANEL} replay metadata must use widthPx`;
+}
+
 function hasTabbedPaneContextReference(meta = null) {
     return meta != null && (
         typeof meta.contextId === "string" ||
@@ -198,6 +254,18 @@ function hasTabbedPaneContextReference(meta = null) {
         typeof meta.id === "string" ||
         Number.isInteger(meta.index)
     );
+}
+
+function validateTabbedPaneContextCommand(item = null, commandName = "TabbedPane context command") {
+    let metaError = validateMetaOnlyCommand(item, commandName);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return hasTabbedPaneContextReference(meta)
+        ? null
+        : `${commandName} replay metadata must use context reference`;
 }
 
 function validateTabbedPaneMoveTabCommand(item = null) {
@@ -216,6 +284,18 @@ function validateTabbedPaneMoveTabCommand(item = null) {
     return idMove || indexMove
         ? null
         : `${TABBED_PANE_MOVE_TAB} replay metadata must use sourceTabId+targetTabId or context reference+toIndex`;
+}
+
+function validateTabbedPaneUpdateTabCommand(item = null) {
+    let contextError = validateTabbedPaneContextCommand(item, TABBED_PANE_UPDATE_TAB);
+    if (contextError != null) {
+        return contextError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return isPlainObject(meta.patch)
+        ? null
+        : `${TABBED_PANE_UPDATE_TAB} replay metadata must use patch`;
 }
 
 function validateMenuMutationCommand(item = null) {
@@ -280,9 +360,17 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [INSTRUMENTS_SELECT_ITEM]: validateInstrumentsSelectItemCommand,
     [INSTRUMENTS_MOVE_ITEM]: validateInstrumentsMoveItemCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
+    [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
+    [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),
+    [PALETTES_SET_SIZE_MODE]: validatePalettesSetSizeModeCommand,
+    [PALETTES_RESIZE_SLOT]: validatePalettesResizeSlotCommand,
+    [PALETTES_RESIZE_PANEL]: validatePalettesResizePanelCommand,
     [SPLIT_PANE_RESIZE]: validateSplitPaneResizeCommand,
     [SPLIT_PANE_SET_ORIENTATION]: validateSplitPaneSetOrientationCommand,
+    [TABBED_PANE_SELECT_TAB]: (item) => validateTabbedPaneContextCommand(item, TABBED_PANE_SELECT_TAB),
+    [TABBED_PANE_CLOSE_TAB]: (item) => validateTabbedPaneContextCommand(item, TABBED_PANE_CLOSE_TAB),
     [TABBED_PANE_MOVE_TAB]: validateTabbedPaneMoveTabCommand,
+    [TABBED_PANE_UPDATE_TAB]: validateTabbedPaneUpdateTabCommand,
     [TASK_RUNTIME_RUN_TASK]: validateTaskRuntimeCommand,
     [TASK_RUNTIME_CANCEL_TASK]: validateTaskRuntimeCommand
 });
