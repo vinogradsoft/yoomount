@@ -2224,6 +2224,162 @@
         return report;
     }
 
+    async function t6SplitPaneTabOverflowResize() {
+        let yoomount = await getYoomount();
+        let rootId = 't6-split-pane-tab-overflow-resize-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let root = host.root;
+        let frame = host.frame;
+        let splitPane = new yoomount.components.SplitPane();
+        let tabbedPane = new yoomount.components.TabbedPane();
+
+        splitPane.setPrimarySizePx(520);
+        splitPane.addTo('start', tabbedPane);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {
+            width: '720px',
+            height: '260px'
+        });
+
+        for (let i = 1; i <= 12; i++) {
+            addSmokeTab(tabbedPane, null, {
+                title: 'Workspace Tab ' + i,
+                select: i === 1
+            });
+        }
+
+        let tabContainer = getSmokeTabContainer(tabbedPane);
+        let tabsListSelector = '#' + tabContainer.getId() + ' [data-ym-role="tabs-list"]';
+        let tabListTriggerSelector = '#' + tabbedPane.getId() + ' [data-ym-role="tabs-overflow-trigger"]';
+
+        function isElementVisible(element) {
+            if (!(element instanceof Element)) {
+                return false;
+            }
+            let style = window.getComputedStyle(element);
+            return style.display !== 'none' && style.visibility !== 'hidden';
+        }
+
+        function getActiveTabElement(tabsList) {
+            let activeContextId = getActiveSmokeContextId(tabbedPane);
+            return Array.from(tabsList.querySelectorAll('[data-ym-role="tab-root"]')).find(function (element) {
+                return element.getAttribute('data-ym-context-id') === activeContextId;
+            }) || null;
+        }
+
+        function isTabFullyVisible(tabsList, tabElement) {
+            if (!(tabsList instanceof Element) || !(tabElement instanceof Element)) {
+                return false;
+            }
+            let listRect = tabsList.getBoundingClientRect();
+            let tabRect = tabElement.getBoundingClientRect();
+            return tabRect.left >= listRect.left - 1 && tabRect.right <= listRect.right + 1;
+        }
+
+        await waitFor(function () {
+            let tabsList = document.querySelector(tabsListSelector);
+            let trigger = document.querySelector(tabListTriggerSelector);
+            return tabsList instanceof Element &&
+                tabsList.scrollWidth > tabsList.clientWidth + 1 &&
+                isElementVisible(trigger) &&
+                getActiveSmokeContextId(tabbedPane) != null;
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane tab overflow ready'
+        });
+
+        await sleep(80);
+
+        let tabsList = document.querySelector(tabsListSelector);
+        let activeTab = getActiveTabElement(tabsList);
+        let initialClientWidth = tabsList.clientWidth;
+        let initialScrollWidth = tabsList.scrollWidth;
+        let initialScrollLeft = tabsList.scrollLeft;
+        let activeVisibleInitially = isTabFullyVisible(tabsList, activeTab);
+        let maxScrollLeft = Math.max(0, tabsList.scrollWidth - tabsList.clientWidth);
+
+        let manualWheelEvent = new WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            deltaX: 0,
+            deltaY: maxScrollLeft
+        });
+        tabsList.dispatchEvent(manualWheelEvent);
+        await sleep(120);
+
+        let manualScrollLeft = tabsList.scrollLeft;
+        let activeVisibleAfterManualScroll = isTabFullyVisible(tabsList, getActiveTabElement(tabsList));
+        let leftFadeAfterManualScroll = tabsList
+            .closest('[data-ym-role="tabs-container"]')
+            .getAttribute('data-ym-scroll-left');
+
+        splitPane.requestSetPrimarySizePx(300);
+        await sleep(80);
+        tabContainer.transform(tabContainer);
+
+        await waitFor(function () {
+            let currentTabsList = document.querySelector(tabsListSelector);
+            return currentTabsList instanceof Element &&
+                isTabFullyVisible(currentTabsList, getActiveTabElement(currentTabsList));
+        }, {
+            timeoutMs: 4000,
+            label: 'active tab visible after split resize'
+        });
+
+        tabsList = document.querySelector(tabsListSelector);
+        let resizedClientWidth = tabsList.clientWidth;
+        let resizedScrollWidth = tabsList.scrollWidth;
+        let resizedScrollLeft = tabsList.scrollLeft;
+        let activeVisibleAfterResize = isTabFullyVisible(tabsList, getActiveTabElement(tabsList));
+        let rightFadeAfterResize = tabsList
+            .closest('[data-ym-role="tabs-container"]')
+            .getAttribute('data-ym-scroll-right');
+
+        let report = {
+            activeContextId: getActiveSmokeContextId(tabbedPane),
+            tabCount: getSmokeTabDescriptors(tabbedPane).length,
+            initialClientWidth: initialClientWidth,
+            initialScrollWidth: initialScrollWidth,
+            initialScrollLeft: initialScrollLeft,
+            activeVisibleInitially: activeVisibleInitially,
+            maxScrollLeft: maxScrollLeft,
+            manualWheelDefaultPrevented: manualWheelEvent.defaultPrevented,
+            manualScrollLeft: manualScrollLeft,
+            activeVisibleAfterManualScroll: activeVisibleAfterManualScroll,
+            leftFadeAfterManualScroll: leftFadeAfterManualScroll,
+            splitPrimarySize: splitPane.getPrimarySizePx(),
+            resizedClientWidth: resizedClientWidth,
+            resizedScrollWidth: resizedScrollWidth,
+            resizedScrollLeft: resizedScrollLeft,
+            activeVisibleAfterResize: activeVisibleAfterResize,
+            rightFadeAfterResize: rightFadeAfterResize,
+            ok: false
+        };
+
+        report.ok =
+            report.activeContextId != null &&
+            report.tabCount === 12 &&
+            report.initialScrollWidth > report.initialClientWidth &&
+            report.activeVisibleInitially === true &&
+            report.maxScrollLeft > 0 &&
+            report.manualWheelDefaultPrevented === true &&
+            report.manualScrollLeft > 0 &&
+            report.activeVisibleAfterManualScroll === false &&
+            report.leftFadeAfterManualScroll === 'true' &&
+            report.splitPrimarySize === 300 &&
+            report.resizedClientWidth < report.initialClientWidth &&
+            report.resizedScrollWidth > report.resizedClientWidth &&
+            report.resizedScrollLeft <= 1 &&
+            report.activeVisibleAfterResize === true &&
+            report.rightFadeAfterResize === 'true';
+
+        clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t6MenuBarHoverBlur() {
         let yoomount = await getYoomount();
         removePopupMenus();
@@ -4069,6 +4225,7 @@
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't6-tab-list-popup': t6TabListPopup,
+        't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't6-menu-runtime-mutations': t6MenuRuntimeMutations,
@@ -4090,6 +4247,7 @@
         ],
         'ui-regression': [
             't6-tab-list-popup',
+            't6-split-pane-tab-overflow-resize',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
             't6-menu-runtime-mutations'
