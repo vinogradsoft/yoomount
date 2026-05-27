@@ -262,4 +262,52 @@ describe("Tab overflow UI", () => {
         expect(root.hasAttribute("data-ym-scroll-right")).toBe(false);
     });
 
+    it("does not oscillate when the selected tab is wider than the visible strip", () => {
+        let tabContainer = new TabContainer();
+        tabContainer.addTab(null, {title: "One", select: false});
+        tabContainer.addTab(null, {title: "Two", select: false});
+        let selected = tabContainer.addTab(null, {title: "Three"});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 60);
+        defineLayoutMetric(tabsList, "scrollWidth", 360);
+        tabsList.scrollLeft = 240;
+
+        tabsList.getBoundingClientRect = () => ({
+            left: 0,
+            right: 60,
+            top: 0,
+            bottom: 24,
+            width: 60,
+            height: 24
+        });
+
+        Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]")).forEach((element, index) => {
+            element.getBoundingClientRect = () => {
+                let left = (index * 120) - tabsList.scrollLeft;
+                return {
+                    left: left,
+                    right: left + 120,
+                    top: 0,
+                    bottom: 24,
+                    width: 120,
+                    height: 24
+                };
+            };
+        });
+
+        tabContainer.transform(tabContainer);
+        expect(tabContainer.getSelectedTabId()).toBe(selected.tabId);
+        expect(tabsList.scrollLeft).toBe(240);
+
+        tabContainer.transform(tabContainer);
+        expect(tabsList.scrollLeft).toBe(240);
+    });
+
 });

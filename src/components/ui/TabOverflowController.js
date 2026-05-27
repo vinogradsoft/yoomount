@@ -184,7 +184,7 @@ export default class TabOverflowController {
             this.revealTab(selectedTabId);
         }
 
-        if (selectedTabId != null && !this.isTabFullyVisible(selectedTabId)) {
+        if (selectedTabId != null && !this.isTabRevealStable(selectedTabId)) {
             this.revealTab(selectedTabId);
         }
 
@@ -368,7 +368,7 @@ export default class TabOverflowController {
             return true;
         }
 
-        if (!this.isTabFullyVisible(tabId) && typeof tabElement.scrollIntoView === "function") {
+        if (!this.isTabRevealStable(tabId) && typeof tabElement.scrollIntoView === "function") {
             tabElement.scrollIntoView({
                 block: "nearest",
                 inline: "nearest"
@@ -392,6 +392,27 @@ export default class TabOverflowController {
         let listRect = this.tabsListElement.getBoundingClientRect();
         let tabRect = tabElement.getBoundingClientRect();
         let nextScrollLeft = this.tabsListElement.scrollLeft;
+        let tabWidth = this.resolveRectInlineSize(tabRect);
+        let listWidth = this.resolveRectInlineSize(listRect);
+
+        if (tabWidth > listWidth + VISIBILITY_EPSILON) {
+            if (tabRect.left > listRect.left + VISIBILITY_EPSILON) {
+                nextScrollLeft += tabRect.left - listRect.left;
+            } else if (tabRect.right < listRect.right - VISIBILITY_EPSILON) {
+                nextScrollLeft -= listRect.right - tabRect.right;
+            } else {
+                return false;
+            }
+
+            let normalizedScrollLeft = this.clampScrollLeft(nextScrollLeft);
+            if (Math.abs(normalizedScrollLeft - this.tabsListElement.scrollLeft) <= VISIBILITY_EPSILON) {
+                return false;
+            }
+
+            this.tabsListElement.scrollLeft = normalizedScrollLeft;
+            this.syncScrollState();
+            return true;
+        }
 
         if (tabRect.left < listRect.left - VISIBILITY_EPSILON) {
             nextScrollLeft -= listRect.left - tabRect.left;
@@ -429,6 +450,48 @@ export default class TabOverflowController {
         let tabRect = tabElement.getBoundingClientRect();
         return tabRect.left >= listRect.left - VISIBILITY_EPSILON
             && tabRect.right <= listRect.right + VISIBILITY_EPSILON;
+    }
+
+    isTabRevealStable(tabId) {
+        if (this.isTabFullyVisible(tabId)) {
+            return true;
+        }
+
+        if (!(this.tabsListElement instanceof Element) || typeof tabId !== "string" || tabId.length < 1) {
+            return false;
+        }
+
+        if (this.resolveMaxScrollLeft() <= VISIBILITY_EPSILON) {
+            return true;
+        }
+
+        let tabElement = document.getElementById(tabId);
+        if (!(tabElement instanceof Element)) {
+            return false;
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        let tabRect = tabElement.getBoundingClientRect();
+        let tabWidth = this.resolveRectInlineSize(tabRect);
+        let listWidth = this.resolveRectInlineSize(listRect);
+        if (tabWidth <= listWidth + VISIBILITY_EPSILON) {
+            return false;
+        }
+
+        return tabRect.left <= listRect.left + VISIBILITY_EPSILON
+            && tabRect.right >= listRect.right - VISIBILITY_EPSILON;
+    }
+
+    resolveRectInlineSize(rect) {
+        if (rect == null) {
+            return 0;
+        }
+        if (Number.isFinite(rect.width)) {
+            return rect.width;
+        }
+        return Number.isFinite(rect.right) && Number.isFinite(rect.left)
+            ? Math.max(0, rect.right - rect.left)
+            : 0;
     }
 
     resolveMaxScrollLeft() {
