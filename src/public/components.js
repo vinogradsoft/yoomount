@@ -77,6 +77,15 @@ export {
 export {default as Slot} from "../components/Slot";
 export {default as SplitPane} from "../components/SplitPane";
 export {
+    normalizeSplitPaneBoundarySizePx,
+    normalizeSplitPanePrimarySizePx,
+    SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX,
+    SPLIT_PANE_DEFAULT_ORIENTATION,
+    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX
+} from "../components/SplitPaneModel";
+export {
     createSplitPaneIntentJobMessage,
     enrichSplitPaneIntentDescriptor,
     resolveSplitPaneIntentDescriptor,

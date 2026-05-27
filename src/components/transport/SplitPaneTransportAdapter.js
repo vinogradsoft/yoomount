@@ -5,8 +5,7 @@ import {
     SPLIT_PANE_SET_ORIENTATION
 } from "../SplitPaneIntentNames";
 import {
-    normalizeSplitPaneOrientation,
-    normalizeSplitPanePrimarySizePx
+    normalizeSplitPaneOrientation
 } from "../SplitPaneModel";
 
 export default class SplitPaneTransportAdapter extends ComponentTransportAdapter {
@@ -49,8 +48,8 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
         let component = this.getComponent();
         let payload = this.resolveIntentMeta(event);
         let hasPrimarySizePx = payload != null && Object.prototype.hasOwnProperty.call(payload, "primarySizePx");
-        let normalizedSizePx = hasPrimarySizePx
-            ? normalizeSplitPanePrimarySizePx(payload.primarySizePx)
+        let normalizedSizePx = hasPrimarySizePx && component != null && typeof component.normalizePrimarySizePx === "function"
+            ? component.normalizePrimarySizePx(payload.primarySizePx)
             : undefined;
         if (typeof normalizedSizePx === "undefined"
             || component == null

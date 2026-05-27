@@ -1166,6 +1166,10 @@ body {
 
 .studio-split-pane {
   --studio-split-pane-primary-size: 240px;
+  --studio-split-pane-min-start-size: 80px;
+  --studio-split-pane-min-end-size: 80px;
+  --studio-split-pane-max-start-size: 2000px;
+  --studio-split-pane-divider-size: 6px;
 
   display: flex;
   width: 100%;
@@ -1197,19 +1201,31 @@ body {
 .studio-split-pane[data-ym-orientation="horizontal"] > .studio-split-pane__pane--start {
   flex: 0 0 var(--studio-split-pane-primary-size);
   width: var(--studio-split-pane-primary-size);
+  min-width: var(--studio-split-pane-min-start-size);
+  max-width: min(
+    var(--studio-split-pane-max-start-size),
+    calc(100% - var(--studio-split-pane-divider-size) - var(--studio-split-pane-min-end-size))
+  );
 }
 
 .studio-split-pane[data-ym-orientation="horizontal"] > .studio-split-pane__pane--end {
   flex: 1 1 auto;
+  min-width: var(--studio-split-pane-min-end-size);
 }
 
 .studio-split-pane[data-ym-orientation="vertical"] > .studio-split-pane__pane--start {
   flex: 0 0 var(--studio-split-pane-primary-size);
   height: var(--studio-split-pane-primary-size);
+  min-height: var(--studio-split-pane-min-start-size);
+  max-height: min(
+    var(--studio-split-pane-max-start-size),
+    calc(100% - var(--studio-split-pane-divider-size) - var(--studio-split-pane-min-end-size))
+  );
 }
 
 .studio-split-pane[data-ym-orientation="vertical"] > .studio-split-pane__pane--end {
   flex: 1 1 auto;
+  min-height: var(--studio-split-pane-min-end-size);
 }
 
 .studio-split-pane__pane > * {
@@ -1219,19 +1235,19 @@ body {
 }
 
 .studio-split-pane__divider {
-  flex: 0 0 6px;
+  flex: 0 0 var(--studio-split-pane-divider-size);
   background: rgb(255 255 255 / 8%);
   touch-action: none;
   user-select: none;
 }
 
 .studio-split-pane[data-ym-orientation="horizontal"] > .studio-split-pane__divider {
-  width: 6px;
+  width: var(--studio-split-pane-divider-size);
   cursor: ew-resize;
 }
 
 .studio-split-pane[data-ym-orientation="vertical"] > .studio-split-pane__divider {
-  height: 6px;
+  height: var(--studio-split-pane-divider-size);
   cursor: ns-resize;
 }
 

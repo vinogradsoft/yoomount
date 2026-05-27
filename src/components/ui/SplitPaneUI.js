@@ -5,6 +5,9 @@ import {setStateFlag, setUiValue} from "./StateContract";
 import {
     normalizeSplitPanePrimarySizePx,
     SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX,
     SPLIT_PANE_MIN_PRIMARY_SIZE_PX
 } from "../SplitPaneModel";
 
@@ -85,6 +88,7 @@ export default class SplitPaneUI extends ComponentUI {
     createHtml(component) {
         super.createHtml(component);
         this.applyOrientationState(component);
+        this.applySizeConstraintState(component);
         this.applyPrimarySizeState(component);
         this.transform(component);
     }
@@ -176,15 +180,23 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     resolveResizeBounds(component, orientation) {
-        let minSize = SPLIT_PANE_MIN_PRIMARY_SIZE_PX;
+        let minStartSize = typeof component.getMinStartSizePx === "function"
+            ? component.getMinStartSizePx()
+            : SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX;
+        let minEndSize = typeof component.getMinEndSizePx === "function"
+            ? component.getMinEndSizePx()
+            : SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX;
+        let maxStartSize = typeof component.getMaxStartSizePx === "function"
+            ? component.getMaxStartSizePx()
+            : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX;
         let root = component.getHtml() != null && typeof component.getHtml().get === "function"
             ? component.getHtml().get()
             : null;
         let rootSize = resolveRectPrimarySize(root, orientation);
         if (!Number.isFinite(rootSize)) {
             return {
-                minSize: minSize,
-                maxSize: null
+                minSize: minStartSize,
+                maxSize: maxStartSize
             };
         }
 
@@ -196,10 +208,10 @@ export default class SplitPaneUI extends ComponentUI {
             dividerSize = SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
         }
 
-        let maxSize = Math.round(rootSize - dividerSize - minSize);
+        let maxSize = Math.round(rootSize - dividerSize - minEndSize);
         return {
-            minSize: minSize,
-            maxSize: Math.max(minSize, maxSize)
+            minSize: minStartSize,
+            maxSize: Math.max(minStartSize, Math.min(maxStartSize, maxSize))
         };
     }
 
@@ -271,15 +283,25 @@ export default class SplitPaneUI extends ComponentUI {
             return null;
         }
 
+        let minSize = Number.isFinite(active.bounds != null ? active.bounds.minSize : null)
+            ? active.bounds.minSize
+            : (typeof component.getMinStartSizePx === "function"
+                ? component.getMinStartSizePx()
+                : SPLIT_PANE_MIN_PRIMARY_SIZE_PX);
+        let maxSize = Number.isFinite(active.bounds != null ? active.bounds.maxSize : null)
+            ? active.bounds.maxSize
+            : (typeof component.getMaxStartSizePx === "function"
+                ? component.getMaxStartSizePx()
+                : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX);
         let delta = resolveEventClientCoordinate(event, active.orientation) - active.startCoordinate;
-        let normalizedSize = normalizeSplitPanePrimarySizePx(active.startSize + delta);
+        let normalizedSize = normalizeSplitPanePrimarySizePx(active.startSize + delta, {
+            minSizePx: minSize,
+            maxSizePx: maxSize
+        });
         if (typeof normalizedSize === "undefined" || normalizedSize == null) {
             return normalizedSize;
         }
 
-        let bounds = active.bounds != null ? active.bounds : {};
-        let minSize = Number.isFinite(bounds.minSize) ? bounds.minSize : SPLIT_PANE_MIN_PRIMARY_SIZE_PX;
-        let maxSize = Number.isFinite(bounds.maxSize) ? bounds.maxSize : null;
         return clampNumber(normalizedSize, minSize, maxSize);
     }
 
@@ -345,6 +367,7 @@ export default class SplitPaneUI extends ComponentUI {
 
     transform(component) {
         this.applyOrientationState(component);
+        this.applySizeConstraintState(component);
         this.applyPrimarySizeState(component);
         this.renderRoleChildren(component, "start");
         this.renderRoleChildren(component, "end");
@@ -409,11 +432,41 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
+    applySizeConstraintState(component) {
+        let html = component.getHtml();
+        let root = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (!(root instanceof Element)) {
+            return false;
+        }
+
+        let minStartSizePx = typeof component.getMinStartSizePx === "function"
+            ? component.getMinStartSizePx()
+            : SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX;
+        let minEndSizePx = typeof component.getMinEndSizePx === "function"
+            ? component.getMinEndSizePx()
+            : SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX;
+        let maxStartSizePx = typeof component.getMaxStartSizePx === "function"
+            ? component.getMaxStartSizePx()
+            : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX;
+
+        root.style.setProperty("--studio-split-pane-min-start-size", minStartSizePx + "px");
+        root.style.setProperty("--studio-split-pane-min-end-size", minEndSizePx + "px");
+        root.style.setProperty("--studio-split-pane-max-start-size", maxStartSizePx + "px");
+        return true;
+    }
+
     firePropertyChange(propertyEvent) {
         let name = propertyEvent.getPropertyName();
         if (name === "SPLIT_PANE_ORIENTATION_CHANGED") {
             this.applyOrientationState(propertyEvent.getSource());
         } else if (name === "SPLIT_PANE_PRIMARY_SIZE_CHANGED") {
+            this.applyPrimarySizeState(propertyEvent.getSource());
+        } else if (name === "SPLIT_PANE_MIN_START_SIZE_CHANGED"
+            || name === "SPLIT_PANE_MIN_END_SIZE_CHANGED"
+            || name === "SPLIT_PANE_MAX_START_SIZE_CHANGED") {
+            this.applySizeConstraintState(propertyEvent.getSource());
             this.applyPrimarySizeState(propertyEvent.getSource());
         }
     }

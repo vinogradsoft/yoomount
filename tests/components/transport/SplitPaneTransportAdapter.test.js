@@ -74,6 +74,36 @@ describe("SplitPaneTransportAdapter", () => {
         expect(splitPane.getOrientation()).toBe("vertical");
     });
 
+    it("normalizes resize commands through component size constraints", () => {
+        let splitPane = new SplitPane({
+            minStartSizePx: 160,
+            maxStartSizePx: 420
+        });
+        let adapter = new SplitPaneTransportAdapter(splitPane);
+        let resize = adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE];
+
+        expect(resize({
+            meta: {
+                primarySizePx: 100
+            }
+        })).toBe(true);
+        expect(splitPane.getPrimarySizePx()).toBe(160);
+
+        expect(resize({
+            meta: {
+                primarySizePx: 100
+            }
+        })).toBe(true);
+        expect(splitPane.getPrimarySizePx()).toBe(160);
+
+        expect(resize({
+            meta: {
+                primarySizePx: 999
+            }
+        })).toBe(true);
+        expect(splitPane.getPrimarySizePx()).toBe(420);
+    });
+
     it("rejects non-canonical intent payload locations", () => {
         let splitPane = new SplitPane();
         let adapter = new SplitPaneTransportAdapter(splitPane);

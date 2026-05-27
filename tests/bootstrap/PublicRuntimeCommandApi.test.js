@@ -108,6 +108,10 @@ describe("public runtime command API", () => {
         expect(api.components.SPLIT_PANE_RESIZE).toBe("SPLIT_PANE_RESIZE");
         expect(api.components.SPLIT_PANE_SET_ORIENTATION).toBe("SPLIT_PANE_SET_ORIENTATION");
         expect(api.components.SPLIT_PANE_INTENTS.RESIZE).toBe("SPLIT_PANE_RESIZE");
+        expect(api.components.SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX).toBe(80);
+        expect(api.components.SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX).toBe(80);
+        expect(api.components.SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX).toBe(2000);
+        expect(typeof api.components.normalizeSplitPanePrimarySizePx).toBe("function");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
