@@ -3466,6 +3466,7 @@ describe("PlatformBootstrap", () => {
         expect(env.layout.children).toBeTruthy();
         expect(tabbedPaneNodes.map((node) => node.runtime.instanceId).sort()).toEqual([
             "inspectorTabs",
+            "previewTabs",
             "workspaceTabs"
         ]);
         expect(externalHostNodes.map((node) => node.runtime.instanceId)).toEqual([
@@ -3548,6 +3549,14 @@ describe("PlatformBootstrap", () => {
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"
         });
+        let workspaceSplit = bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceSplit",
+            instanceId: "workspaceSplit"
+        });
+        let previewTabs = bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewTabs",
+            instanceId: "previewTabs"
+        });
         let inspectorTabs = bus.getPluginInstanceResolver().resolve({
             pluginId: "InspectorTabs",
             instanceId: "inspectorTabs"
@@ -3562,8 +3571,26 @@ describe("PlatformBootstrap", () => {
             "ExternalPluginHost"
         ]);
         expect(workspaceTabs).toBeTruthy();
+        expect(workspaceSplit).toBeTruthy();
+        expect(previewTabs).toBeTruthy();
         expect(inspectorTabs).toBeTruthy();
         expect(plugVisHost).toBeTruthy();
+        let workspaceSplitComponent = typeof workspaceSplit.getComponent === "function"
+            ? workspaceSplit.getComponent()
+            : workspaceSplit;
+        let workspaceTabsComponent = typeof workspaceTabs.getComponent === "function"
+            ? workspaceTabs.getComponent()
+            : workspaceTabs;
+        let previewTabsComponent = typeof previewTabs.getComponent === "function"
+            ? previewTabs.getComponent()
+            : previewTabs;
+        expect(workspaceSplitComponent).toBeInstanceOf(SplitPane);
+        expect(workspaceSplitComponent.getStartComponents()).toContain(workspaceTabsComponent);
+        expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
+        expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
+            "Preview",
+            "Notes"
+        ]);
         let inspectorTabsComponent = typeof inspectorTabs.getComponent === "function"
             ? inspectorTabs.getComponent()
             : inspectorTabs;
