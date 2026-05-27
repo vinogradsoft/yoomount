@@ -33,7 +33,7 @@ function getTabDomOrder(tabContainer) {
     let target = tabContainer.getRoleTarget("tabs");
     return Array.from(target.children)
         .filter((element) => element.getAttribute("data-ym-role") === "tab-root")
-        .map((element) => element.id);
+        .map((element) => element.getAttribute("data-ym-context-id"));
 }
 
 describe("TabContainer DnD", () => {
@@ -45,7 +45,7 @@ describe("TabContainer DnD", () => {
 
         expect(tabContainer.moveTabToIndex(third.tabId, 0)).toBe(true);
 
-        expect(tabContainer.getTabs().map((tab) => tab.getId())).toEqual([
+        expect(tabContainer.getTabs().map((tab) => tabContainer.getTabContextId(tab))).toEqual([
             third.tabId,
             first.tabId,
             second.tabId
@@ -98,7 +98,7 @@ describe("TabContainer DnD", () => {
             2,
             "tabs"
         )).toBe(true);
-        expect(tabContainer.getTabs().map((tab) => tab.getId())).toEqual([
+        expect(tabContainer.getTabs().map((tab) => tabContainer.getTabContextId(tab))).toEqual([
             second.tabId,
             third.tabId,
             first.tabId

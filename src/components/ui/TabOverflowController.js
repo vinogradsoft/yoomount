@@ -358,7 +358,7 @@ export default class TabOverflowController {
             return false;
         }
 
-        let tabElement = document.getElementById(tabId);
+        let tabElement = this.findTabElement(tabId);
         if (!(tabElement instanceof Element)) {
             return false;
         }
@@ -441,7 +441,7 @@ export default class TabOverflowController {
             return true;
         }
 
-        let tabElement = document.getElementById(tabId);
+        let tabElement = this.findTabElement(tabId);
         if (!(tabElement instanceof Element)) {
             return false;
         }
@@ -465,7 +465,7 @@ export default class TabOverflowController {
             return true;
         }
 
-        let tabElement = document.getElementById(tabId);
+        let tabElement = this.findTabElement(tabId);
         if (!(tabElement instanceof Element)) {
             return false;
         }
@@ -492,6 +492,20 @@ export default class TabOverflowController {
         return Number.isFinite(rect.right) && Number.isFinite(rect.left)
             ? Math.max(0, rect.right - rect.left)
             : 0;
+    }
+
+    findTabElement(tabId) {
+        if (!(this.tabsListElement instanceof Element) || typeof tabId !== "string" || tabId.length < 1) {
+            return null;
+        }
+
+        let elements = this.tabsListElement.querySelectorAll('[data-ym-role="tab-root"]');
+        for (let i = 0; i < elements.length; i++) {
+            if (elements[i].getAttribute("data-ym-context-id") === tabId) {
+                return elements[i];
+            }
+        }
+        return null;
     }
 
     resolveMaxScrollLeft() {
@@ -535,7 +549,7 @@ export default class TabOverflowController {
                 continue;
             }
 
-            let tabElement = document.getElementById(tabId);
+            let tabElement = this.findTabElement(tabId);
             if (!(tabElement instanceof Element)) {
                 continue;
             }

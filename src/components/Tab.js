@@ -9,6 +9,7 @@ export default class Tab extends Tool {
         this.closable = true;
         this.dirty = false;
         this.contextData = {};
+        this.contextId = null;
     }
 
     init() {
@@ -56,6 +57,25 @@ export default class Tab extends Tool {
 
     isDirty() {
         return this.dirty === true;
+    }
+
+    setContextId(contextId) {
+        let normalized = typeof contextId === "string" && contextId.length > 0
+            ? contextId
+            : null;
+        if (this.contextId === normalized) {
+            return false;
+        }
+
+        let oldValue = this.contextId;
+        this.contextId = normalized;
+        let event = new PropertyEvent(this, "CONTEXT_ID_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getContextId() {
+        return this.contextId;
     }
 
     setContextData(contextData) {

@@ -71,7 +71,7 @@ export default class TabContainerUI extends ComponentUI {
 
     executeHandle(e) {
         let component = e.data.component;
-        let tabId = $(e.currentTarget).attr("id");
+        let tabId = $(e.currentTarget).attr("data-ym-context-id");
         if (typeof tabId !== "string" || tabId.length < 1) {
             return true;
         }
@@ -116,21 +116,23 @@ export default class TabContainerUI extends ComponentUI {
                 continue;
             }
 
-            let tabId = tab.getId();
+            let tabId = typeof component.getTabContextId === "function"
+                ? component.getTabContextId(tab)
+                : tab.getId();
             orderedTabIds.push(tabId);
 
-            let tabElement = document.getElementById(tabId);
-            if (tabElement == null && typeof tab.getHtml === "function") {
-                let tabHtml = tab.getHtml();
-                if (tabHtml != null && typeof tabHtml.get === "function") {
-                    tabElement = tabHtml.get();
-                }
+            let tabHtml = typeof tab.getHtml === "function" ? tab.getHtml() : null;
+            let tabElement = tabHtml != null && typeof tabHtml.get === "function"
+                ? tabHtml.get()
+                : null;
+
+            if (!(tabElement instanceof Element) || tabId == null) {
+                continue;
             }
 
-            if (tabElement instanceof Element) {
-                rootElement.appendChild(tabElement);
-                setStateFlag(tabElement, "selected", tabId === selectedTabId);
-            }
+            tabElement.setAttribute("data-ym-context-id", tabId);
+            rootElement.appendChild(tabElement);
+            setStateFlag(tabElement, "selected", tabId === selectedTabId);
         }
 
         this.syncHeaderControls(component);

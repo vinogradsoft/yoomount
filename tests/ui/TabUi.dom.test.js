@@ -25,6 +25,11 @@ function appendRoot(component) {
     }
 }
 
+function findTabElement(root, contextId) {
+    return Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]"))
+        .find((element) => element.getAttribute("data-ym-context-id") === contextId) || null;
+}
+
 describe("Tab UI", () => {
 
     it("renders label, icon and state flags into the actual tab template", () => {
@@ -100,9 +105,9 @@ describe("TabContainer UI", () => {
         expect(second.tabId).toBeTruthy();
         expect(third.tabId).toBeTruthy();
         expect(labels).toEqual(["One", "Middle", "Two"]);
-        expect(root.querySelector("#" + first.tabId).getAttribute("data-ym-state-selected")).toBe("true");
-        expect(root.querySelector("#" + second.tabId).getAttribute("data-ym-state-selected")).toBe(null);
-        expect(root.querySelector("#" + third.tabId).getAttribute("data-ym-state-selected")).toBe(null);
+        expect(findTabElement(root, first.tabId).getAttribute("data-ym-state-selected")).toBe("true");
+        expect(findTabElement(root, second.tabId).getAttribute("data-ym-state-selected")).toBe(null);
+        expect(findTabElement(root, third.tabId).getAttribute("data-ym-state-selected")).toBe(null);
     });
 
     it("delegates tab click selection through the request API", () => {
@@ -122,11 +127,37 @@ describe("TabContainer UI", () => {
 
         tabContainer.getHtml()
             .get()
-            .querySelector("#" + second.tabId)
+            .querySelector("[data-ym-context-id=\"" + second.tabId + "\"]")
             .dispatchEvent(new MouseEvent("click", {bubbles: true}));
 
         expect(requested).toEqual(["ctx-b"]);
         expect(tabContainer.getSelectedTabId()).toBe(first.tabId);
+    });
+
+    it("keeps DOM ids unique when different tab containers use the same context id", () => {
+        let firstContainer = new TabContainer();
+        let secondContainer = new TabContainer();
+
+        appendRoot(firstContainer);
+        appendRoot(secondContainer);
+
+        firstContainer.addTab({id: "notes", title: "Notes"});
+        secondContainer.addTab({id: "notes", title: "Notes"});
+        firstContainer.transform(firstContainer);
+        secondContainer.transform(secondContainer);
+
+        let firstRoot = firstContainer.getHtml().get();
+        let secondRoot = secondContainer.getHtml().get();
+        let firstTab = findTabElement(firstRoot, "notes");
+        let secondTab = findTabElement(secondRoot, "notes");
+
+        expect(firstTab).toBeInstanceOf(Element);
+        expect(secondTab).toBeInstanceOf(Element);
+        expect(firstTab.id).not.toBe("notes");
+        expect(secondTab.id).not.toBe("notes");
+        expect(firstTab.id).not.toBe(secondTab.id);
+        expect(firstTab.getAttribute("data-ym-context-id")).toBe("notes");
+        expect(secondTab.getAttribute("data-ym-context-id")).toBe("notes");
     });
 
 });

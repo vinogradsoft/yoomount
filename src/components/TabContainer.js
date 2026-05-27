@@ -35,6 +35,21 @@ function resolveTabId(options = null) {
     return null;
 }
 
+function resolveTabContextId(tab = null) {
+    if (tab == null) {
+        return null;
+    }
+    if (typeof tab.getContextId === "function") {
+        let contextId = tab.getContextId();
+        if (typeof contextId === "string" && contextId.length > 0) {
+            return contextId;
+        }
+    }
+    return typeof tab.getId === "function" && typeof tab.getId() === "string" && tab.getId().length > 0
+        ? tab.getId()
+        : null;
+}
+
 export default class TabContainer extends Container {
 
     constructor() {
@@ -192,6 +207,10 @@ export default class TabContainer extends Container {
         return tabs[index];
     }
 
+    getTabContextId(tab) {
+        return resolveTabContextId(tab);
+    }
+
     getTabById(tabId) {
         if (typeof tabId !== "string" || tabId.length < 1) {
             return null;
@@ -199,7 +218,7 @@ export default class TabContainer extends Container {
 
         let tabs = this.getTabs();
         for (let i = 0; i < tabs.length; i++) {
-            if (tabs[i].getId() === tabId) {
+            if (this.getTabContextId(tabs[i]) === tabId) {
                 return tabs[i];
             }
         }
@@ -216,7 +235,7 @@ export default class TabContainer extends Container {
         }
 
         let tabs = this.getTabs();
-        return tabs.findIndex((tab) => tab.getId() === tabId);
+        return tabs.findIndex((tab) => this.getTabContextId(tab) === tabId);
     }
 
     getSelectedTabIndex() {
@@ -234,9 +253,11 @@ export default class TabContainer extends Container {
     createTab(component, options = {}) {
         let isExistingTab = component instanceof Tab;
         let tab = isExistingTab ? component : new Tab();
-        let tabId = resolveTabId(options);
-        if (tabId != null && (!isExistingTab || tab.getId() == null)) {
-            tab.setId(tabId);
+        let tabId = isExistingTab
+            ? this.getTabContextId(tab) || resolveTabId(options)
+            : resolveTabId(options) || this.getTabContextId(tab);
+        if (tabId != null && typeof tab.setContextId === "function") {
+            tab.setContextId(tabId);
         }
         return tab;
     }
@@ -244,13 +265,34 @@ export default class TabContainer extends Container {
     addTab(component, options = {}) {
         let tabOptions = normalizeTabOptions(component, options);
         let tab = this.createTab(component, tabOptions);
+        let tabId = this.getTabContextId(tab);
+
+        if (tabId != null) {
+            let existingIndex = this.getTabIndexById(tabId);
+            if (existingIndex !== -1) {
+                let existingTab = this.getTab(existingIndex);
+                this._applyTabOptions(existingTab, tabOptions, existingIndex + 1);
+                if (tabOptions.select !== false) {
+                    this._selectTabAtIndex(existingIndex);
+                } else {
+                    this.syncSelectionAfterMutation();
+                }
+
+                return {
+                    index: existingIndex,
+                    tabId: tabId,
+                    tab: existingTab
+                };
+            }
+        }
+
         this._applyTabOptions(tab, tabOptions, this.countTabs() + 1);
 
         if (tab.getParent() !== this) {
             this.add(tab);
         }
 
-        let index = this.getTabIndexById(tab.getId());
+        let index = this.getTabIndexById(this.getTabContextId(tab));
         if (tabOptions.select !== false) {
             this._selectTabAtIndex(index);
         } else {
@@ -259,7 +301,7 @@ export default class TabContainer extends Container {
 
         return {
             index: index,
-            tabId: tab.getId(),
+            tabId: this.getTabContextId(tab),
             tab: tab
         };
     }
@@ -379,7 +421,7 @@ export default class TabContainer extends Container {
         let tabs = this.getTabs();
 
         return tabs.map((tab) => {
-            let contextId = tab.getId();
+            let contextId = this.getTabContextId(tab);
             return {
                 contextId: contextId,
                 label: tab.getLabel(),
@@ -400,13 +442,14 @@ export default class TabContainer extends Container {
             return null;
         }
 
-        this.clearTabHeaderControls(tab.getId());
+        let tabId = this.getTabContextId(tab);
+        this.clearTabHeaderControls(tabId);
         let previousSelectedId = this.getSelectedTabId();
         if (tab.getParent() === this) {
             this.removeComponent(tab);
         }
 
-        this.syncSelectionAfterRemoval(index, tab.getId(), previousSelectedId);
+        this.syncSelectionAfterRemoval(index, tabId, previousSelectedId);
         return tab;
     }
 
@@ -417,7 +460,8 @@ export default class TabContainer extends Container {
         }
 
         let tab = this.getTab(normalizedIndex);
-        if (tab == null || this.isTabDisabled(tab.getId())) {
+        let tabId = this.getTabContextId(tab);
+        if (tab == null || tabId == null || this.isTabDisabled(tabId)) {
             return false;
         }
 
@@ -426,7 +470,7 @@ export default class TabContainer extends Container {
             return false;
         }
 
-        return selectedModel.setSelectedId(tab.getId());
+        return selectedModel.setSelectedId(tabId);
     }
 
     _moveTabToIndex(fromIndex, toIndex) {
@@ -579,7 +623,7 @@ export default class TabContainer extends Container {
         }
 
         let firstTab = this.getTab(0);
-        selectedModel.setSelectedId(firstTab != null ? firstTab.getId() : null);
+        selectedModel.setSelectedId(firstTab != null ? this.getTabContextId(firstTab) : null);
     }
 
     syncSelectionAfterRemoval(removedIndex, removedTabId, previousSelectedId) {
@@ -627,7 +671,7 @@ class ModelHandler {
             let tab = propertyEvent.getNewValue();
             if (tab instanceof Tab) {
                 tab.addActionListener(this);
-                tab.setActionCommand(tab.getId());
+                tab.setActionCommand(this.component.getTabContextId(tab));
             }
         } else if (name === this.component.contextSupport.COMPONENT_REMOVED) {
             let tab = propertyEvent.getNewValue();

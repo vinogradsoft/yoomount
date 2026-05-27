@@ -24,13 +24,17 @@ export default class TabContainerDropZone extends DropZoneProgram {
     }
 
     isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent) {
+        let contextId = toDropzoneComponent != null && typeof toDropzoneComponent.getTabContextId === "function"
+            ? toDropzoneComponent.getTabContextId(draggableComponent)
+            : draggableComponent != null && typeof draggableComponent.getId === "function"
+                ? draggableComponent.getId()
+                : null;
         return draggableComponent != null
             && fromDropzoneComponent === toDropzoneComponent
             && toDropzoneComponent != null
-            && typeof draggableComponent.getId === "function"
             && typeof toDropzoneComponent.getTabIndexById === "function"
             && typeof toDropzoneComponent.moveTabToIndex === "function"
-            && toDropzoneComponent.getTabIndexById(draggableComponent.getId()) !== -1;
+            && toDropzoneComponent.getTabIndexById(contextId) !== -1;
     }
 
     dropCondition(
@@ -51,7 +55,8 @@ export default class TabContainerDropZone extends DropZoneProgram {
             return false;
         }
 
-        return toDropzoneComponent.getTabIndexById(draggableComponent.getId()) !== targetIndex;
+        let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
+        return toDropzoneComponent.getTabIndexById(contextId) !== targetIndex;
     }
 
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
@@ -60,8 +65,9 @@ export default class TabContainerDropZone extends DropZoneProgram {
         }
 
         let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
+        let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
         return targetIndex !== -1
-            ? toDropzoneComponent.moveTabToIndex(draggableComponent.getId(), targetIndex)
+            ? toDropzoneComponent.moveTabToIndex(contextId, targetIndex)
             : false;
     }
 

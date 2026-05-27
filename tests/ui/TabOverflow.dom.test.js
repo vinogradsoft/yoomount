@@ -48,6 +48,11 @@ function defineLayoutMetricGetter(element, name, getter) {
     });
 }
 
+function findTabElement(root, contextId) {
+    return Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]"))
+        .find((element) => element.getAttribute("data-ym-context-id") === contextId) || null;
+}
+
 describe("Tab overflow UI", () => {
 
     it("projects hidden tabs into the overflow popup, selects them from the menu, and removes the trigger on teardown", async () => {
@@ -75,7 +80,7 @@ describe("Tab overflow UI", () => {
             width: 100,
             height: 24
         });
-        setElementRect(document.getElementById(first.tabId), {
+        setElementRect(findTabElement(root, first.tabId), {
             left: 0,
             right: 40,
             top: 0,
@@ -83,7 +88,7 @@ describe("Tab overflow UI", () => {
             width: 40,
             height: 24
         });
-        setElementRect(document.getElementById(third.tabId), {
+        setElementRect(findTabElement(root, third.tabId), {
             left: 110,
             right: 170,
             top: 0,
@@ -91,7 +96,7 @@ describe("Tab overflow UI", () => {
             width: 60,
             height: 24
         });
-        setElementRect(document.getElementById(tabContainer.getTab(1).getId()), {
+        setElementRect(findTabElement(root, tabContainer.getTabContextId(tabContainer.getTab(1))), {
             left: 40,
             right: 100,
             top: 0,
@@ -100,7 +105,7 @@ describe("Tab overflow UI", () => {
             height: 24
         });
 
-        let hiddenTabElement = document.getElementById(third.tabId);
+        let hiddenTabElement = findTabElement(root, third.tabId);
         hiddenTabElement.scrollIntoView = vi.fn();
         let requestSelectTabById = vi.spyOn(tabContainer, "requestSelectTabById");
 

@@ -272,6 +272,11 @@ DnD markers:
 `TabOverflowController` creates `tabs-overflow-trigger` dynamically inside
 `tabs-overflow-space`; custom templates must keep the host role.
 
+Runtime notes:
+- tab DOM ids are component ids, not public context ids
+- `TabContainerUI` writes `data-ym-context-id` to each `tab-root`; tab click,
+  overflow and DnD code use that scoped marker instead of global DOM id lookup
+
 ### Tab
 
 Required roles:

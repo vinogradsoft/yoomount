@@ -212,7 +212,7 @@ describe("TabContainer", () => {
         expect(getLabels(tabContainer)).toEqual(["Gamma", "Alpha", "Beta"]);
         expect(tabContainer.getSelectedTabId()).toBe(third.tabId);
         expect(tabContainer.getSelectedTabIndex()).toBe(0);
-        expect(tabContainer.getTab(2).getId()).toBe(second.tabId);
+        expect(tabContainer.getTabContextId(tabContainer.getTab(2))).toBe(second.tabId);
     });
 
     it("reorders tabs without moving useful non-tab children", () => {
@@ -226,7 +226,7 @@ describe("TabContainer", () => {
 
         expect(tabContainer.moveTabToIndex(first.tabId, 2)).toBe(true);
 
-        expect(tabContainer.getTabs().map((tab) => tab.getId())).toEqual([
+        expect(tabContainer.getTabs().map((tab) => tabContainer.getTabContextId(tab))).toEqual([
             second.tabId,
             third.tabId,
             first.tabId

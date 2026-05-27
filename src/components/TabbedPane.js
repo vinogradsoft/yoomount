@@ -616,7 +616,7 @@ export default class TabbedPane extends Container {
             || normalizeNonEmptyString(source.id)
             || normalizeNonEmptyString(source.tabId);
         if (contextId != null) {
-            tab.setId(contextId);
+            tab.setContextId(contextId);
         }
 
         let mergedOptions = createOpenContextOptions(optionSource, select);

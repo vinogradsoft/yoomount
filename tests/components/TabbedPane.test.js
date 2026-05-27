@@ -283,6 +283,58 @@ describe("TabbedPane", () => {
         })).toBe(null);
     });
 
+    it("keeps tab DOM identity separate from repeated context ids across tabbed panes", () => {
+        let firstPane = new TabbedPane();
+        let secondPane = new TabbedPane();
+
+        firstPane.openContext({
+            contextId: "notes",
+            title: "Notes"
+        });
+        secondPane.openContext({
+            contextId: "notes",
+            title: "Notes"
+        });
+
+        let firstTab = firstPane.getTabContainer().getTabById("notes");
+        let secondTab = secondPane.getTabContainer().getTabById("notes");
+        expect(firstPane.getActiveContextId()).toBe("notes");
+        expect(secondPane.getActiveContextId()).toBe("notes");
+        expect(firstTab.getContextId()).toBe("notes");
+        expect(secondTab.getContextId()).toBe("notes");
+        expect(firstTab.getId()).not.toBe("notes");
+        expect(secondTab.getId()).not.toBe("notes");
+        expect(firstTab.getId()).not.toBe(secondTab.getId());
+    });
+
+    it("reuses an existing context instead of creating duplicate selected tab roots", () => {
+        let tabbedPane = new TabbedPane();
+
+        let first = tabbedPane.openContext({
+            contextId: "notes",
+            title: "Notes"
+        });
+        let second = tabbedPane.openContext({
+            contextId: "notes",
+            title: "Notes*"
+        });
+
+        let tabContainer = tabbedPane.getTabContainer();
+        let descriptors = tabbedPane.getContextDescriptors();
+
+        expect(first.contextId).toBe("notes");
+        expect(second.contextId).toBe("notes");
+        expect(first.index).toBe(0);
+        expect(second.index).toBe(0);
+        expect(tabContainer.countTabs()).toBe(1);
+        expect(tabbedPane.getContextDescriptorById("notes")).toMatchObject({
+            contextId: "notes",
+            label: "Notes*",
+            active: true
+        });
+        expect(descriptors.filter((descriptor) => descriptor.active === true)).toHaveLength(1);
+    });
+
     it("requests context selection through semantic command when a sender is available", () => {
         let tabbedPane = new TabbedPane();
         let sent = [];
