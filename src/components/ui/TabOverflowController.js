@@ -184,6 +184,10 @@ export default class TabOverflowController {
             this.revealTab(selectedTabId);
         }
 
+        if (selectedTabId != null && !this.isTabFullyVisible(selectedTabId)) {
+            this.revealTab(selectedTabId);
+        }
+
         let hiddenDescriptors = this.resolveHiddenTabDescriptors();
         let shouldShowButton = hiddenDescriptors.length > 0;
         let visibilityChanged = this.button.isVisible() !== shouldShowButton;
@@ -359,7 +363,12 @@ export default class TabOverflowController {
             return false;
         }
 
-        if (typeof tabElement.scrollIntoView === "function") {
+        let revealedByScroll = this.revealTabInList(tabElement);
+        if (revealedByScroll) {
+            return true;
+        }
+
+        if (!this.isTabFullyVisible(tabId) && typeof tabElement.scrollIntoView === "function") {
             tabElement.scrollIntoView({
                 block: "nearest",
                 inline: "nearest"
@@ -368,6 +377,73 @@ export default class TabOverflowController {
         }
 
         return false;
+    }
+
+    revealTabInList(tabElement) {
+        if (!(tabElement instanceof Element) || !(this.tabsListElement instanceof Element)) {
+            return false;
+        }
+
+        let maxScrollLeft = this.resolveMaxScrollLeft();
+        if (maxScrollLeft <= VISIBILITY_EPSILON) {
+            return false;
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        let tabRect = tabElement.getBoundingClientRect();
+        let nextScrollLeft = this.tabsListElement.scrollLeft;
+
+        if (tabRect.left < listRect.left - VISIBILITY_EPSILON) {
+            nextScrollLeft -= listRect.left - tabRect.left;
+        } else if (tabRect.right > listRect.right + VISIBILITY_EPSILON) {
+            nextScrollLeft += tabRect.right - listRect.right;
+        } else {
+            return false;
+        }
+
+        let normalizedScrollLeft = this.clampScrollLeft(nextScrollLeft);
+        if (Math.abs(normalizedScrollLeft - this.tabsListElement.scrollLeft) <= VISIBILITY_EPSILON) {
+            return false;
+        }
+
+        this.tabsListElement.scrollLeft = normalizedScrollLeft;
+        this.syncScrollState();
+        return true;
+    }
+
+    isTabFullyVisible(tabId) {
+        if (!(this.tabsListElement instanceof Element) || typeof tabId !== "string" || tabId.length < 1) {
+            return false;
+        }
+
+        if (this.resolveMaxScrollLeft() <= VISIBILITY_EPSILON) {
+            return true;
+        }
+
+        let tabElement = document.getElementById(tabId);
+        if (!(tabElement instanceof Element)) {
+            return false;
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        let tabRect = tabElement.getBoundingClientRect();
+        return tabRect.left >= listRect.left - VISIBILITY_EPSILON
+            && tabRect.right <= listRect.right + VISIBILITY_EPSILON;
+    }
+
+    resolveMaxScrollLeft() {
+        if (!(this.tabsListElement instanceof Element)) {
+            return 0;
+        }
+        return Math.max(0, this.tabsListElement.scrollWidth - this.tabsListElement.clientWidth);
+    }
+
+    clampScrollLeft(value) {
+        let maxScrollLeft = this.resolveMaxScrollLeft();
+        if (!Number.isFinite(value)) {
+            return 0;
+        }
+        return Math.max(0, Math.min(maxScrollLeft, value));
     }
 
     resolveHiddenTabDescriptors() {

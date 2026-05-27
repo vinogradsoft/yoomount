@@ -41,6 +41,13 @@ function defineLayoutMetric(element, name, value) {
     });
 }
 
+function defineLayoutMetricGetter(element, name, getter) {
+    Object.defineProperty(element, name, {
+        configurable: true,
+        get: getter
+    });
+}
+
 describe("Tab overflow UI", () => {
 
     it("projects hidden tabs into the overflow popup, selects them from the menu, and removes the trigger on teardown", async () => {
@@ -200,6 +207,59 @@ describe("Tab overflow UI", () => {
         expect(tabsList.scrollLeft).toBe(42);
         expect(root.getAttribute("data-ym-scroll-left")).toBe("true");
         expect(root.getAttribute("data-ym-scroll-right")).toBe("true");
+    });
+
+    it("keeps the selected tab visible when the available tab strip width shrinks", () => {
+        let tabContainer = new TabContainer();
+        tabContainer.addTab(null, {title: "One", select: false});
+        tabContainer.addTab(null, {title: "Two", select: false});
+        let selected = tabContainer.addTab(null, {title: "Three"});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+        let clientWidth = 160;
+
+        defineLayoutMetricGetter(tabsList, "clientWidth", () => clientWidth);
+        defineLayoutMetric(tabsList, "scrollWidth", 240);
+        tabsList.scrollLeft = 80;
+
+        tabsList.getBoundingClientRect = () => ({
+            left: 0,
+            right: clientWidth,
+            top: 0,
+            bottom: 24,
+            width: clientWidth,
+            height: 24
+        });
+
+        Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]")).forEach((element, index) => {
+            element.getBoundingClientRect = () => {
+                let left = (index * 80) - tabsList.scrollLeft;
+                return {
+                    left: left,
+                    right: left + 80,
+                    top: 0,
+                    bottom: 24,
+                    width: 80,
+                    height: 24
+                };
+            };
+        });
+
+        tabContainer.transform(tabContainer);
+        expect(tabContainer.getSelectedTabId()).toBe(selected.tabId);
+        expect(tabsList.scrollLeft).toBe(80);
+
+        clientWidth = 100;
+        tabContainer.transform(tabContainer);
+
+        expect(tabsList.scrollLeft).toBe(140);
+        expect(root.getAttribute("data-ym-scroll-left")).toBe("true");
+        expect(root.hasAttribute("data-ym-scroll-right")).toBe(false);
     });
 
 });
