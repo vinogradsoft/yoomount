@@ -4,10 +4,12 @@ import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag, setUiValue} from "./StateContract";
 import {
     normalizeSplitPanePrimarySizePx,
-    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX
+    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
+    SPLIT_PANE_MIN_PRIMARY_SIZE_PX
 } from "../SplitPaneModel";
 
 const SPLIT_PANE_RESIZE_INTERACTION = Symbol("split-pane-resize-interaction");
+const SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX = 6;
 
 const SPLIT_PANE_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -55,6 +57,16 @@ function resolveRectPrimarySize(element, orientation) {
         ? rect != null ? rect.height : null
         : rect != null ? rect.width : null;
     return Number.isFinite(size) && size > 0 ? size : null;
+}
+
+function clampNumber(value, min, max = null) {
+    if (!Number.isFinite(value)) {
+        return value;
+    }
+    let lowerBounded = Math.max(min, value);
+    return Number.isFinite(max)
+        ? Math.min(max, lowerBounded)
+        : lowerBounded;
 }
 
 export default class SplitPaneUI extends ComponentUI {
@@ -163,6 +175,34 @@ export default class SplitPaneUI extends ComponentUI {
             : SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX;
     }
 
+    resolveResizeBounds(component, orientation) {
+        let minSize = SPLIT_PANE_MIN_PRIMARY_SIZE_PX;
+        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
+            ? component.getHtml().get()
+            : null;
+        let rootSize = resolveRectPrimarySize(root, orientation);
+        if (!Number.isFinite(rootSize)) {
+            return {
+                minSize: minSize,
+                maxSize: null
+            };
+        }
+
+        let divider = root instanceof Element
+            ? root.querySelector('[data-ym-role="split-pane-divider"]')
+            : null;
+        let dividerSize = resolveRectPrimarySize(divider, orientation);
+        if (!Number.isFinite(dividerSize)) {
+            dividerSize = SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+        }
+
+        let maxSize = Math.round(rootSize - dividerSize - minSize);
+        return {
+            minSize: minSize,
+            maxSize: Math.max(minSize, maxSize)
+        };
+    }
+
     startResize(component, event) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         if (interaction == null || interaction.active != null) {
@@ -194,6 +234,7 @@ export default class SplitPaneUI extends ComponentUI {
             orientation: orientation,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startSize: this.resolveStartSize(component),
+            bounds: this.resolveResizeBounds(component, orientation),
             move: (moveEvent) => this.moveResize(component, moveEvent),
             stop: (stopEvent) => this.stopResize(component, stopEvent)
         };
@@ -231,7 +272,15 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         let delta = resolveEventClientCoordinate(event, active.orientation) - active.startCoordinate;
-        return normalizeSplitPanePrimarySizePx(active.startSize + delta);
+        let normalizedSize = normalizeSplitPanePrimarySizePx(active.startSize + delta);
+        if (typeof normalizedSize === "undefined" || normalizedSize == null) {
+            return normalizedSize;
+        }
+
+        let bounds = active.bounds != null ? active.bounds : {};
+        let minSize = Number.isFinite(bounds.minSize) ? bounds.minSize : SPLIT_PANE_MIN_PRIMARY_SIZE_PX;
+        let maxSize = Number.isFinite(bounds.maxSize) ? bounds.maxSize : null;
+        return clampNumber(normalizedSize, minSize, maxSize);
     }
 
     moveResize(component, event) {

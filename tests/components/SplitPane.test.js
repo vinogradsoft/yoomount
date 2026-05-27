@@ -191,4 +191,46 @@ describe("SplitPane", () => {
         }
     });
 
+    it("keeps the secondary pane reachable when the divider is dragged past the container edge", () => {
+        let splitPane = new SplitPane();
+        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let root = splitPane.getHtml().get();
+        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        root.getBoundingClientRect = () => ({width: 500, height: 240});
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        divider.getBoundingClientRect = () => ({width: 6, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 900,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(414);
+        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("414px");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 900,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(414);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
 });
