@@ -1234,6 +1234,201 @@ describe("runtime command replay policy", () => {
         expect(right.getOrientation()).toBe("vertical");
     });
 
+    it("filters repeated tabbed pane intents by room branch during replay", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let left = new TabbedPane();
+        let right = new TabbedPane();
+
+        left.setRuntimeContract({
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs",
+            room: "workspace.left.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {},
+                    [TABBED_PANE_UPDATE_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        right.setRuntimeContract({
+            pluginId: "GenericTabs",
+            instanceId: "rightTabs",
+            room: "workspace.right.tabs",
+            transport: {
+                accept: {
+                    [TABBED_PANE_SELECT_TAB]: {},
+                    [TABBED_PANE_UPDATE_TAB]: {}
+                },
+                publish: {},
+                subscribe: {}
+            }
+        });
+        left.openContext({
+            contextId: "overview",
+            title: "Left Overview",
+            select: true
+        });
+        left.openContext({
+            contextId: "notes",
+            title: "Left Notes",
+            select: false
+        });
+        right.openContext({
+            contextId: "overview",
+            title: "Right Overview",
+            select: true
+        });
+        right.openContext({
+            contextId: "notes",
+            title: "Right Notes",
+            select: false
+        });
+        registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(left));
+        registerRuntimeParticipant(bus, new TabbedPaneTransportAdapter(right));
+
+        expect(left.requestSelectContext("notes")).toBe(true);
+        expect(right.requestSelectContext("notes")).toBe(true);
+        expect(left.requestUpdateContext("notes", {
+            title: "Left Notes*"
+        })).toBe(true);
+        expect(right.requestUpdateContext("notes", {
+            title: "Right Notes*"
+        })).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => ({
+            name: record.normalizedName,
+            room: record.room,
+            target: record.raw.body.meta.target,
+            contextId: record.raw.body.meta.contextId
+        }))).toEqual([{
+            name: TABBED_PANE_SELECT_TAB,
+            room: "workspace.left.tabs",
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs"
+            },
+            contextId: "notes"
+        }, {
+            name: TABBED_PANE_SELECT_TAB,
+            room: "workspace.right.tabs",
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs"
+            },
+            contextId: "notes"
+        }, {
+            name: TABBED_PANE_UPDATE_TAB,
+            room: "workspace.left.tabs",
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs"
+            },
+            contextId: "notes"
+        }, {
+            name: TABBED_PANE_UPDATE_TAB,
+            room: "workspace.right.tabs",
+            target: {
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs"
+            },
+            contextId: "notes"
+        }]);
+        expect(records.every((record) => record.family === "command")).toBe(true);
+        expect(records.every((record) => record.semanticKind === "semantic")).toBe(true);
+        expect(records.every((record) => record.replayable === true)).toBe(true);
+        expect(left.getActiveContextId()).toBe("notes");
+        expect(right.getActiveContextId()).toBe("notes");
+        expect(left.getContextDescriptorById("notes")).toMatchObject({
+            label: "Left Notes*"
+        });
+        expect(right.getContextDescriptorById("notes")).toMatchObject({
+            label: "Right Notes*"
+        });
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        left.selectContext("overview");
+        right.selectContext("overview");
+        left.updateContext("notes", {
+            title: "Left Notes"
+        });
+        right.updateContext("notes", {
+            title: "Right Notes"
+        });
+        flushBus(bus);
+
+        let result = await replayBusRecords(bus, records, {
+            allowRooms: ["workspace.right"]
+        });
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.preflight.skipped).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: TABBED_PANE_SELECT_TAB,
+                room: "workspace.left.tabs",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: TABBED_PANE_UPDATE_TAB,
+                room: "workspace.left.tabs",
+                reason: "not-allowlisted",
+                filterDecision: expect.objectContaining({
+                    reason: "room-not-allowed"
+                })
+            })
+        ]);
+        expect(result.preflight.filterSummary.roomMatches.allow).toEqual({
+            count: 2,
+            rules: [{
+                rule: "workspace.right",
+                count: 2
+            }]
+        });
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            {
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs"
+            },
+            {
+                pluginId: "GenericTabs",
+                instanceId: "rightTabs"
+            }
+        ]);
+        expect(result.replayedNames).toEqual([
+            TABBED_PANE_SELECT_TAB,
+            TABBED_PANE_UPDATE_TAB
+        ]);
+        expect(left.getActiveContextId()).toBe("overview");
+        expect(right.getActiveContextId()).toBe("notes");
+        expect(left.getContextDescriptorById("notes")).toMatchObject({
+            label: "Left Notes"
+        });
+        expect(right.getContextDescriptorById("notes")).toMatchObject({
+            label: "Right Notes*"
+        });
+        expect(left.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "overview",
+            "notes"
+        ]);
+        expect(right.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "overview",
+            "notes"
+        ]);
+    });
+
     it("filters repeated component intents by room branch during recording", () => {
         let bus = createRuntimeBusWithDefinitionPolicy();
         let skipped = [];
