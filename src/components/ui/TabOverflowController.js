@@ -16,6 +16,7 @@ export default class TabOverflowController {
         this.popupEntries = [];
         this.popupSignature = "";
         this.lastSelectedTabId = null;
+        this.lastLayoutSignature = null;
         this.rootElement = null;
         this.headerElement = null;
         this.tabsListElement = null;
@@ -131,6 +132,7 @@ export default class TabOverflowController {
         this.tabsListElement = null;
         this.hostElement = null;
         this.lastSelectedTabId = null;
+        this.lastLayoutSignature = null;
         this.popupSignature = "";
     }
 
@@ -179,12 +181,12 @@ export default class TabOverflowController {
         let selectedTabId = typeof this.tabContainer.getSelectedTabId === "function"
             ? this.tabContainer.getSelectedTabId()
             : null;
+        let layoutSignature = this.resolveLayoutSignature();
+        let layoutChanged = this.lastLayoutSignature != null
+            && layoutSignature !== this.lastLayoutSignature;
+        let selectedChanged = selectedTabId != null && selectedTabId !== this.lastSelectedTabId;
 
-        if (selectedTabId != null && selectedTabId !== this.lastSelectedTabId) {
-            this.revealTab(selectedTabId);
-        }
-
-        if (selectedTabId != null && !this.isTabRevealStable(selectedTabId)) {
+        if (selectedChanged || (selectedTabId != null && layoutChanged)) {
             this.revealTab(selectedTabId);
         }
 
@@ -208,6 +210,7 @@ export default class TabOverflowController {
         this.syncPopupItems(hiddenDescriptors);
         this.syncScrollState();
         this.lastSelectedTabId = selectedTabId;
+        this.lastLayoutSignature = layoutSignature;
     }
 
     bindLayoutEvents() {
@@ -513,6 +516,27 @@ export default class TabOverflowController {
             return 0;
         }
         return Math.max(0, this.tabsListElement.scrollWidth - this.tabsListElement.clientWidth);
+    }
+
+    resolveLayoutSignature() {
+        if (!(this.tabsListElement instanceof Element)) {
+            return "";
+        }
+
+        let descriptors = typeof this.tabContainer.getTabDescriptors === "function"
+            ? this.tabContainer.getTabDescriptors()
+            : [];
+        let tabIds = Array.isArray(descriptors)
+            ? descriptors.map((descriptor) => descriptor != null ? descriptor.contextId : "").join("|")
+            : "";
+        let rootWidth = this.rootElement instanceof Element ? this.rootElement.clientWidth : "";
+
+        return [
+            rootWidth,
+            this.tabsListElement.clientWidth,
+            this.tabsListElement.scrollWidth,
+            tabIds
+        ].join(":");
     }
 
     clampScrollLeft(value) {
