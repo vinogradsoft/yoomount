@@ -209,9 +209,12 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         let maxSize = Math.round(rootSize - dividerSize - minEndSize);
+        if (Number.isFinite(maxStartSize)) {
+            maxSize = Math.min(maxStartSize, maxSize);
+        }
         return {
             minSize: minStartSize,
-            maxSize: Math.max(minStartSize, Math.min(maxStartSize, maxSize))
+            maxSize: Math.max(minStartSize, maxSize)
         };
     }
 
@@ -453,7 +456,10 @@ export default class SplitPaneUI extends ComponentUI {
 
         root.style.setProperty("--studio-split-pane-min-start-size", minStartSizePx + "px");
         root.style.setProperty("--studio-split-pane-min-end-size", minEndSizePx + "px");
-        root.style.setProperty("--studio-split-pane-max-start-size", maxStartSizePx + "px");
+        root.style.setProperty(
+            "--studio-split-pane-max-start-size",
+            Number.isFinite(maxStartSizePx) ? maxStartSizePx + "px" : "100%"
+        );
         return true;
     }
 

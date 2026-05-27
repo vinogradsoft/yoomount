@@ -320,4 +320,49 @@ describe("SplitPane", () => {
         }
     });
 
+    it("does not apply a hidden max start bound when maxStartSizePx is not configured", () => {
+        let splitPane = new SplitPane({
+            minEndSizePx: 10
+        });
+        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let root = splitPane.getHtml().get();
+        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        root.getBoundingClientRect = () => ({width: 2600, height: 240});
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        divider.getBoundingClientRect = () => ({width: 6, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 3000,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getMaxStartSizePx()).toBe(null);
+        expect(splitPane.getPrimarySizePx()).toBe(2584);
+        expect(root.style.getPropertyValue("--studio-split-pane-max-start-size")).toBe("100%");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 3000,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(2584);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
 });

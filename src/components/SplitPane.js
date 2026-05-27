@@ -106,10 +106,9 @@ export default class SplitPane extends Container {
     }
 
     getMaxStartSizePx() {
-        let configured = Number.isFinite(this.maxStartSizePx)
-            ? this.maxStartSizePx
-            : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX;
-        return Math.max(this.getMinStartSizePx(), configured);
+        return Number.isFinite(this.maxStartSizePx)
+            ? Math.max(this.getMinStartSizePx(), this.maxStartSizePx)
+            : null;
     }
 
     normalizePrimarySizePx(sizePx) {
@@ -188,10 +187,6 @@ export default class SplitPane extends Container {
 
         if (Number.isFinite(normalizedSizePx)) {
             normalizedSizePx = Math.max(this.getMinStartSizePx(), normalizedSizePx);
-        }
-
-        if (normalizedSizePx === SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX) {
-            normalizedSizePx = null;
         }
 
         let oldValue = this.getMaxStartSizePx();
@@ -311,7 +306,7 @@ export default class SplitPane extends Container {
             state.minEndSizePx = minEndSizePx;
         }
         let maxStartSizePx = this.getMaxStartSizePx();
-        if (maxStartSizePx !== SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX) {
+        if (Number.isFinite(maxStartSizePx)) {
             state.maxStartSizePx = maxStartSizePx;
         }
         return Object.keys(state).length > 0 ? state : null;
