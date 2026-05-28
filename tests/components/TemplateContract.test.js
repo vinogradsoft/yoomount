@@ -9,6 +9,7 @@ let HorizontalDndItem;
 let HorizontalDndStrip;
 let IconButton;
 let Instruments;
+let List;
 let MenuBar;
 let MenuBarItem;
 let MenuItem;
@@ -34,6 +35,7 @@ beforeAll(async () => {
     ({default: HorizontalDndStrip} = await import("../../src/components/HorizontalDndStrip.js"));
     ({default: IconButton} = await import("../../src/components/IconButton.js"));
     ({default: Instruments} = await import("../../src/components/Instruments.js"));
+    ({default: List} = await import("../../src/components/List.js"));
     ({default: MenuBar} = await import("../../src/components/MenuBar.js"));
     ({default: MenuBarItem} = await import("../../src/components/MenuBarItem.js"));
     ({default: MenuItem} = await import("../../src/components/MenuItem.js"));
@@ -108,6 +110,7 @@ function createTemplateCases() {
         HorizontalDndStrip,
         IconButton,
         Instruments,
+        List,
         MenuBar,
         MenuBarItem,
         MenuItem,
@@ -177,6 +180,9 @@ describe("Template contract", () => {
 
             let instruments = new Instruments();
             expectRoleTarget(instruments, "default", "panel-slots");
+
+            let list = new List();
+            expectRoleTarget(list, "items", "list-items");
 
             let slot = new Slot();
             expectRoleTarget(slot, "head", "slot-head");

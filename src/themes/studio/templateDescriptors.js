@@ -4,6 +4,7 @@ import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.htm
 import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.html";
 import iconButtonContainer from "./html/icon-button-container.html";
 import instrumentsContainer from "./html/instruments-container.html";
+import listContainer from "./html/list-container.html";
 import menuBarContainer from "./html/menu-bar-container.html";
 import menuBarItemContainer from "./html/menu-bar-item-container.html";
 import menuItemContainer from "./html/menu-item-container.html";
@@ -88,6 +89,14 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "default",
         requiredRoles: ["panel-root", "panel-slots"]
+    },
+    List: {
+        html: listContainer,
+        roles: {
+            items: '[data-ym-role="list-items"]'
+        },
+        defaultRole: "items",
+        requiredRoles: ["list-root", "list-items"]
     },
     Slot: {
         html: slotContainer,

@@ -238,6 +238,20 @@ resize interaction. The live gesture is local rendering interaction; final pane
 sizes live on the component state/config and are handled through the root
 component API.
 
+### List
+
+Required roles:
+- `list-root`
+- `list-items`
+
+Child projection roles:
+- `items -> [data-ym-role="list-items"]`
+
+`List` owns item state in `ListModel`, while rendered list rows are UI
+projection, not child components by default. Templates must keep `list-root` and
+`list-items`; generated row markup uses `data-ym-role="list-item"` and stable
+`data-ym-list-item-id` attributes for interaction routing.
+
 ### Tool
 
 Required roles:

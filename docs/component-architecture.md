@@ -220,6 +220,18 @@ Render helpers are allowed for:
 
 They must not become canonical state owners or implement business mutations.
 
+### Collection components
+
+For simple collection components such as `List`, item/row DOM is UI projection.
+Items are model data with stable ids; they are not child MVC components unless a
+specific item starts owning its own state, lifecycle, nested collection, or
+coordination logic.
+
+Root collection APIs should speak in domain terms such as `selectItemById`,
+`moveItemById`, `setItems`, and descriptor snapshots. Renderer hooks may reuse
+DOM or stateful rendering helpers, but mutations still go through the root
+component/model API and semantic transport commands.
+
 ## Designing new components
 
 ### Design from the logical unit outward

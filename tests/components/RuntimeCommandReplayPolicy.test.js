@@ -25,6 +25,12 @@ import {
     INSTRUMENTS_SELECT_ITEM
 } from "../../src/components/InstrumentsIntentNames.js";
 import InstrumentsTransportAdapter from "../../src/components/transport/InstrumentsTransportAdapter.js";
+import List from "../../src/components/List.js";
+import {
+    LIST_MOVE_ITEM,
+    LIST_SELECT_ITEM
+} from "../../src/components/ListIntentNames.js";
+import ListTransportAdapter from "../../src/components/transport/ListTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
     EDITOR_UNDO_CAPTURE_SNAPSHOT,
@@ -231,6 +237,9 @@ describe("runtime command replay policy", () => {
             new InstrumentsTransportAdapter(new Instruments())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new ListTransportAdapter(new List())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new SplitPaneTransportAdapter(new SplitPane())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
@@ -275,6 +284,14 @@ describe("runtime command replay policy", () => {
             .toContain(INSTRUMENTS_MOVE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(INSTRUMENTS_MOVE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(LIST_SELECT_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(LIST_SELECT_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(LIST_MOVE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(LIST_MOVE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(SPLIT_PANE_RESIZE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -1804,6 +1821,110 @@ describe("runtime command replay policy", () => {
             "tool-b",
             "tool-a",
             "tool-c"
+        ]);
+    });
+
+    it("records and replays list selection and reorder intents", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let list = new List({
+            items: ["alpha", "bravo", "charlie"]
+        });
+        let target = {
+            pluginId: "List",
+            instanceId: "tasksList"
+        };
+
+        list.setRuntimeContract({
+            ...target,
+            room: "workspace.tasks"
+        });
+        list.selectItemById("alpha");
+        registerRuntimeParticipant(bus, new ListTransportAdapter(list));
+
+        expect(list.requestSelectItem("bravo")).toBe(true);
+        expect(list.requestMoveItem("alpha", "charlie", "before")).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            LIST_SELECT_ITEM,
+            LIST_MOVE_ITEM
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: LIST_SELECT_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: LIST_SELECT_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                itemId: "bravo"
+            }
+        });
+        expect(records[1]).toMatchObject({
+            phase: "send",
+            normalizedName: LIST_MOVE_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[1].raw.body).toMatchObject({
+            name: LIST_MOVE_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                sourceItemId: "alpha",
+                targetItemId: "charlie",
+                position: "before"
+            }
+        });
+        expect(list.getSelectedItemId()).toBe("bravo");
+        expect(list.getItemDescriptors().map((item) => item.id)).toEqual([
+            "bravo",
+            "alpha",
+            "charlie"
+        ]);
+
+        list.setItems(["alpha", "bravo", "charlie"]);
+        list.selectItemById("alpha");
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.replayedNames).toEqual([
+            LIST_SELECT_ITEM,
+            LIST_MOVE_ITEM
+        ]);
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            target,
+            target
+        ]);
+        expect(list.getSelectedItemId()).toBe("bravo");
+        expect(list.getItemDescriptors().map((item) => item.id)).toEqual([
+            "bravo",
+            "alpha",
+            "charlie"
         ]);
     });
 

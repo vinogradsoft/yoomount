@@ -1261,6 +1261,74 @@ body {
   flex-direction: column;
 }
 
+.studio-list {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.studio-list__items {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+.studio-list__item {
+  min-width: 0;
+  min-height: 26px;
+  border-radius: 4px;
+  color: var(--text);
+  cursor: default;
+  outline: none;
+}
+
+.studio-list__item:hover {
+  background: var(--bg-hover);
+}
+
+.studio-list__item[data-ym-state-selected="true"] {
+  background: var(--chip);
+}
+
+.studio-list__item[data-ym-state-disabled="true"] {
+  color: var(--text-soft);
+  opacity: 0.55;
+}
+
+.studio-list__item-content {
+  min-width: 0;
+  min-height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+
+.studio-list__item-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.studio-list__item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .studio-status-strip {
   height: 34px;
   min-height: 34px;

@@ -1307,6 +1307,15 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 с `meta.target` и runtime room; без sender используют локальный root API
 `selectItemById()` / `moveItemById()`.
 
+`List` является первым reference collection-компонентом этапа MVC boundaries:
+items живут как данные `ListModel`, а строки DOM являются UI projection/renderer
+слоем, не child MVC-компонентами по умолчанию. `List` объявляет
+`LIST_SELECT_ITEM` и `LIST_MOVE_ITEM` как semantic component commands для выбора
+и перестановки items по стабильным id. `requestSelectItem()` и
+`requestMoveItem()` отправляют owner-routed command с `meta.target` и runtime
+room; без sender используют локальный root API `selectItemById()` /
+`moveItemById()`.
+
 `SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
 `SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и
 динамики pane-ов. Live divider drag остается локальной rendering interaction, а

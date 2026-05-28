@@ -120,15 +120,21 @@ describe("public runtime command API", () => {
         expect(typeof api.components.toSplitPanePaneRole).toBe("function");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
+        expect(api.components.LIST_SELECT_ITEM).toBe("LIST_SELECT_ITEM");
+        expect(api.components.LIST_MOVE_ITEM).toBe("LIST_MOVE_ITEM");
+        expect(api.components.LIST_INTENTS.SELECT_ITEM).toBe("LIST_SELECT_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
         expect(typeof api.components.createSplitPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.createInstrumentsIntentJobMessage).toBe("function");
+        expect(typeof api.components.createListIntentJobMessage).toBe("function");
         expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveSplitPaneIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveInstrumentsIntentDescriptor).toBe("function");
+        expect(typeof api.components.resolveListIntentDescriptor).toBe("function");
+        expect(typeof api.components.normalizeListItem).toBe("function");
     });
 
     it("exports external plugin host visibility commands through the bus namespace", () => {

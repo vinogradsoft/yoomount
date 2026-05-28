@@ -1,0 +1,330 @@
+import Container from "./Container";
+import PropertyEvent from "./event/PropertyEvent";
+import ListUI from "./ui/ListUI";
+import ListModel, {
+    createListItemDescriptor,
+    createListItemStateConfig,
+    normalizeListItemId,
+    normalizeListItemMovePosition
+} from "./ListModel";
+import {
+    createListIntentJobMessage,
+    LIST_MOVE_ITEM,
+    LIST_SELECT_ITEM
+} from "./ListIntentNames";
+
+function resolveStateConfig(input = null) {
+    if (input != null && typeof input === "object" && input.state != null && typeof input.state === "object") {
+        return input.state;
+    }
+    return input != null && typeof input === "object" ? input : null;
+}
+
+function normalizeRenderer(renderer = null) {
+    return typeof renderer === "function"
+        || (renderer != null && typeof renderer === "object" && typeof renderer.renderItem === "function")
+        ? renderer
+        : null;
+}
+
+export default class List extends Container {
+
+    constructor(data = {}) {
+        super();
+        this.name = "List";
+        this.model = null;
+        this.itemRenderer = null;
+        this.setUI(ListUI.createUi(this));
+        this.modelHandler = new ModelHandler(this);
+        this.addPropertyChangeListener(this.modelHandler);
+        this.setModel(new ListModel());
+        this.applyStateConfig(resolveStateConfig(data));
+    }
+
+    getModel() {
+        return this.model;
+    }
+
+    setModel(model) {
+        if (model == null || typeof model.addStateChangedListener !== "function") {
+            return false;
+        }
+
+        let oldValue = this.model;
+        if (oldValue === model) {
+            return false;
+        }
+
+        this.model = model;
+        let event = new PropertyEvent(this, "MODEL_CHANGED", oldValue, model);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    setItemRenderer(renderer = null) {
+        let normalized = normalizeRenderer(renderer);
+        if (this.itemRenderer === normalized) {
+            return false;
+        }
+
+        let oldValue = this.itemRenderer;
+        this.itemRenderer = normalized;
+        let event = new PropertyEvent(this, "LIST_ITEM_RENDERER_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getItemRenderer() {
+        return this.itemRenderer;
+    }
+
+    setItems(items = []) {
+        let model = this.getModel();
+        return model != null && typeof model.setItems === "function"
+            ? model.setItems(items)
+            : false;
+    }
+
+    addItem(item) {
+        let model = this.getModel();
+        return model != null && typeof model.addItem === "function"
+            ? model.addItem(item)
+            : false;
+    }
+
+    insertItemAt(index, item) {
+        let model = this.getModel();
+        return model != null && typeof model.insertItem === "function"
+            ? model.insertItem(index, item)
+            : false;
+    }
+
+    removeItemAt(index) {
+        let model = this.getModel();
+        return model != null && typeof model.removeItemAt === "function"
+            ? model.removeItemAt(index)
+            : false;
+    }
+
+    removeItemById(itemId) {
+        let model = this.getModel();
+        return model != null && typeof model.removeItemById === "function"
+            ? model.removeItemById(itemId)
+            : false;
+    }
+
+    moveItemById(sourceItemId, targetItemId, position = "before") {
+        let model = this.getModel();
+        return model != null && typeof model.moveItemById === "function"
+            ? model.moveItemById(sourceItemId, targetItemId, position)
+            : false;
+    }
+
+    canMoveItemById(sourceItemId, targetItemId) {
+        if (typeof sourceItemId !== "string" || sourceItemId.length < 1
+            || typeof targetItemId !== "string" || targetItemId.length < 1) {
+            return false;
+        }
+
+        let model = this.getModel();
+        if (model == null || typeof model.getIndexOfId !== "function") {
+            return false;
+        }
+
+        let sourceIndex = model.getIndexOfId(sourceItemId);
+        let targetIndex = model.getIndexOfId(targetItemId);
+        return sourceIndex !== -1 && targetIndex !== -1 && sourceIndex !== targetIndex;
+    }
+
+    selectItemById(itemId) {
+        let model = this.getModel();
+        return model != null && typeof model.selectItemById === "function"
+            ? model.selectItemById(itemId)
+            : false;
+    }
+
+    clearSelection() {
+        let model = this.getModel();
+        return model != null && typeof model.clearSelection === "function"
+            ? model.clearSelection()
+            : false;
+    }
+
+    getSelectedItemId() {
+        let model = this.getModel();
+        return model != null && typeof model.getSelectedItemId === "function"
+            ? model.getSelectedItemId()
+            : null;
+    }
+
+    getItemDescriptors() {
+        let model = this.getModel();
+        if (model == null || typeof model.getCount !== "function" || typeof model.getItemAt !== "function") {
+            return [];
+        }
+
+        let selectedId = this.getSelectedItemId();
+        let result = [];
+        for (let i = 0; i < model.getCount(); i++) {
+            let descriptor = createListItemDescriptor(model.getItemAt(i), selectedId);
+            if (descriptor != null) {
+                result.push(descriptor);
+            }
+        }
+        return result;
+    }
+
+    getItemDescriptorById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return null;
+        }
+
+        let descriptors = this.getItemDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === itemId) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    requestSelectItem(itemId) {
+        if (normalizeListItemId(itemId) == null) {
+            return false;
+        }
+
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+        }
+
+        sender.sendMessage(createListIntentJobMessage(LIST_SELECT_ITEM, {
+            target: target,
+            itemId: itemId
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    requestMoveItem(sourceItemId, targetItemId, position = "before") {
+        if (!this.canMoveItemById(sourceItemId, targetItemId)) {
+            return false;
+        }
+
+        let normalizedPosition = normalizeListItemMovePosition(position);
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
+        }
+
+        sender.sendMessage(createListIntentJobMessage(LIST_MOVE_ITEM, {
+            target: target,
+            sourceItemId: sourceItemId,
+            targetItemId: targetItemId,
+            position: normalizedPosition
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    applyStateConfig(state = null) {
+        if (state == null || typeof state !== "object") {
+            return false;
+        }
+
+        if (Array.isArray(state.items)) {
+            this.setItems(state.items);
+        }
+
+        let selectedItemId = normalizeListItemId(state.selectedItemId);
+        if (selectedItemId != null) {
+            this.selectItemById(selectedItemId);
+        } else if (Object.prototype.hasOwnProperty.call(state, "selectedItemId")) {
+            this.clearSelection();
+        }
+        return true;
+    }
+
+    getStateEnvironment() {
+        let state = {};
+        let items = this.getItemDescriptors()
+            .map((item) => createListItemStateConfig(item))
+            .filter((item) => item != null);
+        if (items.length > 0) {
+            state.items = items;
+        }
+
+        let selectedItemId = this.getSelectedItemId();
+        if (selectedItemId != null) {
+            state.selectedItemId = selectedItemId;
+        }
+
+        return Object.keys(state).length > 0 ? state : null;
+    }
+
+    transform(initiator) {
+        if (this.ui != null && typeof this.ui.transform === "function") {
+            this.ui.transform(this);
+        }
+    }
+
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object));
+    }
+
+    toConfig() {
+        let env = super.toConfig();
+        let state = this.getStateEnvironment();
+        if (state != null) {
+            env.state = state;
+        }
+        return env;
+    }
+}
+
+class ModelHandler {
+
+    constructor(component) {
+        this.component = component;
+    }
+
+    firePropertyChange(propertyEvent) {
+        let name = propertyEvent.getPropertyName();
+        if (name === "MODEL_CHANGED") {
+            let oldModel = propertyEvent.getOldValue();
+            if (oldModel != null && typeof oldModel.removeStateChangedListener === "function") {
+                oldModel.removeStateChangedListener(this);
+            }
+            let newModel = propertyEvent.getNewValue();
+            if (newModel != null && typeof newModel.addStateChangedListener === "function") {
+                newModel.addStateChangedListener(this);
+            }
+        }
+
+        this.component.transform(this.component);
+    }
+
+    stateChanged(e) {
+        this.component.transform(this.component);
+    }
+}

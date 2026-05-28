@@ -22,6 +22,10 @@ import {
     INSTRUMENTS_SELECT_ITEM
 } from "../components/InstrumentsIntentNames";
 import {
+    LIST_MOVE_ITEM,
+    LIST_SELECT_ITEM
+} from "../components/ListIntentNames";
+import {
     PALETTES_MOVE_SLOT,
     PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
@@ -328,6 +332,30 @@ function validateInstrumentsMoveItemCommand(item = null) {
         : `${INSTRUMENTS_MOVE_ITEM} replay metadata must use sourceItemId+targetItemId`;
 }
 
+function validateListSelectItemCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, LIST_SELECT_ITEM);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.itemId === "string"
+        ? null
+        : `${LIST_SELECT_ITEM} replay metadata must use itemId`;
+}
+
+function validateListMoveItemCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, LIST_MOVE_ITEM);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.sourceItemId === "string" && typeof meta.targetItemId === "string"
+        ? null
+        : `${LIST_MOVE_ITEM} replay metadata must use sourceItemId+targetItemId`;
+}
+
 function validateSplitPaneResizeCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
     if (metaError != null) {
@@ -403,6 +431,8 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [EDITOR_UNDO_REDO]: validateEditorUndoCommand,
     [INSTRUMENTS_SELECT_ITEM]: validateInstrumentsSelectItemCommand,
     [INSTRUMENTS_MOVE_ITEM]: validateInstrumentsMoveItemCommand,
+    [LIST_SELECT_ITEM]: validateListSelectItemCommand,
+    [LIST_MOVE_ITEM]: validateListMoveItemCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),
