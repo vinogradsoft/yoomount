@@ -43,6 +43,11 @@ function getSplitPanePane(root, paneId) {
     return root.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]');
 }
 
+function getSplitPanePaneIds(root) {
+    return Array.from(root.querySelectorAll('[data-ym-role="split-pane-pane"]'))
+        .map((pane) => pane.getAttribute("data-ym-pane-id"));
+}
+
 describe("SplitPane", () => {
 
     it("owns start and end panes through root component roles", () => {
@@ -95,6 +100,45 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneComponents("workspace")).toEqual([workspace]);
         expect(splitPane.getPaneComponents("preview")).toEqual([preview]);
         expect(splitPane.getPaneComponents("inspector")).toEqual([inspector]);
+    });
+
+    it("updates DOM pane structure for dynamic topology changes without losing pane children", () => {
+        let splitPane = new SplitPane();
+        let start = new TabbedPane();
+        let end = new TabbedPane();
+
+        splitPane.addTo("start", start);
+        splitPane.addTo("end", end);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        expect(getSplitPanePaneIds(root)).toEqual(["start", "end"]);
+        expect(root.querySelectorAll('[data-ym-role="split-pane-divider"]')).toHaveLength(1);
+
+        expect(splitPane.requestInsertPane("preview", 1, {
+            sizePx: 240,
+            minSizePx: 120,
+            maxSizePx: 640
+        })).toBe(true);
+
+        let previewPane = getSplitPanePane(root, "preview");
+        expect(getSplitPanePaneIds(root)).toEqual(["start", "preview", "end"]);
+        expect(Array.from(root.querySelectorAll('[data-ym-role="split-pane-divider"]'))
+            .map((divider) => divider.getAttribute("data-ym-divider-index"))).toEqual(["0", "1"]);
+        expect(previewPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("240px");
+        expect(previewPane.style.getPropertyValue("--studio-split-pane-pane-min-size")).toBe("120px");
+        expect(previewPane.style.getPropertyValue("--studio-split-pane-pane-max-size")).toBe("640px");
+        expect(getSplitPanePane(root, "start").contains(start.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "end").contains(end.getHtml().get())).toBe(true);
+
+        expect(splitPane.requestRemovePane("preview")).toBe(true);
+
+        expect(getSplitPanePaneIds(root)).toEqual(["start", "end"]);
+        expect(getSplitPanePane(root, "preview")).toBe(null);
+        expect(Array.from(root.querySelectorAll('[data-ym-role="split-pane-divider"]'))
+            .map((divider) => divider.getAttribute("data-ym-divider-index"))).toEqual(["0"]);
+        expect(getSplitPanePane(root, "start").contains(start.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "end").contains(end.getHtml().get())).toBe(true);
     });
 
     it("roundtrips orientation, size constraints and nested panes through config", () => {
