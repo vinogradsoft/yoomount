@@ -183,8 +183,9 @@ describe("Template contract", () => {
             expectRoleTarget(slot, "control", "slot-content");
 
             let splitPane = new SplitPane();
-            expectRoleTarget(splitPane, "start", "split-pane-start");
-            expectRoleTarget(splitPane, "end", "split-pane-end");
+            expect(splitPane.getUI().resolveRoleTarget(splitPane, "start").getAttribute("data-ym-pane-id")).toBe("start");
+            expect(splitPane.getUI().resolveRoleTarget(splitPane, "end").getAttribute("data-ym-pane-id")).toBe("end");
+            expect(splitPane.getUI().resolveRoleTarget(splitPane, "pane:start").getAttribute("data-ym-pane-id")).toBe("start");
 
             let tabbedPane = new TabbedPane();
             expectRoleTarget(tabbedPane, "tabContainer", "tabs-container");

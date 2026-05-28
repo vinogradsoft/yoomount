@@ -333,9 +333,20 @@ function validateSplitPaneResizeCommand(item = null) {
     }
 
     let meta = resolveReplayItemMeta(item);
-    return hasOwn(meta, "primarySizePx")
+    let paneSizes = meta != null ? meta.paneSizes : null;
+    let validPaneSizes = Array.isArray(paneSizes)
+        && paneSizes.length > 0
+        && paneSizes.every((entry) => {
+            return entry != null
+                && typeof entry === "object"
+                && !Array.isArray(entry)
+                && typeof entry.paneId === "string"
+                && typeof entry.sizePx === "number"
+                && Number.isFinite(entry.sizePx);
+        });
+    return validPaneSizes
         ? null
-        : `${SPLIT_PANE_RESIZE} replay metadata must use primarySizePx`;
+        : `${SPLIT_PANE_RESIZE} replay metadata must use paneSizes`;
 }
 
 function validateSplitPaneSetOrientationCommand(item = null) {

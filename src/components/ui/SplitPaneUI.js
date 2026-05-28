@@ -3,12 +3,10 @@ import container from "../../themes/studio/html/split-pane-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag, setUiValue} from "./StateContract";
 import {
-    normalizeSplitPanePrimarySizePx,
+    resolveSplitPanePaneIdFromRole,
     SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
-    SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX,
-    SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX,
-    SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX,
-    SPLIT_PANE_MIN_PRIMARY_SIZE_PX
+    SPLIT_PANE_DEFAULT_START_PANE_ID,
+    toSplitPanePaneRole
 } from "../SplitPaneModel";
 
 const SPLIT_PANE_RESIZE_INTERACTION = Symbol("split-pane-resize-interaction");
@@ -16,16 +14,10 @@ const SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX = 6;
 
 const SPLIT_PANE_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
-    roles: {
-        start: '[data-ym-role="split-pane-start"]',
-        end:   '[data-ym-role="split-pane-end"]'
-    },
-    defaultRole: "start",
+    roles: {},
+    defaultRole: toSplitPanePaneRole(SPLIT_PANE_DEFAULT_START_PANE_ID),
     requiredRoles: [
-        "split-pane-root",
-        "split-pane-start",
-        "split-pane-divider",
-        "split-pane-end"
+        "split-pane-root"
     ]
 });
 
@@ -59,17 +51,31 @@ function resolveRectPrimarySize(element, orientation) {
     let size = orientation === "vertical"
         ? rect != null ? rect.height : null
         : rect != null ? rect.width : null;
-    return Number.isFinite(size) && size > 0 ? size : null;
+    return Number.isFinite(size) && size > 0 ? Math.round(size) : null;
 }
 
-function clampNumber(value, min, max = null) {
+function clampNumber(value, min, max) {
     if (!Number.isFinite(value)) {
         return value;
     }
-    let lowerBounded = Math.max(min, value);
-    return Number.isFinite(max)
-        ? Math.min(max, lowerBounded)
-        : lowerBounded;
+    return Math.max(min, Math.min(max, value));
+}
+
+function createPaneSelector(paneId) {
+    return '[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]';
+}
+
+function resolvePaneElementSize(component, paneElement, paneId, orientation, fallbackSize = SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX) {
+    let measuredSize = resolveRectPrimarySize(paneElement, orientation);
+    if (Number.isFinite(measuredSize)) {
+        return measuredSize;
+    }
+    let configuredSize = typeof component.getPaneSizePx === "function"
+        ? component.getPaneSizePx(paneId)
+        : null;
+    return Number.isFinite(configuredSize)
+        ? configuredSize
+        : fallbackSize;
 }
 
 export default class SplitPaneUI extends ComponentUI {
@@ -85,11 +91,26 @@ export default class SplitPaneUI extends ComponentUI {
         return SPLIT_PANE_ROLE_TEMPLATE;
     }
 
+    getDefaultRoleSelector(component, role) {
+        let resolvedRole = component != null && typeof component.resolveChildPaneRole === "function"
+            ? component.resolveChildPaneRole(role)
+            : role;
+        let paneId = resolveSplitPanePaneIdFromRole(resolvedRole);
+        if (paneId != null) {
+            return createPaneSelector(paneId);
+        }
+        return super.getDefaultRoleSelector(component, role);
+    }
+
+    resolveRole(component, role) {
+        if (component != null && typeof component.resolveChildPaneRole === "function") {
+            return component.resolveChildPaneRole(role);
+        }
+        return super.resolveRole(component, role);
+    }
+
     createHtml(component) {
         super.createHtml(component);
-        this.applyOrientationState(component);
-        this.applySizeConstraintState(component);
-        this.applyPrimarySizeState(component);
         this.transform(component);
     }
 
@@ -115,22 +136,24 @@ export default class SplitPaneUI extends ComponentUI {
         let root = component.getHtml() != null && typeof component.getHtml().get === "function"
             ? component.getHtml().get()
             : null;
-        let handle = root instanceof Element
-            ? root.querySelector('[data-ym-role="split-pane-divider"]')
-            : null;
-        if (!(handle instanceof Element)) {
+        if (!(root instanceof Element)) {
             return false;
         }
 
         let interaction = {
             active: null,
-            handle: handle,
-            pointerDown: (event) => this.startResize(component, event),
-            mouseDown: (event) => this.startResize(component, event)
+            root: root,
+            pointerDown: (event) => this.startResize(component, event, this.resolveDividerFromEvent(root, event)),
+            mouseDown: (event) => this.startResize(component, event, this.resolveDividerFromEvent(root, event)),
+            dragStart: (event) => {
+                if (this.resolveDividerFromEvent(root, event) != null) {
+                    this.preventResizeHandleDrag(event);
+                }
+            }
         };
-        handle.addEventListener("pointerdown", interaction.pointerDown);
-        handle.addEventListener("mousedown", interaction.mouseDown);
-        handle.addEventListener("dragstart", this.preventResizeHandleDrag);
+        root.addEventListener("pointerdown", interaction.pointerDown);
+        root.addEventListener("mousedown", interaction.mouseDown);
+        root.addEventListener("dragstart", interaction.dragStart);
         component[SPLIT_PANE_RESIZE_INTERACTION] = interaction;
         return true;
     }
@@ -141,10 +164,10 @@ export default class SplitPaneUI extends ComponentUI {
             return false;
         }
 
-        if (interaction.handle instanceof Element) {
-            interaction.handle.removeEventListener("pointerdown", interaction.pointerDown);
-            interaction.handle.removeEventListener("mousedown", interaction.mouseDown);
-            interaction.handle.removeEventListener("dragstart", this.preventResizeHandleDrag);
+        if (interaction.root instanceof Element) {
+            interaction.root.removeEventListener("pointerdown", interaction.pointerDown);
+            interaction.root.removeEventListener("mousedown", interaction.mouseDown);
+            interaction.root.removeEventListener("dragstart", interaction.dragStart);
         }
         this.finishResize(component);
         delete component[SPLIT_PANE_RESIZE_INTERACTION];
@@ -156,72 +179,97 @@ export default class SplitPaneUI extends ComponentUI {
         event.stopPropagation();
     }
 
-    resolveStartSize(component) {
+    resolveDividerFromEvent(root, event) {
+        let target = event != null ? event.target : null;
+        if (!(target instanceof Element) || !(root instanceof Element)) {
+            return null;
+        }
+        let divider = target.closest('[data-ym-role="split-pane-divider"]');
+        return divider instanceof Element && root.contains(divider)
+            ? divider
+            : null;
+    }
+
+    resolvePaneElements(component) {
         let root = component.getHtml() != null && typeof component.getHtml().get === "function"
             ? component.getHtml().get()
             : null;
-        let startPane = root instanceof Element
-            ? root.querySelector('[data-ym-role="split-pane-start"]')
-            : null;
-        let orientation = typeof component.getOrientation === "function"
-            ? component.getOrientation()
-            : "horizontal";
-        let measuredSize = resolveRectPrimarySize(startPane, orientation);
-        if (Number.isFinite(measuredSize)) {
-            return measuredSize;
+        if (!(root instanceof Element)) {
+            return [];
         }
-
-        let configuredSize = typeof component.getPrimarySizePx === "function"
-            ? component.getPrimarySizePx()
-            : null;
-        return Number.isFinite(configuredSize)
-            ? configuredSize
-            : SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX;
+        return Array.from(root.children).filter((element) => {
+            return element instanceof Element
+                && element.getAttribute("data-ym-role") === "split-pane-pane";
+        });
     }
 
-    resolveResizeBounds(component, orientation) {
-        let minStartSize = typeof component.getMinStartSizePx === "function"
-            ? component.getMinStartSizePx()
-            : SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX;
-        let minEndSize = typeof component.getMinEndSizePx === "function"
-            ? component.getMinEndSizePx()
-            : SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX;
-        let maxStartSize = typeof component.getMaxStartSizePx === "function"
-            ? component.getMaxStartSizePx()
-            : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX;
+    resolveDividerElements(component) {
+        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
+            ? component.getHtml().get()
+            : null;
+        if (!(root instanceof Element)) {
+            return [];
+        }
+        return Array.from(root.children).filter((element) => {
+            return element instanceof Element
+                && element.getAttribute("data-ym-role") === "split-pane-divider";
+        });
+    }
+
+    resolveDividerSize(component, orientation) {
+        let dividers = this.resolveDividerElements(component);
+        if (dividers.length < 1) {
+            return SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+        }
+        let measured = resolveRectPrimarySize(dividers[0], orientation);
+        return Number.isFinite(measured) ? measured : SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+    }
+
+    resolveResizePairSize(component, paneElements, leftIndex, rightIndex, orientation, startLeftSize, startRightSize) {
         let root = component.getHtml() != null && typeof component.getHtml().get === "function"
             ? component.getHtml().get()
             : null;
         let rootSize = resolveRectPrimarySize(root, orientation);
         if (!Number.isFinite(rootSize)) {
-            return {
-                minSize: minStartSize,
-                maxSize: maxStartSize
-            };
+            return startLeftSize + startRightSize;
         }
 
-        let divider = root instanceof Element
-            ? root.querySelector('[data-ym-role="split-pane-divider"]')
-            : null;
-        let dividerSize = resolveRectPrimarySize(divider, orientation);
-        if (!Number.isFinite(dividerSize)) {
-            dividerSize = SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+        let panes = typeof component.getPaneDescriptors === "function"
+            ? component.getPaneDescriptors()
+            : [];
+        let dividerSize = this.resolveDividerSize(component, orientation);
+        let dividerTotal = Math.max(0, panes.length - 1) * dividerSize;
+        let otherPaneSize = 0;
+        for (let i = 0; i < panes.length; i++) {
+            if (i === leftIndex || i === rightIndex) {
+                continue;
+            }
+            otherPaneSize += resolvePaneElementSize(component, paneElements[i], panes[i].id, orientation, 0);
         }
 
-        let maxSize = Math.round(rootSize - dividerSize - minEndSize);
-        if (Number.isFinite(maxStartSize)) {
-            maxSize = Math.min(maxStartSize, maxSize);
-        }
-        return {
-            minSize: minStartSize,
-            maxSize: Math.max(minStartSize, maxSize)
-        };
+        let minPairSize = this.resolvePaneMinSize(component, panes[leftIndex].id)
+            + this.resolvePaneMinSize(component, panes[rightIndex].id);
+        return Math.max(minPairSize, rootSize - dividerTotal - otherPaneSize);
     }
 
-    startResize(component, event) {
+    resolvePaneMinSize(component, paneId) {
+        let minSize = typeof component.getPaneMinSizePx === "function"
+            ? component.getPaneMinSizePx(paneId)
+            : null;
+        return Number.isFinite(minSize) ? minSize : 0;
+    }
+
+    resolvePaneMaxSize(component, paneId) {
+        let maxSize = typeof component.getPaneMaxSizePx === "function"
+            ? component.getPaneMaxSizePx(paneId)
+            : null;
+        return Number.isFinite(maxSize) ? maxSize : null;
+    }
+
+    startResize(component, event, handle = null) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
-        if (interaction == null || interaction.active != null) {
-            if (event != null) {
+        if (interaction == null || interaction.active != null || !(handle instanceof Element)) {
+            if (event != null && interaction != null && interaction.active != null) {
                 event.preventDefault();
                 event.stopPropagation();
             }
@@ -232,8 +280,23 @@ export default class SplitPaneUI extends ComponentUI {
             return false;
         }
 
-        let doc = event != null && event.currentTarget != null && event.currentTarget.ownerDocument != null
-            ? event.currentTarget.ownerDocument
+        let dividerIndex = Number.parseInt(handle.getAttribute("data-ym-divider-index"), 10);
+        if (!Number.isInteger(dividerIndex) || dividerIndex < 0) {
+            return false;
+        }
+
+        let paneElements = this.resolvePaneElements(component);
+        let panes = typeof component.getPaneDescriptors === "function"
+            ? component.getPaneDescriptors()
+            : [];
+        if (dividerIndex >= panes.length - 1
+            || !(paneElements[dividerIndex] instanceof Element)
+            || !(paneElements[dividerIndex + 1] instanceof Element)) {
+            return false;
+        }
+
+        let doc = handle.ownerDocument != null
+            ? handle.ownerDocument
             : typeof document !== "undefined"
                 ? document
                 : null;
@@ -244,12 +307,31 @@ export default class SplitPaneUI extends ComponentUI {
         let orientation = typeof component.getOrientation === "function"
             ? component.getOrientation()
             : "horizontal";
+        let leftPaneId = panes[dividerIndex].id;
+        let rightPaneId = panes[dividerIndex + 1].id;
+        let startLeftSize = resolvePaneElementSize(component, paneElements[dividerIndex], leftPaneId, orientation);
+        let startRightSize = resolvePaneElementSize(component, paneElements[dividerIndex + 1], rightPaneId, orientation);
+        let pairSize = this.resolveResizePairSize(
+            component,
+            paneElements,
+            dividerIndex,
+            dividerIndex + 1,
+            orientation,
+            startLeftSize,
+            startRightSize
+        );
+
         interaction.active = {
             document: doc,
+            handle: handle,
             orientation: orientation,
+            dividerIndex: dividerIndex,
+            leftPaneId: leftPaneId,
+            rightPaneId: rightPaneId,
+            pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
-            startSize: this.resolveStartSize(component),
-            bounds: this.resolveResizeBounds(component, orientation),
+            startLeftSize: startLeftSize,
+            startRightSize: startRightSize,
             move: (moveEvent) => this.moveResize(component, moveEvent),
             stop: (stopEvent) => this.stopResize(component, stopEvent)
         };
@@ -260,9 +342,7 @@ export default class SplitPaneUI extends ComponentUI {
         doc.addEventListener("mousemove", interaction.active.move);
         doc.addEventListener("mouseup", interaction.active.stop);
 
-        let handle = event != null ? event.currentTarget : null;
-        if (handle instanceof Element
-            && typeof handle.setPointerCapture === "function"
+        if (typeof handle.setPointerCapture === "function"
             && event != null
             && typeof event.pointerId === "number") {
             try {
@@ -279,43 +359,47 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
-    resolveResizeSize(component, event) {
+    resolveResizeSizes(component, event) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         let active = interaction != null ? interaction.active : null;
         if (active == null) {
             return null;
         }
 
-        let minSize = Number.isFinite(active.bounds != null ? active.bounds.minSize : null)
-            ? active.bounds.minSize
-            : (typeof component.getMinStartSizePx === "function"
-                ? component.getMinStartSizePx()
-                : SPLIT_PANE_MIN_PRIMARY_SIZE_PX);
-        let maxSize = Number.isFinite(active.bounds != null ? active.bounds.maxSize : null)
-            ? active.bounds.maxSize
-            : (typeof component.getMaxStartSizePx === "function"
-                ? component.getMaxStartSizePx()
-                : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX);
-        let delta = resolveEventClientCoordinate(event, active.orientation) - active.startCoordinate;
-        let normalizedSize = normalizeSplitPanePrimarySizePx(active.startSize + delta, {
-            minSizePx: minSize,
-            maxSizePx: maxSize
-        });
-        if (typeof normalizedSize === "undefined" || normalizedSize == null) {
-            return normalizedSize;
+        let minLeft = this.resolvePaneMinSize(component, active.leftPaneId);
+        let minRight = this.resolvePaneMinSize(component, active.rightPaneId);
+        let maxLeft = this.resolvePaneMaxSize(component, active.leftPaneId);
+        let maxRight = this.resolvePaneMaxSize(component, active.rightPaneId);
+        let minLeftBound = Number.isFinite(maxRight)
+            ? Math.max(minLeft, active.pairSize - maxRight)
+            : minLeft;
+        let maxLeftBound = active.pairSize - minRight;
+        if (Number.isFinite(maxLeft)) {
+            maxLeftBound = Math.min(maxLeftBound, maxLeft);
         }
+        maxLeftBound = Math.max(minLeftBound, maxLeftBound);
 
-        return clampNumber(normalizedSize, minSize, maxSize);
+        let delta = resolveEventClientCoordinate(event, active.orientation) - active.startCoordinate;
+        let nextLeftSize = clampNumber(Math.round(active.startLeftSize + delta), minLeftBound, maxLeftBound);
+        return [{
+            paneId: active.leftPaneId,
+            sizePx: nextLeftSize
+        }, {
+            paneId: active.rightPaneId,
+            sizePx: Math.max(minRight, active.pairSize - nextLeftSize)
+        }];
     }
 
     moveResize(component, event) {
-        let nextSize = this.resolveResizeSize(component, event);
-        if (typeof nextSize === "undefined" || nextSize == null) {
+        let paneSizes = this.resolveResizeSizes(component, event);
+        if (!Array.isArray(paneSizes)) {
             return false;
         }
 
-        if (typeof component.setPrimarySizePx === "function") {
-            component.setPrimarySizePx(nextSize);
+        for (let i = 0; i < paneSizes.length; i++) {
+            if (typeof component.setPaneSizePx === "function") {
+                component.setPaneSizePx(paneSizes[i].paneId, paneSizes[i].sizePx);
+            }
         }
 
         if (event != null) {
@@ -327,11 +411,13 @@ export default class SplitPaneUI extends ComponentUI {
 
     stopResize(component, event) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
-        let wasActive = interaction != null && interaction.active != null;
+        let active = interaction != null ? interaction.active : null;
+        let wasActive = active != null;
         this.moveResize(component, event);
+        let commitPayload = wasActive ? this.createResizeCommitPayload(component, active) : null;
         this.finishResize(component);
         if (wasActive) {
-            this.commitResize(component);
+            this.commitResize(component, commitPayload);
         }
         if (event != null) {
             event.preventDefault();
@@ -359,21 +445,92 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
-    commitResize(component) {
-        let sizePx = typeof component.getPrimarySizePx === "function"
-            ? component.getPrimarySizePx()
-            : null;
-        return Number.isFinite(sizePx) && typeof component.requestSetPrimarySizePx === "function"
-            ? component.requestSetPrimarySizePx(sizePx)
+    createResizeCommitPayload(component, active) {
+        if (active == null) {
+            return null;
+        }
+        return {
+            dividerIndex: active.dividerIndex,
+            paneSizes: [{
+                paneId: active.leftPaneId,
+                sizePx: typeof component.getPaneSizePx === "function"
+                    ? component.getPaneSizePx(active.leftPaneId)
+                    : null
+            }, {
+                paneId: active.rightPaneId,
+                sizePx: typeof component.getPaneSizePx === "function"
+                    ? component.getPaneSizePx(active.rightPaneId)
+                    : null
+            }]
+        };
+    }
+
+    commitResize(component, payload) {
+        return payload != null
+            && Number.isInteger(payload.dividerIndex)
+            && Array.isArray(payload.paneSizes)
+            && typeof component.requestResizeDivider === "function"
+            ? component.requestResizeDivider(payload.dividerIndex, payload.paneSizes)
             : false;
     }
 
     transform(component) {
         this.applyOrientationState(component);
-        this.applySizeConstraintState(component);
-        this.applyPrimarySizeState(component);
-        this.renderRoleChildren(component, "start");
-        this.renderRoleChildren(component, "end");
+        this.renderPaneStructure(component);
+        this.applyPaneStates(component);
+        this.renderPaneChildren(component);
+    }
+
+    renderPaneStructure(component) {
+        let html = component.getHtml();
+        let root = html != null && typeof html.get === "function" ? html.get() : null;
+        if (!(root instanceof Element)) {
+            return false;
+        }
+
+        let panes = typeof component.getPaneDescriptors === "function"
+            ? component.getPaneDescriptors()
+            : [];
+        let existingPanes = new Map();
+        Array.from(root.querySelectorAll('[data-ym-role="split-pane-pane"]')).forEach((pane) => {
+            if (pane instanceof Element) {
+                existingPanes.set(pane.getAttribute("data-ym-pane-id"), pane);
+            }
+        });
+        let existingDividers = Array.from(root.querySelectorAll('[data-ym-role="split-pane-divider"]'));
+
+        let fragment = root.ownerDocument.createDocumentFragment();
+        for (let i = 0; i < panes.length; i++) {
+            let pane = existingPanes.get(panes[i].id) || root.ownerDocument.createElement("section");
+            pane.className = "studio-split-pane__pane";
+            pane.setAttribute("data-ym-role", "split-pane-pane");
+            pane.setAttribute("data-ym-pane-id", panes[i].id);
+            pane.setAttribute("data-ym-pane-index", String(i));
+            fragment.appendChild(pane);
+
+            if (i < panes.length - 1) {
+                let divider = existingDividers.shift() || root.ownerDocument.createElement("div");
+                divider.className = "studio-split-pane__divider";
+                divider.setAttribute("data-ym-role", "split-pane-divider");
+                divider.setAttribute("data-ym-divider-index", String(i));
+                divider.setAttribute("data-dnd-no-drag", "");
+                divider.setAttribute("draggable", "false");
+                divider.setAttribute("aria-hidden", "true");
+                fragment.appendChild(divider);
+            }
+        }
+
+        root.replaceChildren(fragment);
+        return true;
+    }
+
+    renderPaneChildren(component) {
+        let panes = typeof component.getPaneDescriptors === "function"
+            ? component.getPaneDescriptors()
+            : [];
+        for (let i = 0; i < panes.length; i++) {
+            this.renderRoleChildren(component, toSplitPanePaneRole(panes[i].id));
+        }
     }
 
     renderRoleChildren(component, role) {
@@ -384,9 +541,11 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         let selector = this.getRoleSelector(component, role);
-        let container = rootElement.matches(selector)
+        let container = selector == null || selector === ""
             ? rootElement
-            : rootElement.querySelector(selector);
+            : rootElement.matches(selector)
+                ? rootElement
+                : rootElement.querySelector(selector);
         if (!(container instanceof Element)) {
             return false;
         }
@@ -413,7 +572,7 @@ export default class SplitPaneUI extends ComponentUI {
         return setUiValue(component.getHtml(), "orientation", orientation);
     }
 
-    applyPrimarySizeState(component) {
+    applyPaneStates(component) {
         let html = component.getHtml();
         let root = html != null && typeof html.get === "function"
             ? html.get()
@@ -422,44 +581,41 @@ export default class SplitPaneUI extends ComponentUI {
             return false;
         }
 
-        let sizePx = typeof component.getPrimarySizePx === "function"
-            ? component.getPrimarySizePx()
-            : null;
-        if (Number.isFinite(sizePx)) {
-            root.style.setProperty("--studio-split-pane-primary-size", sizePx + "px");
-            setStateFlag(html, "resized", true);
-        } else {
-            root.style.removeProperty("--studio-split-pane-primary-size");
-            setStateFlag(html, "resized", false);
+        let panes = typeof component.getPaneDescriptors === "function"
+            ? component.getPaneDescriptors()
+            : [];
+        let hasSizedPane = false;
+        for (let i = 0; i < panes.length; i++) {
+            let pane = root.querySelector(createPaneSelector(panes[i].id));
+            if (!(pane instanceof Element)) {
+                continue;
+            }
+            let sizePx = typeof component.getPaneSizePx === "function"
+                ? component.getPaneSizePx(panes[i].id)
+                : panes[i].sizePx;
+            let minSizePx = typeof component.getPaneMinSizePx === "function"
+                ? component.getPaneMinSizePx(panes[i].id)
+                : panes[i].minSizePx;
+            let maxSizePx = typeof component.getPaneMaxSizePx === "function"
+                ? component.getPaneMaxSizePx(panes[i].id)
+                : panes[i].maxSizePx;
+
+            pane.style.setProperty("--studio-split-pane-pane-min-size", (Number.isFinite(minSizePx) ? minSizePx : 0) + "px");
+            pane.style.setProperty(
+                "--studio-split-pane-pane-max-size",
+                Number.isFinite(maxSizePx) ? maxSizePx + "px" : "none"
+            );
+            if (Number.isFinite(sizePx)) {
+                pane.style.setProperty("--studio-split-pane-pane-size", sizePx + "px");
+                pane.setAttribute("data-ym-state-sized", "true");
+                hasSizedPane = true;
+            } else {
+                pane.style.removeProperty("--studio-split-pane-pane-size");
+                pane.removeAttribute("data-ym-state-sized");
+            }
         }
-        return true;
-    }
 
-    applySizeConstraintState(component) {
-        let html = component.getHtml();
-        let root = html != null && typeof html.get === "function"
-            ? html.get()
-            : null;
-        if (!(root instanceof Element)) {
-            return false;
-        }
-
-        let minStartSizePx = typeof component.getMinStartSizePx === "function"
-            ? component.getMinStartSizePx()
-            : SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX;
-        let minEndSizePx = typeof component.getMinEndSizePx === "function"
-            ? component.getMinEndSizePx()
-            : SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX;
-        let maxStartSizePx = typeof component.getMaxStartSizePx === "function"
-            ? component.getMaxStartSizePx()
-            : SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX;
-
-        root.style.setProperty("--studio-split-pane-min-start-size", minStartSizePx + "px");
-        root.style.setProperty("--studio-split-pane-min-end-size", minEndSizePx + "px");
-        root.style.setProperty(
-            "--studio-split-pane-max-start-size",
-            Number.isFinite(maxStartSizePx) ? maxStartSizePx + "px" : "100%"
-        );
+        setStateFlag(html, "resized", hasSizedPane);
         return true;
     }
 
@@ -467,13 +623,16 @@ export default class SplitPaneUI extends ComponentUI {
         let name = propertyEvent.getPropertyName();
         if (name === "SPLIT_PANE_ORIENTATION_CHANGED") {
             this.applyOrientationState(propertyEvent.getSource());
-        } else if (name === "SPLIT_PANE_PRIMARY_SIZE_CHANGED") {
-            this.applyPrimarySizeState(propertyEvent.getSource());
-        } else if (name === "SPLIT_PANE_MIN_START_SIZE_CHANGED"
+        } else if (name === "SPLIT_PANE_PANES_CHANGED") {
+            this.transform(propertyEvent.getSource());
+        } else if (name === "SPLIT_PANE_PANE_SIZE_CHANGED"
+            || name === "SPLIT_PANE_PANE_MIN_SIZE_CHANGED"
+            || name === "SPLIT_PANE_PANE_MAX_SIZE_CHANGED"
+            || name === "SPLIT_PANE_PRIMARY_SIZE_CHANGED"
+            || name === "SPLIT_PANE_MIN_START_SIZE_CHANGED"
             || name === "SPLIT_PANE_MIN_END_SIZE_CHANGED"
             || name === "SPLIT_PANE_MAX_START_SIZE_CHANGED") {
-            this.applySizeConstraintState(propertyEvent.getSource());
-            this.applyPrimarySizeState(propertyEvent.getSource());
+            this.applyPaneStates(propertyEvent.getSource());
         }
     }
 

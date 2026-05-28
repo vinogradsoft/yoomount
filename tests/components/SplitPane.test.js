@@ -37,6 +37,10 @@ function createEnvironment(config) {
     };
 }
 
+function getSplitPanePane(root, paneId) {
+    return root.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]');
+}
+
 describe("SplitPane", () => {
 
     it("owns start and end panes through root component roles", () => {
@@ -51,8 +55,44 @@ describe("SplitPane", () => {
         let root = splitPane.getHtml().get();
         expect(splitPane.getStartComponents()).toEqual([start]);
         expect(splitPane.getEndComponents()).toEqual([end]);
-        expect(root.querySelector('[data-ym-role="split-pane-start"]').contains(start.getHtml().get())).toBe(true);
-        expect(root.querySelector('[data-ym-role="split-pane-end"]').contains(end.getHtml().get())).toBe(true);
+        expect(root.querySelectorAll('[data-ym-role="split-pane-pane"]')).toHaveLength(2);
+        expect(root.querySelectorAll('[data-ym-role="split-pane-divider"]')).toHaveLength(1);
+        expect(getSplitPanePane(root, "start").contains(start.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "end").contains(end.getHtml().get())).toBe(true);
+    });
+
+    it("owns arbitrary pane ids without nested binary split panes", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                sizePx: 520,
+                minSizePx: 320
+            }, {
+                id: "preview",
+                minSizePx: 240
+            }, {
+                id: "inspector",
+                minSizePx: 180
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let inspector = new TabbedPane();
+
+        splitPane.addTo("pane:workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.addTo("inspector", inspector);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        expect(root.querySelectorAll('[data-ym-role="split-pane-pane"]')).toHaveLength(3);
+        expect(root.querySelectorAll('[data-ym-role="split-pane-divider"]')).toHaveLength(2);
+        expect(getSplitPanePane(root, "workspace").contains(workspace.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "preview").contains(preview.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "inspector").contains(inspector.getHtml().get())).toBe(true);
+        expect(splitPane.getPaneComponents("workspace")).toEqual([workspace]);
+        expect(splitPane.getPaneComponents("preview")).toEqual([preview]);
+        expect(splitPane.getPaneComponents("inspector")).toEqual([inspector]);
     });
 
     it("roundtrips orientation, size constraints and nested panes through config", () => {
@@ -78,24 +118,34 @@ describe("SplitPane", () => {
         expect(config).toMatchObject({
             component: "SplitPane",
             state: {
-                primarySizePx: 320,
-                minStartSizePx: 160,
-                minEndSizePx: 220,
-                maxStartSizePx: 900
+                panes: [{
+                    id: "start",
+                    sizePx: 320,
+                    minSizePx: 160,
+                    maxSizePx: 900
+                }, {
+                    id: "end",
+                    minSizePx: 220
+                }]
             },
             children: [{
                 component: "SplitPane",
-                role: "start",
+                role: "pane:start",
                 state: {
                     orientation: "vertical",
-                    primarySizePx: 180,
-                    minStartSizePx: 120,
-                    minEndSizePx: 140,
-                    maxStartSizePx: 620
+                    panes: [{
+                        id: "start",
+                        sizePx: 180,
+                        minSizePx: 120,
+                        maxSizePx: 620
+                    }, {
+                        id: "end",
+                        minSizePx: 140
+                    }]
                 }
             }, {
                 component: "TabbedPane",
-                role: "end"
+                role: "pane:end"
             }]
         });
 
@@ -123,11 +173,13 @@ describe("SplitPane", () => {
             maxStartSizePx: 760
         });
         let root = splitPane.getHtml().get();
+        let startPane = getSplitPanePane(root, "start");
+        let endPane = getSplitPanePane(root, "end");
 
-        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("320px");
-        expect(root.style.getPropertyValue("--studio-split-pane-min-start-size")).toBe("140px");
-        expect(root.style.getPropertyValue("--studio-split-pane-min-end-size")).toBe("210px");
-        expect(root.style.getPropertyValue("--studio-split-pane-max-start-size")).toBe("760px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("320px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-min-size")).toBe("140px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-max-size")).toBe("760px");
+        expect(endPane.style.getPropertyValue("--studio-split-pane-pane-min-size")).toBe("210px");
     });
 
     it("requests split pane resize and orientation through semantic commands when sender is available", () => {
@@ -162,7 +214,10 @@ describe("SplitPane", () => {
                         instanceId: "workspaceSplit"
                     },
                     dividerIndex: 0,
-                    primarySizePx: 413
+                    paneSizes: [{
+                        paneId: "start",
+                        sizePx: 413
+                    }]
                 }
             }
         });
@@ -184,9 +239,9 @@ describe("SplitPane", () => {
 
     it("resizes through the divider without recording pointer movement as commands", () => {
         let splitPane = new SplitPane();
-        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
         let root = splitPane.getHtml().get();
-        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = getSplitPanePane(root, "start");
         let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
 
         startPane.getBoundingClientRect = () => ({width: 240, height: 180});
@@ -206,7 +261,7 @@ describe("SplitPane", () => {
         }));
 
         expect(splitPane.getPrimarySizePx()).toBe(290);
-        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("290px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("290px");
         expect(root.getAttribute("data-ym-state-resizing")).toBe("true");
 
         document.dispatchEvent(new MouseEvent("mouseup", {
@@ -215,8 +270,79 @@ describe("SplitPane", () => {
             cancelable: true
         }));
 
-        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(290);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 290
+        }, {
+            paneId: "end",
+            sizePx: 190
+        }]);
         expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
+    it("resizes the adjacent panes for a non-first divider", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                sizePx: 300,
+                minSizePx: 120
+            }, {
+                id: "preview",
+                sizePx: 200,
+                minSizePx: 80
+            }, {
+                id: "inspector",
+                sizePx: 220,
+                minSizePx: 90
+            }]
+        });
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let previewPane = getSplitPanePane(root, "preview");
+        let inspectorPane = getSplitPanePane(root, "inspector");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="1"]');
+
+        previewPane.getBoundingClientRect = () => ({width: 200, height: 180});
+        inspectorPane.getBoundingClientRect = () => ({width: 220, height: 180});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 200,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 250,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPaneSizePx("workspace")).toBe(300);
+        expect(splitPane.getPaneSizePx("preview")).toBe(250);
+        expect(splitPane.getPaneSizePx("inspector")).toBe(170);
+        expect(previewPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("250px");
+        expect(inspectorPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("170px");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 250,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestResizeDivider).toHaveBeenCalledWith(1, [{
+            paneId: "preview",
+            sizePx: 250
+        }, {
+            paneId: "inspector",
+            sizePx: 170
+        }]);
 
         splitPane.removeFromDocument();
         if (root.parentNode != null) {
@@ -226,9 +352,9 @@ describe("SplitPane", () => {
 
     it("keeps the secondary pane reachable when the divider is dragged past the container edge", () => {
         let splitPane = new SplitPane();
-        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
         let root = splitPane.getHtml().get();
-        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = getSplitPanePane(root, "start");
         let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
 
         root.getBoundingClientRect = () => ({width: 500, height: 240});
@@ -250,7 +376,7 @@ describe("SplitPane", () => {
         }));
 
         expect(splitPane.getPrimarySizePx()).toBe(414);
-        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("414px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("414px");
 
         document.dispatchEvent(new MouseEvent("mouseup", {
             clientX: 900,
@@ -258,7 +384,13 @@ describe("SplitPane", () => {
             cancelable: true
         }));
 
-        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(414);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 414
+        }, {
+            paneId: "end",
+            sizePx: 80
+        }]);
 
         splitPane.removeFromDocument();
         if (root.parentNode != null) {
@@ -271,9 +403,9 @@ describe("SplitPane", () => {
             primarySizePx: 1000,
             minEndSizePx: 120
         });
-        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
         let root = splitPane.getHtml().get();
-        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = getSplitPanePane(root, "start");
         let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
 
         root.getBoundingClientRect = () => ({width: 500, height: 240});
@@ -295,7 +427,7 @@ describe("SplitPane", () => {
         }));
 
         expect(splitPane.getPrimarySizePx()).toBe(354);
-        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("354px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("354px");
 
         document.dispatchEvent(new MouseEvent("mouseup", {
             clientX: 80,
@@ -303,7 +435,13 @@ describe("SplitPane", () => {
             cancelable: true
         }));
 
-        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(354);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 354
+        }, {
+            paneId: "end",
+            sizePx: 140
+        }]);
 
         splitPane.removeFromDocument();
         if (root.parentNode != null) {
@@ -317,9 +455,9 @@ describe("SplitPane", () => {
             minEndSizePx: 180,
             maxStartSizePx: 360
         });
-        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
         let root = splitPane.getHtml().get();
-        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = getSplitPanePane(root, "start");
         let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
 
         root.getBoundingClientRect = () => ({width: 500, height: 240});
@@ -341,7 +479,7 @@ describe("SplitPane", () => {
         }));
 
         expect(splitPane.getPrimarySizePx()).toBe(314);
-        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("314px");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("314px");
 
         document.dispatchEvent(new MouseEvent("mousemove", {
             clientX: -900,
@@ -357,7 +495,13 @@ describe("SplitPane", () => {
             cancelable: true
         }));
 
-        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(160);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 160
+        }, {
+            paneId: "end",
+            sizePx: 334
+        }]);
 
         splitPane.removeFromDocument();
         if (root.parentNode != null) {
@@ -369,9 +513,9 @@ describe("SplitPane", () => {
         let splitPane = new SplitPane({
             minEndSizePx: 10
         });
-        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
         let root = splitPane.getHtml().get();
-        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = getSplitPanePane(root, "start");
         let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
 
         root.getBoundingClientRect = () => ({width: 2600, height: 240});
@@ -394,7 +538,7 @@ describe("SplitPane", () => {
 
         expect(splitPane.getMaxStartSizePx()).toBe(null);
         expect(splitPane.getPrimarySizePx()).toBe(2584);
-        expect(root.style.getPropertyValue("--studio-split-pane-max-start-size")).toBe("100%");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-max-size")).toBe("none");
 
         document.dispatchEvent(new MouseEvent("mouseup", {
             clientX: 3000,
@@ -402,7 +546,13 @@ describe("SplitPane", () => {
             cancelable: true
         }));
 
-        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(2584);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 2584
+        }, {
+            paneId: "end",
+            sizePx: 10
+        }]);
 
         splitPane.removeFromDocument();
         if (root.parentNode != null) {

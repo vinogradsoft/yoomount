@@ -2614,9 +2614,9 @@
         palettes.setPanelWidthPx(520);
 
         let splitRoot = splitPane.getHtml().get();
-        let startPane = splitRoot.querySelector('[data-ym-role="split-pane-start"]');
+        let startPane = splitRoot.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="start"]');
         let divider = splitRoot.querySelector('[data-ym-role="split-pane-divider"]');
-        let endPane = splitRoot.querySelector('[data-ym-role="split-pane-end"]');
+        let endPane = splitRoot.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="end"]');
 
         await waitFor(function () {
             let splitRect = getRectSnapshot(splitRoot);

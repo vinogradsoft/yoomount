@@ -8,6 +8,35 @@ import {
     normalizeSplitPaneOrientation
 } from "../SplitPaneModel";
 
+function normalizePaneSizeEntries(component, paneSizes) {
+    if (!Array.isArray(paneSizes) || paneSizes.length < 1) {
+        return null;
+    }
+
+    let seen = new Set();
+    let result = [];
+    for (let i = 0; i < paneSizes.length; i++) {
+        let entry = paneSizes[i];
+        if (entry == null || typeof entry !== "object" || Array.isArray(entry)) {
+            return null;
+        }
+        let paneId = typeof entry.paneId === "string" ? entry.paneId : null;
+        if (paneId == null || seen.has(paneId) || component == null || typeof component.normalizePaneSizePx !== "function") {
+            return null;
+        }
+        let sizePx = component.normalizePaneSizePx(paneId, entry.sizePx);
+        if (typeof sizePx === "undefined" || sizePx == null) {
+            return null;
+        }
+        seen.add(paneId);
+        result.push({
+            paneId: paneId,
+            sizePx: sizePx
+        });
+    }
+    return result;
+}
+
 export default class SplitPaneTransportAdapter extends ComponentTransportAdapter {
 
     constructor(component) {
@@ -47,20 +76,17 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
     acceptResize(event) {
         let component = this.getComponent();
         let payload = this.resolveIntentMeta(event);
-        let hasPrimarySizePx = payload != null && Object.prototype.hasOwnProperty.call(payload, "primarySizePx");
-        let normalizedSizePx = hasPrimarySizePx && component != null && typeof component.normalizePrimarySizePx === "function"
-            ? component.normalizePrimarySizePx(payload.primarySizePx)
-            : undefined;
-        if (typeof normalizedSizePx === "undefined"
+        let normalizedEntries = normalizePaneSizeEntries(
+            component,
+            payload != null ? payload.paneSizes : null
+        );
+        if (normalizedEntries == null
             || component == null
-            || typeof component.setPrimarySizePx !== "function") {
+            || typeof component.applyPaneSizes !== "function") {
             return false;
         }
 
-        return typeof component.getPrimarySizePx === "function"
-            && component.getPrimarySizePx() === normalizedSizePx
-            ? true
-            : component.setPrimarySizePx(normalizedSizePx);
+        return component.applyPaneSizes(normalizedEntries);
     }
 
     acceptSetOrientation(event) {

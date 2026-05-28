@@ -220,18 +220,23 @@ should provide that behavior inside `slot-content` with its own markup/CSS.
 
 Required roles:
 - `split-pane-root`
-- `split-pane-start`
 - `split-pane-divider`
-- `split-pane-end`
+- `split-pane-pane`
 
 Child projection roles:
-- `start -> [data-ym-role="split-pane-start"]`
-- `end -> [data-ym-role="split-pane-end"]`
+- `pane:<id> -> [data-ym-role="split-pane-pane"][data-ym-pane-id="<id>"]`
 
-`split-pane-divider` is reserved for split-pane resize interaction. Templates
-must keep it pointer-accessible. The live gesture is local rendering
-interaction; the final primary pane size lives on the component state/config and
-is handled through the root component API.
+The default two-pane layout uses pane ids `start` and `end`, so `start` and
+`end` are accepted by the root component API as default pane ids. Saved layout
+config should use explicit `pane:<id>` child roles.
+
+`split-pane-pane` and `split-pane-divider` are generated from the component pane
+descriptors. Templates must provide `split-pane-root`; the built-in UI owns the
+dynamic pane/divider structure so changing pane count does not require replacing
+the whole component subtree. `split-pane-divider` is reserved for split-pane
+resize interaction. The live gesture is local rendering interaction; final pane
+sizes live on the component state/config and are handled through the root
+component API.
 
 ### Tool
 

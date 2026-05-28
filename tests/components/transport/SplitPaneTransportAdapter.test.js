@@ -47,7 +47,10 @@ describe("SplitPaneTransportAdapter", () => {
 
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
             meta: {
-                primarySizePx: 360.4
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: 360.4
+                }]
             }
         })).toBe(true);
         expect(splitPane.getPrimarySizePx()).toBe(360);
@@ -61,7 +64,10 @@ describe("SplitPaneTransportAdapter", () => {
 
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
             meta: {
-                primarySizePx: "wide"
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: "wide"
+                }]
             }
         })).toBe(false);
         expect(splitPane.getPrimarySizePx()).toBe(360);
@@ -84,21 +90,30 @@ describe("SplitPaneTransportAdapter", () => {
 
         expect(resize({
             meta: {
-                primarySizePx: 100
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: 100
+                }]
             }
         })).toBe(true);
         expect(splitPane.getPrimarySizePx()).toBe(160);
 
         expect(resize({
             meta: {
-                primarySizePx: 100
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: 100
+                }]
             }
         })).toBe(true);
         expect(splitPane.getPrimarySizePx()).toBe(160);
 
         expect(resize({
             meta: {
-                primarySizePx: 999
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: 999
+                }]
             }
         })).toBe(true);
         expect(splitPane.getPrimarySizePx()).toBe(420);
@@ -110,7 +125,10 @@ describe("SplitPaneTransportAdapter", () => {
 
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_RESIZE]({
             payload: {
-                primarySizePx: 360
+                paneSizes: [{
+                    paneId: "start",
+                    sizePx: 360
+                }]
             }
         })).toBe(false);
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_ORIENTATION]({

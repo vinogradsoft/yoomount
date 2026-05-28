@@ -2058,11 +2058,16 @@ describe("PlatformBootstrap", () => {
                         room: "workspace.layout"
                     },
                     state: {
-                        primarySizePx: 520
+                        panes: [{
+                            id: "start",
+                            sizePx: 520
+                        }, {
+                            id: "end"
+                        }]
                     },
                     children: [{
                         component: "TabbedPane",
-                        role: "start",
+                        role: "pane:start",
                         runtime: {
                             pluginId: "WorkspaceTabs",
                             instanceId: "workspaceTabs",
@@ -2070,7 +2075,7 @@ describe("PlatformBootstrap", () => {
                         }
                     }, {
                         component: "SplitPane",
-                        role: "end",
+                        role: "pane:end",
                         runtime: {
                             pluginId: "InspectorSplit",
                             instanceId: "inspectorSplit",
@@ -2078,11 +2083,16 @@ describe("PlatformBootstrap", () => {
                         },
                         state: {
                             orientation: "vertical",
-                            primarySizePx: 260
+                            panes: [{
+                                id: "start",
+                                sizePx: 260
+                            }, {
+                                id: "end"
+                            }]
                         },
                         children: [{
                             component: "ProjectPanel",
-                            role: "start",
+                            role: "pane:start",
                             runtime: {
                                 pluginId: "InspectorTop",
                                 instanceId: "inspectorTop",
@@ -2090,7 +2100,7 @@ describe("PlatformBootstrap", () => {
                             }
                         }, {
                             component: "ExternalPluginHost",
-                            role: "end",
+                            role: "pane:end",
                             runtime: {
                                 pluginId: "InspectorPluginHost",
                                 instanceId: "inspectorPluginHost",
@@ -2153,11 +2163,16 @@ describe("PlatformBootstrap", () => {
                 room: "workspace.layout"
             },
             state: {
-                primarySizePx: 520
+                panes: [{
+                    id: "start",
+                    sizePx: 520
+                }, {
+                    id: "end"
+                }]
             },
             children: [{
                 component: "TabbedPane",
-                role: "start",
+                role: "pane:start",
                 runtime: {
                     pluginId: "WorkspaceTabs",
                     instanceId: "workspaceTabs",
@@ -2165,7 +2180,7 @@ describe("PlatformBootstrap", () => {
                 }
             }, {
                 component: "SplitPane",
-                role: "end",
+                role: "pane:end",
                 runtime: {
                     pluginId: "InspectorSplit",
                     instanceId: "inspectorSplit",
@@ -2173,11 +2188,16 @@ describe("PlatformBootstrap", () => {
                 },
                 state: {
                     orientation: "vertical",
-                    primarySizePx: 260
+                    panes: [{
+                        id: "start",
+                        sizePx: 260
+                    }, {
+                        id: "end"
+                    }]
                 },
                 children: [{
                     component: "ProjectPanel",
-                    role: "start",
+                    role: "pane:start",
                     runtime: {
                         pluginId: "InspectorTop",
                         instanceId: "inspectorTop",
@@ -2185,7 +2205,7 @@ describe("PlatformBootstrap", () => {
                     }
                 }, {
                     component: "ExternalPluginHost",
-                    role: "end",
+                    role: "pane:end",
                     runtime: {
                         pluginId: "InspectorPluginHost",
                         instanceId: "inspectorPluginHost",

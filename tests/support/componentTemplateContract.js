@@ -41,7 +41,7 @@ export function createComponentTemplateCases(components = {}) {
     }, {
         typeName: "SplitPane",
         create: () => new components.SplitPane(),
-        roles: ["split-pane-root", "split-pane-start", "split-pane-divider", "split-pane-end"]
+        roles: ["split-pane-root", "split-pane-pane", "split-pane-divider"]
     }, {
         typeName: "Tool",
         create: () => new components.Tool(),

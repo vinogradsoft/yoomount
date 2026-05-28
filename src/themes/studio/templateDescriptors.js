@@ -100,12 +100,9 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
     },
     SplitPane: {
         html: splitPaneContainer,
-        roles: {
-            start: '[data-ym-role="split-pane-start"]',
-            end:   '[data-ym-role="split-pane-end"]'
-        },
-        defaultRole: "start",
-        requiredRoles: ["split-pane-root", "split-pane-start", "split-pane-divider", "split-pane-end"]
+        roles: {},
+        defaultRole: "pane:start",
+        requiredRoles: ["split-pane-root"]
     },
     Tool: {
         html: toolContainer,
