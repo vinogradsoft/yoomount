@@ -157,13 +157,6 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     resolveStartSize(component) {
-        let configuredSize = typeof component.getPrimarySizePx === "function"
-            ? component.getPrimarySizePx()
-            : null;
-        if (Number.isFinite(configuredSize)) {
-            return configuredSize;
-        }
-
         let root = component.getHtml() != null && typeof component.getHtml().get === "function"
             ? component.getHtml().get()
             : null;
@@ -174,8 +167,15 @@ export default class SplitPaneUI extends ComponentUI {
             ? component.getOrientation()
             : "horizontal";
         let measuredSize = resolveRectPrimarySize(startPane, orientation);
-        return Number.isFinite(measuredSize)
-            ? measuredSize
+        if (Number.isFinite(measuredSize)) {
+            return measuredSize;
+        }
+
+        let configuredSize = typeof component.getPrimarySizePx === "function"
+            ? component.getPrimarySizePx()
+            : null;
+        return Number.isFinite(configuredSize)
+            ? configuredSize
             : SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX;
     }
 

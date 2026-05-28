@@ -266,6 +266,51 @@ describe("SplitPane", () => {
         }
     });
 
+    it("starts divider resize from the visible pane size when the model size is clamped by layout", () => {
+        let splitPane = new SplitPane({
+            primarySizePx: 1000,
+            minEndSizePx: 120
+        });
+        let requestSetPrimarySizePx = vi.spyOn(splitPane, "requestSetPrimarySizePx");
+        let root = splitPane.getHtml().get();
+        let startPane = root.querySelector('[data-ym-role="split-pane-start"]');
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        root.getBoundingClientRect = () => ({width: 500, height: 240});
+        startPane.getBoundingClientRect = () => ({width: 374, height: 180});
+        divider.getBoundingClientRect = () => ({width: 6, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 80,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(354);
+        expect(root.style.getPropertyValue("--studio-split-pane-primary-size")).toBe("354px");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 80,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetPrimarySizePx).toHaveBeenCalledWith(354);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("uses configured start/end bounds when resizing with the divider", () => {
         let splitPane = new SplitPane({
             minStartSizePx: 160,
