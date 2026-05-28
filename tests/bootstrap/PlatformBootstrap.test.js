@@ -26,6 +26,10 @@ import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import {
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE
+} from "../../src/components/SplitPaneIntentNames.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import ThemeManager from "../../src/components/ui/ThemeManager.js";
@@ -2775,6 +2779,256 @@ describe("PlatformBootstrap", () => {
             source: "recorded-left"
         });
         expect(rightPanel.lastRefreshPayload).toBeUndefined();
+    });
+
+    it("records and replays dynamic split pane topology within the targeted room branch", async () => {
+        let logKey = "__SPLIT_TOPOLOGY_REPLAY_LOG__";
+        let jsonObject = {
+            name: "split-topology-replay-env",
+            theme: {
+                templatePack: "studio"
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            automation: {
+                recordReplay: {
+                    recorder: {
+                        enabled: true,
+                        mode: "macro-record",
+                        allow: [
+                            SPLIT_PANE_INSERT_PANE,
+                            SPLIT_PANE_REMOVE_PANE
+                        ],
+                        allowRooms: ["workspace.left"],
+                        logKey: logKey
+                    },
+                    replay: {
+                        allow: [
+                            SPLIT_PANE_INSERT_PANE,
+                            SPLIT_PANE_REMOVE_PANE
+                        ],
+                        allowRooms: ["workspace.left"],
+                        delayMs: 0
+                    }
+                }
+            },
+            layout: {
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "leftSplit",
+                        room: "workspace.left.layout"
+                    },
+                    state: {
+                        panes: [{
+                            id: "start",
+                            sizePx: 420
+                        }, {
+                            id: "end"
+                        }]
+                    }
+                }, {
+                    component: "SplitPane",
+                    role: "right",
+                    runtime: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "rightSplit",
+                        room: "workspace.right.layout"
+                    },
+                    state: {
+                        panes: [{
+                            id: "start",
+                            sizePx: 260
+                        }, {
+                            id: "end"
+                        }]
+                    }
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            queueTransportFactory() {
+                return createSynchronousQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let leftParticipant = runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceSplit",
+            instanceId: "leftSplit"
+        });
+        let rightParticipant = runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceSplit",
+            instanceId: "rightSplit"
+        });
+        let leftSplit = leftParticipant.getComponent();
+        let rightSplit = rightParticipant.getComponent();
+
+        expect(leftSplit.getPaneIds()).toEqual(["start", "end"]);
+        expect(rightSplit.getPaneIds()).toEqual(["start", "end"]);
+        expect(runtime.bus.getMessageRouter().getRouteDiagnostics({
+            name: SPLIT_PANE_INSERT_PANE,
+            family: "command",
+            room: "workspace.left.layout",
+            meta: {
+                target: {
+                    pluginId: "WorkspaceSplit",
+                    instanceId: "leftSplit"
+                }
+            }
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            owner: {
+                pluginId: "WorkspaceSplit",
+                instanceId: "leftSplit"
+            }
+        });
+
+        expect(leftSplit.requestInsertPane("preview", 1, {
+            sizePx: 300,
+            minSizePx: 140
+        })).toBe(true);
+        expect(rightSplit.requestInsertPane("details", 1, {
+            sizePx: 180,
+            minSizePx: 120
+        })).toBe(true);
+        expect(leftSplit.requestRemovePane("preview")).toBe(true);
+
+        let records = runtime.bus.getRecordReplayLog(logKey);
+
+        expect(leftSplit.getPaneIds()).toEqual(["start", "end"]);
+        expect(rightSplit.getPaneIds()).toEqual(["start", "details", "end"]);
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            SPLIT_PANE_INSERT_PANE,
+            SPLIT_PANE_REMOVE_PANE
+        ]);
+        expect(records[0]).toMatchObject({
+            normalizedName: SPLIT_PANE_INSERT_PANE,
+            family: "command",
+            room: "workspace.left.layout",
+            recordable: true,
+            replayable: true,
+            raw: {
+                body: {
+                    meta: {
+                        target: {
+                            pluginId: "WorkspaceSplit",
+                            instanceId: "leftSplit"
+                        },
+                        pane: {
+                            id: "preview",
+                            sizePx: 300,
+                            minSizePx: 140
+                        },
+                        index: 1
+                    }
+                }
+            }
+        });
+        expect(records[1]).toMatchObject({
+            normalizedName: SPLIT_PANE_REMOVE_PANE,
+            room: "workspace.left.layout",
+            raw: {
+                body: {
+                    meta: {
+                        target: {
+                            pluginId: "WorkspaceSplit",
+                            instanceId: "leftSplit"
+                        },
+                        paneId: "preview"
+                    }
+                }
+            }
+        });
+
+        runtime.bus.setRecorderConfig(null);
+
+        let insertPreflight = createBusReplayPreflight(runtime.bus, [records[0]]);
+        let insertReplay = await replayBusRecords(runtime.bus, [records[0]]);
+
+        expect(insertPreflight).toMatchObject({
+            ok: true,
+            replayableCount: 1,
+            routeDiagnostics: [{
+                normalizedName: SPLIT_PANE_INSERT_PANE,
+                room: "workspace.left.layout",
+                route: {
+                    routeFound: true,
+                    routeType: "owner",
+                    owner: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "leftSplit"
+                    }
+                }
+            }]
+        });
+        expect(insertReplay).toMatchObject({
+            ok: true,
+            replayedCount: 1,
+            replayedNames: [SPLIT_PANE_INSERT_PANE]
+        });
+        expect(leftSplit.getPaneIds()).toEqual(["start", "preview", "end"]);
+        expect(rightSplit.getPaneIds()).toEqual(["start", "details", "end"]);
+
+        let removeReplay = await replayBusRecords(runtime.bus, [records[1]]);
+
+        expect(removeReplay).toMatchObject({
+            ok: true,
+            replayedCount: 1,
+            replayedNames: [SPLIT_PANE_REMOVE_PANE]
+        });
+        expect(leftSplit.getPaneIds()).toEqual(["start", "end"]);
+        expect(rightSplit.getPaneIds()).toEqual(["start", "details", "end"]);
+
+        let exported = runtime.frame.toConfig();
+
+        expect(exported).not.toHaveProperty("children");
+        expect(exported.layout.children).toHaveLength(2);
+        expect(exported.layout.children[0]).toMatchObject({
+            component: "SplitPane",
+            role: "center",
+            runtime: {
+                pluginId: "WorkspaceSplit",
+                instanceId: "leftSplit",
+                room: "workspace.left.layout"
+            },
+            state: {
+                panes: [{
+                    id: "start",
+                    sizePx: 420
+                }, {
+                    id: "end"
+                }]
+            }
+        });
+        expect(exported.layout.children[1]).toMatchObject({
+            component: "SplitPane",
+            role: "right",
+            runtime: {
+                pluginId: "WorkspaceSplit",
+                instanceId: "rightSplit",
+                room: "workspace.right.layout"
+            },
+            state: {
+                panes: [{
+                    id: "start",
+                    sizePx: 260
+                }, {
+                    id: "details",
+                    sizePx: 180,
+                    minSizePx: 120
+                }, {
+                    id: "end"
+                }]
+            }
+        });
     });
 
     it("applies registered room-branch replay presets to nested split pane runtime flow", async () => {
