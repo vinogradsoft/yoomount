@@ -2702,6 +2702,161 @@
         return report;
     }
 
+    async function t6SplitPaneDynamicTopology() {
+        let yoomount = await getYoomount();
+        let rootId = 't6-split-pane-dynamic-topology-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let root = host.root;
+        let frame = host.frame;
+        let splitPane = new yoomount.components.SplitPane();
+        let startTabs = new yoomount.components.TabbedPane();
+        let endTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+
+        addSmokeTab(startTabs, null, {title: 'Start'});
+        addSmokeTab(endTabs, null, {title: 'End'});
+        addSmokeTab(previewTabs, null, {title: 'Preview'});
+        splitPane.addTo('start', startTabs);
+        splitPane.addTo('end', endTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {
+            width: '720px',
+            height: '260px'
+        });
+
+        let splitRoot = splitPane.getHtml().get();
+
+        function getPane(paneId) {
+            return splitRoot.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]');
+        }
+
+        function getPaneIds() {
+            return Array.from(splitRoot.querySelectorAll('[data-ym-role="split-pane-pane"]'))
+                .map(function (pane) {
+                    return pane.getAttribute('data-ym-pane-id');
+                });
+        }
+
+        function getDividerIndexes() {
+            return Array.from(splitRoot.querySelectorAll('[data-ym-role="split-pane-divider"]'))
+                .map(function (divider) {
+                    return divider.getAttribute('data-ym-divider-index');
+                });
+        }
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,end' &&
+                getPane('start') instanceof Element &&
+                getPane('end') instanceof Element &&
+                getPane('start').contains(startTabs.getHtml().get()) &&
+                getPane('end').contains(endTabs.getHtml().get());
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane dynamic topology initial'
+        });
+
+        let initialPaneIds = getPaneIds();
+        let initialDividerIndexes = getDividerIndexes();
+
+        let inserted = splitPane.requestInsertPane('preview', 1, {
+            sizePx: 240,
+            minSizePx: 120,
+            maxSizePx: 640
+        });
+        splitPane.addTo('preview', previewTabs);
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,preview,end' &&
+                getPane('preview') instanceof Element &&
+                getPane('preview').contains(previewTabs.getHtml().get());
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane dynamic topology insert'
+        });
+
+        let previewPane = getPane('preview');
+        let afterInsertPaneIds = getPaneIds();
+        let afterInsertDividerIndexes = getDividerIndexes();
+        let previewSize = previewPane.style.getPropertyValue('--studio-split-pane-pane-size');
+        let previewMinSize = previewPane.style.getPropertyValue('--studio-split-pane-pane-min-size');
+        let previewMaxSize = previewPane.style.getPropertyValue('--studio-split-pane-pane-max-size');
+        let startChildAfterInsert = getPane('start').contains(startTabs.getHtml().get());
+        let endChildAfterInsert = getPane('end').contains(endTabs.getHtml().get());
+        let previewChildAttached = previewPane.contains(previewTabs.getHtml().get());
+
+        let removedPreviewChild = splitPane.removeComponent(previewTabs) === previewTabs;
+        let removed = splitPane.requestRemovePane('preview');
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,end' && getPane('preview') == null;
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane dynamic topology remove'
+        });
+
+        let afterRemovePaneIds = getPaneIds();
+        let afterRemoveDividerIndexes = getDividerIndexes();
+        let startChildAfterRemove = getPane('start').contains(startTabs.getHtml().get());
+        let endChildAfterRemove = getPane('end').contains(endTabs.getHtml().get());
+        let config = splitPane.toConfig();
+
+        let report = {
+            initialPaneIds: initialPaneIds,
+            initialDividerIndexes: initialDividerIndexes,
+            inserted: inserted,
+            afterInsertPaneIds: afterInsertPaneIds,
+            afterInsertDividerIndexes: afterInsertDividerIndexes,
+            previewSize: previewSize,
+            previewMinSize: previewMinSize,
+            previewMaxSize: previewMaxSize,
+            startChildAfterInsert: startChildAfterInsert,
+            endChildAfterInsert: endChildAfterInsert,
+            previewChildAttached: previewChildAttached,
+            removedPreviewChild: removedPreviewChild,
+            removed: removed,
+            afterRemovePaneIds: afterRemovePaneIds,
+            afterRemoveDividerIndexes: afterRemoveDividerIndexes,
+            startChildAfterRemove: startChildAfterRemove,
+            endChildAfterRemove: endChildAfterRemove,
+            configHasDefaultPaneState: config.state == null,
+            configPaneIds: config.state && Array.isArray(config.state.panes)
+                ? config.state.panes.map(function (pane) {
+                    return pane.id;
+                })
+                : null,
+            ok: false
+        };
+
+        report.ok =
+            report.initialPaneIds.join(',') === 'start,end' &&
+            report.initialDividerIndexes.join(',') === '0' &&
+            report.inserted === true &&
+            report.afterInsertPaneIds.join(',') === 'start,preview,end' &&
+            report.afterInsertDividerIndexes.join(',') === '0,1' &&
+            report.previewSize === '240px' &&
+            report.previewMinSize === '120px' &&
+            report.previewMaxSize === '640px' &&
+            report.startChildAfterInsert === true &&
+            report.endChildAfterInsert === true &&
+            report.previewChildAttached === true &&
+            report.removedPreviewChild === true &&
+            report.removed === true &&
+            report.afterRemovePaneIds.join(',') === 'start,end' &&
+            report.afterRemoveDividerIndexes.join(',') === '0' &&
+            report.startChildAfterRemove === true &&
+            report.endChildAfterRemove === true &&
+            report.configHasDefaultPaneState === true &&
+            report.configPaneIds == null;
+
+        clearTabbedPane(startTabs);
+        clearTabbedPane(endTabs);
+        clearTabbedPane(previewTabs);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t6MenuBarHoverBlur() {
         let yoomount = await getYoomount();
         removePopupMenus();
@@ -4550,6 +4705,7 @@
         't6-tab-list-popup': t6TabListPopup,
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
+        't6-split-pane-dynamic-topology': t6SplitPaneDynamicTopology,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't6-menu-runtime-mutations': t6MenuRuntimeMutations,
@@ -4574,6 +4730,7 @@
             't6-tab-list-popup',
             't6-split-pane-tab-overflow-resize',
             't6-split-pane-visible-resize-start',
+            't6-split-pane-dynamic-topology',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
             't6-menu-runtime-mutations'
