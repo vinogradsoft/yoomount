@@ -561,6 +561,19 @@
         }));
     }
 
+    function dispatchMouseAt(target, type, options = {}) {
+        let event = new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            button: Number.isInteger(options.button) ? options.button : 0,
+            clientX: Number.isFinite(options.clientX) ? options.clientX : 0,
+            clientY: Number.isFinite(options.clientY) ? options.clientY : 0
+        });
+        target.dispatchEvent(event);
+        return event;
+    }
+
     function dispatchInput(target, value) {
         target.value = value;
         target.dispatchEvent(new Event('input', {
@@ -2375,6 +2388,123 @@
             report.rightFadeAfterResize === 'true';
 
         clearTabbedPane(tabbedPane);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
+    async function t6SplitPaneStartsResizeFromVisiblePane() {
+        let yoomount = await getYoomount();
+        let rootId = 't6-split-pane-visible-resize-start-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let root = host.root;
+        let frame = host.frame;
+        let splitPane = new yoomount.components.SplitPane({
+            primarySizePx: 760,
+            minStartSizePx: 120,
+            minEndSizePx: 120
+        });
+        let componentFactory = new yoomount.bootstrap.ComponentFactory();
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let palettes = componentFactory.create('Palettes');
+
+        splitPane.addTo('start', workspaceTabs);
+        splitPane.addTo('end', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.addTo('right', palettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {
+            width: '900px',
+            height: '300px'
+        });
+        palettes.setSizeMode('max');
+        palettes.setPanelWidthPx(520);
+
+        let splitRoot = splitPane.getHtml().get();
+        let startPane = splitRoot.querySelector('[data-ym-role="split-pane-start"]');
+        let divider = splitRoot.querySelector('[data-ym-role="split-pane-divider"]');
+        let endPane = splitRoot.querySelector('[data-ym-role="split-pane-end"]');
+
+        await waitFor(function () {
+            let splitRect = getRectSnapshot(splitRoot);
+            let startRect = getRectSnapshot(startPane);
+            let dividerRect = getRectSnapshot(divider);
+            let endRect = getRectSnapshot(endPane);
+            return splitRect != null &&
+                startRect != null &&
+                dividerRect != null &&
+                endRect != null &&
+                splitRect.width > 250 &&
+                startRect.width > 160 &&
+                endRect.width >= 118 &&
+                splitPane.getPrimarySizePx() > startRect.width + 100;
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane visible resize start fixture'
+        });
+
+        await sleep(200);
+
+        let splitRectBefore = getRectSnapshot(splitRoot);
+        let startRectBefore = getRectSnapshot(startPane);
+        let endRectBefore = getRectSnapshot(endPane);
+        let dividerRectBefore = getRectSnapshot(divider);
+        let modelSizeBefore = splitPane.getPrimarySizePx();
+        let dragDelta = -28;
+
+        dispatchMouseAt(divider, 'mousedown', {
+            clientX: dividerRectBefore.centerX,
+            clientY: dividerRectBefore.centerY
+        });
+        dispatchMouseAt(document, 'mousemove', {
+            clientX: dividerRectBefore.centerX + dragDelta,
+            clientY: dividerRectBefore.centerY
+        });
+
+        await sleep(80);
+
+        let startRectAfterMove = getRectSnapshot(startPane);
+        let endRectAfterMove = getRectSnapshot(endPane);
+        let modelSizeAfterMove = splitPane.getPrimarySizePx();
+
+        dispatchMouseAt(document, 'mouseup', {
+            clientX: dividerRectBefore.centerX + dragDelta,
+            clientY: dividerRectBefore.centerY
+        });
+
+        await sleep(40);
+
+        let startDelta = startRectAfterMove.width - startRectBefore.width;
+        let expectedSizeAfterMove = Math.round(startRectBefore.width + dragDelta);
+        let modelTracksVisibleStart = Math.abs(modelSizeAfterMove - expectedSizeAfterMove) <= 2;
+        let visibleMovedImmediately = startDelta <= dragDelta + 4;
+
+        let report = {
+            splitRootWidthBefore: Math.round(splitRectBefore.width),
+            modelSizeBefore: modelSizeBefore,
+            startWidthBefore: Math.round(startRectBefore.width),
+            endWidthBefore: Math.round(endRectBefore.width),
+            dragDelta: dragDelta,
+            modelSizeAfterMove: modelSizeAfterMove,
+            startWidthAfterMove: Math.round(startRectAfterMove.width),
+            endWidthAfterMove: Math.round(endRectAfterMove.width),
+            startDelta: Math.round(startDelta),
+            expectedSizeAfterMove: expectedSizeAfterMove,
+            modelWasClampedByLayout: modelSizeBefore > startRectBefore.width + 100,
+            visibleMovedImmediately: visibleMovedImmediately,
+            modelTracksVisibleStart: modelTracksVisibleStart,
+            ok: false
+        };
+
+        report.ok =
+            report.modelWasClampedByLayout === true &&
+            report.visibleMovedImmediately === true &&
+            report.modelTracksVisibleStart === true &&
+            report.modelSizeAfterMove < report.modelSizeBefore &&
+            report.startWidthAfterMove < report.startWidthBefore &&
+            report.endWidthAfterMove > report.endWidthBefore;
+
         frame.setVisible(false);
         root.remove();
         return report;
@@ -4226,6 +4356,7 @@
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't6-tab-list-popup': t6TabListPopup,
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
+        't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't6-menu-runtime-mutations': t6MenuRuntimeMutations,
@@ -4248,6 +4379,7 @@
         'ui-regression': [
             't6-tab-list-popup',
             't6-split-pane-tab-overflow-resize',
+            't6-split-pane-visible-resize-start',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
             't6-menu-runtime-mutations'

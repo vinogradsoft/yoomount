@@ -1312,7 +1312,11 @@ layout-разделителей. Live divider drag остается локаль
 а итоговая primary pane size фиксируется через `requestSetPrimarySizePx()` и
 может записываться/replay-иться как semantic command. В pane-ы монтируются
 только полезные root components через роли `start` и `end`; `SplitPane` не
-обращается к внутренностям вложенных компонентов.
+обращается к внутренностям вложенных компонентов. Размеры задаются через
+`primarySizePx`, `minStartSizePx`, `minEndSizePx` и опциональный
+`maxStartSizePx`; если maximum не задан, скрытого лимита start-pane нет. При
+живом drag divider стартует от фактически видимого размера pane-а, чтобы
+изменения соседних layout/panel компонентов не создавали невидимый "пустой ход".
 
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют
