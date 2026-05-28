@@ -1601,6 +1601,11 @@ body {
   background: var(--bg-tab-active);
 }
 
+.studio-table__cell[data-ym-state-editing="true"] {
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 .studio-table__cell[data-ym-state-disabled="true"] {
   color: var(--text-soft);
   opacity: 0.55;
@@ -1615,6 +1620,29 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.studio-table__cell-editor {
+  min-width: 0;
+  min-height: 27px;
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.studio-table__cell-editor-input {
+  width: 100%;
+  min-width: 0;
+  height: 23px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  outline: none;
+  background: var(--bg-editor);
+  color: var(--text);
+  font: inherit;
   box-sizing: border-box;
 }
 

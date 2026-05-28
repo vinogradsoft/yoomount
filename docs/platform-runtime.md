@@ -1351,7 +1351,12 @@ owner-routed command с `meta.target` и runtime room; без sender испол�
 локальный root API `selectCell()` / `updateCellById()`. Renderer context
 получает `updateCell(value)` и `selectCell()`, чтобы пользовательские checkbox,
 input или dropdown внутри ячейки меняли canonical state через root API, а не
-через DOM.
+через DOM. Inline editing у `Table` является UI interaction state:
+`startCellEdit()` открывает editor для ячейки, `commitCellEdit(value)` закрывает
+editor и отправляет/выполняет тот же `TABLE_UPDATE_CELL`, а `cancelCellEdit()`
+сбрасывает editing без изменения модели. Default editor - text input; custom
+editor задается через `setCellEditor()` и получает context с `commitCell()`,
+`cancelEdit()`, `updateCell()` и `selectCell()`.
 
 `SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
 `SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и

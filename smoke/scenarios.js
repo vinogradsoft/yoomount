@@ -2481,6 +2481,27 @@
             dispatchMouse(alphaDoneCell, 'click');
         }
 
+        let inlineEditStarted = table.startCellEdit('alpha', 'name');
+        let inlineEditorInput = root.querySelector('[data-ym-role="table-cell-editor-input"]');
+        if (inlineEditorInput instanceof HTMLInputElement) {
+            inlineEditorInput.value = 'Alpha edited';
+            inlineEditorInput.dispatchEvent(new KeyboardEvent('keydown', {
+                key: 'Enter',
+                bubbles: true,
+                cancelable: true
+            }));
+        }
+
+        await waitFor(function () {
+            let alphaName = table.getCellDescriptor('alpha', 'name');
+            return alphaName != null &&
+                alphaName.value === 'Alpha edited' &&
+                table.getEditingCell() == null;
+        }, {
+            timeoutMs: 4000,
+            label: 'table inline editor runtime update'
+        });
+
         let sentEnvelopes = [];
         table.setRuntimeContract({
             pluginId: 'Table',
@@ -2512,8 +2533,11 @@
             childComponentsCount: table.getChildComponents().length,
             selectedCell: selectedCell,
             alphaDone: table.getCellDescriptor('alpha', 'done').value,
+            alphaName: table.getCellDescriptor('alpha', 'name').value,
             alphaRenderedChecked: root.querySelector("[data-rendered-cell='alpha:done'] input").checked,
             alphaRenderedState: root.querySelector("[data-rendered-state='alpha:done']").textContent,
+            inlineEditStarted: inlineEditStarted,
+            inlineEditClosed: table.getEditingCell() == null,
             updateResults: updateResults,
             requestUpdateSent: requestUpdateSent,
             invalidRequestRejected: invalidRequestRejected,
@@ -2537,8 +2561,11 @@
             report.selectedCell.rowId === 'alpha' &&
             report.selectedCell.columnId === 'done' &&
             report.alphaDone === true &&
+            report.alphaName === 'Alpha edited' &&
             report.alphaRenderedChecked === true &&
             report.alphaRenderedState === 'done' &&
+            report.inlineEditStarted === true &&
+            report.inlineEditClosed === true &&
             report.updateResults.length === 1 &&
             report.updateResults[0] === true &&
             report.requestUpdateSent === true &&

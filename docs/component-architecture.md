@@ -239,6 +239,8 @@ Renderer hooks may reuse DOM or stateful rendering helpers, but mutations still
 go through the root component/model API and semantic transport commands. A
 renderer may expose a checkbox, input, or custom control, but the control should
 call the root update/request API instead of keeping canonical state in DOM.
+Inline editors follow the same rule: opening/cancelling an editor is local UI
+interaction state, while commit uses the collection root update/request API.
 
 ## Designing new components
 

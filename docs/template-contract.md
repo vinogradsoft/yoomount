@@ -317,6 +317,14 @@ renderer context/root API, usually `updateCell(value)`, not by making cell DOM
 the canonical state owner. Selection uses `{rowId, columnId}` so layout/CSS
 changes do not affect command/replay semantics.
 
+Default inline editing is also UI projection. `TableUI` marks the edited cell
+with `data-ym-state-editing="true"` and renders
+`data-ym-role="table-cell-editor"` / `table-cell-editor-input` inside the cell.
+Committing the editor calls the same root update path as renderer controls:
+`commitCellEdit(value)` -> `requestUpdateCell()` -> `TABLE_UPDATE_CELL`.
+Custom editors may replace the default input through `setCellEditor()` without
+owning canonical cell state.
+
 ### Tool
 
 Required roles:

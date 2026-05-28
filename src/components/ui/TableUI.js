@@ -25,6 +25,33 @@ function resolveCellElement(target, root) {
         : null;
 }
 
+function resolveCellEditorElement(target, root) {
+    if (!(target instanceof Element) || !(root instanceof Element)) {
+        return null;
+    }
+
+    let editorElement = target.closest('[data-ym-role="table-cell-editor"]');
+    return editorElement instanceof Element && root.contains(editorElement)
+        ? editorElement
+        : null;
+}
+
+function resolveCellReference(cellElement) {
+    if (!(cellElement instanceof Element)) {
+        return null;
+    }
+
+    let rowId = cellElement.getAttribute("data-ym-table-row-id");
+    let columnId = cellElement.getAttribute("data-ym-table-column-id");
+    return typeof rowId === "string" && rowId.length > 0
+        && typeof columnId === "string" && columnId.length > 0
+        ? {
+            rowId: rowId,
+            columnId: columnId
+        }
+        : null;
+}
+
 function createElement(documentRef, tagName, className, role = null) {
     let element = documentRef.createElement(tagName);
     if (typeof className === "string" && className.length > 0) {
@@ -69,6 +96,10 @@ export default class TableUI extends ComponentUI {
         }
 
         let clickHandler = (event) => {
+            if (resolveCellEditorElement(event.target, root) instanceof Element) {
+                return;
+            }
+
             let cellElement = resolveCellElement(event.target, root);
             if (!(cellElement instanceof Element)) {
                 return;
@@ -77,17 +108,14 @@ export default class TableUI extends ComponentUI {
                 return;
             }
 
-            let rowId = cellElement.getAttribute("data-ym-table-row-id");
-            let columnId = cellElement.getAttribute("data-ym-table-column-id");
-            if (typeof rowId === "string" && rowId.length > 0
-                && typeof columnId === "string" && columnId.length > 0
-                && typeof component.requestSelectCell === "function") {
-                component.requestSelectCell(rowId, columnId);
+            let cellRef = resolveCellReference(cellElement);
+            if (cellRef != null && typeof component.requestSelectCell === "function") {
+                component.requestSelectCell(cellRef.rowId, cellRef.columnId);
             }
         };
 
-        let keyHandler = (event) => {
-            if (event.key !== "Enter" && event.key !== " ") {
+        let doubleClickHandler = (event) => {
+            if (resolveCellEditorElement(event.target, root) instanceof Element) {
                 return;
             }
 
@@ -96,21 +124,59 @@ export default class TableUI extends ComponentUI {
                 return;
             }
 
-            let rowId = cellElement.getAttribute("data-ym-table-row-id");
-            let columnId = cellElement.getAttribute("data-ym-table-column-id");
-            if (typeof rowId === "string" && rowId.length > 0
-                && typeof columnId === "string" && columnId.length > 0
-                && typeof component.requestSelectCell === "function") {
+            let cellRef = resolveCellReference(cellElement);
+            if (cellRef == null) {
+                return;
+            }
+
+            event.preventDefault();
+            if (typeof component.requestSelectCell === "function") {
+                component.requestSelectCell(cellRef.rowId, cellRef.columnId);
+            }
+            if (typeof component.startCellEdit === "function") {
+                component.startCellEdit(cellRef.rowId, cellRef.columnId);
+            }
+        };
+
+        let keyHandler = (event) => {
+            if (resolveCellEditorElement(event.target, root) instanceof Element) {
+                return;
+            }
+
+            let cellElement = resolveCellElement(event.target, root);
+            if (!(cellElement instanceof Element) || cellElement.getAttribute("data-ym-state-disabled") === "true") {
+                return;
+            }
+
+            let cellRef = resolveCellReference(cellElement);
+            if (cellRef == null) {
+                return;
+            }
+
+            if (event.key === "Enter" || event.key === "F2") {
                 event.preventDefault();
-                component.requestSelectCell(rowId, columnId);
+                if (typeof component.requestSelectCell === "function") {
+                    component.requestSelectCell(cellRef.rowId, cellRef.columnId);
+                }
+                if (typeof component.startCellEdit === "function") {
+                    component.startCellEdit(cellRef.rowId, cellRef.columnId);
+                }
+                return;
+            }
+
+            if (event.key === " " && typeof component.requestSelectCell === "function") {
+                event.preventDefault();
+                component.requestSelectCell(cellRef.rowId, cellRef.columnId);
             }
         };
 
         root.addEventListener("click", clickHandler);
+        root.addEventListener("dblclick", doubleClickHandler);
         root.addEventListener("keydown", keyHandler);
         TABLE_UI_LISTENERS.set(component, {
             root: root,
             clickHandler: clickHandler,
+            doubleClickHandler: doubleClickHandler,
             keyHandler: keyHandler
         });
     }
@@ -122,6 +188,7 @@ export default class TableUI extends ComponentUI {
         }
 
         entry.root.removeEventListener("click", entry.clickHandler);
+        entry.root.removeEventListener("dblclick", entry.doubleClickHandler);
         entry.root.removeEventListener("keydown", entry.keyHandler);
         TABLE_UI_LISTENERS.delete(component);
     }
@@ -213,7 +280,16 @@ export default class TableUI extends ComponentUI {
             cellElement.removeAttribute("data-ym-state-disabled");
             cellElement.removeAttribute("aria-disabled");
         }
+        if (descriptor.editing === true) {
+            cellElement.setAttribute("data-ym-state-editing", "true");
+        } else {
+            cellElement.removeAttribute("data-ym-state-editing");
+        }
         cellElement.tabIndex = descriptor.disabled === true ? -1 : 0;
+
+        if (descriptor.editing === true && this.renderCellEditor(component, cellElement, descriptor, rowIndex, columnIndex)) {
+            return;
+        }
 
         if (this.renderCustomCell(component, cellElement, descriptor, rowIndex, columnIndex)) {
             return;
@@ -266,6 +342,110 @@ export default class TableUI extends ComponentUI {
             return true;
         }
         return rendered === true;
+    }
+
+    renderCellEditor(component, cellElement, descriptor, rowIndex, columnIndex) {
+        let renderer = typeof component.getCellEditor === "function"
+            ? component.getCellEditor()
+            : null;
+        let context = this.createCellEditorContext(component, cellElement, descriptor, rowIndex, columnIndex);
+        if (renderer != null) {
+            let rendered = typeof renderer === "function"
+                ? renderer(descriptor, context)
+                : typeof renderer.renderEditor === "function"
+                    ? renderer.renderEditor(descriptor, context)
+                    : null;
+
+            if (rendered instanceof Node) {
+                clearElement(cellElement);
+                cellElement.appendChild(rendered);
+                return true;
+            }
+            if (typeof rendered === "string") {
+                cellElement.textContent = rendered;
+                return true;
+            }
+            if (rendered === true) {
+                return true;
+            }
+        }
+
+        this.renderDefaultCellEditor(cellElement, descriptor, context);
+        return true;
+    }
+
+    createCellEditorContext(component, cellElement, descriptor, rowIndex, columnIndex) {
+        return {
+            component: component,
+            cell: descriptor,
+            value: descriptor.value,
+            rowId: descriptor.rowId,
+            columnId: descriptor.columnId,
+            rowIndex: rowIndex,
+            columnIndex: columnIndex,
+            element: cellElement,
+            document: cellElement.ownerDocument || document,
+            commitCell(value) {
+                return typeof component.commitCellEdit === "function"
+                    ? component.commitCellEdit(value)
+                    : false;
+            },
+            cancelEdit() {
+                return typeof component.cancelCellEdit === "function"
+                    ? component.cancelCellEdit()
+                    : false;
+            },
+            updateCell(value) {
+                return typeof component.requestUpdateCell === "function"
+                    ? component.requestUpdateCell(descriptor.rowId, descriptor.columnId, value)
+                    : false;
+            },
+            selectCell() {
+                return typeof component.requestSelectCell === "function"
+                    ? component.requestSelectCell(descriptor.rowId, descriptor.columnId)
+                    : false;
+            }
+        };
+    }
+
+    renderDefaultCellEditor(cellElement, descriptor, context) {
+        let documentRef = cellElement.ownerDocument || document;
+        let wrapper = createElement(documentRef, "div", "studio-table__cell-editor", "table-cell-editor");
+        let input = createElement(documentRef, "input", "studio-table__cell-editor-input", "table-cell-editor-input");
+        input.type = "text";
+        input.value = formatCellValue(descriptor.value);
+        input.setAttribute("data-dnd-no-drag", "");
+        input.addEventListener("click", (event) => {
+            event.stopPropagation();
+        });
+        input.addEventListener("dblclick", (event) => {
+            event.stopPropagation();
+        });
+        input.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                context.commitCell(input.value);
+            } else if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                context.cancelEdit();
+            }
+        });
+        input.addEventListener("blur", () => {
+            context.commitCell(input.value);
+        });
+        wrapper.appendChild(input);
+
+        clearElement(cellElement);
+        cellElement.appendChild(wrapper);
+
+        setTimeout(() => {
+            if (input.isConnected) {
+                input.focus();
+                input.select();
+            }
+        }, 0);
     }
 
     renderDefaultCell(cellElement, descriptor) {

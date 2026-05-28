@@ -26,6 +26,13 @@ function normalizeRenderer(renderer = null) {
         : null;
 }
 
+function normalizeEditor(editor = null) {
+    return typeof editor === "function"
+        || (editor != null && typeof editor === "object" && typeof editor.renderEditor === "function")
+        ? editor
+        : null;
+}
+
 export default class Table extends Container {
 
     constructor(data = {}) {
@@ -33,6 +40,8 @@ export default class Table extends Container {
         this.name = "Table";
         this.model = null;
         this.cellRenderer = null;
+        this.cellEditor = null;
+        this.editingCell = null;
         this.setUI(TableUI.createUi(this));
         this.modelHandler = new ModelHandler(this);
         this.addPropertyChangeListener(this.modelHandler);
@@ -75,6 +84,23 @@ export default class Table extends Container {
 
     getCellRenderer() {
         return this.cellRenderer;
+    }
+
+    setCellEditor(editor = null) {
+        let normalized = normalizeEditor(editor);
+        if (this.cellEditor === normalized) {
+            return false;
+        }
+
+        let oldValue = this.cellEditor;
+        this.cellEditor = normalized;
+        let event = new PropertyEvent(this, "TABLE_CELL_EDITOR_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getCellEditor() {
+        return this.cellEditor;
     }
 
     setColumns(columns = []) {
@@ -129,9 +155,18 @@ export default class Table extends Container {
 
     getRowDescriptors() {
         let model = this.getModel();
-        return model != null && typeof model.getRowDescriptors === "function"
+        let rows = model != null && typeof model.getRowDescriptors === "function"
             ? model.getRowDescriptors()
             : [];
+        return rows.map((row) => {
+            let cells = Array.isArray(row.cells)
+                ? row.cells.map((cell) => this.enrichCellDescriptor(cell))
+                : [];
+            return Object.assign({}, row, {
+                selected: cells.some((cell) => cell != null && cell.selected === true),
+                cells: cells
+            });
+        });
     }
 
     getColumnDescriptorById(columnId) {
@@ -166,9 +201,20 @@ export default class Table extends Container {
 
     getCellDescriptor(rowId, columnId) {
         let model = this.getModel();
-        return model != null && typeof model.getCellDescriptor === "function"
+        let descriptor = model != null && typeof model.getCellDescriptor === "function"
             ? model.getCellDescriptor(rowId, columnId)
             : null;
+        return this.enrichCellDescriptor(descriptor);
+    }
+
+    enrichCellDescriptor(descriptor = null) {
+        if (descriptor == null || typeof descriptor !== "object") {
+            return null;
+        }
+
+        return Object.assign({}, descriptor, {
+            editing: this.isCellEditing(descriptor.rowId, descriptor.columnId)
+        });
     }
 
     updateCellById(rowId, columnId, value) {
@@ -199,6 +245,70 @@ export default class Table extends Container {
     canSelectCell(rowId, columnId) {
         let descriptor = this.getCellDescriptor(rowId, columnId);
         return descriptor != null && descriptor.disabled !== true;
+    }
+
+    canEditCell(rowId, columnId) {
+        return this.canSelectCell(rowId, columnId) && this.canUpdateCellById(rowId, columnId);
+    }
+
+    startCellEdit(rowId, columnId) {
+        let cellRef = normalizeTableCellReference(rowId, columnId);
+        if (cellRef == null || !this.canEditCell(cellRef.rowId, cellRef.columnId)) {
+            return false;
+        }
+        if (this.isCellEditing(cellRef.rowId, cellRef.columnId)) {
+            return false;
+        }
+
+        let oldValue = this.getEditingCell();
+        this.editingCell = cellRef;
+        let event = new PropertyEvent(this, "TABLE_CELL_EDITING_CHANGED", oldValue, this.getEditingCell());
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    cancelCellEdit() {
+        if (this.editingCell == null) {
+            return false;
+        }
+
+        let oldValue = this.getEditingCell();
+        this.editingCell = null;
+        let event = new PropertyEvent(this, "TABLE_CELL_EDITING_CHANGED", oldValue, null);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    commitCellEdit(value) {
+        let editingCell = this.getEditingCell();
+        if (editingCell == null) {
+            return false;
+        }
+
+        let accepted = this.requestUpdateCell(editingCell.rowId, editingCell.columnId, value);
+        if (accepted !== true) {
+            return false;
+        }
+
+        this.cancelCellEdit();
+        return true;
+    }
+
+    getEditingCell() {
+        return this.editingCell == null
+            ? null
+            : {
+                rowId: this.editingCell.rowId,
+                columnId: this.editingCell.columnId
+            };
+    }
+
+    isCellEditing(rowId, columnId) {
+        let cellRef = normalizeTableCellReference(rowId, columnId);
+        return cellRef != null
+            && this.editingCell != null
+            && this.editingCell.rowId === cellRef.rowId
+            && this.editingCell.columnId === cellRef.columnId;
     }
 
     clearSelection() {
@@ -330,6 +440,10 @@ export default class Table extends Container {
     }
 
     transform(initiator) {
+        if (this.editingCell != null && !this.canEditCell(this.editingCell.rowId, this.editingCell.columnId)) {
+            this.editingCell = null;
+        }
+
         if (this.ui != null && typeof this.ui.transform === "function") {
             this.ui.transform(this);
         }
