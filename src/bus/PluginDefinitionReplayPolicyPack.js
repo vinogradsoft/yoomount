@@ -27,6 +27,11 @@ import {
     LIST_UPDATE_ITEM
 } from "../components/ListIntentNames";
 import {
+    TREE_SELECT_NODE,
+    TREE_TOGGLE_NODE,
+    TREE_UPDATE_NODE
+} from "../components/TreeIntentNames";
+import {
     PALETTES_MOVE_SLOT,
     PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
@@ -372,6 +377,33 @@ function validateListUpdateItemCommand(item = null) {
         : null;
 }
 
+function validateTreeNodeIdCommand(item = null, commandName = "Tree node command") {
+    let metaError = validateMetaOnlyCommand(item, commandName);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.nodeId === "string"
+        ? null
+        : `${commandName} replay metadata must use nodeId`;
+}
+
+function validateTreeUpdateNodeCommand(item = null) {
+    let nodeError = validateTreeNodeIdCommand(item, TREE_UPDATE_NODE);
+    if (nodeError != null) {
+        return nodeError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    if (!isPlainObject(meta.patch)) {
+        return `${TREE_UPDATE_NODE} replay metadata must use nodeId+patch`;
+    }
+    return hasOwn(meta.patch, "id")
+        ? `${TREE_UPDATE_NODE} replay patch must not change node id`
+        : null;
+}
+
 function validateSplitPaneResizeCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
     if (metaError != null) {
@@ -450,6 +482,9 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [LIST_SELECT_ITEM]: validateListSelectItemCommand,
     [LIST_MOVE_ITEM]: validateListMoveItemCommand,
     [LIST_UPDATE_ITEM]: validateListUpdateItemCommand,
+    [TREE_SELECT_NODE]: (item) => validateTreeNodeIdCommand(item, TREE_SELECT_NODE),
+    [TREE_TOGGLE_NODE]: (item) => validateTreeNodeIdCommand(item, TREE_TOGGLE_NODE),
+    [TREE_UPDATE_NODE]: validateTreeUpdateNodeCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),

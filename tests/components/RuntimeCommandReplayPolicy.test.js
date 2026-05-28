@@ -32,6 +32,13 @@ import {
     LIST_UPDATE_ITEM
 } from "../../src/components/ListIntentNames.js";
 import ListTransportAdapter from "../../src/components/transport/ListTransportAdapter.js";
+import Tree from "../../src/components/Tree.js";
+import {
+    TREE_SELECT_NODE,
+    TREE_TOGGLE_NODE,
+    TREE_UPDATE_NODE
+} from "../../src/components/TreeIntentNames.js";
+import TreeTransportAdapter from "../../src/components/transport/TreeTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
     EDITOR_UNDO_CAPTURE_SNAPSHOT,
@@ -241,6 +248,9 @@ describe("runtime command replay policy", () => {
             new ListTransportAdapter(new List())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new TreeTransportAdapter(new Tree())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new SplitPaneTransportAdapter(new SplitPane())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
@@ -297,6 +307,18 @@ describe("runtime command replay policy", () => {
             .toContain(LIST_UPDATE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(LIST_UPDATE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TREE_SELECT_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TREE_SELECT_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TREE_TOGGLE_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TREE_TOGGLE_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TREE_UPDATE_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TREE_UPDATE_NODE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(SPLIT_PANE_RESIZE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -874,6 +896,53 @@ describe("runtime command replay policy", () => {
                 index: 0,
                 normalizedName: LIST_UPDATE_ITEM,
                 error: expect.stringContaining("must not change item id")
+            })
+        ]);
+    });
+
+    it("blocks tree node update commands that try to change node identity", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let target = {
+            pluginId: "Tree",
+            instanceId: "projectTree"
+        };
+        let tree = new Tree({
+            nodes: [{
+                id: "root",
+                children: [{
+                    id: "child"
+                }]
+            }]
+        });
+
+        tree.setRuntimeContract({
+            ...target,
+            room: "workspace.tree"
+        });
+        registerRuntimeParticipant(bus, new TreeTransportAdapter(tree));
+
+        let identityPatch = createRuntimeReplayRecord(TREE_UPDATE_NODE, {
+            target: target,
+            source: target,
+            nodeId: "child",
+            patch: {
+                id: "renamed-child",
+                label: "Renamed"
+            }
+        }, {
+            room: "workspace.tree"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            identityPatch
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: TREE_UPDATE_NODE,
+                error: expect.stringContaining("must not change node id")
             })
         ]);
     });
@@ -2009,6 +2078,140 @@ describe("runtime command replay policy", () => {
             "alpha",
             "charlie"
         ]);
+    });
+
+    it("records and replays tree selection, toggle, and update intents", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let tree = new Tree({
+            nodes: [{
+                id: "root",
+                label: "Root",
+                children: [{
+                    id: "child",
+                    label: "Child"
+                }]
+            }]
+        });
+        let target = {
+            pluginId: "Tree",
+            instanceId: "projectTree"
+        };
+
+        tree.setRuntimeContract({
+            ...target,
+            room: "workspace.tree"
+        });
+        registerRuntimeParticipant(bus, new TreeTransportAdapter(tree));
+
+        expect(tree.requestToggleNode("root")).toBe(true);
+        expect(tree.requestSelectNode("child")).toBe(true);
+        expect(tree.requestUpdateNode("child", {
+            data: {
+                checked: true
+            }
+        })).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            TREE_TOGGLE_NODE,
+            TREE_SELECT_NODE,
+            TREE_UPDATE_NODE
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: TREE_TOGGLE_NODE,
+            family: "command",
+            room: "workspace.tree",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: TREE_TOGGLE_NODE,
+            family: "command",
+            room: "workspace.tree",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                nodeId: "root"
+            }
+        });
+        expect(records[1].raw.body).toMatchObject({
+            name: TREE_SELECT_NODE,
+            family: "command",
+            room: "workspace.tree",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                nodeId: "child"
+            }
+        });
+        expect(records[2].raw.body).toMatchObject({
+            name: TREE_UPDATE_NODE,
+            family: "command",
+            room: "workspace.tree",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                nodeId: "child",
+                patch: {
+                    data: {
+                        checked: true
+                    }
+                }
+            }
+        });
+        expect(tree.getVisibleNodeDescriptors().map((node) => node.id)).toEqual([
+            "root",
+            "child"
+        ]);
+        expect(tree.getSelectedNodeId()).toBe("child");
+        expect(tree.getNodeDescriptorById("child").data).toEqual({
+            checked: true
+        });
+
+        tree.setNodes([{
+            id: "root",
+            label: "Root",
+            children: [{
+                id: "child",
+                label: "Child"
+            }]
+        }]);
+        tree.selectNodeById("root");
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(3);
+        expect(result.replayedNames).toEqual([
+            TREE_TOGGLE_NODE,
+            TREE_SELECT_NODE,
+            TREE_UPDATE_NODE
+        ]);
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            target,
+            target,
+            target
+        ]);
+        expect(tree.getVisibleNodeDescriptors().map((node) => node.id)).toEqual([
+            "root",
+            "child"
+        ]);
+        expect(tree.getSelectedNodeId()).toBe("child");
+        expect(tree.getNodeDescriptorById("child").data).toEqual({
+            checked: true
+        });
     });
 
 });

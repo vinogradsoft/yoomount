@@ -1320,6 +1320,18 @@ handler-а, но canonical state все равно остается в `ListMode
 является допустимым update: смена identity item-а должна быть отдельной
 операцией, чтобы selection/replay target не становились двусмысленными.
 
+`Tree` продолжает тот же reference collection-подход для иерархических данных:
+узлы живут в `TreeModel`, DOM-строки являются UI projection/renderer слоем, а
+узел не становится child MVC-компонентом по умолчанию. `Tree` объявляет
+`TREE_SELECT_NODE`, `TREE_TOGGLE_NODE` и `TREE_UPDATE_NODE` как semantic
+component commands для выбора, expand/collapse и обновления узлов по стабильным
+id. `requestSelectNode()`, `requestToggleNode()` и `requestUpdateNode()`
+отправляют owner-routed command с `meta.target` и runtime room; без sender
+используют локальный root API `selectNodeById()` / `toggleNodeById()` /
+`updateNodeById()`. Renderer context может вызвать `updateNode(patch)`,
+`selectNode()` или `toggleNode()`. `patch.id` запрещен по той же причине, что и
+у `List`: identity node-а не должна меняться внутри update command.
+
 `SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
 `SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и
 динамики pane-ов. Live divider drag остается локальной rendering interaction, а

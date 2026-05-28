@@ -80,6 +80,30 @@ export {
     LIST_UPDATE_ITEM,
     resolveListIntentDescriptor
 } from "../components/ListIntentNames";
+export {default as Tree} from "../components/Tree";
+export {default as TreeModel} from "../components/TreeModel";
+export {
+    createTreeNodeDescriptor,
+    createTreeNodeStateConfig,
+    createVisibleTreeNodeDescriptors,
+    normalizeTreeInsertIndex,
+    normalizeTreeNode,
+    normalizeTreeNodeId,
+    normalizeTreeNodePatch,
+    normalizeTreeNodes
+} from "../components/TreeModel";
+export {
+    createTreeIntentJobMessage,
+    resolveTreeIntentDescriptor,
+    TREE_INTENT_FAMILY,
+    TREE_INTENT_MESSAGE_DESCRIPTORS,
+    TREE_INTENT_ROOM,
+    TREE_INTENT_SEMANTIC,
+    TREE_INTENTS,
+    TREE_SELECT_NODE,
+    TREE_TOGGLE_NODE,
+    TREE_UPDATE_NODE
+} from "../components/TreeIntentNames";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuBar} from "../components/MenuBar";
 export {default as MenuBarItem} from "../components/MenuBarItem";

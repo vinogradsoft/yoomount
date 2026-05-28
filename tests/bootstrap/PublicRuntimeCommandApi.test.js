@@ -129,19 +129,28 @@ describe("public runtime command API", () => {
         expect(api.components.LIST_DISPLAY_MODE_DROPDOWN).toBe("dropdown");
         expect(api.components.normalizeListDisplayMode("dropdown")).toBe("dropdown");
         expect(api.components.normalizeListDisplayMode("unknown")).toBe("list");
+        expect(api.components.TREE_SELECT_NODE).toBe("TREE_SELECT_NODE");
+        expect(api.components.TREE_TOGGLE_NODE).toBe("TREE_TOGGLE_NODE");
+        expect(api.components.TREE_UPDATE_NODE).toBe("TREE_UPDATE_NODE");
+        expect(api.components.TREE_INTENTS.SELECT_NODE).toBe("TREE_SELECT_NODE");
+        expect(api.components.TREE_INTENTS.TOGGLE_NODE).toBe("TREE_TOGGLE_NODE");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");
         expect(typeof api.components.createSplitPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.createInstrumentsIntentJobMessage).toBe("function");
         expect(typeof api.components.createListIntentJobMessage).toBe("function");
+        expect(typeof api.components.createTreeIntentJobMessage).toBe("function");
         expect(typeof api.components.createTabbedPaneIntentJobMessage).toBe("function");
         expect(typeof api.components.resolvePalettesIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveSplitPaneIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveInstrumentsIntentDescriptor).toBe("function");
         expect(typeof api.components.resolveListIntentDescriptor).toBe("function");
+        expect(typeof api.components.resolveTreeIntentDescriptor).toBe("function");
         expect(typeof api.components.normalizeListItem).toBe("function");
         expect(typeof api.components.normalizeListItemPatch).toBe("function");
+        expect(typeof api.components.normalizeTreeNode).toBe("function");
+        expect(typeof api.components.normalizeTreeNodePatch).toBe("function");
     });
 
     it("exports external plugin host visibility commands through the bus namespace", () => {

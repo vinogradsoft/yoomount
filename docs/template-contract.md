@@ -261,6 +261,27 @@ Custom item renderers may render controls such as checkboxes or inputs. Those
 controls should update list state through the renderer context/root API, not by
 making row DOM the canonical state owner.
 
+### Tree
+
+Required roles:
+- `tree-root`
+- `tree-nodes`
+
+Child projection roles:
+- `nodes -> [data-ym-role="tree-nodes"]`
+
+`Tree` owns hierarchical node state in `TreeModel`. Rendered rows are UI
+projection, not child MVC components by default. Templates must keep
+`tree-root` and `tree-nodes`; generated row markup uses
+`data-ym-role="tree-node"` and stable `data-ym-tree-node-id` attributes for
+interaction routing.
+
+Custom node renderers may render controls such as checkboxes, badges or inline
+inputs. Those controls should update tree state through the renderer context/root
+API, not by making row DOM the canonical state owner. Expanding/collapsing and
+selection use node ids, so template changes should not affect component
+semantics.
+
 ### Tool
 
 Required roles:

@@ -2189,6 +2189,202 @@
         return report;
     }
 
+    async function t4TreeRendererRuntime() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        let rootId = 't4-tree-renderer-runtime-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        root.style.width = '360px';
+        root.style.height = '220px';
+        document.body.append(root);
+
+        let updateResults = [];
+        let tree = new yoomount.components.Tree({
+            nodes: [{
+                id: 'root',
+                label: 'Root',
+                expanded: true,
+                children: [{
+                    id: 'child',
+                    label: 'Child',
+                    data: {
+                        checked: false
+                    }
+                }]
+            }, {
+                id: 'disabled',
+                label: 'Disabled',
+                disabled: true
+            }]
+        });
+
+        tree.setNodeRenderer(function (node, context) {
+            let label = context.document.createElement('label');
+            label.setAttribute('data-rendered-id', node.id);
+
+            let checkbox = context.document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = node.data != null && node.data.checked === true;
+            checkbox.addEventListener('change', function () {
+                updateResults.push(context.updateNode({
+                    data: {
+                        checked: checkbox.checked
+                    }
+                }));
+            });
+
+            let text = context.document.createElement('span');
+            text.setAttribute('data-rendered-state', node.id);
+            text.textContent = checkbox.checked ? 'done' : 'pending';
+
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            return label;
+        });
+
+        root.append(tree.getHtml().get());
+        tree.insertToDocument();
+
+        await waitFor(function () {
+            return root.querySelector("[data-rendered-id='child'] input") instanceof HTMLInputElement &&
+                root.querySelectorAll('[data-ym-role="tree-node"]').length === 3;
+        }, {
+            timeoutMs: 4000,
+            label: 'tree renderer runtime DOM'
+        });
+
+        let childCheckbox = root.querySelector("[data-rendered-id='child'] input");
+        childCheckbox.checked = true;
+        childCheckbox.dispatchEvent(new Event('change', {
+            bubbles: true,
+            cancelable: true
+        }));
+
+        await waitFor(function () {
+            let child = tree.getNodeDescriptorById('child');
+            let renderedCheckbox = root.querySelector("[data-rendered-id='child'] input");
+            let renderedState = root.querySelector("[data-rendered-state='child']");
+            return child != null &&
+                child.data != null &&
+                child.data.checked === true &&
+                renderedCheckbox instanceof HTMLInputElement &&
+                renderedCheckbox.checked === true &&
+                renderedState instanceof Element &&
+                renderedState.textContent === 'done';
+        }, {
+            timeoutMs: 4000,
+            label: 'tree renderer runtime update'
+        });
+
+        let childElement = root.querySelector("[data-ym-tree-node-id='child']");
+        if (childElement instanceof Element) {
+            dispatchMouse(childElement, 'click');
+        }
+        let selectedNodeId = tree.getSelectedNodeId();
+        let childRenderedChecked = root.querySelector("[data-rendered-id='child'] input").checked;
+        let childRenderedState = root.querySelector("[data-rendered-state='child']").textContent;
+
+        let toggleResult = tree.requestToggleNode('root');
+        let collapsedNodeIds = tree.getVisibleNodeDescriptors().map(function (node) {
+            return node.id;
+        });
+
+        let identityPatchRejected = tree.updateNodeById('child', {
+            id: 'renamed-child'
+        }) === false;
+
+        let sentEnvelopes = [];
+        tree.setRuntimeContract({
+            pluginId: 'Tree',
+            instanceId: 'runtimeTree',
+            room: 'workspace.tree'
+        });
+        tree.setSender({
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                return true;
+            }
+        });
+
+        let requestUpdateSent = tree.requestUpdateNode('root', {
+            data: {
+                checked: true
+            }
+        });
+        let invalidRequestRejected = tree.requestUpdateNode('root', {
+            id: 'renamed-root'
+        }) === false;
+        let sentEnvelope = sentEnvelopes[0];
+        let sentBody = sentEnvelope != null ? sentEnvelope.body : null;
+
+        let report = {
+            hasTreeComponent: typeof (yoomount && yoomount.components && yoomount.components.Tree) === 'function',
+            treeUpdateIntent: yoomount && yoomount.components ? yoomount.components.TREE_UPDATE_NODE : null,
+            hasNormalizeTreeNodePatch: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.normalizeTreeNodePatch
+            ) === 'function',
+            initialNodeIds: ['root', 'child', 'disabled'],
+            collapsedNodeIds: collapsedNodeIds,
+            selectedNodeId: selectedNodeId,
+            childChecked: tree.getNodeDescriptorById('child').data.checked,
+            childRenderedChecked: childRenderedChecked,
+            childRenderedState: childRenderedState,
+            childComponentsCount: tree.getChildComponents().length,
+            toggleResult: toggleResult,
+            updateResults: updateResults,
+            identityPatchRejected: identityPatchRejected,
+            requestUpdateSent: requestUpdateSent,
+            invalidRequestRejected: invalidRequestRejected,
+            sentEnvelopeCount: sentEnvelopes.length,
+            sentName: sentBody != null ? sentBody.name : null,
+            sentRoom: sentBody != null ? sentBody.room : null,
+            sentTarget: sentBody != null && sentBody.meta != null ? sentBody.meta.target : null,
+            sentNodeId: sentBody != null && sentBody.meta != null ? sentBody.meta.nodeId : null,
+            sentPatch: sentBody != null && sentBody.meta != null ? sentBody.meta.patch : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasTreeComponent === true &&
+            report.treeUpdateIntent === 'TREE_UPDATE_NODE' &&
+            report.hasNormalizeTreeNodePatch === true &&
+            report.collapsedNodeIds.join(',') === 'root,disabled' &&
+            report.selectedNodeId === 'child' &&
+            report.childChecked === true &&
+            report.childRenderedChecked === true &&
+            report.childRenderedState === 'done' &&
+            report.childComponentsCount === 0 &&
+            report.toggleResult === true &&
+            report.updateResults.length === 1 &&
+            report.updateResults[0] === true &&
+            report.identityPatchRejected === true &&
+            report.requestUpdateSent === true &&
+            report.invalidRequestRejected === true &&
+            report.sentEnvelopeCount === 1 &&
+            report.sentName === 'TREE_UPDATE_NODE' &&
+            report.sentRoom === 'workspace.tree' &&
+            report.sentTarget != null &&
+            report.sentTarget.pluginId === 'Tree' &&
+            report.sentTarget.instanceId === 'runtimeTree' &&
+            report.sentNodeId === 'root' &&
+            report.sentPatch != null &&
+            report.sentPatch.data != null &&
+            report.sentPatch.data.checked === true;
+
+        tree.removeFromDocument();
+        root.remove();
+        return report;
+    }
+
 
     async function t4TabbedPaneCoreApi() {
         let yoomount = await getYoomount();
@@ -4899,6 +5095,7 @@
         't16-replay-inspector-tabs-target-contract': t16ReplayInspectorTabsTargetContract,
         't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
         't4-list-renderer-runtime': t4ListRendererRuntime,
+        't4-tree-renderer-runtime': t4TreeRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -4931,6 +5128,7 @@
             't16-replay-inspector-tabs-target-contract',
             't17-replay-preview-tabs-room-branch',
             't4-list-renderer-runtime',
+            't4-tree-renderer-runtime',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

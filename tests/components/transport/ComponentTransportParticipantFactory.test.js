@@ -7,6 +7,7 @@ import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
 import SplitPane from "../../../src/components/SplitPane.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
+import Tree from "../../../src/components/Tree.js";
 import ExternalPluginHost from "../../../src/components/ExternalPluginHost.js";
 import Component from "../../../src/components/Component.js";
 import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
@@ -17,6 +18,7 @@ import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTr
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
 import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
+import TreeTransportAdapter from "../../../src/components/transport/TreeTransportAdapter.js";
 import ExternalPluginHostTransportAdapter from "../../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 
 class ProjectPanel extends Component {
@@ -36,6 +38,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new SplitPane())).toBeInstanceOf(SplitPaneTransportAdapter);
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
         expect(factory.create(new List())).toBeInstanceOf(ListTransportAdapter);
+        expect(factory.create(new Tree())).toBeInstanceOf(TreeTransportAdapter);
         expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
     });
 

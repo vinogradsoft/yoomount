@@ -25,6 +25,7 @@ let TabbedPane;
 let TabContainer;
 let Tool;
 let TopBar;
+let Tree;
 let ThemeManager;
 
 beforeAll(async () => {
@@ -51,6 +52,7 @@ beforeAll(async () => {
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
     ({default: Tool} = await import("../../src/components/Tool.js"));
     ({default: TopBar} = await import("../../src/components/TopBar.js"));
+    ({default: Tree} = await import("../../src/components/Tree.js"));
     ({default: ThemeManager} = await import("../../src/components/ui/ThemeManager.js"));
 });
 
@@ -99,7 +101,8 @@ function createTemplateCases() {
         TabbedPane,
         TabContainer,
         Tool,
-        TopBar
+        TopBar,
+        Tree
     });
 }
 

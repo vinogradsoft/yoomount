@@ -17,6 +17,7 @@ import tabContainer from "./html/tab-container.html";
 import tabbedPaneContainer from "./html/tabbed-pane-container.html";
 import toolContainer from "./html/tool-container.html";
 import topBarContainer from "./html/top-bar-container.html";
+import treeContainer from "./html/tree-container.html";
 
 export const STUDIO_THEME_STYLE_HREF = "/src/themes/studio/style.css";
 
@@ -98,6 +99,14 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "items",
         requiredRoles: ["list-root", "list-items"]
+    },
+    Tree: {
+        html: treeContainer,
+        roles: {
+            nodes: '[data-ym-role="tree-nodes"]'
+        },
+        defaultRole: "nodes",
+        requiredRoles: ["tree-root", "tree-nodes"]
     },
     Slot: {
         html: slotContainer,
