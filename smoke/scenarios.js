@@ -1746,6 +1746,198 @@
         return report;
     }
 
+    async function t17ReplayPreviewTabsRoomBranch() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let recordReplay = debug && typeof debug === 'object' ? debug.recordReplay : null;
+        let previewTarget = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+        let splitTarget = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        let previewRuntime = await getSmokeRuntimeComponent(previewTarget, 'PreviewTabs');
+        let splitRuntime = await getSmokeRuntimeComponent(splitTarget, 'WorkspaceSplit');
+        let previewTabs = previewRuntime.component;
+        let workspaceSplit = splitRuntime.component;
+        let setupPreview = previewTabs && typeof previewTabs.selectContext === 'function'
+            ? previewTabs.selectContext('preview')
+            : false;
+        let setupSplit = workspaceSplit && typeof workspaceSplit.setPrimarySizePx === 'function'
+            ? workspaceSplit.setPrimarySizePx(760)
+            : false;
+        let selectedBeforeReplay = previewTabs && typeof previewTabs.getActiveContextId === 'function'
+            ? previewTabs.getActiveContextId()
+            : null;
+        let splitBeforeReplay = workspaceSplit && typeof workspaceSplit.getPrimarySizePx === 'function'
+            ? workspaceSplit.getPrimarySizePx()
+            : null;
+        let setupPreviewReady = setupPreview === true || selectedBeforeReplay === 'preview';
+        let setupSplitReady = setupSplit === true || splitBeforeReplay === 760;
+        let records = [
+            createSmokeReplayRecord('SPLIT_PANE_RESIZE', 'command', 'workspace.layout.split', {
+                primarySizePx: 420,
+                target: splitTarget,
+                messageId: 'smoke-workspace-split-resize',
+                correlationId: 'smoke-preview-room-branch'
+            }),
+            createSmokeReplayRecord('TABBED_PANE_SELECT_TAB', 'command', 'workspace.preview.tabs', {
+                contextId: 'notes',
+                target: previewTarget,
+                messageId: 'smoke-preview-select-notes',
+                correlationId: 'smoke-preview-room-branch'
+            })
+        ];
+        let replayOptions = {
+            allow: [
+                'SPLIT_PANE_RESIZE',
+                'TABBED_PANE_SELECT_TAB'
+            ],
+            allowRooms: [
+                'workspace.preview'
+            ]
+        };
+        let preflight = recordReplay && typeof recordReplay.createPreflight === 'function'
+            ? recordReplay.createPreflight(records, replayOptions)
+            : null;
+        let summary = recordReplay && typeof recordReplay.createPreflightSummary === 'function'
+            ? recordReplay.createPreflightSummary(records, replayOptions)
+            : null;
+        let replay = recordReplay && typeof recordReplay.replay === 'function'
+            ? await recordReplay.replay(records, replayOptions)
+            : null;
+        let selectedAfterReplay = await waitFor(function () {
+            return previewTabs && typeof previewTabs.getActiveContextId === 'function'
+                && previewTabs.getActiveContextId() === 'notes'
+                ? previewTabs.getActiveContextId()
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'PreviewTabs room branch replay selected notes'
+        });
+        let splitAfterReplay = workspaceSplit && typeof workspaceSplit.getPrimarySizePx === 'function'
+            ? workspaceSplit.getPrimarySizePx()
+            : null;
+        let skipped = preflight && Array.isArray(preflight.skipped) ? preflight.skipped : [];
+        let skippedSplit = skipped.find(function (entry) {
+            return entry != null && entry.normalizedName === 'SPLIT_PANE_RESIZE';
+        }) || null;
+        let routeDiagnostics = preflight && Array.isArray(preflight.routeDiagnostics)
+            ? preflight.routeDiagnostics
+            : [];
+        let routeEntry = routeDiagnostics[0] || null;
+        let routeSummary = routeEntry && routeEntry.routeSummary ? routeEntry.routeSummary : null;
+        let owner = routeSummary && routeSummary.owner ? routeSummary.owner : null;
+        let filter = summary && summary.filter ? summary.filter : null;
+        let allowRules = filter &&
+            filter.roomMatches &&
+            filter.roomMatches.allow &&
+            Array.isArray(filter.roomMatches.allow.rules)
+            ? filter.roomMatches.allow.rules
+            : [];
+        let restoredPreview = previewTabs && typeof previewTabs.selectContext === 'function'
+            ? previewTabs.selectContext('preview')
+            : false;
+        let restoredSplit = workspaceSplit && typeof workspaceSplit.setPrimarySizePx === 'function'
+            ? workspaceSplit.setPrimarySizePx(760)
+            : false;
+        let selectedAfterRestore = previewTabs && typeof previewTabs.getActiveContextId === 'function'
+            ? previewTabs.getActiveContextId()
+            : null;
+        let splitAfterRestore = workspaceSplit && typeof workspaceSplit.getPrimarySizePx === 'function'
+            ? workspaceSplit.getPrimarySizePx()
+            : null;
+        let restoredPreviewReady = restoredPreview === true || selectedAfterRestore === 'preview';
+        let restoredSplitReady = restoredSplit === true || splitAfterRestore === 760;
+        let report = {
+            hasRecordReplayDebugApi: !!recordReplay,
+            hasPreviewReplayTarget: previewRuntime.participant &&
+                typeof previewRuntime.participant.getInstanceId === 'function'
+                ? previewRuntime.participant.getInstanceId()
+                : null,
+            hasSplitReplayTarget: splitRuntime.participant &&
+                typeof splitRuntime.participant.getInstanceId === 'function'
+                ? splitRuntime.participant.getInstanceId()
+                : null,
+            setupPreviewReady: setupPreviewReady,
+            setupSplitReady: setupSplitReady,
+            selectedBeforeReplay: selectedBeforeReplay,
+            splitBeforeReplay: splitBeforeReplay,
+            preflightOk: preflight && typeof preflight === 'object' ? preflight.ok : null,
+            summaryOk: summary && typeof summary === 'object' ? summary.ok : null,
+            summaryStatus: summary && typeof summary === 'object' ? summary.status : null,
+            replayableCount: preflight && Number.isInteger(preflight.replayableCount) ? preflight.replayableCount : null,
+            skippedCount: skipped.length,
+            skippedSplitReason: skippedSplit ? skippedSplit.reason : null,
+            skippedSplitFilterReason: skippedSplit && skippedSplit.filterDecision
+                ? skippedSplit.filterDecision.reason
+                : null,
+            skippedSplitRoom: skippedSplit ? skippedSplit.room : null,
+            routeDiagnosticCount: routeDiagnostics.length,
+            routeFound: routeSummary ? routeSummary.routeFound : null,
+            routeType: routeSummary ? routeSummary.routeType : null,
+            routeOwnerPluginId: owner ? owner.pluginId : null,
+            routeOwnerInstanceId: owner ? owner.instanceId : null,
+            filterAllowedByCount: filter && Number.isInteger(filter.allowedByFilterCount)
+                ? filter.allowedByFilterCount
+                : null,
+            filterBlockedByCount: filter && Number.isInteger(filter.blockedByFilterCount)
+                ? filter.blockedByFilterCount
+                : null,
+            allowRules: allowRules,
+            replayOk: replay && typeof replay === 'object' ? replay.ok : null,
+            replayedCount: replay && Number.isInteger(replay.replayedCount) ? replay.replayedCount : null,
+            replayedNames: replay && Array.isArray(replay.replayedNames) ? replay.replayedNames : [],
+            selectedAfterReplay: selectedAfterReplay,
+            splitAfterReplay: splitAfterReplay,
+            restoredPreviewReady: restoredPreviewReady,
+            restoredSplitReady: restoredSplitReady,
+            selectedAfterRestore: selectedAfterRestore,
+            splitAfterRestore: splitAfterRestore,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRecordReplayDebugApi === true &&
+            report.hasPreviewReplayTarget === 'previewTabs' &&
+            report.hasSplitReplayTarget === 'workspaceSplit' &&
+            report.setupPreviewReady === true &&
+            report.setupSplitReady === true &&
+            report.selectedBeforeReplay === 'preview' &&
+            report.splitBeforeReplay === 760 &&
+            report.preflightOk === true &&
+            report.summaryOk === true &&
+            report.summaryStatus === 'ready' &&
+            report.replayableCount === 1 &&
+            report.skippedCount === 1 &&
+            report.skippedSplitReason === 'not-allowlisted' &&
+            report.skippedSplitFilterReason === 'room-not-allowed' &&
+            report.skippedSplitRoom === 'workspace.layout.split' &&
+            report.routeDiagnosticCount === 1 &&
+            report.routeFound === true &&
+            report.routeType === 'owner' &&
+            report.routeOwnerPluginId === 'PreviewTabs' &&
+            report.routeOwnerInstanceId === 'previewTabs' &&
+            report.filterAllowedByCount === 1 &&
+            report.filterBlockedByCount === 1 &&
+            report.allowRules.some(function (entry) {
+                return entry && entry.rule === 'workspace.preview' && entry.count === 1;
+            }) &&
+            report.replayOk === true &&
+            report.replayedCount === 1 &&
+            report.replayedNames.join(',') === 'TABBED_PANE_SELECT_TAB' &&
+            report.selectedAfterReplay === 'notes' &&
+            report.splitAfterReplay === 760 &&
+            report.restoredPreviewReady === true &&
+            report.restoredSplitReady === true &&
+            report.selectedAfterRestore === 'preview' &&
+            report.splitAfterRestore === 760;
+
+        return report;
+    }
+
     async function t9BusClassifier() {
         let yoomount = await getYoomount();
         let provisioning = yoomount.bus.classifyBusEnvelope({
@@ -4343,6 +4535,7 @@
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
         't15-recorder-inspector-tabs-intent': t15RecorderInspectorTabsIntent,
         't16-replay-inspector-tabs-target-contract': t16ReplayInspectorTabsTargetContract,
+        't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -4372,6 +4565,7 @@
             't14-replay-inspector-tabs-execution',
             't15-recorder-inspector-tabs-intent',
             't16-replay-inspector-tabs-target-contract',
+            't17-replay-preview-tabs-room-branch',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'
