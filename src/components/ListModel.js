@@ -24,6 +24,15 @@ function cloneConfigValue(value) {
     return value;
 }
 
+export const LIST_DISPLAY_MODE_LIST = "list";
+export const LIST_DISPLAY_MODE_DROPDOWN = "dropdown";
+
+export function normalizeListDisplayMode(value) {
+    return value === LIST_DISPLAY_MODE_DROPDOWN
+        ? LIST_DISPLAY_MODE_DROPDOWN
+        : LIST_DISPLAY_MODE_LIST;
+}
+
 export function normalizeListItemId(value) {
     return typeof value === "string" && value.length > 0
         ? value

@@ -93,6 +93,7 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
     List: {
         html: listContainer,
         roles: {
+            trigger: '[data-ym-role="list-trigger"]',
             items: '[data-ym-role="list-items"]'
         },
         defaultRole: "items",

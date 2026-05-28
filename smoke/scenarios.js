@@ -2001,6 +2001,7 @@
 
         let updateResults = [];
         let list = new yoomount.components.List({
+            displayMode: 'dropdown',
             items: [{
                 id: 'alpha',
                 label: 'Alpha',
@@ -2051,6 +2052,14 @@
             label: 'list renderer runtime DOM'
         });
 
+        let trigger = root.querySelector('[data-ym-role="list-trigger"]');
+        if (trigger instanceof Element) {
+            dispatchMouse(trigger, 'click');
+        }
+        let dropdownOpened = root
+            .querySelector('[data-ym-role="list-root"]')
+            .getAttribute('data-ym-state-open') === 'true';
+
         let alphaCheckbox = root.querySelector("[data-rendered-id='alpha'] input");
         alphaCheckbox.checked = true;
         alphaCheckbox.dispatchEvent(new Event('change', {
@@ -2078,6 +2087,9 @@
         if (alphaElement instanceof Element) {
             dispatchMouse(alphaElement, 'click');
         }
+        let dropdownClosedAfterSelect = root
+            .querySelector('[data-ym-role="list-root"]')
+            .getAttribute('data-ym-state-open') === 'false';
 
         let identityPatchRejected = list.updateItemById('alpha', {
             id: 'renamed-alpha'
@@ -2115,6 +2127,14 @@
                 yoomount.components &&
                 yoomount.components.normalizeListItemPatch
             ) === 'function',
+            hasNormalizeListDisplayMode: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.normalizeListDisplayMode
+            ) === 'function',
+            displayMode: list.getDisplayMode(),
+            dropdownOpened: dropdownOpened,
+            dropdownClosedAfterSelect: dropdownClosedAfterSelect,
             itemIds: list.getItemDescriptors().map(function (item) {
                 return item.id;
             }),
@@ -2139,6 +2159,10 @@
             report.hasListComponent === true &&
             report.listUpdateIntent === 'LIST_UPDATE_ITEM' &&
             report.hasNormalizeListItemPatch === true &&
+            report.hasNormalizeListDisplayMode === true &&
+            report.displayMode === 'dropdown' &&
+            report.dropdownOpened === true &&
+            report.dropdownClosedAfterSelect === true &&
             report.itemIds.join(',') === 'alpha,bravo' &&
             report.selectedItemId === 'alpha' &&
             report.alphaChecked === true &&

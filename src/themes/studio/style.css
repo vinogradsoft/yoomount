@@ -1272,6 +1272,76 @@ body {
   box-sizing: border-box;
 }
 
+.studio-list[data-ym-list-display-mode="dropdown"] {
+  position: relative;
+  height: auto;
+  overflow: visible;
+}
+
+.studio-list__trigger {
+  display: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--bg-panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  box-sizing: border-box;
+}
+
+.studio-list[data-ym-list-display-mode="dropdown"] .studio-list__trigger {
+  display: flex;
+}
+
+.studio-list__trigger:hover,
+.studio-list__trigger:focus {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.studio-list__trigger-content {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.studio-list__trigger-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  text-align: center;
+  color: var(--text-soft);
+}
+
+.studio-list__trigger-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-list__trigger-arrow {
+  flex: 0 0 0;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-soft);
+}
+
+.studio-list[data-ym-list-display-mode="dropdown"][data-ym-state-open="true"] .studio-list__trigger-arrow {
+  transform: rotate(180deg);
+}
+
 .studio-list__items {
   flex: 1 1 auto;
   min-width: 0;
@@ -1279,6 +1349,29 @@ body {
   overflow: auto;
   padding: 4px;
   box-sizing: border-box;
+}
+
+.studio-list[data-ym-list-display-mode="dropdown"] .studio-list__items {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 45;
+  display: none;
+  flex: none;
+  max-height: 180px;
+  min-height: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-body);
+  box-shadow: var(--popup-shadow);
+  scrollbar-color: var(--scroll-light);
+  scrollbar-width: thin;
+}
+
+.studio-list[data-ym-list-display-mode="dropdown"][data-ym-state-open="true"] .studio-list__items {
+  display: block;
 }
 
 .studio-list__item {
@@ -1295,7 +1388,7 @@ body {
 }
 
 .studio-list__item[data-ym-state-selected="true"] {
-  background: var(--chip);
+  background: var(--bg-tab-active);
 }
 
 .studio-list__item[data-ym-state-disabled="true"] {

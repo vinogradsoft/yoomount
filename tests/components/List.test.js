@@ -144,6 +144,38 @@ describe("List", () => {
         expect(requestSelectItem).toHaveBeenCalledWith("bravo");
     });
 
+    it("supports dropdown display mode without changing item ownership", () => {
+        let list = new List({
+            displayMode: "dropdown",
+            items: ["alpha", "bravo"]
+        });
+        let root = list.getHtml().get();
+        let trigger = root.querySelector('[data-ym-role="list-trigger"]');
+
+        expect(list.getDisplayMode()).toBe("dropdown");
+        expect(root.getAttribute("data-ym-list-display-mode")).toBe("dropdown");
+        expect(root.getAttribute("data-ym-state-open")).toBe("false");
+        expect(trigger.textContent).toContain("Select item");
+
+        list.getUI().installDomListeners(list);
+        trigger.dispatchEvent(new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true
+        }));
+        expect(root.getAttribute("data-ym-state-open")).toBe("true");
+
+        getItemElements(list)[1].dispatchEvent(new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true
+        }));
+        list.getUI().uninstallDomListeners(list);
+
+        expect(list.getSelectedItemId()).toBe("bravo");
+        expect(root.getAttribute("data-ym-state-open")).toBe("false");
+        expect(root.querySelector('[data-ym-role="list-trigger"]').textContent).toContain("bravo");
+        expect(list.getChildComponents()).toEqual([]);
+    });
+
     it("supports lightweight item renderers and item update callbacks without making rows components", () => {
         let list = new List({
             items: [{
@@ -276,6 +308,7 @@ describe("List", () => {
     it("roundtrips state through runtime config", () => {
         let list = new List({
             state: {
+                displayMode: "dropdown",
                 items: [{
                     id: "alpha",
                     label: "Alpha",
@@ -295,6 +328,7 @@ describe("List", () => {
             component: "List",
             role: null,
             state: {
+                displayMode: "dropdown",
                 items: [{
                     id: "alpha",
                     label: "Alpha",
@@ -321,6 +355,7 @@ describe("List", () => {
             label: "Bravo",
             selected: false
         }]);
+        expect(restored.getDisplayMode()).toBe("dropdown");
         expect(restored.getSelectedItemId()).toBe("alpha");
     });
 

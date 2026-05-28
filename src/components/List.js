@@ -4,6 +4,8 @@ import ListUI from "./ui/ListUI";
 import ListModel, {
     createListItemDescriptor,
     createListItemStateConfig,
+    LIST_DISPLAY_MODE_LIST,
+    normalizeListDisplayMode,
     normalizeListItemId,
     normalizeListItemMovePosition,
     normalizeListItemPatch
@@ -36,6 +38,7 @@ export default class List extends Container {
         this.name = "List";
         this.model = null;
         this.itemRenderer = null;
+        this.displayMode = LIST_DISPLAY_MODE_LIST;
         this.setUI(ListUI.createUi(this));
         this.modelHandler = new ModelHandler(this);
         this.addPropertyChangeListener(this.modelHandler);
@@ -78,6 +81,23 @@ export default class List extends Container {
 
     getItemRenderer() {
         return this.itemRenderer;
+    }
+
+    setDisplayMode(displayMode = LIST_DISPLAY_MODE_LIST) {
+        let normalized = normalizeListDisplayMode(displayMode);
+        if (this.displayMode === normalized) {
+            return false;
+        }
+
+        let oldValue = this.displayMode;
+        this.displayMode = normalized;
+        let event = new PropertyEvent(this, "LIST_DISPLAY_MODE_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    getDisplayMode() {
+        return this.displayMode;
     }
 
     setItems(items = []) {
@@ -296,6 +316,10 @@ export default class List extends Container {
             return false;
         }
 
+        if (Object.prototype.hasOwnProperty.call(state, "displayMode")) {
+            this.setDisplayMode(state.displayMode);
+        }
+
         if (Array.isArray(state.items)) {
             this.setItems(state.items);
         }
@@ -311,6 +335,10 @@ export default class List extends Container {
 
     getStateEnvironment() {
         let state = {};
+        if (this.getDisplayMode() !== LIST_DISPLAY_MODE_LIST) {
+            state.displayMode = this.getDisplayMode();
+        }
+
         let items = this.getItemDescriptors()
             .map((item) => createListItemStateConfig(item))
             .filter((item) => item != null);

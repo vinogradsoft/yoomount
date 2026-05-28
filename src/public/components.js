@@ -58,6 +58,9 @@ export {default as ListModel} from "../components/ListModel";
 export {
     createListItemDescriptor,
     createListItemStateConfig,
+    LIST_DISPLAY_MODE_DROPDOWN,
+    LIST_DISPLAY_MODE_LIST,
+    normalizeListDisplayMode,
     normalizeListInsertIndex,
     normalizeListItem,
     normalizeListItemId,

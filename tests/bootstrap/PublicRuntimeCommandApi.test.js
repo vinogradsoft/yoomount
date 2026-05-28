@@ -125,6 +125,10 @@ describe("public runtime command API", () => {
         expect(api.components.LIST_UPDATE_ITEM).toBe("LIST_UPDATE_ITEM");
         expect(api.components.LIST_INTENTS.SELECT_ITEM).toBe("LIST_SELECT_ITEM");
         expect(api.components.LIST_INTENTS.UPDATE_ITEM).toBe("LIST_UPDATE_ITEM");
+        expect(api.components.LIST_DISPLAY_MODE_LIST).toBe("list");
+        expect(api.components.LIST_DISPLAY_MODE_DROPDOWN).toBe("dropdown");
+        expect(api.components.normalizeListDisplayMode("dropdown")).toBe("dropdown");
+        expect(api.components.normalizeListDisplayMode("unknown")).toBe("list");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");

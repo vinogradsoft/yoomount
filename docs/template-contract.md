@@ -252,6 +252,11 @@ projection, not child components by default. Templates must keep `list-root` and
 `list-items`; generated row markup uses `data-ym-role="list-item"` and stable
 `data-ym-list-item-id` attributes for interaction routing.
 
+`List.state.displayMode` accepts `list` and `dropdown`. The dropdown trigger is
+UI projection too. The default template provides `data-ym-role="list-trigger"`;
+custom templates may omit it, in which case `ListUI` creates the trigger before
+`list-items`.
+
 Custom item renderers may render controls such as checkboxes or inputs. Those
 controls should update list state through the renderer context/root API, not by
 making row DOM the canonical state owner.
