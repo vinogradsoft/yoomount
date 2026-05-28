@@ -5,6 +5,8 @@ import SplitPane from "../../../src/components/SplitPane.js";
 import {
     resolveSplitPaneIntentDescriptor,
     SPLIT_PANE_INTENT_FAMILY,
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../../../src/components/SplitPaneIntentNames.js";
@@ -15,7 +17,9 @@ describe("SplitPaneTransportAdapter", () => {
     it("declares split pane operations as semantic commands", () => {
         [
             SPLIT_PANE_RESIZE,
-            SPLIT_PANE_SET_ORIENTATION
+            SPLIT_PANE_SET_ORIENTATION,
+            SPLIT_PANE_INSERT_PANE,
+            SPLIT_PANE_REMOVE_PANE
         ].forEach((name) => {
             expect(resolveSplitPaneIntentDescriptor(name)).toEqual({
                 family: SPLIT_PANE_INTENT_FAMILY,
@@ -29,7 +33,9 @@ describe("SplitPaneTransportAdapter", () => {
         let adapter = new SplitPaneTransportAdapter(new SplitPane());
         [
             SPLIT_PANE_RESIZE,
-            SPLIT_PANE_SET_ORIENTATION
+            SPLIT_PANE_SET_ORIENTATION,
+            SPLIT_PANE_INSERT_PANE,
+            SPLIT_PANE_REMOVE_PANE
         ].forEach((name) => {
             expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
                 family: "command",
@@ -39,6 +45,50 @@ describe("SplitPaneTransportAdapter", () => {
                 replayable: true
             });
         });
+    });
+
+    it("inserts and removes panes through the root api", () => {
+        let splitPane = new SplitPane();
+        let adapter = new SplitPaneTransportAdapter(splitPane);
+        let handlers = adapter.getTransportHandlers().accept;
+
+        expect(handlers[SPLIT_PANE_INSERT_PANE]({
+            meta: {
+                index: 1,
+                pane: {
+                    id: "preview",
+                    sizePx: 300,
+                    minSizePx: 180,
+                    maxSizePx: 640
+                }
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneIds()).toEqual(["start", "preview", "end"]);
+        expect(splitPane.getPaneDescriptor("preview")).toMatchObject({
+            id: "preview",
+            sizePx: 300,
+            minSizePx: 180,
+            maxSizePx: 640
+        });
+
+        expect(handlers[SPLIT_PANE_INSERT_PANE]({
+            meta: {
+                index: 1,
+                pane: {
+                    id: "preview",
+                    sizePx: 300,
+                    minSizePx: 180,
+                    maxSizePx: 640
+                }
+            }
+        })).toBe(true);
+
+        expect(handlers[SPLIT_PANE_REMOVE_PANE]({
+            meta: {
+                paneId: "preview"
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
     });
 
     it("resizes and orients split panes through the root api", () => {
@@ -133,6 +183,16 @@ describe("SplitPaneTransportAdapter", () => {
         })).toBe(false);
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_ORIENTATION]({
             orientation: "vertical"
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_INSERT_PANE]({
+            payload: {
+                pane: {
+                    id: "preview"
+                }
+            }
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_REMOVE_PANE]({
+            paneId: "start"
         })).toBe(false);
         expect(splitPane.getPrimarySizePx()).toBe(null);
         expect(splitPane.getOrientation()).toBe("horizontal");

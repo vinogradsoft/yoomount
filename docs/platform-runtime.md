@@ -1307,18 +1307,20 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 с `meta.target` и runtime room; без sender используют локальный root API
 `selectItemById()` / `moveItemById()`.
 
-`SplitPane` объявляет `SPLIT_PANE_RESIZE` и `SPLIT_PANE_SET_ORIENTATION` для
-layout-разделителей. Live divider drag остается локальной rendering interaction,
-а итоговые размеры соседних pane фиксируются через `requestResizeDivider()` и
+`SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
+`SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и
+динамики pane-ов. Live divider drag остается локальной rendering interaction, а
+итоговые размеры соседних pane фиксируются через `requestResizeDivider()` и
 могут записываться/replay-иться как semantic command. В pane-ы монтируются
 только полезные root components через роли `pane:<id>`; `SplitPane` не
 обращается к внутренностям вложенных компонентов. Двухпанельный layout является
 частным случаем `panes[]` с id `start`/`end`, но config должен описывать размеры
 через `state.panes: [{id, sizePx, minSizePx, maxSizePx}]`. Resize command
-использует `meta.paneSizes: [{paneId, sizePx}]`, чтобы один и тот же runtime API
-работал для двух, трех и большего числа областей. При живом drag divider
-стартует от фактически видимого размера pane-а, чтобы изменения соседних
-layout/panel компонентов не создавали невидимый "пустой ход".
+использует `meta.paneSizes: [{paneId, sizePx}]`; insert command использует
+`meta.pane` и опциональный `meta.index`; remove command использует
+`meta.paneId`. При живом drag divider стартует от фактически видимого размера
+pane-а, чтобы изменения соседних layout/panel компонентов не создавали
+невидимый "пустой ход".
 
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют

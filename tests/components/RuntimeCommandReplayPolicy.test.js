@@ -51,6 +51,8 @@ import PalettesTransportAdapter from "../../src/components/transport/PalettesTra
 import Slot from "../../src/components/Slot.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import {
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../../src/components/SplitPaneIntentNames.js";
@@ -281,6 +283,14 @@ describe("runtime command replay policy", () => {
             .toContain(SPLIT_PANE_SET_ORIENTATION);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(SPLIT_PANE_SET_ORIENTATION);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(SPLIT_PANE_INSERT_PANE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(SPLIT_PANE_INSERT_PANE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(SPLIT_PANE_REMOVE_PANE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(SPLIT_PANE_REMOVE_PANE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(TABBED_PANE_SELECT_TAB);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -1232,6 +1242,76 @@ describe("runtime command replay policy", () => {
         expect(left.getOrientation()).toBe("horizontal");
         expect(right.getPrimarySizePx()).toBe(420);
         expect(right.getOrientation()).toBe("vertical");
+    });
+
+    it("records and replays split pane topology commands", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let splitPane = new SplitPane();
+
+        splitPane.setRuntimeContract({
+            pluginId: "SplitPane",
+            instanceId: "workspaceSplit",
+            room: "workspace.layout"
+        });
+        registerRuntimeParticipant(bus, new SplitPaneTransportAdapter(splitPane));
+
+        expect(splitPane.requestInsertPane("preview", 1, {
+            sizePx: 300,
+            minSizePx: 180
+        })).toBe(true);
+        flushBus(bus);
+        expect(splitPane.getPaneIds()).toEqual(["start", "preview", "end"]);
+
+        expect(splitPane.requestRemovePane("preview")).toBe(true);
+        flushBus(bus);
+        expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            SPLIT_PANE_INSERT_PANE,
+            SPLIT_PANE_REMOVE_PANE
+        ]);
+        expect(records[0].raw.body.meta).toMatchObject({
+            pane: {
+                id: "preview",
+                sizePx: 300,
+                minSizePx: 180
+            },
+            index: 1,
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "workspaceSplit"
+            }
+        });
+        expect(records[1].raw.body.meta).toMatchObject({
+            paneId: "preview",
+            target: {
+                pluginId: "SplitPane",
+                instanceId: "workspaceSplit"
+            }
+        });
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let insertResult = await replayBusRecords(bus, [records[0]], {
+            allowRooms: ["workspace.layout"]
+        });
+        flushBus(bus);
+        expect(insertResult.ok).toBe(true);
+        expect(insertResult.preflight.ok).toBe(true);
+        expect(insertResult.replayedNames).toEqual([SPLIT_PANE_INSERT_PANE]);
+        expect(splitPane.getPaneIds()).toEqual(["start", "preview", "end"]);
+
+        let removeResult = await replayBusRecords(bus, [records[1]], {
+            allowRooms: ["workspace.layout"]
+        });
+        flushBus(bus);
+        expect(removeResult.ok).toBe(true);
+        expect(removeResult.preflight.ok).toBe(true);
+        expect(removeResult.replayedNames).toEqual([SPLIT_PANE_REMOVE_PANE]);
+        expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
     });
 
     it("filters repeated tabbed pane intents by room branch during replay", async () => {

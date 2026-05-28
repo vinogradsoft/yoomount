@@ -30,6 +30,8 @@ import {
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "../components/PalettesIntentNames";
 import {
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../components/SplitPaneIntentNames";
@@ -349,6 +351,37 @@ function validateSplitPaneResizeCommand(item = null) {
         : `${SPLIT_PANE_RESIZE} replay metadata must use paneSizes`;
 }
 
+function validateSplitPaneInsertPaneCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_INSERT_PANE);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    let pane = meta != null ? meta.pane : null;
+    let validPane = isPlainObject(pane)
+        && typeof pane.id === "string"
+        && (!hasOwn(pane, "sizePx") || (typeof pane.sizePx === "number" && Number.isFinite(pane.sizePx)))
+        && (!hasOwn(pane, "minSizePx") || (typeof pane.minSizePx === "number" && Number.isFinite(pane.minSizePx)))
+        && (!hasOwn(pane, "maxSizePx") || (typeof pane.maxSizePx === "number" && Number.isFinite(pane.maxSizePx)));
+    let validIndex = !hasOwn(meta, "index") || Number.isInteger(meta.index);
+    return validPane && validIndex
+        ? null
+        : `${SPLIT_PANE_INSERT_PANE} replay metadata must use pane{id,sizePx,minSizePx,maxSizePx}+optional index`;
+}
+
+function validateSplitPaneRemovePaneCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_REMOVE_PANE);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.paneId === "string"
+        ? null
+        : `${SPLIT_PANE_REMOVE_PANE} replay metadata must use paneId`;
+}
+
 function validateSplitPaneSetOrientationCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_SET_ORIENTATION);
     if (metaError != null) {
@@ -378,6 +411,8 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [PALETTES_RESIZE_PANEL]: validatePalettesResizePanelCommand,
     [SPLIT_PANE_RESIZE]: validateSplitPaneResizeCommand,
     [SPLIT_PANE_SET_ORIENTATION]: validateSplitPaneSetOrientationCommand,
+    [SPLIT_PANE_INSERT_PANE]: validateSplitPaneInsertPaneCommand,
+    [SPLIT_PANE_REMOVE_PANE]: validateSplitPaneRemovePaneCommand,
     [TABBED_PANE_SELECT_TAB]: (item) => validateTabbedPaneContextCommand(item, TABBED_PANE_SELECT_TAB),
     [TABBED_PANE_CLOSE_TAB]: (item) => validateTabbedPaneContextCommand(item, TABBED_PANE_CLOSE_TAB),
     [TABBED_PANE_MOVE_TAB]: validateTabbedPaneMoveTabCommand,

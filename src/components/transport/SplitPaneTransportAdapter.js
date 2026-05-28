@@ -1,11 +1,15 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
     resolveSplitPaneIntentDescriptor,
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../SplitPaneIntentNames";
 import {
-    normalizeSplitPaneOrientation
+    normalizeSplitPaneOrientation,
+    normalizeSplitPanePaneDescriptor,
+    normalizeSplitPanePaneId
 } from "../SplitPaneModel";
 
 function normalizePaneSizeEntries(component, paneSizes) {
@@ -37,6 +41,25 @@ function normalizePaneSizeEntries(component, paneSizes) {
     return result;
 }
 
+function samePaneDescriptor(a, b) {
+    return a != null
+        && b != null
+        && a.id === b.id
+        && (Number.isFinite(a.sizePx) ? a.sizePx : null) === (Number.isFinite(b.sizePx) ? b.sizePx : null)
+        && (Number.isFinite(a.minSizePx) ? a.minSizePx : null) === (Number.isFinite(b.minSizePx) ? b.minSizePx : null)
+        && (Number.isFinite(a.maxSizePx) ? a.maxSizePx : null) === (Number.isFinite(b.maxSizePx) ? b.maxSizePx : null);
+}
+
+function normalizePaneInsertIndex(index, paneCount) {
+    if (index == null) {
+        return Math.max(0, paneCount);
+    }
+    if (!Number.isInteger(index)) {
+        return undefined;
+    }
+    return Math.max(0, Math.min(index, Math.max(0, paneCount)));
+}
+
 export default class SplitPaneTransportAdapter extends ComponentTransportAdapter {
 
     constructor(component) {
@@ -57,7 +80,9 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [SPLIT_PANE_RESIZE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_RESIZE),
-                [SPLIT_PANE_SET_ORIENTATION]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_SET_ORIENTATION)
+                [SPLIT_PANE_SET_ORIENTATION]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_SET_ORIENTATION),
+                [SPLIT_PANE_INSERT_PANE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_INSERT_PANE),
+                [SPLIT_PANE_REMOVE_PANE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_REMOVE_PANE)
             },
             publish: {},
             subscribe: {}
@@ -68,7 +93,9 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
         return {
             accept: {
                 [SPLIT_PANE_RESIZE]: this.acceptResize.bind(this),
-                [SPLIT_PANE_SET_ORIENTATION]: this.acceptSetOrientation.bind(this)
+                [SPLIT_PANE_SET_ORIENTATION]: this.acceptSetOrientation.bind(this),
+                [SPLIT_PANE_INSERT_PANE]: this.acceptInsertPane.bind(this),
+                [SPLIT_PANE_REMOVE_PANE]: this.acceptRemovePane.bind(this)
             }
         };
     }
@@ -105,6 +132,47 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
             && component.getOrientation() === normalizedOrientation
             ? true
             : component.setOrientation(normalizedOrientation);
+    }
+
+    acceptInsertPane(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let descriptor = normalizeSplitPanePaneDescriptor(payload != null ? payload.pane : null);
+        if (descriptor == null || component == null || typeof component.getPaneIds !== "function") {
+            return false;
+        }
+
+        let rawIndex = payload != null ? payload.index : null;
+        let normalizedIndex = normalizePaneInsertIndex(rawIndex, component.getPaneIds().length);
+        if (typeof normalizedIndex === "undefined") {
+            return false;
+        }
+
+        if (typeof component.hasPane === "function" && component.hasPane(descriptor.id)) {
+            let current = typeof component.getPaneDescriptor === "function"
+                ? component.getPaneDescriptor(descriptor.id)
+                : null;
+            let currentIndex = component.getPaneIds().indexOf(descriptor.id);
+            return samePaneDescriptor(current, descriptor)
+                && (rawIndex == null || currentIndex === normalizedIndex);
+        }
+
+        return typeof component.insertPane === "function"
+            ? component.insertPane(descriptor.id, normalizedIndex, descriptor)
+            : false;
+    }
+
+    acceptRemovePane(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let paneId = normalizeSplitPanePaneId(payload != null ? payload.paneId : null);
+        if (typeof paneId === "undefined"
+            || component == null
+            || typeof component.removePane !== "function") {
+            return false;
+        }
+
+        return component.removePane(paneId);
     }
 
     resolveIntentMeta(event) {

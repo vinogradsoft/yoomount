@@ -2,6 +2,8 @@ import {createJobMessage} from "../bus/BusJobMessage";
 
 export const SPLIT_PANE_RESIZE = "SPLIT_PANE_RESIZE";
 export const SPLIT_PANE_SET_ORIENTATION = "SPLIT_PANE_SET_ORIENTATION";
+export const SPLIT_PANE_INSERT_PANE = "SPLIT_PANE_INSERT_PANE";
+export const SPLIT_PANE_REMOVE_PANE = "SPLIT_PANE_REMOVE_PANE";
 
 export const SPLIT_PANE_INTENT_FAMILY = "command";
 export const SPLIT_PANE_INTENT_ROOM = null;
@@ -35,12 +37,16 @@ function cloneValue(value) {
 
 export const SPLIT_PANE_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
     [SPLIT_PANE_RESIZE]: createSplitPaneIntentDescriptor(),
-    [SPLIT_PANE_SET_ORIENTATION]: createSplitPaneIntentDescriptor()
+    [SPLIT_PANE_SET_ORIENTATION]: createSplitPaneIntentDescriptor(),
+    [SPLIT_PANE_INSERT_PANE]: createSplitPaneIntentDescriptor(),
+    [SPLIT_PANE_REMOVE_PANE]: createSplitPaneIntentDescriptor()
 });
 
 export const SPLIT_PANE_INTENTS = Object.freeze({
     RESIZE: SPLIT_PANE_RESIZE,
-    SET_ORIENTATION: SPLIT_PANE_SET_ORIENTATION
+    SET_ORIENTATION: SPLIT_PANE_SET_ORIENTATION,
+    INSERT_PANE: SPLIT_PANE_INSERT_PANE,
+    REMOVE_PANE: SPLIT_PANE_REMOVE_PANE
 });
 
 export function resolveSplitPaneIntentDescriptor(name = null) {

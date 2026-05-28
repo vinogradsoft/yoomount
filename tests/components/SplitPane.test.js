@@ -4,6 +4,8 @@ import {describe, expect, it, vi} from "vitest";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../../src/components/SplitPaneIntentNames.js";
@@ -235,6 +237,83 @@ describe("SplitPane", () => {
                 }
             }
         });
+    });
+
+    it("requests pane topology changes through semantic commands when sender is available", () => {
+        let splitPane = new SplitPane();
+        let sent = [];
+
+        splitPane.setRuntimeContract({
+            pluginId: "WorkspaceSplit",
+            instanceId: "workspaceSplit",
+            room: "workspace.layout"
+        });
+        splitPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(splitPane.requestInsertPane("preview", 1, {
+            sizePx: 300,
+            minSizePx: 180,
+            maxSizePx: 640
+        })).toBe(true);
+        expect(splitPane.hasPane("preview")).toBe(false);
+
+        splitPane.insertPane("scratch", 1);
+        expect(splitPane.requestRemovePane("scratch")).toBe(true);
+        expect(splitPane.hasPane("scratch")).toBe(true);
+
+        expect(sent).toHaveLength(2);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_INSERT_PANE,
+                family: "command",
+                room: "workspace.layout",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit"
+                    },
+                    index: 1,
+                    pane: {
+                        id: "preview",
+                        sizePx: 300,
+                        minSizePx: 180,
+                        maxSizePx: 640
+                    }
+                }
+            }
+        });
+        expect(sent[1]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_REMOVE_PANE,
+                family: "command",
+                room: "workspace.layout",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceSplit",
+                        instanceId: "workspaceSplit"
+                    },
+                    paneId: "scratch"
+                }
+            }
+        });
+    });
+
+    it("falls back locally for requested pane topology changes without sender", () => {
+        let splitPane = new SplitPane();
+
+        expect(splitPane.requestInsertPane("preview", 1, {
+            minSizePx: 180
+        })).toBe(true);
+        expect(splitPane.getPaneIds()).toEqual(["start", "preview", "end"]);
+        expect(splitPane.getPaneMinSizePx("preview")).toBe(180);
+
+        expect(splitPane.requestRemovePane("preview")).toBe(true);
+        expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
     });
 
     it("resizes through the divider without recording pointer movement as commands", () => {

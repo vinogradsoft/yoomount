@@ -78,12 +78,20 @@ export {default as Slot} from "../components/Slot";
 export {default as SplitPane} from "../components/SplitPane";
 export {
     normalizeSplitPaneBoundarySizePx,
+    normalizeSplitPanePaneId,
+    normalizeSplitPanePaneSizePx,
     normalizeSplitPanePrimarySizePx,
+    resolveSplitPanePaneIdFromRole,
+    SPLIT_PANE_DEFAULT_END_PANE_ID,
     SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX,
     SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX,
+    SPLIT_PANE_DEFAULT_MIN_PANE_SIZE_PX,
     SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX,
     SPLIT_PANE_DEFAULT_ORIENTATION,
-    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX
+    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
+    SPLIT_PANE_DEFAULT_START_PANE_ID,
+    SPLIT_PANE_PANE_ROLE_PREFIX,
+    toSplitPanePaneRole
 } from "../components/SplitPaneModel";
 export {
     createSplitPaneIntentJobMessage,
@@ -94,6 +102,8 @@ export {
     SPLIT_PANE_INTENT_ROOM,
     SPLIT_PANE_INTENT_SEMANTIC,
     SPLIT_PANE_INTENTS,
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "../components/SplitPaneIntentNames";

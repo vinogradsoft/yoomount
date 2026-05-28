@@ -17,6 +17,8 @@ import {
 } from "./SplitPaneModel";
 import {
     createSplitPaneIntentJobMessage,
+    SPLIT_PANE_INSERT_PANE,
+    SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
     SPLIT_PANE_SET_ORIENTATION
 } from "./SplitPaneIntentNames";
@@ -50,6 +52,22 @@ function clonePaneDescriptor(descriptor) {
         minSizePx: Number.isFinite(descriptor.minSizePx) ? descriptor.minSizePx : null,
         maxSizePx: Number.isFinite(descriptor.maxSizePx) ? descriptor.maxSizePx : null
     };
+}
+
+function createPaneDescriptorMeta(descriptor) {
+    let meta = {
+        id: descriptor.id
+    };
+    if (Number.isFinite(descriptor.sizePx)) {
+        meta.sizePx = descriptor.sizePx;
+    }
+    if (Number.isFinite(descriptor.minSizePx)) {
+        meta.minSizePx = descriptor.minSizePx;
+    }
+    if (Number.isFinite(descriptor.maxSizePx)) {
+        meta.maxSizePx = descriptor.maxSizePx;
+    }
+    return meta;
 }
 
 function normalizePaneDescriptors(panes) {
@@ -118,6 +136,16 @@ function normalizePaneSizeEntries(component, paneSizes) {
         });
     }
     return result;
+}
+
+function normalizePaneInsertIndex(index, paneCount) {
+    if (index == null) {
+        return Math.max(0, paneCount);
+    }
+    if (!Number.isInteger(index)) {
+        return undefined;
+    }
+    return Math.max(0, Math.min(index, Math.max(0, paneCount)));
 }
 
 function isDefaultPanePair(panes) {
@@ -228,9 +256,10 @@ export default class SplitPane extends Container {
         }
 
         let panes = this.getPaneDescriptors();
-        let normalizedIndex = Number.isInteger(index)
-            ? Math.max(0, Math.min(index, panes.length))
-            : panes.length;
+        let normalizedIndex = normalizePaneInsertIndex(index, panes.length);
+        if (typeof normalizedIndex === "undefined") {
+            return false;
+        }
         panes.splice(normalizedIndex, 0, descriptor);
         return this.setPaneDescriptors(panes);
     }
@@ -241,15 +270,21 @@ export default class SplitPane extends Container {
 
     removePane(paneId) {
         let normalizedPaneId = normalizeSplitPanePaneId(paneId);
-        if (typeof normalizedPaneId === "undefined" || this.paneDescriptors.length <= 1) {
-            return false;
-        }
-        if (this.getPaneComponents(normalizedPaneId).length > 0) {
+        if (!this.canRemovePane(normalizedPaneId)) {
             return false;
         }
 
         let panes = this.getPaneDescriptors().filter((descriptor) => descriptor.id !== normalizedPaneId);
         return panes.length !== this.paneDescriptors.length && this.setPaneDescriptors(panes);
+    }
+
+    canRemovePane(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || this.paneDescriptors.length <= 1) {
+            return false;
+        }
+
+        return this.hasPane(normalizedPaneId) && this.getPaneComponents(normalizedPaneId).length < 1;
     }
 
     getPaneSizePx(paneId) {
@@ -531,6 +566,42 @@ export default class SplitPane extends Container {
             paneId: SPLIT_PANE_DEFAULT_START_PANE_ID,
             sizePx: normalizedSizePx
         }]);
+    }
+
+    requestInsertPane(paneId, index = null, options = {}) {
+        let descriptor = normalizeSplitPanePaneDescriptor({
+            ...(options != null && typeof options === "object" ? options : {}),
+            id: paneId
+        });
+        let normalizedIndex = normalizePaneInsertIndex(index, this.paneDescriptors.length);
+        if (descriptor == null
+            || this.hasPane(descriptor.id)
+            || typeof normalizedIndex === "undefined") {
+            return false;
+        }
+
+        let meta = {
+            pane: createPaneDescriptorMeta(descriptor)
+        };
+        if (Number.isInteger(normalizedIndex)) {
+            meta.index = normalizedIndex;
+        }
+        return this.requestIntent(SPLIT_PANE_INSERT_PANE, meta, () => this.insertPane(
+            descriptor.id,
+            normalizedIndex,
+            descriptor
+        ));
+    }
+
+    requestRemovePane(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (!this.canRemovePane(normalizedPaneId)) {
+            return false;
+        }
+
+        return this.requestIntent(SPLIT_PANE_REMOVE_PANE, {
+            paneId: normalizedPaneId
+        }, () => this.removePane(normalizedPaneId));
     }
 
     resolveChildPaneRole(role = null) {

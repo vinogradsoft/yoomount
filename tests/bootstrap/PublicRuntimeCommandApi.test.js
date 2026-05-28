@@ -107,11 +107,17 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_INTENTS.RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
         expect(api.components.SPLIT_PANE_RESIZE).toBe("SPLIT_PANE_RESIZE");
         expect(api.components.SPLIT_PANE_SET_ORIENTATION).toBe("SPLIT_PANE_SET_ORIENTATION");
+        expect(api.components.SPLIT_PANE_INSERT_PANE).toBe("SPLIT_PANE_INSERT_PANE");
+        expect(api.components.SPLIT_PANE_REMOVE_PANE).toBe("SPLIT_PANE_REMOVE_PANE");
         expect(api.components.SPLIT_PANE_INTENTS.RESIZE).toBe("SPLIT_PANE_RESIZE");
+        expect(api.components.SPLIT_PANE_INTENTS.INSERT_PANE).toBe("SPLIT_PANE_INSERT_PANE");
+        expect(api.components.SPLIT_PANE_INTENTS.REMOVE_PANE).toBe("SPLIT_PANE_REMOVE_PANE");
         expect(api.components.SPLIT_PANE_DEFAULT_MIN_START_SIZE_PX).toBe(80);
         expect(api.components.SPLIT_PANE_DEFAULT_MIN_END_SIZE_PX).toBe(80);
         expect(api.components.SPLIT_PANE_DEFAULT_MAX_START_SIZE_PX).toBe(null);
+        expect(api.components.SPLIT_PANE_PANE_ROLE_PREFIX).toBe("pane:");
         expect(typeof api.components.normalizeSplitPanePrimarySizePx).toBe("function");
+        expect(typeof api.components.toSplitPanePaneRole).toBe("function");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
