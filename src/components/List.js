@@ -100,6 +100,13 @@ export default class List extends Container {
         return this.displayMode;
     }
 
+    getItems() {
+        let model = this.getModel();
+        return model != null && typeof model.getItems === "function"
+            ? model.getItems()
+            : [];
+    }
+
     setItems(items = []) {
         let model = this.getModel();
         return model != null && typeof model.setItems === "function"
@@ -133,6 +140,17 @@ export default class List extends Container {
         return model != null && typeof model.removeItemById === "function"
             ? model.removeItemById(itemId)
             : false;
+    }
+
+    getItemIndexById(itemId) {
+        let model = this.getModel();
+        return model != null && typeof model.getIndexOfId === "function"
+            ? model.getIndexOfId(itemId)
+            : -1;
+    }
+
+    hasItem(itemId) {
+        return this.getItemIndexById(itemId) !== -1;
     }
 
     updateItemById(itemId, patch = null) {
@@ -183,6 +201,11 @@ export default class List extends Container {
             : false;
     }
 
+    canSelectItemById(itemId) {
+        let descriptor = this.getItemDescriptorById(itemId);
+        return descriptor != null && descriptor.disabled !== true;
+    }
+
     clearSelection() {
         let model = this.getModel();
         return model != null && typeof model.clearSelection === "function"
@@ -195,6 +218,16 @@ export default class List extends Container {
         return model != null && typeof model.getSelectedItemId === "function"
             ? model.getSelectedItemId()
             : null;
+    }
+
+    isItemSelected(itemId) {
+        let normalizedItemId = normalizeListItemId(itemId);
+        return normalizedItemId != null && this.getSelectedItemId() === normalizedItemId;
+    }
+
+    getSelectedItemDescriptor() {
+        let selectedItemId = this.getSelectedItemId();
+        return selectedItemId == null ? null : this.getItemDescriptorById(selectedItemId);
     }
 
     getItemDescriptors() {
@@ -229,7 +262,7 @@ export default class List extends Container {
     }
 
     requestSelectItem(itemId) {
-        if (normalizeListItemId(itemId) == null) {
+        if (!this.canSelectItemById(itemId)) {
             return false;
         }
 
@@ -237,12 +270,12 @@ export default class List extends Container {
             ? this.getSender()
             : null;
         if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+            return this.isItemSelected(itemId) || this.selectItemById(itemId);
         }
 
         let target = this.createRuntimeTarget();
         if (target == null) {
-            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
+            return this.isItemSelected(itemId) || this.selectItemById(itemId);
         }
 
         sender.sendMessage(createListIntentJobMessage(LIST_SELECT_ITEM, {

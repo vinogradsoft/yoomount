@@ -1307,6 +1307,16 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 с `meta.target` и runtime room; без sender используют локальный root API
 `selectItemById()` / `moveItemById()`.
 
+Reference collection-компоненты (`List`, `Tree`, `Table`) имеют общий boundary:
+данные живут в модели, DOM является UI projection, а полезные вопросы
+разработчика идут в root API. Для этого у коллекций есть стабильные lookup и
+guard методы: `hasItem()` / `hasNode()` / `hasCell()`,
+`canSelectItemById()` / `canSelectNodeById()` / `canSelectCell()`,
+`isItemSelected()` / `isNodeSelected()` / `isCellSelected()` и
+`getSelectedItemDescriptor()` / `getSelectedNodeDescriptor()` /
+`getSelectedCellDescriptor()`. Эти методы не заменяют mutation API; они
+фиксируют границу, чтобы renderer/user code не вычислял состояние по DOM.
+
 `List` является первым reference collection-компонентом этапа MVC boundaries:
 items живут как данные `ListModel`, а строки DOM являются UI projection/renderer
 слоем, не child MVC-компонентами по умолчанию. `List` объявляет

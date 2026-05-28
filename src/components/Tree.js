@@ -120,11 +120,23 @@ export default class Tree extends Container {
             && model.hasNode(nodeId);
     }
 
+    hasNode(nodeId) {
+        let model = this.getModel();
+        return model != null
+            && typeof model.hasNode === "function"
+            && model.hasNode(nodeId);
+    }
+
     selectNodeById(nodeId) {
         let model = this.getModel();
         return model != null && typeof model.selectNodeById === "function"
             ? model.selectNodeById(nodeId)
             : false;
+    }
+
+    canSelectNodeById(nodeId) {
+        let descriptor = this.getNodeDescriptorById(nodeId);
+        return descriptor != null && descriptor.disabled !== true;
     }
 
     clearSelection() {
@@ -139,6 +151,16 @@ export default class Tree extends Container {
         return model != null && typeof model.getSelectedNodeId === "function"
             ? model.getSelectedNodeId()
             : null;
+    }
+
+    isNodeSelected(nodeId) {
+        let normalizedNodeId = normalizeTreeNodeId(nodeId);
+        return normalizedNodeId != null && this.getSelectedNodeId() === normalizedNodeId;
+    }
+
+    getSelectedNodeDescriptor() {
+        let selectedNodeId = this.getSelectedNodeId();
+        return selectedNodeId == null ? null : this.getNodeDescriptorById(selectedNodeId);
     }
 
     expandNodeById(nodeId) {
@@ -228,7 +250,7 @@ export default class Tree extends Container {
     }
 
     requestSelectNode(nodeId) {
-        if (normalizeTreeNodeId(nodeId) == null) {
+        if (!this.canSelectNodeById(nodeId)) {
             return false;
         }
 
@@ -236,12 +258,12 @@ export default class Tree extends Container {
             ? this.getSender()
             : null;
         if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.getSelectedNodeId() === nodeId || this.selectNodeById(nodeId);
+            return this.isNodeSelected(nodeId) || this.selectNodeById(nodeId);
         }
 
         let target = this.createRuntimeTarget();
         if (target == null) {
-            return this.getSelectedNodeId() === nodeId || this.selectNodeById(nodeId);
+            return this.isNodeSelected(nodeId) || this.selectNodeById(nodeId);
         }
 
         sender.sendMessage(createTreeIntentJobMessage(TREE_SELECT_NODE, {

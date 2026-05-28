@@ -105,6 +105,21 @@ export default class Table extends Container {
             : [];
     }
 
+    hasColumn(columnId) {
+        return this.getColumnDescriptorById(columnId) != null;
+    }
+
+    hasRow(rowId) {
+        return this.getRowDescriptorById(rowId) != null;
+    }
+
+    hasCell(rowId, columnId) {
+        let model = this.getModel();
+        return model != null
+            && typeof model.hasCell === "function"
+            && model.hasCell(rowId, columnId);
+    }
+
     getColumnDescriptors() {
         let model = this.getModel();
         return model != null && typeof model.getColumnDescriptors === "function"
@@ -117,6 +132,36 @@ export default class Table extends Container {
         return model != null && typeof model.getRowDescriptors === "function"
             ? model.getRowDescriptors()
             : [];
+    }
+
+    getColumnDescriptorById(columnId) {
+        let normalizedColumnId = normalizeTableColumnId(columnId);
+        if (normalizedColumnId == null) {
+            return null;
+        }
+
+        let descriptors = this.getColumnDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === normalizedColumnId) {
+                return descriptors[i];
+            }
+        }
+        return null;
+    }
+
+    getRowDescriptorById(rowId) {
+        let normalizedRowId = normalizeTableRowId(rowId);
+        if (normalizedRowId == null) {
+            return null;
+        }
+
+        let descriptors = this.getRowDescriptors();
+        for (let i = 0; i < descriptors.length; i++) {
+            if (descriptors[i].id === normalizedRowId) {
+                return descriptors[i];
+            }
+        }
+        return null;
     }
 
     getCellDescriptor(rowId, columnId) {
@@ -151,6 +196,11 @@ export default class Table extends Container {
             : false;
     }
 
+    canSelectCell(rowId, columnId) {
+        let descriptor = this.getCellDescriptor(rowId, columnId);
+        return descriptor != null && descriptor.disabled !== true;
+    }
+
     clearSelection() {
         let model = this.getModel();
         return model != null && typeof model.clearSelection === "function"
@@ -166,12 +216,23 @@ export default class Table extends Container {
     }
 
     isCellSelected(rowId, columnId) {
+        let cellRef = normalizeTableCellReference(rowId, columnId);
         let selectedCell = this.getSelectedCell();
-        return selectedCell != null && selectedCell.rowId === rowId && selectedCell.columnId === columnId;
+        return cellRef != null
+            && selectedCell != null
+            && selectedCell.rowId === cellRef.rowId
+            && selectedCell.columnId === cellRef.columnId;
+    }
+
+    getSelectedCellDescriptor() {
+        let selectedCell = this.getSelectedCell();
+        return selectedCell == null
+            ? null
+            : this.getCellDescriptor(selectedCell.rowId, selectedCell.columnId);
     }
 
     requestSelectCell(rowId, columnId) {
-        if (normalizeTableCellReference(rowId, columnId) == null) {
+        if (!this.canSelectCell(rowId, columnId)) {
             return false;
         }
 

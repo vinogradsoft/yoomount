@@ -229,6 +229,12 @@ coordination logic.
 
 Root collection APIs should speak in domain terms such as `selectItemById`,
 `updateItemById`, `moveItemById`, `setItems`, and descriptor snapshots.
+Collection components should also expose boundary helpers for stable lookup and
+guards, for example `hasItem()`, `hasNode()`, `hasCell()`, `canSelect...()`,
+`is...Selected()`, and `getSelected...Descriptor()`. These helpers are the
+supported way for developer code and renderers to ask the root component about
+its own model; callers should not inspect projected DOM structure or walk into
+internal render helpers to answer those questions.
 Renderer hooks may reuse DOM or stateful rendering helpers, but mutations still
 go through the root component/model API and semantic transport commands. A
 renderer may expose a checkbox, input, or custom control, but the control should

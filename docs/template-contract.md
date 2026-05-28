@@ -238,6 +238,16 @@ resize interaction. The live gesture is local rendering interaction; final pane
 sizes live on the component state/config and are handled through the root
 component API.
 
+### Reference Collections
+
+`List`, `Tree`, and `Table` share one template boundary: projected row/cell DOM
+must keep stable role/id attributes for interaction routing, but selection,
+updates, lookup, and guards belong to the root component API and model. Custom
+templates may change layout and CSS as long as they preserve required roles;
+developer code should use root helpers such as `has...()`, `canSelect...()`,
+`is...Selected()`, `get...DescriptorById()`, and `getSelected...Descriptor()`
+instead of deriving state from DOM position.
+
 ### List
 
 Required roles:
