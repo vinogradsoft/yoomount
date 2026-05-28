@@ -1983,6 +1983,189 @@
     }
 
 
+    async function t4ListRendererRuntime() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        let rootId = 't4-list-renderer-runtime-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        root.style.width = '360px';
+        root.style.height = '180px';
+        document.body.append(root);
+
+        let updateResults = [];
+        let list = new yoomount.components.List({
+            items: [{
+                id: 'alpha',
+                label: 'Alpha',
+                data: {
+                    checked: false
+                }
+            }, {
+                id: 'bravo',
+                label: 'Bravo',
+                data: {
+                    checked: false
+                }
+            }]
+        });
+
+        list.setItemRenderer(function (item, context) {
+            let label = context.document.createElement('label');
+            label.setAttribute('data-rendered-id', item.id);
+
+            let checkbox = context.document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = item.data != null && item.data.checked === true;
+            checkbox.addEventListener('change', function () {
+                updateResults.push(context.updateItem({
+                    data: {
+                        checked: checkbox.checked
+                    }
+                }));
+            });
+
+            let text = context.document.createElement('span');
+            text.setAttribute('data-rendered-state', item.id);
+            text.textContent = checkbox.checked ? 'done' : 'pending';
+
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            return label;
+        });
+
+        root.append(list.getHtml().get());
+        list.insertToDocument();
+
+        await waitFor(function () {
+            return root.querySelector("[data-rendered-id='alpha'] input") instanceof HTMLInputElement &&
+                root.querySelectorAll('[data-ym-role="list-item"]').length === 2;
+        }, {
+            timeoutMs: 4000,
+            label: 'list renderer runtime DOM'
+        });
+
+        let alphaCheckbox = root.querySelector("[data-rendered-id='alpha'] input");
+        alphaCheckbox.checked = true;
+        alphaCheckbox.dispatchEvent(new Event('change', {
+            bubbles: true,
+            cancelable: true
+        }));
+
+        await waitFor(function () {
+            let alpha = list.getItemDescriptorById('alpha');
+            let renderedCheckbox = root.querySelector("[data-rendered-id='alpha'] input");
+            let renderedState = root.querySelector("[data-rendered-state='alpha']");
+            return alpha != null &&
+                alpha.data != null &&
+                alpha.data.checked === true &&
+                renderedCheckbox instanceof HTMLInputElement &&
+                renderedCheckbox.checked === true &&
+                renderedState instanceof Element &&
+                renderedState.textContent === 'done';
+        }, {
+            timeoutMs: 4000,
+            label: 'list renderer runtime update'
+        });
+
+        let alphaElement = root.querySelector("[data-ym-list-item-id='alpha']");
+        if (alphaElement instanceof Element) {
+            dispatchMouse(alphaElement, 'click');
+        }
+
+        let identityPatchRejected = list.updateItemById('alpha', {
+            id: 'renamed-alpha'
+        }) === false;
+
+        let sentEnvelopes = [];
+        list.setRuntimeContract({
+            pluginId: 'List',
+            instanceId: 'runtimeList',
+            room: 'workspace.list'
+        });
+        list.setSender({
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                return true;
+            }
+        });
+
+        let requestUpdateSent = list.requestUpdateItem('bravo', {
+            data: {
+                checked: true
+            }
+        });
+        let invalidRequestRejected = list.requestUpdateItem('bravo', {
+            id: 'renamed-bravo'
+        }) === false;
+        let sentEnvelope = sentEnvelopes[0];
+        let sentBody = sentEnvelope != null ? sentEnvelope.body : null;
+
+        let report = {
+            hasListComponent: typeof (yoomount && yoomount.components && yoomount.components.List) === 'function',
+            listUpdateIntent: yoomount && yoomount.components ? yoomount.components.LIST_UPDATE_ITEM : null,
+            hasNormalizeListItemPatch: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.normalizeListItemPatch
+            ) === 'function',
+            itemIds: list.getItemDescriptors().map(function (item) {
+                return item.id;
+            }),
+            selectedItemId: list.getSelectedItemId(),
+            alphaChecked: list.getItemDescriptorById('alpha').data.checked,
+            alphaRenderedChecked: root.querySelector("[data-rendered-id='alpha'] input").checked,
+            alphaRenderedState: root.querySelector("[data-rendered-state='alpha']").textContent,
+            updateResults: updateResults,
+            identityPatchRejected: identityPatchRejected,
+            requestUpdateSent: requestUpdateSent,
+            invalidRequestRejected: invalidRequestRejected,
+            sentEnvelopeCount: sentEnvelopes.length,
+            sentName: sentBody != null ? sentBody.name : null,
+            sentRoom: sentBody != null ? sentBody.room : null,
+            sentTarget: sentBody != null && sentBody.meta != null ? sentBody.meta.target : null,
+            sentItemId: sentBody != null && sentBody.meta != null ? sentBody.meta.itemId : null,
+            sentPatch: sentBody != null && sentBody.meta != null ? sentBody.meta.patch : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasListComponent === true &&
+            report.listUpdateIntent === 'LIST_UPDATE_ITEM' &&
+            report.hasNormalizeListItemPatch === true &&
+            report.itemIds.join(',') === 'alpha,bravo' &&
+            report.selectedItemId === 'alpha' &&
+            report.alphaChecked === true &&
+            report.alphaRenderedChecked === true &&
+            report.alphaRenderedState === 'done' &&
+            report.updateResults.length === 1 &&
+            report.updateResults[0] === true &&
+            report.identityPatchRejected === true &&
+            report.requestUpdateSent === true &&
+            report.invalidRequestRejected === true &&
+            report.sentEnvelopeCount === 1 &&
+            report.sentName === 'LIST_UPDATE_ITEM' &&
+            report.sentRoom === 'workspace.list' &&
+            report.sentTarget != null &&
+            report.sentTarget.pluginId === 'List' &&
+            report.sentTarget.instanceId === 'runtimeList' &&
+            report.sentItemId === 'bravo' &&
+            report.sentPatch != null &&
+            report.sentPatch.data != null &&
+            report.sentPatch.data.checked === true;
+
+        list.removeFromDocument();
+        root.remove();
+        return report;
+    }
+
+
     async function t4TabbedPaneCoreApi() {
         let yoomount = await getYoomount();
         let tabbedPane = new yoomount.components.TabbedPane();
@@ -4691,6 +4874,7 @@
         't15-recorder-inspector-tabs-intent': t15RecorderInspectorTabsIntent,
         't16-replay-inspector-tabs-target-contract': t16ReplayInspectorTabsTargetContract,
         't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
+        't4-list-renderer-runtime': t4ListRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -4722,6 +4906,7 @@
             't15-recorder-inspector-tabs-intent',
             't16-replay-inspector-tabs-target-contract',
             't17-replay-preview-tabs-room-branch',
+            't4-list-renderer-runtime',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'
