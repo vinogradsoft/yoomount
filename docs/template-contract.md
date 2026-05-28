@@ -252,6 +252,10 @@ projection, not child components by default. Templates must keep `list-root` and
 `list-items`; generated row markup uses `data-ym-role="list-item"` and stable
 `data-ym-list-item-id` attributes for interaction routing.
 
+Custom item renderers may render controls such as checkboxes or inputs. Those
+controls should update list state through the renderer context/root API, not by
+making row DOM the canonical state owner.
+
 ### Tool
 
 Required roles:

@@ -23,7 +23,8 @@ import {
 } from "../components/InstrumentsIntentNames";
 import {
     LIST_MOVE_ITEM,
-    LIST_SELECT_ITEM
+    LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM
 } from "../components/ListIntentNames";
 import {
     PALETTES_MOVE_SLOT,
@@ -356,6 +357,21 @@ function validateListMoveItemCommand(item = null) {
         : `${LIST_MOVE_ITEM} replay metadata must use sourceItemId+targetItemId`;
 }
 
+function validateListUpdateItemCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, LIST_UPDATE_ITEM);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    if (typeof meta.itemId !== "string" || !isPlainObject(meta.patch)) {
+        return `${LIST_UPDATE_ITEM} replay metadata must use itemId+patch`;
+    }
+    return hasOwn(meta.patch, "id")
+        ? `${LIST_UPDATE_ITEM} replay patch must not change item id`
+        : null;
+}
+
 function validateSplitPaneResizeCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
     if (metaError != null) {
@@ -433,6 +449,7 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [INSTRUMENTS_MOVE_ITEM]: validateInstrumentsMoveItemCommand,
     [LIST_SELECT_ITEM]: validateListSelectItemCommand,
     [LIST_MOVE_ITEM]: validateListMoveItemCommand,
+    [LIST_UPDATE_ITEM]: validateListUpdateItemCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),

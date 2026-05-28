@@ -2,8 +2,13 @@ import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
     LIST_MOVE_ITEM,
     LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM,
     resolveListIntentDescriptor
 } from "../ListIntentNames";
+
+function isPlainObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
 
 export default class ListTransportAdapter extends ComponentTransportAdapter {
 
@@ -11,7 +16,8 @@ export default class ListTransportAdapter extends ComponentTransportAdapter {
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [LIST_MOVE_ITEM]: resolveListIntentDescriptor(LIST_MOVE_ITEM),
-                [LIST_SELECT_ITEM]: resolveListIntentDescriptor(LIST_SELECT_ITEM)
+                [LIST_SELECT_ITEM]: resolveListIntentDescriptor(LIST_SELECT_ITEM),
+                [LIST_UPDATE_ITEM]: resolveListIntentDescriptor(LIST_UPDATE_ITEM)
             },
             publish: {},
             subscribe: {}
@@ -22,7 +28,8 @@ export default class ListTransportAdapter extends ComponentTransportAdapter {
         return {
             accept: {
                 [LIST_MOVE_ITEM]: this.acceptMoveItem.bind(this),
-                [LIST_SELECT_ITEM]: this.acceptSelectItem.bind(this)
+                [LIST_SELECT_ITEM]: this.acceptSelectItem.bind(this),
+                [LIST_UPDATE_ITEM]: this.acceptUpdateItem.bind(this)
             }
         };
     }
@@ -62,6 +69,24 @@ export default class ListTransportAdapter extends ComponentTransportAdapter {
             return true;
         }
         return component.selectItemById(itemId);
+    }
+
+    acceptUpdateItem(event) {
+        let payload = this.resolveIntentMeta(event);
+        let itemId = payload != null && typeof payload.itemId === "string"
+            ? payload.itemId
+            : null;
+        let patch = payload != null && isPlainObject(payload.patch)
+            ? payload.patch
+            : null;
+        if (itemId == null || patch == null) {
+            return false;
+        }
+
+        let component = this.getComponent();
+        return component != null && typeof component.updateItemById === "function"
+            ? component.updateItemById(itemId, patch)
+            : false;
     }
 
     resolveIntentMeta(event) {

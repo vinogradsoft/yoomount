@@ -4,6 +4,10 @@ function hasOwn(object, key) {
     return object != null && Object.prototype.hasOwnProperty.call(object, key);
 }
 
+function isPlainObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
         return value.map((item) => cloneConfigValue(item));
@@ -72,6 +76,71 @@ export function normalizeListItem(input = null, index = 0) {
     }
 
     return item;
+}
+
+export function normalizeListItemPatch(patch = null) {
+    if (!isPlainObject(patch)) {
+        return null;
+    }
+    if (hasOwn(patch, "id")) {
+        return null;
+    }
+
+    let result = {};
+    if (hasOwn(patch, "label")) {
+        result.label = normalizeListItemId(patch.label);
+    } else if (hasOwn(patch, "title")) {
+        result.label = normalizeListItemId(patch.title);
+    }
+    if (hasOwn(patch, "icon")) {
+        result.icon = normalizeListItemId(patch.icon);
+    }
+    if (hasOwn(patch, "disabled")) {
+        result.disabled = patch.disabled === true;
+    }
+    if (hasOwn(patch, "value")) {
+        result.value = cloneConfigValue(patch.value);
+    }
+    if (hasOwn(patch, "data")) {
+        result.data = cloneConfigValue(patch.data);
+    }
+
+    return Object.keys(result).length > 0 ? result : null;
+}
+
+function applyListItemPatch(item, patch) {
+    let updated = createListItemStateConfig(item);
+    if (updated == null) {
+        return null;
+    }
+
+    if (hasOwn(patch, "label")) {
+        let label = normalizeListItemId(patch.label);
+        updated.label = label != null ? label : updated.id;
+    }
+    if (hasOwn(patch, "icon")) {
+        let icon = normalizeListItemId(patch.icon);
+        if (icon != null) {
+            updated.icon = icon;
+        } else {
+            delete updated.icon;
+        }
+    }
+    if (hasOwn(patch, "disabled")) {
+        if (patch.disabled === true) {
+            updated.disabled = true;
+        } else {
+            delete updated.disabled;
+        }
+    }
+    if (hasOwn(patch, "value")) {
+        updated.value = cloneConfigValue(patch.value);
+    }
+    if (hasOwn(patch, "data")) {
+        updated.data = cloneConfigValue(patch.data);
+    }
+
+    return updated;
 }
 
 export function normalizeListItems(items = []) {
@@ -264,6 +333,36 @@ export default class ListModel {
     removeItemById(itemId) {
         let index = this.getIndexOfId(itemId);
         return index !== -1 && this.removeItemAt(index);
+    }
+
+    updateItemById(itemId, patch = null) {
+        let index = this.getIndexOfId(itemId);
+        let normalizedPatch = normalizeListItemPatch(patch);
+        if (index === -1 || normalizedPatch == null) {
+            return false;
+        }
+
+        let oldItem = this.items[index];
+        let updated = applyListItemPatch(oldItem, normalizedPatch);
+        if (updated == null) {
+            return false;
+        }
+
+        let oldSelectedId = this.selectedId;
+        if (updated.disabled === true && updated.id === this.selectedId) {
+            this.selectedId = null;
+        }
+
+        this.items.splice(index, 1, updated);
+        this.fireStateChanged({
+            oldItem: oldItem,
+            item: updated,
+            index: index,
+            patch: normalizedPatch,
+            oldSelectedId: oldSelectedId,
+            selectedId: this.selectedId
+        }, "UPDATE_ITEM");
+        return true;
     }
 
     moveItemById(sourceId, targetId, position = "before") {

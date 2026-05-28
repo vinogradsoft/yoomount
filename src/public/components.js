@@ -62,6 +62,7 @@ export {
     normalizeListItem,
     normalizeListItemId,
     normalizeListItemMovePosition,
+    normalizeListItemPatch,
     normalizeListItems
 } from "../components/ListModel";
 export {
@@ -73,6 +74,7 @@ export {
     LIST_INTENTS,
     LIST_MOVE_ITEM,
     LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM,
     resolveListIntentDescriptor
 } from "../components/ListIntentNames";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";

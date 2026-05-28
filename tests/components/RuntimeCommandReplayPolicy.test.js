@@ -28,7 +28,8 @@ import InstrumentsTransportAdapter from "../../src/components/transport/Instrume
 import List from "../../src/components/List.js";
 import {
     LIST_MOVE_ITEM,
-    LIST_SELECT_ITEM
+    LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM
 } from "../../src/components/ListIntentNames.js";
 import ListTransportAdapter from "../../src/components/transport/ListTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
@@ -292,6 +293,10 @@ describe("runtime command replay policy", () => {
             .toContain(LIST_MOVE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(LIST_MOVE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(LIST_UPDATE_ITEM);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(LIST_UPDATE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(SPLIT_PANE_RESIZE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -827,6 +832,48 @@ describe("runtime command replay policy", () => {
                 index: 3,
                 normalizedName: SPLIT_PANE_SET_ORIENTATION,
                 error: expect.stringContaining("orientation")
+            })
+        ]);
+    });
+
+    it("blocks list item update commands that try to change item identity", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let target = {
+            pluginId: "List",
+            instanceId: "tasksList"
+        };
+        let list = new List({
+            items: ["alpha", "bravo"]
+        });
+
+        list.setRuntimeContract({
+            ...target,
+            room: "workspace.tasks"
+        });
+        registerRuntimeParticipant(bus, new ListTransportAdapter(list));
+
+        let identityPatch = createRuntimeReplayRecord(LIST_UPDATE_ITEM, {
+            target: target,
+            source: target,
+            itemId: "alpha",
+            patch: {
+                id: "bravo",
+                label: "Bravo"
+            }
+        }, {
+            room: "workspace.tasks"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            identityPatch
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: LIST_UPDATE_ITEM,
+                error: expect.stringContaining("must not change item id")
             })
         ]);
     });
@@ -1842,12 +1889,18 @@ describe("runtime command replay policy", () => {
         registerRuntimeParticipant(bus, new ListTransportAdapter(list));
 
         expect(list.requestSelectItem("bravo")).toBe(true);
+        expect(list.requestUpdateItem("bravo", {
+            data: {
+                checked: true
+            }
+        })).toBe(true);
         expect(list.requestMoveItem("alpha", "charlie", "before")).toBe(true);
         flushBus(bus);
 
         let records = bus.getRecordReplayLog() || [];
         expect(records.map((record) => record.normalizedName)).toEqual([
             LIST_SELECT_ITEM,
+            LIST_UPDATE_ITEM,
             LIST_MOVE_ITEM
         ]);
         expect(records[0]).toMatchObject({
@@ -1872,7 +1925,7 @@ describe("runtime command replay policy", () => {
         });
         expect(records[1]).toMatchObject({
             phase: "send",
-            normalizedName: LIST_MOVE_ITEM,
+            normalizedName: LIST_UPDATE_ITEM,
             family: "command",
             room: "workspace.tasks",
             semanticKind: "semantic",
@@ -1880,6 +1933,31 @@ describe("runtime command replay policy", () => {
             replayable: true
         });
         expect(records[1].raw.body).toMatchObject({
+            name: LIST_UPDATE_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                itemId: "bravo",
+                patch: {
+                    data: {
+                        checked: true
+                    }
+                }
+            }
+        });
+        expect(records[2]).toMatchObject({
+            phase: "send",
+            normalizedName: LIST_MOVE_ITEM,
+            family: "command",
+            room: "workspace.tasks",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[2].raw.body).toMatchObject({
             name: LIST_MOVE_ITEM,
             family: "command",
             room: "workspace.tasks",
@@ -1911,16 +1989,21 @@ describe("runtime command replay policy", () => {
         expect(result.ok).toBe(true);
         expect(result.preflight.ok).toBe(true);
         expect(result.preflight.skipped).toEqual([]);
-        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.preflight.replayableCount).toBe(3);
         expect(result.replayedNames).toEqual([
             LIST_SELECT_ITEM,
+            LIST_UPDATE_ITEM,
             LIST_MOVE_ITEM
         ]);
         expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
             target,
+            target,
             target
         ]);
         expect(list.getSelectedItemId()).toBe("bravo");
+        expect(list.getItemDescriptorById("bravo").data).toEqual({
+            checked: true
+        });
         expect(list.getItemDescriptors().map((item) => item.id)).toEqual([
             "bravo",
             "alpha",

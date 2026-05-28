@@ -228,9 +228,11 @@ specific item starts owning its own state, lifecycle, nested collection, or
 coordination logic.
 
 Root collection APIs should speak in domain terms such as `selectItemById`,
-`moveItemById`, `setItems`, and descriptor snapshots. Renderer hooks may reuse
-DOM or stateful rendering helpers, but mutations still go through the root
-component/model API and semantic transport commands.
+`updateItemById`, `moveItemById`, `setItems`, and descriptor snapshots.
+Renderer hooks may reuse DOM or stateful rendering helpers, but mutations still
+go through the root component/model API and semantic transport commands. A
+renderer may expose a checkbox, input, or custom control, but the control should
+call the root update/request API instead of keeping canonical state in DOM.
 
 ## Designing new components
 

@@ -1310,11 +1310,15 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 `List` является первым reference collection-компонентом этапа MVC boundaries:
 items живут как данные `ListModel`, а строки DOM являются UI projection/renderer
 слоем, не child MVC-компонентами по умолчанию. `List` объявляет
-`LIST_SELECT_ITEM` и `LIST_MOVE_ITEM` как semantic component commands для выбора
-и перестановки items по стабильным id. `requestSelectItem()` и
-`requestMoveItem()` отправляют owner-routed command с `meta.target` и runtime
-room; без sender используют локальный root API `selectItemById()` /
-`moveItemById()`.
+`LIST_SELECT_ITEM`, `LIST_UPDATE_ITEM` и `LIST_MOVE_ITEM` как semantic component
+commands для выбора, обновления и перестановки items по стабильным id.
+`requestSelectItem()`, `requestUpdateItem()` и `requestMoveItem()` отправляют
+owner-routed command с `meta.target` и runtime room; без sender используют
+локальный root API `selectItemById()` / `updateItemById()` / `moveItemById()`.
+Renderer context может вызвать `updateItem(patch)`, например из checkbox/change
+handler-а, но canonical state все равно остается в `ListModel`. `patch.id` не
+является допустимым update: смена identity item-а должна быть отдельной
+операцией, чтобы selection/replay target не становились двусмысленными.
 
 `SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
 `SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и

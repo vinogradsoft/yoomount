@@ -5,12 +5,14 @@ import ListModel, {
     createListItemDescriptor,
     createListItemStateConfig,
     normalizeListItemId,
-    normalizeListItemMovePosition
+    normalizeListItemMovePosition,
+    normalizeListItemPatch
 } from "./ListModel";
 import {
     createListIntentJobMessage,
     LIST_MOVE_ITEM,
-    LIST_SELECT_ITEM
+    LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM
 } from "./ListIntentNames";
 
 function resolveStateConfig(input = null) {
@@ -113,6 +115,24 @@ export default class List extends Container {
             : false;
     }
 
+    updateItemById(itemId, patch = null) {
+        let model = this.getModel();
+        return model != null && typeof model.updateItemById === "function"
+            ? model.updateItemById(itemId, patch)
+            : false;
+    }
+
+    canUpdateItemById(itemId, patch = null) {
+        if (normalizeListItemId(itemId) == null || normalizeListItemPatch(patch) == null) {
+            return false;
+        }
+
+        let model = this.getModel();
+        return model != null
+            && typeof model.getIndexOfId === "function"
+            && model.getIndexOfId(itemId) !== -1;
+    }
+
     moveItemById(sourceItemId, targetItemId, position = "before") {
         let model = this.getModel();
         return model != null && typeof model.moveItemById === "function"
@@ -208,6 +228,34 @@ export default class List extends Container {
         sender.sendMessage(createListIntentJobMessage(LIST_SELECT_ITEM, {
             target: target,
             itemId: itemId
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
+    requestUpdateItem(itemId, patch = null) {
+        if (!this.canUpdateItemById(itemId, patch)) {
+            return false;
+        }
+
+        let normalizedPatch = normalizeListItemPatch(patch);
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return this.updateItemById(itemId, normalizedPatch);
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return this.updateItemById(itemId, normalizedPatch);
+        }
+
+        sender.sendMessage(createListIntentJobMessage(LIST_UPDATE_ITEM, {
+            target: target,
+            itemId: itemId,
+            patch: normalizedPatch
         }, {
             room: this.getRuntimeRoom()
         }));

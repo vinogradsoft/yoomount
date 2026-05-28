@@ -155,7 +155,17 @@ export default class ListUI extends ComponentUI {
             item: descriptor,
             index: index,
             element: itemElement,
-            document: itemElement.ownerDocument || document
+            document: itemElement.ownerDocument || document,
+            updateItem(patch) {
+                return typeof component.requestUpdateItem === "function"
+                    ? component.requestUpdateItem(descriptor.id, patch)
+                    : false;
+            },
+            selectItem() {
+                return typeof component.requestSelectItem === "function"
+                    ? component.requestSelectItem(descriptor.id)
+                    : false;
+            }
         };
         let rendered = typeof renderer === "function"
             ? renderer(descriptor, context)

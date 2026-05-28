@@ -2,6 +2,7 @@ import {createJobMessage} from "../bus/BusJobMessage";
 
 export const LIST_SELECT_ITEM = "LIST_SELECT_ITEM";
 export const LIST_MOVE_ITEM = "LIST_MOVE_ITEM";
+export const LIST_UPDATE_ITEM = "LIST_UPDATE_ITEM";
 
 export const LIST_INTENT_FAMILY = "command";
 export const LIST_INTENT_ROOM = null;
@@ -19,12 +20,14 @@ function createListIntentDescriptor() {
 
 export const LIST_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
     [LIST_SELECT_ITEM]: createListIntentDescriptor(),
-    [LIST_MOVE_ITEM]: createListIntentDescriptor()
+    [LIST_MOVE_ITEM]: createListIntentDescriptor(),
+    [LIST_UPDATE_ITEM]: createListIntentDescriptor()
 });
 
 export const LIST_INTENTS = Object.freeze({
     SELECT_ITEM: LIST_SELECT_ITEM,
-    MOVE_ITEM: LIST_MOVE_ITEM
+    MOVE_ITEM: LIST_MOVE_ITEM,
+    UPDATE_ITEM: LIST_UPDATE_ITEM
 });
 
 export function resolveListIntentDescriptor(name = null) {

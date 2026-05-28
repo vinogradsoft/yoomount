@@ -4,7 +4,8 @@ import {describe, expect, it, vi} from "vitest";
 import List from "../../src/components/List.js";
 import {
     LIST_MOVE_ITEM,
-    LIST_SELECT_ITEM
+    LIST_SELECT_ITEM,
+    LIST_UPDATE_ITEM
 } from "../../src/components/ListIntentNames.js";
 
 function createComponentTestEnvironment(config) {
@@ -69,6 +70,51 @@ describe("List", () => {
         expect(list.getSelectedItemId()).toBe(null);
     });
 
+    it("updates item presentation and data through root api without changing item identity", () => {
+        let list = new List({
+            items: [{
+                id: "alpha",
+                label: "Alpha",
+                data: {
+                    checked: false
+                }
+            }]
+        });
+
+        expect(list.updateItemById("alpha", {
+            label: "Alpha checked",
+            icon: "*",
+            data: {
+                checked: true
+            }
+        })).toBe(true);
+        expect(list.getItemDescriptorById("alpha")).toMatchObject({
+            id: "alpha",
+            label: "Alpha checked",
+            icon: "*",
+            data: {
+                checked: true
+            }
+        });
+        expect(list.selectItemById("alpha")).toBe(true);
+        expect(list.updateItemById("alpha", {
+            disabled: true
+        })).toBe(true);
+        expect(list.getSelectedItemId()).toBe(null);
+        expect(list.getItemDescriptorById("alpha").disabled).toBe(true);
+        expect(list.updateItemById("alpha", {
+            id: "bravo"
+        })).toBe(false);
+        expect(list.updateItemById("alpha", {
+            id: "bravo",
+            label: "Ambiguous"
+        })).toBe(false);
+        expect(list.getItemDescriptorById("bravo")).toBe(null);
+        expect(list.updateItemById("missing", {
+            label: "Missing"
+        })).toBe(false);
+    });
+
     it("does not select disabled items", () => {
         let list = new List({
             items: [{
@@ -98,22 +144,46 @@ describe("List", () => {
         expect(requestSelectItem).toHaveBeenCalledWith("bravo");
     });
 
-    it("supports lightweight item renderers without making rows components", () => {
+    it("supports lightweight item renderers and item update callbacks without making rows components", () => {
         let list = new List({
             items: [{
                 id: "alpha",
-                label: "Alpha"
+                label: "Alpha",
+                data: {
+                    checked: false
+                }
             }]
         });
 
         list.setItemRenderer((item, context) => {
-            let element = context.document.createElement("strong");
-            element.setAttribute("data-rendered-id", item.id);
-            element.textContent = item.label.toUpperCase();
-            return element;
+            let label = context.document.createElement("label");
+            label.setAttribute("data-rendered-id", item.id);
+            let checkbox = context.document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = item.data != null && item.data.checked === true;
+            checkbox.addEventListener("change", () => {
+                context.updateItem({
+                    data: {
+                        checked: checkbox.checked
+                    }
+                });
+            });
+            label.appendChild(checkbox);
+            label.append(item.label.toUpperCase());
+            return label;
         });
 
         expect(list.getHtml().get().querySelector("[data-rendered-id='alpha']").textContent).toBe("ALPHA");
+        let checkbox = list.getHtml().get().querySelector("[data-rendered-id='alpha'] input");
+        checkbox.checked = true;
+        checkbox.dispatchEvent(new Event("change", {
+            bubbles: true
+        }));
+
+        expect(list.getItemDescriptorById("alpha").data).toEqual({
+            checked: true
+        });
+        expect(list.getHtml().get().querySelector("[data-rendered-id='alpha'] input").checked).toBe(true);
     });
 
     it("requests semantic commands when a sender is available", () => {
@@ -132,6 +202,11 @@ describe("List", () => {
         list.setSender(sender);
 
         expect(list.requestSelectItem("bravo")).toBe(true);
+        expect(list.requestUpdateItem("bravo", {
+            data: {
+                checked: true
+            }
+        })).toBe(true);
         expect(list.requestMoveItem("alpha", "charlie", "after")).toBe(true);
         expect(sender.sendMessage).toHaveBeenNthCalledWith(1, {
             head: "job",
@@ -152,6 +227,29 @@ describe("List", () => {
             }
         });
         expect(sender.sendMessage).toHaveBeenNthCalledWith(2, {
+            head: "job",
+            body: {
+                name: LIST_UPDATE_ITEM,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "List",
+                        instanceId: "tasksList"
+                    },
+                    itemId: "bravo",
+                    patch: {
+                        data: {
+                            checked: true
+                        }
+                    }
+                },
+                family: "command",
+                room: "workspace.tasks",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+        expect(sender.sendMessage).toHaveBeenNthCalledWith(3, {
             head: "job",
             body: {
                 name: LIST_MOVE_ITEM,
