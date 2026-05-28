@@ -104,6 +104,34 @@ export {
     TREE_TOGGLE_NODE,
     TREE_UPDATE_NODE
 } from "../components/TreeIntentNames";
+export {default as Table} from "../components/Table";
+export {default as TableModel} from "../components/TableModel";
+export {
+    createTableCellDescriptor,
+    createTableColumnDescriptor,
+    createTableColumnStateConfig,
+    createTableRowDescriptor,
+    createTableRowStateConfig,
+    normalizeTableCellReference,
+    normalizeTableColumn,
+    normalizeTableColumnId,
+    normalizeTableColumns,
+    normalizeTableColumnWidthPx,
+    normalizeTableRow,
+    normalizeTableRowId,
+    normalizeTableRows
+} from "../components/TableModel";
+export {
+    createTableIntentJobMessage,
+    resolveTableIntentDescriptor,
+    TABLE_INTENT_FAMILY,
+    TABLE_INTENT_MESSAGE_DESCRIPTORS,
+    TABLE_INTENT_ROOM,
+    TABLE_INTENT_SEMANTIC,
+    TABLE_INTENTS,
+    TABLE_SELECT_CELL,
+    TABLE_UPDATE_CELL
+} from "../components/TableIntentNames";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
 export {default as MenuBar} from "../components/MenuBar";
 export {default as MenuBarItem} from "../components/MenuBarItem";

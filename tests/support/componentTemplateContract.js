@@ -43,6 +43,10 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.Tree(),
         roles: ["tree-root", "tree-nodes"]
     }, {
+        typeName: "Table",
+        create: () => new components.Table(),
+        roles: ["table-root", "table-viewport", "table-grid", "table-head", "table-body"]
+    }, {
         typeName: "Slot",
         create: () => new components.Slot(),
         roles: ["slot-root", "slot-icon", "slot-head", "slot-title", "slot-content", "slot-resize-handle"]

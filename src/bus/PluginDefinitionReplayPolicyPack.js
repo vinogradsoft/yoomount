@@ -46,6 +46,10 @@ import {
     SPLIT_PANE_SET_ORIENTATION
 } from "../components/SplitPaneIntentNames";
 import {
+    TABLE_SELECT_CELL,
+    TABLE_UPDATE_CELL
+} from "../components/TableIntentNames";
+import {
     TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_MOVE_TAB,
     TABBED_PANE_SELECT_TAB,
@@ -404,6 +408,30 @@ function validateTreeUpdateNodeCommand(item = null) {
         : null;
 }
 
+function validateTableCellCommand(item = null, commandName = "Table cell command") {
+    let metaError = validateMetaOnlyCommand(item, commandName);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.rowId === "string" && typeof meta.columnId === "string"
+        ? null
+        : `${commandName} replay metadata must use rowId+columnId`;
+}
+
+function validateTableUpdateCellCommand(item = null) {
+    let cellError = validateTableCellCommand(item, TABLE_UPDATE_CELL);
+    if (cellError != null) {
+        return cellError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return hasOwn(meta, "value")
+        ? null
+        : `${TABLE_UPDATE_CELL} replay metadata must use rowId+columnId+value`;
+}
+
 function validateSplitPaneResizeCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
     if (metaError != null) {
@@ -485,6 +513,8 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [TREE_SELECT_NODE]: (item) => validateTreeNodeIdCommand(item, TREE_SELECT_NODE),
     [TREE_TOGGLE_NODE]: (item) => validateTreeNodeIdCommand(item, TREE_TOGGLE_NODE),
     [TREE_UPDATE_NODE]: validateTreeUpdateNodeCommand,
+    [TABLE_SELECT_CELL]: (item) => validateTableCellCommand(item, TABLE_SELECT_CELL),
+    [TABLE_UPDATE_CELL]: validateTableUpdateCellCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),

@@ -15,6 +15,7 @@ import splitPaneContainer from "./html/split-pane-container.html";
 import tabContainerContainer from "./html/tab-container-container.html";
 import tabContainer from "./html/tab-container.html";
 import tabbedPaneContainer from "./html/tabbed-pane-container.html";
+import tableContainer from "./html/table-container.html";
 import toolContainer from "./html/tool-container.html";
 import topBarContainer from "./html/top-bar-container.html";
 import treeContainer from "./html/tree-container.html";
@@ -107,6 +108,15 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "nodes",
         requiredRoles: ["tree-root", "tree-nodes"]
+    },
+    Table: {
+        html: tableContainer,
+        roles: {
+            head: '[data-ym-role="table-head"]',
+            body: '[data-ym-role="table-body"]'
+        },
+        defaultRole: "body",
+        requiredRoles: ["table-root", "table-viewport", "table-grid", "table-head", "table-body"]
     },
     Slot: {
         html: slotContainer,

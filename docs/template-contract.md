@@ -282,6 +282,31 @@ API, not by making row DOM the canonical state owner. Expanding/collapsing and
 selection use node ids, so template changes should not affect component
 semantics.
 
+### Table
+
+Required roles:
+- `table-root`
+- `table-viewport`
+- `table-grid`
+- `table-head`
+- `table-body`
+
+Child projection roles:
+- `head -> [data-ym-role="table-head"]`
+- `body -> [data-ym-role="table-body"]`
+
+`Table` owns columns, rows and cell values in `TableModel`. Header/body DOM and
+cells are UI projection, not child MVC components by default. Templates must keep
+the required table roles; generated markup uses `data-ym-role="table-cell"` plus
+stable `data-ym-table-row-id` and `data-ym-table-column-id` attributes for
+interaction routing.
+
+Custom cell renderers may render controls such as checkboxes, inputs or
+project-specific badges. Those controls should update table state through the
+renderer context/root API, usually `updateCell(value)`, not by making cell DOM
+the canonical state owner. Selection uses `{rowId, columnId}` so layout/CSS
+changes do not affect command/replay semantics.
+
 ### Tool
 
 Required roles:

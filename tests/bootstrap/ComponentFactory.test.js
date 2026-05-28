@@ -6,6 +6,7 @@ import Component from "../../src/components/Component.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import List from "../../src/components/List.js";
 import SplitPane from "../../src/components/SplitPane.js";
+import Table from "../../src/components/Table.js";
 import Tree from "../../src/components/Tree.js";
 
 class ProjectPanel extends Component {
@@ -28,6 +29,7 @@ describe("ComponentFactory", () => {
         expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
         expect(factory.create("List")).toBeInstanceOf(List);
         expect(factory.create("SplitPane")).toBeInstanceOf(SplitPane);
+        expect(factory.create("Table")).toBeInstanceOf(Table);
         expect(factory.create("Tree")).toBeInstanceOf(Tree);
         expect(factory.has("ProjectPanel")).toBe(true);
         expect(factory.has("StaticNamedPanel")).toBe(true);

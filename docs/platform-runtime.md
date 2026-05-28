@@ -1332,6 +1332,17 @@ id. `requestSelectNode()`, `requestToggleNode()` и `requestUpdateNode()`
 `selectNode()` или `toggleNode()`. `patch.id` запрещен по той же причине, что и
 у `List`: identity node-а не должна меняться внутри update command.
 
+`Table` применяет тот же подход к табличным данным: columns, rows и cell values
+живут в `TableModel`, а DOM header/body/cell остаются UI projection. Ячейка
+адресуется парой `{rowId, columnId}`. `Table` объявляет `TABLE_SELECT_CELL` и
+`TABLE_UPDATE_CELL` как semantic component commands для выбора и обновления
+cell value. `requestSelectCell()` и `requestUpdateCell()` отправляют
+owner-routed command с `meta.target` и runtime room; без sender используют
+локальный root API `selectCell()` / `updateCellById()`. Renderer context
+получает `updateCell(value)` и `selectCell()`, чтобы пользовательские checkbox,
+input или dropdown внутри ячейки меняли canonical state через root API, а не
+через DOM.
+
 `SplitPane` объявляет `SPLIT_PANE_RESIZE`, `SPLIT_PANE_SET_ORIENTATION`,
 `SPLIT_PANE_INSERT_PANE` и `SPLIT_PANE_REMOVE_PANE` для layout-разделителей и
 динамики pane-ов. Live divider drag остается локальной rendering interaction, а

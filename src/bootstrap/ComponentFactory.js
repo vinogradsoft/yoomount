@@ -5,6 +5,7 @@ import List from "../components/List";
 import Palettes from "../components/Palettes";
 import SplitPane from "../components/SplitPane";
 import TabbedPane from "../components/TabbedPane";
+import Table from "../components/Table";
 import Tree from "../components/Tree";
 import ExternalPluginHost from "../components/ExternalPluginHost";
 import HorizontalDndStrip from "../components/HorizontalDndStrip";
@@ -26,6 +27,7 @@ export default class ComponentFactory {
         this.register('Palettes', Palettes);
         this.register('SplitPane', SplitPane);
         this.register('TabbedPane', TabbedPane);
+        this.register('Table', Table);
         this.register('Tree', Tree);
         this.register('ExternalPluginHost', ExternalPluginHost);
         this.register('HorizontalDndStrip', HorizontalDndStrip);

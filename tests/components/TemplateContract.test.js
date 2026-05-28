@@ -20,6 +20,7 @@ let SplitPane;
 let Tab;
 let TabbedPane;
 let TabContainer;
+let Table;
 let Tool;
 let TopBar;
 let Tree;
@@ -47,6 +48,7 @@ beforeAll(async () => {
     ({default: Tab} = await import("../../src/components/Tab.js"));
     ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
+    ({default: Table} = await import("../../src/components/Table.js"));
     ({default: Tool} = await import("../../src/components/Tool.js"));
     ({default: TopBar} = await import("../../src/components/TopBar.js"));
     ({default: Tree} = await import("../../src/components/Tree.js"));
@@ -123,6 +125,7 @@ function createTemplateCases() {
         Tab,
         TabbedPane,
         TabContainer,
+        Table,
         Tool,
         TopBar,
         Tree

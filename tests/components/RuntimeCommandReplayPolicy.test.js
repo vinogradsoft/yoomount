@@ -39,6 +39,12 @@ import {
     TREE_UPDATE_NODE
 } from "../../src/components/TreeIntentNames.js";
 import TreeTransportAdapter from "../../src/components/transport/TreeTransportAdapter.js";
+import Table from "../../src/components/Table.js";
+import {
+    TABLE_SELECT_CELL,
+    TABLE_UPDATE_CELL
+} from "../../src/components/TableIntentNames.js";
+import TableTransportAdapter from "../../src/components/transport/TableTransportAdapter.js";
 import EditorUndoRuntime from "../../src/components/EditorUndoRuntime.js";
 import {
     EDITOR_UNDO_CAPTURE_SNAPSHOT,
@@ -251,6 +257,9 @@ describe("runtime command replay policy", () => {
             new TreeTransportAdapter(new Tree())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new TableTransportAdapter(new Table())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new SplitPaneTransportAdapter(new SplitPane())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
@@ -319,6 +328,14 @@ describe("runtime command replay policy", () => {
             .toContain(TREE_UPDATE_NODE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(TREE_UPDATE_NODE);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TABLE_SELECT_CELL);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TABLE_SELECT_CELL);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(TABLE_UPDATE_CELL);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(TABLE_UPDATE_CELL);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(SPLIT_PANE_RESIZE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -943,6 +960,52 @@ describe("runtime command replay policy", () => {
                 index: 0,
                 normalizedName: TREE_UPDATE_NODE,
                 error: expect.stringContaining("must not change node id")
+            })
+        ]);
+    });
+
+    it("blocks table cell update commands without explicit cell value", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let target = {
+            pluginId: "Table",
+            instanceId: "projectTable"
+        };
+        let table = new Table({
+            columns: ["name", "done"],
+            rows: [{
+                id: "alpha",
+                cells: {
+                    name: "Alpha",
+                    done: false
+                }
+            }]
+        });
+
+        table.setRuntimeContract({
+            ...target,
+            room: "workspace.table"
+        });
+        registerRuntimeParticipant(bus, new TableTransportAdapter(table));
+
+        let missingValue = createRuntimeReplayRecord(TABLE_UPDATE_CELL, {
+            target: target,
+            source: target,
+            rowId: "alpha",
+            columnId: "done"
+        }, {
+            room: "workspace.table"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            missingValue
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: TABLE_UPDATE_CELL,
+                error: expect.stringContaining("rowId+columnId+value")
             })
         ]);
     });
@@ -2212,6 +2275,106 @@ describe("runtime command replay policy", () => {
         expect(tree.getNodeDescriptorById("child").data).toEqual({
             checked: true
         });
+    });
+
+    it("records and replays table selection and cell update intents", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let table = new Table({
+            columns: ["name", "done"],
+            rows: [{
+                id: "alpha",
+                cells: {
+                    name: "Alpha",
+                    done: false
+                }
+            }]
+        });
+        let target = {
+            pluginId: "Table",
+            instanceId: "projectTable"
+        };
+
+        table.setRuntimeContract({
+            ...target,
+            room: "workspace.table"
+        });
+        registerRuntimeParticipant(bus, new TableTransportAdapter(table));
+
+        expect(table.requestSelectCell("alpha", "done")).toBe(true);
+        expect(table.requestUpdateCell("alpha", "done", true)).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            TABLE_SELECT_CELL,
+            TABLE_UPDATE_CELL
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: TABLE_SELECT_CELL,
+            family: "command",
+            room: "workspace.table",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: TABLE_SELECT_CELL,
+            family: "command",
+            room: "workspace.table",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                rowId: "alpha",
+                columnId: "done"
+            }
+        });
+        expect(records[1].raw.body).toMatchObject({
+            name: TABLE_UPDATE_CELL,
+            family: "command",
+            room: "workspace.table",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                rowId: "alpha",
+                columnId: "done",
+                value: true
+            }
+        });
+        expect(table.getSelectedCell()).toEqual({
+            rowId: "alpha",
+            columnId: "done"
+        });
+        expect(table.getCellDescriptor("alpha", "done").value).toBe(true);
+
+        table.clearSelection();
+        table.updateCellById("alpha", "done", false);
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.replayedNames).toEqual([
+            TABLE_SELECT_CELL,
+            TABLE_UPDATE_CELL
+        ]);
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            target,
+            target
+        ]);
+        expect(table.getSelectedCell()).toEqual({
+            rowId: "alpha",
+            columnId: "done"
+        });
+        expect(table.getCellDescriptor("alpha", "done").value).toBe(true);
     });
 
 });

@@ -2385,6 +2385,179 @@
         return report;
     }
 
+    async function t4TableRendererRuntime() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        let rootId = 't4-table-renderer-runtime-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        root.style.width = '420px';
+        root.style.height = '220px';
+        document.body.append(root);
+
+        let updateResults = [];
+        let table = new yoomount.components.Table({
+            columns: ['name', 'done'],
+            rows: [{
+                id: 'alpha',
+                cells: {
+                    name: 'Alpha',
+                    done: false
+                }
+            }, {
+                id: 'bravo',
+                cells: {
+                    name: 'Bravo',
+                    done: true
+                }
+            }]
+        });
+
+        table.setCellRenderer(function (cell, context) {
+            if (cell.columnId !== 'done') {
+                return String(cell.value);
+            }
+
+            let label = context.document.createElement('label');
+            label.setAttribute('data-rendered-cell', cell.rowId + ':' + cell.columnId);
+
+            let checkbox = context.document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = cell.value === true;
+            checkbox.addEventListener('change', function () {
+                updateResults.push(context.updateCell(checkbox.checked));
+            });
+
+            let text = context.document.createElement('span');
+            text.setAttribute('data-rendered-state', cell.rowId + ':' + cell.columnId);
+            text.textContent = checkbox.checked ? 'done' : 'pending';
+
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            return label;
+        });
+
+        root.append(table.getHtml().get());
+        table.insertToDocument();
+
+        await waitFor(function () {
+            return root.querySelector("[data-rendered-cell='alpha:done'] input") instanceof HTMLInputElement &&
+                root.querySelectorAll('[data-ym-role="table-cell"]').length === 4;
+        }, {
+            timeoutMs: 4000,
+            label: 'table renderer runtime DOM'
+        });
+
+        let alphaCheckbox = root.querySelector("[data-rendered-cell='alpha:done'] input");
+        alphaCheckbox.checked = true;
+        alphaCheckbox.dispatchEvent(new Event('change', {
+            bubbles: true,
+            cancelable: true
+        }));
+
+        await waitFor(function () {
+            let alphaDone = table.getCellDescriptor('alpha', 'done');
+            let renderedCheckbox = root.querySelector("[data-rendered-cell='alpha:done'] input");
+            let renderedState = root.querySelector("[data-rendered-state='alpha:done']");
+            return alphaDone != null &&
+                alphaDone.value === true &&
+                renderedCheckbox instanceof HTMLInputElement &&
+                renderedCheckbox.checked === true &&
+                renderedState instanceof Element &&
+                renderedState.textContent === 'done';
+        }, {
+            timeoutMs: 4000,
+            label: 'table renderer runtime update'
+        });
+
+        let alphaDoneCell = root.querySelector("[data-ym-table-row-id='alpha'][data-ym-table-column-id='done']");
+        if (alphaDoneCell instanceof Element) {
+            dispatchMouse(alphaDoneCell, 'click');
+        }
+
+        let sentEnvelopes = [];
+        table.setRuntimeContract({
+            pluginId: 'Table',
+            instanceId: 'runtimeTable',
+            room: 'workspace.table'
+        });
+        table.setSender({
+            sendMessage(envelope) {
+                sentEnvelopes.push(envelope);
+                return true;
+            }
+        });
+
+        let requestUpdateSent = table.requestUpdateCell('bravo', 'done', false);
+        let invalidRequestRejected = table.requestUpdateCell('missing', 'done', false) === false;
+        let sentEnvelope = sentEnvelopes[0];
+        let sentBody = sentEnvelope != null ? sentEnvelope.body : null;
+
+        let selectedCell = table.getSelectedCell();
+        let report = {
+            hasTableComponent: typeof (yoomount && yoomount.components && yoomount.components.Table) === 'function',
+            tableUpdateIntent: yoomount && yoomount.components ? yoomount.components.TABLE_UPDATE_CELL : null,
+            hasNormalizeTableRow: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.normalizeTableRow
+            ) === 'function',
+            cellCount: root.querySelectorAll('[data-ym-role="table-cell"]').length,
+            childComponentsCount: table.getChildComponents().length,
+            selectedCell: selectedCell,
+            alphaDone: table.getCellDescriptor('alpha', 'done').value,
+            alphaRenderedChecked: root.querySelector("[data-rendered-cell='alpha:done'] input").checked,
+            alphaRenderedState: root.querySelector("[data-rendered-state='alpha:done']").textContent,
+            updateResults: updateResults,
+            requestUpdateSent: requestUpdateSent,
+            invalidRequestRejected: invalidRequestRejected,
+            sentEnvelopeCount: sentEnvelopes.length,
+            sentName: sentBody != null ? sentBody.name : null,
+            sentRoom: sentBody != null ? sentBody.room : null,
+            sentTarget: sentBody != null && sentBody.meta != null ? sentBody.meta.target : null,
+            sentRowId: sentBody != null && sentBody.meta != null ? sentBody.meta.rowId : null,
+            sentColumnId: sentBody != null && sentBody.meta != null ? sentBody.meta.columnId : null,
+            sentValue: sentBody != null && sentBody.meta != null ? sentBody.meta.value : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasTableComponent === true &&
+            report.tableUpdateIntent === 'TABLE_UPDATE_CELL' &&
+            report.hasNormalizeTableRow === true &&
+            report.cellCount === 4 &&
+            report.childComponentsCount === 0 &&
+            report.selectedCell != null &&
+            report.selectedCell.rowId === 'alpha' &&
+            report.selectedCell.columnId === 'done' &&
+            report.alphaDone === true &&
+            report.alphaRenderedChecked === true &&
+            report.alphaRenderedState === 'done' &&
+            report.updateResults.length === 1 &&
+            report.updateResults[0] === true &&
+            report.requestUpdateSent === true &&
+            report.invalidRequestRejected === true &&
+            report.sentEnvelopeCount === 1 &&
+            report.sentName === 'TABLE_UPDATE_CELL' &&
+            report.sentRoom === 'workspace.table' &&
+            report.sentTarget != null &&
+            report.sentTarget.pluginId === 'Table' &&
+            report.sentTarget.instanceId === 'runtimeTable' &&
+            report.sentRowId === 'bravo' &&
+            report.sentColumnId === 'done' &&
+            report.sentValue === false;
+
+        table.removeFromDocument();
+        root.remove();
+        return report;
+    }
+
 
     async function t4TabbedPaneCoreApi() {
         let yoomount = await getYoomount();
@@ -5096,6 +5269,7 @@
         't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
         't4-list-renderer-runtime': t4ListRendererRuntime,
         't4-tree-renderer-runtime': t4TreeRendererRuntime,
+        't4-table-renderer-runtime': t4TableRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -5129,6 +5303,7 @@
             't17-replay-preview-tabs-room-branch',
             't4-list-renderer-runtime',
             't4-tree-renderer-runtime',
+            't4-table-renderer-runtime',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'
