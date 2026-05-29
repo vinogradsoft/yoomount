@@ -352,6 +352,9 @@ model. The open/close state is the component visibility state exposed through
 the root API. Settings panels, error views and confirmation content should be
 placed through `modal-content` as nested components or rendered content; custom
 templates must not make arbitrary dialog body DOM the canonical state owner.
+When `state.activeContentId` is set, the controller selects which nested
+`content` component is visible; templates only provide the `modal-content`
+projection target and must not hard-code this choice in DOM structure.
 
 `modal-backdrop`, `modal-close-trigger` and `modal-actions` are interaction
 wiring markers. The UI may change positioning and visual treatment, but these

@@ -885,6 +885,9 @@
             modalDialogOpenIntent: yoomount && yoomount.components
                 ? yoomount.components.MODAL_DIALOG_OPEN
                 : null,
+            modalDialogSelectContentIntent: yoomount && yoomount.components
+                ? yoomount.components.MODAL_DIALOG_SELECT_CONTENT
+                : null,
             tabbedPaneActiveContextFact: yoomount && yoomount.components
                 ? yoomount.components.TABBED_PANE_ACTIVE_CONTEXT_CHANGED
                 : null,
@@ -980,6 +983,7 @@
             report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM' &&
             report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM' &&
             report.modalDialogOpenIntent === 'MODAL_DIALOG_OPEN' &&
+            report.modalDialogSelectContentIntent === 'MODAL_DIALOG_SELECT_CONTENT' &&
             report.tabbedPaneActiveContextFact === 'TABBED_PANE_ACTIVE_CONTEXT_CHANGED';
 
         return report;

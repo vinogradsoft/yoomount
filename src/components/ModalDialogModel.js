@@ -66,6 +66,12 @@ export function normalizeModalDialogActionId(value) {
         : null;
 }
 
+export function normalizeModalDialogContentId(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
 export function normalizeModalDialogAction(input = null, index = 0) {
     let source = typeof input === "string"
         ? {
@@ -179,6 +185,7 @@ export default class ModalDialogModel {
         this.size = MODAL_DIALOG_SIZE_MEDIUM;
         this.closeOnBackdrop = true;
         this.closeOnEscape = true;
+        this.activeContentId = null;
         this.actions = [];
         this.applyStateConfig(state, {silent: true});
     }
@@ -335,6 +342,23 @@ export default class ModalDialogModel {
         return action == null ? null : createModalDialogActionDescriptor(action);
     }
 
+    getActiveContentId() {
+        return this.activeContentId;
+    }
+
+    setActiveContentId(contentId, options = {}) {
+        let normalized = normalizeModalDialogContentId(contentId);
+        if (this.activeContentId === normalized) {
+            return false;
+        }
+        let oldValue = this.activeContentId;
+        this.activeContentId = normalized;
+        if (options.silent !== true) {
+            this.fireStateChanged("MODAL_DIALOG_ACTIVE_CONTENT_CHANGED", oldValue, normalized);
+        }
+        return true;
+    }
+
     applyStateConfig(state = null, options = {}) {
         if (state == null || typeof state !== "object") {
             return false;
@@ -362,6 +386,9 @@ export default class ModalDialogModel {
         if (hasOwn(state, "actions")) {
             changed = this.setActions(state.actions, options) || changed;
         }
+        if (hasOwn(state, "activeContentId")) {
+            changed = this.setActiveContentId(state.activeContentId, options) || changed;
+        }
         return changed;
     }
 
@@ -384,6 +411,9 @@ export default class ModalDialogModel {
         }
         if (this.closeOnEscape !== true) {
             state.closeOnEscape = false;
+        }
+        if (this.activeContentId != null) {
+            state.activeContentId = this.activeContentId;
         }
 
         let actions = this.actions

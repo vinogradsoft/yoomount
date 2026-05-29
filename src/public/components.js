@@ -150,6 +150,7 @@ export {
     normalizeModalDialogActionId,
     normalizeModalDialogActionKind,
     normalizeModalDialogActions,
+    normalizeModalDialogContentId,
     normalizeModalDialogSize,
     normalizeModalDialogText,
     normalizeModalDialogVariant
@@ -163,6 +164,7 @@ export {
     MODAL_DIALOG_INTENT_SEMANTIC,
     MODAL_DIALOG_INTENTS,
     MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
     MODAL_DIALOG_SET_CONTENT,
     MODAL_DIALOG_TRIGGER_ACTION,
     resolveModalDialogIntentDescriptor

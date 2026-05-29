@@ -1328,6 +1328,17 @@ ref панели и не участвует в `togglePlugin()`/`getItemDescript
 Это нужно для кнопок вроде "открыть настройки", "показать модалку" или
 запустить editor action без создания отдельной dock-панели.
 
+`ModalDialog` является reusable container-компонентом для временных экранов:
+ошибок, подтверждений и настроек. Вложенные панели настроек кладутся в роль
+`content`; если задан `state.activeContentId`, модалка показывает только один
+content child. `activeContentId` сопоставляется со стабильной identity child-а:
+сначала `runtime.instanceId`, затем DOM/component id, затем `runtime.pluginId`
+или `getName()` если это однозначно. Для переключения есть root API
+`selectContent(contentId)` / `clearActiveContent()` и command
+`MODAL_DIALOG_SELECT_CONTENT` с `meta.contentId`. `MODAL_DIALOG_OPEN` и
+`MODAL_DIALOG_SET_CONTENT` также могут передать `activeContentId`, чтобы одним
+сообщением открыть модалку и выбрать нужную панель.
+
 Reference collection-компоненты (`List`, `Tree`, `Table`) имеют общий boundary:
 данные живут в модели, DOM является UI projection, а полезные вопросы
 разработчика идут в root API. Для этого у коллекций есть стабильные lookup и

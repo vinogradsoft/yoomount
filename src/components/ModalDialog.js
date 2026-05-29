@@ -2,12 +2,14 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import ModalDialogUI from "./ui/ModalDialogUI";
 import ModalDialogModel, {
-    normalizeModalDialogActionId
+    normalizeModalDialogActionId,
+    normalizeModalDialogContentId
 } from "./ModalDialogModel";
 import {
     createModalDialogIntentJobMessage,
     MODAL_DIALOG_CLOSE,
     MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
     MODAL_DIALOG_SET_CONTENT,
     MODAL_DIALOG_TRIGGER_ACTION
 } from "./ModalDialogIntentNames";
@@ -42,12 +44,40 @@ function resolveStateConfig(input = null) {
             : null;
 }
 
+function appendUniqueString(target, value) {
+    if (typeof value === "string" && value.length > 0 && target.indexOf(value) === -1) {
+        target.push(value);
+    }
+}
+
+function resolveContentComponentIdentityValues(component = null) {
+    let values = [];
+    if (component == null || typeof component !== "object") {
+        return values;
+    }
+
+    appendUniqueString(values, typeof component.getRuntimeInstanceId === "function"
+        ? component.getRuntimeInstanceId()
+        : null);
+    appendUniqueString(values, typeof component.getId === "function"
+        ? component.getId()
+        : null);
+    appendUniqueString(values, typeof component.getRuntimePluginId === "function"
+        ? component.getRuntimePluginId()
+        : null);
+    appendUniqueString(values, typeof component.getName === "function"
+        ? component.getName()
+        : null);
+    return values;
+}
+
 export default class ModalDialog extends Container {
 
     constructor(data = {}) {
         super();
         this.name = "ModalDialog";
         this.model = null;
+        this.contentVisibilityManaged = false;
         this.modelHandler = new ModelHandler(this);
         this.addPropertyChangeListener(this.modelHandler);
         this.setUI(ModalDialogUI.createUi(this));
@@ -170,6 +200,120 @@ export default class ModalDialog extends Container {
             : null;
     }
 
+    getContentComponents() {
+        return this.getChildrenInRole("content");
+    }
+
+    getContentComponentDescriptor(component = null) {
+        if (component == null || typeof component !== "object") {
+            return null;
+        }
+
+        let ids = resolveContentComponentIdentityValues(component);
+        let runtimeTarget = typeof component.createRuntimeTarget === "function"
+            ? component.createRuntimeTarget()
+            : null;
+        return {
+            contentId: ids.length > 0 ? ids[0] : null,
+            identityValues: ids,
+            target: runtimeTarget,
+            visible: typeof component.isVisible === "function" ? component.isVisible() : null,
+            active: this.getActiveContentComponent() === component
+        };
+    }
+
+    getContentDescriptors() {
+        return this.getContentComponents()
+            .map((component) => this.getContentComponentDescriptor(component))
+            .filter((descriptor) => descriptor != null);
+    }
+
+    resolveContentComponent(contentId) {
+        let normalized = normalizeModalDialogContentId(contentId);
+        if (normalized == null) {
+            return null;
+        }
+
+        let matches = this.getContentComponents().filter((component) => {
+            return resolveContentComponentIdentityValues(component).indexOf(normalized) !== -1;
+        });
+        return matches.length === 1 ? matches[0] : null;
+    }
+
+    hasContentComponent(contentId) {
+        return this.resolveContentComponent(contentId) != null;
+    }
+
+    getActiveContentId() {
+        return this.model != null && typeof this.model.getActiveContentId === "function"
+            ? this.model.getActiveContentId()
+            : null;
+    }
+
+    setActiveContentId(contentId) {
+        return this.model != null && typeof this.model.setActiveContentId === "function"
+            ? this.model.setActiveContentId(contentId)
+            : false;
+    }
+
+    getActiveContentComponent() {
+        return this.resolveContentComponent(this.getActiveContentId());
+    }
+
+    selectContent(contentId) {
+        let normalized = normalizeModalDialogContentId(contentId);
+        if (normalized == null) {
+            return this.clearActiveContent();
+        }
+        if (this.resolveContentComponent(normalized) == null) {
+            return false;
+        }
+
+        let changed = this.setActiveContentId(normalized);
+        this.syncContentVisibility();
+        return changed || this.getActiveContentId() === normalized;
+    }
+
+    clearActiveContent() {
+        let changed = this.setActiveContentId(null);
+        this.syncContentVisibility();
+        return changed || this.getActiveContentId() == null;
+    }
+
+    syncContentVisibility() {
+        let activeContentId = this.getActiveContentId();
+        let contentComponents = this.getContentComponents();
+        if (activeContentId == null) {
+            if (this.contentVisibilityManaged !== true) {
+                return false;
+            }
+            let restored = false;
+            for (let i = 0; i < contentComponents.length; i++) {
+                let component = contentComponents[i];
+                if (component != null && typeof component.setVisible === "function") {
+                    restored = component.setVisible(true) || restored;
+                }
+            }
+            this.contentVisibilityManaged = false;
+            return restored;
+        }
+
+        let activeComponent = this.resolveContentComponent(activeContentId);
+        if (activeComponent == null) {
+            return false;
+        }
+
+        let changed = false;
+        for (let i = 0; i < contentComponents.length; i++) {
+            let component = contentComponents[i];
+            if (component != null && typeof component.setVisible === "function") {
+                changed = component.setVisible(component === activeComponent) || changed;
+            }
+        }
+        this.contentVisibilityManaged = true;
+        return changed;
+    }
+
     isOpen() {
         return this.isVisible();
     }
@@ -249,6 +393,16 @@ export default class ModalDialog extends Container {
         return this.requestIntent(MODAL_DIALOG_SET_CONTENT, config || {}, () => this.applyContentConfig(config));
     }
 
+    requestSelectContent(contentId) {
+        let normalizedContentId = normalizeModalDialogContentId(contentId);
+        if (normalizedContentId == null) {
+            return false;
+        }
+        return this.requestIntent(MODAL_DIALOG_SELECT_CONTENT, {
+            contentId: normalizedContentId
+        }, () => this.selectContent(normalizedContentId));
+    }
+
     requestTriggerAction(actionId) {
         let normalizedActionId = normalizeModalDialogActionId(actionId);
         if (normalizedActionId == null) {
@@ -292,12 +446,31 @@ export default class ModalDialog extends Container {
     }
 
     transform(initiator) {
+        this.syncContentVisibility();
         if (this.components.length > 0) {
             this.hierarchyManager.buildHierarchy(this.components, initiator);
         }
         if (this.ui != null && typeof this.ui.transform === "function") {
             this.ui.transform(this);
         }
+    }
+
+    insertChild(component, role = null, index = null) {
+        let child = super.insertChild(component, role, index);
+        this.syncContentVisibility();
+        return child;
+    }
+
+    removeComponent(component) {
+        let wasActiveContent = this.getActiveContentComponent() === component;
+        let removed = super.removeComponent(component);
+        if (removed !== false) {
+            if (wasActiveContent) {
+                this.setActiveContentId(null);
+            }
+            this.syncContentVisibility();
+        }
+        return removed;
     }
 
     buildFromEnvironment(environment) {

@@ -2,12 +2,14 @@ import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
     MODAL_DIALOG_CLOSE,
     MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
     MODAL_DIALOG_SET_CONTENT,
     MODAL_DIALOG_TRIGGER_ACTION,
     resolveModalDialogIntentDescriptor
 } from "../ModalDialogIntentNames";
 import {
-    normalizeModalDialogActionId
+    normalizeModalDialogActionId,
+    normalizeModalDialogContentId
 } from "../ModalDialogModel";
 
 export default class ModalDialogTransportAdapter extends ComponentTransportAdapter {
@@ -32,6 +34,7 @@ export default class ModalDialogTransportAdapter extends ComponentTransportAdapt
                 [MODAL_DIALOG_OPEN]: resolveModalDialogIntentDescriptor(MODAL_DIALOG_OPEN),
                 [MODAL_DIALOG_CLOSE]: resolveModalDialogIntentDescriptor(MODAL_DIALOG_CLOSE),
                 [MODAL_DIALOG_SET_CONTENT]: resolveModalDialogIntentDescriptor(MODAL_DIALOG_SET_CONTENT),
+                [MODAL_DIALOG_SELECT_CONTENT]: resolveModalDialogIntentDescriptor(MODAL_DIALOG_SELECT_CONTENT),
                 [MODAL_DIALOG_TRIGGER_ACTION]: resolveModalDialogIntentDescriptor(MODAL_DIALOG_TRIGGER_ACTION)
             },
             publish: {},
@@ -45,6 +48,7 @@ export default class ModalDialogTransportAdapter extends ComponentTransportAdapt
                 [MODAL_DIALOG_OPEN]: this.acceptOpen.bind(this),
                 [MODAL_DIALOG_CLOSE]: this.acceptClose.bind(this),
                 [MODAL_DIALOG_SET_CONTENT]: this.acceptSetContent.bind(this),
+                [MODAL_DIALOG_SELECT_CONTENT]: this.acceptSelectContent.bind(this),
                 [MODAL_DIALOG_TRIGGER_ACTION]: this.acceptTriggerAction.bind(this)
             }
         };
@@ -72,6 +76,16 @@ export default class ModalDialogTransportAdapter extends ComponentTransportAdapt
         return component != null && typeof component.applyContentConfig === "function"
             ? component.applyContentConfig(this.resolveIntentMeta(event))
             : false;
+    }
+
+    acceptSelectContent(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let contentId = normalizeModalDialogContentId(payload != null ? payload.contentId : null);
+        if (contentId == null || component == null || typeof component.selectContent !== "function") {
+            return false;
+        }
+        return component.selectContent(contentId);
     }
 
     acceptTriggerAction(event) {

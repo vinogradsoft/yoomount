@@ -6,6 +6,7 @@ import ModalDialog from "../../src/components/ModalDialog.js";
 import {
     MODAL_DIALOG_CLOSE,
     MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
     MODAL_DIALOG_SET_CONTENT,
     MODAL_DIALOG_TRIGGER_ACTION
 } from "../../src/components/ModalDialogIntentNames.js";
@@ -114,6 +115,50 @@ describe("ModalDialog", () => {
         });
     });
 
+    it("selects one active content component by stable runtime instance id", () => {
+        let dialog = new ModalDialog();
+        let general = new ChildPanel();
+        let advanced = new ChildPanel();
+        general.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsGeneral"
+        });
+        advanced.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsAdvanced"
+        });
+
+        dialog.insertChild(general, "content");
+        dialog.insertChild(advanced, "content");
+
+        expect(general.isVisible()).toBe(true);
+        expect(advanced.isVisible()).toBe(true);
+        expect(dialog.selectContent("SettingsPanel")).toBe(false);
+        expect(dialog.selectContent("settingsAdvanced")).toBe(true);
+        expect(dialog.getActiveContentId()).toBe("settingsAdvanced");
+        expect(dialog.getActiveContentComponent()).toBe(advanced);
+        expect(general.isVisible()).toBe(false);
+        expect(advanced.isVisible()).toBe(true);
+        expect(dialog.getContentDescriptors()).toEqual([
+            expect.objectContaining({
+                contentId: "settingsGeneral",
+                active: false
+            }),
+            expect.objectContaining({
+                contentId: "settingsAdvanced",
+                active: true
+            })
+        ]);
+        expect(dialog.toConfig().state).toMatchObject({
+            activeContentId: "settingsAdvanced"
+        });
+
+        expect(dialog.clearActiveContent()).toBe(true);
+        expect(dialog.getActiveContentId()).toBe(null);
+        expect(general.isVisible()).toBe(true);
+        expect(advanced.isVisible()).toBe(true);
+    });
+
     it("sends canonical runtime-targeted commands from request API", () => {
         let dialog = new ModalDialog();
         let sent = [];
@@ -147,9 +192,24 @@ describe("ModalDialog", () => {
                 }
             }
         });
+
+        expect(dialog.requestSelectContent("settingsAdvanced")).toBe(true);
+        expect(sent).toHaveLength(2);
+        expect(sent[1].body).toMatchObject({
+            name: MODAL_DIALOG_SELECT_CONTENT,
+            family: "command",
+            room: "workspace.dialogs",
+            meta: {
+                contentId: "settingsAdvanced",
+                target: {
+                    pluginId: "ModalDialog",
+                    instanceId: "settingsDialog"
+                }
+            }
+        });
     });
 
-    it("accepts open, set-content, trigger-action and close through transport adapter", () => {
+    it("accepts open, set-content, select-content, trigger-action and close through transport adapter", () => {
         let dialog = new ModalDialog({
             actions: [{
                 id: "keep-open",
@@ -157,20 +217,37 @@ describe("ModalDialog", () => {
                 closeOnAction: false
             }]
         });
+        let general = new ChildPanel();
+        let advanced = new ChildPanel();
+        general.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsGeneral"
+        });
+        advanced.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsAdvanced"
+        });
+        dialog.insertChild(general, "content");
+        dialog.insertChild(advanced, "content");
         let adapter = new ModalDialogTransportAdapter(dialog);
 
         expect(adapter.getTransportMessageDescriptors().accept).toHaveProperty(MODAL_DIALOG_OPEN);
         expect(adapter.getTransportHandlers().accept).toHaveProperty(MODAL_DIALOG_SET_CONTENT);
+        expect(adapter.getTransportHandlers().accept).toHaveProperty(MODAL_DIALOG_SELECT_CONTENT);
         expect(adapter.acceptOpen({
             meta: {
                 title: "Problem",
                 message: "Something failed",
-                variant: "error"
+                variant: "error",
+                activeContentId: "settingsGeneral"
             }
         })).toBe(true);
         expect(dialog.isOpen()).toBe(true);
         expect(dialog.getTitle()).toBe("Problem");
         expect(dialog.getVariant()).toBe("error");
+        expect(dialog.getActiveContentComponent()).toBe(general);
+        expect(general.isVisible()).toBe(true);
+        expect(advanced.isVisible()).toBe(false);
 
         expect(adapter.acceptSetContent({
             meta: {
@@ -182,6 +259,15 @@ describe("ModalDialog", () => {
             }
         })).toBe(true);
         expect(dialog.getTitle()).toBe("Updated");
+
+        expect(adapter.acceptSelectContent({
+            meta: {
+                contentId: "settingsAdvanced"
+            }
+        })).toBe(true);
+        expect(dialog.getActiveContentComponent()).toBe(advanced);
+        expect(general.isVisible()).toBe(false);
+        expect(advanced.isVisible()).toBe(true);
 
         expect(adapter.acceptTriggerAction({
             meta: {
