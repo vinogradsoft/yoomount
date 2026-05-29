@@ -5,6 +5,8 @@ import {createRoleTemplate} from "./RoleTemplate";
 const TABLE_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
     roles: {
+        grid: '[data-ym-role="table-grid"]',
+        colgroup: '[data-ym-role="table-colgroup"]',
         head: '[data-ym-role="table-head"]',
         body: '[data-ym-role="table-body"]'
     },
@@ -13,6 +15,7 @@ const TABLE_ROLE_TEMPLATE = createRoleTemplate({
 });
 
 const TABLE_UI_LISTENERS = new WeakMap();
+const DEFAULT_TABLE_COLUMN_WIDTH_PX = 120;
 
 function resolveCellElement(target, root) {
     if (!(target instanceof Element) || !(root instanceof Element)) {
@@ -71,6 +74,30 @@ function clearElement(element) {
 
 function formatCellValue(value) {
     return value == null ? "" : String(value);
+}
+
+function resolveColumnWidthPx(column) {
+    return column != null && typeof column.widthPx === "number" && Number.isFinite(column.widthPx)
+        ? column.widthPx
+        : DEFAULT_TABLE_COLUMN_WIDTH_PX;
+}
+
+function resolveDirectChildByRole(element, role) {
+    if (!(element instanceof Element) || typeof role !== "string" || role.length < 1) {
+        return null;
+    }
+
+    let children = Array.from(element.children);
+    for (let i = 0; i < children.length; i++) {
+        if (children[i].getAttribute("data-ym-role") === role) {
+            return children[i];
+        }
+    }
+    return null;
+}
+
+function isColGroupElement(value) {
+    return value instanceof Element && value.tagName.toLowerCase() === "colgroup";
 }
 
 var ui = null;
@@ -195,17 +222,52 @@ export default class TableUI extends ComponentUI {
 
     transform(component) {
         let root = this.resolveElement(component);
+        let grid = this.resolveRoleTarget(component, "grid");
         let head = this.resolveRoleTarget(component, "head");
         let body = this.resolveRoleTarget(component, "body");
-        if (!(root instanceof Element) || !(head instanceof Element) || !(body instanceof Element)
+        if (!(root instanceof Element) || !(grid instanceof HTMLTableElement)
+            || !(head instanceof Element) || !(body instanceof Element)
             || typeof component.getColumnDescriptors !== "function"
             || typeof component.getRowDescriptors !== "function") {
             return;
         }
 
+        let columns = component.getColumnDescriptors();
         root.setAttribute("role", "region");
-        this.renderHead(component, head, component.getColumnDescriptors());
-        this.renderBody(component, body, component.getColumnDescriptors(), component.getRowDescriptors());
+        this.renderColumnModel(component, grid, columns);
+        this.renderHead(component, head, columns);
+        this.renderBody(component, body, columns, component.getRowDescriptors());
+    }
+
+    renderColumnModel(component, grid, columns) {
+        let documentRef = grid.ownerDocument || document;
+        let colgroup = this.resolveRoleTarget(component, "colgroup");
+        if (!isColGroupElement(colgroup)) {
+            colgroup = resolveDirectChildByRole(grid, "table-colgroup");
+        }
+        if (!isColGroupElement(colgroup)) {
+            colgroup = documentRef.createElement("colgroup");
+            colgroup.setAttribute("data-ym-role", "table-colgroup");
+            grid.insertBefore(colgroup, grid.firstChild);
+        }
+
+        let totalWidthPx = 0;
+        clearElement(colgroup);
+        for (let i = 0; i < columns.length; i++) {
+            let widthPx = resolveColumnWidthPx(columns[i]);
+            totalWidthPx += widthPx;
+            let column = createElement(documentRef, "col", "studio-table__column", "table-column");
+            column.setAttribute("data-ym-table-column-id", columns[i].id);
+            column.setAttribute("data-ym-table-column-index", String(i));
+            column.style.width = widthPx + "px";
+            colgroup.appendChild(column);
+        }
+
+        if (totalWidthPx > 0) {
+            grid.style.setProperty("--studio-table-min-width", totalWidthPx + "px");
+        } else {
+            grid.style.removeProperty("--studio-table-min-width");
+        }
     }
 
     renderHead(component, head, columns) {
@@ -219,9 +281,7 @@ export default class TableUI extends ComponentUI {
             cell.setAttribute("data-ym-table-column-id", columns[i].id);
             cell.setAttribute("data-ym-table-column-index", String(i));
             cell.scope = "col";
-            if (typeof columns[i].widthPx === "number") {
-                cell.style.width = columns[i].widthPx + "px";
-            }
+            cell.style.width = resolveColumnWidthPx(columns[i]) + "px";
             if (columns[i].disabled === true) {
                 cell.setAttribute("data-ym-state-disabled", "true");
             }

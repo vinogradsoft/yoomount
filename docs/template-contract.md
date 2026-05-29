@@ -314,6 +314,9 @@ Required roles:
 - `table-head`
 - `table-body`
 
+Optional rendering roles:
+- `table-colgroup`
+
 Child projection roles:
 - `head -> [data-ym-role="table-head"]`
 - `body -> [data-ym-role="table-body"]`
@@ -323,6 +326,11 @@ cells are UI projection, not child MVC components by default. Templates must kee
 the required table roles; generated markup uses `data-ym-role="table-cell"` plus
 stable `data-ym-table-row-id` and `data-ym-table-column-id` attributes for
 interaction routing.
+
+When `table-colgroup` is present, `TableUI` keeps it synchronized with column
+descriptors and uses it to make column widths deterministic across browsers. If
+a custom template omits it, `TableUI` creates a direct `colgroup` child under
+`table-grid`.
 
 Custom cell renderers may render controls such as checkboxes, inputs or
 project-specific badges. Those controls should update table state through the

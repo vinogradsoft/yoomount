@@ -76,6 +76,16 @@ describe("Table", () => {
             ["bravo", "name"],
             ["bravo", "done"]
         ]);
+        let grid = table.getHtml().get().querySelector('[data-ym-role="table-grid"]');
+        let columns = Array.from(table.getHtml().get().querySelectorAll('[data-ym-role="table-column"]'));
+        expect(grid.style.getPropertyValue("--studio-table-min-width")).toBe("240px");
+        expect(columns.map((element) => [
+            element.getAttribute("data-ym-table-column-id"),
+            element.style.width
+        ])).toEqual([
+            ["name", "120px"],
+            ["done", "120px"]
+        ]);
         expect(table.getChildComponents()).toEqual([]);
     });
 

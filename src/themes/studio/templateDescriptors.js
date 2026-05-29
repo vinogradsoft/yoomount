@@ -138,6 +138,8 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
     Table: {
         html: tableContainer,
         roles: {
+            grid: '[data-ym-role="table-grid"]',
+            colgroup: '[data-ym-role="table-colgroup"]',
             head: '[data-ym-role="table-head"]',
             body: '[data-ym-role="table-body"]'
         },

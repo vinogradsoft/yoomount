@@ -3022,7 +3022,8 @@
 
         await waitFor(function () {
             return root.querySelector("[data-rendered-cell='alpha:done'] input") instanceof HTMLInputElement &&
-                root.querySelectorAll('[data-ym-role="table-cell"]').length === 4;
+                root.querySelectorAll('[data-ym-role="table-cell"]').length === 4 &&
+                root.querySelectorAll('[data-ym-role="table-column"]').length === 2;
         }, {
             timeoutMs: 4000,
             label: 'table renderer runtime DOM'
@@ -3104,6 +3105,10 @@
                 yoomount.components.normalizeTableRow
             ) === 'function',
             cellCount: root.querySelectorAll('[data-ym-role="table-cell"]').length,
+            columnElementCount: root.querySelectorAll('[data-ym-role="table-column"]').length,
+            tableMinWidth: root.querySelector('[data-ym-role="table-grid"]') != null
+                ? root.querySelector('[data-ym-role="table-grid"]').style.getPropertyValue('--studio-table-min-width')
+                : null,
             childComponentsCount: table.getChildComponents().length,
             selectedCell: selectedCell,
             alphaDone: table.getCellDescriptor('alpha', 'done').value,
@@ -3130,6 +3135,8 @@
             report.tableUpdateIntent === 'TABLE_UPDATE_CELL' &&
             report.hasNormalizeTableRow === true &&
             report.cellCount === 4 &&
+            report.columnElementCount === 2 &&
+            report.tableMinWidth === '240px' &&
             report.childComponentsCount === 0 &&
             report.selectedCell != null &&
             report.selectedCell.rowId === 'alpha' &&

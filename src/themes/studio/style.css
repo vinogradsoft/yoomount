@@ -1753,12 +1753,16 @@ body {
 
 .studio-table__grid {
   width: 100%;
-  min-width: max-content;
+  min-width: var(--studio-table-min-width, 0);
   border-collapse: separate;
   border-spacing: 0;
   color: var(--text);
   font: inherit;
   table-layout: fixed;
+}
+
+.studio-table__column {
+  box-sizing: border-box;
 }
 
 .studio-table__header-cell {
