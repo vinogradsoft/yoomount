@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import Component from "../../src/components/Component.js";
 import ModalDialog from "../../src/components/ModalDialog.js";
 import {
@@ -13,6 +13,7 @@ import {
     normalizeModalDialogActions
 } from "../../src/components/ModalDialogModel.js";
 import ModalDialogTransportAdapter from "../../src/components/transport/ModalDialogTransportAdapter.js";
+import {SET_PLUGIN_ACCEPTING_MESSAGES} from "../../src/bus/PluginRuntimeMessageNames.js";
 import $ from "../../src/utils/DOMUtils.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
@@ -192,6 +193,59 @@ describe("ModalDialog", () => {
         dialog.open();
         expect(adapter.acceptClose({meta: {}})).toBe(true);
         expect(dialog.isOpen()).toBe(false);
+    });
+
+    it("keeps transport accepting open commands while visually closed", () => {
+        let dialog = new ModalDialog();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        dialog.setRuntimeContract({
+            pluginId: "ModalDialog",
+            instanceId: "settingsDialog",
+            room: "workspace.dialogs"
+        });
+        let adapter = new ModalDialogTransportAdapter(dialog);
+        adapter.setSender(sender);
+
+        expect(adapter.getDefaultRuntimeProfile()).toBe("panel-docked");
+        expect(adapter.getSupportedRuntimeProfiles()).toEqual(["panel-docked"]);
+
+        appendDialog(dialog);
+        expect(dialog.isOpen()).toBe(false);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: SET_PLUGIN_ACCEPTING_MESSAGES,
+                family: "lifecycle-policy",
+                room: "platform.lifecycle",
+                meta: {
+                    state: true,
+                    target: {
+                        pluginId: "ModalDialog",
+                        instanceId: "settingsDialog"
+                    }
+                },
+                priority: 1
+            }
+        });
+
+        sender.sendMessage.mockClear();
+        dialog.open();
+        dialog.close();
+        expect(dialog.isOpen()).toBe(false);
+        expect(sender.sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({
+            body: expect.objectContaining({
+                name: SET_PLUGIN_ACCEPTING_MESSAGES,
+                meta: expect.objectContaining({
+                    state: false
+                })
+            })
+        }));
+
+        let root = getRoot(dialog);
+        dialog.removeFromDocument();
+        root.remove();
     });
 
     it("normalizes action descriptors predictably", () => {

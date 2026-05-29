@@ -2630,6 +2630,8 @@
             title: title != null ? title.textContent : null,
             message: message != null ? message.textContent : null,
             hasCloseAction: action instanceof Element,
+            closedAfterAction: false,
+            reopenedAfterClose: false,
             ok: false
         };
 
@@ -2637,12 +2639,36 @@
             action.click();
         }
 
+        await waitFor(function () {
+            let modal = document.querySelector('[data-ym-role="modal-root"]');
+            return modal instanceof Element
+                && modal.getAttribute('data-ym-state-open') === 'false';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand instrument command closes modal dialog'
+        });
+        report.closedAfterAction = true;
+
+        document.querySelector('#tool-dialog').click();
+
+        await waitFor(function () {
+            let modal = document.querySelector('[data-ym-role="modal-root"]');
+            return modal instanceof Element
+                && modal.getAttribute('data-ym-state-open') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand instrument command reopens modal dialog'
+        });
+        report.reopenedAfterClose = true;
+
         report.ok =
             report.toolExists === true &&
             report.modalOpen === 'true' &&
             report.title === 'Диалог стенда' &&
             report.message === 'ModalDialog открыт кнопкой Instruments.' &&
-            report.hasCloseAction === true;
+            report.hasCloseAction === true &&
+            report.closedAfterAction === true &&
+            report.reopenedAfterClose === true;
 
         return report;
     }

@@ -18,6 +18,14 @@ export default class ModalDialogTransportAdapter extends ComponentTransportAdapt
         });
     }
 
+    getSupportedRuntimeProfiles() {
+        return ["panel-docked"];
+    }
+
+    getDefaultRuntimeProfile() {
+        return "panel-docked";
+    }
+
     getTransportMessageDescriptors() {
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
