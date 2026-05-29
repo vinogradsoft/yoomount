@@ -2698,6 +2698,71 @@
         return report;
     }
 
+    async function t4InstrumentsFrameOperationNoticeCommand() {
+        await getYoomount();
+        await ensureSmokeRuntimeStyles();
+        await ensureSmokeBootstrap();
+
+        await waitFor(function () {
+            return document.querySelector('#tool-frame-notice') instanceof Element
+                && document.querySelector('#tool-frame-clear') instanceof Element
+                && document.querySelector('[data-ym-role="frame-root"]') instanceof Element;
+        }, {
+            timeoutMs: 12000,
+            label: 'stand instrument frame notice command fixture'
+        });
+
+        let frameRoot = document.querySelector('[data-ym-role="frame-root"]');
+        document.querySelector('#tool-frame-notice').click();
+
+        await waitFor(function () {
+            return frameRoot.getAttribute('data-ym-state-operation-notice') === 'true'
+                && frameRoot.classList.contains('blue-rotate')
+                && frameRoot.style.getPropertyValue('--bg-main-accent').trim() === 'rgb(255 170 40 / 0.16)';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand instrument command starts frame operation notice'
+        });
+
+        let report = {
+            noticeToolExists: document.querySelector('#tool-frame-notice') instanceof Element,
+            clearToolExists: document.querySelector('#tool-frame-clear') instanceof Element,
+            activeState: frameRoot.getAttribute('data-ym-state-operation-notice'),
+            activeClass: frameRoot.classList.contains('blue-rotate'),
+            accent: frameRoot.style.getPropertyValue('--bg-main-accent').trim(),
+            clearedState: null,
+            clearedClass: null,
+            clearedAccent: null,
+            ok: false
+        };
+
+        document.querySelector('#tool-frame-clear').click();
+
+        await waitFor(function () {
+            return frameRoot.getAttribute('data-ym-state-operation-notice') == null
+                && frameRoot.classList.contains('blue-rotate') === false
+                && frameRoot.style.getPropertyValue('--bg-main-accent').trim() === '';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand instrument command clears frame operation notice'
+        });
+
+        report.clearedState = frameRoot.getAttribute('data-ym-state-operation-notice');
+        report.clearedClass = frameRoot.classList.contains('blue-rotate');
+        report.clearedAccent = frameRoot.style.getPropertyValue('--bg-main-accent').trim();
+        report.ok =
+            report.noticeToolExists === true &&
+            report.clearToolExists === true &&
+            report.activeState === 'true' &&
+            report.activeClass === true &&
+            report.accent === 'rgb(255 170 40 / 0.16)' &&
+            report.clearedState == null &&
+            report.clearedClass === false &&
+            report.clearedAccent === '';
+
+        return report;
+    }
+
     async function t4TreeRendererRuntime() {
         let yoomount = await getYoomount();
         await ensureSmokeRuntimeStyles();
@@ -5807,6 +5872,7 @@
         't4-list-renderer-runtime': t4ListRendererRuntime,
         't4-modal-dialog-runtime': t4ModalDialogRuntime,
         't4-instruments-modal-dialog-command': t4InstrumentsModalDialogCommand,
+        't4-instruments-frame-operation-notice-command': t4InstrumentsFrameOperationNoticeCommand,
         't4-tree-renderer-runtime': t4TreeRendererRuntime,
         't4-table-renderer-runtime': t4TableRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
@@ -5844,6 +5910,7 @@
             't4-list-renderer-runtime',
             't4-modal-dialog-runtime',
             't4-instruments-modal-dialog-command',
+            't4-instruments-frame-operation-notice-command',
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
             't4-tabbedpane-core-api',
