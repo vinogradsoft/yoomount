@@ -1087,6 +1087,288 @@
         return report;
     }
 
+    async function t18ExternalReactLikePluginLifecycle() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        const PLUGIN_ID = 'SmokeReactLikeEditor';
+        const INSTANCE_ID = 'smokeReactEditor';
+        const HOST_PLUGIN_ID = 'SmokeReactLikeHost';
+        const HOST_INSTANCE_ID = 'smokeReactLikeHost';
+        const UPDATE_MESSAGE = 'SMOKE_REACT_LIKE_SET_MARKDOWN';
+        const ROOM = 'workspace.smoke.external.editor';
+        const HOST_ROOM = 'workspace.smoke.external.host';
+        const markdown = '# Desktop markdown smoke';
+        let target = {
+            pluginId: PLUGIN_ID,
+            instanceId: INSTANCE_ID
+        };
+        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousProbe = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__;
+        window.__YM_SMOKE_EXTERNAL_REACT_LIKE__ = {
+            events: []
+        };
+
+        let bootstrap = new yoomount.bootstrap.PlatformBootstrap({
+            frameFactory() {
+                return new yoomount.components.Frame();
+            },
+            queueTransportFactory() {
+                return new yoomount.bus.LocalAsyncQueueTransport();
+            }
+        });
+
+        let runtime = null;
+        let report = {
+            ok: false
+        };
+
+        try {
+            runtime = await bootstrap.start({
+                jsonObject: {
+                    name: 'external-react-like-smoke',
+                    title: 'External React-like Smoke',
+                    theme: {
+                        templatePack: 'studio'
+                    },
+                    plugins: {
+                        catalog: [{
+                            pluginId: PLUGIN_ID,
+                            pluginType: 'visible',
+                            runtime: {
+                                lazyLoad: false,
+                                supportedProfiles: [
+                                    'dom-bound'
+                                ],
+                                defaultProfile: 'dom-bound'
+                            },
+                            self: {
+                                src: '/smoke/external-react-like-plugin.js',
+                                type: 'text/javascript'
+                            },
+                            transport: {
+                                accept: {
+                                    [UPDATE_MESSAGE]: {
+                                        family: 'command',
+                                        room: ROOM
+                                    }
+                                },
+                                publish: {},
+                                subscribe: {}
+                            },
+                            capabilities: [],
+                            requires: {
+                                capabilities: [],
+                                optionalCapabilities: []
+                            }
+                        }],
+                        assembly: [{
+                            target: target,
+                            activation: {
+                                eager: true
+                            },
+                            overrides: {
+                                runtime: {
+                                    room: ROOM
+                                }
+                            }
+                        }]
+                    },
+                    layout: {
+                        children: [{
+                            component: 'ExternalPluginHost',
+                            role: 'center',
+                            runtime: {
+                                pluginId: HOST_PLUGIN_ID,
+                                instanceId: HOST_INSTANCE_ID,
+                                room: HOST_ROOM
+                            },
+                            state: {
+                                visible: false,
+                                runtimeProfile: 'dom-bound',
+                                target: target
+                            }
+                        }]
+                    },
+                    styles: {}
+                }
+            });
+
+            let frame = runtime.frame;
+            await waitFor(function () {
+                return document.getElementById(frame.getId());
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like smoke frame'
+            });
+
+            let host = frame.getChildrenInRole('center')[0];
+            let hiddenDescriptor = host.getHostedPluginDescriptor();
+
+            let pluginDescription = await waitFor(function () {
+                let resolver = runtime.bus.getPluginReferenceResolver();
+                let description = resolver.describe(target);
+                return description != null && description.ready === true ? description : null;
+            }, {
+                timeoutMs: 12000,
+                label: 'external react-like plugin registration'
+            });
+
+            let showResult = host.setVisible(true);
+            let mountedElement = await waitFor(function () {
+                let element = host.getHostedPluginElement();
+                return element instanceof Element &&
+                    element.getAttribute('data-smoke-mounted') === 'true'
+                    ? element
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like mount'
+            });
+            let mountedBeforeUpdate = mountedElement.getAttribute('data-smoke-mounted') === 'true';
+            let initialPreview = mountedElement.querySelector('[data-smoke-role="markdown-preview"]');
+            let firstMountText = initialPreview instanceof Element ? initialPreview.textContent : null;
+
+            let pluginInstance = runtime.bus.getPluginInstanceResolver().resolve(target);
+            await waitFor(function () {
+                return runtime.bus.getPluginRuntimeCoordinator().isAcceptingMessages(pluginInstance) === true;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like accept policy'
+            });
+
+            runtime.bus.getSender().sendMessage({
+                head: 'job',
+                body: {
+                    name: UPDATE_MESSAGE,
+                    family: 'command',
+                    room: ROOM,
+                    meta: {
+                        target: target,
+                        markdown: markdown
+                    },
+                    priority: 1
+                }
+            });
+
+            let updatedPreview = await waitFor(function () {
+                let preview = mountedElement.querySelector('[data-smoke-role="markdown-preview"]');
+                return preview instanceof Element && preview.textContent === markdown
+                    ? preview
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like markdown update'
+            });
+
+            let hideResult = host.setVisible(false);
+            await waitFor(function () {
+                let events = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events;
+                return events.filter(function (event) {
+                    return event.type === 'terminate';
+                }).length > 0 && host.getHostedPluginDescriptor().pluginBound === false;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like unmount'
+            });
+
+            let removedAfterHide = mountedElement.isConnected === false;
+            let showAgainResult = host.setVisible(true);
+            let remountedElement = await waitFor(function () {
+                let element = host.getHostedPluginElement();
+                return element instanceof Element &&
+                    element !== mountedElement &&
+                    element.getAttribute('data-smoke-mounted') === 'true'
+                    ? element
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like remount'
+            });
+
+            let events = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events.slice();
+            let initEvents = events.filter(function (event) {
+                return event.type === 'init';
+            });
+            let renderEvents = events.filter(function (event) {
+                return event.type === 'render';
+            });
+            let updateEvents = events.filter(function (event) {
+                return event.type === 'acceptMarkdownUpdate';
+            });
+            let terminateEvents = events.filter(function (event) {
+                return event.type === 'terminate';
+            });
+            let firstInit = initEvents[0] || null;
+            let remountedPreview = remountedElement.querySelector('[data-smoke-role="markdown-preview"]');
+
+            report = {
+                hiddenInitially: hiddenDescriptor.visible === false,
+                initiallyUnbound: hiddenDescriptor.pluginBound === false,
+                pluginReady: pluginDescription.ready === true,
+                pluginInstanceId: pluginDescription.instanceId,
+                showResult: showResult,
+                mounted: mountedBeforeUpdate,
+                firstMountText: firstMountText,
+                commandUpdated: updatedPreview.textContent === markdown,
+                hideResult: hideResult,
+                removedAfterHide: removedAfterHide,
+                showAgainResult: showAgainResult,
+                remounted: remountedElement.getAttribute('data-smoke-mounted') === 'true',
+                remountText: remountedPreview instanceof Element ? remountedPreview.textContent : null,
+                initCount: initEvents.length,
+                renderCount: renderEvents.length,
+                updateCount: updateEvents.length,
+                terminateCount: terminateEvents.length,
+                contextTargetOk: firstInit != null &&
+                    firstInit.targetPluginId === PLUGIN_ID &&
+                    firstInit.targetInstanceId === INSTANCE_ID &&
+                    firstInit.hostPluginId === HOST_PLUGIN_ID &&
+                    firstInit.hostInstanceId === HOST_INSTANCE_ID &&
+                    firstInit.room === HOST_ROOM &&
+                    firstInit.runtimeProfile === 'dom-bound' &&
+                    firstInit.hasElement === true,
+                ok: false
+            };
+
+            report.ok =
+                report.hiddenInitially === true &&
+                report.initiallyUnbound === true &&
+                report.pluginReady === true &&
+                report.pluginInstanceId === INSTANCE_ID &&
+                report.showResult === true &&
+                report.mounted === true &&
+                report.firstMountText === 'initial markdown' &&
+                report.commandUpdated === true &&
+                report.hideResult === true &&
+                report.removedAfterHide === true &&
+                report.showAgainResult === true &&
+                report.remounted === true &&
+                report.remountText === markdown &&
+                report.initCount === 2 &&
+                report.renderCount >= 3 &&
+                report.updateCount === 1 &&
+                report.terminateCount === 1 &&
+                report.contextTargetOk === true;
+        } finally {
+            if (runtime != null && runtime.frame != null) {
+                let host = runtime.frame.getChildrenInRole('center')[0];
+                if (host != null && typeof host.setVisible === 'function' && host.isVisible()) {
+                    host.setVisible(false);
+                }
+                runtime.frame.setVisible(false);
+            }
+            if (previousProbe === undefined) {
+                delete window.__YM_SMOKE_EXTERNAL_REACT_LIKE__;
+            } else {
+                window.__YM_SMOKE_EXTERNAL_REACT_LIKE__ = previousProbe;
+            }
+            window.__CH_DEBUG_BUS__ = previousDebugBus;
+        }
+
+        return report;
+    }
+
     async function t12RuntimeHealth() {
         await ensureSmokeBootstrap();
         let debug = await getDebugApi();
@@ -5288,6 +5570,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
+        't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
@@ -5322,6 +5605,7 @@
         core: [
             't11-public-api',
             't5-platform-bootstrap',
+            't18-external-react-like-plugin-lifecycle',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',
             't14-replay-inspector-tabs-execution',

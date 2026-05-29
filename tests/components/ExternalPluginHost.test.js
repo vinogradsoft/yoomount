@@ -205,6 +205,42 @@ describe("ExternalPluginHost", () => {
         expect(host.getHostedPluginContext()).toBe(null);
     });
 
+    it("clears a hosted plugin from an inserted host without requiring DomElement html", () => {
+        let livePlugin = {
+            ...createLivePlugin("InsertedWidget"),
+            init: vi.fn(),
+            terminate: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+        host.setTarget({
+            pluginId: "InsertedWidget",
+            instanceId: "insertedWidget"
+        });
+
+        document.body.append(host.getHtml().get());
+        host.insertToDocument();
+
+        let hostedElement = host.getHostedPluginElement();
+        expect(hostedElement).toBeInstanceOf(HTMLElement);
+        expect(hostedElement.isConnected).toBe(true);
+
+        expect(() => host.setVisible(false)).not.toThrow();
+        expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: false,
+            pluginName: null
+        });
+        expect(hostedElement.isConnected).toBe(false);
+
+        host.getHtml().remove();
+        host.removeFromDocument();
+    });
+
     it("rebinds deferred plugin targets when the plugin register event arrives", () => {
         let livePlugin = createLivePlugin("LazyReactWidget");
         let resolve = vi.fn((pluginRef, options = {}) => options.activateDeferred === true ? null : livePlugin);

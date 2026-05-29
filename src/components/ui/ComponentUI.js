@@ -8,6 +8,21 @@ import DragEngine from "../../dnd2/DragEngine";
 var documentHandler = null;
 var componentHandler = null;
 
+function cloneHtmlForStorage(html) {
+    if (html == null) {
+        return null;
+    }
+    if (typeof html.clone === "function") {
+        return html.clone();
+    }
+    if (html instanceof Element) {
+        return $(html.cloneNode(true));
+    }
+    return html.nodeType === 1 && typeof html.cloneNode === "function"
+        ? $(html.cloneNode(true))
+        : null;
+}
+
 export default class ComponentUI {
 
     constructor() {
@@ -222,7 +237,7 @@ export default class ComponentUI {
         this.unregisterDndSubtree(child);
 
         if (component.isDocumentInserted()) {
-            let hChild = childHtml ? childHtml.clone() : null;
+            let hChild = cloneHtmlForStorage(childHtml);
             let el = $("#" + child.getId());
             if (el) {
                 el.remove();
@@ -233,7 +248,7 @@ export default class ComponentUI {
         }
 
         if (component.getTopAncestor() === component) {
-            let hChild = childHtml ? childHtml.clone() : null;
+            let hChild = cloneHtmlForStorage(childHtml);
             if (component.html) {
                 let el = $(component.html).find('#' + child.getId());
                 if (el) {
@@ -244,7 +259,7 @@ export default class ComponentUI {
             return;
         }
 
-        let hChild = childHtml ? $(childHtml).clone() : null;
+        let hChild = cloneHtmlForStorage(childHtml);
         let ancestor = component.getTopAncestor();
         if (ancestor.html) {
             let el = $(ancestor.html).find('#' + child.getId());
