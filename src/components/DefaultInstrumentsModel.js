@@ -9,6 +9,10 @@ function resolveItemPluginRef(item = null) {
         return null;
     }
 
+    if (item.command != null && typeof item.command === "object" && !Array.isArray(item.command)) {
+        return null;
+    }
+
     return normalizeHostedPluginRef(item.target);
 }
 

@@ -190,6 +190,10 @@ Child projection role:
 Tool click delegation expects tools to expose:
 - `tool-root`
 
+For plugin items, `tool-root` click requests item selection. For command items,
+the same role requests the configured free-command; templates should not encode
+that choice in DOM structure.
+
 ### Slot
 
 Required roles:

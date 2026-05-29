@@ -2596,6 +2596,57 @@
         return report;
     }
 
+    async function t4InstrumentsModalDialogCommand() {
+        await getYoomount();
+        await ensureSmokeRuntimeStyles();
+        await ensureSmokeBootstrap();
+
+        await waitFor(function () {
+            return document.querySelector('#tool-dialog') instanceof Element
+                && document.querySelector('[data-ym-role="modal-root"]') instanceof Element;
+        }, {
+            timeoutMs: 12000,
+            label: 'stand instrument modal command fixture'
+        });
+
+        document.querySelector('#tool-dialog').click();
+
+        await waitFor(function () {
+            let modal = document.querySelector('[data-ym-role="modal-root"]');
+            return modal instanceof Element
+                && modal.getAttribute('data-ym-state-open') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'stand instrument command opens modal dialog'
+        });
+
+        let modal = document.querySelector('[data-ym-role="modal-root"]');
+        let title = document.querySelector('[data-ym-role="modal-title"]');
+        let message = document.querySelector('[data-ym-role="modal-message"]');
+        let action = document.querySelector('[data-ym-modal-action-id="close"]');
+        let report = {
+            toolExists: document.querySelector('#tool-dialog') instanceof Element,
+            modalOpen: modal != null ? modal.getAttribute('data-ym-state-open') : null,
+            title: title != null ? title.textContent : null,
+            message: message != null ? message.textContent : null,
+            hasCloseAction: action instanceof Element,
+            ok: false
+        };
+
+        if (action instanceof Element) {
+            action.click();
+        }
+
+        report.ok =
+            report.toolExists === true &&
+            report.modalOpen === 'true' &&
+            report.title === 'Диалог стенда' &&
+            report.message === 'ModalDialog открыт кнопкой Instruments.' &&
+            report.hasCloseAction === true;
+
+        return report;
+    }
+
     async function t4TreeRendererRuntime() {
         let yoomount = await getYoomount();
         await ensureSmokeRuntimeStyles();
@@ -5704,6 +5755,7 @@
         't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
         't4-list-renderer-runtime': t4ListRendererRuntime,
         't4-modal-dialog-runtime': t4ModalDialogRuntime,
+        't4-instruments-modal-dialog-command': t4InstrumentsModalDialogCommand,
         't4-tree-renderer-runtime': t4TreeRendererRuntime,
         't4-table-renderer-runtime': t4TableRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
@@ -5740,6 +5792,7 @@
             't17-replay-preview-tabs-room-branch',
             't4-list-renderer-runtime',
             't4-modal-dialog-runtime',
+            't4-instruments-modal-dialog-command',
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
             't4-tabbedpane-core-api',

@@ -1320,6 +1320,14 @@ id. `requestSelectItem()` и `requestMoveItem()` отправляют owner-rout
 с `meta.target` и runtime room; без sender используют локальный root API
 `selectItemById()` / `moveItemById()`.
 
+`Instruments.state.items[]` также может описывать command item: если у item есть
+`command`, click не выбирает hosted plugin, а отправляет free-command через
+transport adapter. В таком item `target` является runtime target команды и
+попадает в `meta.target` исходящего job message; он не считается hosted plugin
+ref панели и не участвует в `togglePlugin()`/`getItemDescriptorByPluginRef()`.
+Это нужно для кнопок вроде "открыть настройки", "показать модалку" или
+запустить editor action без создания отдельной dock-панели.
+
 Reference collection-компоненты (`List`, `Tree`, `Table`) имеют общий boundary:
 данные живут в модели, DOM является UI projection, а полезные вопросы
 разработчика идут в root API. Для этого у коллекций есть стабильные lookup и
@@ -1393,13 +1401,14 @@ pane-а, чтобы изменения соседних layout/panel компо�
 `setHostVisible(...)` / `toggleHostVisibility()`. Сам hosted plugin target при
 этом остается состоянием host-а, а не routing identity команды.
 
-Menu free-command является transport bridge к command descriptor целевого
-plugin. Если command не задает `family`, `room`, `semantic` или `transient`
-явно, `MenuBarTransportAdapter` берет эти поля из accepted descriptor целевого
-plugin definition. Это сохраняет semantic/replay policy при запуске команды из
-меню и не превращает меню в отдельного владельца доменной команды. Target
-команды всегда идет в `meta.target` исходящего job message; если `command.data`
-уже содержит `target`, он обязан совпадать с command spec target.
+Menu/Instruments free-command является transport bridge к command descriptor
+целевого plugin. Если command не задает `family`, `room`, `semantic` или
+`transient` явно, `MenuBarTransportAdapter`/`InstrumentsTransportAdapter` берет
+эти поля из accepted descriptor целевого plugin definition. Это сохраняет
+semantic/replay policy при запуске команды из меню или tool-кнопки и не
+превращает UI host в отдельного владельца доменной команды. Target команды
+всегда идет в `meta.target` исходящего job message; если `command.data` уже
+содержит `target`, он обязан совпадать с command spec target.
 
 LLM или другой planner в будущем должен предлагать не сырые browser events, а
 intent-level цепочку, которую платформа сможет преобразовать в допустимые

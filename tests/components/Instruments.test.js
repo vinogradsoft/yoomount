@@ -12,6 +12,7 @@ import {
     INSTRUMENTS_SELECT_ITEM,
     resolveInstrumentsIntentDescriptor
 } from "../../src/components/InstrumentsIntentNames.js";
+import {MODAL_DIALOG_OPEN} from "../../src/components/ModalDialogIntentNames.js";
 
 function createComponentTestEnvironment(config) {
     let currentDefinition = config;
@@ -400,6 +401,116 @@ describe("Instruments", () => {
 
         expect(requestSelectItem).toHaveBeenCalledWith("tool-b");
         expect(selectItemById).not.toHaveBeenCalled();
+    });
+
+    it("executes configured command items without selecting a hosted tool plugin", () => {
+        let instruments = new Instruments();
+        let adapter = new InstrumentsTransportAdapter(instruments);
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        adapter.setSender(sender);
+
+        instruments.replaceItemsFromState([{
+            id: "tool-dialog",
+            name: "Dialog",
+            label: "Open dialog",
+            icon: "<div>!</div>",
+            target: {
+                pluginId: "ModalDialog",
+                instanceId: "standModalDialog"
+            },
+            command: {
+                message: MODAL_DIALOG_OPEN,
+                family: "command",
+                room: "workspace.dialogs",
+                semantic: "semantic",
+                transient: false,
+                data: {
+                    title: "Stand dialog"
+                }
+            }
+        }, {
+            id: "tool-plugin",
+            target: {
+                pluginId: "PluginTool",
+                instanceId: null
+            }
+        }]);
+
+        let toolElement = document.createElement("div");
+        toolElement.id = "tool-dialog";
+        let requestSelectItem = vi.spyOn(instruments, "requestSelectItem");
+
+        expect(instruments.getItemDescriptorByPluginRef({
+            pluginId: "ModalDialog",
+            instanceId: "standModalDialog"
+        })).toBe(null);
+        expect(instruments.getItemCommandSpecById("tool-dialog")).toMatchObject({
+            type: "free-command",
+            target: {
+                pluginId: "ModalDialog",
+                instanceId: "standModalDialog"
+            },
+            command: {
+                message: MODAL_DIALOG_OPEN
+            }
+        });
+
+        instruments.getUI().executeHandle({
+            currentTarget: toolElement,
+            data: {
+                component: instruments
+            }
+        });
+
+        expect(requestSelectItem).not.toHaveBeenCalled();
+        expect(instruments.getSelectedItemId()).toBe(null);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: MODAL_DIALOG_OPEN,
+                priority: 1,
+                meta: {
+                    title: "Stand dialog",
+                    target: {
+                        pluginId: "ModalDialog",
+                        instanceId: "standModalDialog"
+                    }
+                },
+                family: "command",
+                room: "workspace.dialogs",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+    });
+
+    it("rejects instrument command data with a conflicting runtime target", () => {
+        let instruments = new Instruments();
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let adapter = new InstrumentsTransportAdapter(instruments);
+        adapter.setSender(sender);
+
+        expect(() => adapter.executeInstrumentCommand({
+            type: "free-command",
+            target: {
+                pluginId: "ModalDialog",
+                instanceId: "standModalDialog"
+            },
+            command: {
+                message: MODAL_DIALOG_OPEN,
+                data: {
+                    target: {
+                        pluginId: "OtherDialog",
+                        instanceId: "standModalDialog"
+                    }
+                }
+            }
+        })).toThrow("Instrument command data target must match command target");
+        expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
     it("requests item movement through semantic command when a sender is available", () => {

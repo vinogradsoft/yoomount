@@ -40,6 +40,20 @@ function resolveString(value) {
         : null;
 }
 
+function resolveCommandConfig(item = null) {
+    return item != null
+    && typeof item === "object"
+    && item.command != null
+    && typeof item.command === "object"
+    && !Array.isArray(item.command)
+        ? item.command
+        : null;
+}
+
+function isCommandItem(item = null) {
+    return resolveCommandConfig(item) != null;
+}
+
 function resolveStateConfig(input = null) {
     return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
         ? input.state
@@ -58,29 +72,61 @@ function normalizeStateItem(input = null, index = 0) {
     assertHostedPluginRefUsesTarget(input, "Instrument item target identity must be declared in target");
 
     let target = normalizeHostedPluginRef(input != null ? input.target : null);
-    if (target == null) {
+    let command = resolveCommandConfig(input);
+    if (target == null && command == null) {
         return null;
     }
 
-    return {
+    let item = {
         id: resolveString(input != null ? input.id : null) || "tool-" + index,
-        name: target.pluginId,
-        target: cloneConfigValue(target)
+        name: target != null ? target.pluginId : resolveString(input != null ? input.name : null)
     };
+    if (target != null) {
+        item.target = cloneConfigValue(target);
+    }
+    if (command != null) {
+        item.command = cloneConfigValue(command);
+    }
+    let label = resolveString(input != null ? input.label : null);
+    if (label != null) {
+        item.label = label;
+    }
+    let icon = resolveString(input != null ? input.icon : null);
+    if (icon != null) {
+        item.icon = icon;
+    }
+    return item;
 }
 
 function createItemStateConfig(item = null) {
     let target = resolveItemTarget(item);
-    if (target == null) {
+    let command = resolveCommandConfig(item);
+    if (target == null && command == null) {
         return null;
     }
 
-    let result = {
-        target: cloneConfigValue(target)
-    };
+    let result = {};
+    if (target != null) {
+        result.target = cloneConfigValue(target);
+    }
+    if (command != null) {
+        result.command = cloneConfigValue(command);
+    }
     let id = resolveString(item != null ? item.id : null);
     if (id != null) {
         result.id = id;
+    }
+    let name = command != null ? resolveString(item != null ? item.name : null) : null;
+    if (name != null) {
+        result.name = name;
+    }
+    let label = resolveString(item != null ? item.label : null);
+    if (label != null) {
+        result.label = label;
+    }
+    let icon = resolveString(item != null ? item.icon : null);
+    if (icon != null) {
+        result.icon = icon;
     }
     return result;
 }
@@ -91,13 +137,19 @@ function createItemDescriptor(item = null, index = -1, component = null) {
     }
 
     let target = resolveItemTarget(item);
+    let command = resolveCommandConfig(item);
     let itemId = resolveString(item.id);
     let descriptor = {
         id: itemId,
-        name: target != null ? target.pluginId : resolveString(item.name),
+        name: command != null
+            ? resolveString(item.name) || resolveString(item.label)
+            : target != null ? target.pluginId : resolveString(item.name),
         target: target != null ? cloneConfigValue(target) : null,
+        command: command != null ? cloneConfigValue(command) : null,
+        label: resolveString(item.label),
+        icon: resolveString(item.icon),
         selected: component != null && typeof component.getSelected === "function"
-            ? component.getSelected() === index
+            ? command == null && component.getSelected() === index
             : false,
         disabled: component != null && itemId != null && typeof component.isDisabled === "function"
             ? component.isDisabled(itemId)
@@ -125,6 +177,7 @@ export default class Instruments extends Panel {
         this.name = 'Instruments';
         this.position = data.position;
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
+        this.commandExecutor = null;
         this.setSelectedModel(new SelectedInstrumentsModel());
         this.setUI(InstrumentsUI.createUi(this));
         this.setPosition(data.position);
@@ -153,6 +206,17 @@ export default class Instruments extends Panel {
 
     getHostedPluginRuntimeProfile() {
         return "panel-docked";
+    }
+
+    setCommandExecutor(commandExecutor = null) {
+        this.commandExecutor = commandExecutor != null && typeof commandExecutor.executeInstrumentCommand === "function"
+            ? commandExecutor
+            : null;
+        return this.commandExecutor;
+    }
+
+    getCommandExecutor() {
+        return this.commandExecutor;
     }
 
     togglePlugin(pluginRef) {
@@ -274,7 +338,7 @@ export default class Instruments extends Panel {
 
         let descriptors = this.getItemDescriptors();
         for (let i = 0; i < descriptors.length; i++) {
-            if (isSameHostedPluginRef(descriptors[i].target, target)) {
+            if (descriptors[i].command == null && isSameHostedPluginRef(descriptors[i].target, target)) {
                 return descriptors[i];
             }
         }
@@ -376,6 +440,10 @@ export default class Instruments extends Panel {
             return false;
         }
 
+        if (this.hasItemCommand(itemId)) {
+            return this.requestExecuteItemCommand(itemId);
+        }
+
         let sender = typeof this.getSender === "function"
             ? this.getSender()
             : null;
@@ -395,6 +463,61 @@ export default class Instruments extends Panel {
             room: this.getRuntimeRoom()
         }));
         return true;
+    }
+
+    hasItemCommand(itemId) {
+        return this.getItemCommandSpecById(itemId) != null;
+    }
+
+    requestExecuteItemCommand(itemId) {
+        if (this.isDisabled(itemId)) {
+            return false;
+        }
+
+        let commandSpec = this.getItemCommandSpecById(itemId);
+        if (commandSpec == null) {
+            return false;
+        }
+
+        let executor = this.getCommandExecutor();
+        if (executor == null || typeof executor.executeInstrumentCommand !== "function") {
+            return false;
+        }
+
+        return executor.executeInstrumentCommand(commandSpec);
+    }
+
+    getItemCommandSpecById(itemId) {
+        if (typeof itemId !== "string" || itemId.length < 1) {
+            return null;
+        }
+
+        let model = this.getModel();
+        let index = model != null && typeof model.getIndexOfId === "function"
+            ? model.getIndexOfId(itemId)
+            : -1;
+        if (index === -1 || typeof model.getItemAt !== "function") {
+            return null;
+        }
+
+        return this.createItemCommandSpec(model.getItemAt(index));
+    }
+
+    createItemCommandSpec(item = null) {
+        let command = resolveCommandConfig(item);
+        if (command == null) {
+            return null;
+        }
+
+        let target = resolveItemTarget(item);
+        let spec = {
+            type: "free-command",
+            command: cloneConfigValue(command)
+        };
+        if (target != null) {
+            spec.target = cloneConfigValue(target);
+        }
+        return spec;
     }
 
     requestMoveItem(sourceItemId, targetItemId, position = "before") {
@@ -475,6 +598,10 @@ export default class Instruments extends Panel {
             return null;
         }
 
+        if (isCommandItem(item)) {
+            return null;
+        }
+
         return normalizeHostedPluginRef(item.target);
     }
 
@@ -485,19 +612,27 @@ export default class Instruments extends Panel {
             tool.setId(itemId);
         }
 
+        let command = resolveCommandConfig(item);
         let pluginRef = this.resolveItemPluginRef(item);
         let pluginName = pluginRef != null ? pluginRef.pluginId : null;
-        tool.setActionCommand(createHostedPluginRefKey(pluginRef));
+        tool.setActionCommand(command != null
+            ? itemId
+            : createHostedPluginRefKey(pluginRef));
 
-        let presentation = this.getPluginEmbedding().getPresentation(pluginRef);
-        let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
-            ? presentation.title
-            : resolveHostedPluginLabel(pluginRef);
+        let presentation = command == null ? this.getPluginEmbedding().getPresentation(pluginRef) : null;
+        let title = command != null
+            ? resolveString(item != null ? item.label : null) || resolveString(item != null ? item.name : null)
+            : presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
+                ? presentation.title
+                : resolveHostedPluginLabel(pluginRef);
         tool.setLabel(typeof title === "string" ? title : "");
-        tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
-            ? presentation.icon
-            : createFallbackIcon(pluginName));
-        tool.setSelected(index === this.getSelected());
+        let icon = command != null
+            ? resolveString(item != null ? item.icon : null)
+            : presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
+                ? presentation.icon
+                : createFallbackIcon(pluginName);
+        tool.setIcon(icon || createFallbackIcon(title));
+        tool.setSelected(command == null && index === this.getSelected());
         tool.setEnable(!this.isDisabled(itemId));
         return tool;
     }
@@ -507,19 +642,27 @@ export default class Instruments extends Panel {
             return false;
         }
 
+        let command = resolveCommandConfig(item);
         let pluginRef = this.resolveItemPluginRef(item);
         let pluginName = pluginRef != null ? pluginRef.pluginId : null;
-        let presentation = this.getPluginEmbedding().getPresentation(pluginRef);
-        let title = presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
-            ? presentation.title
-            : resolveHostedPluginLabel(pluginRef);
+        let presentation = command == null ? this.getPluginEmbedding().getPresentation(pluginRef) : null;
+        let title = command != null
+            ? resolveString(item != null ? item.label : null) || resolveString(item != null ? item.name : null)
+            : presentation != null && typeof presentation.title === "string" && presentation.title.length > 0
+                ? presentation.title
+                : resolveHostedPluginLabel(pluginRef);
 
-        tool.setActionCommand(createHostedPluginRefKey(pluginRef));
+        tool.setActionCommand(command != null
+            ? resolveString(item.id)
+            : createHostedPluginRefKey(pluginRef));
         tool.setLabel(typeof title === "string" ? title : "");
-        tool.setIcon(presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
-            ? presentation.icon
-            : createFallbackIcon(pluginName));
-        tool.setSelected(index === this.getSelected());
+        let icon = command != null
+            ? resolveString(item != null ? item.icon : null)
+            : presentation != null && typeof presentation.icon === "string" && presentation.icon.length > 0
+                ? presentation.icon
+                : createFallbackIcon(pluginName);
+        tool.setIcon(icon || createFallbackIcon(title));
+        tool.setSelected(command == null && index === this.getSelected());
         tool.setEnable(!this.isDisabled(item != null ? item.id : null));
         return true;
     }

@@ -1,4 +1,5 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
+import FreeCommandExecutor from "../FreeCommandExecutor";
 import {
     INSTRUMENTS_TOGGLE_PLUGIN,
     resolvePlatformUiMessageDescriptor
@@ -19,6 +20,19 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
         super(component, {
             markerBase: "PANEL_RUNTIME"
         });
+        this.freeCommandExecutor = new FreeCommandExecutor({
+            targetIdentityError: "Instrument command target identity must be declared in target",
+            dataTargetMismatchError: "Instrument command data target must match command target"
+        });
+        if (component != null && typeof component.setCommandExecutor === "function") {
+            component.setCommandExecutor(this);
+        }
+    }
+
+    setSender(sender) {
+        super.setSender(sender);
+        this.freeCommandExecutor.setSender(sender);
+        return sender;
     }
 
     getSupportedRuntimeProfiles() {
@@ -113,6 +127,10 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
         return component != null && typeof component.handlePluginRegistered === "function"
             ? component.handlePluginRegistered(pluginRef)
             : false;
+    }
+
+    executeInstrumentCommand(commandSpec = null) {
+        return this.freeCommandExecutor.execute(commandSpec);
     }
 
     resolveIntentMeta(event) {
