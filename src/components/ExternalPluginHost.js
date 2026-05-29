@@ -74,6 +74,21 @@ function findElementById(root, id) {
     return Array.from(root.querySelectorAll("[id]")).find((element) => element.id === id) || null;
 }
 
+function resolveSender(candidate = null) {
+    if (candidate == null || typeof candidate !== "object") {
+        return null;
+    }
+    if (typeof candidate.getSender === "function") {
+        let sender = candidate.getSender();
+        if (sender != null && typeof sender.sendMessage === "function") {
+            return sender;
+        }
+    }
+    return candidate.sender != null && typeof candidate.sender.sendMessage === "function"
+        ? candidate.sender
+        : null;
+}
+
 export default class ExternalPluginHost extends Container {
 
     constructor() {
@@ -267,13 +282,6 @@ export default class ExternalPluginHost extends Container {
             return null;
         }
 
-        let sender = typeof container.getSender === "function"
-            ? container.getSender()
-            : null;
-        if (sender == null && typeof this.getSender === "function") {
-            sender = this.getSender();
-        }
-
         let element = this.getHostedPluginElement(container);
         let hostedPlugin = plugin != null
             ? plugin
@@ -283,6 +291,8 @@ export default class ExternalPluginHost extends Container {
         if (hostedPlugin == null) {
             return null;
         }
+
+        let sender = resolveSender(hostedPlugin) || resolveSender(container) || resolveSender(this);
 
         return {
             host: this,

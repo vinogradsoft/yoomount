@@ -9,6 +9,7 @@ import {
     EXTERNAL_PLUGIN_HOST_TOGGLE
 } from "../../src/bus/PlatformUiMessageNames.js";
 import BusRouter from "../../src/bus/BusRouter.js";
+import PluginTransportSender from "../../src/bus/PluginTransportSender.js";
 
 function createLivePlugin(name = "ReactWidget") {
     return {
@@ -203,6 +204,76 @@ describe("ExternalPluginHost", () => {
         expect(livePlugin.terminate.mock.calls[0][0]).toBe(component);
         expect(livePlugin.terminate.mock.calls[0][1].plugin).toBe(livePlugin);
         expect(host.getHostedPluginContext()).toBe(null);
+    });
+
+    it("passes the live plugin sender to hosted lifecycle context when available", () => {
+        let busSender = {
+            sendMessage: vi.fn(() => "bus-sent")
+        };
+        let rawPluginMessages = [];
+        let pluginSender = new PluginTransportSender({
+            sendMessage(message) {
+                rawPluginMessages.push(message);
+                return "plugin-sent";
+            }
+        }, {
+            MARKDOWN_READY: {
+                family: "event",
+                room: "workspace.markdown.events"
+            }
+        }, {
+            source: {
+                pluginId: "MarkdownEditor",
+                instanceId: "rightMarkdownEditor"
+            }
+        });
+        let pluginSenderSpy = vi.spyOn(pluginSender, "sendMessage");
+        let readyMessage = {
+            head: "job",
+            body: {
+                name: "MARKDOWN_READY",
+                meta: {
+                    ready: true
+                }
+            }
+        };
+        let livePlugin = {
+            ...createLivePlugin("MarkdownEditor"),
+            sender: pluginSender,
+            init: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setBus(createBus({
+            plugin: livePlugin,
+            sender: busSender
+        }));
+
+        expect(host.setTarget({
+            pluginId: "MarkdownEditor",
+            instanceId: "rightMarkdownEditor"
+        })).toBe(true);
+
+        let [, context] = livePlugin.init.mock.calls[0];
+        expect(context.sender).toBe(pluginSender);
+        expect(context.sendMessage(readyMessage)).toBe(undefined);
+        expect(pluginSenderSpy).toHaveBeenCalledWith(readyMessage);
+        expect(rawPluginMessages).toEqual([{
+            head: "job",
+            body: {
+                name: "MARKDOWN_READY",
+                family: "event",
+                room: "workspace.markdown.events",
+                meta: {
+                    ready: true,
+                    source: {
+                        pluginId: "MarkdownEditor",
+                        instanceId: "rightMarkdownEditor"
+                    }
+                }
+            }
+        }]);
+        expect(busSender.sendMessage).not.toHaveBeenCalled();
     });
 
     it("clears a hosted plugin from an inserted host without requiring DomElement html", () => {

@@ -373,6 +373,11 @@ React/Monaco wrapper-а основной entrypoint - `context.element`: DOM roo
 `sendMessage(message)`. Внешний plugin не должен искать host через
 `component.getParent()`: при первом `init` wrapper уже имеет DOM root и target,
 но parent attachment может еще не быть developer-facing контрактом.
+`context.sender` и `context.sendMessage()` выбирают sender живого external
+plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
+сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у
+plugin-а sender еще недоступен, context использует sender wrapper-container-а
+или самого host-а как fallback.
 
 Управлять таким host-ом можно platform-ui командами
 `EXTERNAL_PLUGIN_HOST_SHOW`, `EXTERNAL_PLUGIN_HOST_HIDE` и
