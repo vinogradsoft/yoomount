@@ -594,6 +594,21 @@ Frame-level export должен сохранять runtime envelope исходн
 `roleOverrides` и `children` всегда пишутся в `layout`; legacy top-level поля
 при сохранении удаляются.
 
+`Frame` также владеет легким API микро-уведомлений для тяжелых операций:
+
+```js
+frame.beginOperationNotice("indexing", "rgb(0 148 207 / 0.16)");
+frame.beginOperationNotice("build", "rgb(255 170 40 / 0.16)");
+frame.endOperationNotice("build");
+frame.clearOperationNotices();
+```
+
+Уведомления хранятся в `Map`; последняя запущенная активная операция управляет
+визуальным цветом. Root API не заставляет продукт напрямую трогать DOM: `FrameUI`
+сам выставляет theme hooks (`blue-rotate`, `data-ym-state-operation-notice`,
+`--bg-main-accent`). Это interaction/rendering состояние shell-а, а не layout
+tree и не child ownership.
+
 ## Объявления плагина
 
 Плагин должен явно объявлять свой контракт участия в системе:

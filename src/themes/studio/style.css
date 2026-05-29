@@ -108,7 +108,8 @@ body {
   }
 }
 
-.studio-page__frame.blue-rotate {
+.studio-page__frame.blue-rotate,
+.studio-page__frame[data-ym-state-operation-notice="true"] {
   animation: studio-bg-main-rotate 8s linear infinite;
 }
 
@@ -117,7 +118,8 @@ body {
     transition: none;
   }
 
-  .studio-page__frame.blue-rotate {
+  .studio-page__frame.blue-rotate,
+  .studio-page__frame[data-ym-state-operation-notice="true"] {
     animation: none;
   }
 }

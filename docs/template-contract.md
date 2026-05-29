@@ -107,6 +107,15 @@ Child projection roles:
 `frame-middle-row` is currently present in HTML, but is not a component
 projection role.
 
+Frame root may expose operation-notice rendering hooks:
+- class `blue-rotate` starts the current studio gradient animation
+- `data-ym-state-operation-notice="true"` marks an active frame-level notice
+- `--bg-main-accent` stores the current notice accent color
+
+These hooks are owned by `FrameUI`. Product code should use `Frame` API
+(`beginOperationNotice`, `endOperationNotice`, `clearOperationNotices`) instead
+of mutating frame DOM directly.
+
 ### TopBar
 
 Required roles:

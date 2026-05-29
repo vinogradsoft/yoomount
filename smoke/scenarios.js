@@ -791,6 +791,14 @@
                 yoomount.bus.isExternalPluginHostVisibilityMessageName
             ) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
+            hasFrameOperationNoticeNormalizer: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.normalizeFrameOperationNotice
+            ) === 'function',
+            frameOperationNoticeChanged: yoomount && yoomount.components
+                ? yoomount.components.FRAME_OPERATION_NOTICE_CHANGED
+                : null,
             hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
             hasThemeCreateRoleTemplate: typeof (yoomount && yoomount.theme && yoomount.theme.createRoleTemplate) === 'function',
             hasThemeDiagnostics: typeof (yoomount && yoomount.theme && yoomount.theme.diagnoseRuntimeThemeConfig) === 'function',
@@ -917,6 +925,8 @@
             report.externalPluginHostToggleIntent === 'EXTERNAL_PLUGIN_HOST_TOGGLE' &&
             report.hasExternalPluginHostVisibilityClassifier === true &&
             report.hasComponentsNamespace === true &&
+            report.hasFrameOperationNoticeNormalizer === true &&
+            report.frameOperationNoticeChanged === 'FRAME_OPERATION_NOTICE_CHANGED' &&
             report.hasThemeNamespace === true &&
             report.hasThemeCreateRoleTemplate === true &&
             report.hasThemeDiagnostics === true &&

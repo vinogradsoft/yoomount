@@ -43,6 +43,13 @@ export {
 } from "../components/TaskRuntimeIntentNames";
 export {default as Frame} from "../components/Frame";
 export {
+    FRAME_OPERATION_NOTICE_CHANGED,
+    FRAME_OPERATION_NOTICE_DEFAULT_COLOR,
+    normalizeFrameOperationNotice,
+    normalizeFrameOperationNoticeColor,
+    normalizeFrameOperationNoticeId
+} from "../components/Frame";
+export {
     createInstrumentsIntentJobMessage,
     INSTRUMENTS_INTENT_FAMILY,
     INSTRUMENTS_INTENT_MESSAGE_DESCRIPTORS,

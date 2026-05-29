@@ -3,6 +3,8 @@ import container from '../../themes/studio/html/frame-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
 
+const FRAME_OPERATION_NOTICE_CHANGED = "FRAME_OPERATION_NOTICE_CHANGED";
+
 const FRAME_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
     roles: {
@@ -34,6 +36,7 @@ export default class FrameUI extends ComponentUI {
 
     createHtml(component) {
         super.createHtml(component);
+        this.applyOperationNoticeState(component);
     }
 
     installDndRuntime(component) {
@@ -53,7 +56,40 @@ export default class FrameUI extends ComponentUI {
         let name = propertyEvent.getPropertyName();
         if (name === 'BUS_CHANGED') {
             this.bus = propertyEvent.getNewValue();
+        } else if (name === FRAME_OPERATION_NOTICE_CHANGED) {
+            this.applyOperationNoticeState(propertyEvent.getSource());
         }
+    }
+
+    transform(component) {
+        this.applyOperationNoticeState(component);
+    }
+
+    applyOperationNoticeState(component) {
+        let html = component != null && typeof component.getHtml === "function"
+            ? component.getHtml()
+            : null;
+        let root = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (!(root instanceof Element)) {
+            return false;
+        }
+
+        let notice = component != null && typeof component.getActiveOperationNotice === "function"
+            ? component.getActiveOperationNotice()
+            : null;
+        if (notice == null) {
+            root.classList.remove("blue-rotate");
+            root.removeAttribute("data-ym-state-operation-notice");
+            root.style.removeProperty("--bg-main-accent");
+            return true;
+        }
+
+        root.classList.add("blue-rotate");
+        root.setAttribute("data-ym-state-operation-notice", "true");
+        root.style.setProperty("--bg-main-accent", notice.color);
+        return true;
     }
 
     componentVisible(event) {
