@@ -8,6 +8,7 @@ import SplitPane from "../components/SplitPane";
 import TabbedPane from "../components/TabbedPane";
 import Table from "../components/Table";
 import Tree from "../components/Tree";
+import EditorShell from "../components/EditorShell";
 import ExternalPluginHost from "../components/ExternalPluginHost";
 import HorizontalDndStrip from "../components/HorizontalDndStrip";
 import HorizontalDndItem from "../components/HorizontalDndItem";
@@ -31,6 +32,7 @@ export default class ComponentFactory {
         this.register('TabbedPane', TabbedPane);
         this.register('Table', Table);
         this.register('Tree', Tree);
+        this.register('EditorShell', EditorShell);
         this.register('ExternalPluginHost', ExternalPluginHost);
         this.register('HorizontalDndStrip', HorizontalDndStrip);
         this.register('HorizontalDndItem', HorizontalDndItem);

@@ -399,6 +399,16 @@ Child projection roles:
 - `tabContainer -> [data-ym-role="tabs-container"]`
 - `editor -> [data-ym-role="workspace-container"]`
 
+### EditorShell
+
+Required roles:
+- `editor-shell-root`
+- `editor-shell-content`
+
+Child projection roles:
+- `editor -> [data-ym-role="editor-shell-content"]`
+- `content -> [data-ym-role="editor-shell-content"]`
+
 ### TabContainer
 
 Required roles:

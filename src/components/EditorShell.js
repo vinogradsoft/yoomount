@@ -1,4 +1,21 @@
 import Container from "./Container";
+import EditorShellUI from "./ui/EditorShellUI";
+
+function cloneContextValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneContextValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneContextValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
 
 function normalizeTabHeaderControls(input) {
     let source = Array.isArray(input)
@@ -28,10 +45,16 @@ export default class EditorShell extends Container {
         super();
         this.tabApi = null;
         this.tabHeaderControls = [];
+        this.activeContext = null;
         this.commandRuntime = null;
         this.undoRuntime = null;
         this.taskRuntime = null;
         this.name = 'EditorShell';
+        this.init();
+    }
+
+    init() {
+        this.setUI(EditorShellUI.createUi(this));
     }
 
     setTabApi(tabApi) {
@@ -100,6 +123,29 @@ export default class EditorShell extends Container {
     }
 
     onTabApiDetached(tabApi) {
+    }
+
+    setActiveContext(context = null) {
+        this.activeContext = context != null && typeof context === "object"
+            ? cloneContextValue(context)
+            : null;
+        return true;
+    }
+
+    setContext(context = null) {
+        return this.setActiveContext(context);
+    }
+
+    updateContext(context = null) {
+        return this.setActiveContext(context);
+    }
+
+    onContextChanged(context = null) {
+        return this.setActiveContext(context);
+    }
+
+    getActiveContext() {
+        return this.activeContext != null ? cloneContextValue(this.activeContext) : null;
     }
 
     setCommandRuntime(commandRuntime) {

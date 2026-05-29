@@ -1,5 +1,9 @@
+// @vitest-environment jsdom
+
 import {describe, expect, it, vi} from "vitest";
+import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import EditorShell from "../../src/components/EditorShell.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 
 describe("EditorShell", () => {
 
@@ -34,6 +38,45 @@ describe("EditorShell", () => {
 
         expect(secondApi.clearHeaderControls).toHaveBeenCalledTimes(1);
         expect(shell.getTabHeaderControls()).toEqual([]);
+    });
+
+    it("is a visual component factory target with an editor child role", () => {
+        let factory = new ComponentFactory();
+        let shell = factory.create("EditorShell");
+        let host = new ExternalPluginHost();
+
+        shell.addTo("editor", host);
+        shell.transform(shell);
+
+        let root = shell.getHtml().get();
+        let content = root.querySelector('[data-ym-role="editor-shell-content"]');
+
+        expect(shell).toBeInstanceOf(EditorShell);
+        expect(root.matches('[data-ym-role="editor-shell-root"]')).toBe(true);
+        expect(content.contains(host.getHtml().get())).toBe(true);
+        expect(host.getRole()).toBe("editor");
+    });
+
+    it("stores active context snapshots for shared editor content hosts", () => {
+        let shell = new EditorShell();
+        let context = {
+            contextId: "markdown",
+            title: "Markdown",
+            contextData: {
+                path: "README.md"
+            }
+        };
+
+        shell.setActiveContext(context);
+        context.contextData.path = "changed.md";
+
+        expect(shell.getActiveContext()).toEqual({
+            contextId: "markdown",
+            title: "Markdown",
+            contextData: {
+                path: "README.md"
+            }
+        });
     });
 
 });

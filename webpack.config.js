@@ -3,13 +3,24 @@ let fs = require("fs");
 
 function createEntries() {
     let entries = {
-        yoomount: "./src/Yoomount.js",
+        yoomount: {
+            import: "./src/Yoomount.js",
+            library: {
+                name: "Yoomount",
+                type: "var"
+            }
+        },
         "queue-worker": "./src/workers/QueueTransportWorker.js"
     };
     let devLocalEntryPath = path.resolve(__dirname, "./src/dev-local.js");
+    let devMonacoEntryPath = path.resolve(__dirname, "./src/dev/monaco/MonacoMarkdownPlugin.js");
 
     if (fs.existsSync(devLocalEntryPath)) {
         entries["dev-local"] = "./src/dev-local.js";
+    }
+
+    if (fs.existsSync(devMonacoEntryPath)) {
+        entries["dev-monaco-plugin"] = "./src/dev/monaco/MonacoMarkdownPlugin.js";
     }
 
     return entries;
@@ -20,10 +31,6 @@ let conf = {
     output: {
         path: path.resolve(__dirname, "./dist"),
         filename: "[name].js",
-        library: {
-            name: "Yoomount",
-            type: "var"
-        },
         publicPath: "/dist/"
     },
     module: {
@@ -48,6 +55,17 @@ let conf = {
             {
                 test: /\.html$/i,
                 loader: "html-loader",
+            },
+            {
+                test: /\.css$/i,
+                use: ["style-loader", "css-loader"]
+            },
+            {
+                test: /\.(ttf|woff2?|eot)$/i,
+                type: "asset/resource",
+                generator: {
+                    filename: "assets/[name][ext][query]"
+                }
             },
         ]
     },

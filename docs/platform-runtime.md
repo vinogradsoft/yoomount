@@ -1654,6 +1654,9 @@ capability конкретного экземпляра.
 contribution: сам компонент хранит generic contexts/tabs/content API, а
 конкретный зарегистрированный runtime participant выдает workspace capability
 только если она явно объявлена в runtime contract instance.
+Визуальный editor surface должен идти через отдельную полезную единицу,
+например `EditorShell`, которая может лежать внутри tab context и владеть
+непосредственным editor host-ом.
 Planning/replay не ищут `TabbedPane` по имени. Они резолвят `workspace-host`
 через capability query. По умолчанию это `scope: "global"`; если в системе
 появятся несколько workspace-like hosts, caller должен уточнить query через
