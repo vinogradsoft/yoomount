@@ -361,6 +361,19 @@ legacy widget или любой другой runtime. Их нельзя свод
 видимым сразу, `ExternalPluginHost.state.visible` можно выставить в `false`.
 Host останется в layout/runtime tree и сохранит `state.target`, но не будет
 монтировать target и занимать место в теме до явного показа.
+
+В момент binding-а visible external plugin получает lifecycle context вторым
+аргументом hook-ов `init(component, context)`, `terminate(component, context)`,
+`onEventListeners(component, context)`, `offEventListeners(component, context)`,
+`componentVisible(event, context)` и `componentHidden(event, context)`. Для
+React/Monaco wrapper-а основной entrypoint - `context.element`: DOM root,
+который вернул сам plugin через `getHtml()`. Context также содержит
+`host`, `component`, `plugin`, `target`, `hostTarget`, `room`, `visible`,
+`inserted`, `runtimeProfile`, `pluginDefinition`, `sender` и
+`sendMessage(message)`. Внешний plugin не должен искать host через
+`component.getParent()`: при первом `init` wrapper уже имеет DOM root и target,
+но parent attachment может еще не быть developer-facing контрактом.
+
 Управлять таким host-ом можно platform-ui командами
 `EXTERNAL_PLUGIN_HOST_SHOW`, `EXTERNAL_PLUGIN_HOST_HIDE` и
 `EXTERNAL_PLUGIN_HOST_TOGGLE`. В этих командах `meta.target` указывает на

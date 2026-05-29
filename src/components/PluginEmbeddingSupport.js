@@ -77,20 +77,44 @@ export default class PluginEmbeddingSupport {
         });
     }
 
+    createHostContextProvider(container) {
+        let owner = this.getOwner();
+        return owner != null && typeof owner.createHostedPluginContext === "function"
+            ? (hostedContainer, plugin = null) => owner.createHostedPluginContext(hostedContainer || container, {
+                plugin: plugin
+            })
+            : null;
+    }
+
+    configurePluginContainer(container, {
+        pluginDefinition = null,
+        runtimeProfile = null,
+        plugin = null
+    } = {}) {
+        let bus = this.getBus();
+        if (bus != null && typeof bus.getSender === "function") {
+            container.setSender(bus.getSender());
+        }
+        if (typeof container.setHostContextProvider === "function") {
+            container.setHostContextProvider(this.createHostContextProvider(container));
+        }
+        container.setPluginDefinition(pluginDefinition);
+        container.setRuntimeProfile(runtimeProfile);
+        container.setPlugin(plugin);
+        container.setVisible(true);
+        return container;
+    }
+
     createPluginContainer(plugin, {
         pluginDefinition = null,
         runtimeProfile = null
     } = {}) {
         let pluginContainer = new Plugin();
-        let bus = this.getBus();
-        if (bus != null && typeof bus.getSender === "function") {
-            pluginContainer.setSender(bus.getSender());
-        }
-        pluginContainer.setPluginDefinition(pluginDefinition);
-        pluginContainer.setRuntimeProfile(runtimeProfile);
-        pluginContainer.setPlugin(plugin);
-        pluginContainer.setVisible(true);
-        return pluginContainer;
+        return this.configurePluginContainer(pluginContainer, {
+            pluginDefinition: pluginDefinition,
+            runtimeProfile: runtimeProfile,
+            plugin: plugin
+        });
     }
 
     clearPluginContainer(container) {
@@ -124,14 +148,11 @@ export default class PluginEmbeddingSupport {
                 runtimeProfile: runtimeProfile
             });
         if (pluginContainer === currentContainer) {
-            let bus = this.getBus();
-            if (bus != null && typeof bus.getSender === "function") {
-                pluginContainer.setSender(bus.getSender());
-            }
-            pluginContainer.setPluginDefinition(pluginDefinition);
-            pluginContainer.setRuntimeProfile(runtimeProfile);
-            pluginContainer.setPlugin(plugin);
-            pluginContainer.setVisible(true);
+            this.configurePluginContainer(pluginContainer, {
+                pluginDefinition: pluginDefinition,
+                runtimeProfile: runtimeProfile,
+                plugin: plugin
+            });
         }
 
         return {

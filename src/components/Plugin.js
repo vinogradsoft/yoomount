@@ -12,6 +12,7 @@ export default class Plugin extends Container {
         this.visible = false;
         this.hostedPlugin = new HostedPluginDefinitionSupport(this);
         this.runtimeSupport = new PluginRuntimeSupport(this);
+        this.hostContextProvider = null;
     }
 
     getName() {
@@ -41,6 +42,19 @@ export default class Plugin extends Container {
 
     getPlugin() {
         return this.plugin;
+    }
+
+    setHostContextProvider(provider = null) {
+        this.hostContextProvider = typeof provider === "function"
+            ? provider
+            : null;
+        return this.hostContextProvider;
+    }
+
+    getHostContext(plugin = null) {
+        return this.hostContextProvider != null
+            ? this.hostContextProvider(this, plugin)
+            : null;
     }
 
     setPluginDefinition(pluginDefinition = null) {

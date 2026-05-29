@@ -45,10 +45,11 @@ export default class PluginRuntimeSupport {
         this.tracePluginChanged(oldPlugin, plugin, visible, inserted);
 
         if (oldPlugin != null) {
+            let hostContext = this.resolveHostContext(oldPlugin);
             if (inserted) {
-                this.invokePluginHook(oldPlugin, "offEventListeners");
+                this.invokePluginHook(oldPlugin, "offEventListeners", [component, hostContext]);
             }
-            this.invokePluginHook(oldPlugin, "terminate", [component]);
+            this.invokePluginHook(oldPlugin, "terminate", [component, hostContext]);
 
             let lifecycle = this.resolveLifecycleState(oldPlugin, {
                 visible: visible,
@@ -60,9 +61,10 @@ export default class PluginRuntimeSupport {
         }
 
         if (plugin != null) {
-            this.invokePluginHook(plugin, "init", [component]);
+            let hostContext = this.resolveHostContext(plugin);
+            this.invokePluginHook(plugin, "init", [component, hostContext]);
             if (inserted) {
-                this.invokePluginHook(plugin, "onEventListeners");
+                this.invokePluginHook(plugin, "onEventListeners", [component, hostContext]);
             }
 
             let lifecycle = this.resolveLifecycleState(plugin, {
@@ -81,7 +83,7 @@ export default class PluginRuntimeSupport {
             return;
         }
 
-        this.invokePluginHook(plugin, "onEventListeners");
+        this.invokePluginHook(plugin, "onEventListeners", [this.component, this.resolveHostContext(plugin)]);
 
         let visible = this.component.isVisible();
         let lifecycle = this.resolveLifecycleState(plugin, {
@@ -99,7 +101,7 @@ export default class PluginRuntimeSupport {
             return;
         }
 
-        this.invokePluginHook(plugin, "offEventListeners");
+        this.invokePluginHook(plugin, "offEventListeners", [this.component, this.resolveHostContext(plugin)]);
 
         let visible = this.component.isVisible();
         let lifecycle = this.resolveLifecycleState(plugin, {
@@ -117,7 +119,7 @@ export default class PluginRuntimeSupport {
             return;
         }
 
-        this.invokePluginHook(plugin, "componentVisible", [event]);
+        this.invokePluginHook(plugin, "componentVisible", [event, this.resolveHostContext(plugin)]);
 
         let inserted = this.component.isDocumentInserted();
         let lifecycle = this.resolveLifecycleState(plugin, {
@@ -139,7 +141,7 @@ export default class PluginRuntimeSupport {
             return;
         }
 
-        this.invokePluginHook(plugin, "componentHidden", [event]);
+        this.invokePluginHook(plugin, "componentHidden", [event, this.resolveHostContext(plugin)]);
 
         let inserted = this.component.isDocumentInserted();
         let lifecycle = this.resolveLifecycleState(plugin, {
@@ -182,6 +184,13 @@ export default class PluginRuntimeSupport {
 
         plugin[hookName](...args);
         return true;
+    }
+
+    resolveHostContext(plugin = null) {
+        let component = this.component;
+        return component != null && typeof component.getHostContext === "function"
+            ? component.getHostContext(plugin)
+            : null;
     }
 
     resolvePluginDefinition() {

@@ -417,6 +417,9 @@ Child projection role:
 
 External plugin wrappers may render any internal HTML inside
 `external-plugin-content`, but the host/content markers stay platform-owned.
+Mounted plugins should use `ExternalPluginHost` lifecycle context
+`context.element` as their DOM root. Template authors may change wrappers and
+CSS, but must keep `external-plugin-content` as the clipping/projection role.
 
 ## Replacement flow
 

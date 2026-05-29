@@ -24,7 +24,7 @@ function createLivePlugin(name = "ReactWidget") {
     };
 }
 
-function createBus({plugin = createLivePlugin(), resolve = null, definition = null} = {}) {
+function createBus({plugin = createLivePlugin(), resolve = null, definition = null, sender = null} = {}) {
     let resolver = {
         resolve: resolve || vi.fn(() => plugin),
         getPresentation: vi.fn(() => ({
@@ -45,7 +45,7 @@ function createBus({plugin = createLivePlugin(), resolve = null, definition = nu
             };
         },
         getSender() {
-            return {
+            return sender || {
                 sendMessage() {
                     return true;
                 }
@@ -113,6 +113,96 @@ describe("ExternalPluginHost", () => {
                 }
             }
         });
+    });
+
+    it("passes a stable host context to external plugin lifecycle hooks", () => {
+        let definition = {
+            pluginId: "MarkdownEditor",
+            runtime: {
+                profile: "dom-bound"
+            }
+        };
+        let sender = {
+            sendMessage: vi.fn(() => "sent")
+        };
+        let livePlugin = {
+            ...createLivePlugin("MarkdownEditor"),
+            init: vi.fn(),
+            terminate: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setRuntimeContract({
+            pluginId: "MarkdownEditorHost",
+            instanceId: "rightMarkdownEditorHost",
+            room: "workspace.markdown.host"
+        });
+        host.setBus(createBus({
+            plugin: livePlugin,
+            definition: definition,
+            sender: sender
+        }));
+
+        expect(host.setTarget({
+            pluginId: "MarkdownEditor",
+            instanceId: "rightMarkdownEditor"
+        })).toBe(true);
+
+        expect(livePlugin.init).toHaveBeenCalledTimes(1);
+        let [component, context] = livePlugin.init.mock.calls[0];
+        expect(context.host).toBe(host);
+        expect(context.component).toBe(component);
+        expect(context.plugin).toBe(livePlugin);
+        expect(context.target).toEqual({
+            pluginId: "MarkdownEditor",
+            instanceId: "rightMarkdownEditor"
+        });
+        expect(context.hostTarget).toEqual({
+            pluginId: "MarkdownEditorHost",
+            instanceId: "rightMarkdownEditorHost"
+        });
+        expect(context.room).toBe("workspace.markdown.host");
+        expect(context.visible).toBe(true);
+        expect(context.inserted).toBe(false);
+        expect(context.runtimeProfile).toBe("dom-bound");
+        expect(context.pluginDefinition).toBe(definition);
+        expect(context.sender).toBe(sender);
+        expect(context.element).toBeInstanceOf(HTMLElement);
+        expect(context.element.getAttribute("data-plugin")).toBe("MarkdownEditor");
+        expect(context.hostElement).toBeInstanceOf(HTMLElement);
+        expect(context.contentElement).toBeInstanceOf(HTMLElement);
+        expect(context.sendMessage({
+            head: "job"
+        })).toBe("sent");
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job"
+        });
+
+        expect(host.getHostedPluginContext()).toMatchObject({
+            host: host,
+            component: component,
+            plugin: livePlugin,
+            target: {
+                pluginId: "MarkdownEditor",
+                instanceId: "rightMarkdownEditor"
+            },
+            hostTarget: {
+                pluginId: "MarkdownEditorHost",
+                instanceId: "rightMarkdownEditorHost"
+            },
+            room: "workspace.markdown.host"
+        });
+        expect(host.getHostedPluginElement()).toBe(context.element);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            hostContextAvailable: true,
+            elementAvailable: true
+        });
+
+        expect(host.clearHostedPlugin()).toBe(true);
+        expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
+        expect(livePlugin.terminate.mock.calls[0][0]).toBe(component);
+        expect(livePlugin.terminate.mock.calls[0][1].plugin).toBe(livePlugin);
+        expect(host.getHostedPluginContext()).toBe(null);
     });
 
     it("rebinds deferred plugin targets when the plugin register event arrives", () => {

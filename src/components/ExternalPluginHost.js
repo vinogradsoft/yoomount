@@ -43,6 +43,37 @@ function hasOwn(value, propertyName) {
         && Object.prototype.hasOwnProperty.call(value, propertyName);
 }
 
+function isNativeElement(value) {
+    if (value == null || typeof value !== "object") {
+        return false;
+    }
+    if (typeof Element !== "undefined" && value instanceof Element) {
+        return true;
+    }
+    return value.nodeType === 1 && typeof value.nodeName === "string";
+}
+
+function resolveNativeElement(value) {
+    if (isNativeElement(value)) {
+        return value;
+    }
+    if (value != null && typeof value.get === "function") {
+        let element = value.get();
+        return isNativeElement(element) ? element : null;
+    }
+    return null;
+}
+
+function findElementById(root, id) {
+    if (!isNativeElement(root) || typeof id !== "string" || id.length < 1) {
+        return null;
+    }
+    if (root.id === id) {
+        return root;
+    }
+    return Array.from(root.querySelectorAll("[id]")).find((element) => element.id === id) || null;
+}
+
 export default class ExternalPluginHost extends Container {
 
     constructor() {
@@ -205,6 +236,88 @@ export default class ExternalPluginHost extends Container {
         return descriptor.pluginBound === true;
     }
 
+    getHostElement() {
+        return resolveNativeElement(this.getHtml());
+    }
+
+    getHostedPluginContentElement() {
+        let ui = this.getUI();
+        return ui != null && typeof ui.resolveRoleTarget === "function"
+            ? resolveNativeElement(ui.resolveRoleTarget(this, "content"))
+            : null;
+    }
+
+    getHostedPluginElement(container = this.pluginContainer) {
+        if (!(container instanceof Plugin)) {
+            return null;
+        }
+
+        let element = typeof container.getHtml === "function"
+            ? resolveNativeElement(container.getHtml())
+            : null;
+        if (element != null) {
+            return element;
+        }
+
+        return findElementById(this.getHostedPluginContentElement() || this.getHostElement(), container.getId());
+    }
+
+    createHostedPluginContext(container = this.pluginContainer, {plugin = null} = {}) {
+        if (!(container instanceof Plugin)) {
+            return null;
+        }
+
+        let sender = typeof container.getSender === "function"
+            ? container.getSender()
+            : null;
+        if (sender == null && typeof this.getSender === "function") {
+            sender = this.getSender();
+        }
+
+        let element = this.getHostedPluginElement(container);
+        let hostedPlugin = plugin != null
+            ? plugin
+            : typeof container.getPlugin === "function"
+                ? container.getPlugin()
+                : null;
+        if (hostedPlugin == null) {
+            return null;
+        }
+
+        return {
+            host: this,
+            component: container,
+            plugin: hostedPlugin,
+            element: element,
+            hostElement: this.getHostElement(),
+            contentElement: this.getHostedPluginContentElement(),
+            document: element != null ? element.ownerDocument : null,
+            target: this.getTarget(),
+            hostTarget: this.createRuntimeTarget(),
+            room: this.getRuntimeRoom(),
+            visible: this.isVisible(),
+            inserted: typeof container.isDocumentInserted === "function"
+                ? container.isDocumentInserted()
+                : false,
+            runtimeProfile: typeof container.getRuntimeProfile === "function"
+                ? container.getRuntimeProfile()
+                : null,
+            pluginDefinition: typeof container.getPluginDefinition === "function"
+                ? container.getPluginDefinition()
+                : null,
+            sender: sender,
+            sendMessage(message) {
+                return sender != null && typeof sender.sendMessage === "function"
+                    ? sender.sendMessage(message)
+                    : false;
+            }
+        };
+    }
+
+    getHostedPluginContext() {
+        return this.createHostedPluginContext(this.pluginContainer);
+    }
+
     getHostedPluginDescriptor() {
         let container = this.pluginContainer instanceof Plugin ? this.pluginContainer : null;
         let plugin = container != null && typeof container.getPlugin === "function"
@@ -225,7 +338,9 @@ export default class ExternalPluginHost extends Container {
             requiredRuntimeProfile: this.getHostedPluginRuntimeProfile(),
             pluginBound: plugin != null,
             pluginName: pluginName,
-            runtimeProfile: runtimeProfile
+            runtimeProfile: runtimeProfile,
+            hostContextAvailable: this.getHostedPluginContext() != null,
+            elementAvailable: this.getHostedPluginElement(container) != null
         };
     }
 
