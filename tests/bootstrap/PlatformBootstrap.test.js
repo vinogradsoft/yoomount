@@ -30,6 +30,10 @@ import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE
 } from "../../src/components/SplitPaneIntentNames.js";
+import {
+    FRAME_BEGIN_OPERATION_NOTICE,
+    FRAME_INTENT_FAMILY
+} from "../../src/components/FrameIntentNames.js";
 import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import ThemeManager from "../../src/components/ui/ThemeManager.js";
@@ -1978,6 +1982,41 @@ describe("PlatformBootstrap", () => {
         expect(runtimeConfig.getFrameEnvironmentDefinition().runtime).toEqual(jsonObject.layout.runtime);
 
         let runtime = bootstrap.bootstrap(runtimeConfig);
+        expect(runtime.bus.getPluginDefinitionRegistry().getDefinition({
+            pluginId: "RootFrame",
+            instanceId: "rootFrame"
+        })).toMatchObject({
+            transport: {
+                accept: {
+                    [FRAME_BEGIN_OPERATION_NOTICE]: {
+                        family: FRAME_INTENT_FAMILY,
+                        room: "workspace.frame",
+                        semantic: "transient",
+                        transient: true,
+                        recordable: false,
+                        replayable: false
+                    }
+                }
+            }
+        });
+        expect(runtime.bus.getMessageRouter().dispatch({
+            name: FRAME_BEGIN_OPERATION_NOTICE,
+            family: FRAME_INTENT_FAMILY,
+            room: "workspace.frame",
+            meta: {
+                target: {
+                    pluginId: "RootFrame",
+                    instanceId: "rootFrame"
+                },
+                noticeId: "indexing",
+                color: "rgb(0 148 207 / 0.16)"
+            }
+        })).toBe(true);
+        expect(runtime.frame.getActiveOperationNotice()).toMatchObject({
+            id: "indexing",
+            color: "rgb(0 148 207 / 0.16)"
+        });
+
         let rightPanel = new ProjectPanel();
         rightPanel.setComponentConfigName("ProjectPanel");
         runtime.frame.addTo("right", rightPanel);

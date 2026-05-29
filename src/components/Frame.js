@@ -3,6 +3,12 @@ import FrameUI from "./ui/FrameUI";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
 import {writeFrameLayoutConfig} from "../bootstrap/RuntimeLayoutConfig";
+import {
+    createFrameIntentJobMessage,
+    FRAME_BEGIN_OPERATION_NOTICE,
+    FRAME_CLEAR_OPERATION_NOTICES,
+    FRAME_END_OPERATION_NOTICE
+} from "./FrameIntentNames";
 
 export const FRAME_OPERATION_NOTICE_CHANGED = "FRAME_OPERATION_NOTICE_CHANGED";
 export const FRAME_OPERATION_NOTICE_DEFAULT_COLOR = "rgb(0 148 207 / 0.16)";
@@ -180,6 +186,56 @@ export default class Frame extends Container {
     fireOperationNoticeChanged(oldValue) {
         let event = new PropertyEvent(this, FRAME_OPERATION_NOTICE_CHANGED, oldValue, this.getOperationNoticeState());
         this.contextSupport.getSupport(this).executeEvent(event);
+    }
+
+    requestBeginOperationNotice(input, color = null, data = null) {
+        let notice = normalizeFrameOperationNotice(input, color, data);
+        if (notice == null) {
+            return false;
+        }
+
+        return this.requestFrameIntent(FRAME_BEGIN_OPERATION_NOTICE, {
+            noticeId: notice.id,
+            color: notice.color,
+            ...(hasOwn(notice, "data") ? {data: cloneConfigValue(notice.data)} : {})
+        }, () => this.beginOperationNotice(notice));
+    }
+
+    requestEndOperationNotice(id) {
+        let noticeId = normalizeFrameOperationNoticeId(id);
+        if (noticeId == null) {
+            return false;
+        }
+
+        return this.requestFrameIntent(FRAME_END_OPERATION_NOTICE, {
+            noticeId: noticeId
+        }, () => this.endOperationNotice(noticeId));
+    }
+
+    requestClearOperationNotices() {
+        return this.requestFrameIntent(FRAME_CLEAR_OPERATION_NOTICES, {}, () => this.clearOperationNotices());
+    }
+
+    requestFrameIntent(name, meta = {}, fallback = null) {
+        let sender = typeof this.getSender === "function"
+            ? this.getSender()
+            : null;
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createFrameIntentJobMessage(name, {
+            ...cloneConfigValue(meta),
+            target: target
+        }, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
     }
 
     buildFromEnvironment(environment) {

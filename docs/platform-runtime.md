@@ -609,6 +609,36 @@ frame.clearOperationNotices();
 `--bg-main-accent`). Это interaction/rendering состояние shell-а, а не layout
 tree и не child ownership.
 
+Для runtime-сценариев тот же API доступен через сообщения:
+
+```js
+FRAME_BEGIN_OPERATION_NOTICE
+FRAME_END_OPERATION_NOTICE
+FRAME_CLEAR_OPERATION_NOTICES
+```
+
+Payload живет в `meta`, а адресация остается канонической:
+
+```js
+{
+    "name": "FRAME_BEGIN_OPERATION_NOTICE",
+    "family": "command",
+    "room": "workspace.frame",
+    "meta": {
+        "target": {
+            "pluginId": "RootFrame",
+            "instanceId": "rootFrame"
+        },
+        "noticeId": "indexing",
+        "color": "rgb(0 148 207 / 0.16)"
+    }
+}
+```
+
+Эти сообщения помечены как `semantic: "transient"` и `transient: true`: они
+идут через bus для маршрутизации и lazy/runtime discipline, но не являются
+macro/replay состоянием.
+
 ## Объявления плагина
 
 Плагин должен явно объявлять свой контракт участия в системе:

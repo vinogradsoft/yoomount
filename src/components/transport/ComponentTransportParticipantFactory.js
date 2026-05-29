@@ -1,4 +1,5 @@
 import Instruments from "../Instruments";
+import Frame from "../Frame";
 import List from "../List";
 import ModalDialog from "../ModalDialog";
 import MenuBar from "../MenuBar";
@@ -8,6 +9,7 @@ import TabbedPane from "../TabbedPane";
 import Table from "../Table";
 import Tree from "../Tree";
 import ExternalPluginHost from "../ExternalPluginHost";
+import FrameTransportAdapter from "./FrameTransportAdapter";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
 import ListTransportAdapter from "./ListTransportAdapter";
 import ModalDialogTransportAdapter from "./ModalDialogTransportAdapter";
@@ -82,6 +84,7 @@ export default class ComponentTransportParticipantFactory {
     }
 
     registerDefaults() {
+        this.register(Frame, FrameTransportAdapter);
         this.register(TabbedPane, TabbedPaneTransportAdapter);
         this.register(MenuBar, MenuBarTransportAdapter);
         this.register(Palettes, PalettesTransportAdapter);

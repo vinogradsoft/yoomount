@@ -577,6 +577,14 @@ export default class PlatformBootstrap {
         this.bindRuntimeChildLifecycle(rootComponent, registerRuntimeComponentTree, unregisterRuntimeComponentTree);
 
         environment.addCreationListener({
+            complete(event) {
+                let component = event.getValue();
+                if (component === rootComponent) {
+                    registerRuntimeComponent(component, {
+                        requireRuntimeIdentity: true
+                    });
+                }
+            },
             componentCreated(event) {
                 let component = event.getValue();
                 registerRuntimeComponent(component);

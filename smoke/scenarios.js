@@ -799,6 +799,15 @@
             frameOperationNoticeChanged: yoomount && yoomount.components
                 ? yoomount.components.FRAME_OPERATION_NOTICE_CHANGED
                 : null,
+            frameBeginOperationNoticeIntent: yoomount && yoomount.components
+                ? yoomount.components.FRAME_BEGIN_OPERATION_NOTICE
+                : null,
+            frameOperationNoticeDescriptorTransient: yoomount
+                && yoomount.components
+                && typeof yoomount.components.resolveFrameIntentDescriptor === 'function'
+                && yoomount.components.resolveFrameIntentDescriptor(yoomount.components.FRAME_BEGIN_OPERATION_NOTICE)
+                ? yoomount.components.resolveFrameIntentDescriptor(yoomount.components.FRAME_BEGIN_OPERATION_NOTICE).transient
+                : null,
             hasThemeNamespace: typeof (yoomount && yoomount.theme && yoomount.theme.ThemeManager) === 'function',
             hasThemeCreateRoleTemplate: typeof (yoomount && yoomount.theme && yoomount.theme.createRoleTemplate) === 'function',
             hasThemeDiagnostics: typeof (yoomount && yoomount.theme && yoomount.theme.diagnoseRuntimeThemeConfig) === 'function',
@@ -927,6 +936,8 @@
             report.hasComponentsNamespace === true &&
             report.hasFrameOperationNoticeNormalizer === true &&
             report.frameOperationNoticeChanged === 'FRAME_OPERATION_NOTICE_CHANGED' &&
+            report.frameBeginOperationNoticeIntent === 'FRAME_BEGIN_OPERATION_NOTICE' &&
+            report.frameOperationNoticeDescriptorTransient === true &&
             report.hasThemeNamespace === true &&
             report.hasThemeCreateRoleTemplate === true &&
             report.hasThemeDiagnostics === true &&

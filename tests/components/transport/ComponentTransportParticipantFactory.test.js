@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
+import Frame from "../../../src/components/Frame.js";
 import Instruments from "../../../src/components/Instruments.js";
 import List from "../../../src/components/List.js";
 import ModalDialog from "../../../src/components/ModalDialog.js";
@@ -14,6 +15,7 @@ import ExternalPluginHost from "../../../src/components/ExternalPluginHost.js";
 import Component from "../../../src/components/Component.js";
 import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
 import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
+import FrameTransportAdapter from "../../../src/components/transport/FrameTransportAdapter.js";
 import InstrumentsTransportAdapter from "../../../src/components/transport/InstrumentsTransportAdapter.js";
 import ListTransportAdapter from "../../../src/components/transport/ListTransportAdapter.js";
 import ModalDialogTransportAdapter from "../../../src/components/transport/ModalDialogTransportAdapter.js";
@@ -36,6 +38,7 @@ describe("ComponentTransportParticipantFactory", () => {
     it("creates canonical adapters for built-in domain owners", () => {
         let factory = new ComponentTransportParticipantFactory();
 
+        expect(factory.create(new Frame())).toBeInstanceOf(FrameTransportAdapter);
         expect(factory.create(new TabbedPane())).toBeInstanceOf(TabbedPaneTransportAdapter);
         expect(factory.create(new MenuBar())).toBeInstanceOf(MenuBarTransportAdapter);
         expect(factory.create(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);

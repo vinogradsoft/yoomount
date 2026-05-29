@@ -50,6 +50,18 @@ export {
     normalizeFrameOperationNoticeId
 } from "../components/Frame";
 export {
+    createFrameIntentJobMessage,
+    FRAME_BEGIN_OPERATION_NOTICE,
+    FRAME_CLEAR_OPERATION_NOTICES,
+    FRAME_END_OPERATION_NOTICE,
+    FRAME_INTENT_FAMILY,
+    FRAME_INTENT_MESSAGE_DESCRIPTORS,
+    FRAME_INTENT_ROOM,
+    FRAME_INTENT_SEMANTIC,
+    FRAME_INTENTS,
+    resolveFrameIntentDescriptor
+} from "../components/FrameIntentNames";
+export {
     createInstrumentsIntentJobMessage,
     INSTRUMENTS_INTENT_FAMILY,
     INSTRUMENTS_INTENT_MESSAGE_DESCRIPTORS,
