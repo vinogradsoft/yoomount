@@ -13,6 +13,7 @@ let HorizontalDndStrip;
 let IconButton;
 let Instruments;
 let List;
+let ModalDialog;
 let MenuBar;
 let MenuBarItem;
 let MenuItem;
@@ -41,6 +42,7 @@ beforeAll(async () => {
     ({default: IconButton} = await import("../../src/components/IconButton.js"));
     ({default: Instruments} = await import("../../src/components/Instruments.js"));
     ({default: List} = await import("../../src/components/List.js"));
+    ({default: ModalDialog} = await import("../../src/components/ModalDialog.js"));
     ({default: MenuBar} = await import("../../src/components/MenuBar.js"));
     ({default: MenuBarItem} = await import("../../src/components/MenuBarItem.js"));
     ({default: MenuItem} = await import("../../src/components/MenuItem.js"));
@@ -92,6 +94,7 @@ function createTemplateCases() {
         IconButton,
         Instruments,
         List,
+        ModalDialog,
         MenuBar,
         MenuBarItem,
         MenuItem,
@@ -168,6 +171,18 @@ describe("Studio theme contract", () => {
             expect(root.classList.contains("cmln-external-plugin-host")).toBe(false);
             expect(getRoleElement(root, "external-plugin-content")
                 .classList.contains("studio-external-plugin-content")).toBe(true);
+        });
+    });
+
+    it("uses a studio template for modal dialogs", () => {
+        withStudioTheme(() => {
+            let root = getRoot(new ModalDialog());
+
+            expect(root.classList.contains("studio-modal-dialog")).toBe(true);
+            expect(getRoleElement(root, "modal-surface")
+                .classList.contains("studio-modal-dialog__surface")).toBe(true);
+            expect(getRoleElement(root, "modal-content")
+                .classList.contains("studio-modal-dialog__content")).toBe(true);
         });
     });
 

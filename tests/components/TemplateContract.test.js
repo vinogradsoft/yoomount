@@ -10,6 +10,7 @@ let HorizontalDndStrip;
 let IconButton;
 let Instruments;
 let List;
+let ModalDialog;
 let MenuBar;
 let MenuBarItem;
 let MenuItem;
@@ -38,6 +39,7 @@ beforeAll(async () => {
     ({default: IconButton} = await import("../../src/components/IconButton.js"));
     ({default: Instruments} = await import("../../src/components/Instruments.js"));
     ({default: List} = await import("../../src/components/List.js"));
+    ({default: ModalDialog} = await import("../../src/components/ModalDialog.js"));
     ({default: MenuBar} = await import("../../src/components/MenuBar.js"));
     ({default: MenuBarItem} = await import("../../src/components/MenuBarItem.js"));
     ({default: MenuItem} = await import("../../src/components/MenuItem.js"));
@@ -115,6 +117,7 @@ function createTemplateCases() {
         IconButton,
         Instruments,
         List,
+        ModalDialog,
         MenuBar,
         MenuBarItem,
         MenuItem,
@@ -189,6 +192,10 @@ describe("Template contract", () => {
 
             let list = new List();
             expectRoleTarget(list, "items", "list-items");
+
+            let modal = new ModalDialog();
+            expectRoleTarget(modal, "content", "modal-content");
+            expectRoleTarget(modal, "actions", "modal-actions");
 
             let slot = new Slot();
             expectRoleTarget(slot, "head", "slot-head");

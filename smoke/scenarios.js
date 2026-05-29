@@ -804,6 +804,7 @@
             hasActiveDocumentContributionBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentContributionBinder) === 'function',
             hasActiveDocumentMenuBinder: typeof (yoomount && yoomount.components && yoomount.components.ActiveDocumentMenuBinder) === 'function',
             hasMenuBar: typeof (yoomount && yoomount.components && yoomount.components.MenuBar) === 'function',
+            hasModalDialog: typeof (yoomount && yoomount.components && yoomount.components.ModalDialog) === 'function',
             hasDocumentSession: typeof (yoomount && yoomount.components && yoomount.components.DocumentSession) === 'function',
             hasDocumentSessionManager: typeof (yoomount && yoomount.components && yoomount.components.DocumentSessionManager) === 'function',
             hasEditorCommandRegistry: typeof (yoomount && yoomount.components && yoomount.components.EditorCommandRegistry) === 'function',
@@ -881,6 +882,9 @@
             instrumentsMoveItemIntent: yoomount && yoomount.components
                 ? yoomount.components.INSTRUMENTS_MOVE_ITEM
                 : null,
+            modalDialogOpenIntent: yoomount && yoomount.components
+                ? yoomount.components.MODAL_DIALOG_OPEN
+                : null,
             tabbedPaneActiveContextFact: yoomount && yoomount.components
                 ? yoomount.components.TABBED_PANE_ACTIVE_CONTEXT_CHANGED
                 : null,
@@ -947,6 +951,7 @@
             report.hasNoLegacyStudioTemplateEditor === true &&
             report.hasNoLegacyWorkspaceIntents === true &&
             report.flatStartAvailable === true &&
+            report.hasModalDialog === true &&
             report.debugBootstrapMirrorsYoomount === true &&
             report.debugBusMirrorsYoomount === true &&
             report.debugComponentsMirrorsYoomount === true &&
@@ -974,6 +979,7 @@
             report.palettesSetSizeModeIntent === 'PALETTES_SET_SIZE_MODE' &&
             report.instrumentsSelectItemIntent === 'INSTRUMENTS_SELECT_ITEM' &&
             report.instrumentsMoveItemIntent === 'INSTRUMENTS_MOVE_ITEM' &&
+            report.modalDialogOpenIntent === 'MODAL_DIALOG_OPEN' &&
             report.tabbedPaneActiveContextFact === 'TABBED_PANE_ACTIVE_CONTEXT_CHANGED';
 
         return report;
@@ -2467,6 +2473,125 @@
             report.sentPatch.data.checked === true;
 
         list.removeFromDocument();
+        root.remove();
+        return report;
+    }
+
+    async function t4ModalDialogRuntime() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        let rootId = 't4-modal-dialog-runtime-root';
+        let existingRoot = document.getElementById(rootId);
+        if (existingRoot) {
+            existingRoot.remove();
+        }
+
+        let root = document.createElement('div');
+        root.id = rootId;
+        document.body.append(root);
+
+        let dialog = new yoomount.components.ModalDialog({
+            title: 'Initial',
+            message: 'Initial message',
+            actions: [{
+                id: 'apply',
+                label: 'Apply',
+                kind: 'primary'
+            }]
+        });
+        root.append(dialog.getHtml().get());
+        dialog.insertToDocument();
+
+        let actionEvents = [];
+        dialog.addPropertyChangeListener({
+            firePropertyChange(event) {
+                if (event.getPropertyName && event.getPropertyName() === 'MODAL_DIALOG_ACTION_TRIGGERED') {
+                    actionEvents.push(event.getNewValue());
+                }
+            }
+        });
+
+        let opened = dialog.open({
+            title: 'Settings',
+            message: 'Project settings',
+            variant: 'info',
+            size: 'large'
+        });
+
+        await waitFor(function () {
+            return dialog.isOpen() === true &&
+                root.querySelector('[data-ym-role="modal-root"]').getAttribute('data-ym-state-open') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'modal dialog open'
+        });
+
+        let requestSent = [];
+        dialog.setRuntimeContract({
+            pluginId: 'ModalDialog',
+            instanceId: 'settingsDialog',
+            room: 'workspace.dialogs'
+        });
+        dialog.setSender({
+            sendMessage(envelope) {
+                requestSent.push(envelope);
+                return true;
+            }
+        });
+        let requestOpenSent = dialog.requestOpen({
+            title: 'Runtime settings'
+        });
+
+        let rootOpenStateBeforeAction = root.querySelector('[data-ym-role="modal-root"]').getAttribute('data-ym-state-open');
+        let titleBeforeAction = root.querySelector('[data-ym-role="modal-title"]').textContent;
+        let messageBeforeAction = root.querySelector('[data-ym-role="modal-message"]').textContent;
+        let variantBeforeAction = root.querySelector('[data-ym-role="modal-root"]').getAttribute('data-ym-modal-variant');
+        let sizeBeforeAction = root.querySelector('[data-ym-role="modal-root"]').getAttribute('data-ym-modal-size');
+        dialog.triggerAction('apply');
+
+        let sentBody = requestSent[0] != null ? requestSent[0].body : null;
+        let report = {
+            hasModalDialogComponent: typeof (yoomount && yoomount.components && yoomount.components.ModalDialog) === 'function',
+            modalOpenIntent: yoomount && yoomount.components ? yoomount.components.MODAL_DIALOG_OPEN : null,
+            opened: opened,
+            rootOpenState: rootOpenStateBeforeAction,
+            title: titleBeforeAction,
+            message: messageBeforeAction,
+            variant: variantBeforeAction,
+            size: sizeBeforeAction,
+            requestOpenSent: requestOpenSent,
+            sentEnvelopeCount: requestSent.length,
+            sentName: sentBody != null ? sentBody.name : null,
+            sentRoom: sentBody != null ? sentBody.room : null,
+            sentTarget: sentBody != null && sentBody.meta != null ? sentBody.meta.target : null,
+            actionEvents: actionEvents.map(function (action) {
+                return action.id;
+            }),
+            closedAfterAction: dialog.isOpen() === false,
+            ok: false
+        };
+
+        report.ok =
+            report.hasModalDialogComponent === true &&
+            report.modalOpenIntent === 'MODAL_DIALOG_OPEN' &&
+            report.opened === true &&
+            report.rootOpenState === 'true' &&
+            report.title === 'Settings' &&
+            report.message === 'Project settings' &&
+            report.variant === 'info' &&
+            report.size === 'large' &&
+            report.requestOpenSent === true &&
+            report.sentEnvelopeCount === 1 &&
+            report.sentName === 'MODAL_DIALOG_OPEN' &&
+            report.sentRoom === 'workspace.dialogs' &&
+            report.sentTarget != null &&
+            report.sentTarget.pluginId === 'ModalDialog' &&
+            report.sentTarget.instanceId === 'settingsDialog' &&
+            report.actionEvents.join(',') === 'apply' &&
+            report.closedAfterAction === true;
+
+        dialog.removeFromDocument();
         root.remove();
         return report;
     }
@@ -5578,6 +5703,7 @@
         't16-replay-inspector-tabs-target-contract': t16ReplayInspectorTabsTargetContract,
         't17-replay-preview-tabs-room-branch': t17ReplayPreviewTabsRoomBranch,
         't4-list-renderer-runtime': t4ListRendererRuntime,
+        't4-modal-dialog-runtime': t4ModalDialogRuntime,
         't4-tree-renderer-runtime': t4TreeRendererRuntime,
         't4-table-renderer-runtime': t4TableRendererRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
@@ -5613,6 +5739,7 @@
             't16-replay-inspector-tabs-target-contract',
             't17-replay-preview-tabs-room-branch',
             't4-list-renderer-runtime',
+            't4-modal-dialog-runtime',
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
             't4-tabbedpane-core-api',

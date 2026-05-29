@@ -1270,6 +1270,209 @@ body {
   flex-direction: column;
 }
 
+.studio-modal-dialog {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: stretch;
+  justify-content: stretch;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  z-index: 2000;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.studio-modal-dialog[data-ym-state-open="true"] {
+  display: flex;
+  pointer-events: auto;
+}
+
+.studio-modal-dialog__backdrop {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: rgb(0 0 0 / 38%);
+}
+
+.studio-modal-dialog__surface {
+  width: min(520px, 100%);
+  max-height: min(720px, 100%);
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: var(--bg-editor);
+  box-shadow: 0 12px 38px rgb(0 0 0 / 44%);
+  overflow: hidden;
+}
+
+.studio-modal-dialog[data-ym-modal-size="small"] .studio-modal-dialog__surface {
+  width: min(380px, 100%);
+}
+
+.studio-modal-dialog[data-ym-modal-size="large"] .studio-modal-dialog__surface {
+  width: min(760px, 100%);
+}
+
+.studio-modal-dialog__header {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+
+.studio-modal-dialog__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-modal-dialog__close {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--transparent);
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.studio-modal-dialog__close::before {
+  content: "×";
+  display: block;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.studio-modal-dialog__close:hover,
+.studio-modal-dialog__close:focus {
+  background: var(--bg-hover);
+  color: var(--text-active);
+  outline: none;
+}
+
+.studio-modal-dialog__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  overflow: auto;
+  scrollbar-color: var(--scroll-light);
+  scrollbar-width: thin;
+}
+
+.studio-modal-dialog__message {
+  margin: 0 0 12px;
+  color: var(--text-soft);
+  font-size: 13px;
+  line-height: 18px;
+  white-space: pre-wrap;
+}
+
+.studio-modal-dialog__content {
+  min-width: 0;
+  min-height: 0;
+}
+
+.studio-modal-dialog__footer {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 8px 10px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+.studio-modal-dialog__footer[data-ym-state-empty="true"] {
+  display: none;
+}
+
+.studio-modal-dialog__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.studio-modal-dialog__action {
+  min-width: 72px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 5px;
+  background: rgb(255 255 255 / 6%);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.studio-modal-dialog__action:hover,
+.studio-modal-dialog__action:focus {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.studio-modal-dialog__action[data-ym-modal-action-kind="primary"] {
+  border-color: rgb(var(--main-bg-rgb) / 52%);
+  background: rgb(var(--main-bg-rgb) / 24%);
+  color: var(--text-active);
+}
+
+.studio-modal-dialog__action[data-ym-modal-action-kind="danger"] {
+  border-color: rgb(214 85 85 / 56%);
+  background: rgb(214 85 85 / 22%);
+  color: var(--text-active);
+}
+
+.studio-modal-dialog__action[data-ym-state-disabled="true"] {
+  opacity: 0.52;
+  cursor: default;
+}
+
+.studio-modal-dialog[data-ym-modal-variant="info"] .studio-modal-dialog__surface {
+  border-color: rgb(var(--main-bg-rgb) / 36%);
+}
+
+.studio-modal-dialog[data-ym-modal-variant="warning"] .studio-modal-dialog__surface {
+  border-color: rgb(218 171 73 / 52%);
+}
+
+.studio-modal-dialog[data-ym-modal-variant="error"] .studio-modal-dialog__surface {
+  border-color: rgb(214 85 85 / 58%);
+}
+
+.studio-modal-dialog[data-ym-modal-variant="success"] .studio-modal-dialog__surface {
+  border-color: rgb(92 160 97 / 58%);
+}
+
 .studio-list {
   width: 100%;
   height: 100%;

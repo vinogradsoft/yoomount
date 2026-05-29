@@ -5,6 +5,7 @@ import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.h
 import iconButtonContainer from "./html/icon-button-container.html";
 import instrumentsContainer from "./html/instruments-container.html";
 import listContainer from "./html/list-container.html";
+import modalDialogContainer from "./html/modal-dialog-container.html";
 import menuBarContainer from "./html/menu-bar-container.html";
 import menuBarItemContainer from "./html/menu-bar-item-container.html";
 import menuItemContainer from "./html/menu-item-container.html";
@@ -100,6 +101,31 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "items",
         requiredRoles: ["list-root", "list-items"]
+    },
+    ModalDialog: {
+        html: modalDialogContainer,
+        roles: {
+            backdrop: '[data-ym-role="modal-backdrop"]',
+            surface: '[data-ym-role="modal-surface"]',
+            title: '[data-ym-role="modal-title"]',
+            close: '[data-ym-role="modal-close-trigger"]',
+            message: '[data-ym-role="modal-message"]',
+            content: '[data-ym-role="modal-content"]',
+            footer: '[data-ym-role="modal-footer"]',
+            actions: '[data-ym-role="modal-actions"]'
+        },
+        defaultRole: "content",
+        requiredRoles: [
+            "modal-root",
+            "modal-backdrop",
+            "modal-surface",
+            "modal-title",
+            "modal-close-trigger",
+            "modal-message",
+            "modal-content",
+            "modal-footer",
+            "modal-actions"
+        ]
     },
     Tree: {
         html: treeContainer,

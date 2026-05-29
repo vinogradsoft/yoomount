@@ -2,6 +2,7 @@ import TopBar from "../components/TopBar";
 import MenuBar from "../components/MenuBar";
 import Instruments from "../components/Instruments";
 import List from "../components/List";
+import ModalDialog from "../components/ModalDialog";
 import Palettes from "../components/Palettes";
 import SplitPane from "../components/SplitPane";
 import TabbedPane from "../components/TabbedPane";
@@ -24,6 +25,7 @@ export default class ComponentFactory {
         this.register('MenuBar', MenuBar);
         this.register('Instruments', Instruments);
         this.register('List', List);
+        this.register('ModalDialog', ModalDialog);
         this.register('Palettes', Palettes);
         this.register('SplitPane', SplitPane);
         this.register('TabbedPane', TabbedPane);

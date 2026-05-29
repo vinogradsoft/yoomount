@@ -133,6 +133,40 @@ export {
     TABLE_UPDATE_CELL
 } from "../components/TableIntentNames";
 export {default as MemoryDataManager} from "../components/MemoryDataManager";
+export {default as ModalDialog} from "../components/ModalDialog";
+export {default as ModalDialogModel} from "../components/ModalDialogModel";
+export {
+    createModalDialogActionDescriptor,
+    createModalDialogActionStateConfig,
+    MODAL_DIALOG_SIZE_LARGE,
+    MODAL_DIALOG_SIZE_MEDIUM,
+    MODAL_DIALOG_SIZE_SMALL,
+    MODAL_DIALOG_VARIANT_DEFAULT,
+    MODAL_DIALOG_VARIANT_ERROR,
+    MODAL_DIALOG_VARIANT_INFO,
+    MODAL_DIALOG_VARIANT_SUCCESS,
+    MODAL_DIALOG_VARIANT_WARNING,
+    normalizeModalDialogAction,
+    normalizeModalDialogActionId,
+    normalizeModalDialogActionKind,
+    normalizeModalDialogActions,
+    normalizeModalDialogSize,
+    normalizeModalDialogText,
+    normalizeModalDialogVariant
+} from "../components/ModalDialogModel";
+export {
+    createModalDialogIntentJobMessage,
+    MODAL_DIALOG_CLOSE,
+    MODAL_DIALOG_INTENT_FAMILY,
+    MODAL_DIALOG_INTENT_MESSAGE_DESCRIPTORS,
+    MODAL_DIALOG_INTENT_ROOM,
+    MODAL_DIALOG_INTENT_SEMANTIC,
+    MODAL_DIALOG_INTENTS,
+    MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SET_CONTENT,
+    MODAL_DIALOG_TRIGGER_ACTION,
+    resolveModalDialogIntentDescriptor
+} from "../components/ModalDialogIntentNames";
 export {default as MenuBar} from "../components/MenuBar";
 export {default as MenuBarItem} from "../components/MenuBarItem";
 export {default as MenuItem} from "../components/MenuItem";

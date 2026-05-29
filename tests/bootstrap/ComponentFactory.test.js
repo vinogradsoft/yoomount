@@ -5,6 +5,7 @@ import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Component from "../../src/components/Component.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import List from "../../src/components/List.js";
+import ModalDialog from "../../src/components/ModalDialog.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import Table from "../../src/components/Table.js";
 import Tree from "../../src/components/Tree.js";
@@ -28,6 +29,7 @@ describe("ComponentFactory", () => {
         expect(factory.has("TabbedPane")).toBe(true);
         expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
         expect(factory.create("List")).toBeInstanceOf(List);
+        expect(factory.create("ModalDialog")).toBeInstanceOf(ModalDialog);
         expect(factory.create("SplitPane")).toBeInstanceOf(SplitPane);
         expect(factory.create("Table")).toBeInstanceOf(Table);
         expect(factory.create("Tree")).toBeInstanceOf(Tree);

@@ -325,6 +325,35 @@ Committing the editor calls the same root update path as renderer controls:
 Custom editors may replace the default input through `setCellEditor()` without
 owning canonical cell state.
 
+### ModalDialog
+
+Required roles:
+- `modal-root`
+- `modal-backdrop`
+- `modal-surface`
+- `modal-title`
+- `modal-close-trigger`
+- `modal-message`
+- `modal-content`
+- `modal-footer`
+- `modal-actions`
+
+Child projection roles:
+- `content -> [data-ym-role="modal-content"]`
+- `actions -> [data-ym-role="modal-actions"]`
+- `footer -> [data-ym-role="modal-footer"]`
+
+`ModalDialog` owns title, message, variant, size and action descriptors in its
+model. The open/close state is the component visibility state exposed through
+the root API. Settings panels, error views and confirmation content should be
+placed through `modal-content` as nested components or rendered content; custom
+templates must not make arbitrary dialog body DOM the canonical state owner.
+
+`modal-backdrop`, `modal-close-trigger` and `modal-actions` are interaction
+wiring markers. The UI may change positioning and visual treatment, but these
+markers stay stable so close-on-backdrop, close-on-escape, close button and
+action dispatch keep working after a template replacement.
+
 ### Tool
 
 Required roles:

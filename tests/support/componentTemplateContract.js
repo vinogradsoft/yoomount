@@ -39,6 +39,20 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.List(),
         roles: ["list-root", "list-items"]
     }, {
+        typeName: "ModalDialog",
+        create: () => new components.ModalDialog(),
+        roles: [
+            "modal-root",
+            "modal-backdrop",
+            "modal-surface",
+            "modal-title",
+            "modal-close-trigger",
+            "modal-message",
+            "modal-content",
+            "modal-footer",
+            "modal-actions"
+        ]
+    }, {
         typeName: "Tree",
         create: () => new components.Tree(),
         roles: ["tree-root", "tree-nodes"]

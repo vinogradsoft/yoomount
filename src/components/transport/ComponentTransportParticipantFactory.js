@@ -1,5 +1,6 @@
 import Instruments from "../Instruments";
 import List from "../List";
+import ModalDialog from "../ModalDialog";
 import MenuBar from "../MenuBar";
 import Palettes from "../Palettes";
 import SplitPane from "../SplitPane";
@@ -9,6 +10,7 @@ import Tree from "../Tree";
 import ExternalPluginHost from "../ExternalPluginHost";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
 import ListTransportAdapter from "./ListTransportAdapter";
+import ModalDialogTransportAdapter from "./ModalDialogTransportAdapter";
 import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
 import PalettesTransportAdapter from "./PalettesTransportAdapter";
 import SplitPaneTransportAdapter from "./SplitPaneTransportAdapter";
@@ -86,6 +88,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(SplitPane, SplitPaneTransportAdapter);
         this.register(Instruments, InstrumentsTransportAdapter);
         this.register(List, ListTransportAdapter);
+        this.register(ModalDialog, ModalDialogTransportAdapter);
         this.register(Table, TableTransportAdapter);
         this.register(Tree, TreeTransportAdapter);
         this.register(ExternalPluginHost, ExternalPluginHostTransportAdapter);

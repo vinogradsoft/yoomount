@@ -3,6 +3,7 @@
 import {describe, expect, it} from "vitest";
 import Instruments from "../../../src/components/Instruments.js";
 import List from "../../../src/components/List.js";
+import ModalDialog from "../../../src/components/ModalDialog.js";
 import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
 import SplitPane from "../../../src/components/SplitPane.js";
@@ -15,6 +16,7 @@ import ComponentTransportParticipantFactory from "../../../src/components/transp
 import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
 import InstrumentsTransportAdapter from "../../../src/components/transport/InstrumentsTransportAdapter.js";
 import ListTransportAdapter from "../../../src/components/transport/ListTransportAdapter.js";
+import ModalDialogTransportAdapter from "../../../src/components/transport/ModalDialogTransportAdapter.js";
 import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTransportAdapter.js";
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
 import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
@@ -40,6 +42,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new SplitPane())).toBeInstanceOf(SplitPaneTransportAdapter);
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
         expect(factory.create(new List())).toBeInstanceOf(ListTransportAdapter);
+        expect(factory.create(new ModalDialog())).toBeInstanceOf(ModalDialogTransportAdapter);
         expect(factory.create(new Table())).toBeInstanceOf(TableTransportAdapter);
         expect(factory.create(new Tree())).toBeInstanceOf(TreeTransportAdapter);
         expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
