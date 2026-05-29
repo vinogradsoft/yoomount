@@ -118,6 +118,8 @@ describe("public runtime command API", () => {
         expect(api.components.SPLIT_PANE_PANE_ROLE_PREFIX).toBe("pane:");
         expect(typeof api.components.normalizeSplitPanePrimarySizePx).toBe("function");
         expect(typeof api.components.toSplitPanePaneRole).toBe("function");
+        expect(api.components.EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.KEEP_BOUND).toBe("keep-bound");
+        expect(api.components.EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.DETACH).toBe("detach");
         expect(api.components.INSTRUMENTS_SELECT_ITEM).toBe("INSTRUMENTS_SELECT_ITEM");
         expect(api.components.INSTRUMENTS_MOVE_ITEM).toBe("INSTRUMENTS_MOVE_ITEM");
         expect(api.components.LIST_SELECT_ITEM).toBe("LIST_SELECT_ITEM");

@@ -19,7 +19,10 @@ export {
     EDITOR_UNDO_UNDO_APPLIED,
     resolveEditorUndoMessageDescriptor
 } from "../components/EditorUndoRuntimeIntentNames";
-export {default as ExternalPluginHost} from "../components/ExternalPluginHost";
+export {
+    default as ExternalPluginHost,
+    EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES
+} from "../components/ExternalPluginHost";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";

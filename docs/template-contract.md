@@ -494,6 +494,13 @@ release those objects in `offEventListeners` and recreate them from the fresh
 `componentLayoutChanged(event, context)` for resize/reorder relayout without a
 full remount.
 
+`ExternalPluginHost.state.hiddenBindingMode = "keep-bound"` is the explicit
+keep-DOM hide mode for heavy DOM-bound plugins. In this mode host visibility
+does not detach the hosted plugin: the plugin receives component
+visible/hidden lifecycle, but `terminate` and `offEventListeners` are reserved
+for real plugin detach or DOM removal. The default mode is `"detach"`, which
+keeps lazy hidden hosts cheap.
+
 ## Replacement flow
 
 When replacing a template:

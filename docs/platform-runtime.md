@@ -346,7 +346,8 @@ legacy widget или любой другой runtime. Их нельзя свод
             "pluginId": "ReactEditor",
             "instanceId": "reactEditor"
         },
-        "runtimeProfile": "dom-bound"
+        "runtimeProfile": "dom-bound",
+        "hiddenBindingMode": "keep-bound"
     }
 }
 ```
@@ -361,6 +362,16 @@ legacy widget или любой другой runtime. Их нельзя свод
 видимым сразу, `ExternalPluginHost.state.visible` можно выставить в `false`.
 Host останется в layout/runtime tree и сохранит `state.target`, но не будет
 монтировать target и занимать место в теме до явного показа.
+
+По умолчанию скрытие host-а работает как lazy detach: внешний plugin
+развязывается и при следующем показе будет привязан заново. Для тяжелых
+DOM-bound редакторов можно задать
+`ExternalPluginHost.state.hiddenBindingMode = "keep-bound"`. Тогда переход
+visible -> hidden не удаляет hosted plugin container и не вызывает
+`terminate`/`offEventListeners`; plugin получает только
+`componentHidden(event, context)`, а при возврате -
+`componentVisible(event, context)`. Реальный DOM removal по-прежнему остается
+границей `offEventListeners`.
 
 В момент binding-а visible external plugin получает lifecycle context вторым
 аргументом hook-ов `init(component, context)`, `terminate(component, context)`,

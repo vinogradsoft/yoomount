@@ -839,6 +839,88 @@ describe("TabbedPane", () => {
         document.body.innerHTML = "";
     });
 
+    it("keeps retained external host content bound while switching tab visibility", () => {
+        let plugin = {
+            getName() {
+                return "SmokeEditor";
+            },
+            getTitle() {
+                return "Smoke editor";
+            },
+            getType() {
+                return "visible";
+            },
+            getHtml() {
+                return '<section data-smoke-role="editor-root"></section>';
+            },
+            init: vi.fn(),
+            onEventListeners: vi.fn(),
+            offEventListeners: vi.fn(),
+            componentHidden: vi.fn(),
+            componentVisible: vi.fn(),
+            terminate: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+        let otherContent = new TopBar();
+        let tabbedPane = new TabbedPane();
+        let bus = createExternalPluginHostBus(plugin);
+
+        tabbedPane.setBus(bus);
+        host.setHiddenBindingMode("keep-bound");
+        host.setTarget({
+            pluginId: "SmokeEditor",
+            instanceId: "smokeEditor"
+        });
+
+        tabbedPane.setContentSwitchStrategy("retain-mounted");
+        tabbedPane.openContext({
+            contextId: "ctx-editor",
+            title: "Editor",
+            content: host
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-other",
+            title: "Other",
+            content: otherContent,
+            select: false
+        });
+
+        document.body.append(tabbedPane.getHtml().get());
+        tabbedPane.insertToDocument();
+
+        let hostedContainer = host.getChildComponents()[0];
+        expect(hostedContainer.getParent()).toBe(host);
+        expect(hostedContainer.isVisible()).toBe(true);
+        expect(plugin.init).toHaveBeenCalledTimes(1);
+
+        plugin.onEventListeners.mockClear();
+        plugin.offEventListeners.mockClear();
+        plugin.componentHidden.mockClear();
+        plugin.componentVisible.mockClear();
+
+        expect(tabbedPane.selectContext("ctx-other")).toBe(true);
+        expect(host.getParent()).toBe(tabbedPane);
+        expect(host.isVisible()).toBe(false);
+        expect(host.getChildComponents()[0]).toBe(hostedContainer);
+        expect(hostedContainer.isVisible()).toBe(false);
+        expect(plugin.componentHidden).toHaveBeenCalledTimes(1);
+        expect(plugin.offEventListeners).not.toHaveBeenCalled();
+        expect(plugin.terminate).not.toHaveBeenCalled();
+
+        expect(tabbedPane.selectContext("ctx-editor")).toBe(true);
+        expect(host.getParent()).toBe(tabbedPane);
+        expect(host.isVisible()).toBe(true);
+        expect(host.getChildComponents()[0]).toBe(hostedContainer);
+        expect(hostedContainer.isVisible()).toBe(true);
+        expect(plugin.init).toHaveBeenCalledTimes(1);
+        expect(plugin.componentVisible).toHaveBeenCalledTimes(1);
+        expect(plugin.onEventListeners).not.toHaveBeenCalled();
+        expect(plugin.offEventListeners).not.toHaveBeenCalled();
+        expect(plugin.terminate).not.toHaveBeenCalled();
+
+        document.body.innerHTML = "";
+    });
+
     it("roundtrips context state without serializing tab container children", () => {
         let tabbedPane = new TabbedPane();
         let content = new TopBar();

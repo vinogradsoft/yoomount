@@ -43,6 +43,17 @@ function hasOwn(value, propertyName) {
         && Object.prototype.hasOwnProperty.call(value, propertyName);
 }
 
+export const EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES = Object.freeze({
+    DETACH: "detach",
+    KEEP_BOUND: "keep-bound"
+});
+
+function normalizeHiddenBindingMode(mode = null) {
+    return mode === EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.KEEP_BOUND
+        ? EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.KEEP_BOUND
+        : EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.DETACH;
+}
+
 function isNativeElement(value) {
     if (value == null || typeof value !== "object") {
         return false;
@@ -96,6 +107,7 @@ export default class ExternalPluginHost extends Container {
         this.name = "ExternalPluginHost";
         this.target = null;
         this.hostedRuntimeProfile = null;
+        this.hiddenBindingMode = EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.DETACH;
         this.activateDeferred = true;
         this.pluginContainer = null;
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
@@ -135,6 +147,29 @@ export default class ExternalPluginHost extends Container {
         return this.hostedRuntimeProfile;
     }
 
+    setHiddenBindingMode(mode = null) {
+        let oldValue = this.hiddenBindingMode;
+        this.hiddenBindingMode = normalizeHiddenBindingMode(mode);
+        if (oldValue === this.hiddenBindingMode) {
+            return false;
+        }
+
+        let event = new PropertyEvent(this, "HOSTED_HIDDEN_BINDING_MODE_CHANGED", oldValue, this.hiddenBindingMode);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        if (!this.isVisible() && !this.shouldKeepHostedPluginBoundWhenHidden()) {
+            this.clearHostedPlugin();
+        }
+        return true;
+    }
+
+    getHiddenBindingMode() {
+        return this.hiddenBindingMode;
+    }
+
+    shouldKeepHostedPluginBoundWhenHidden() {
+        return this.getHiddenBindingMode() === EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.KEEP_BOUND;
+    }
+
     setActivateDeferred(activateDeferred = true) {
         let oldValue = this.activateDeferred;
         this.activateDeferred = activateDeferred !== false;
@@ -168,6 +203,9 @@ export default class ExternalPluginHost extends Container {
         let bound = this.isVisible()
             ? this.bindTarget({activateDeferred: activateDeferred})
             : false;
+        if (changed && !this.isVisible() && this.pluginContainer != null) {
+            this.clearHostedPlugin();
+        }
         if (bound !== true && changed && this.isVisible()) {
             this.clearHostedPlugin();
         }
@@ -249,6 +287,13 @@ export default class ExternalPluginHost extends Container {
     isHostedPluginBound() {
         let descriptor = this.getHostedPluginDescriptor();
         return descriptor.pluginBound === true;
+    }
+
+    setHostedPluginContainerVisible(visible) {
+        let container = this.pluginContainer instanceof Plugin ? this.pluginContainer : null;
+        return container != null && typeof container.setVisible === "function"
+            ? container.setVisible(visible === true)
+            : false;
     }
 
     getHostElement() {
@@ -344,6 +389,7 @@ export default class ExternalPluginHost extends Container {
             target: this.getTarget(),
             visible: this.isVisible(),
             activateDeferred: this.getActivateDeferred(),
+            hiddenBindingMode: this.getHiddenBindingMode(),
             hostedRuntimeProfile: this.getHostedRuntimeProfile(),
             requiredRuntimeProfile: this.getHostedPluginRuntimeProfile(),
             pluginBound: plugin != null,
@@ -462,6 +508,9 @@ export default class ExternalPluginHost extends Container {
 
         if (this.isVisible()) {
             this.bindTarget();
+            this.setHostedPluginContainerVisible(true);
+        } else if (this.shouldKeepHostedPluginBoundWhenHidden()) {
+            this.setHostedPluginContainerVisible(false);
         } else {
             this.clearHostedPlugin();
         }
@@ -481,6 +530,9 @@ export default class ExternalPluginHost extends Container {
             return false;
         }
 
+        if (hasOwn(state, "hiddenBindingMode")) {
+            this.setHiddenBindingMode(state.hiddenBindingMode);
+        }
         if (hasOwn(state, "visible")) {
             this.setVisible(state.visible === true);
         }
@@ -510,6 +562,9 @@ export default class ExternalPluginHost extends Container {
         }
         if (this.getActivateDeferred() !== true) {
             state.activateDeferred = false;
+        }
+        if (this.getHiddenBindingMode() !== EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.DETACH) {
+            state.hiddenBindingMode = this.getHiddenBindingMode();
         }
         if (!this.isVisible()) {
             state.visible = false;

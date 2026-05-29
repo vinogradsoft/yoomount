@@ -592,6 +592,132 @@ describe("ExternalPluginHost", () => {
         expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
     });
 
+    it("can keep the hosted plugin bound while the host is hidden", () => {
+        let livePlugin = {
+            ...createLivePlugin("RetainedEditor"),
+            init: vi.fn(),
+            terminate: vi.fn(),
+            componentHidden: vi.fn(),
+            componentVisible: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.buildFromEnvironment(createEnvironment({
+            state: {
+                hiddenBindingMode: "keep-bound",
+                target: {
+                    pluginId: "RetainedEditor",
+                    instanceId: "retainedEditor"
+                }
+            }
+        }));
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+
+        let hostedContainer = host.getChildComponents()[0];
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            hiddenBindingMode: "keep-bound",
+            visible: true,
+            pluginBound: true,
+            pluginName: "RetainedEditor"
+        });
+        expect(hostedContainer.getParent()).toBe(host);
+        expect(hostedContainer.isVisible()).toBe(true);
+        expect(livePlugin.init).toHaveBeenCalledTimes(1);
+
+        livePlugin.componentHidden.mockClear();
+        livePlugin.componentVisible.mockClear();
+
+        expect(host.setVisible(false)).toBe(true);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            hiddenBindingMode: "keep-bound",
+            visible: false,
+            pluginBound: true,
+            pluginName: "RetainedEditor"
+        });
+        expect(host.getChildComponents()[0]).toBe(hostedContainer);
+        expect(hostedContainer.getParent()).toBe(host);
+        expect(hostedContainer.isVisible()).toBe(false);
+        expect(livePlugin.componentHidden).toHaveBeenCalledTimes(1);
+        expect(livePlugin.terminate).not.toHaveBeenCalled();
+
+        expect(host.setVisible(true)).toBe(true);
+        expect(host.getChildComponents()[0]).toBe(hostedContainer);
+        expect(hostedContainer.isVisible()).toBe(true);
+        expect(livePlugin.init).toHaveBeenCalledTimes(1);
+        expect(livePlugin.componentVisible).toHaveBeenCalledTimes(1);
+        expect(livePlugin.terminate).not.toHaveBeenCalled();
+        expect(host.toConfig()).toEqual({
+            component: "ExternalPluginHost",
+            role: null,
+            state: {
+                target: {
+                    pluginId: "RetainedEditor",
+                    instanceId: "retainedEditor"
+                },
+                hiddenBindingMode: "keep-bound"
+            }
+        });
+    });
+
+    it("clears a retained hidden plugin when the target changes", () => {
+        let firstPlugin = {
+            ...createLivePlugin("FirstEditor"),
+            init: vi.fn(),
+            terminate: vi.fn()
+        };
+        let secondPlugin = {
+            ...createLivePlugin("SecondEditor"),
+            init: vi.fn(),
+            terminate: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setHiddenBindingMode("keep-bound");
+        host.setBus(createBus({
+            resolve(pluginRef) {
+                return pluginRef.pluginId === "FirstEditor" ? firstPlugin : secondPlugin;
+            }
+        }));
+        host.setTarget({
+            pluginId: "FirstEditor",
+            instanceId: "firstEditor"
+        });
+        expect(firstPlugin.init).toHaveBeenCalledTimes(1);
+
+        expect(host.setVisible(false)).toBe(true);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: true,
+            pluginName: "FirstEditor"
+        });
+
+        expect(host.setTarget({
+            pluginId: "SecondEditor",
+            instanceId: "secondEditor"
+        })).toBe(true);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: false,
+            pluginBound: false,
+            pluginName: null,
+            target: {
+                pluginId: "SecondEditor",
+                instanceId: "secondEditor"
+            }
+        });
+        expect(firstPlugin.terminate).toHaveBeenCalledTimes(1);
+        expect(secondPlugin.init).not.toHaveBeenCalled();
+
+        expect(host.setVisible(true)).toBe(true);
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            visible: true,
+            pluginBound: true,
+            pluginName: "SecondEditor"
+        });
+        expect(secondPlugin.init).toHaveBeenCalledTimes(1);
+    });
+
     it("accepts targeted visibility commands through the transport adapter", () => {
         let livePlugin = createLivePlugin("CommandWidget");
         let host = new ExternalPluginHost();
