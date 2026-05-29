@@ -1669,10 +1669,18 @@ Popup может быть прикреплен к UI-элементу для п�
 - считать runtime identity/config foundation закрытым по текущему audit:
   `pluginId`, `instanceId`, layout `runtime.instanceId`, repeated component
   instances и canonical `meta.target` уже являются базовым contract
-- дальше развивать rooms/routing: owner-routed `command/request`, fan-out
-  `event/fact`, room branch subscriptions, causality/cycle policy и
-  record/replay room filtering
-- продолжать конфигурируемое дерево полезных компонентов из `dist/env`, но не
-  возвращать старые top-level identity fallback-и
+- rooms/routing, causality и record/replay room filtering считать foundation
+  закрытым; новые изменения здесь должны быть regression/use-case guards, а не
+  новым fallback-форматом маршрутизации
+- component command replay foundation закрыт для текущего базового набора:
+  `TabbedPane`, `Palettes`, `Instruments`, `List`, `Tree`, `Table`,
+  `SplitPane`, `ModalDialog`; `Frame` operation notices являются transient и
+  не попадают в macro record/replay
+- продолжать конфигурируемое дерево полезных компонентов из `dist/env` через
+  `layout.children`, theme templates и component public API, не возвращая
+  старые top-level identity fallback-и
+- ближайший продуктовый фокус - внешний desktop markdown/Monaco host поверх
+  `ExternalPluginHost` lifecycle context; React/Monaco не должны становиться
+  hardcoded core dependency
 - DnD вести отдельным контрактом (`docs/dnd-contract.md`), не смешивая pointer
   noise с plugin runtime/replay

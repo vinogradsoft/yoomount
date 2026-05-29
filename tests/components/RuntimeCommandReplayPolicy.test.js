@@ -19,6 +19,13 @@ import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import ExternalPluginHostTransportAdapter from "../../src/components/transport/ExternalPluginHostTransportAdapter.js";
 import MenuBar from "../../src/components/MenuBar.js";
 import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
+import Frame from "../../src/components/Frame.js";
+import {
+    FRAME_BEGIN_OPERATION_NOTICE,
+    FRAME_CLEAR_OPERATION_NOTICES,
+    FRAME_END_OPERATION_NOTICE
+} from "../../src/components/FrameIntentNames.js";
+import FrameTransportAdapter from "../../src/components/transport/FrameTransportAdapter.js";
 import Instruments from "../../src/components/Instruments.js";
 import {
     INSTRUMENTS_MOVE_ITEM,
@@ -32,6 +39,15 @@ import {
     LIST_UPDATE_ITEM
 } from "../../src/components/ListIntentNames.js";
 import ListTransportAdapter from "../../src/components/transport/ListTransportAdapter.js";
+import ModalDialog from "../../src/components/ModalDialog.js";
+import {
+    MODAL_DIALOG_CLOSE,
+    MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
+    MODAL_DIALOG_SET_CONTENT,
+    MODAL_DIALOG_TRIGGER_ACTION
+} from "../../src/components/ModalDialogIntentNames.js";
+import ModalDialogTransportAdapter from "../../src/components/transport/ModalDialogTransportAdapter.js";
 import Tree from "../../src/components/Tree.js";
 import {
     TREE_SELECT_NODE,
@@ -260,7 +276,13 @@ describe("runtime command replay policy", () => {
             new TableTransportAdapter(new Table())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new ModalDialogTransportAdapter(new ModalDialog())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new SplitPaneTransportAdapter(new SplitPane())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new FrameTransportAdapter(new Frame())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
             new TabbedPaneTransportAdapter(tabbedPane)
@@ -272,6 +294,9 @@ describe("runtime command replay policy", () => {
             }
         };
 
+        let recordAllowlist = PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus});
+        let replayAllowlist = PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus});
+
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(PALETTES_MOVE_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -336,6 +361,20 @@ describe("runtime command replay policy", () => {
             .toContain(TABLE_UPDATE_CELL);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(TABLE_UPDATE_CELL);
+        expect(recordAllowlist).toEqual(expect.arrayContaining([
+            MODAL_DIALOG_OPEN,
+            MODAL_DIALOG_CLOSE,
+            MODAL_DIALOG_SET_CONTENT,
+            MODAL_DIALOG_SELECT_CONTENT,
+            MODAL_DIALOG_TRIGGER_ACTION
+        ]));
+        expect(replayAllowlist).toEqual(expect.arrayContaining([
+            MODAL_DIALOG_OPEN,
+            MODAL_DIALOG_CLOSE,
+            MODAL_DIALOG_SET_CONTENT,
+            MODAL_DIALOG_SELECT_CONTENT,
+            MODAL_DIALOG_TRIGGER_ACTION
+        ]));
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(SPLIT_PANE_RESIZE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -356,6 +395,12 @@ describe("runtime command replay policy", () => {
             .toContain(TABBED_PANE_SELECT_TAB);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(TABBED_PANE_SELECT_TAB);
+        expect(recordAllowlist).not.toContain(FRAME_BEGIN_OPERATION_NOTICE);
+        expect(recordAllowlist).not.toContain(FRAME_END_OPERATION_NOTICE);
+        expect(recordAllowlist).not.toContain(FRAME_CLEAR_OPERATION_NOTICES);
+        expect(replayAllowlist).not.toContain(FRAME_BEGIN_OPERATION_NOTICE);
+        expect(replayAllowlist).not.toContain(FRAME_END_OPERATION_NOTICE);
+        expect(replayAllowlist).not.toContain(FRAME_CLEAR_OPERATION_NOTICES);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .not.toContain(TABBED_PANE_ACTIVE_CONTEXT_CHANGED);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -597,6 +642,306 @@ describe("runtime command replay policy", () => {
         expect(tabbedPane.getContextDescriptorById("ctx-a")).toMatchObject({
             label: "A*"
         });
+    });
+
+    it("records and replays reference collection and modal dialog intents", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let listTarget = {
+            pluginId: "List",
+            instanceId: "tasksList"
+        };
+        let treeTarget = {
+            pluginId: "Tree",
+            instanceId: "projectTree"
+        };
+        let tableTarget = {
+            pluginId: "Table",
+            instanceId: "projectTable"
+        };
+        let modalTarget = {
+            pluginId: "ModalDialog",
+            instanceId: "settingsDialog"
+        };
+        let list = new List({
+            items: ["alpha", "bravo", "charlie"]
+        });
+        let tree = new Tree({
+            nodes: [{
+                id: "root",
+                label: "Root",
+                expanded: true,
+                children: [{
+                    id: "child",
+                    label: "Child"
+                }]
+            }]
+        });
+        let table = new Table({
+            columns: ["name", "done"],
+            rows: [{
+                id: "row-a",
+                cells: {
+                    name: "Alpha task",
+                    done: false
+                }
+            }]
+        });
+        let modal = new ModalDialog();
+        let generalContent = new List();
+        let advancedContent = new List();
+        let modalActions = [];
+
+        list.setRuntimeContract({
+            ...listTarget,
+            room: "workspace.collections.list"
+        });
+        tree.setRuntimeContract({
+            ...treeTarget,
+            room: "workspace.collections.tree"
+        });
+        table.setRuntimeContract({
+            ...tableTarget,
+            room: "workspace.collections.table"
+        });
+        modal.setRuntimeContract({
+            ...modalTarget,
+            room: "workspace.dialogs"
+        });
+        generalContent.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsGeneral"
+        });
+        advancedContent.setRuntimeContract({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsAdvanced"
+        });
+        modal.insertChild(generalContent, "content");
+        modal.insertChild(advancedContent, "content");
+        modal.addPropertyChangeListener({
+            firePropertyChange(event) {
+                if (event.getPropertyName() === "MODAL_DIALOG_ACTION_TRIGGERED") {
+                    modalActions.push(event.getNewValue());
+                }
+            }
+        });
+
+        registerRuntimeParticipant(bus, new ListTransportAdapter(list));
+        registerRuntimeParticipant(bus, new TreeTransportAdapter(tree));
+        registerRuntimeParticipant(bus, new TableTransportAdapter(table));
+        registerRuntimeParticipant(bus, new ModalDialogTransportAdapter(modal));
+
+        expect(list.requestSelectItem("bravo")).toBe(true);
+        expect(list.requestUpdateItem("alpha", {
+            label: "Alpha*"
+        })).toBe(true);
+        expect(list.requestMoveItem("bravo", "alpha", "before")).toBe(true);
+        expect(tree.requestSelectNode("child")).toBe(true);
+        expect(tree.requestToggleNode("root")).toBe(true);
+        expect(tree.requestUpdateNode("child", {
+            label: "Child*"
+        })).toBe(true);
+        expect(table.requestSelectCell("row-a", "done")).toBe(true);
+        expect(table.requestUpdateCell("row-a", "done", true)).toBe(true);
+        expect(modal.requestOpen({
+            title: "Settings",
+            message: "Ready",
+            activeContentId: "settingsAdvanced",
+            actions: [{
+                id: "apply",
+                label: "Apply",
+                closeOnAction: false
+            }]
+        })).toBe(true);
+        expect(modal.requestSetContent({
+            title: "Updated",
+            message: "Changed"
+        })).toBe(true);
+        expect(modal.requestSelectContent("settingsGeneral")).toBe(true);
+        expect(modal.requestTriggerAction("apply")).toBe(true);
+        expect(modal.requestClose()).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            LIST_SELECT_ITEM,
+            LIST_UPDATE_ITEM,
+            LIST_MOVE_ITEM,
+            TREE_SELECT_NODE,
+            TREE_TOGGLE_NODE,
+            TREE_UPDATE_NODE,
+            TABLE_SELECT_CELL,
+            TABLE_UPDATE_CELL,
+            MODAL_DIALOG_OPEN,
+            MODAL_DIALOG_SET_CONTENT,
+            MODAL_DIALOG_SELECT_CONTENT,
+            MODAL_DIALOG_TRIGGER_ACTION,
+            MODAL_DIALOG_CLOSE
+        ]);
+        expect(records.every((record) => record.family === "command")).toBe(true);
+        expect(records.every((record) => record.semanticKind === "semantic")).toBe(true);
+        expect(records.every((record) => record.replayable === true)).toBe(true);
+        expect(records.map((record) => record.raw.body.meta.target)).toEqual([
+            listTarget,
+            listTarget,
+            listTarget,
+            treeTarget,
+            treeTarget,
+            treeTarget,
+            tableTarget,
+            tableTarget,
+            modalTarget,
+            modalTarget,
+            modalTarget,
+            modalTarget,
+            modalTarget
+        ]);
+
+        expect(list.getItemDescriptors().map((item) => item.id)).toEqual(["bravo", "alpha", "charlie"]);
+        expect(list.getSelectedItemId()).toBe("bravo");
+        expect(list.getItemDescriptorById("alpha")).toMatchObject({
+            label: "Alpha*"
+        });
+        expect(tree.getSelectedNodeId()).toBe("child");
+        expect(tree.getNodeDescriptorById("root")).toMatchObject({
+            expanded: false
+        });
+        expect(tree.getNodeDescriptorById("child")).toMatchObject({
+            label: "Child*"
+        });
+        expect(table.getSelectedCell()).toEqual({
+            rowId: "row-a",
+            columnId: "done"
+        });
+        expect(table.getCellDescriptor("row-a", "done")).toMatchObject({
+            value: true
+        });
+        expect(modal.isOpen()).toBe(false);
+        expect(modal.getTitle()).toBe("Updated");
+        expect(modal.getMessage()).toBe("Changed");
+        expect(modal.getActiveContentId()).toBe("settingsGeneral");
+        expect(modalActions).toEqual([expect.objectContaining({
+            id: "apply"
+        })]);
+
+        list.setItems(["alpha", "bravo", "charlie"]);
+        list.clearSelection();
+        tree.setNodes([{
+            id: "root",
+            label: "Root",
+            expanded: true,
+            children: [{
+                id: "child",
+                label: "Child"
+            }]
+        }]);
+        tree.clearSelection();
+        table.setRows([{
+            id: "row-a",
+            cells: {
+                name: "Alpha task",
+                done: false
+            }
+        }]);
+        table.clearSelection();
+        modal.applyContentConfig({
+            title: "",
+            message: "",
+            activeContentId: "settingsAdvanced",
+            actions: [{
+                id: "apply",
+                label: "Apply",
+                closeOnAction: false
+            }]
+        });
+        modal.close();
+        modalActions.length = 0;
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(13);
+        expect(result.replayedNames).toEqual(records.map((record) => record.normalizedName));
+        expect(list.getItemDescriptors().map((item) => item.id)).toEqual(["bravo", "alpha", "charlie"]);
+        expect(list.getSelectedItemId()).toBe("bravo");
+        expect(list.getItemDescriptorById("alpha")).toMatchObject({
+            label: "Alpha*"
+        });
+        expect(tree.getSelectedNodeId()).toBe("child");
+        expect(tree.getNodeDescriptorById("root")).toMatchObject({
+            expanded: false
+        });
+        expect(tree.getNodeDescriptorById("child")).toMatchObject({
+            label: "Child*"
+        });
+        expect(table.getSelectedCell()).toEqual({
+            rowId: "row-a",
+            columnId: "done"
+        });
+        expect(table.getCellDescriptor("row-a", "done")).toMatchObject({
+            value: true
+        });
+        expect(modal.isOpen()).toBe(false);
+        expect(modal.getTitle()).toBe("Updated");
+        expect(modal.getMessage()).toBe("Changed");
+        expect(modal.getActiveContentId()).toBe("settingsGeneral");
+        expect(modalActions).toEqual([expect.objectContaining({
+            id: "apply"
+        })]);
+    });
+
+    it("keeps frame operation notices out of macro record and replay", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let frameTarget = {
+            pluginId: "Frame",
+            instanceId: "rootFrame"
+        };
+        let frame = new Frame();
+
+        frame.setRuntimeContract({
+            ...frameTarget,
+            room: "workspace.frame"
+        });
+        registerRuntimeParticipant(bus, new FrameTransportAdapter(frame));
+
+        expect(frame.requestBeginOperationNotice("busy", "rgb(255 170 40 / 0.16)")).toBe(true);
+        flushBus(bus);
+
+        expect(frame.hasOperationNotice("busy")).toBe(true);
+        expect(bus.getRecordReplayLog() || []).toEqual([]);
+
+        let transientRecord = createRuntimeReplayRecord(FRAME_END_OPERATION_NOTICE, {
+            target: frameTarget,
+            source: frameTarget,
+            noticeId: "busy"
+        }, {
+            room: "workspace.frame"
+        });
+        transientRecord.semanticKind = "transient";
+        transientRecord.transient = true;
+        transientRecord.raw.body.semantic = "transient";
+        transientRecord.raw.body.transient = true;
+
+        let result = await replayBusRecords(bus, [transientRecord], {
+            allow: [FRAME_END_OPERATION_NOTICE]
+        });
+        flushBus(bus);
+
+        expect(result.ok).toBe(false);
+        expect(result.replayedCount).toBe(0);
+        expect(result.preflight.skipped).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: FRAME_END_OPERATION_NOTICE,
+                reason: "transient-message"
+            })
+        ]);
+        expect(frame.hasOperationNotice("busy")).toBe(true);
     });
 
     it("blocks legacy runtime command shapes during replay preflight", () => {
@@ -1006,6 +1351,73 @@ describe("runtime command replay policy", () => {
                 index: 0,
                 normalizedName: TABLE_UPDATE_CELL,
                 error: expect.stringContaining("rowId+columnId+value")
+            })
+        ]);
+    });
+
+    it("blocks legacy modal dialog command shapes during replay preflight", () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let target = {
+            pluginId: "ModalDialog",
+            instanceId: "settingsDialog"
+        };
+        let dialog = new ModalDialog();
+
+        dialog.setRuntimeContract({
+            ...target,
+            room: "workspace.dialogs"
+        });
+        registerRuntimeParticipant(bus, new ModalDialogTransportAdapter(dialog));
+
+        let openLegacyPayload = createRuntimeReplayRecord(MODAL_DIALOG_OPEN, {
+            target: target,
+            source: target
+        }, {
+            room: "workspace.dialogs"
+        });
+        openLegacyPayload.raw.body.payload = {
+            title: "Legacy"
+        };
+
+        let selectLegacyId = createRuntimeReplayRecord(MODAL_DIALOG_SELECT_CONTENT, {
+            target: target,
+            source: target,
+            id: "settingsGeneral"
+        }, {
+            room: "workspace.dialogs"
+        });
+
+        let triggerLegacyAction = createRuntimeReplayRecord(MODAL_DIALOG_TRIGGER_ACTION, {
+            target: target,
+            source: target,
+            action: "apply"
+        }, {
+            room: "workspace.dialogs"
+        });
+
+        let preflight = createBusReplayPreflight(bus, [
+            openLegacyPayload,
+            selectLegacyId,
+            triggerLegacyAction
+        ]);
+
+        expect(preflight.ok).toBe(false);
+        expect(preflight.missingHandlers).toEqual([]);
+        expect(preflight.validationErrors).toEqual([
+            expect.objectContaining({
+                index: 0,
+                normalizedName: MODAL_DIALOG_OPEN,
+                error: expect.stringContaining("event.meta")
+            }),
+            expect.objectContaining({
+                index: 1,
+                normalizedName: MODAL_DIALOG_SELECT_CONTENT,
+                error: expect.stringContaining("contentId")
+            }),
+            expect.objectContaining({
+                index: 2,
+                normalizedName: MODAL_DIALOG_TRIGGER_ACTION,
+                error: expect.stringContaining("actionId")
             })
         ]);
     });

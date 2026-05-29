@@ -27,6 +27,13 @@ import {
     LIST_UPDATE_ITEM
 } from "../components/ListIntentNames";
 import {
+    MODAL_DIALOG_CLOSE,
+    MODAL_DIALOG_OPEN,
+    MODAL_DIALOG_SELECT_CONTENT,
+    MODAL_DIALOG_SET_CONTENT,
+    MODAL_DIALOG_TRIGGER_ACTION
+} from "../components/ModalDialogIntentNames";
+import {
     TREE_SELECT_NODE,
     TREE_TOGGLE_NODE,
     TREE_UPDATE_NODE
@@ -432,6 +439,34 @@ function validateTableUpdateCellCommand(item = null) {
         : `${TABLE_UPDATE_CELL} replay metadata must use rowId+columnId+value`;
 }
 
+function validateModalDialogMetaOnlyCommand(item = null, commandName = "ModalDialog command") {
+    return validateMetaOnlyCommand(item, commandName);
+}
+
+function validateModalDialogSelectContentCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, MODAL_DIALOG_SELECT_CONTENT);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.contentId === "string"
+        ? null
+        : `${MODAL_DIALOG_SELECT_CONTENT} replay metadata must use contentId`;
+}
+
+function validateModalDialogTriggerActionCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, MODAL_DIALOG_TRIGGER_ACTION);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.actionId === "string"
+        ? null
+        : `${MODAL_DIALOG_TRIGGER_ACTION} replay metadata must use actionId`;
+}
+
 function validateSplitPaneResizeCommand(item = null) {
     let metaError = validateMetaOnlyCommand(item, SPLIT_PANE_RESIZE);
     if (metaError != null) {
@@ -515,6 +550,11 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [TREE_UPDATE_NODE]: validateTreeUpdateNodeCommand,
     [TABLE_SELECT_CELL]: (item) => validateTableCellCommand(item, TABLE_SELECT_CELL),
     [TABLE_UPDATE_CELL]: validateTableUpdateCellCommand,
+    [MODAL_DIALOG_OPEN]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_OPEN),
+    [MODAL_DIALOG_CLOSE]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_CLOSE),
+    [MODAL_DIALOG_SET_CONTENT]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_SET_CONTENT),
+    [MODAL_DIALOG_SELECT_CONTENT]: validateModalDialogSelectContentCommand,
+    [MODAL_DIALOG_TRIGGER_ACTION]: validateModalDialogTriggerActionCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),
