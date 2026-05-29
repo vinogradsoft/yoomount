@@ -2,6 +2,7 @@
 
 import {describe, expect, it, vi} from "vitest";
 import Bus from "../../src/bus/Bus.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPaneTransportAdapter.js";
 import TabContentHost from "../../src/components/TabContentHost.js";
@@ -43,6 +44,43 @@ function createComponentTestEnvironment(config) {
         },
         notifyComponentCreated(event) {
             createdComponents.push(event.getValue());
+        }
+    };
+}
+
+function createExternalPluginHostBus(plugin) {
+    return {
+        getPluginReferenceResolver() {
+            return {
+                resolve() {
+                    return plugin;
+                },
+                getPresentation() {
+                    return {
+                        title: "Editor",
+                        icon: null
+                    };
+                }
+            };
+        },
+        getPluginDefinitionRegistry() {
+            return {
+                getDefinition() {
+                    return {
+                        pluginId: "SmokeEditor",
+                        runtime: {
+                            profile: "dom-bound"
+                        }
+                    };
+                }
+            };
+        },
+        getSender() {
+            return {
+                sendMessage() {
+                    return true;
+                }
+            };
         }
     };
 }
@@ -716,6 +754,89 @@ describe("TabbedPane", () => {
                 return [];
             }
         })).toThrow("TabbedPane contentHost must implement the TabContentHost contract");
+    });
+
+    it("notifies active hosted content about layout after context reorder", () => {
+        let tabbedPane = new TabbedPane();
+        let content = new TopBar();
+
+        content.notifyLayoutChanged = vi.fn(() => true);
+        tabbedPane.setContentSwitchStrategy("active-mounted");
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Editor",
+            content: content
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "Preview",
+            select: false
+        });
+
+        content.notifyLayoutChanged.mockClear();
+
+        expect(tabbedPane.moveContextToIndex("ctx-a", 1)).toBe(true);
+        expect(content.notifyLayoutChanged).toHaveBeenCalledTimes(1);
+    });
+
+    it("remounts dom-bound hosted content when active-mounted context is restored", () => {
+        let plugin = {
+            getName() {
+                return "SmokeEditor";
+            },
+            getTitle() {
+                return "Smoke editor";
+            },
+            getType() {
+                return "visible";
+            },
+            getHtml() {
+                return '<section data-smoke-role="editor-root"></section>';
+            },
+            init: vi.fn(),
+            onEventListeners: vi.fn(),
+            offEventListeners: vi.fn(),
+            terminate: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+        let tabbedPane = new TabbedPane();
+        let bus = createExternalPluginHostBus(plugin);
+
+        tabbedPane.setBus(bus);
+        host.setTarget({
+            pluginId: "SmokeEditor",
+            instanceId: "smokeEditor"
+        });
+
+        tabbedPane.setContentSwitchStrategy("active-mounted");
+        tabbedPane.openContext({
+            contextId: "ctx-editor",
+            title: "Editor",
+            content: host
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-other",
+            title: "Other",
+            select: false
+        });
+
+        document.body.append(tabbedPane.getHtml().get());
+        tabbedPane.insertToDocument();
+
+        plugin.onEventListeners.mockClear();
+        plugin.offEventListeners.mockClear();
+
+        expect(tabbedPane.selectContext("ctx-other")).toBe(true);
+        expect(plugin.offEventListeners).toHaveBeenCalledTimes(1);
+        expect(host.getParent()).toBe(null);
+
+        expect(tabbedPane.selectContext("ctx-editor")).toBe(true);
+        expect(plugin.onEventListeners).toHaveBeenCalledTimes(1);
+        expect(host.getParent()).toBe(tabbedPane);
+        expect(host.getHostedPluginElement()).toBeInstanceOf(HTMLElement);
+        expect(host.getHostedPluginElement().isConnected).toBe(true);
+
+        document.body.innerHTML = "";
     });
 
     it("roundtrips context state without serializing tab container children", () => {

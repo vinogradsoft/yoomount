@@ -485,6 +485,15 @@ Mounted plugins should use `ExternalPluginHost` lifecycle context
 messages. Template authors may change wrappers and CSS, but must keep
 `external-plugin-content` as the clipping/projection role.
 
+DOM-bound plugins must treat `onEventListeners` / `offEventListeners` as real
+DOM mount and unmount boundaries. Tab, split, panel or template changes may
+remove and later restore the host element without terminating the external
+runtime. Plugins that cache DOM-bound objects such as Monaco editors should
+release those objects in `offEventListeners` and recreate them from the fresh
+`context.element` in `onEventListeners`. Plugins may also implement
+`componentLayoutChanged(event, context)` for resize/reorder relayout without a
+full remount.
+
 ## Replacement flow
 
 When replacing a template:

@@ -354,6 +354,34 @@ export default class ExternalPluginHost extends Container {
         };
     }
 
+    notifyHostedPluginLayoutChanged() {
+        let container = this.pluginContainer instanceof Plugin ? this.pluginContainer : null;
+        let plugin = container != null && typeof container.getPlugin === "function"
+            ? container.getPlugin()
+            : null;
+        if (plugin == null || typeof plugin !== "object") {
+            return false;
+        }
+
+        let context = this.createHostedPluginContext(container, {plugin: plugin});
+        let handled = false;
+
+        if (typeof plugin.componentLayoutChanged === "function") {
+            plugin.componentLayoutChanged(null, context);
+            handled = true;
+        }
+        if (typeof plugin.onLayoutChanged === "function") {
+            plugin.onLayoutChanged(context);
+            handled = true;
+        }
+
+        return handled;
+    }
+
+    notifyLayoutChanged() {
+        return this.notifyHostedPluginLayoutChanged();
+    }
+
     setHostVisible(visible) {
         let normalized = visible === true;
         if (this.isVisible() === normalized) {

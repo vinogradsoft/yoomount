@@ -66,6 +66,12 @@ export default class TabContainerDropZone extends DropZoneProgram {
 
         let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
         let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
+        let parent = toDropzoneComponent.getParent();
+        if (parent != null && typeof parent.moveContextToIndex === "function") {
+            return targetIndex !== -1
+                ? parent.moveContextToIndex(contextId, targetIndex)
+                : false;
+        }
         return targetIndex !== -1
             ? toDropzoneComponent.moveTabToIndex(contextId, targetIndex)
             : false;

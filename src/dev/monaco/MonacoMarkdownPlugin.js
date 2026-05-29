@@ -203,7 +203,7 @@ function createPlugin(factoryContext = {}) {
         },
 
         offEventListeners() {
-            this.layoutEditor();
+            this.unmount();
         },
 
         componentVisible(event, context) {
@@ -213,6 +213,12 @@ function createPlugin(factoryContext = {}) {
         },
 
         componentHidden() {
+            this.layoutEditor();
+        },
+
+        componentLayoutChanged(event, context) {
+            this.context = context || this.context;
+            this.mount(this.context);
             this.layoutEditor();
         },
 
@@ -268,6 +274,9 @@ function createPlugin(factoryContext = {}) {
         },
 
         unmount() {
+            if (this.model != null) {
+                this.value = this.model.getValue();
+            }
             if (this.contentSubscription != null) {
                 this.contentSubscription.dispose();
                 this.contentSubscription = null;

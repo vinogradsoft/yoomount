@@ -144,6 +144,24 @@ export default class EditorShell extends Container {
         return this.setActiveContext(context);
     }
 
+    notifyLayoutChanged() {
+        let children = typeof this.getChildComponents === "function"
+            ? this.getChildComponents()
+            : [];
+        let handled = false;
+
+        for (let i = 0; i < children.length; i++) {
+            let child = children[i];
+            if (child != null && typeof child.notifyLayoutChanged === "function") {
+                handled = child.notifyLayoutChanged() === true || handled;
+            } else if (child != null && typeof child.onLayoutChanged === "function") {
+                handled = child.onLayoutChanged() === true || handled;
+            }
+        }
+
+        return handled;
+    }
+
     getActiveContext() {
         return this.activeContext != null ? cloneContextValue(this.activeContext) : null;
     }

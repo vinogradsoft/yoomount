@@ -365,7 +365,8 @@ Host останется в layout/runtime tree и сохранит `state.target
 В момент binding-а visible external plugin получает lifecycle context вторым
 аргументом hook-ов `init(component, context)`, `terminate(component, context)`,
 `onEventListeners(component, context)`, `offEventListeners(component, context)`,
-`componentVisible(event, context)` и `componentHidden(event, context)`. Для
+`componentVisible(event, context)`, `componentHidden(event, context)` и
+опционального `componentLayoutChanged(event, context)`. Для
 React/Monaco wrapper-а основной entrypoint - `context.element`: DOM root,
 который вернул сам plugin через `getHtml()`. Context также содержит
 `host`, `component`, `plugin`, `target`, `hostTarget`, `room`, `visible`,
@@ -378,6 +379,15 @@ plugin, если он доступен через `plugin.getSender()` или `p
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у
 plugin-а sender еще недоступен, context использует sender wrapper-container-а
 или самого host-а как fallback.
+
+Для `dom-bound` runtime `onEventListeners` / `offEventListeners` являются
+границами DOM-mount. `active-mounted` tab context, split/layout перестройка или
+template rebuild могут вынуть host element из документа и позже вернуть новый
+element без полной деактивации runtime target. Поэтому wrappers с DOM-bound
+ресурсами, например Monaco, должны освобождать editor/listener/cache в
+`offEventListeners` и монтироваться заново из свежего `context.element` в
+`onEventListeners`. `componentLayoutChanged(event, context)` предназначен для
+легкого relayout после reorder/resize, когда DOM root остался тем же.
 
 Управлять таким host-ом можно platform-ui командами
 `EXTERNAL_PLUGIN_HOST_SHOW`, `EXTERNAL_PLUGIN_HOST_HIDE` и

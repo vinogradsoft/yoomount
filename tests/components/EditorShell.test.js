@@ -79,4 +79,15 @@ describe("EditorShell", () => {
         });
     });
 
+    it("forwards layout notifications to mounted editor children", () => {
+        let shell = new EditorShell();
+        let child = new ExternalPluginHost();
+
+        child.notifyLayoutChanged = vi.fn(() => true);
+        shell.addTo("editor", child);
+
+        expect(shell.notifyLayoutChanged()).toBe(true);
+        expect(child.notifyLayoutChanged).toHaveBeenCalledTimes(1);
+    });
+
 });

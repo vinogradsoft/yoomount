@@ -105,6 +105,49 @@ describe("TabContainer DnD", () => {
         ]);
     });
 
+    it("routes tab DnD reorder through the root TabbedPane api when available", () => {
+        let tabbedPane = new TabbedPane();
+        let first = tabbedPane.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-charlie",
+            title: "Charlie"
+        });
+        let tabContainer = tabbedPane.getTabContainer();
+        let program = new TabContainerDropZone();
+        let dragged = tabContainer.getTabById(first.contextId);
+        let moveSpy = vi.spyOn(tabbedPane, "moveContextToIndex");
+        let syncSpy = vi.spyOn(tabbedPane, "syncContentHost");
+
+        moveSpy.mockClear();
+        syncSpy.mockClear();
+
+        expect(program.drop(
+            dragged,
+            tabContainer,
+            0,
+            "tabs",
+            tabContainer,
+            2,
+            "tabs"
+        )).toBe(true);
+        expect(moveSpy).toHaveBeenCalledWith("ctx-alpha", 2);
+        expect(syncSpy).toHaveBeenCalled();
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-bravo",
+            "ctx-charlie",
+            "ctx-alpha"
+        ]);
+    });
+
     it("exposes root TabbedPane context reorder by index", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.openContext({

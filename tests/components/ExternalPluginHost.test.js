@@ -206,6 +206,35 @@ describe("ExternalPluginHost", () => {
         expect(host.getHostedPluginContext()).toBe(null);
     });
 
+    it("passes layout notifications to the hosted plugin without rebinding it", () => {
+        let livePlugin = {
+            ...createLivePlugin("MarkdownEditor"),
+            init: vi.fn(),
+            componentLayoutChanged: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+        host.setTarget({
+            pluginId: "MarkdownEditor",
+            instanceId: "rightMarkdownEditor"
+        });
+
+        expect(host.notifyLayoutChanged()).toBe(true);
+        expect(livePlugin.init).toHaveBeenCalledTimes(1);
+        expect(livePlugin.componentLayoutChanged).toHaveBeenCalledTimes(1);
+        expect(livePlugin.componentLayoutChanged.mock.calls[0][1]).toMatchObject({
+            host: host,
+            plugin: livePlugin,
+            target: {
+                pluginId: "MarkdownEditor",
+                instanceId: "rightMarkdownEditor"
+            }
+        });
+    });
+
     it("passes the live plugin sender to hosted lifecycle context when available", () => {
         let busSender = {
             sendMessage: vi.fn(() => "bus-sent")

@@ -205,6 +205,24 @@ function assertContentHostContract(contentHost) {
     }
 }
 
+function notifyHostedContentLayoutChanged(component) {
+    if (!isHostedComponent(component)) {
+        return false;
+    }
+
+    if (typeof component.notifyLayoutChanged === "function") {
+        component.notifyLayoutChanged();
+        return true;
+    }
+
+    if (typeof component.onLayoutChanged === "function") {
+        component.onLayoutChanged();
+        return true;
+    }
+
+    return false;
+}
+
 export default class TabbedPane extends Container {
 
     constructor() {
@@ -929,6 +947,9 @@ export default class TabbedPane extends Container {
             if (typeof component.setVisible === "function") {
                 component.setVisible(visibilityByComponent.get(component) === true);
             }
+            if (mounted && visibilityByComponent.get(component) === true) {
+                notifyHostedContentLayoutChanged(component);
+            }
         }
 
         let sharedEditor = syncState != null ? syncState.sharedEditorComponent : null;
@@ -943,6 +964,9 @@ export default class TabbedPane extends Container {
                 sharedEditor.setVisible(syncState.sharedEditorVisible === true);
             }
             applySharedEditorContext(sharedEditor, syncState.sharedEditorContext || null);
+            if (syncState.sharedEditorMounted !== false && syncState.sharedEditorVisible === true) {
+                notifyHostedContentLayoutChanged(sharedEditor);
+            }
         }
     }
 
