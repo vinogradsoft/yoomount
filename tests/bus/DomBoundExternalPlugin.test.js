@@ -454,6 +454,19 @@ describe("DomBoundExternalPlugin", () => {
         expect(() => plugin.publishFact("PROBE_MISMATCH")).toThrow(
             "External plugin message PROBE_MISMATCH is declared as command and cannot be sent as fact."
         );
+        expect(() => plugin.sendCommand("PROBE_RUN", {
+            value: true
+        })).toThrow(
+            "External plugin command PROBE_RUN must declare meta.target.pluginId and meta.target.instanceId."
+        );
+        expect(() => plugin.sendCommand("PROBE_UNDECLARED", {
+            target: {
+                pluginId: "ProbeTarget",
+                instanceId: "probe-target"
+            }
+        })).toThrow(
+            "External plugin message PROBE_UNDECLARED must be declared in publish transport descriptors before using the typed helper."
+        );
         expect(() => plugin.publishFact("PROBE_UNDECLARED", {}, {
             room: "workspace.probe"
         })).toThrow(

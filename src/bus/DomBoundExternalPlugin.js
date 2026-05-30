@@ -33,6 +33,13 @@ function hasOwn(value, propertyName) {
         && Object.prototype.hasOwnProperty.call(value, propertyName);
 }
 
+function hasRuntimeTargetMeta(meta = null) {
+    let object = resolveObject(meta);
+    let target = resolveObject(object != null ? object.target : null);
+    return resolveString(target != null ? target.pluginId : null) != null &&
+        resolveString(target != null ? target.instanceId : null) != null;
+}
+
 function normalizeExternalTransportDescriptors(descriptors = null, room = null) {
     return normalizeRuntimeTransportDescriptors(resolveObject(descriptors) || {}, {
         room: room
@@ -464,12 +471,21 @@ export default class DomBoundExternalPlugin {
     }
 
     sendCommand(name, meta = {}, options = {}) {
-        return this.send(name, meta, this.createRuntimeMessageOptions(name, {
+        let messageOptions = this.createRuntimeMessageOptions(name, {
             ...(resolveObject(options) || {}),
             section: "publish",
             family: "command",
             requireDescriptor: true
-        }));
+        });
+
+        if (!hasRuntimeTargetMeta(meta)) {
+            throw new Error(
+                "External plugin command " + name +
+                " must declare meta.target.pluginId and meta.target.instanceId."
+            );
+        }
+
+        return this.send(name, meta, messageOptions);
     }
 
     onInit(component, context) {

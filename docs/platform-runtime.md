@@ -443,7 +443,9 @@ context id через `this.getOwnerContextId()`. Для отправки в bus
 `transient` из outgoing descriptor. Эти typed helpers требуют, чтобы message name
 был объявлен в `publish` descriptors wrapper-а; если нужно вручную отправить
 экспериментальный envelope вне contract, остается низкоуровневый
-`send(name, meta, options)`.
+`send(name, meta, options)`. `sendCommand` дополнительно требует canonical
+`meta.target.pluginId` и `meta.target.instanceId`, потому что command messages
+owner-routed и должны быть однозначны для repeated runtime instances.
 Для входящих command/subscription handlers base class дает canonical meta
 helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `getMessageMetaValue(event, name, fallbackValue)`. Они читают только
