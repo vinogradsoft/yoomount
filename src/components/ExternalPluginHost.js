@@ -445,7 +445,7 @@ export default class ExternalPluginHost extends Container {
 
         if (typeof plugin.componentLayoutChanged === "function") {
             plugin.componentLayoutChanged(null, context);
-            handled = true;
+            return true;
         }
         if (typeof plugin.onLayoutChanged === "function") {
             plugin.onLayoutChanged(context);

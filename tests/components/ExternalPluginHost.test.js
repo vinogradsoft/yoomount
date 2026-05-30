@@ -393,6 +393,77 @@ describe("ExternalPluginHost", () => {
         });
     });
 
+    it("does not double-call DomBoundExternalPlugin layout hooks", () => {
+        let livePlugin = new class LayoutProbePlugin extends DomBoundExternalPlugin {
+
+            constructor() {
+                super({
+                    pluginId: "LayoutProbePlugin",
+                    instanceId: "layoutProbePlugin",
+                    html: '<section data-plugin="LayoutProbePlugin"></section>'
+                });
+                this.layoutChanged = vi.fn();
+            }
+
+            onLayoutChanged(event, context) {
+                this.layoutChanged(event, context);
+            }
+
+        }();
+        let host = new ExternalPluginHost();
+
+        document.body.append(host.getHtml().get());
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+        host.setTarget({
+            pluginId: "LayoutProbePlugin",
+            instanceId: "layoutProbePlugin"
+        });
+
+        expect(host.notifyLayoutChanged()).toBe(true);
+        expect(livePlugin.layoutChanged).toHaveBeenCalledTimes(1);
+        expect(livePlugin.layoutChanged.mock.calls[0][0]).toBe(null);
+        expect(livePlugin.layoutChanged.mock.calls[0][1]).toMatchObject({
+            host: host,
+            plugin: livePlugin,
+            target: {
+                pluginId: "LayoutProbePlugin",
+                instanceId: "layoutProbePlugin"
+            }
+        });
+
+        host.getHtml().get().remove();
+    });
+
+    it("uses onLayoutChanged as fallback for simple hosted plugins", () => {
+        let livePlugin = {
+            ...createLivePlugin("SimpleLayoutPlugin"),
+            init: vi.fn(),
+            onLayoutChanged: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+        host.setTarget({
+            pluginId: "SimpleLayoutPlugin",
+            instanceId: "simpleLayoutPlugin"
+        });
+
+        expect(host.notifyLayoutChanged()).toBe(true);
+        expect(livePlugin.onLayoutChanged).toHaveBeenCalledTimes(1);
+        expect(livePlugin.onLayoutChanged.mock.calls[0][0]).toMatchObject({
+            host: host,
+            plugin: livePlugin,
+            target: {
+                pluginId: "SimpleLayoutPlugin",
+                instanceId: "simpleLayoutPlugin"
+            }
+        });
+    });
+
     it("passes the live plugin sender to hosted lifecycle context when available", () => {
         let busSender = {
             sendMessage: vi.fn(() => "bus-sent")
