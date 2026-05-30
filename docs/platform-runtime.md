@@ -508,6 +508,13 @@ host context, runtime identity и bus helpers; конкретный framework о
 `meta.target.instanceId`, а pluginId-only route для repeated owners считается
 ambiguous.
 
+Focused regression commands:
+
+- `npm run smoke:external` runs the external wrapper baseline:
+  React-like lifecycle, authoring contract and desktop markdown reference.
+- `npm run smoke:markdown` runs only the desktop markdown reference:
+  `TabbedPane -> EditorShell -> ExternalPluginHost -> Monaco wrapper`.
+
 Минимальный wrapper:
 
 ```js

@@ -7771,6 +7771,11 @@
             't4-tabbedpane-intent-api',
             't9-bus-classifier'
         ],
+        'external-runtime': [
+            't18-external-react-like-plugin-lifecycle',
+            't20-external-plugin-authoring-contract',
+            't19-desktop-markdown-workbench-reference'
+        ],
         'ui-regression': [
             't6-tab-list-popup',
             't6-split-pane-tab-overflow-resize',

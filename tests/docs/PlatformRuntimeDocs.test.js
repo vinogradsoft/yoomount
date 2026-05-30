@@ -39,6 +39,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("`getMessageMetaValue(event, name)`");
         expect(contract).toContain("`publishOwnerContextFact(name, extra)`");
         expect(contract).toContain("`sendCommandTo(target, name, extra)`");
+        expect(contract).toContain("`npm run smoke:external`");
+        expect(contract).toContain("`npm run smoke:markdown`");
+        expect(contract).toContain("`TabbedPane -> EditorShell -> ExternalPluginHost -> Monaco wrapper`");
         expect(contract).toContain("Не использовать в wrapper-е");
         expect(contract).toContain("обход component parent tree");
         expect(contract).toContain("`event.payload` как fallback");

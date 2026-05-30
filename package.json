@@ -9,6 +9,8 @@
         "test:coverage": "vitest run --coverage",
         "smoke": "node scripts/run-smoke.js",
         "smoke:core": "node scripts/run-smoke.js --suite core",
+        "smoke:external": "node scripts/run-smoke.js --suite external-runtime",
+        "smoke:markdown": "node scripts/run-smoke.js --scenario t19-desktop-markdown-workbench-reference",
         "smoke:ui": "node scripts/run-smoke.js --suite ui-regression",
         "smoke:drag": "node scripts/run-real-drag-smoke.js --suite dnd2-current",
         "smoke:drag:dnd2": "node scripts/run-real-drag-smoke.js --suite dnd2-current",
