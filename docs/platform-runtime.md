@@ -433,9 +433,11 @@ canonical runtime envelope.
 `getOwnerContextData()`, `getOwnerContextValue(name, fallbackValue)` и
 `createOwnerContextMeta(extra)`. Например editor wrapper может получить
 `resourceUri` через `this.getOwnerContextValue("resourceUri")`, а активный
-context id через `this.getOwnerContextId()`. Для публикации facts wrapper может
-вызвать `this.createOwnerContextMeta({valueLength})`: helper добавит
-`target`, `contextId` и owner `contextData`.
+context id через `this.getOwnerContextId()`. Для отправки в bus base class дает
+явные helpers: `publishFact(name, meta)`, `publishOwnerContextFact(name, extra)`
+и `sendCommand(name, meta)`. `publishOwnerContextFact` добавляет `target`,
+`contextId` и owner `contextData`, а helper отправки берет `room`, `semantic`,
+`transient` из outgoing descriptor, если он объявлен.
 
 Минимальный wrapper:
 

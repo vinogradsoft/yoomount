@@ -356,13 +356,17 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return true;
     }
 
-    getResourceDescriptor() {
-        return this.createOwnerContextMeta({
+    getResourceMeta() {
+        return {
             resourceUri: this.resourceUri,
             modelUri: this.modelResourceUri,
             language: this.language,
             valueLength: this.value.length
-        });
+        };
+    }
+
+    getResourceDescriptor() {
+        return this.createOwnerContextMeta(this.getResourceMeta());
     }
 
     layoutEditor() {
@@ -378,11 +382,11 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             return false;
         }
         this.readyPublished = true;
-        return this.send(READY, this.getResourceDescriptor());
+        return this.publishOwnerContextFact(READY, this.getResourceMeta());
     }
 
     publishContentChanged() {
-        return this.send(CONTENT_CHANGED, this.getResourceDescriptor());
+        return this.publishOwnerContextFact(CONTENT_CHANGED, this.getResourceMeta());
     }
 }
 

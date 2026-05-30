@@ -207,6 +207,114 @@ describe("DomBoundExternalPlugin", () => {
         });
     });
 
+    it("publishes facts and commands through declared transport helpers", () => {
+        let sender = {
+            sendMessage: vi.fn()
+        };
+        let plugin = new ProbeDomPlugin({
+            transport: {
+                publish: {
+                    PROBE_READY: {
+                        family: "fact",
+                        room: "workspace.probe",
+                        semantic: "semantic",
+                        transient: true
+                    },
+                    PROBE_RUN: {
+                        family: "command",
+                        room: "workspace.probe",
+                        semantic: "semantic"
+                    },
+                    PROBE_MISMATCH: {
+                        family: "command",
+                        room: "workspace.probe"
+                    }
+                }
+            }
+        });
+
+        plugin.setSender(sender);
+
+        expect(plugin.publishFact("PROBE_READY", {
+            ok: true
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PROBE_READY",
+                meta: {
+                    ok: true
+                },
+                family: "fact",
+                room: "workspace.probe",
+                semantic: "semantic",
+                transient: true
+            }
+        });
+
+        expect(plugin.sendCommand("PROBE_RUN", {
+            target: {
+                pluginId: "ProbeTarget",
+                instanceId: "probe-target"
+            }
+        }, {
+            priority: 7,
+            sessionId: "session-1"
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PROBE_RUN",
+                meta: {
+                    target: {
+                        pluginId: "ProbeTarget",
+                        instanceId: "probe-target"
+                    }
+                },
+                family: "command",
+                room: "workspace.probe",
+                semantic: "semantic",
+                priority: 7,
+                sessionId: "session-1"
+            }
+        });
+
+        plugin.ownerContextChanged(null, {
+            ownerContext: {
+                tabId: "markdown-readme",
+                contextData: {
+                    resourceUri: "dev://markdown/readme.md"
+                }
+            }
+        });
+        expect(plugin.publishOwnerContextFact("PROBE_OWNER_READY", {
+            valueLength: 42
+        }, {
+            room: "workspace.probe"
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PROBE_OWNER_READY",
+                meta: {
+                    target: {
+                        pluginId: "ProbeDomPlugin",
+                        instanceId: "probe-dom-plugin"
+                    },
+                    contextId: "markdown-readme",
+                    resourceUri: "dev://markdown/readme.md",
+                    valueLength: 42
+                },
+                family: "fact",
+                room: "workspace.probe"
+            }
+        });
+
+        expect(() => plugin.publishFact("PROBE_MISMATCH")).toThrow(
+            "External plugin message PROBE_MISMATCH is declared as command and cannot be sent as fact."
+        );
+    });
+
     it("updates lifecycle context when owner context changes", () => {
         let plugin = new ProbeDomPlugin();
 

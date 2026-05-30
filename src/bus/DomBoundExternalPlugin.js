@@ -10,6 +10,14 @@ function resolveString(value) {
         : null;
 }
 
+function resolveBoolean(value) {
+    return typeof value === "boolean" ? value : null;
+}
+
+function resolveInteger(value) {
+    return Number.isInteger(value) ? value : null;
+}
+
 function resolveNativeElement(value) {
     return typeof Element !== "undefined" && value instanceof Element
         ? value
@@ -39,13 +47,41 @@ function cloneTransportHandlers(handlers = null) {
     };
 }
 
-export function createExternalRuntimeMessage(name, meta = {}) {
+export function createExternalRuntimeMessage(name, meta = {}, options = {}) {
+    let runtimeOptions = resolveObject(options) || {};
+    let body = {
+        name: name,
+        meta: resolveObject(meta) || {}
+    };
+    let family = resolveString(runtimeOptions.family);
+    let room = resolveString(runtimeOptions.room);
+    let semantic = resolveString(runtimeOptions.semantic);
+    let transient = resolveBoolean(runtimeOptions.transient);
+    let priority = resolveInteger(runtimeOptions.priority);
+    let sessionId = resolveString(runtimeOptions.sessionId);
+
+    if (family != null) {
+        body.family = family;
+    }
+    if (room != null) {
+        body.room = room;
+    }
+    if (semantic != null) {
+        body.semantic = semantic;
+    }
+    if (transient != null) {
+        body.transient = transient;
+    }
+    if (priority != null) {
+        body.priority = priority;
+    }
+    if (sessionId != null) {
+        body.sessionId = sessionId;
+    }
+
     return {
         head: "job",
-        body: {
-            name: name,
-            meta: resolveObject(meta) || {}
-        }
+        body: body
     };
 }
 
@@ -113,6 +149,12 @@ export default class DomBoundExternalPlugin {
 
     getTransportHandlers() {
         return this.transportHandlers;
+    }
+
+    getTransportMessageDescriptor(section, name) {
+        let descriptors = resolveObject(this.getTransportMessageDescriptors());
+        let scopedDescriptors = resolveObject(descriptors != null ? descriptors[section] : null);
+        return resolveObject(scopedDescriptors != null ? scopedDescriptors[name] : null);
     }
 
     getTargetMeta() {
@@ -299,8 +341,42 @@ export default class DomBoundExternalPlugin {
         return this.onLayout(this.mountedElement, this.context) !== false;
     }
 
-    send(name, meta = {}) {
-        let message = createExternalRuntimeMessage(name, meta);
+    createRuntimeMessageOptions(name, {
+        section = "publish",
+        family = null,
+        room = null,
+        semantic = null,
+        transient = null,
+        priority = null,
+        sessionId = null
+    } = {}) {
+        let descriptor = this.getTransportMessageDescriptor(section, name);
+        let descriptorFamily = resolveString(descriptor != null ? descriptor.family : null);
+        let expectedFamily = resolveString(family);
+        if (descriptorFamily != null && expectedFamily != null && descriptorFamily !== expectedFamily) {
+            throw new Error(
+                "External plugin message " + name + " is declared as " + descriptorFamily +
+                " and cannot be sent as " + expectedFamily + "."
+            );
+        }
+
+        let resolvedTransient = resolveBoolean(transient);
+        if (resolvedTransient == null) {
+            resolvedTransient = resolveBoolean(descriptor != null ? descriptor.transient : null);
+        }
+
+        return {
+            family: expectedFamily || descriptorFamily,
+            room: resolveString(room) || resolveString(descriptor != null ? descriptor.room : null),
+            semantic: resolveString(semantic) || resolveString(descriptor != null ? descriptor.semantic : null),
+            transient: resolvedTransient,
+            priority: resolveInteger(priority),
+            sessionId: resolveString(sessionId)
+        };
+    }
+
+    send(name, meta = {}, options = {}) {
+        let message = createExternalRuntimeMessage(name, meta, options);
         if (this.sender != null && typeof this.sender.sendMessage === "function") {
             this.sender.sendMessage(message);
             return true;
@@ -313,6 +389,31 @@ export default class DomBoundExternalPlugin {
         }
 
         return false;
+    }
+
+    publishFact(name, meta = {}, options = {}) {
+        return this.send(name, meta, this.createRuntimeMessageOptions(name, {
+            ...(resolveObject(options) || {}),
+            section: "publish",
+            family: "fact"
+        }));
+    }
+
+    publishOwnerContextFact(name, extra = {}, options = {}) {
+        let messageOptions = resolveObject(options) || {};
+        return this.publishFact(
+            name,
+            this.createOwnerContextMeta(extra, messageOptions.context),
+            messageOptions
+        );
+    }
+
+    sendCommand(name, meta = {}, options = {}) {
+        return this.send(name, meta, this.createRuntimeMessageOptions(name, {
+            ...(resolveObject(options) || {}),
+            section: "publish",
+            family: "command"
+        }));
     }
 
     onInit(component, context) {
