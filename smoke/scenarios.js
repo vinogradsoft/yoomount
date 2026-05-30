@@ -1306,6 +1306,8 @@
 
             let host = frame.getChildrenInRole('center')[0];
             let hiddenDescriptor = host.getHostedPluginDescriptor();
+            monitorPlugin = createMonitorPlugin();
+            runtime.bus.registerPlugin(monitorPlugin);
 
             let pluginDescription = await waitFor(function () {
                 let resolver = runtime.bus.getPluginReferenceResolver();
@@ -1315,8 +1317,6 @@
                 timeoutMs: 12000,
                 label: 'external react-like plugin registration'
             });
-            monitorPlugin = createMonitorPlugin();
-            runtime.bus.registerPlugin(monitorPlugin);
 
             let showResult = host.setVisible(true);
             let mountedElement = await waitFor(function () {

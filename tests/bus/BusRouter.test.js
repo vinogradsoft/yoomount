@@ -682,6 +682,76 @@ describe("BusRouter", () => {
         expect(subscriber.handler).toHaveBeenCalledTimes(1);
     });
 
+    it("allows fan-out subscribers to register before publishers", () => {
+        let router = new BusRouter();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic"
+            }
+        });
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            room: "workspace.topic"
+        });
+
+        router.subscribeDeclaredMessages(subscriber);
+        expect(router.getRouteTableDiagnostics()).toMatchObject({
+            routes: expect.arrayContaining([
+                expect.objectContaining({
+                    name: "TOPIC_CHANGED",
+                    routeType: "fan-out",
+                    publisher: {
+                        pluginId: null,
+                        instanceId: null
+                    },
+                    subscriberCount: 1
+                })
+            ])
+        });
+
+        router.registerPlugin(publisher);
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic",
+            payload: {
+                version: 1
+            }
+        });
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic",
+            payload: {
+                version: 1
+            }
+        });
+    });
+
+    it("prunes subscriber-created fan-out routes after the last subscriber leaves", () => {
+        let router = new BusRouter();
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            room: "workspace.topic"
+        });
+
+        router.subscribeDeclaredMessages(subscriber);
+        router.unsubscribeMessage(subscriber, "TOPIC_CHANGED", {
+            family: "fact",
+            room: "workspace.topic"
+        });
+
+        expect(router.getRouteTableDiagnostics().routeCount).toBe(0);
+        expect(() => router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic"
+        })).toThrow("Messages with the name TOPIC_CHANGED in family fact and room workspace.topic is not registered!");
+    });
+
     it("allows repeated publishers for the same fan-out route", () => {
         let router = new BusRouter();
         let firstPublisher = withRuntimeTarget(createPublishingPlugin(["TOPIC_CHANGED"], {
@@ -774,6 +844,33 @@ describe("BusRouter", () => {
         expect(() => router.subscribeDeclaredMessages(subscriber)).toThrow(
             'Plugin "BrokenSubscriber" declares subscribe message "TOPIC_CHANGED" but getTransportHandlers().subscribe["TOPIC_CHANGED"] is missing'
         );
+    });
+
+    it("rejects owner-routed subscriptions unless routing is explicit fan-out", () => {
+        let router = new BusRouter();
+        let commandSubscriber = createSubscriber("RUN_COMMAND", vi.fn(), {
+            family: "command"
+        });
+        let explicitFanOutPublisher = createPublishingPlugin(["COMMAND_OBSERVED"], {
+            COMMAND_OBSERVED: {
+                family: "command",
+                routing: "fan-out"
+            }
+        });
+        let explicitFanOutSubscriber = createSubscriber("COMMAND_OBSERVED", vi.fn(), {
+            family: "command",
+            routing: "fan-out"
+        });
+
+        expect(() => router.subscribeDeclaredMessages(commandSubscriber)).toThrow(
+            "Message RUN_COMMAND is owner routed and cannot be registered as a fan-out subscription"
+        );
+
+        router.subscribeDeclaredMessages(explicitFanOutSubscriber);
+        router.registerPlugin(explicitFanOutPublisher);
+        router.dispatch({name: "COMMAND_OBSERVED", family: "command"});
+
+        expect(explicitFanOutSubscriber.handler).toHaveBeenCalledTimes(1);
     });
 
     it("rejects owner families as published fan-out routes unless routing is explicit", () => {
@@ -1369,7 +1466,7 @@ describe("BusRouter", () => {
         });
     });
 
-    it("clears published subscriptions on unregister so a new publisher starts clean", () => {
+    it("retains fan-out subscribers across publisher unregister and later publisher registration", () => {
         let router = new BusRouter();
         let currentPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
         let nextPublisher = createPublishingPlugin(["TOPIC_CHANGED"]);
@@ -1381,7 +1478,8 @@ describe("BusRouter", () => {
         router.registerPlugin(nextPublisher);
         router.dispatch({name: "TOPIC_CHANGED", payload: {version: 3}});
 
-        expect(subscriber.handler).not.toHaveBeenCalled();
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({name: "TOPIC_CHANGED", payload: {version: 3}});
     });
 
 });

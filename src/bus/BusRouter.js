@@ -201,17 +201,26 @@ export default class BusRouter {
 
     subscribeMessage(plugin, messageName, descriptor = null) {
         assertSubscribedTransportHandler(plugin, messageName);
-        this.requireSubscriptionHub(messageName, descriptor).subscribe(
+        let routeDescriptor = this.createRouteDescriptor(messageName, descriptor);
+        this.requireSubscriptionHub(messageName, routeDescriptor, {
+            createIfMissing: true
+        }).subscribe(
             plugin,
-            this.createRouteDescriptor(messageName, descriptor)
+            routeDescriptor
         );
     }
 
     unsubscribeMessage(plugin, messageName, descriptor = null) {
-        this.requireSubscriptionHub(messageName, descriptor).unsubscribe(
+        let routeDescriptor = this.createRouteDescriptor(messageName, descriptor);
+        let match = this.resolveSubscriptionHubMatch(messageName, routeDescriptor);
+        if (!(match.route instanceof MessageSubscriptionHub)) {
+            throw new Error("Message " + messageName + " does not support subscribers");
+        }
+        match.route.unsubscribe(
             plugin,
-            this.createRouteDescriptor(messageName, descriptor)
+            routeDescriptor
         );
+        this.pruneEmptySubscriptionHub(messageName, match);
     }
 
     dispatch(message) {
@@ -331,6 +340,10 @@ export default class BusRouter {
                     retainedRoute = true;
                     continue;
                 }
+                if (this.hasSubscriptionHubSubscribers(route, descriptor.name)) {
+                    retainedRoute = true;
+                    continue;
+                }
             }
             this.deleteRoute(descriptor.name, descriptor.family, descriptor.room);
         }
@@ -342,17 +355,59 @@ export default class BusRouter {
         return publicationHub;
     }
 
-    requireSubscriptionHub(messageName, descriptor = null) {
-        let route = this.resolveRoute(
+    resolveSubscriptionHubMatch(messageName, descriptor = null) {
+        return this.resolveRouteMatch(
             messageName,
             resolveTransportMessageFamily(descriptor),
             resolveTransportMessageRoom(descriptor),
             true
         );
-        if (!(route instanceof MessageSubscriptionHub)) {
+    }
+
+    requireSubscriptionHub(messageName, descriptor = null, {createIfMissing = false} = {}) {
+        this.assertSubscribeRoutingPolicy(this.createRouteDescriptor(messageName, descriptor));
+        let match = this.resolveSubscriptionHubMatch(messageName, descriptor);
+        if (match.route instanceof MessageSubscriptionHub) {
+            return match.route;
+        }
+        if (match.route != null || createIfMissing !== true) {
             throw new Error("Message " + messageName + " does not support subscribers");
         }
-        return route;
+
+        let hub = new MessageSubscriptionHub();
+        this.setRoute(
+            messageName,
+            resolveTransportMessageFamily(descriptor),
+            resolveTransportMessageRoom(descriptor),
+            hub
+        );
+        return hub;
+    }
+
+    hasSubscriptionHubSubscribers(route, messageName = null) {
+        let diagnostics = route instanceof MessageSubscriptionHub
+        && typeof route.getSubscriptionDiagnostics === "function"
+            ? route.getSubscriptionDiagnostics(messageName)
+            : null;
+        return diagnostics != null && diagnostics.subscriberCount > 0;
+    }
+
+    pruneEmptySubscriptionHub(messageName, match = null) {
+        let route = match != null ? match.route : null;
+        if (!(route instanceof MessageSubscriptionHub)) {
+            return false;
+        }
+        if (route.getPublisherCount() > 0 || this.hasSubscriptionHubSubscribers(route, messageName)) {
+            return false;
+        }
+
+        let selected = match != null ? match.selected : null;
+        this.deleteRoute(
+            messageName,
+            selected != null ? selected.family : null,
+            selected != null ? selected.room : null
+        );
+        return true;
     }
 
     getFamilyBucket(messageName, family = null, createIfMissing = false) {
@@ -1005,6 +1060,12 @@ export default class BusRouter {
     assertAcceptRoutingPolicy(descriptor) {
         if (isFanOutMessage(descriptor)) {
             throw new Error("Message " + descriptor.name + " is fan-out routed and cannot be registered as an accepted owner route");
+        }
+    }
+
+    assertSubscribeRoutingPolicy(descriptor) {
+        if (isOwnerRoutedMessage(descriptor)) {
+            throw new Error("Message " + descriptor.name + " is owner routed and cannot be registered as a fan-out subscription");
         }
     }
 
