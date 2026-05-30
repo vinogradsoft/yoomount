@@ -679,22 +679,13 @@ export default class TabbedPane extends Container {
     }
 
     publishActiveContextChanged(contextId, previousContextId = null) {
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return false;
-        }
-
-        sender.sendMessage(createTabbedPaneFactJobMessage(TABBED_PANE_ACTIVE_CONTEXT_CHANGED, {
+        return this.publishRuntimeFact(TABBED_PANE_ACTIVE_CONTEXT_CHANGED, {
             contextId: contextId,
             previousContextId: previousContextId,
             context: this.getContextDescriptorById(contextId)
-        }, {
-            room: this.getRuntimeRoom(),
+        }, createTabbedPaneFactJobMessage, {
             priority: 1
-        }));
-        return true;
+        });
     }
 
     moveContext(sourceContextId, targetContextId, position = "before") {

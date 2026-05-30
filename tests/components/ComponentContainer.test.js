@@ -95,7 +95,9 @@ describe("Component and Container", () => {
             "getRuntimeIdentity",
             "getRuntimeContractEnvironment",
             "createRuntimeIntentMeta",
+            "createRuntimeMessageOptions",
             "requestRuntimeIntent",
+            "publishRuntimeFact",
             "getTransportMessageDescriptors",
             "getCapabilityDeclarations",
             "getCapabilityApi",
@@ -508,6 +510,50 @@ describe("Component and Container", () => {
             return "local";
         })).toBe("local");
         expect(calls).toBe(1);
+    });
+
+    it("publishes runtime facts without command target metadata", () => {
+        let component = new TestComponent();
+        let sentMessages = [];
+        let sender = {
+            sendMessage(message) {
+                sentMessages.push(message);
+            }
+        };
+        let createJobMessage = (name, meta, options = {}) => ({
+            type: "job",
+            name: name,
+            body: {
+                meta: meta,
+                room: options.room,
+                priority: options.priority
+            }
+        });
+
+        component.setRuntimeIdentity({
+            pluginId: "TestPlugin",
+            instanceId: "testPlugin",
+            room: "test.room"
+        });
+        component.setSender(sender);
+
+        expect(component.publishRuntimeFact("TEST_FACT", {
+            value: 1
+        }, createJobMessage, {
+            priority: 3
+        })).toBe(true);
+
+        expect(sentMessages).toEqual([{
+            type: "job",
+            name: "TEST_FACT",
+            body: {
+                meta: {
+                    value: 1
+                },
+                room: "test.room",
+                priority: 3
+            }
+        }]);
     });
 
     it("stores drop-zone programs by explicit template program name", () => {

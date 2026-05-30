@@ -322,6 +322,11 @@ canonical `meta.target`, uses the component runtime room, sends through the
 runtime sender when available, and executes the provided fallback when the
 component is used without runtime wiring.
 
+For observation messages, use `publishRuntimeFact(name, meta, createJobMessage,
+options)` instead of reusing request helpers. It keeps the component runtime room
+and sender behavior, but deliberately does not add `meta.target`; facts/events
+are fan-out observations whose source is handled by runtime sender context.
+
 ## Designing new components
 
 ### Design from the logical unit outward

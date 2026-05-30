@@ -226,6 +226,16 @@ export default class Component {
         };
     }
 
+    createRuntimeMessageOptions(options = {}) {
+        let input = options != null && typeof options === "object"
+            ? cloneRuntimeContractValue(options)
+            : {};
+        if (!Object.prototype.hasOwnProperty.call(input, "room")) {
+            input.room = this.getRuntimeRoom();
+        }
+        return input;
+    }
+
     requestRuntimeIntent(name, meta = {}, createJobMessage, fallback = null) {
         if (typeof createJobMessage !== "function") {
             throw new Error("Component requestRuntimeIntent requires a job message factory.");
@@ -241,9 +251,24 @@ export default class Component {
             return typeof fallback === "function" ? fallback() : false;
         }
 
-        sender.sendMessage(createJobMessage(name, messageMeta, {
-            room: this.getRuntimeRoom()
-        }));
+        sender.sendMessage(createJobMessage(name, messageMeta, this.createRuntimeMessageOptions()));
+        return true;
+    }
+
+    publishRuntimeFact(name, meta = {}, createJobMessage, options = {}) {
+        if (typeof createJobMessage !== "function") {
+            throw new Error("Component publishRuntimeFact requires a job message factory.");
+        }
+
+        let sender = this.getSender();
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return false;
+        }
+
+        let messageMeta = meta != null && typeof meta === "object"
+            ? cloneRuntimeContractValue(meta)
+            : {};
+        sender.sendMessage(createJobMessage(name, messageMeta, this.createRuntimeMessageOptions(options)));
         return true;
     }
 

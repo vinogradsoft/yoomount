@@ -22,6 +22,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("descriptor snapshots with stable ids");
         expect(contract).toContain("request helpers for user/application intent");
         expect(contract).toContain("`requestRuntimeIntent()`");
+        expect(contract).toContain("`publishRuntimeFact(name, meta, createJobMessage,");
         expect(contract).toContain("sender/target/room/fallback pattern");
         expect(contract).toContain("renderer/editor hooks");
         expect(contract).toContain("DnD extension hooks");
@@ -29,6 +30,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`getDropZoneProgram()`");
         expect(contract).toContain("Pointer hover, native drag image, threshold and ghost");
         expect(contract).toContain("canonical `meta.target`");
+        expect(contract).toContain("deliberately does not add `meta.target`");
         expect(contract).toContain("initialization-time template/role replacement");
         expect(contract).toContain("`Yoomount.theme.applyRuntimeThemeConfig(config)`");
         expect(contract).toContain("Do not make the caller walk `getChild()` chains");
