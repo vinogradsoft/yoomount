@@ -37,13 +37,23 @@ Drop zone:
 <div data-dnd-dropzone="items" data-dnd-role="items"></div>
 ```
 
+Opaque interaction zone:
+
+```html
+<div data-dnd-no-drag></div>
+```
+
 Правила:
 - `data-dnd-draggable` только включает native drag listeners на root DOM node
+- `data-dnd-no-drag` запрещает старт platform DnD из отмеченного subtree
 - `data-dnd-dropzone="items"` выбирает program через `component.getDropZoneProgram("items")`
 - `data-dnd-role="items"` задает component child role для индексов и drop
 - если `data-dnd-role` отсутствует, используется fallback `data-ym-role`
 - смена шаблона может переносить markers, но не должна менять role/program names
   без изменения component contract
+- `ExternalPluginHost` content помечается `data-dnd-no-drag`, потому что React,
+  Monaco, React Flow и похожие external runtimes сами управляют внутренними
+  pointer/drag gestures; platform DnD должен работать на shell/handle уровне
 
 ## DraggableProgram
 

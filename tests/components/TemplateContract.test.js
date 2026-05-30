@@ -270,6 +270,10 @@ describe("Template contract", () => {
             let item = new HorizontalDndItem();
             expect(getRoot(item).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(item.getDraggableProgram()).toBeTruthy();
+
+            let externalHost = new ExternalPluginHost();
+            let externalContent = getRoleElement(getRoot(externalHost), "external-plugin-content");
+            expect(externalContent.hasAttribute("data-dnd-no-drag")).toBe(true);
         } finally {
             themeManager.setTheme(previousTheme);
         }

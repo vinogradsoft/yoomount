@@ -50,6 +50,14 @@ The drag format and permission logic still come from the component's
 If it exists, `DragEngine` uses it to gate drag start behavior. If it is omitted,
 the draggable root itself remains the drag surface.
 
+### `data-dnd-no-drag`
+
+`data-dnd-no-drag` marks an interaction subtree that must not start platform
+DnD. It is intended for nested controls and opaque external plugin roots such as
+React, Monaco, React Flow, canvas or iframe-like widgets. Component shell DnD
+can still live outside this subtree through the owner component root or an
+explicit `data-dnd-draghandle`.
+
 ### `data-dnd-dropzone`
 
 `data-dnd-dropzone="name"` selects the drop-zone program through
@@ -483,7 +491,9 @@ External plugin wrappers may render any internal HTML inside
 Mounted plugins should use `ExternalPluginHost` lifecycle context
 `context.element` as their DOM root and `context.sendMessage()` for outgoing bus
 messages. Template authors may change wrappers and CSS, but must keep
-`external-plugin-content` as the clipping/projection role.
+`external-plugin-content` as the clipping/projection role. The content role must
+carry `data-dnd-no-drag` so platform DnD treats external plugin DOM as an opaque
+interaction zone by default.
 
 DOM-bound plugins must treat `onEventListeners` / `offEventListeners` as real
 DOM mount and unmount boundaries. Tab, split, panel or template changes may

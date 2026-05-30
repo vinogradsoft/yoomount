@@ -171,6 +171,8 @@ describe("Studio theme contract", () => {
             expect(root.classList.contains("cmln-external-plugin-host")).toBe(false);
             expect(getRoleElement(root, "external-plugin-content")
                 .classList.contains("studio-external-plugin-content")).toBe(true);
+            expect(getRoleElement(root, "external-plugin-content")
+                .hasAttribute("data-dnd-no-drag")).toBe(true);
         });
     });
 

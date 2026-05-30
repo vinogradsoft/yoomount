@@ -244,6 +244,50 @@ describe("DragEngine", () => {
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("program-format", "converted");
     });
 
+    it("blocks platform drag starts from no-drag subtrees", () => {
+        let engine = new DragEngine();
+        let program = new FormatDraggableProgram();
+        let dragCondition = vi.spyOn(program, "dragCondition");
+        let root = document.createElement("div");
+        let externalContent = document.createElement("section");
+        let dataTransfer = {
+            setData: vi.fn(),
+            setDragImage: vi.fn()
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        externalContent.setAttribute("data-dnd-no-drag", "");
+        externalContent.addEventListener("mousedown", (event) => event.stopPropagation());
+        root.appendChild(externalContent);
+
+        engine.detectAndInstall(component);
+
+        externalContent.dispatchEvent(new MouseEvent("mousedown", {
+            bubbles: true
+        }));
+        let event = new Event("dragstart", {
+            bubbles: true,
+            cancelable: true
+        });
+        Object.defineProperty(event, "dataTransfer", {
+            value: dataTransfer
+        });
+        root.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(dragCondition).not.toHaveBeenCalled();
+        expect(dataTransfer.setData).not.toHaveBeenCalled();
+        expect(engine.currentDragged).toBeUndefined();
+    });
+
     it("requires a non-empty draggable program name when a template marks a draggable root", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");
