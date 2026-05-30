@@ -359,7 +359,6 @@ export default class DomBoundExternalPlugin {
     componentHidden(event, context) {
         this.updateLifecycleContext(null, context);
         this.onHidden(event, this.context);
-        this.layout();
     }
 
     componentLayoutChanged(event, context) {

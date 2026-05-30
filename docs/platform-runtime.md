@@ -425,7 +425,10 @@ element без полной деактивации runtime target. Поэтом�
 ресурсами, например Monaco, должны освобождать editor/listener/cache в
 `offEventListeners` и монтироваться заново из свежего `context.element` в
 `onEventListeners`. `componentLayoutChanged(event, context)` предназначен для
-легкого relayout после reorder/resize, когда DOM root остался тем же.
+легкого relayout после reorder/resize, когда DOM root остался тем же. Скрытие
+через `componentHidden(event, context)` не вызывает relayout: layout скрытого
+DOM-bound editor-а часто видит нулевые размеры; следующий показ пройдет через
+`componentVisible(event, context)` и выполнит один relayout.
 
 Для внешних React/Vue/Monaco/React Flow wrappers есть public helper
 `Yoomount.bus.DomBoundExternalPlugin`. Он не тянет конкретный UI framework в

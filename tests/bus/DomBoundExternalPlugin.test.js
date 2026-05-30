@@ -115,7 +115,6 @@ describe("DomBoundExternalPlugin", () => {
 
         expect(plugin.calls).toEqual([
             ["hidden"],
-            ["layout", "host-retained"],
             ["visible"],
             ["layout", "host-retained"],
             ["layout", "host-retained"]
