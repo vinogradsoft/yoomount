@@ -1132,6 +1132,7 @@
         const ROOM = 'workspace.smoke.external.editor';
         const HOST_ROOM = 'workspace.smoke.external.host';
         const markdown = '# Desktop markdown smoke';
+        const MONITOR_PLUGIN_ID = 'SmokeReactLikeMonitor';
         let target = {
             pluginId: PLUGIN_ID,
             instanceId: INSTANCE_ID
@@ -1152,9 +1153,67 @@
         });
 
         let runtime = null;
+        let monitorPlugin = null;
+        let monitorEvents = [];
         let report = {
             ok: false
         };
+
+        function cloneEvent(value) {
+            try {
+                return JSON.parse(JSON.stringify(value));
+            } catch (error) {
+                return value;
+            }
+        }
+
+        function createMonitorPlugin() {
+            function handleMessage(event) {
+                monitorEvents.push(cloneEvent({
+                    name: event != null ? event.name : null,
+                    family: event != null ? event.family : null,
+                    room: event != null ? event.room : null,
+                    meta: event != null ? event.meta : null
+                }));
+                return true;
+            }
+
+            return {
+                getName() {
+                    return MONITOR_PLUGIN_ID;
+                },
+                getType() {
+                    return 'system';
+                },
+                getDefinitionDescriptor() {
+                    return {
+                        transport: {
+                            accept: {},
+                            publish: {},
+                            subscribe: {
+                                [READY_MESSAGE]: {
+                                    family: 'fact',
+                                    room: ROOM
+                                },
+                                [CONTENT_CHANGED_MESSAGE]: {
+                                    family: 'fact',
+                                    room: ROOM
+                                }
+                            }
+                        }
+                    };
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {},
+                        subscribe: {
+                            [READY_MESSAGE]: handleMessage,
+                            [CONTENT_CHANGED_MESSAGE]: handleMessage
+                        }
+                    };
+                }
+            };
+        }
 
         try {
             runtime = await bootstrap.start({
@@ -1256,6 +1315,8 @@
                 timeoutMs: 12000,
                 label: 'external react-like plugin registration'
             });
+            monitorPlugin = createMonitorPlugin();
+            runtime.bus.registerPlugin(monitorPlugin);
 
             let showResult = host.setVisible(true);
             let mountedElement = await waitFor(function () {
@@ -1302,6 +1363,20 @@
             }, {
                 timeoutMs: 8000,
                 label: 'external react-like markdown update'
+            });
+            await waitFor(function () {
+                let readyEvent = monitorEvents.find(function (event) {
+                    return event.name === READY_MESSAGE;
+                });
+                let contentChangedEvent = monitorEvents.find(function (event) {
+                    return event.name === CONTENT_CHANGED_MESSAGE;
+                });
+                return readyEvent != null && contentChangedEvent != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like published facts'
             });
 
             let contentElement = host.getHostedPluginContentElement();
@@ -1398,6 +1473,30 @@
             let createEvent = createEvents[0] || null;
             let readyEvent = readyEvents[0] || null;
             let contentChangedEvent = contentChangedEvents[0] || null;
+            let deliveredReadyEvent = monitorEvents.find(function (event) {
+                return event.name === READY_MESSAGE;
+            }) || null;
+            let deliveredContentChangedEvent = monitorEvents.find(function (event) {
+                return event.name === CONTENT_CHANGED_MESSAGE;
+            }) || null;
+            let deliveredReadyMeta = deliveredReadyEvent != null && deliveredReadyEvent.meta != null
+                ? deliveredReadyEvent.meta
+                : null;
+            let deliveredContentChangedMeta = deliveredContentChangedEvent != null && deliveredContentChangedEvent.meta != null
+                ? deliveredContentChangedEvent.meta
+                : null;
+            let deliveredReadySource = deliveredReadyMeta != null && deliveredReadyMeta.source != null
+                ? deliveredReadyMeta.source
+                : null;
+            let deliveredContentChangedSource = deliveredContentChangedMeta != null && deliveredContentChangedMeta.source != null
+                ? deliveredContentChangedMeta.source
+                : null;
+            let deliveredReadyTarget = deliveredReadyMeta != null && deliveredReadyMeta.target != null
+                ? deliveredReadyMeta.target
+                : null;
+            let deliveredContentChangedTarget = deliveredContentChangedMeta != null && deliveredContentChangedMeta.target != null
+                ? deliveredContentChangedMeta.target
+                : null;
 
             report = {
                 hiddenInitially: hiddenDescriptor.visible === false,
@@ -1418,6 +1517,26 @@
                     contentChangedEvent.sent === true &&
                     contentChangedEvent.targetPluginId === PLUGIN_ID &&
                     contentChangedEvent.targetInstanceId === INSTANCE_ID,
+                readyDelivered: deliveredReadyEvent != null,
+                contentChangedDelivered: deliveredContentChangedEvent != null,
+                readyDeliveryRouteOk: deliveredReadyEvent != null &&
+                    deliveredReadyEvent.family === 'fact' &&
+                    deliveredReadyEvent.room === ROOM,
+                contentChangedDeliveryRouteOk: deliveredContentChangedEvent != null &&
+                    deliveredContentChangedEvent.family === 'fact' &&
+                    deliveredContentChangedEvent.room === ROOM,
+                readyDeliverySourceOk: deliveredReadySource != null &&
+                    deliveredReadySource.pluginId === PLUGIN_ID &&
+                    deliveredReadySource.instanceId === INSTANCE_ID,
+                contentChangedDeliverySourceOk: deliveredContentChangedSource != null &&
+                    deliveredContentChangedSource.pluginId === PLUGIN_ID &&
+                    deliveredContentChangedSource.instanceId === INSTANCE_ID,
+                readyDeliveryTargetOk: deliveredReadyTarget != null &&
+                    deliveredReadyTarget.pluginId === PLUGIN_ID &&
+                    deliveredReadyTarget.instanceId === INSTANCE_ID,
+                contentChangedDeliveryTargetOk: deliveredContentChangedTarget != null &&
+                    deliveredContentChangedTarget.pluginId === PLUGIN_ID &&
+                    deliveredContentChangedTarget.instanceId === INSTANCE_ID,
                 opaqueDndSubtree: opaqueDndSubtree,
                 hideResult: hideResult,
                 retainedAfterHide: retainedAfterHide,
@@ -1459,6 +1578,14 @@
                 report.commandUpdated === true &&
                 report.readyPublished === true &&
                 report.contentChangedPublished === true &&
+                report.readyDelivered === true &&
+                report.contentChangedDelivered === true &&
+                report.readyDeliveryRouteOk === true &&
+                report.contentChangedDeliveryRouteOk === true &&
+                report.readyDeliverySourceOk === true &&
+                report.contentChangedDeliverySourceOk === true &&
+                report.readyDeliveryTargetOk === true &&
+                report.contentChangedDeliveryTargetOk === true &&
                 report.opaqueDndSubtree === true &&
                 report.hideResult === true &&
                 report.retainedAfterHide === true &&
@@ -1478,6 +1605,9 @@
                 report.terminateCount === 1 &&
                 report.contextTargetOk === true;
         } finally {
+            if (runtime != null && monitorPlugin != null) {
+                runtime.bus.unregisterPlugin(monitorPlugin);
+            }
             if (runtime != null && runtime.frame != null) {
                 let host = runtime.frame.getChildrenInRole('center')[0];
                 if (host != null && typeof host.setVisible === 'function' && host.isVisible()) {
