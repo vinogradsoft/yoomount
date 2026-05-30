@@ -450,6 +450,11 @@ runtime participant, есть `createCommandMeta(target, extra)` и
 `send(name, meta, options)`. `sendCommand` дополнительно требует canonical
 `meta.target.pluginId` и `meta.target.instanceId`, потому что command messages
 owner-routed и должны быть однозначны для repeated runtime instances.
+`publish` descriptor с `family: "command"` является исходящей декларацией для
+sender-а: он добавляет family/room/source и не создает fan-out route. Доставку
+такого command делает `accept` route целевого participant-а. Если command нужно
+наблюдать как широковещательное сообщение, descriptor должен явно указать
+`routing: "fan-out"`, и это уже отдельный observable contract.
 Для входящих command/subscription handlers base class дает canonical meta
 helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `getMessageMetaValue(event, name, fallbackValue)`. Они читают только
@@ -514,6 +519,10 @@ named with the `dev-` prefix.
 тем же `pluginId`, чтобы проверить, что command доставляется именно в
 `meta.target.instanceId`, а pluginId-only route для repeated owners считается
 ambiguous.
+Desktop markdown reference дополнительно проверяет обратный command-flow:
+`DevMonacoMarkdownEditor` принимает `DEV_MONACO_REQUEST_SAVE`, читает
+`saveTarget` из command meta и отправляет `DEV_MARKDOWN_SAVE_REQUESTED` через
+`sendCommandTo` с owner context, resource/model URI и текущим markdown text.
 
 Focused regression commands:
 

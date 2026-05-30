@@ -2194,7 +2194,14 @@
             instanceId: 'devMonacoMarkdownEditorSecond'
         };
         const MONITOR_PLUGIN_ID = 'DevMonacoSmokeMonitor';
+        const MONITOR_INSTANCE_ID = 'devMonacoSmokeMonitor';
+        const MONITOR_TARGET = {
+            pluginId: MONITOR_PLUGIN_ID,
+            instanceId: MONITOR_INSTANCE_ID
+        };
         const MONACO_ROOM = 'workspace.dev.monaco';
+        const REQUEST_SAVE_MESSAGE = 'DEV_MONACO_REQUEST_SAVE';
+        const SAVE_REQUESTED_MESSAGE = 'DEV_MARKDOWN_SAVE_REQUESTED';
         const READY_MESSAGE = 'DEV_MONACO_READY';
         const CONTENT_CHANGED_MESSAGE = 'DEV_MONACO_CONTENT_CHANGED';
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
@@ -2242,6 +2249,30 @@
                     meta: {
                         target: target,
                         markdown: markdown
+                    },
+                    priority: 1
+                }
+            });
+            return true;
+        }
+
+        function requestMarkdownSave(target = MONACO_TARGET, saveTarget = MONITOR_TARGET) {
+            let sender = bus != null && typeof bus.getSender === 'function'
+                ? bus.getSender()
+                : null;
+            if (sender == null || typeof sender.sendMessage !== 'function') {
+                return false;
+            }
+
+            sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: REQUEST_SAVE_MESSAGE,
+                    family: 'command',
+                    room: MONACO_ROOM,
+                    meta: {
+                        target: target,
+                        saveTarget: saveTarget
                     },
                     priority: 1
                 }
@@ -2310,13 +2341,27 @@
                 getName() {
                     return MONITOR_PLUGIN_ID;
                 },
+                getPluginId() {
+                    return MONITOR_PLUGIN_ID;
+                },
+                getInstanceId() {
+                    return MONITOR_INSTANCE_ID;
+                },
+                getRuntimeRoom() {
+                    return MONACO_ROOM;
+                },
                 getType() {
                     return 'system';
                 },
                 getDefinitionDescriptor() {
                     return {
                         transport: {
-                            accept: {},
+                            accept: {
+                                [SAVE_REQUESTED_MESSAGE]: {
+                                    family: 'command',
+                                    room: MONACO_ROOM
+                                }
+                            },
                             publish: {},
                             subscribe: {
                                 [READY_MESSAGE]: {
@@ -2333,7 +2378,9 @@
                 },
                 getTransportHandlers() {
                     return {
-                        accept: {},
+                        accept: {
+                            [SAVE_REQUESTED_MESSAGE]: handleMessage
+                        },
                         subscribe: {
                             [READY_MESSAGE]: handleMessage,
                             [CONTENT_CHANGED_MESSAGE]: handleMessage
@@ -2435,6 +2482,28 @@
                     event.meta.language === 'markdown' &&
                     Number.isInteger(event.meta.valueLength) &&
                     event.meta.valueLength > 0;
+            }) || null;
+        }
+
+        function findDeliveredSaveRequest(expectedResourceUri, expectedMarkdown) {
+            return monitorEvents.find(function (event) {
+                return event.name === SAVE_REQUESTED_MESSAGE &&
+                    event.family === 'command' &&
+                    event.room === MONACO_ROOM &&
+                    event.meta != null &&
+                    event.meta.target != null &&
+                    event.meta.target.pluginId === MONITOR_TARGET.pluginId &&
+                    event.meta.target.instanceId === MONITOR_TARGET.instanceId &&
+                    event.meta.source != null &&
+                    event.meta.source.pluginId === MONACO_TARGET.pluginId &&
+                    event.meta.source.instanceId === MONACO_TARGET.instanceId &&
+                    event.meta.contextId === MARKDOWN_CONTEXT_ID &&
+                    event.meta.resourceUri === expectedResourceUri &&
+                    event.meta.modelUri === expectedResourceUri &&
+                    event.meta.language === 'markdown' &&
+                    event.meta.markdown === expectedMarkdown &&
+                    Number.isInteger(event.meta.valueLength) &&
+                    event.meta.valueLength === expectedMarkdown.length;
             }) || null;
         }
 
@@ -2876,6 +2945,17 @@
                 label: 'desktop markdown updated content fact delivery'
             });
 
+            let sentSaveRequest = requestMarkdownSave();
+            await waitFor(function () {
+                return findDeliveredSaveRequest(UPDATED_MARKDOWN_RESOURCE_URI, THIRD_MARKDOWN) != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown save command delivery'
+            });
+            let deliveredSaveRequest = findDeliveredSaveRequest(UPDATED_MARKDOWN_RESOURCE_URI, THIRD_MARKDOWN);
+
             let layoutNotified = typeof editorShell.notifyLayoutChanged === 'function'
                 ? editorShell.notifyLayoutChanged()
                 : false;
@@ -3006,6 +3086,8 @@
                 sentThirdMarkdown: sentThirdMarkdown,
                 thirdCommandApplied: thirdCommandApplied,
                 updatedContentFactDelivered: deliveredUpdatedContentEvent != null,
+                sentSaveRequest: sentSaveRequest,
+                saveRequestDelivered: deliveredSaveRequest != null,
                 layoutNotified: layoutNotified,
                 editorShellContextOk: isExpectedEditorContext(editorShellContext, UPDATED_MARKDOWN_RESOURCE_URI),
                 editorShellContextResourceUri: editorShellContext != null && editorShellContext.contextData != null
@@ -3096,6 +3178,8 @@
                 report.sentThirdMarkdown === true &&
                 report.thirdCommandApplied === true &&
                 report.updatedContentFactDelivered === true &&
+                report.sentSaveRequest === true &&
+                report.saveRequestDelivered === true &&
                 report.layoutNotified === true &&
                 report.editorShellContextOk === true &&
                 report.pluginOwnerContextOk === true &&

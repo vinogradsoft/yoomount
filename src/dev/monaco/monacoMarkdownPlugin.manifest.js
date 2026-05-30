@@ -22,6 +22,12 @@ export default {
                 room: "workspace.dev.monaco",
                 deferredPolicy: "buffer",
                 deferredBufferLimit: 8
+            },
+            DEV_MONACO_REQUEST_SAVE: {
+                family: "command",
+                room: "workspace.dev.monaco",
+                deferredPolicy: "buffer",
+                deferredBufferLimit: 8
             }
         },
         publish: {
@@ -31,6 +37,10 @@ export default {
             },
             DEV_MONACO_CONTENT_CHANGED: {
                 family: "fact",
+                room: "workspace.dev.monaco"
+            },
+            DEV_MARKDOWN_SAVE_REQUESTED: {
+                family: "command",
                 room: "workspace.dev.monaco"
             }
         },

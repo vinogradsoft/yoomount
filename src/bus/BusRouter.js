@@ -315,6 +315,10 @@ export default class BusRouter {
 
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
+            if (isOwnerRoutedMessage(descriptor)) {
+                continue;
+            }
+
             let route = this.resolveExactRoute(descriptor.name, descriptor.family, descriptor.room);
             this.assertPublishRoutingPolicy(descriptor);
 
@@ -342,6 +346,10 @@ export default class BusRouter {
         let retainedRoute = false;
         for (let i = 0; i < routeDescriptors.length; i++) {
             let descriptor = routeDescriptors[i];
+            if (isOwnerRoutedMessage(descriptor)) {
+                continue;
+            }
+
             let route = this.resolveExactRoute(descriptor.name, descriptor.family, descriptor.room);
             if (publicationHub == null && route instanceof MessageSubscriptionHub) {
                 publicationHub = route;

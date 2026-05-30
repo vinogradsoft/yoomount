@@ -1041,12 +1041,23 @@ describe("BusRouter", () => {
         expect(explicitFanOutSubscriber.handler).toHaveBeenCalledTimes(1);
     });
 
-    it("rejects owner families as published fan-out routes unless routing is explicit", () => {
+    it("keeps owner-routed publish descriptors as sender declarations unless routing is explicit fan-out", () => {
         let router = new BusRouter();
+        let sender = {
+            sendMessage: vi.fn()
+        };
         let commandPublisher = createPublishingPlugin(["RUN_COMMAND"], {
             RUN_COMMAND: {
-                family: "command"
+                family: "command",
+                room: "workspace.commands"
             }
+        });
+        let commandTarget = withRuntimeTarget(createAcceptingPlugin("RUN_COMMAND", vi.fn(), {
+            family: "command",
+            room: "workspace.commands"
+        }), {
+            pluginId: "CommandTarget",
+            instanceId: "commandTarget"
         });
         let explicitFanOutPublisher = createPublishingPlugin(["COMMAND_OBSERVED"], {
             COMMAND_OBSERVED: {
@@ -1059,9 +1070,50 @@ describe("BusRouter", () => {
             routing: "fan-out"
         });
 
-        expect(() => router.registerPlugin(commandPublisher)).toThrow(
-            "Message RUN_COMMAND is owner routed and cannot be registered as a published fan-out route"
-        );
+        router.setSender(sender);
+        router.registerPlugin(commandTarget);
+        expect(() => router.registerPlugin(commandPublisher)).not.toThrow();
+        commandPublisher.sender.sendMessage({
+            head: "job",
+            body: {
+                name: "RUN_COMMAND",
+                meta: {
+                    target: {
+                        pluginId: "CommandTarget",
+                        instanceId: "commandTarget"
+                    },
+                    value: 1
+                }
+            }
+        });
+        router.dispatch({
+            name: "RUN_COMMAND",
+            family: "command",
+            room: "workspace.commands",
+            meta: {
+                target: {
+                    pluginId: "CommandTarget",
+                    instanceId: "commandTarget"
+                }
+            }
+        });
+
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: "RUN_COMMAND",
+                meta: {
+                    target: {
+                        pluginId: "CommandTarget",
+                        instanceId: "commandTarget"
+                    },
+                    value: 1
+                },
+                family: "command",
+                room: "workspace.commands"
+            }
+        });
+        expect(commandTarget.handler).toHaveBeenCalledTimes(1);
 
         router.registerPlugin(explicitFanOutPublisher);
         router.subscribeDeclaredMessages(subscriber);

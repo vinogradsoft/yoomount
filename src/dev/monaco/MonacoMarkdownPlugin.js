@@ -6,6 +6,8 @@ import "./monacoMarkdownPlugin.css";
 const PLUGIN_ID = "DevMonacoMarkdownEditor";
 const ROOM = "workspace.dev.monaco";
 const SET_MARKDOWN = "DEV_MONACO_SET_MARKDOWN";
+const REQUEST_SAVE = "DEV_MONACO_REQUEST_SAVE";
+const SAVE_REQUESTED = "DEV_MARKDOWN_SAVE_REQUESTED";
 const READY = "DEV_MONACO_READY";
 const CONTENT_CHANGED = "DEV_MONACO_CONTENT_CHANGED";
 
@@ -115,6 +117,9 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             accept: {
                 [SET_MARKDOWN]: {
                     family: "command"
+                },
+                [REQUEST_SAVE]: {
+                    family: "command"
                 }
             },
             publish: {
@@ -123,6 +128,9 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
                 },
                 [CONTENT_CHANGED]: {
                     family: "fact"
+                },
+                [SAVE_REQUESTED]: {
+                    family: "command"
                 }
             },
             subscribe: {}
@@ -132,7 +140,8 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     getTransportHandlers() {
         return {
             accept: {
-                [SET_MARKDOWN]: this.acceptSetMarkdown.bind(this)
+                [SET_MARKDOWN]: this.acceptSetMarkdown.bind(this),
+                [REQUEST_SAVE]: this.acceptRequestSave.bind(this)
             },
             subscribe: {}
         };
@@ -156,6 +165,31 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             this.model.setValue(value);
         }
         return true;
+    }
+
+    acceptRequestSave(event) {
+        let saveTarget = this.getMessageMetaValue(event, "saveTarget", null);
+        return this.requestSave(saveTarget);
+    }
+
+    createSaveRequestMeta() {
+        let contextId = this.getOwnerContextId();
+        let meta = {
+            ...this.getOwnerContextData(),
+            ...this.getResourceMeta(),
+            markdown: this.value
+        };
+        if (contextId != null) {
+            meta.contextId = contextId;
+        }
+        return meta;
+    }
+
+    requestSave(target = null) {
+        if (target == null || typeof target !== "object") {
+            return false;
+        }
+        return this.sendCommandTo(target, SAVE_REQUESTED, this.createSaveRequestMeta());
     }
 
     onMount(element, context) {
