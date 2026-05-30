@@ -116,9 +116,7 @@ describe("DomBoundExternalPlugin", () => {
         expect(plugin.calls).toEqual([
             ["hidden"],
             ["layout", "host-retained"],
-            ["layout", "host-retained"],
             ["visible"],
-            ["layout", "host-retained"],
             ["layout", "host-retained"],
             ["layout", "host-retained"]
         ]);
@@ -147,7 +145,6 @@ describe("DomBoundExternalPlugin", () => {
         expect(plugin.calls).toEqual([
             ["unmount", "host-first"],
             ["mount", "host-second"],
-            ["layout", "host-second"],
             ["layout", "host-second"]
         ]);
         expect(plugin.mountedElement).toBe(second);

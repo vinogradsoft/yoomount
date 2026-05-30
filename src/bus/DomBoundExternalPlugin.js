@@ -351,7 +351,7 @@ export default class DomBoundExternalPlugin {
 
     componentVisible(event, context) {
         this.updateLifecycleContext(null, context);
-        this.mount(this.context);
+        this.mount(this.context, {layout: false});
         this.onVisible(event, this.context);
         this.layout();
     }
@@ -364,7 +364,7 @@ export default class DomBoundExternalPlugin {
 
     componentLayoutChanged(event, context) {
         this.updateLifecycleContext(null, context);
-        this.mount(this.context);
+        this.mount(this.context, {layout: false});
         this.onLayoutChanged(event, this.context);
         this.layout();
     }
@@ -374,14 +374,16 @@ export default class DomBoundExternalPlugin {
         this.onOwnerContextChanged(event, this.context);
     }
 
-    mount(context = this.context) {
+    mount(context = this.context, {layout = true} = {}) {
         let element = this.resolveMountElement(context);
         if (!this.isElementMountable(element)) {
             return false;
         }
 
         if (this.mounted === true && this.mountedElement === element) {
-            this.layout();
+            if (layout === true) {
+                this.layout();
+            }
             return true;
         }
         if (this.mounted === true) {
@@ -397,7 +399,9 @@ export default class DomBoundExternalPlugin {
         }
 
         this.mounted = true;
-        this.layout();
+        if (layout === true) {
+            this.layout();
+        }
         return true;
     }
 
