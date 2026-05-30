@@ -98,25 +98,22 @@
         }
 
         getTransportMessageDescriptors() {
-            return {
+            return this.normalizeTransportDescriptors({
                 accept: {
                     [UPDATE_MESSAGE]: {
-                        family: "command",
-                        room: ROOM
+                        family: "command"
                     }
                 },
                 publish: {
                     [READY_MESSAGE]: {
-                        family: "fact",
-                        room: ROOM
+                        family: "fact"
                     },
                     [CONTENT_CHANGED_MESSAGE]: {
-                        family: "fact",
-                        room: ROOM
+                        family: "fact"
                     }
                 },
                 subscribe: {}
-            };
+            });
         }
 
         getTransportHandlers() {

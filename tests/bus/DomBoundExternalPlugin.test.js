@@ -207,6 +207,116 @@ describe("DomBoundExternalPlugin", () => {
         });
     });
 
+    it("applies plugin room to constructor and subclass transport descriptors", () => {
+        class RoomProbeDomPlugin extends ProbeDomPlugin {
+
+            getTransportMessageDescriptors() {
+                return this.normalizeTransportDescriptors({
+                    accept: {
+                        ROOM_PROBE_ACCEPT: {
+                            family: "command"
+                        }
+                    },
+                    publish: {
+                        ROOM_PROBE_FACT: {
+                            family: "fact"
+                        }
+                    },
+                    subscribe: {
+                        ROOM_PROBE_TOPIC: {
+                            family: "event"
+                        },
+                        ROOM_PROBE_GLOBAL: {
+                            family: "event",
+                            scope: "global"
+                        }
+                    }
+                });
+            }
+
+        }
+
+        let plugin = new ProbeDomPlugin({
+            room: "workspace.probe",
+            transport: {
+                accept: {
+                    PROBE_ACCEPT: {
+                        family: "command"
+                    }
+                },
+                publish: {
+                    PROBE_READY: {
+                        family: "fact"
+                    }
+                },
+                subscribe: {
+                    PROBE_TOPIC: {
+                        family: "event"
+                    },
+                    PROBE_GLOBAL: {
+                        family: "event",
+                        scope: "global"
+                    }
+                }
+            }
+        });
+        let roomProbe = new RoomProbeDomPlugin({
+            room: "workspace.subclass"
+        });
+
+        expect(plugin.getRuntimeRoom()).toBe("workspace.probe");
+        expect(plugin.getTransportMessageDescriptors()).toEqual({
+            accept: {
+                PROBE_ACCEPT: {
+                    family: "command",
+                    room: "workspace.probe"
+                }
+            },
+            publish: {
+                PROBE_READY: {
+                    family: "fact",
+                    room: "workspace.probe"
+                }
+            },
+            subscribe: {
+                PROBE_TOPIC: {
+                    family: "event",
+                    room: "workspace.probe",
+                    scope: "exact"
+                },
+                PROBE_GLOBAL: {
+                    family: "event",
+                    scope: "global"
+                }
+            }
+        });
+        expect(roomProbe.getTransportMessageDescriptors()).toEqual({
+            accept: {
+                ROOM_PROBE_ACCEPT: {
+                    family: "command",
+                    room: "workspace.subclass"
+                }
+            },
+            publish: {
+                ROOM_PROBE_FACT: {
+                    family: "fact",
+                    room: "workspace.subclass"
+                }
+            },
+            subscribe: {
+                ROOM_PROBE_TOPIC: {
+                    family: "event",
+                    room: "workspace.subclass",
+                    scope: "exact"
+                },
+                ROOM_PROBE_GLOBAL: {
+                    family: "event",
+                    scope: "global"
+                }
+            }
+        });
+    });
+
     it("publishes facts and commands through declared transport helpers", () => {
         let sender = {
             sendMessage: vi.fn()

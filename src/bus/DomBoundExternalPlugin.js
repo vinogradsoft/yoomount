@@ -1,3 +1,5 @@
+import {normalizeRuntimeTransportDescriptors} from "./RuntimePluginContract";
+
 function resolveObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value)
         ? value
@@ -30,12 +32,13 @@ function hasOwn(value, propertyName) {
         && Object.prototype.hasOwnProperty.call(value, propertyName);
 }
 
-function cloneTransportDescriptors(descriptors = null) {
-    let source = resolveObject(descriptors) || {};
-    return {
-        accept: resolveObject(source.accept) || {},
-        publish: resolveObject(source.publish) || {},
-        subscribe: resolveObject(source.subscribe) || {}
+function normalizeExternalTransportDescriptors(descriptors = null, room = null) {
+    return normalizeRuntimeTransportDescriptors(resolveObject(descriptors) || {}, {
+        room: room
+    }) || {
+        accept: {},
+        publish: {},
+        subscribe: {}
     };
 }
 
@@ -106,7 +109,7 @@ export default class DomBoundExternalPlugin {
         this.html = typeof html === "string" ? html : "";
         this.room = resolveString(room);
         this.instanceId = resolveString(instanceId);
-        this.transportDescriptors = cloneTransportDescriptors(transport);
+        this.transportDescriptors = normalizeExternalTransportDescriptors(transport, this.room);
         this.transportHandlers = cloneTransportHandlers(handlers);
         this.context = null;
         this.component = null;
@@ -135,6 +138,10 @@ export default class DomBoundExternalPlugin {
         return this.room;
     }
 
+    getRuntimeRoom() {
+        return this.getRoom();
+    }
+
     setSender(sender = null) {
         this.sender = sender || null;
     }
@@ -149,6 +156,12 @@ export default class DomBoundExternalPlugin {
 
     getTransportHandlers() {
         return this.transportHandlers;
+    }
+
+    normalizeTransportDescriptors(descriptors = null, {
+        room = this.getRoom()
+    } = {}) {
+        return normalizeExternalTransportDescriptors(descriptors, room);
     }
 
     getTransportMessageDescriptor(section, name) {

@@ -111,25 +111,22 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     getTransportMessageDescriptors() {
-        return {
+        return this.normalizeTransportDescriptors({
             accept: {
                 [SET_MARKDOWN]: {
-                    family: "command",
-                    room: ROOM
+                    family: "command"
                 }
             },
             publish: {
                 [READY]: {
-                    family: "fact",
-                    room: ROOM
+                    family: "fact"
                 },
                 [CONTENT_CHANGED]: {
-                    family: "fact",
-                    room: ROOM
+                    family: "fact"
                 }
             },
             subscribe: {}
-        };
+        });
     }
 
     getTransportHandlers() {

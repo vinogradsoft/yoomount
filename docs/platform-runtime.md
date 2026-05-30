@@ -424,8 +424,8 @@ core, но дает образцовый lifecycle skeleton: mount происх�
 `context.element.isConnected === true`, `offEventListeners` выполняет DOM-bound
 unmount, `componentVisible` / `componentHidden` не уничтожают runtime, а
 `componentLayoutChanged` вызывает relayout/remount если DOM root сменился.
-Исходящие сообщения можно отправлять через `send(name, meta)`, который строит
-canonical runtime envelope.
+Низкоуровневый `send(name, meta)` строит canonical runtime envelope, но для
+обычной работы wrapper должен использовать intent helpers ниже.
 
 Чтобы wrappers не обходили component parent tree и не парсили lifecycle object
 вручную, `DomBoundExternalPlugin` дает helper API:
@@ -443,6 +443,10 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `getMessageMetaValue(event, name, fallbackValue)`. Они читают только
 `event.meta` или raw `event.body.meta`; `event.payload` не является fallback
 для command contract.
+`room` в constructor считается runtime/default transport room. Для subclasses,
+которые переопределяют `getTransportMessageDescriptors()`, есть
+`this.normalizeTransportDescriptors(...)`: он добавляет default room к
+`accept`/`publish`/`subscribe`, кроме descriptors со `scope: "global"`.
 
 Минимальный wrapper:
 
@@ -453,13 +457,24 @@ class ReactEditorPlugin extends Yoomount.bus.DomBoundExternalPlugin {
             pluginId: "ReactEditor",
             title: "React editor",
             instanceId: context.instanceId,
+            room: "workspace.react.editor",
             html: '<section class="react-editor-root"></section>'
+        });
+    }
+
+    getTransportMessageDescriptors() {
+        return this.normalizeTransportDescriptors({
+            publish: {
+                REACT_EDITOR_READY: {
+                    family: "fact"
+                }
+            }
         });
     }
 
     onMount(element) {
         this.root = ReactDOM.createRoot(element);
-        this.root.render(<Editor onReady={() => this.send("REACT_EDITOR_READY", {
+        this.root.render(<Editor onReady={() => this.publishFact("REACT_EDITOR_READY", {
             target: this.getTargetMeta()
         })}/>);
     }
