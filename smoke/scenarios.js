@@ -3120,6 +3120,10 @@
                 monacoRoomRoutes: monacoRoomRow != null ? monacoRoomRow.routes : null,
                 monacoRoomPlugins: monacoRoomRow != null ? monacoRoomRow.plugins : null,
                 monacoRoomDeferred: monacoRoomRow != null ? monacoRoomRow.deferred : null,
+                monacoRoomPublishDeclarations: monacoRoomRow != null ? monacoRoomRow.publishDeclarations : null,
+                monacoRoomOwnerPublishDeclarations: monacoRoomRow != null
+                    ? monacoRoomRow.ownerPublishDeclarations
+                    : null,
                 ok: false
             };
 
@@ -3187,6 +3191,10 @@
                 report.expectedRoomsPresent === true &&
                 Number.isInteger(report.monacoRoomRoutes) &&
                 report.monacoRoomRoutes > 0 &&
+                Number.isInteger(report.monacoRoomPublishDeclarations) &&
+                report.monacoRoomPublishDeclarations > 0 &&
+                Number.isInteger(report.monacoRoomOwnerPublishDeclarations) &&
+                report.monacoRoomOwnerPublishDeclarations > 0 &&
                 (
                     (Number.isInteger(report.monacoRoomPlugins) && report.monacoRoomPlugins > 0) ||
                     (Number.isInteger(report.monacoRoomDeferred) && report.monacoRoomDeferred > 0)

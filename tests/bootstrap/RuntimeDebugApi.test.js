@@ -789,7 +789,13 @@ describe("RuntimeDebugApi", () => {
                 name: "ReactEditor",
                 instanceId: "reactEditor",
                 room: "workspace.editor.host",
-                type: "external"
+                type: "external",
+                publish: {
+                    REACT_EDITOR_REQUEST_SAVE: {
+                        family: "command",
+                        room: "workspace.editor.host"
+                    }
+                }
             })
         ];
         let deferredEndpoint = {
@@ -923,6 +929,12 @@ describe("RuntimeDebugApi", () => {
             subscriptionRouteCount: 2,
             subscriberCount: 2,
             broadSubscriptionCount: 2,
+            transportDeclarationCount: 3,
+            transportAcceptCount: 1,
+            transportPublishCount: 2,
+            transportSubscribeCount: 0,
+            ownerPublishCount: 1,
+            fanOutPublishCount: 1,
             unscopedRoomKey: "__unscoped__",
             routeTable: {
                 routeCount: 2,
@@ -949,7 +961,23 @@ describe("RuntimeDebugApi", () => {
             subscribers: 0,
             broadSubscriptions: 0,
             branchSubscriptions: 0,
-            globalSubscriptions: 0
+            globalSubscriptions: 0,
+            acceptDeclarations: 0,
+            publishDeclarations: 1,
+            ownerPublishDeclarations: 0,
+            fanOutPublishDeclarations: 1,
+            subscribeDeclarations: 0
+        });
+        expect(rowsByKey["workspace.editor.host"]).toMatchObject({
+            components: 1,
+            plugins: 1,
+            deferred: 1,
+            routes: 0,
+            acceptDeclarations: 1,
+            publishDeclarations: 1,
+            ownerPublishDeclarations: 1,
+            fanOutPublishDeclarations: 0,
+            subscribeDeclarations: 0
         });
         expect(rowsByKey["workspace.left"]).toMatchObject({
             components: 0,
@@ -1019,7 +1047,38 @@ describe("RuntimeDebugApi", () => {
             })],
             plugins: [expect.objectContaining({
                 pluginId: "ReactEditor",
-                pluginType: "external"
+                pluginType: "external",
+                transport: {
+                    accept: [],
+                    subscribe: [],
+                    publish: ["REACT_EDITOR_REQUEST_SAVE"]
+                },
+                transportDescriptors: expect.objectContaining({
+                    publish: expect.objectContaining({
+                        REACT_EDITOR_REQUEST_SAVE: {
+                            family: "command",
+                            room: "workspace.editor.host"
+                        }
+                    })
+                })
+            })],
+            transportDeclarations: [expect.objectContaining({
+                sourceType: "plugin",
+                pluginId: "ReactEditor",
+                instanceId: "reactEditor",
+                section: "publish",
+                name: "REACT_EDITOR_REQUEST_SAVE",
+                family: "command",
+                room: "workspace.editor.host",
+                ownerRouted: true,
+                fanOutRouted: false
+            }), expect.objectContaining({
+                sourceType: "deferred",
+                pluginId: "LazyOutline",
+                instanceId: "lazyOutline",
+                section: "accept",
+                name: "OUTLINE_REFRESH",
+                family: "command"
             })],
             deferred: [expect.objectContaining({
                 pluginId: "LazyOutline",

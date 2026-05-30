@@ -1,5 +1,9 @@
 import {createPluginRuntimeDebugApi} from "./PluginRuntimeDebugApi";
 import {UNSCOPED_ROUTE_KEY} from "../bus/RoomPath";
+import {
+    isFanOutMessage,
+    isOwnerRoutedMessage
+} from "../bus/MessageRoutingPolicy";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -56,9 +60,15 @@ function createRoomMapBucket(room = null) {
         subscriptionRouteCount: 0,
         subscriberCount: 0,
         broadSubscriptionCount: 0,
+        transportAcceptCount: 0,
+        transportPublishCount: 0,
+        transportSubscribeCount: 0,
+        ownerPublishCount: 0,
+        fanOutPublishCount: 0,
         components: [],
         plugins: [],
         deferred: [],
+        transportDeclarations: [],
         routes: [],
         subscriptions: []
     };
@@ -207,6 +217,9 @@ function createPluginRoomMapEntry(descriptor = null) {
         ready: descriptor != null && typeof descriptor.ready === "boolean" ? descriptor.ready : null,
         lifecycle: descriptor != null && descriptor.lifecycle != null ? descriptor.lifecycle : null,
         transport: descriptor != null && descriptor.transport != null ? descriptor.transport : null,
+        transportDescriptors: descriptor != null && descriptor.transportDescriptors != null
+            ? descriptor.transportDescriptors
+            : null,
         capabilities: Array.isArray(descriptor != null ? descriptor.capabilities : null)
             ? descriptor.capabilities
             : []
@@ -349,6 +362,84 @@ function countSubscriptionsByScope(subscriptions = [], scope) {
         : 0;
 }
 
+function resolveTransportSectionMap(entry = null, sectionName = "") {
+    let transportDescriptors = entry != null && entry.transportDescriptors != null &&
+        typeof entry.transportDescriptors === "object"
+        ? entry.transportDescriptors
+        : null;
+    let descriptorSection = transportDescriptors != null &&
+        transportDescriptors[sectionName] != null &&
+        typeof transportDescriptors[sectionName] === "object"
+        ? transportDescriptors[sectionName]
+        : null;
+    if (descriptorSection != null) {
+        return descriptorSection;
+    }
+
+    let transport = entry != null && entry.transport != null && typeof entry.transport === "object"
+        ? entry.transport
+        : null;
+    let names = transport != null && Array.isArray(transport[sectionName])
+        ? transport[sectionName]
+        : [];
+    let result = {};
+    for (let i = 0; i < names.length; i++) {
+        let name = resolveNonEmptyString(names[i]);
+        if (name != null) {
+            result[name] = {};
+        }
+    }
+    return result;
+}
+
+function createTransportDeclarationEntries(entry = null, sourceType = null) {
+    let result = [];
+    let sections = ["accept", "publish", "subscribe"];
+    for (let s = 0; s < sections.length; s++) {
+        let sectionName = sections[s];
+        let section = resolveTransportSectionMap(entry, sectionName);
+        for (let name of Object.getOwnPropertyNames(section)) {
+            let descriptor = section[name] != null && typeof section[name] === "object"
+                ? section[name]
+                : {};
+            let room = resolveNonEmptyString(descriptor.room) || resolveNonEmptyString(entry != null ? entry.room : null);
+            let family = resolveNonEmptyString(descriptor.family);
+            result.push({
+                sourceType: sourceType,
+                pluginId: entry != null ? resolveNonEmptyString(entry.pluginId) : null,
+                instanceId: entry != null ? resolveNonEmptyString(entry.instanceId) : null,
+                section: sectionName,
+                name: name,
+                family: family,
+                room: room,
+                roomKey: resolveRoomKey(room),
+                ownerRouted: isOwnerRoutedMessage(descriptor),
+                fanOutRouted: isFanOutMessage(descriptor)
+            });
+        }
+    }
+    return result;
+}
+
+function addTransportDeclarationCounts(bucket, declaration = null) {
+    if (declaration == null || typeof declaration !== "object") {
+        return;
+    }
+    if (declaration.section === "accept") {
+        bucket.transportAcceptCount++;
+    } else if (declaration.section === "publish") {
+        bucket.transportPublishCount++;
+        if (declaration.ownerRouted === true) {
+            bucket.ownerPublishCount++;
+        }
+        if (declaration.fanOutRouted === true) {
+            bucket.fanOutPublishCount++;
+        }
+    } else if (declaration.section === "subscribe") {
+        bucket.transportSubscribeCount++;
+    }
+}
+
 function createRoomMapRow(room = null) {
     return {
         room: room != null ? room.room : null,
@@ -363,7 +454,12 @@ function createRoomMapRow(room = null) {
         subscribers: resolveDiagnosticSummaryNumber(room, "subscriberCount"),
         broadSubscriptions: resolveDiagnosticSummaryNumber(room, "broadSubscriptionCount"),
         branchSubscriptions: countSubscriptionsByScope(room != null ? room.subscriptions : null, "branch"),
-        globalSubscriptions: countSubscriptionsByScope(room != null ? room.subscriptions : null, "global")
+        globalSubscriptions: countSubscriptionsByScope(room != null ? room.subscriptions : null, "global"),
+        acceptDeclarations: resolveDiagnosticSummaryNumber(room, "transportAcceptCount"),
+        publishDeclarations: resolveDiagnosticSummaryNumber(room, "transportPublishCount"),
+        ownerPublishDeclarations: resolveDiagnosticSummaryNumber(room, "ownerPublishCount"),
+        fanOutPublishDeclarations: resolveDiagnosticSummaryNumber(room, "fanOutPublishCount"),
+        subscribeDeclarations: resolveDiagnosticSummaryNumber(room, "transportSubscribeCount")
     };
 }
 
@@ -373,6 +469,7 @@ export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
     let pluginEntries = collectPluginRoomMapEntries(getRuntime);
     let deferredEntries = collectDeferredRoomMapEntries(getRuntime);
     let routeEntries = collectRouteRoomMapEntries(getRuntime);
+    let transportDeclarationEntries = [];
 
     for (let i = 0; i < componentEntries.length; i++) {
         let entry = componentEntries[i];
@@ -385,12 +482,20 @@ export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
         let bucket = getRoomMapBucket(buckets, entry.room);
         bucket.plugins.push(entry);
         bucket.pluginCount++;
+        transportDeclarationEntries.push(...createTransportDeclarationEntries(entry, "plugin"));
     }
     for (let i = 0; i < deferredEntries.length; i++) {
         let entry = deferredEntries[i];
         let bucket = getRoomMapBucket(buckets, entry.room);
         bucket.deferred.push(entry);
         bucket.deferredCount++;
+        transportDeclarationEntries.push(...createTransportDeclarationEntries(entry, "deferred"));
+    }
+    for (let i = 0; i < transportDeclarationEntries.length; i++) {
+        let entry = transportDeclarationEntries[i];
+        let bucket = getRoomMapBucket(buckets, entry.room);
+        bucket.transportDeclarations.push(entry);
+        addTransportDeclarationCounts(bucket, entry);
     }
     for (let i = 0; i < routeEntries.routes.length; i++) {
         let entry = routeEntries.routes[i];
@@ -413,6 +518,11 @@ export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
     let subscriptionRouteCount = routeEntries.subscriptions.length;
     let subscriberCount = routeEntries.subscriptions.reduce((count, entry) => count + entry.subscriberCount, 0);
     let broadSubscriptionCount = routeEntries.subscriptions.filter((entry) => isBroadSubscription(entry)).length;
+    let transportAcceptCount = rooms.reduce((count, room) => count + room.transportAcceptCount, 0);
+    let transportPublishCount = rooms.reduce((count, room) => count + room.transportPublishCount, 0);
+    let transportSubscribeCount = rooms.reduce((count, room) => count + room.transportSubscribeCount, 0);
+    let ownerPublishCount = rooms.reduce((count, room) => count + room.ownerPublishCount, 0);
+    let fanOutPublishCount = rooms.reduce((count, room) => count + room.fanOutPublishCount, 0);
 
     return {
         roomCount: rooms.length,
@@ -423,6 +533,12 @@ export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
         subscriptionRouteCount: subscriptionRouteCount,
         subscriberCount: subscriberCount,
         broadSubscriptionCount: broadSubscriptionCount,
+        transportDeclarationCount: transportDeclarationEntries.length,
+        transportAcceptCount: transportAcceptCount,
+        transportPublishCount: transportPublishCount,
+        transportSubscribeCount: transportSubscribeCount,
+        ownerPublishCount: ownerPublishCount,
+        fanOutPublishCount: fanOutPublishCount,
         unscopedRoomKey: UNSCOPED_ROUTE_KEY,
         routeTable: routeEntries.routeTable != null
             ? {

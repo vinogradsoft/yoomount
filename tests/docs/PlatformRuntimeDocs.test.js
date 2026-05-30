@@ -62,6 +62,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("component instances, runtime");
         expect(contract).toContain("deferred/surrogate endpoints");
         expect(contract).toContain("external host handoff");
+        expect(contract).toContain("`acceptDeclarations`");
+        expect(contract).toContain("`ownerPublishDeclarations`");
+        expect(contract).toContain("`publish.command` не создает route");
         expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`");
     });
 
