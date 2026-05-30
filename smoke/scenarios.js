@@ -1654,7 +1654,10 @@
             pluginId: 'DevMonacoMarkdownEditor',
             instanceId: 'devMonacoMarkdownEditor'
         };
+        const MONITOR_PLUGIN_ID = 'DevMonacoSmokeMonitor';
         const MONACO_ROOM = 'workspace.dev.monaco';
+        const READY_MESSAGE = 'DEV_MONACO_READY';
+        const CONTENT_CHANGED_MESSAGE = 'DEV_MONACO_CONTENT_CHANGED';
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
         const MARKDOWN_RESOURCE_URI = 'dev://markdown/reference.md';
         const UPDATED_MARKDOWN_RESOURCE_URI = 'dev://markdown/renamed.md';
@@ -1670,6 +1673,8 @@
             : await getDebugBus();
         let workspaceTabs = null;
         let editorShell = null;
+        let monitorPlugin = null;
+        let monitorEvents = [];
         let originalActiveContextId = null;
         let report = {
             ok: false
@@ -1697,6 +1702,62 @@
                 }
             });
             return true;
+        }
+
+        function cloneEvent(value) {
+            try {
+                return JSON.parse(JSON.stringify(value));
+            } catch (error) {
+                return value;
+            }
+        }
+
+        function createMonitorPlugin() {
+            function handleMessage(event) {
+                monitorEvents.push(cloneEvent({
+                    name: event != null ? event.name : null,
+                    family: event != null ? event.family : null,
+                    room: event != null ? event.room : null,
+                    meta: event != null ? event.meta : null
+                }));
+                return true;
+            }
+
+            return {
+                getName() {
+                    return MONITOR_PLUGIN_ID;
+                },
+                getType() {
+                    return 'system';
+                },
+                getDefinitionDescriptor() {
+                    return {
+                        transport: {
+                            accept: {},
+                            publish: {},
+                            subscribe: {
+                                [READY_MESSAGE]: {
+                                    family: 'fact',
+                                    room: MONACO_ROOM
+                                },
+                                [CONTENT_CHANGED_MESSAGE]: {
+                                    family: 'fact',
+                                    room: MONACO_ROOM
+                                }
+                            }
+                        }
+                    };
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {},
+                        subscribe: {
+                            [READY_MESSAGE]: handleMessage,
+                            [CONTENT_CHANGED_MESSAGE]: handleMessage
+                        }
+                    };
+                }
+            };
         }
 
         function resolveHostedPlugin(host) {
@@ -1758,6 +1819,27 @@
                 descriptor.valueLength > 0;
         }
 
+        function findDeliveredMonacoFact(name, expectedResourceUri) {
+            return monitorEvents.find(function (event) {
+                return event.name === name &&
+                    event.family === 'fact' &&
+                    event.room === MONACO_ROOM &&
+                    event.meta != null &&
+                    event.meta.target != null &&
+                    event.meta.target.pluginId === MONACO_TARGET.pluginId &&
+                    event.meta.target.instanceId === MONACO_TARGET.instanceId &&
+                    event.meta.source != null &&
+                    event.meta.source.pluginId === MONACO_TARGET.pluginId &&
+                    event.meta.source.instanceId === MONACO_TARGET.instanceId &&
+                    event.meta.contextId === MARKDOWN_CONTEXT_ID &&
+                    event.meta.resourceUri === expectedResourceUri &&
+                    event.meta.modelUri === expectedResourceUri &&
+                    event.meta.language === 'markdown' &&
+                    Number.isInteger(event.meta.valueLength) &&
+                    event.meta.valueLength > 0;
+            }) || null;
+        }
+
         try {
             let splitRef = await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split');
             let workspaceTabsRef = await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs');
@@ -1769,6 +1851,11 @@
             let previewTabs = previewTabsRef.component;
             editorShell = editorShellRef.component;
             let host = hostRef.component;
+
+            monitorPlugin = createMonitorPlugin();
+            if (bus != null && typeof bus.registerPlugin === 'function') {
+                bus.registerPlugin(monitorPlugin);
+            }
 
             originalActiveContextId = typeof workspaceTabs.getActiveContextId === 'function'
                 ? workspaceTabs.getActiveContextId()
@@ -1823,6 +1910,14 @@
                 timeoutMs: 16000,
                 label: 'desktop markdown monaco mount'
             });
+            await waitFor(function () {
+                return findDeliveredMonacoFact(READY_MESSAGE, MARKDOWN_RESOURCE_URI) != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown ready fact delivery'
+            });
             let mountedElement = plugin.mountedElement;
             let hostElement = typeof host.getHostedPluginElement === 'function'
                 ? host.getHostedPluginElement()
@@ -1840,6 +1935,14 @@
             });
             let firstCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === FIRST_MARKDOWN;
+            await waitFor(function () {
+                return findDeliveredMonacoFact(CONTENT_CHANGED_MESSAGE, MARKDOWN_RESOURCE_URI) != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown initial content fact delivery'
+            });
 
             let smokeNotes = new yoomount.components.TopBar();
             if (typeof smokeNotes.setComponentConfigName === 'function') {
@@ -1951,6 +2054,14 @@
             });
             let thirdCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === THIRD_MARKDOWN;
+            await waitFor(function () {
+                return findDeliveredMonacoFact(CONTENT_CHANGED_MESSAGE, UPDATED_MARKDOWN_RESOURCE_URI) != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown updated content fact delivery'
+            });
 
             let layoutNotified = typeof editorShell.notifyLayoutChanged === 'function'
                 ? editorShell.notifyLayoutChanged()
@@ -1962,6 +2073,12 @@
             let pluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
                 ? plugin.getResourceDescriptor()
                 : null;
+            let deliveredReadyEvent = findDeliveredMonacoFact(READY_MESSAGE, MARKDOWN_RESOURCE_URI);
+            let deliveredInitialContentEvent = findDeliveredMonacoFact(CONTENT_CHANGED_MESSAGE, MARKDOWN_RESOURCE_URI);
+            let deliveredUpdatedContentEvent = findDeliveredMonacoFact(
+                CONTENT_CHANGED_MESSAGE,
+                UPDATED_MARKDOWN_RESOURCE_URI
+            );
             let rows = getRoomMapRows();
             let monacoRoomRow = getRoomRow(rows, MONACO_ROOM);
             let expectedRooms = [
@@ -2004,8 +2121,10 @@
                 pluginInstanceId: pluginDescription.instanceId,
                 pluginMounted: plugin.mounted === true,
                 readyPublished: plugin.readyPublished === true,
+                readyFactDelivered: deliveredReadyEvent != null,
                 sentFirstMarkdown: sentFirstMarkdown,
                 firstCommandApplied: firstCommandApplied,
+                initialContentFactDelivered: deliveredInitialContentEvent != null,
                 selectedOther: selectedOther,
                 editorShellHiddenWhileOtherContext: editorShellHiddenWhileOtherContext,
                 retainedWhileHidden: retainedWhileHidden,
@@ -2019,6 +2138,7 @@
                 resourceContextUpdated: resourceContextUpdated,
                 sentThirdMarkdown: sentThirdMarkdown,
                 thirdCommandApplied: thirdCommandApplied,
+                updatedContentFactDelivered: deliveredUpdatedContentEvent != null,
                 layoutNotified: layoutNotified,
                 editorShellContextOk: isExpectedEditorContext(editorShellContext, UPDATED_MARKDOWN_RESOURCE_URI),
                 editorShellContextResourceUri: editorShellContext != null && editorShellContext.contextData != null
@@ -2069,8 +2189,10 @@
                 report.pluginInstanceId === MONACO_TARGET.instanceId &&
                 report.pluginMounted === true &&
                 report.readyPublished === true &&
+                report.readyFactDelivered === true &&
                 report.sentFirstMarkdown === true &&
                 report.firstCommandApplied === true &&
+                report.initialContentFactDelivered === true &&
                 report.selectedOther === true &&
                 report.editorShellHiddenWhileOtherContext === true &&
                 report.retainedWhileHidden === true &&
@@ -2084,6 +2206,7 @@
                 report.resourceContextUpdated === true &&
                 report.sentThirdMarkdown === true &&
                 report.thirdCommandApplied === true &&
+                report.updatedContentFactDelivered === true &&
                 report.layoutNotified === true &&
                 report.editorShellContextOk === true &&
                 report.pluginOwnerContextOk === true &&
@@ -2096,6 +2219,9 @@
                     (Number.isInteger(report.monacoRoomDeferred) && report.monacoRoomDeferred > 0)
                 );
         } finally {
+            if (bus != null && monitorPlugin != null && typeof bus.unregisterPlugin === 'function') {
+                bus.unregisterPlugin(monitorPlugin);
+            }
             if (workspaceTabs != null) {
                 if (typeof workspaceTabs.hasContext === 'function'
                     && workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID)
