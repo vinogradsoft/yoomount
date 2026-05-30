@@ -2371,10 +2371,22 @@ describe("PlatformBootstrap", () => {
         let runtime = bootstrap.bootstrap(new RuntimeConfig({
             jsonObject: jsonObject
         }));
-        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
-        let previewTabs = rootSplit.getPaneComponents("preview")[0];
-        let inspectorPalettes = rootSplit.getPaneComponents("inspector")[0];
-        let footerTabs = runtime.frame.getChildrenInRole("bottom")[0];
+        let rootSplit = runtime.frame.getChildByRuntimeTarget({
+            pluginId: "AltWorkspaceSplit",
+            instanceId: "altWorkspaceSplit"
+        }, "center");
+        let previewTabs = rootSplit.getChildByRuntimeTarget({
+            pluginId: "PreviewTabs",
+            instanceId: "previewTabs"
+        }, "preview");
+        let inspectorPalettes = rootSplit.getChildByRuntimeTarget({
+            pluginId: "InspectorPalettes",
+            instanceId: "inspectorPalettes"
+        }, "inspector");
+        let footerTabs = runtime.frame.getChildByRuntimeTarget({
+            pluginId: "FooterTabs",
+            instanceId: "footerTabs"
+        }, "bottom");
         let exported = runtime.frame.toConfig();
         let exportedComponents = collectComponentNodes(exported).map((node) => node.component);
         let debugApi = createRuntimeDebugApi(() => runtime);

@@ -1369,14 +1369,30 @@
                 label: 'alternate product shell smoke frame'
             });
 
-            let rootSplit = frame.getChildrenInRole('center')[0] || null;
-            let previewTabs = rootSplit != null && typeof rootSplit.getPaneComponents === 'function'
-                ? rootSplit.getPaneComponents('preview')[0] || null
+            let rootSplit = frame != null && typeof frame.getChildByRuntimeTarget === 'function'
+                ? frame.getChildByRuntimeTarget({
+                    pluginId: 'AltWorkspaceSplit',
+                    instanceId: 'altWorkspaceSplit'
+                }, 'center')
                 : null;
-            let inspectorPalettes = rootSplit != null && typeof rootSplit.getPaneComponents === 'function'
-                ? rootSplit.getPaneComponents('inspector')[0] || null
+            let previewTabs = rootSplit != null && typeof rootSplit.getChildByRuntimeTarget === 'function'
+                ? rootSplit.getChildByRuntimeTarget({
+                    pluginId: 'PreviewTabs',
+                    instanceId: 'previewTabs'
+                }, 'preview')
                 : null;
-            let footerTabs = frame.getChildrenInRole('bottom')[0] || null;
+            let inspectorPalettes = rootSplit != null && typeof rootSplit.getChildByRuntimeTarget === 'function'
+                ? rootSplit.getChildByRuntimeTarget({
+                    pluginId: 'InspectorPalettes',
+                    instanceId: 'inspectorPalettes'
+                }, 'inspector')
+                : null;
+            let footerTabs = frame != null && typeof frame.getChildByRuntimeTarget === 'function'
+                ? frame.getChildByRuntimeTarget({
+                    pluginId: 'FooterTabs',
+                    instanceId: 'footerTabs'
+                }, 'bottom')
+                : null;
             let exported = frame != null && typeof frame.toConfig === 'function'
                 ? frame.toConfig()
                 : null;
