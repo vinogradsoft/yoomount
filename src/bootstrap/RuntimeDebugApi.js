@@ -7,6 +7,8 @@ import {
     isAmbiguousPluginReference
 } from "./PluginDebugReferenceGuards";
 import {
+    createRuntimeComponentTreeDiagnostics,
+    createRuntimeComponentTreeRows,
     createRuntimeRoomMapDiagnostics,
     createRuntimeRoomMapRows
 } from "./RuntimeRoomMapDiagnostics";
@@ -488,6 +490,12 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getRouteTableDiagnostics() {
             return resolveRouteTableDiagnostics(getRuntime);
+        },
+        getComponentTree() {
+            return createRuntimeComponentTreeDiagnostics(getRuntime);
+        },
+        getComponentTreeRows() {
+            return createRuntimeComponentTreeRows(getRuntime);
         },
         getRoomMap() {
             return createRuntimeRoomMapDiagnostics(getRuntime);

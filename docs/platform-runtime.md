@@ -227,12 +227,18 @@ policy diagnostics и live causality diagnostics summary в
 plugin descriptors, deferred/surrogate endpoints, owner/fan-out route entries и
 subscription routes. Поэтому через него видно, какие rooms получились после
 defaults, assembly overrides, lazy activation и external host handoff.
+Если нужна не room-группировка, а живое дерево компонентов, есть
+`getComponentTree()` и табличный `getComponentTreeRows()`: они показывают
+`path`, `parentPath`, `role`, component/config name, runtime target, room и
+visibility. Это удобно для альтернативных product shells, где, например,
+`MenuBar` вообще отсутствует.
 `getRoomMapRows()` дополнительно показывает transport declaration counters:
 `acceptDeclarations`, `publishDeclarations`, `ownerPublishDeclarations`,
 `fanOutPublishDeclarations`, `subscribeDeclarations`. Это важно для
 owner-routed outgoing commands: `publish.command` не создает route, но остается
 видимым как исходящая декларация plugin-а.
 Для быстрого console view есть табличная проекция:
+`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows())` или
 `console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики

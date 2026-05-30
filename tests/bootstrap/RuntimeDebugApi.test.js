@@ -915,11 +915,90 @@ describe("RuntimeDebugApi", () => {
             }
         }));
 
+        let componentTree = api.getComponentTree();
+        let componentTreeRows = api.getComponentTreeRows();
         let roomMap = api.getRoomMap();
         let roomMapRows = api.getRoomMapRows();
         let roomsByKey = Object.fromEntries(roomMap.rooms.map((room) => [room.roomKey, room]));
         let rowsByKey = Object.fromEntries(roomMapRows.map((room) => [room.roomKey, room]));
 
+        expect(componentTree).toMatchObject({
+            componentCount: 3,
+            components: [{
+                path: "frame",
+                parentPath: null,
+                role: null,
+                index: 0,
+                component: "DebugComponent",
+                name: "Frame",
+                configName: "Frame",
+                pluginId: "Frame",
+                instanceId: "frame",
+                room: "workspace.frame",
+                visible: true
+            }, {
+                path: "frame/main[0]",
+                parentPath: "frame",
+                role: "main",
+                index: 0,
+                component: "DebugComponent",
+                name: "LeftTabs",
+                configName: "TabbedPane",
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs",
+                room: "workspace.left.tabs",
+                visible: true
+            }, {
+                path: "frame/side[0]",
+                parentPath: "frame",
+                role: "side",
+                index: 0,
+                component: "DebugComponent",
+                name: "ReactHost",
+                configName: "ExternalPluginHost",
+                pluginId: "ExternalPluginHost",
+                instanceId: "reactHost",
+                room: "workspace.editor.host",
+                visible: false
+            }]
+        });
+        expect(componentTreeRows).toEqual([{
+            path: "frame",
+            parentPath: null,
+            role: null,
+            index: 0,
+            component: "DebugComponent",
+            name: "Frame",
+            configName: "Frame",
+            pluginId: "Frame",
+            instanceId: "frame",
+            room: "workspace.frame",
+            visible: true
+        }, {
+            path: "frame/main[0]",
+            parentPath: "frame",
+            role: "main",
+            index: 0,
+            component: "DebugComponent",
+            name: "LeftTabs",
+            configName: "TabbedPane",
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs",
+            room: "workspace.left.tabs",
+            visible: true
+        }, {
+            path: "frame/side[0]",
+            parentPath: "frame",
+            role: "side",
+            index: 0,
+            component: "DebugComponent",
+            name: "ReactHost",
+            configName: "ExternalPluginHost",
+            pluginId: "ExternalPluginHost",
+            instanceId: "reactHost",
+            room: "workspace.editor.host",
+            visible: false
+        }]);
         expect(roomMap).toMatchObject({
             roomCount: 5,
             componentCount: 3,

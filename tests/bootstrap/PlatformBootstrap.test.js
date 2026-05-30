@@ -2377,9 +2377,9 @@ describe("PlatformBootstrap", () => {
         let footerTabs = runtime.frame.getChildrenInRole("bottom")[0];
         let exported = runtime.frame.toConfig();
         let exportedComponents = collectComponentNodes(exported).map((node) => node.component);
-        let roomRows = Object.fromEntries(createRuntimeDebugApi(() => runtime)
-            .getRoomMapRows()
-            .map((row) => [row.roomKey, row]));
+        let debugApi = createRuntimeDebugApi(() => runtime);
+        let componentTreeRows = debugApi.getComponentTreeRows();
+        let roomRows = Object.fromEntries(debugApi.getRoomMapRows().map((row) => [row.roomKey, row]));
 
         expect(rootSplit).toBeInstanceOf(SplitPane);
         expect(rootSplit.getPaneIds()).toEqual(["preview", "inspector"]);
@@ -2403,6 +2403,48 @@ describe("PlatformBootstrap", () => {
             pluginId: "InspectorPalettes",
             instanceId: "inspectorPalettes"
         }).getComponent()).toBe(inspectorPalettes);
+        expect(componentTreeRows.map((row) => row.configName)).not.toContain("MenuBar");
+        expect(componentTreeRows).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                path: "frame",
+                configName: "Frame",
+                pluginId: "AltRootFrame",
+                instanceId: "altRootFrame",
+                room: "alt.frame"
+            }),
+            expect.objectContaining({
+                path: "frame/center[0]",
+                configName: "SplitPane",
+                pluginId: "AltWorkspaceSplit",
+                instanceId: "altWorkspaceSplit",
+                room: "alt.workspace.layout"
+            }),
+            expect.objectContaining({
+                path: "frame/center[0]/pane:preview[0]",
+                configName: "TabbedPane",
+                pluginId: "PreviewTabs",
+                instanceId: "previewTabs",
+                room: "alt.preview.tabs"
+            }),
+            expect.objectContaining({
+                path: "frame/center[0]/pane:inspector[0]",
+                configName: "Palettes",
+                pluginId: "InspectorPalettes",
+                instanceId: "inspectorPalettes",
+                room: "alt.inspector.panels"
+            }),
+            expect.objectContaining({
+                path: "frame/center[0]/pane:inspector[0]/default[0]",
+                configName: "Slot"
+            }),
+            expect.objectContaining({
+                path: "frame/bottom[0]",
+                configName: "TabbedPane",
+                pluginId: "FooterTabs",
+                instanceId: "footerTabs",
+                room: "alt.footer.tabs"
+            })
+        ]));
         expect(exportedComponents).not.toContain("MenuBar");
         expect(exported).not.toHaveProperty("children");
         expect(exported).not.toHaveProperty("runtime");

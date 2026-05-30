@@ -463,6 +463,36 @@ function createRoomMapRow(room = null) {
     };
 }
 
+function createComponentTreeRow(entry = null) {
+    return {
+        path: entry != null ? entry.path : null,
+        parentPath: entry != null ? entry.parentPath : null,
+        role: entry != null ? entry.role : null,
+        index: entry != null ? entry.index : 0,
+        component: entry != null ? entry.component : null,
+        name: entry != null ? entry.name : null,
+        configName: entry != null ? entry.configName : null,
+        pluginId: entry != null ? entry.pluginId : null,
+        instanceId: entry != null ? entry.instanceId : null,
+        room: entry != null ? entry.room : null,
+        visible: entry != null ? entry.visible : null
+    };
+}
+
+export function createRuntimeComponentTreeDiagnostics(getRuntime = null) {
+    let components = collectComponentRoomMapEntries(resolveRuntimeFrame(getRuntime));
+    return {
+        componentCount: components.length,
+        components: components
+    };
+}
+
+export function createRuntimeComponentTreeRows(getRuntime = null) {
+    return createRuntimeComponentTreeDiagnostics(getRuntime)
+        .components
+        .map((entry) => createComponentTreeRow(entry));
+}
+
 export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
     let buckets = new Map();
     let componentEntries = collectComponentRoomMapEntries(resolveRuntimeFrame(getRuntime));
