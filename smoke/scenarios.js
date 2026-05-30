@@ -3260,6 +3260,90 @@
         return report;
     }
 
+    async function t12RuntimeComponentTreeDebugSurface() {
+        await ensureSmokeBootstrap();
+        let debug = await getDebugApi();
+        let runtime = debug && typeof debug === 'object' ? debug.runtime : null;
+        let componentTree = runtime && typeof runtime.getComponentTree === 'function'
+            ? runtime.getComponentTree()
+            : null;
+        let componentTreeRows = runtime && typeof runtime.getComponentTreeRows === 'function'
+            ? runtime.getComponentTreeRows()
+            : null;
+        let roomMap = runtime && typeof runtime.getRoomMap === 'function'
+            ? runtime.getRoomMap()
+            : null;
+        let frameRow = Array.isArray(componentTreeRows)
+            ? componentTreeRows.find(function (row) {
+                return row != null && row.path === 'frame';
+            }) || null
+            : null;
+        let componentNames = Array.isArray(componentTreeRows)
+            ? componentTreeRows.map(function (row) {
+                return row != null ? row.configName : null;
+            }).filter(Boolean)
+            : [];
+        let runtimeTargetRows = Array.isArray(componentTreeRows)
+            ? componentTreeRows.filter(function (row) {
+                return row != null &&
+                    typeof row.pluginId === 'string' &&
+                    row.pluginId.length > 0 &&
+                    typeof row.instanceId === 'string' &&
+                    row.instanceId.length > 0;
+            })
+            : [];
+        let report = {
+            hasRuntimeDebugApi: !!runtime,
+            hasGetComponentTree: !!(runtime && typeof runtime.getComponentTree === 'function'),
+            hasGetComponentTreeRows: !!(runtime && typeof runtime.getComponentTreeRows === 'function'),
+            componentTreeCount: componentTree && Number.isInteger(componentTree.componentCount)
+                ? componentTree.componentCount
+                : null,
+            componentTreeRowCount: Array.isArray(componentTreeRows) ? componentTreeRows.length : null,
+            roomMapComponentCount: roomMap && Number.isInteger(roomMap.componentCount) ? roomMap.componentCount : null,
+            frameConfigName: frameRow != null ? frameRow.configName : null,
+            frameName: frameRow != null ? frameRow.name : null,
+            framePluginId: frameRow != null ? frameRow.pluginId : null,
+            frameInstanceId: frameRow != null ? frameRow.instanceId : null,
+            hasFrameRow: !!frameRow,
+            hasTabbedPane: componentNames.includes('TabbedPane'),
+            hasPalettes: componentNames.includes('Palettes'),
+            hasInstruments: componentNames.includes('Instruments'),
+            runtimeTargetRowCount: runtimeTargetRows.length,
+            rowsHavePaths: Array.isArray(componentTreeRows)
+                ? componentTreeRows.every(function (row) {
+                    return row != null && typeof row.path === 'string' && row.path.length > 0;
+                })
+                : false,
+            rowsHaveRoles: Array.isArray(componentTreeRows)
+                ? componentTreeRows.every(function (row) {
+                    return row != null && Object.prototype.hasOwnProperty.call(row, 'role');
+                })
+                : false,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRuntimeDebugApi === true &&
+            report.hasGetComponentTree === true &&
+            report.hasGetComponentTreeRows === true &&
+            Number.isInteger(report.componentTreeCount) &&
+            report.componentTreeCount > 0 &&
+            report.componentTreeRowCount === report.componentTreeCount &&
+            report.roomMapComponentCount === report.componentTreeCount &&
+            report.hasFrameRow === true &&
+            report.framePluginId === 'RootFrame' &&
+            report.frameInstanceId === 'rootFrame' &&
+            report.hasTabbedPane === true &&
+            report.hasPalettes === true &&
+            report.hasInstruments === true &&
+            report.runtimeTargetRowCount >= 3 &&
+            report.rowsHavePaths === true &&
+            report.rowsHaveRoles === true;
+
+        return report;
+    }
+
     async function t12RuntimeHealth() {
         await ensureSmokeBootstrap();
         let debug = await getDebugApi();
@@ -7817,6 +7901,7 @@
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
         't20-external-plugin-authoring-contract': t20ExternalPluginAuthoringContract,
         't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
+        't12-runtime-component-tree-debug-surface': t12RuntimeComponentTreeDebugSurface,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
@@ -7857,6 +7942,7 @@
             't18-external-react-like-plugin-lifecycle',
             't20-external-plugin-authoring-contract',
             't19-desktop-markdown-workbench-reference',
+            't12-runtime-component-tree-debug-surface',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',
             't14-replay-inspector-tabs-execution',

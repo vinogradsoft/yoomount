@@ -69,6 +69,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("`acceptDeclarations`");
         expect(contract).toContain("`ownerPublishDeclarations`");
         expect(contract).toContain("`publish.command` не создает route");
+        expect(contract).toContain("`getComponentTree()`");
+        expect(contract).toContain("`getComponentTreeRows()`");
+        expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows())`");
         expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`");
     });
 
