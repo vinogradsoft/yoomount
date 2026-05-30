@@ -276,9 +276,12 @@ test-only MVC component with `AuthorCounterModel`, `AuthorCounterPanel` and
 `AuthorCounterPanelUI`: model state is exposed through a root descriptor/mutator,
 UI clicks call the root request helper, command messages use
 `requestRuntimeIntent()`, facts use `publishRuntimeFact()`, and template roles
-come from `ComponentUI`/`RoleTemplate`. The example intentionally has no
-deep-child API and does not call `sender.sendMessage(...)` directly from the
-root component.
+come from `ComponentUI`/`RoleTemplate`. It also defines tiny
+`AuthorCounterDragProgram` / `AuthorCounterDropProgram` classes: drag permission
+and preview/drop checks stay in DnD programs, while the final `drop()` calls the
+root `requestSetValue()` helper instead of mutating DOM or model state directly.
+The example intentionally has no deep-child API and does not call
+`sender.sendMessage(...)` directly from the root component.
 
 Current useful root components expose these public API groups:
 - `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,

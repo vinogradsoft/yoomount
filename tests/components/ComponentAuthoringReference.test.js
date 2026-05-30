@@ -6,6 +6,8 @@ import AbstractModel from "../../src/components/AbstractModel.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import {createJobMessage} from "../../src/bus/BusJobMessage.js";
+import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
+import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 
 const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";
 const AUTHOR_COUNTER_VALUE_CHANGED = "AUTHOR_COUNTER_VALUE_CHANGED";
@@ -195,6 +197,61 @@ class AuthorCounterPanel extends Container {
 
 }
 
+class AuthorCounterDragProgram extends DraggableProgram {
+
+    constructor() {
+        super("author-counter-drag");
+    }
+
+    dragCondition(draggableHtmlElement, draggableComponent) {
+        return draggableHtmlElement instanceof Element
+            && draggableComponent instanceof AuthorCounterPanel;
+    }
+
+}
+
+class AuthorCounterDropProgram extends DropZoneProgram {
+
+    getAcceptable() {
+        return ["AuthorCounterPanel"];
+    }
+
+    dropCondition(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole
+    ) {
+        return draggableComponent instanceof AuthorCounterPanel
+            && toDropzoneComponent instanceof AuthorCounterPanel
+            && Number.isInteger(oldIndex)
+            && oldIndex >= 0
+            && Number.isInteger(newIndex)
+            && newIndex >= 0
+            && newRole === "counter";
+    }
+
+    drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
+        if (!this.dropCondition(
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole
+        )) {
+            return false;
+        }
+
+        return toDropzoneComponent.requestSetValue(newIndex);
+    }
+
+}
+
 function getValueElement(component) {
     return component.getHtml().get().querySelector('[data-ym-role="counter-value"]');
 }
@@ -238,6 +295,50 @@ describe("component authoring reference", () => {
         expect(requestSetValue).toHaveBeenCalledWith(2);
         expect(counter.getValue()).toBe(2);
         expect(getValueElement(counter).textContent).toBe("2");
+    });
+
+    it("keeps DnD programs as author hooks that call the root request helper", () => {
+        let source = new AuthorCounterPanel({
+            value: 1
+        });
+        let target = new AuthorCounterPanel({
+            value: 3
+        });
+        let requestSetValue = vi.spyOn(target, "requestSetValue");
+
+        expect(source.setDraggableProgram(new AuthorCounterDragProgram())).toBe(true);
+        expect(target.setDropZoneProgram("counter", new AuthorCounterDropProgram())).toBe(true);
+
+        let draggableProgram = source.getDraggableProgram();
+        let dropProgram = target.getDropZoneProgram("counter");
+
+        expect(draggableProgram.getName()).toBe("author-counter-drag");
+        expect(draggableProgram.dragCondition(source.getHtml().get(), source)).toBe(true);
+        expect(dropProgram.getAcceptable()).toEqual(["AuthorCounterPanel"]);
+        expect(dropProgram.dropCondition(
+            source,
+            source,
+            0,
+            "counter",
+            target,
+            4,
+            "counter"
+        )).toBe(true);
+        expect(target.getValue()).toBe(3);
+
+        expect(dropProgram.drop(
+            source,
+            source,
+            0,
+            "counter",
+            target,
+            4,
+            "counter"
+        )).toBe(true);
+
+        expect(requestSetValue).toHaveBeenCalledWith(4);
+        expect(target.getValue()).toBe(4);
+        expect(getValueElement(target).textContent).toBe("4");
     });
 
     it("uses Component runtime helpers for commands and facts without manual envelopes", () => {
