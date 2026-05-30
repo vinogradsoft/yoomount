@@ -1,0 +1,296 @@
+// @vitest-environment jsdom
+
+import {describe, expect, it, vi} from "vitest";
+import Container from "../../src/components/Container.js";
+import AbstractModel from "../../src/components/AbstractModel.js";
+import ComponentUI from "../../src/components/ui/ComponentUI.js";
+import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
+import {createJobMessage} from "../../src/bus/BusJobMessage.js";
+
+const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";
+const AUTHOR_COUNTER_VALUE_CHANGED = "AUTHOR_COUNTER_VALUE_CHANGED";
+const AUTHOR_COUNTER_ROOM = "workspace.author.counter";
+
+function createAuthorCounterIntentJobMessage(name, meta = undefined, options = {}) {
+    return createJobMessage(name, {
+        meta,
+        family: "command",
+        room: typeof options.room === "string" ? options.room : AUTHOR_COUNTER_ROOM,
+        semantic: "semantic",
+        transient: false,
+        priority: options.priority,
+        sessionId: options.sessionId
+    });
+}
+
+function createAuthorCounterFactJobMessage(name, meta = undefined, options = {}) {
+    return createJobMessage(name, {
+        meta,
+        family: "fact",
+        room: typeof options.room === "string" ? options.room : AUTHOR_COUNTER_ROOM,
+        semantic: "semantic",
+        transient: false,
+        priority: options.priority,
+        sessionId: options.sessionId
+    });
+}
+
+class AuthorCounterModel extends AbstractModel {
+
+    constructor(value = 0) {
+        super();
+        this.value = Number.isFinite(value) ? value : 0;
+    }
+
+    getValue() {
+        return this.value;
+    }
+
+    setValue(value) {
+        if (!Number.isFinite(value) || this.value === value) {
+            return false;
+        }
+
+        this.value = value;
+        this.fireStateChanged();
+        return true;
+    }
+
+}
+
+class AuthorCounterPanelUI extends ComponentUI {
+
+    getComponentTypeName() {
+        return "AuthorCounterPanel";
+    }
+
+    getBuiltinRoleTemplate() {
+        return createRoleTemplate({
+            html: [
+                '<section class="author-counter" data-ym-role="counter-root">',
+                '  <output data-ym-role="counter-value"></output>',
+                '  <button type="button" data-ym-role="counter-increment">+</button>',
+                '</section>'
+            ].join(""),
+            roles: {
+                root: '[data-ym-role="counter-root"]',
+                value: '[data-ym-role="counter-value"]',
+                increment: '[data-ym-role="counter-increment"]'
+            },
+            defaultRole: "root",
+            requiredRoles: ["counter-value", "counter-increment"]
+        });
+    }
+
+    createHtml(component) {
+        super.createHtml(component);
+        this.render(component);
+        this.bindIncrementButton(component);
+    }
+
+    installListeners() {
+    }
+
+    bindIncrementButton(component) {
+        let root = component.getHtml().get();
+        let button = root.querySelector('[data-ym-role="counter-increment"]');
+        let handler = (event) => {
+            event.preventDefault();
+            component.requestSetValue(component.getValue() + 1);
+        };
+
+        component.__authorCounterIncrementHandler = handler;
+        button.addEventListener("click", handler);
+    }
+
+    uninstallListeners(component) {
+        let root = component.getHtml();
+        let element = root != null && typeof root.get === "function" ? root.get() : null;
+        let button = element instanceof Element
+            ? element.querySelector('[data-ym-role="counter-increment"]')
+            : null;
+
+        if (button != null && component.__authorCounterIncrementHandler != null) {
+            button.removeEventListener("click", component.__authorCounterIncrementHandler);
+        }
+        delete component.__authorCounterIncrementHandler;
+    }
+
+    render(component) {
+        let root = component.getHtml();
+        let element = root != null && typeof root.get === "function" ? root.get() : null;
+        let valueElement = element instanceof Element
+            ? element.querySelector('[data-ym-role="counter-value"]')
+            : null;
+
+        if (valueElement != null) {
+            valueElement.textContent = String(component.getValue());
+        }
+    }
+
+    transform(component) {
+        this.render(component);
+    }
+
+}
+
+class AuthorCounterPanel extends Container {
+
+    constructor({
+        value = 0
+    } = {}) {
+        super();
+        this.name = "AuthorCounterPanel";
+        this.model = new AuthorCounterModel(value);
+        this.setUI(new AuthorCounterPanelUI());
+    }
+
+    getValue() {
+        return this.model.getValue();
+    }
+
+    getValueDescriptor() {
+        return {
+            value: this.getValue()
+        };
+    }
+
+    setValue(value) {
+        let changed = this.model.setValue(value);
+        if (changed !== true) {
+            return false;
+        }
+
+        this.getUI().render(this);
+        this.publishValueChanged();
+        return true;
+    }
+
+    requestSetValue(value) {
+        if (!Number.isFinite(value)) {
+            return false;
+        }
+
+        return this.requestRuntimeIntent(
+            AUTHOR_COUNTER_SET_VALUE,
+            {
+                value
+            },
+            createAuthorCounterIntentJobMessage,
+            () => this.setValue(value)
+        );
+    }
+
+    publishValueChanged() {
+        return this.publishRuntimeFact(
+            AUTHOR_COUNTER_VALUE_CHANGED,
+            this.getValueDescriptor(),
+            createAuthorCounterFactJobMessage
+        );
+    }
+
+    transform() {
+        this.getUI().transform(this);
+    }
+
+}
+
+function getValueElement(component) {
+    return component.getHtml().get().querySelector('[data-ym-role="counter-value"]');
+}
+
+function getIncrementButton(component) {
+    return component.getHtml().get().querySelector('[data-ym-role="counter-increment"]');
+}
+
+describe("component authoring reference", () => {
+
+    it("keeps model state behind a useful root API and renders through ComponentUI", () => {
+        let counter = new AuthorCounterPanel({
+            value: 2
+        });
+
+        expect(counter.getName()).toBe("AuthorCounterPanel");
+        expect(counter.getValueDescriptor()).toEqual({
+            value: 2
+        });
+        expect(getValueElement(counter).textContent).toBe("2");
+
+        expect(counter.setValue(5)).toBe(true);
+        expect(counter.getValueDescriptor()).toEqual({
+            value: 5
+        });
+        expect(getValueElement(counter).textContent).toBe("5");
+        expect(counter.getChildComponents()).toEqual([]);
+    });
+
+    it("routes UI interaction through the root request helper with local fallback", () => {
+        let counter = new AuthorCounterPanel({
+            value: 1
+        });
+        let requestSetValue = vi.spyOn(counter, "requestSetValue");
+
+        getIncrementButton(counter).dispatchEvent(new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestSetValue).toHaveBeenCalledWith(2);
+        expect(counter.getValue()).toBe(2);
+        expect(getValueElement(counter).textContent).toBe("2");
+    });
+
+    it("uses Component runtime helpers for commands and facts without manual envelopes", () => {
+        let counter = new AuthorCounterPanel({
+            value: 7
+        });
+        let sender = {
+            sendMessage: vi.fn()
+        };
+
+        counter.setRuntimeContract({
+            pluginId: "AuthorCounterPanel",
+            instanceId: "authorCounterA",
+            room: AUTHOR_COUNTER_ROOM
+        });
+        counter.setSender(sender);
+
+        expect(counter.requestSetValue(9)).toBe(true);
+        expect(counter.getValue()).toBe(7);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: AUTHOR_COUNTER_SET_VALUE,
+                priority: 1,
+                meta: {
+                    value: 9,
+                    target: {
+                        pluginId: "AuthorCounterPanel",
+                        instanceId: "authorCounterA"
+                    }
+                },
+                family: "command",
+                room: AUTHOR_COUNTER_ROOM,
+                semantic: "semantic",
+                transient: false
+            }
+        });
+
+        expect(counter.setValue(11)).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: AUTHOR_COUNTER_VALUE_CHANGED,
+                priority: 1,
+                meta: {
+                    value: 11
+                },
+                family: "fact",
+                room: AUTHOR_COUNTER_ROOM,
+                semantic: "semantic",
+                transient: false
+            }
+        });
+    });
+
+});

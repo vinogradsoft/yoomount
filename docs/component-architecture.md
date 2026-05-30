@@ -270,6 +270,16 @@ The public surface should be built from:
 - initialization-time template/role replacement, so a project can change
   markup through the theme/template contract without changing ownership
 
+Executable component authoring reference:
+`tests/components/ComponentAuthoringReference.test.js`. It defines a small
+test-only MVC component with `AuthorCounterModel`, `AuthorCounterPanel` and
+`AuthorCounterPanelUI`: model state is exposed through a root descriptor/mutator,
+UI clicks call the root request helper, command messages use
+`requestRuntimeIntent()`, facts use `publishRuntimeFact()`, and template roles
+come from `ComponentUI`/`RoleTemplate`. The example intentionally has no
+deep-child API and does not call `sender.sendMessage(...)` directly from the
+root component.
+
 Current useful root components expose these public API groups:
 - `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,
   `moveContext()`, `moveContextToIndex()`, `updateContext()`,
