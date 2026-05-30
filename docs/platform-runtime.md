@@ -398,7 +398,9 @@ React/Monaco wrapper-а основной entrypoint - `context.element`: DOM roo
 `tabId`, descriptor, `contextData`, `tabApi` и live content handle. При смене
 owner context host вызывает `ownerContextChanged(event, context)` у внешнего
 plugin-а; `DomBoundExternalPlugin` прокидывает это в hook
-`onOwnerContextChanged(event, context)`.
+`onOwnerContextChanged(event, context)`. Внешние editor wrappers должны брать
+identity открытого документа из `context.ownerContext.contextData`, например
+`resourceUri` и `language`, а не искать активный tab через parent tree.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

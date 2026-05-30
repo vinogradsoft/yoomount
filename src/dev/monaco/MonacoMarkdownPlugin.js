@@ -86,6 +86,56 @@ function resolveEditorElement(context = null) {
     return editor instanceof Element ? editor : root;
 }
 
+function resolveOwnerContext(context = null) {
+    return resolveObject(context != null ? context.ownerContext : null) || {};
+}
+
+function resolveOwnerContextData(context = null) {
+    let ownerContext = resolveOwnerContext(context);
+    return resolveObject(ownerContext.contextData) || {};
+}
+
+function resolveOwnerContextId(context = null) {
+    let ownerContext = resolveOwnerContext(context);
+    if (typeof ownerContext.tabId === "string" && ownerContext.tabId.length > 0) {
+        return ownerContext.tabId;
+    }
+    if (typeof ownerContext.contextId === "string" && ownerContext.contextId.length > 0) {
+        return ownerContext.contextId;
+    }
+
+    let descriptor = resolveObject(ownerContext.descriptor);
+    return typeof (descriptor != null ? descriptor.contextId : null) === "string" && descriptor.contextId.length > 0
+        ? descriptor.contextId
+        : null;
+}
+
+function resolveResourceUri(context = null) {
+    let contextData = resolveOwnerContextData(context);
+    return typeof contextData.resourceUri === "string" && contextData.resourceUri.length > 0
+        ? contextData.resourceUri
+        : null;
+}
+
+function resolveLanguage(context = null) {
+    let contextData = resolveOwnerContextData(context);
+    return typeof contextData.language === "string" && contextData.language.length > 0
+        ? contextData.language
+        : "markdown";
+}
+
+function createMonacoUri(resourceUri = null) {
+    if (typeof resourceUri !== "string" || resourceUri.length < 1) {
+        return undefined;
+    }
+
+    try {
+        return monaco.Uri.parse(resourceUri);
+    } catch (error) {
+        return undefined;
+    }
+}
+
 function registerEntryPoint(scope) {
     if (scope == null || typeof scope !== "object") {
         return;
@@ -119,6 +169,9 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.contentSubscription = null;
         this.readyPublished = false;
         this.value = INITIAL_MARKDOWN;
+        this.contextId = null;
+        this.resourceUri = null;
+        this.language = "markdown";
     }
 
     getTransportMessageDescriptors() {
@@ -169,10 +222,15 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return true;
     }
 
-    onMount(element) {
+    onMount(element, context) {
         installWorkerEnvironment();
+        this.applyOwnerContext(context);
 
-        this.model = monaco.editor.createModel(this.value, "markdown");
+        this.model = monaco.editor.createModel(
+            this.value,
+            this.language,
+            createMonacoUri(this.resourceUri)
+        );
         this.editor = monaco.editor.create(element, {
             model: this.model,
             theme: "vs-dark",
@@ -248,6 +306,38 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return this.layoutEditor();
     }
 
+    onOwnerContextChanged(event, context) {
+        let changed = this.applyOwnerContext(context);
+        if (changed && this.model != null && typeof monaco.editor.setModelLanguage === "function") {
+            monaco.editor.setModelLanguage(this.model, this.language);
+        }
+        return changed;
+    }
+
+    applyOwnerContext(context = this.context) {
+        let contextId = resolveOwnerContextId(context);
+        let resourceUri = resolveResourceUri(context);
+        let language = resolveLanguage(context);
+        let changed = this.contextId !== contextId ||
+            this.resourceUri !== resourceUri ||
+            this.language !== language;
+
+        this.contextId = contextId;
+        this.resourceUri = resourceUri;
+        this.language = language;
+        return changed;
+    }
+
+    getResourceDescriptor() {
+        return {
+            target: this.getTargetMeta(),
+            contextId: this.contextId,
+            resourceUri: this.resourceUri,
+            language: this.language,
+            valueLength: this.value.length
+        };
+    }
+
     layoutEditor() {
         if (this.editor == null) {
             return false;
@@ -261,18 +351,11 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             return false;
         }
         this.readyPublished = true;
-        return this.send(READY, {
-            target: this.getTargetMeta(),
-            language: "markdown",
-            valueLength: this.value.length
-        });
+        return this.send(READY, this.getResourceDescriptor());
     }
 
     publishContentChanged() {
-        return this.send(CONTENT_CHANGED, {
-            target: this.getTargetMeta(),
-            valueLength: this.value.length
-        });
+        return this.send(CONTENT_CHANGED, this.getResourceDescriptor());
     }
 }
 

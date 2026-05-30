@@ -1743,6 +1743,18 @@
                 context.ownerContext.contextData.language === 'markdown';
         }
 
+        function isExpectedPluginResourceDescriptor(descriptor) {
+            return descriptor != null &&
+                descriptor.target != null &&
+                descriptor.target.pluginId === MONACO_TARGET.pluginId &&
+                descriptor.target.instanceId === MONACO_TARGET.instanceId &&
+                descriptor.contextId === MARKDOWN_CONTEXT_ID &&
+                descriptor.resourceUri === MARKDOWN_RESOURCE_URI &&
+                descriptor.language === 'markdown' &&
+                Number.isInteger(descriptor.valueLength) &&
+                descriptor.valueLength > 0;
+        }
+
         try {
             let splitRef = await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split');
             let workspaceTabsRef = await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs');
@@ -1897,6 +1909,9 @@
                 ? editorShell.getActiveContext()
                 : null;
             let pluginLifecycleContext = plugin != null ? plugin.context : null;
+            let pluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
+                ? plugin.getResourceDescriptor()
+                : null;
             let rows = getRoomMapRows();
             let monacoRoomRow = getRoomRow(rows, MONACO_ROOM);
             let expectedRooms = [
@@ -1960,6 +1975,16 @@
                     pluginLifecycleContext.ownerContext.contextData != null
                     ? pluginLifecycleContext.ownerContext.contextData.resourceUri
                     : null,
+                pluginResourceDescriptorOk: isExpectedPluginResourceDescriptor(pluginResourceDescriptor),
+                pluginResourceContextId: pluginResourceDescriptor != null
+                    ? pluginResourceDescriptor.contextId
+                    : null,
+                pluginResourceUri: pluginResourceDescriptor != null
+                    ? pluginResourceDescriptor.resourceUri
+                    : null,
+                pluginLanguage: pluginResourceDescriptor != null
+                    ? pluginResourceDescriptor.language
+                    : null,
                 roomMapRows: Array.isArray(rows) ? rows.length : null,
                 expectedRoomsPresent: expectedRoomsPresent,
                 monacoRoomRoutes: monacoRoomRow != null ? monacoRoomRow.routes : null,
@@ -1996,6 +2021,7 @@
                 report.layoutNotified === true &&
                 report.editorShellContextOk === true &&
                 report.pluginOwnerContextOk === true &&
+                report.pluginResourceDescriptorOk === true &&
                 report.expectedRoomsPresent === true &&
                 Number.isInteger(report.monacoRoomRoutes) &&
                 report.monacoRoomRoutes > 0 &&
