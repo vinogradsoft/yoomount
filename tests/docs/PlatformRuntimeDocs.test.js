@@ -46,6 +46,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("обход component parent tree");
         expect(contract).toContain("`event.payload` как fallback");
         expect(contract).toMatch(/конкретный framework остается\s+внутри external plugin bundle/);
+        expect(contract).toContain("Reference-only UI/runtime dependencies");
+        expect(contract).toContain("React, ReactDOM, Monaco and");
+        expect(contract).toContain("`yoomount` core entry and non-dev `src` modules stay framework-agnostic");
     });
 
     it("documents the live runtime room map debug surface", () => {

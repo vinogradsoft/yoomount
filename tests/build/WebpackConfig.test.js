@@ -8,6 +8,12 @@ const require = createRequire(import.meta.url);
 const createWebpackConfig = require("../../webpack.config.js");
 const packageJson = require("../../package.json");
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const referenceOnlyDependencies = [
+    "monaco-editor",
+    "react",
+    "react-dom",
+    "@xyflow/react"
+];
 
 function createProductionConfig() {
     return createWebpackConfig({}, {
@@ -67,6 +73,36 @@ function toRepositoryPath(filePath) {
     return path.relative(repoRoot, filePath).split(path.sep).join("/");
 }
 
+function isPlatformCoreSourceFile(filePath) {
+    let repositoryPath = toRepositoryPath(filePath);
+    return repositoryPath.startsWith("src/") &&
+        !repositoryPath.startsWith("src/dev/") &&
+        repositoryPath !== "src/dev-local.js";
+}
+
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function createsDependencyImportPattern(dependencyName) {
+    let escaped = escapeRegExp(dependencyName);
+    return new RegExp(
+        [
+            "from\\s+[\"']" + escaped + "(?:/[^\"']*)?[\"']",
+            "import\\s+[\"']" + escaped + "(?:/[^\"']*)?[\"']",
+            "require\\(\\s*[\"']" + escaped + "(?:/[^\"']*)?[\"']\\s*\\)"
+        ].join("|")
+    );
+}
+
+function collectCoreDependencyImports(sourceFiles, dependencyName) {
+    let pattern = createsDependencyImportPattern(dependencyName);
+    return sourceFiles
+        .filter(isPlatformCoreSourceFile)
+        .filter((filePath) => pattern.test(fs.readFileSync(filePath, "utf8")))
+        .map(toRepositoryPath);
+}
+
 describe("webpack config", () => {
 
     it("does not build the legacy extracted app stylesheet", () => {
@@ -85,23 +121,21 @@ describe("webpack config", () => {
         expect(stylesheetEntries).toEqual([]);
     });
 
-    it("keeps Monaco as a dev reference plugin outside the platform core", () => {
+    it("keeps framework reference dependencies outside the platform core", () => {
         let config = createProductionConfig();
         let yoomountImports = collectEntryImports({
             yoomount: config.entry.yoomount
         });
         let sourceFiles = collectJavaScriptFiles(path.join(repoRoot, "src"));
-        let devMonacoPrefix = path.join(repoRoot, "src", "dev", "monaco") + path.sep;
-        let platformFiles = sourceFiles.filter((filePath) => !filePath.startsWith(devMonacoPrefix));
-        let platformMonacoImports = platformFiles
-            .filter((filePath) => fs.readFileSync(filePath, "utf8").includes("monaco-editor"))
-            .map(toRepositoryPath);
 
-        expect(packageJson.dependencies["monaco-editor"]).toBeUndefined();
+        for (let dependencyName of referenceOnlyDependencies) {
+            expect(packageJson.dependencies[dependencyName]).toBeUndefined();
+            expect(collectCoreDependencyImports(sourceFiles, dependencyName)).toEqual([]);
+        }
+
         expect(packageJson.devDependencies["monaco-editor"]).toEqual(expect.any(String));
         expect(yoomountImports).toEqual(["./src/Yoomount.js"]);
         expect(config.entry["dev-monaco-plugin"]).toBe("./src/dev/monaco/MonacoMarkdownPlugin.js");
-        expect(platformMonacoImports).toEqual([]);
     });
 
 });

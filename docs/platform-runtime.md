@@ -497,6 +497,11 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 host context, runtime identity и bus helpers; конкретный framework остается
 внутри external plugin bundle.
 
+Reference-only UI/runtime dependencies such as React, ReactDOM, Monaco and
+React Flow must not become platform core dependencies or imports. They may live
+in external plugin bundles or dev/reference entries under `src/dev/*`; the
+`yoomount` core entry and non-dev `src` modules stay framework-agnostic.
+
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием
 `t20-external-plugin-authoring-contract`: wrapper намеренно не передает
