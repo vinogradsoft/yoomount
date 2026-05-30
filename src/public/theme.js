@@ -1,6 +1,7 @@
 export {default as ThemeManager} from "../components/ui/ThemeManager";
 export {createRoleTemplate, getTemplateRoleSelector} from "../components/ui/RoleTemplate";
 export {
+    applyRuntimeThemeConfig,
     diagnoseRuntimeThemeConfig,
     normalizeRuntimeThemeConfig,
     normalizeRuntimeThemeTemplateDescriptor

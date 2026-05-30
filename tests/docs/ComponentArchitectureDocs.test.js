@@ -27,6 +27,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`getDropZoneProgram()`");
         expect(contract).toContain("Pointer hover, native drag image, threshold and ghost");
         expect(contract).toContain("initialization-time template/role replacement");
+        expect(contract).toContain("`Yoomount.theme.applyRuntimeThemeConfig(config)`");
         expect(contract).toContain("Do not make the caller walk `getChild()` chains");
     });
 

@@ -11,6 +11,7 @@ describe("public theme API", () => {
     it("collects template replacement helpers under a dedicated namespace", () => {
         expect(typeof themeApi.ThemeManager).toBe("function");
         expect(typeof themeApi.createRoleTemplate).toBe("function");
+        expect(themeApi.applyRuntimeThemeConfig).toBe(bootstrapApi.applyRuntimeThemeConfig);
         expect(themeApi.diagnoseRuntimeThemeConfig).toBe(bootstrapApi.diagnoseRuntimeThemeConfig);
         expect(themeApi.normalizeRuntimeThemeConfig).toBe(bootstrapApi.normalizeRuntimeThemeConfig);
         expect(themeApi.normalizeRuntimeThemeTemplateDescriptor)
@@ -44,6 +45,38 @@ describe("public theme API", () => {
                 .toBe(root.querySelector('[data-ym-role="slot-head"]'));
             expect(slot.getUI().resolveRoleTarget(slot, "control"))
                 .toBe(root.querySelector('[data-ym-role="slot-content"]'));
+        } finally {
+            themeManager.setTheme(previousTheme);
+        }
+    });
+
+    it("applies runtime theme config through the public theme API", () => {
+        let themeManager = themeApi.ThemeManager.getInstance();
+        let previousTheme = themeManager.getTheme();
+
+        try {
+            themeManager.setTheme(null);
+
+            expect(themeApi.applyRuntimeThemeConfig({
+                theme: {
+                    templates: {
+                        Slot: CUSTOM_SLOT_TEMPLATE_DESCRIPTOR
+                    }
+                }
+            })).toBe(true);
+
+            let slot = new componentsApi.Slot();
+            expect(slot.getHtml().get().classList.contains("custom-slot")).toBe(true);
+            expect(themeManager.getTemplate("Slot").html).toContain("custom-slot");
+            expect(themeApi.applyRuntimeThemeConfig({})).toBe(false);
+            expect(themeManager.getTemplate("Slot").html).toContain("custom-slot");
+
+            expect(themeApi.applyRuntimeThemeConfig({
+                theme: {
+                    templates: {}
+                }
+            })).toBe(true);
+            expect(themeManager.getTemplate("Slot")).toBe(null);
         } finally {
             themeManager.setTheme(previousTheme);
         }

@@ -27,6 +27,7 @@ export {
     writeFrameLayoutConfig
 } from "../bootstrap/RuntimeLayoutConfig";
 export {
+    applyRuntimeThemeConfig,
     diagnoseRuntimeThemeConfig,
     normalizeRuntimeThemeConfig,
     normalizeRuntimeThemeTemplateDescriptor

@@ -559,6 +559,13 @@ const slotTemplate = Yoomount.theme.createRoleTemplate({
 Yoomount.theme.ThemeManager.getInstance().setTemplate("Slot", slotTemplate);
 ```
 
+When the application already has a runtime JSON object, use the same public
+namespace instead of manually normalizing and calling `ThemeManager.setTheme()`:
+
+```js
+Yoomount.theme.applyRuntimeThemeConfig(runtimeJson);
+```
+
 The template key is the component type name. This replacement applies to new
 instances created after registration. Existing runtime rebuild APIs are separate
 component behavior and should not be used as the normal theme-loading path.
@@ -597,6 +604,11 @@ The same replacement can be declared in JSON:
 the pack. Omit `theme.templates` when programmatic initialization should stay in
 effect. Declare `theme.templates: {}` only when the app intentionally clears all
 previous template registrations.
+
+`Yoomount.theme.applyRuntimeThemeConfig(config)` applies this JSON contract to
+the global `ThemeManager` before components are created. It returns `false` when
+the config has no declared theme section, so previously registered templates stay
+untouched in that case.
 
 ### Validation
 

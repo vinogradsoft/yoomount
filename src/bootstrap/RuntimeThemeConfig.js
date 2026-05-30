@@ -1,4 +1,5 @@
 import {createRoleTemplate} from "../components/ui/RoleTemplate";
+import ThemeManager from "../components/ui/ThemeManager";
 import {
     getRuntimeThemePackNames,
     resolveRuntimeThemePackTemplateDescriptors
@@ -248,6 +249,33 @@ export function normalizeRuntimeThemeConfig(jsonObject = null) {
     }
 
     return result;
+}
+
+function resolveRuntimeThemeConfigInput(config = null) {
+    if (config != null && typeof config.getThemeConfig === "function") {
+        return config.getThemeConfig();
+    }
+    if (isPlainObject(config) && hasOwn(config, "declared") && hasOwn(config, "templates")) {
+        return config;
+    }
+    if (config != null && typeof config.getJsonObject === "function") {
+        return normalizeRuntimeThemeConfig(config.getJsonObject());
+    }
+    return normalizeRuntimeThemeConfig(config);
+}
+
+export function applyRuntimeThemeConfig(config = null, themeManager = ThemeManager.getInstance()) {
+    let themeConfig = resolveRuntimeThemeConfigInput(config);
+    if (themeConfig == null || themeConfig.declared !== true) {
+        return false;
+    }
+
+    let templates = themeConfig != null && themeConfig.templates != null
+        ? themeConfig.templates
+        : {};
+    return themeManager.setTheme({
+        templates: Object.assign({}, templates)
+    });
 }
 
 export function diagnoseRuntimeThemeConfig(jsonObject = null) {

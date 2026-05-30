@@ -479,6 +479,12 @@ inside platform code, but application/plugin authors should treat
 `Yoomount.theme` as the stable public namespace. `Yoomount.components` does not
 export theme helpers.
 
+When template replacement comes from a runtime JSON object, application code may
+call `Yoomount.theme.applyRuntimeThemeConfig(config)` during initialization. It
+uses the same normalization and replacement semantics as bootstrap: declared
+`theme.templates` replace the current template map, an explicit empty map clears
+it, and a missing theme section leaves programmatic registrations untouched.
+
 This is intended for initialization/configuration. Runtime `setRoleTemplate()`
 is a separate rebuild path and should not become the primary theming mechanism.
 Custom templates must keep the component contract markers needed by the

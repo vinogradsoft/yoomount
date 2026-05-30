@@ -17,8 +17,7 @@ import RuntimeConfig from "./RuntimeConfig";
 import StaticConfigProvider from "./StaticConfigProvider";
 import createQueueTransport from "../bus/QueueTransportFactory";
 import ComponentTransportParticipantFactory from "../components/transport/ComponentTransportParticipantFactory";
-import ThemeManager from "../components/ui/ThemeManager";
-import {normalizeRuntimeThemeConfig} from "./RuntimeThemeConfig";
+import {applyRuntimeThemeConfig as applyRuntimeThemeConfigToManager} from "./RuntimeThemeConfig";
 
 const RUNTIME_PARTICIPANT_KEY = Symbol("platform-runtime-participant");
 const RUNTIME_CHILD_REGISTRATION_LISTENER_KEY = Symbol("platform-runtime-child-registration-listener");
@@ -453,20 +452,7 @@ export default class PlatformBootstrap {
     }
 
     applyRuntimeThemeConfig(config = null) {
-        let themeConfig = config != null && typeof config.getThemeConfig === "function"
-            ? config.getThemeConfig()
-            : normalizeRuntimeThemeConfig(config != null && typeof config.getJsonObject === "function"
-                ? config.getJsonObject()
-                : null);
-        if (themeConfig == null || themeConfig.declared !== true) {
-            return false;
-        }
-        let templates = themeConfig != null && themeConfig.templates != null
-            ? themeConfig.templates
-            : {};
-        return ThemeManager.getInstance().setTheme({
-            templates: Object.assign({}, templates)
-        });
+        return applyRuntimeThemeConfigToManager(config);
     }
 
     resolveComponentTransportParticipantFactory(factory = null) {
