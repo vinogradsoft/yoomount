@@ -327,6 +327,13 @@ options)` instead of reusing request helpers. It keeps the component runtime roo
 and sender behavior, but deliberately does not add `meta.target`; facts/events
 are fan-out observations whose source is handled by runtime sender context.
 
+Direct `sender.sendMessage(create...JobMessage(...))` calls in `src/components`
+are reserved for runtime services/support objects, not useful root component
+APIs. Lifecycle policy support, plugin placement communicators, plugin runtime
+support, and planning/task/undo runtimes may build transport envelopes directly;
+visual root components should expose domain helpers and route through
+`requestRuntimeIntent()` or `publishRuntimeFact()`.
+
 ## Designing new components
 
 ### Design from the logical unit outward

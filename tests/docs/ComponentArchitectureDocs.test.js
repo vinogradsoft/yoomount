@@ -31,6 +31,8 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("Pointer hover, native drag image, threshold and ghost");
         expect(contract).toContain("canonical `meta.target`");
         expect(contract).toContain("deliberately does not add `meta.target`");
+        expect(contract).toContain("Direct `sender.sendMessage(create...JobMessage(...))` calls");
+        expect(contract).toContain("runtime services/support objects");
         expect(contract).toContain("initialization-time template/role replacement");
         expect(contract).toContain("`Yoomount.theme.applyRuntimeThemeConfig(config)`");
         expect(contract).toContain("Do not make the caller walk `getChild()` chains");
