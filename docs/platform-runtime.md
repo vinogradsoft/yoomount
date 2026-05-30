@@ -910,10 +910,13 @@ family/room ключи проверялись, какой route выбран и 
 fan-out. Для owner route diagnostics включает runtime identity владельца
 (`pluginId`/`instanceId`) и, если route адресуемый, список возможных owners,
 запрошенный target и результат выбора. Для fan-out route diagnostics включает runtime
-identity publisher-а и delivery view: какие подписчики совпали через `exact`,
-`branch` и `global` scope, включая их runtime identity. Это
-debug-контракт; он не меняет доставку и не подменяет будущую causality/cycle
-policy.
+identity publisher-а и aggregate delivery view: какие подписчики совпали через
+`exact`, `branch` и `global` scope, включая их runtime identity. Если сообщение
+доставляется через несколько fan-out hubs, diagnostics показывает
+`routeMatchCount` и `routeMatches`: например exact publisher route плюс
+parent-room branch subscriber route и unscoped global subscriber route. Это
+debug-контракт; он повторяет реальную fan-out доставку, но не подменяет будущую
+causality/cycle policy.
 
 `BusRouter.getRouteTableDiagnostics()` и
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteTableDiagnostics()` дают snapshot всей
@@ -1090,9 +1093,12 @@ signature остается default-защитой от живого loop-а. `bl
 типа orphan causation, duplicate message id, self-causation или cycle без
 мутации live guard state. `routeSummary` не заменяет полный route diagnostics, а
 дает быстрый ответ для живого стенда: найден ли route, какой route type выбран,
-использован ли family/room fallback, кто owner/publisher, сколько recipients
-получит сообщение и какие subscriber scopes сработали. Этот preview не
-записывает signature в guard state.
+использован ли family/room fallback у выбранного route, кто owner/publisher,
+сколько recipients получит сообщение и какие subscriber scopes сработали.
+Для fan-out `routeSummary.deliveryRouteCount`, `subscriberCount`,
+`deliveryScopes` и `deliveryRoomKeys` считаются по aggregate delivery, поэтому
+preview совпадает с тем, что реально получит runtime. Этот preview не записывает
+signature в guard state.
 Replay skipped records содержат `filterDecision`, построенный через
 `createBusMessageFilterDecision(...)`. Он показывает, какой фильтр остановил
 message: allow by name/family/room, exclude by name/family/room или отсутствие

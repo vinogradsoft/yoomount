@@ -423,6 +423,10 @@ export default class BusRouter {
     }
 
     resolveFanOutRouteMatches(messageName, family = null, room = null, allowFallback = true) {
+        return this.resolveFanOutRouteMatchResult(messageName, family, room, allowFallback).matches;
+    }
+
+    resolveFanOutRouteMatchResult(messageName, family = null, room = null, allowFallback = true) {
         let result = this.resolveRouteMatches(messageName, family, room, allowFallback, {
             collectAll: true
         });
@@ -435,7 +439,10 @@ export default class BusRouter {
                 matches.push(match);
             }
         }
-        return matches;
+        return {
+            matches: matches,
+            attempts: result.attempts
+        };
     }
 
     acceptFanOutRouteMatches(matches = [], message = null) {
@@ -583,6 +590,13 @@ export default class BusRouter {
 
     getRouteDiagnostics(message) {
         let descriptor = this.createDispatchRouteDescriptor(message);
+        if (!isOwnerRoutedMessage(descriptor)) {
+            let fanOutDiagnostics = this.createFanOutRouteDiagnostics(message, descriptor);
+            if (fanOutDiagnostics != null) {
+                return fanOutDiagnostics;
+            }
+        }
+
         let match = this.resolveRouteMatch(
             descriptor.name,
             descriptor.family,
@@ -639,6 +653,186 @@ export default class BusRouter {
         }
 
         return diagnostics;
+    }
+
+    createFanOutRouteDiagnostics(message, descriptor) {
+        let result = this.resolveFanOutRouteMatchResult(
+            descriptor.name,
+            descriptor.family,
+            descriptor.room,
+            descriptor.allowFallback
+        );
+
+        if (result.matches.length === 0 && !isFanOutMessage(descriptor)) {
+            return null;
+        }
+
+        let selected = result.matches.length > 0 ? result.matches[0].selected : null;
+        let publisherDiagnostics = this.createFanOutPublisherDiagnostics(result.matches);
+        let diagnostics = {
+            name: descriptor.name,
+            family: descriptor.family,
+            room: descriptor.room,
+            policy: descriptor.policy,
+            allowFallback: descriptor.allowFallback,
+            routeFound: result.matches.length > 0,
+            routeType: result.matches.length > 0 ? BUS_ROUTE_TYPES.FAN_OUT : null,
+            selected: selected,
+            attempts: result.attempts,
+            delivery: this.createAggregateFanOutDelivery(message, descriptor, result.matches),
+            routeMatchCount: result.matches.length,
+            routeMatches: this.createFanOutRouteMatchDiagnostics(message, descriptor, result.matches)
+        };
+
+        if (publisherDiagnostics.publisher != null) {
+            diagnostics.publisher = publisherDiagnostics.publisher;
+        }
+        if (publisherDiagnostics.publisherCount != null) {
+            diagnostics.publisherCount = publisherDiagnostics.publisherCount;
+        }
+        if (publisherDiagnostics.publishers.length > 1) {
+            diagnostics.publishers = publisherDiagnostics.publishers;
+        }
+
+        return diagnostics;
+    }
+
+    createFanOutRouteMatchDiagnostics(message, descriptor, matches = []) {
+        let diagnosticsMessage = this.createDiagnosticsMessage(message, descriptor);
+        let diagnostics = [];
+
+        for (let i = 0; i < matches.length; i++) {
+            let route = matches[i] != null ? matches[i].route : null;
+            if (!(route instanceof MessageSubscriptionHub)) {
+                continue;
+            }
+
+            let publisherDiagnostics = this.createFanOutPublisherDiagnostics([matches[i]]);
+            let entry = {
+                routeType: BUS_ROUTE_TYPES.FAN_OUT,
+                selected: matches[i].selected,
+                delivery: typeof route.getDeliveryDiagnostics === "function"
+                    ? route.getDeliveryDiagnostics(diagnosticsMessage)
+                    : null
+            };
+
+            if (publisherDiagnostics.publisher != null) {
+                entry.publisher = publisherDiagnostics.publisher;
+            }
+            if (publisherDiagnostics.publisherCount != null) {
+                entry.publisherCount = publisherDiagnostics.publisherCount;
+            }
+            if (publisherDiagnostics.publishers.length > 1) {
+                entry.publishers = publisherDiagnostics.publishers;
+            }
+
+            diagnostics.push(entry);
+        }
+
+        return diagnostics;
+    }
+
+    createAggregateFanOutDelivery(message, descriptor, matches = []) {
+        if (matches.length === 0) {
+            return null;
+        }
+
+        let diagnosticsMessage = this.createDiagnosticsMessage(message, descriptor);
+        let routes = [];
+        let subscriberKeys = [];
+
+        for (let i = 0; i < matches.length; i++) {
+            let route = matches[i] != null ? matches[i].route : null;
+            let delivery = route instanceof MessageSubscriptionHub
+                && typeof route.getDeliveryDiagnostics === "function"
+                ? route.getDeliveryDiagnostics(diagnosticsMessage)
+                : null;
+            let deliveryRoutes = delivery != null && Array.isArray(delivery.routes)
+                ? delivery.routes
+                : [];
+
+            for (let j = 0; j < deliveryRoutes.length; j++) {
+                let deliveryRoute = deliveryRoutes[j];
+                routes.push(deliveryRoute);
+                let subscribers = deliveryRoute != null && Array.isArray(deliveryRoute.subscribers)
+                    ? deliveryRoute.subscribers
+                    : [];
+                for (let k = 0; k < subscribers.length; k++) {
+                    let key = this.createSubscriberDiagnosticKey(subscribers[k], i, j, k);
+                    if (subscriberKeys.indexOf(key) === -1) {
+                        subscriberKeys.push(key);
+                    }
+                }
+            }
+        }
+
+        return {
+            name: descriptor.name,
+            family: descriptor.family,
+            room: descriptor.room,
+            routeCount: routes.length,
+            subscriberCount: subscriberKeys.length,
+            routes: routes
+        };
+    }
+
+    createDiagnosticsMessage(message, descriptor) {
+        return typeof message === "string"
+            ? {
+                name: descriptor.name,
+                family: descriptor.family,
+                room: descriptor.room
+            }
+            : message;
+    }
+
+    createSubscriberDiagnosticKey(subscriber = null, routeIndex = 0, deliveryRouteIndex = 0, subscriberIndex = 0) {
+        let pluginId = subscriber != null && typeof subscriber.pluginId === "string" ? subscriber.pluginId : null;
+        let instanceId = subscriber != null && typeof subscriber.instanceId === "string" ? subscriber.instanceId : null;
+        if (pluginId != null || instanceId != null) {
+            return [pluginId || "", instanceId || ""].join("\u0000");
+        }
+        return ["anonymous", routeIndex, deliveryRouteIndex, subscriberIndex].join("\u0000");
+    }
+
+    createFanOutPublisherDiagnostics(matches = []) {
+        let publishers = [];
+        let publisherKeys = [];
+        let publisherCount = 0;
+
+        for (let i = 0; i < matches.length; i++) {
+            let route = matches[i] != null ? matches[i].route : null;
+            if (!(route instanceof MessageSubscriptionHub)) {
+                continue;
+            }
+
+            let routePublisherCount = typeof route.getPublisherCount === "function"
+                ? route.getPublisherCount()
+                : 0;
+            publisherCount += routePublisherCount;
+
+            if (typeof route.getPublisherDiagnosticsList !== "function") {
+                continue;
+            }
+
+            let routePublishers = route.getPublisherDiagnosticsList();
+            for (let j = 0; j < routePublishers.length; j++) {
+                let publisher = routePublishers[j];
+                let key = this.createSubscriberDiagnosticKey(publisher, i, 0, j);
+                if (publisherKeys.indexOf(key) === -1) {
+                    publisherKeys.push(key);
+                    publishers.push(publisher);
+                }
+            }
+        }
+
+        return {
+            publisher: publishers.length > 0
+                ? publishers[0]
+                : (matches.length > 0 ? {pluginId: null, instanceId: null} : null),
+            publisherCount: matches.length > 0 ? publisherCount : null,
+            publishers: publishers
+        };
     }
 
     getRouteTableDiagnostics() {

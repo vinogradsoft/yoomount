@@ -796,6 +796,109 @@ describe("BusRouter", () => {
         });
     });
 
+    it("diagnoses aggregate fan-out delivery across exact publisher and broad subscriber routes", () => {
+        let router = new BusRouter();
+        let publisher = withRuntimeTarget(createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic.details"
+            }
+        }), {
+            pluginId: "TopicPublisher",
+            instanceId: "topicPublisher"
+        });
+        let branchSubscriber = withRuntimeTarget(createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            room: "workspace.topic",
+            scope: "branch"
+        }), {
+            pluginId: "BranchTopicObserver",
+            instanceId: "branchTopicObserver"
+        });
+        let globalSubscriber = withRuntimeTarget(createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            scope: "global"
+        }), {
+            pluginId: "GlobalTopicObserver",
+            instanceId: "globalTopicObserver"
+        });
+
+        router.subscribeDeclaredMessages(branchSubscriber);
+        router.subscribeDeclaredMessages(globalSubscriber);
+        router.registerPlugin(publisher);
+
+        let diagnostics = router.getRouteDiagnostics({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic.details"
+        });
+
+        expect(diagnostics).toMatchObject({
+            routeFound: true,
+            routeType: "fan-out",
+            routeMatchCount: 3,
+            publisher: {
+                pluginId: "TopicPublisher",
+                instanceId: "topicPublisher"
+            },
+            publisherCount: 1,
+            selected: {
+                family: "fact",
+                room: "workspace.topic.details",
+                fallback: false
+            },
+            delivery: {
+                routeCount: 2,
+                subscriberCount: 2,
+                routes: expect.arrayContaining([
+                    expect.objectContaining({
+                        scope: "branch",
+                        room: "workspace.topic",
+                        subscribers: [{
+                            pluginId: "BranchTopicObserver",
+                            instanceId: "branchTopicObserver"
+                        }]
+                    }),
+                    expect.objectContaining({
+                        scope: "global",
+                        room: null,
+                        subscribers: [{
+                            pluginId: "GlobalTopicObserver",
+                            instanceId: "globalTopicObserver"
+                        }]
+                    })
+                ])
+            },
+            routeMatches: [
+                expect.objectContaining({
+                    publisher: {
+                        pluginId: "TopicPublisher",
+                        instanceId: "topicPublisher"
+                    },
+                    publisherCount: 1,
+                    delivery: expect.objectContaining({
+                        routeCount: 0,
+                        subscriberCount: 0
+                    })
+                }),
+                expect.objectContaining({
+                    publisherCount: 0,
+                    delivery: expect.objectContaining({
+                        routeCount: 1,
+                        subscriberCount: 1
+                    })
+                }),
+                expect.objectContaining({
+                    publisherCount: 0,
+                    delivery: expect.objectContaining({
+                        routeCount: 1,
+                        subscriberCount: 1
+                    })
+                })
+            ]
+        });
+    });
+
     it("prunes subscriber-created fan-out routes after the last subscriber leaves", () => {
         let router = new BusRouter();
         let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {

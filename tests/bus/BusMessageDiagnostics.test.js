@@ -125,6 +125,55 @@ describe("BusMessageDiagnostics", () => {
         });
     });
 
+    it("summarizes aggregate fan-out delivery across broad subscriber routes", () => {
+        let bus = new Bus();
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic.details"
+            }
+        });
+        let branchSubscriber = createSubscriber("BranchObserver", "branchObserver", "TOPIC_CHANGED", {
+            family: "fact",
+            room: "workspace.topic",
+            scope: "branch"
+        });
+        let globalSubscriber = createSubscriber("GlobalObserver", "globalObserver", "TOPIC_CHANGED", {
+            family: "fact",
+            scope: "global"
+        });
+
+        bus.getMessageRouter().subscribeDeclaredMessages(branchSubscriber);
+        bus.getMessageRouter().subscribeDeclaredMessages(globalSubscriber);
+        bus.registerPlugin(publisher);
+
+        let diagnostics = bus.getMessageDiagnostics({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic.details"
+        });
+
+        expect(diagnostics.route).toMatchObject({
+            routeFound: true,
+            routeType: "fan-out",
+            routeMatchCount: 3,
+            publisherCount: 1
+        });
+        expect(diagnostics.routeSummary).toMatchObject({
+            routeFound: true,
+            routeType: "fan-out",
+            recipientCount: 2,
+            publisher: {
+                pluginId: "TopicPublisher",
+                instanceId: "topicPublisher"
+            },
+            deliveryRouteCount: 2,
+            subscriberCount: 2,
+            deliveryScopes: ["branch", "global"],
+            deliveryRoomKeys: ["workspace.topic", "__unscoped__"]
+        });
+    });
+
     it("summarizes missing owner routes without mutating causality state", () => {
         let bus = new Bus({
             causalityPolicy: {
