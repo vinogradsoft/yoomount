@@ -1657,9 +1657,11 @@
         const MONACO_ROOM = 'workspace.dev.monaco';
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
         const MARKDOWN_RESOURCE_URI = 'dev://markdown/reference.md';
+        const UPDATED_MARKDOWN_RESOURCE_URI = 'dev://markdown/renamed.md';
         const SMOKE_CONTEXT_ID = 'smoke-reference-notes';
         const FIRST_MARKDOWN = '# Desktop markdown reference\n\nMonaco receives command through runtime bus.';
         const SECOND_MARKDOWN = '# Desktop markdown reference\n\nEditor survived tab switch and layout notify.';
+        const THIRD_MARKDOWN = '# Desktop markdown reference\n\nEditor accepted command after resource context update.';
 
         let debug = await getDebugApi();
         let runtime = debug != null && typeof debug === 'object' ? debug.runtime : null;
@@ -1720,36 +1722,37 @@
                 : null;
         }
 
-        function isExpectedEditorContext(context) {
+        function isExpectedEditorContext(context, expectedResourceUri) {
             return context != null &&
                 context.tabId === MARKDOWN_CONTEXT_ID &&
                 context.contentComponent === editorShell &&
                 context.descriptor != null &&
                 context.descriptor.contextId === MARKDOWN_CONTEXT_ID &&
                 context.contextData != null &&
-                context.contextData.resourceUri === MARKDOWN_RESOURCE_URI &&
+                context.contextData.resourceUri === expectedResourceUri &&
                 context.contextData.language === 'markdown' &&
                 context.tabApi != null &&
                 typeof context.tabApi.getContextId === 'function' &&
                 context.tabApi.getContextId() === MARKDOWN_CONTEXT_ID;
         }
 
-        function isExpectedOwnerContext(context) {
+        function isExpectedOwnerContext(context, expectedResourceUri) {
             return context != null &&
                 context.ownerContext != null &&
                 context.ownerContext.tabId === MARKDOWN_CONTEXT_ID &&
                 context.ownerContext.contextData != null &&
-                context.ownerContext.contextData.resourceUri === MARKDOWN_RESOURCE_URI &&
+                context.ownerContext.contextData.resourceUri === expectedResourceUri &&
                 context.ownerContext.contextData.language === 'markdown';
         }
 
-        function isExpectedPluginResourceDescriptor(descriptor) {
+        function isExpectedPluginResourceDescriptor(descriptor, expectedResourceUri) {
             return descriptor != null &&
                 descriptor.target != null &&
                 descriptor.target.pluginId === MONACO_TARGET.pluginId &&
                 descriptor.target.instanceId === MONACO_TARGET.instanceId &&
                 descriptor.contextId === MARKDOWN_CONTEXT_ID &&
-                descriptor.resourceUri === MARKDOWN_RESOURCE_URI &&
+                descriptor.resourceUri === expectedResourceUri &&
+                descriptor.modelUri === expectedResourceUri &&
                 descriptor.language === 'markdown' &&
                 Number.isInteger(descriptor.valueLength) &&
                 descriptor.valueLength > 0;
@@ -1902,6 +1905,53 @@
             let secondCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === SECOND_MARKDOWN;
 
+            let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
+                ? plugin.getResourceDescriptor()
+                : null;
+            let initialPluginResourceDescriptorOk = isExpectedPluginResourceDescriptor(
+                initialPluginResourceDescriptor,
+                MARKDOWN_RESOURCE_URI
+            );
+            let contextUpdateResult = typeof workspaceTabs.updateContext === 'function'
+                ? workspaceTabs.updateContext(MARKDOWN_CONTEXT_ID, {
+                    contextData: {
+                        resourceUri: UPDATED_MARKDOWN_RESOURCE_URI,
+                        language: 'markdown'
+                    }
+                })
+                : false;
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                let descriptor = candidate != null && typeof candidate.getResourceDescriptor === 'function'
+                    ? candidate.getResourceDescriptor()
+                    : null;
+                return isExpectedPluginResourceDescriptor(descriptor, UPDATED_MARKDOWN_RESOURCE_URI)
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown resource context update'
+            });
+            let updatedPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
+                ? plugin.getResourceDescriptor()
+                : null;
+            let resourceContextUpdated = isExpectedPluginResourceDescriptor(
+                updatedPluginResourceDescriptor,
+                UPDATED_MARKDOWN_RESOURCE_URI
+            );
+            let sentThirdMarkdown = sendMarkdown(THIRD_MARKDOWN);
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return candidate != null && candidate.value === THIRD_MARKDOWN
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown command after resource context update'
+            });
+            let thirdCommandApplied = resolveHostedPlugin(host) != null &&
+                resolveHostedPlugin(host).value === THIRD_MARKDOWN;
+
             let layoutNotified = typeof editorShell.notifyLayoutChanged === 'function'
                 ? editorShell.notifyLayoutChanged()
                 : false;
@@ -1964,23 +2014,34 @@
                 retainedAfterShow: retainedAfterShow,
                 sentSecondMarkdown: sentSecondMarkdown,
                 secondCommandApplied: secondCommandApplied,
+                initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
+                contextUpdateResult: contextUpdateResult,
+                resourceContextUpdated: resourceContextUpdated,
+                sentThirdMarkdown: sentThirdMarkdown,
+                thirdCommandApplied: thirdCommandApplied,
                 layoutNotified: layoutNotified,
-                editorShellContextOk: isExpectedEditorContext(editorShellContext),
+                editorShellContextOk: isExpectedEditorContext(editorShellContext, UPDATED_MARKDOWN_RESOURCE_URI),
                 editorShellContextResourceUri: editorShellContext != null && editorShellContext.contextData != null
                     ? editorShellContext.contextData.resourceUri
                     : null,
-                pluginOwnerContextOk: isExpectedOwnerContext(pluginLifecycleContext),
+                pluginOwnerContextOk: isExpectedOwnerContext(pluginLifecycleContext, UPDATED_MARKDOWN_RESOURCE_URI),
                 pluginOwnerContextResourceUri: pluginLifecycleContext != null &&
                     pluginLifecycleContext.ownerContext != null &&
                     pluginLifecycleContext.ownerContext.contextData != null
                     ? pluginLifecycleContext.ownerContext.contextData.resourceUri
                     : null,
-                pluginResourceDescriptorOk: isExpectedPluginResourceDescriptor(pluginResourceDescriptor),
+                pluginResourceDescriptorOk: isExpectedPluginResourceDescriptor(
+                    pluginResourceDescriptor,
+                    UPDATED_MARKDOWN_RESOURCE_URI
+                ),
                 pluginResourceContextId: pluginResourceDescriptor != null
                     ? pluginResourceDescriptor.contextId
                     : null,
                 pluginResourceUri: pluginResourceDescriptor != null
                     ? pluginResourceDescriptor.resourceUri
+                    : null,
+                pluginModelUri: pluginResourceDescriptor != null
+                    ? pluginResourceDescriptor.modelUri
                     : null,
                 pluginLanguage: pluginResourceDescriptor != null
                     ? pluginResourceDescriptor.language
@@ -2018,6 +2079,11 @@
                 report.retainedAfterShow === true &&
                 report.sentSecondMarkdown === true &&
                 report.secondCommandApplied === true &&
+                report.initialPluginResourceDescriptorOk === true &&
+                report.contextUpdateResult === true &&
+                report.resourceContextUpdated === true &&
+                report.sentThirdMarkdown === true &&
+                report.thirdCommandApplied === true &&
                 report.layoutNotified === true &&
                 report.editorShellContextOk === true &&
                 report.pluginOwnerContextOk === true &&
@@ -2031,6 +2097,16 @@
                 );
         } finally {
             if (workspaceTabs != null) {
+                if (typeof workspaceTabs.hasContext === 'function'
+                    && workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID)
+                    && typeof workspaceTabs.updateContext === 'function') {
+                    workspaceTabs.updateContext(MARKDOWN_CONTEXT_ID, {
+                        contextData: {
+                            resourceUri: MARKDOWN_RESOURCE_URI,
+                            language: 'markdown'
+                        }
+                    });
+                }
                 if (typeof workspaceTabs.hasContext === 'function'
                     && workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID)
                     && typeof workspaceTabs.selectContext === 'function') {

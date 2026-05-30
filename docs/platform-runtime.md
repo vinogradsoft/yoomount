@@ -400,7 +400,9 @@ owner context host вызывает `ownerContextChanged(event, context)` у в�
 plugin-а; `DomBoundExternalPlugin` прокидывает это в hook
 `onOwnerContextChanged(event, context)`. Внешние editor wrappers должны брать
 identity открытого документа из `context.ownerContext.contextData`, например
-`resourceUri` и `language`, а не искать активный tab через parent tree.
+`resourceUri` и `language`, а не искать активный tab через parent tree. Если
+owner context меняет resource identity у уже смонтированного DOM-bound editor-а,
+wrapper отвечает за переключение своего внутреннего document/model handle.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

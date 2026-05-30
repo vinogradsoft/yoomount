@@ -136,6 +136,14 @@ function createMonacoUri(resourceUri = null) {
     }
 }
 
+function resolveModelUri(model = null) {
+    return model != null &&
+        model.uri != null &&
+        typeof model.uri.toString === "function"
+        ? model.uri.toString()
+        : null;
+}
+
 function registerEntryPoint(scope) {
     if (scope == null || typeof scope !== "object") {
         return;
@@ -172,6 +180,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.contextId = null;
         this.resourceUri = null;
         this.language = "markdown";
+        this.modelResourceUri = null;
     }
 
     getTransportMessageDescriptors() {
@@ -226,11 +235,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         installWorkerEnvironment();
         this.applyOwnerContext(context);
 
-        this.model = monaco.editor.createModel(
-            this.value,
-            this.language,
-            createMonacoUri(this.resourceUri)
-        );
+        this.model = this.createEditorModel(this.value);
         this.editor = monaco.editor.create(element, {
             model: this.model,
             theme: "vs-dark",
@@ -258,10 +263,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         if (this.model != null) {
             this.value = this.model.getValue();
         }
-        if (this.contentSubscription != null) {
-            this.contentSubscription.dispose();
-            this.contentSubscription = null;
-        }
+        this.disposeContentSubscription();
         if (this.resizeObserver != null) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
@@ -270,10 +272,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             this.editor.dispose();
             this.editor = null;
         }
-        if (this.model != null) {
-            this.model.dispose();
-            this.model = null;
-        }
+        this.disposeEditorModel();
         this.readyPublished = false;
         return true;
     }
@@ -307,11 +306,20 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     onOwnerContextChanged(event, context) {
+        let previousResourceUri = this.resourceUri;
         let changed = this.applyOwnerContext(context);
-        if (changed && this.model != null && typeof monaco.editor.setModelLanguage === "function") {
+        if (!changed || this.model == null) {
+            return changed;
+        }
+
+        if (previousResourceUri !== this.resourceUri) {
+            return this.replaceEditorModel();
+        }
+
+        if (typeof monaco.editor.setModelLanguage === "function") {
             monaco.editor.setModelLanguage(this.model, this.language);
         }
-        return changed;
+        return true;
     }
 
     applyOwnerContext(context = this.context) {
@@ -328,11 +336,64 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return changed;
     }
 
+    createEditorModel(value = this.value) {
+        let model = monaco.editor.createModel(
+            typeof value === "string" ? value : "",
+            this.language,
+            createMonacoUri(this.resourceUri)
+        );
+        this.modelResourceUri = resolveModelUri(model);
+        return model;
+    }
+
+    replaceEditorModel() {
+        let previousModel = this.model;
+        let nextValue = previousModel != null && typeof previousModel.getValue === "function"
+            ? previousModel.getValue()
+            : this.value;
+
+        this.disposeContentSubscription();
+        this.model = this.createEditorModel(nextValue);
+        this.value = this.model.getValue();
+        if (this.editor != null && typeof this.editor.setModel === "function") {
+            this.editor.setModel(this.model);
+        }
+        if (previousModel != null && previousModel !== this.model && typeof previousModel.dispose === "function") {
+            previousModel.dispose();
+        }
+        this.installContentPublisher();
+        this.layoutEditor();
+        return true;
+    }
+
+    disposeContentSubscription() {
+        if (this.contentSubscription == null) {
+            return false;
+        }
+        this.contentSubscription.dispose();
+        this.contentSubscription = null;
+        return true;
+    }
+
+    disposeEditorModel() {
+        if (this.model == null) {
+            this.modelResourceUri = null;
+            return false;
+        }
+        if (typeof this.model.dispose === "function") {
+            this.model.dispose();
+        }
+        this.model = null;
+        this.modelResourceUri = null;
+        return true;
+    }
+
     getResourceDescriptor() {
         return {
             target: this.getTargetMeta(),
             contextId: this.contextId,
             resourceUri: this.resourceUri,
+            modelUri: this.modelResourceUri,
             language: this.language,
             valueLength: this.value.length
         };
