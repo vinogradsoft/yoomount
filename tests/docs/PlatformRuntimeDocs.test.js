@@ -24,4 +24,25 @@ describe("Platform runtime docs", () => {
         expect(contract).toMatch(/Каноническая форма command `meta` для placement\s+input/);
     });
 
+    it("documents the external wrapper authoring contract", () => {
+        let contract = readPlatformRuntimeDocs();
+
+        expect(contract).toContain("### Author-facing wrapper contract");
+        expect(contract).toContain("наследовать `Yoomount.bus.DomBoundExternalPlugin`");
+        expect(contract).toContain("`getTransportMessageDescriptors().accept`");
+        expect(contract).toContain("`getTransportMessageDescriptors().publish`");
+        expect(contract).toContain("`getTransportHandlers().accept`");
+        expect(contract).toContain("`onMount(element, context)`");
+        expect(contract).toContain("`onUnmount(element, context)`");
+        expect(contract).toContain("`onLayout(element, context)`");
+        expect(contract).toContain("`getOwnerContextValue(name, fallbackValue)`");
+        expect(contract).toContain("`getMessageMetaValue(event, name)`");
+        expect(contract).toContain("`publishOwnerContextFact(name, extra)`");
+        expect(contract).toContain("`sendCommandTo(target, name, extra)`");
+        expect(contract).toContain("Не использовать в wrapper-е");
+        expect(contract).toContain("обход component parent tree");
+        expect(contract).toContain("`event.payload` как fallback");
+        expect(contract).toMatch(/конкретный framework остается\s+внутри external plugin bundle/);
+    });
+
 });

@@ -459,6 +459,44 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 которые переопределяют `getTransportMessageDescriptors()`, есть
 `this.normalizeTransportDescriptors(...)`: он добавляет default room к
 `accept`/`publish`/`subscribe`, кроме descriptors со `scope: "global"`.
+
+### Author-facing wrapper contract
+
+Для разработчика внешнего wrapper-а публичный путь такой:
+
+- наследовать `Yoomount.bus.DomBoundExternalPlugin`
+- объявить стабильный `pluginId`, `room`, `html` и, если instance заранее
+  известен, `instanceId`; runtime-assigned `instanceId` все равно попадет в
+  `getTargetMeta()`
+- объявить принимаемые команды в `getTransportMessageDescriptors().accept`
+- объявить исходящие facts/commands в `getTransportMessageDescriptors().publish`
+- связать handlers через `getTransportHandlers().accept` или
+  `getTransportHandlers().subscribe`
+- монтировать стороннюю библиотеку только в `onMount(element, context)`
+- освобождать DOM-bound ресурсы в `onUnmount(element, context)`
+- выполнять resize/fit/layout в `onLayout(element, context)` или
+  `onLayoutChanged(event, context)`
+- читать документ/контекст владельца через `getOwnerContextId()`,
+  `getOwnerContextData()` и `getOwnerContextValue(name, fallbackValue)`
+- принимать входящие command values через `getMessageMetaValue(event, name)`
+- публиковать состояние через `publishOwnerContextFact(name, extra)`
+- отправлять owner-routed command другому participant через
+  `sendCommandTo(target, name, extra)`
+
+Не использовать в wrapper-е:
+
+- обход component parent tree для поиска tab/editor/host
+- ручную сборку `{head, body}` envelope для обычных typed messages
+- `event.payload` как fallback для входящих commands
+- top-level `pluginId`/`instanceId` рядом с `meta.target`
+- DOM outside `context.element` как источник mount ownership
+- `display:none`/detached DOM как сигнал, что heavy editor можно оставить без
+  lifecycle unmount; для сохранения live DOM используйте `keep-bound`
+
+Этот contract намеренно не зависит от React/Monaco/Vue. Платформа дает только
+host context, runtime identity и bus helpers; конкретный framework остается
+внутри external plugin bundle.
+
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием
 `t20-external-plugin-authoring-contract`: wrapper намеренно не передает
@@ -482,16 +520,37 @@ class ReactEditorPlugin extends Yoomount.bus.DomBoundExternalPlugin {
             room: "workspace.react.editor",
             html: '<section class="react-editor-root"></section>'
         });
+        this.value = "";
     }
 
     getTransportMessageDescriptors() {
         return this.normalizeTransportDescriptors({
+            accept: {
+                REACT_EDITOR_SET_VALUE: {
+                    family: "command"
+                }
+            },
             publish: {
                 REACT_EDITOR_READY: {
                     family: "fact"
+                },
+                REACT_EDITOR_CHANGED: {
+                    family: "fact"
+                },
+                REACT_EDITOR_REQUEST_SAVE: {
+                    family: "command"
                 }
             }
         });
+    }
+
+    getTransportHandlers() {
+        return {
+            accept: {
+                REACT_EDITOR_SET_VALUE: (event) => this.acceptSetValue(event)
+            },
+            subscribe: {}
+        };
     }
 
     onMount(element) {
@@ -504,6 +563,20 @@ class ReactEditorPlugin extends Yoomount.bus.DomBoundExternalPlugin {
     onUnmount() {
         this.root.unmount();
         this.root = null;
+    }
+
+    acceptSetValue(event) {
+        this.value = this.getMessageMetaValue(event, "value", "");
+        this.publishOwnerContextFact("REACT_EDITOR_CHANGED", {
+            valueLength: this.value.length
+        });
+    }
+
+    requestSave(target) {
+        this.sendCommandTo(target, "REACT_EDITOR_REQUEST_SAVE", {
+            contextId: this.getOwnerContextId(),
+            value: this.value
+        });
     }
 
     onLayout() {
