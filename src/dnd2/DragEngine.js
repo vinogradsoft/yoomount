@@ -1094,7 +1094,7 @@ export default class DragEngine {
         }
 
         context.removeSelectorsActive(context);
-        context.drop(
+        let dropped = context.drop(
             this.currentDragged,
             this.oldParentCurrentDragged,
             this.oldIndexCurrentDragged,
@@ -1103,6 +1103,10 @@ export default class DragEngine {
             index,
             context.role
         );
+        if (dropped !== true) {
+            return false;
+        }
+
         this.aborted = false;
         return true;
     }

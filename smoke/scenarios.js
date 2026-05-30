@@ -309,6 +309,15 @@
         }
 
         if (intentName === normalizedIntents.move) {
+            if (Number.isInteger(meta.toIndex)
+                && tabbedPane != null
+                && typeof tabbedPane.moveContextToIndex === 'function') {
+                let contextId = resolveSmokeTabId(tabbedPane, meta);
+                return contextId != null
+                    ? tabbedPane.moveContextToIndex(contextId, meta.toIndex)
+                    : false;
+            }
+
             let sourceTabId = typeof meta.sourceTabId === 'string'
                 ? meta.sourceTabId
                 : resolveSmokeTabId(tabbedPane, {index: meta.fromIndex});
@@ -7745,8 +7754,9 @@
         let tabbedPane = new yoomount.components.TabbedPane();
 
         tabbedPane.setSender({
-            sendMessage() {
-                return true;
+            sendMessage(message) {
+                let body = message != null && message.body != null ? message.body : null;
+                return applySmokeTabIntent(tabbedPane, {}, body);
             }
         });
 

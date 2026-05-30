@@ -1378,7 +1378,7 @@ describe("DragEngine", () => {
             component: toComponent,
             role: "default",
             dropCondition: vi.fn(() => true),
-            drop: vi.fn(),
+            drop: vi.fn(() => true),
             removeSelectorsActive: vi.fn()
         };
 
@@ -1517,6 +1517,30 @@ describe("DragEngine", () => {
         expect(demoFragment.parentElement).toBe(null);
         expect(context.drop).not.toHaveBeenCalled();
         expect(context.removeSelectorsActive).not.toHaveBeenCalled();
+        expect(engine.aborted).toBe(true);
+    });
+
+    it("keeps final drop aborted when the user drop operation rejects", () => {
+        let engine = new DragEngine();
+        let ghostParent = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let context = {
+            component: {},
+            role: "default",
+            dropCondition: vi.fn(() => true),
+            drop: vi.fn(() => false),
+            removeSelectorsActive: vi.fn()
+        };
+
+        ghostParent.appendChild(demoFragment);
+        engine.demoFragment = demoFragment;
+        engine.aborted = true;
+
+        expect(engine.executeDropAtIndex(context, 0)).toBe(false);
+
+        expect(demoFragment.parentElement).toBe(null);
+        expect(context.drop).toHaveBeenCalled();
+        expect(context.removeSelectorsActive).toHaveBeenCalledWith(context);
         expect(engine.aborted).toBe(true);
     });
 

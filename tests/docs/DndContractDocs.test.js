@@ -17,6 +17,7 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("`dropCondition(...)` не меняет состояние");
         expect(contract).toContain("`drop(...)` применяет итоговую операцию через публичный API owner component");
         expect(contract).toContain("предпочитать `requestMove...()` над прямым `move...()`");
+        expect(contract).toContain("drag engine считает drop отмененным");
         expect(contract).toContain("Не нужно решать это обходом DOM");
         expect(contract).toContain("дублированием логики `DragEngine`");
     });

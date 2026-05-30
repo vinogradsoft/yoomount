@@ -186,6 +186,9 @@ drop(draggable, from, oldIndex, oldRole, to, newIndex, newRole) {
 предпочитать `requestMove...()` над прямым `move...()`: так итоговый `drop`
 становится semantic command для worker/replay при наличии runtime sender-а и
 остается локальным fallback-ом без runtime wiring.
+`drop(...)` должен вернуть `true` только если итоговая операция принята. Если
+он возвращает `false`, drag engine считает drop отмененным и восстанавливает
+перетаскиваемый компонент на исходное место.
 
 `insertGhost(...)` - visual hook. Он вызывается только для разрешенной позиции
 или для показа исходной позиции dragged. Если DOM preview index отличается от
