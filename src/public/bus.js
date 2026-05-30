@@ -5,6 +5,10 @@ export {BUS_ROUTE_TYPES} from "../bus/BusRouter";
 export {default as CapabilityResolver} from "../bus/CapabilityResolver";
 export {default as DeferredPluginEndpoint} from "../bus/DeferredPluginEndpoint";
 export {default as DeferredPluginRuntime} from "../bus/DeferredPluginRuntime";
+export {
+    default as DomBoundExternalPlugin,
+    createExternalRuntimeMessage
+} from "../bus/DomBoundExternalPlugin";
 export {default as LocalAsyncQueueTransport} from "../bus/LocalAsyncQueueTransport";
 export {default as PluginAssemblyRegistry} from "../bus/PluginAssemblyRegistry";
 export {default as PluginReferenceResolver} from "../bus/PluginReferenceResolver";

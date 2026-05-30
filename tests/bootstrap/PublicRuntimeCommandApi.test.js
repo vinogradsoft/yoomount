@@ -140,6 +140,18 @@ describe("public runtime command API", () => {
         expect(api.components.TABLE_UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
         expect(api.components.TABLE_INTENTS.SELECT_CELL).toBe("TABLE_SELECT_CELL");
         expect(api.components.TABLE_INTENTS.UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
+        expect(typeof api.bus.DomBoundExternalPlugin).toBe("function");
+        expect(api.bus.createExternalRuntimeMessage("PLUGIN_READY", {
+            ok: true
+        })).toEqual({
+            head: "job",
+            body: {
+                name: "PLUGIN_READY",
+                meta: {
+                    ok: true
+                }
+            }
+        });
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
         expect(typeof api.components.createEditorUndoJobMessage).toBe("function");
         expect(typeof api.components.createPalettesIntentJobMessage).toBe("function");

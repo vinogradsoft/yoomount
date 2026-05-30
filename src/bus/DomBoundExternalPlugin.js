@@ -1,0 +1,265 @@
+function resolveObject(value) {
+    return value != null && typeof value === "object" && !Array.isArray(value)
+        ? value
+        : null;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function resolveNativeElement(value) {
+    return typeof Element !== "undefined" && value instanceof Element
+        ? value
+        : null;
+}
+
+function cloneTransportDescriptors(descriptors = null) {
+    let source = resolveObject(descriptors) || {};
+    return {
+        accept: resolveObject(source.accept) || {},
+        publish: resolveObject(source.publish) || {},
+        subscribe: resolveObject(source.subscribe) || {}
+    };
+}
+
+function cloneTransportHandlers(handlers = null) {
+    let source = resolveObject(handlers) || {};
+    return {
+        accept: resolveObject(source.accept) || {},
+        subscribe: resolveObject(source.subscribe) || {}
+    };
+}
+
+export function createExternalRuntimeMessage(name, meta = {}) {
+    return {
+        head: "job",
+        body: {
+            name: name,
+            meta: resolveObject(meta) || {}
+        }
+    };
+}
+
+export default class DomBoundExternalPlugin {
+
+    constructor({
+        pluginId,
+        title = pluginId,
+        type = "visible",
+        html = "",
+        room = null,
+        instanceId = null,
+        transport = null,
+        handlers = null
+    } = {}) {
+        this.pluginId = resolveString(pluginId);
+        if (this.pluginId == null) {
+            throw new Error("DomBoundExternalPlugin requires a non-empty pluginId.");
+        }
+        this.title = resolveString(title) || this.pluginId || "External plugin";
+        this.type = resolveString(type) || "visible";
+        this.html = typeof html === "string" ? html : "";
+        this.room = resolveString(room);
+        this.instanceId = resolveString(instanceId);
+        this.transportDescriptors = cloneTransportDescriptors(transport);
+        this.transportHandlers = cloneTransportHandlers(handlers);
+        this.context = null;
+        this.component = null;
+        this.sender = null;
+        this.mounted = false;
+        this.mountedElement = null;
+    }
+
+    getName() {
+        return this.pluginId;
+    }
+
+    getTitle() {
+        return this.title;
+    }
+
+    getType() {
+        return this.type;
+    }
+
+    getHtml() {
+        return this.html;
+    }
+
+    getRoom() {
+        return this.room;
+    }
+
+    setSender(sender = null) {
+        this.sender = sender || null;
+    }
+
+    getSender() {
+        return this.sender;
+    }
+
+    getTransportMessageDescriptors() {
+        return this.transportDescriptors;
+    }
+
+    getTransportHandlers() {
+        return this.transportHandlers;
+    }
+
+    getTargetMeta() {
+        return {
+            pluginId: this.getName(),
+            instanceId: this.instanceId
+        };
+    }
+
+    updateLifecycleContext(component = null, context = null) {
+        if (component != null) {
+            this.component = component;
+        }
+        if (context != null) {
+            this.context = context;
+        }
+        return this.context;
+    }
+
+    resolveMountElement(context = this.context) {
+        return resolveNativeElement(context != null ? context.element : null);
+    }
+
+    isElementMountable(element) {
+        return resolveNativeElement(element) != null && element.isConnected === true;
+    }
+
+    init(component, context) {
+        this.updateLifecycleContext(component, context);
+        this.onInit(component, context);
+        this.mount(context);
+    }
+
+    terminate(component = this.component, context = this.context) {
+        this.unmount();
+        this.onTerminate(component, context);
+        this.component = null;
+        this.context = null;
+    }
+
+    onEventListeners(component, context) {
+        this.updateLifecycleContext(component, context);
+        this.mount(this.context);
+    }
+
+    offEventListeners() {
+        this.unmount();
+    }
+
+    componentVisible(event, context) {
+        this.updateLifecycleContext(null, context);
+        this.mount(this.context);
+        this.onVisible(event, this.context);
+        this.layout();
+    }
+
+    componentHidden(event, context) {
+        this.updateLifecycleContext(null, context);
+        this.onHidden(event, this.context);
+        this.layout();
+    }
+
+    componentLayoutChanged(event, context) {
+        this.updateLifecycleContext(null, context);
+        this.mount(this.context);
+        this.onLayoutChanged(event, this.context);
+        this.layout();
+    }
+
+    mount(context = this.context) {
+        let element = this.resolveMountElement(context);
+        if (!this.isElementMountable(element)) {
+            return false;
+        }
+
+        if (this.mounted === true && this.mountedElement === element) {
+            this.layout();
+            return true;
+        }
+        if (this.mounted === true) {
+            this.unmount();
+        }
+
+        this.mountedElement = element;
+        let result = this.onMount(element, context);
+        if (result === false) {
+            this.mountedElement = null;
+            this.mounted = false;
+            return false;
+        }
+
+        this.mounted = true;
+        this.layout();
+        return true;
+    }
+
+    unmount() {
+        if (this.mounted !== true && this.mountedElement == null) {
+            return false;
+        }
+
+        let element = this.mountedElement;
+        let context = this.context;
+        this.onUnmount(element, context);
+        this.mounted = false;
+        this.mountedElement = null;
+        return true;
+    }
+
+    layout() {
+        if (this.mounted !== true) {
+            return false;
+        }
+        return this.onLayout(this.mountedElement, this.context) !== false;
+    }
+
+    send(name, meta = {}) {
+        let message = createExternalRuntimeMessage(name, meta);
+        if (this.sender != null && typeof this.sender.sendMessage === "function") {
+            this.sender.sendMessage(message);
+            return true;
+        }
+
+        let context = this.context;
+        if (context != null && typeof context.sendMessage === "function") {
+            context.sendMessage(message);
+            return true;
+        }
+
+        return false;
+    }
+
+    onInit(component, context) {
+    }
+
+    onTerminate(component, context) {
+    }
+
+    onMount(element, context) {
+    }
+
+    onUnmount(element, context) {
+    }
+
+    onVisible(event, context) {
+    }
+
+    onHidden(event, context) {
+    }
+
+    onLayoutChanged(event, context) {
+    }
+
+    onLayout(element, context) {
+    }
+}

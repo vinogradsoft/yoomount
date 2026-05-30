@@ -400,6 +400,46 @@ element без полной деактивации runtime target. Поэтом�
 `onEventListeners`. `componentLayoutChanged(event, context)` предназначен для
 легкого relayout после reorder/resize, когда DOM root остался тем же.
 
+Для внешних React/Vue/Monaco/React Flow wrappers есть public helper
+`Yoomount.bus.DomBoundExternalPlugin`. Он не тянет конкретный UI framework в
+core, но дает образцовый lifecycle skeleton: mount происходит только когда
+`context.element.isConnected === true`, `offEventListeners` выполняет DOM-bound
+unmount, `componentVisible` / `componentHidden` не уничтожают runtime, а
+`componentLayoutChanged` вызывает relayout/remount если DOM root сменился.
+Исходящие сообщения можно отправлять через `send(name, meta)`, который строит
+canonical runtime envelope.
+
+Минимальный wrapper:
+
+```js
+class ReactEditorPlugin extends Yoomount.bus.DomBoundExternalPlugin {
+    constructor(context) {
+        super({
+            pluginId: "ReactEditor",
+            title: "React editor",
+            instanceId: context.instanceId,
+            html: '<section class="react-editor-root"></section>'
+        });
+    }
+
+    onMount(element) {
+        this.root = ReactDOM.createRoot(element);
+        this.root.render(<Editor onReady={() => this.send("REACT_EDITOR_READY", {
+            target: this.getTargetMeta()
+        })}/>);
+    }
+
+    onUnmount() {
+        this.root.unmount();
+        this.root = null;
+    }
+
+    onLayout() {
+        // Monaco/React Flow/chart wrappers do their resize/fitView/layout here.
+    }
+}
+```
+
 Управлять таким host-ом можно platform-ui командами
 `EXTERNAL_PLUGIN_HOST_SHOW`, `EXTERNAL_PLUGIN_HOST_HIDE` и
 `EXTERNAL_PLUGIN_HOST_TOGGLE`. В этих командах `meta.target` указывает на
