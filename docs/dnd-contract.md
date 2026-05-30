@@ -182,6 +182,10 @@ drop(draggable, from, oldIndex, oldRole, to, newIndex, newRole) {
 
 `drop(...)` не должен вручную взъерошивать DOM. После изменения component/model
 состояния UI должен сам спроецировать результат.
+Если owner component предоставляет request-layer, встроенная drop program должна
+предпочитать `requestMove...()` над прямым `move...()`: так итоговый `drop`
+становится semantic command для worker/replay при наличии runtime sender-а и
+остается локальным fallback-ом без runtime wiring.
 
 `insertGhost(...)` - visual hook. Он вызывается только для разрешенной позиции
 или для показа исходной позиции dragged. Если DOM preview index отличается от
@@ -200,6 +204,8 @@ component index, движок передает `targetIndexHtml` отдельн�
 - horizontal transfer между двумя `HorizontalDndStrip`
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
+- `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
+  `moveContextToIndex()`, когда доступен root request API
 - role-keyed/composite ghost object lifecycle
 - template rebuild/reinsert без утечек DnD listeners
 - индексы считаются по component children, а не по raw DOM children

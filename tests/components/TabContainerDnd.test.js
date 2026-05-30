@@ -4,6 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabContainer from "../../src/components/TabContainer.js";
 import TabContainerDropZone from "../../src/dnd2/TabContainerDropZone.js";
+import {TABBED_PANE_MOVE_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
 vi.unmock("../../src/components/ui/TabContainerUI.js");
 vi.unmock("../../src/components/ui/TabUI.js");
@@ -124,9 +125,11 @@ describe("TabContainer DnD", () => {
         let tabContainer = tabbedPane.getTabContainer();
         let program = new TabContainerDropZone();
         let dragged = tabContainer.getTabById(first.contextId);
+        let requestSpy = vi.spyOn(tabbedPane, "requestMoveContextToIndex");
         let moveSpy = vi.spyOn(tabbedPane, "moveContextToIndex");
         let syncSpy = vi.spyOn(tabbedPane, "syncContentHost");
 
+        requestSpy.mockClear();
         moveSpy.mockClear();
         syncSpy.mockClear();
 
@@ -139,6 +142,7 @@ describe("TabContainer DnD", () => {
             2,
             "tabs"
         )).toBe(true);
+        expect(requestSpy).toHaveBeenCalledWith("ctx-alpha", 2);
         expect(moveSpy).toHaveBeenCalledWith("ctx-alpha", 2);
         expect(syncSpy).toHaveBeenCalled();
         expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
@@ -146,6 +150,71 @@ describe("TabContainer DnD", () => {
             "ctx-charlie",
             "ctx-alpha"
         ]);
+    });
+
+    it("routes tab DnD reorder through a semantic command when a sender is available", () => {
+        let tabbedPane = new TabbedPane();
+        let sent = [];
+        let first = tabbedPane.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo",
+            select: false
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-charlie",
+            title: "Charlie"
+        });
+        tabbedPane.setRuntimeContract({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs",
+            room: "workspace.tabs"
+        });
+        tabbedPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+        let tabContainer = tabbedPane.getTabContainer();
+        let program = new TabContainerDropZone();
+        let dragged = tabContainer.getTabById(first.contextId);
+        let moveSpy = vi.spyOn(tabbedPane, "moveContextToIndex");
+
+        moveSpy.mockClear();
+
+        expect(program.drop(
+            dragged,
+            tabContainer,
+            0,
+            "tabs",
+            tabContainer,
+            2,
+            "tabs"
+        )).toBe(true);
+
+        expect(moveSpy).not.toHaveBeenCalled();
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha",
+            "ctx-bravo",
+            "ctx-charlie"
+        ]);
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body).toMatchObject({
+            name: TABBED_PANE_MOVE_TAB,
+            meta: {
+                target: {
+                    pluginId: "WorkspaceTabs",
+                    instanceId: "workspaceTabs"
+                },
+                contextId: "ctx-alpha",
+                toIndex: 2
+            }
+        });
     });
 
     it("exposes root TabbedPane context reorder by index", () => {
