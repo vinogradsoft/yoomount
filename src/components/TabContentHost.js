@@ -20,32 +20,32 @@ function normalizeStrategy(strategy) {
     return CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED;
 }
 
-function applySharedEditorContext(sharedEditor, context) {
-    if (!isHostedComponent(sharedEditor)) {
+function applyHostedContentContext(component, context) {
+    if (!isHostedComponent(component)) {
         return false;
     }
 
-    if (typeof sharedEditor.setActiveContext === "function") {
-        sharedEditor.setActiveContext(context);
+    if (typeof component.setActiveContext === "function") {
+        component.setActiveContext(context);
         return true;
     }
-    if (typeof sharedEditor.setContext === "function") {
-        sharedEditor.setContext(context);
+    if (typeof component.setContext === "function") {
+        component.setContext(context);
         return true;
     }
-    if (typeof sharedEditor.updateContext === "function") {
-        sharedEditor.updateContext(context);
+    if (typeof component.updateContext === "function") {
+        component.updateContext(context);
         return true;
     }
-    if (typeof sharedEditor.onContextChanged === "function") {
-        sharedEditor.onContextChanged(context);
+    if (typeof component.onContextChanged === "function") {
+        component.onContextChanged(context);
         return true;
     }
 
     return false;
 }
 
-export {CONTENT_SWITCH_STRATEGIES, applySharedEditorContext};
+export {CONTENT_SWITCH_STRATEGIES, applyHostedContentContext};
 
 export default class TabContentHost {
 
@@ -202,6 +202,7 @@ export default class TabContentHost {
         let entries = Array.from(this.contentByTabId.entries());
         let mountedComponents = new Set();
         let visibilityByComponent = new Map();
+        let contextByComponent = this.createContextMap(entries);
 
         for (let i = 0; i < entries.length; i++) {
             let tabId = entries[i][0];
@@ -214,6 +215,7 @@ export default class TabContentHost {
         return {
             mountedComponents: mountedComponents,
             visibilityByComponent: visibilityByComponent,
+            contextByComponent: contextByComponent,
             sharedEditorComponent: null,
             sharedEditorMounted: false,
             sharedEditorVisible: false,
@@ -225,6 +227,7 @@ export default class TabContentHost {
         let entries = Array.from(this.contentByTabId.entries());
         let mountedComponents = new Set();
         let visibilityByComponent = new Map();
+        let contextByComponent = this.createContextMap(entries);
 
         for (let i = 0; i < entries.length; i++) {
             let tabId = entries[i][0];
@@ -240,6 +243,7 @@ export default class TabContentHost {
         return {
             mountedComponents: mountedComponents,
             visibilityByComponent: visibilityByComponent,
+            contextByComponent: contextByComponent,
             sharedEditorComponent: null,
             sharedEditorMounted: false,
             sharedEditorVisible: false,
@@ -269,11 +273,27 @@ export default class TabContentHost {
         return {
             mountedComponents: new Set(),
             visibilityByComponent: visibilityByComponent,
+            contextByComponent: new Map(),
             sharedEditorComponent: sharedEditor,
             sharedEditorMounted: true,
             sharedEditorVisible: activeComponent != null,
             sharedEditorContext: context
         };
+    }
+
+    createContextMap(entries = []) {
+        let contextByComponent = new Map();
+        if (this.contextFactory == null) {
+            return contextByComponent;
+        }
+
+        for (let i = 0; i < entries.length; i++) {
+            let tabId = entries[i][0];
+            let component = entries[i][1];
+            contextByComponent.set(component, this.contextFactory(tabId, component));
+        }
+
+        return contextByComponent;
     }
 
     clear() {

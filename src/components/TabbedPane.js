@@ -4,7 +4,7 @@ import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
 import Tab from "./Tab";
 import TabContainer from "./TabContainer";
-import TabContentHost, {applySharedEditorContext} from "./TabContentHost";
+import TabContentHost, {applyHostedContentContext} from "./TabContentHost";
 import {
     createTabbedPaneFactJobMessage,
     createTabbedPaneIntentJobMessage,
@@ -937,6 +937,9 @@ export default class TabbedPane extends Container {
         let visibilityByComponent = syncState != null && syncState.visibilityByComponent instanceof Map
             ? syncState.visibilityByComponent
             : new Map();
+        let contextByComponent = syncState != null && syncState.contextByComponent instanceof Map
+            ? syncState.contextByComponent
+            : new Map();
         let contentComponents = this.getHostedContentComponents(contentHost);
 
         for (let i = 0; i < contentComponents.length; i++) {
@@ -944,6 +947,9 @@ export default class TabbedPane extends Container {
             let mounted = mountedComponents.has(component);
 
             this.syncHostedComponentMount(component, mounted);
+            if (contextByComponent.has(component)) {
+                applyHostedContentContext(component, contextByComponent.get(component));
+            }
             if (typeof component.setVisible === "function") {
                 component.setVisible(visibilityByComponent.get(component) === true);
             }
@@ -963,7 +969,7 @@ export default class TabbedPane extends Container {
             if (typeof sharedEditor.setVisible === "function") {
                 sharedEditor.setVisible(syncState.sharedEditorVisible === true);
             }
-            applySharedEditorContext(sharedEditor, syncState.sharedEditorContext || null);
+            applyHostedContentContext(sharedEditor, syncState.sharedEditorContext || null);
             if (syncState.sharedEditorMounted !== false && syncState.sharedEditorVisible === true) {
                 notifyHostedContentLayoutChanged(sharedEditor);
             }

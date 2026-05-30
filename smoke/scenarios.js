@@ -1656,6 +1656,7 @@
         };
         const MONACO_ROOM = 'workspace.dev.monaco';
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
+        const MARKDOWN_RESOURCE_URI = 'dev://markdown/reference.md';
         const SMOKE_CONTEXT_ID = 'smoke-reference-notes';
         const FIRST_MARKDOWN = '# Desktop markdown reference\n\nMonaco receives command through runtime bus.';
         const SECOND_MARKDOWN = '# Desktop markdown reference\n\nEditor survived tab switch and layout notify.';
@@ -1666,6 +1667,7 @@
             ? runtime.getBus()
             : await getDebugBus();
         let workspaceTabs = null;
+        let editorShell = null;
         let originalActiveContextId = null;
         let report = {
             ok: false
@@ -1718,6 +1720,20 @@
                 : null;
         }
 
+        function isExpectedEditorContext(context) {
+            return context != null &&
+                context.tabId === MARKDOWN_CONTEXT_ID &&
+                context.contentComponent === editorShell &&
+                context.descriptor != null &&
+                context.descriptor.contextId === MARKDOWN_CONTEXT_ID &&
+                context.contextData != null &&
+                context.contextData.resourceUri === MARKDOWN_RESOURCE_URI &&
+                context.contextData.language === 'markdown' &&
+                context.tabApi != null &&
+                typeof context.tabApi.getContextId === 'function' &&
+                context.tabApi.getContextId() === MARKDOWN_CONTEXT_ID;
+        }
+
         try {
             let splitRef = await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split');
             let workspaceTabsRef = await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs');
@@ -1727,7 +1743,7 @@
             let splitPane = splitRef.component;
             workspaceTabs = workspaceTabsRef.component;
             let previewTabs = previewTabsRef.component;
-            let editorShell = editorShellRef.component;
+            editorShell = editorShellRef.component;
             let host = hostRef.component;
 
             originalActiveContextId = typeof workspaceTabs.getActiveContextId === 'function'
@@ -1868,6 +1884,9 @@
             let layoutNotified = typeof editorShell.notifyLayoutChanged === 'function'
                 ? editorShell.notifyLayoutChanged()
                 : false;
+            let editorShellContext = typeof editorShell.getActiveContext === 'function'
+                ? editorShell.getActiveContext()
+                : null;
             let rows = getRoomMapRows();
             let monacoRoomRow = getRoomRow(rows, MONACO_ROOM);
             let expectedRooms = [
@@ -1921,6 +1940,10 @@
                 sentSecondMarkdown: sentSecondMarkdown,
                 secondCommandApplied: secondCommandApplied,
                 layoutNotified: layoutNotified,
+                editorShellContextOk: isExpectedEditorContext(editorShellContext),
+                editorShellContextResourceUri: editorShellContext != null && editorShellContext.contextData != null
+                    ? editorShellContext.contextData.resourceUri
+                    : null,
                 roomMapRows: Array.isArray(rows) ? rows.length : null,
                 expectedRoomsPresent: expectedRoomsPresent,
                 monacoRoomRoutes: monacoRoomRow != null ? monacoRoomRow.routes : null,
@@ -1955,6 +1978,7 @@
                 report.sentSecondMarkdown === true &&
                 report.secondCommandApplied === true &&
                 report.layoutNotified === true &&
+                report.editorShellContextOk === true &&
                 report.expectedRoomsPresent === true &&
                 Number.isInteger(report.monacoRoomRoutes) &&
                 report.monacoRoomRoutes > 0 &&

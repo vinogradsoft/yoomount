@@ -4,6 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import EditorShell from "../../src/components/EditorShell.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import TabbedPane from "../../src/components/TabbedPane.js";
 
 describe("EditorShell", () => {
 
@@ -75,6 +76,83 @@ describe("EditorShell", () => {
             title: "Markdown",
             contextData: {
                 path: "README.md"
+            }
+        });
+    });
+
+    it("keeps live context handles while snapshotting context data", () => {
+        let shell = new EditorShell();
+        let tabApi = {
+            close: vi.fn()
+        };
+        let context = {
+            tabId: "markdown",
+            tabApi: tabApi,
+            contentComponent: shell,
+            contextData: {
+                path: "README.md"
+            }
+        };
+        context.self = context;
+
+        shell.setActiveContext(context);
+        context.contextData.path = "changed.md";
+
+        let snapshot = shell.getActiveContext();
+
+        expect(snapshot.contextData.path).toBe("README.md");
+        expect(snapshot.tabApi.close).toBe(tabApi.close);
+        expect(snapshot.contentComponent).toBe(shell);
+        expect(snapshot.self).toBe(snapshot);
+    });
+
+    it("receives tab context snapshots from TabbedPane hosted content", () => {
+        let tabbedPane = new TabbedPane();
+        let shell = new EditorShell();
+
+        tabbedPane.openContext({
+            contextId: "markdown-readme",
+            title: "README.md",
+            contextData: {
+                path: "README.md"
+            },
+            content: shell,
+            select: true
+        });
+
+        let initialContext = shell.getActiveContext();
+
+        expect(initialContext).toMatchObject({
+            tabId: "markdown-readme",
+            descriptor: {
+                contextId: "markdown-readme",
+                label: "README.md"
+            },
+            contextData: {
+                path: "README.md"
+            }
+        });
+        expect(initialContext.contentComponent).toBe(shell);
+        expect(initialContext.tabApi.getContextId()).toBe("markdown-readme");
+
+        initialContext.contextData.path = "mutated.md";
+        expect(shell.getActiveContext().contextData.path).toBe("README.md");
+
+        tabbedPane.updateContext("markdown-readme", {
+            title: "README updated",
+            contextData: {
+                path: "README.updated.md"
+            }
+        });
+
+        expect(shell.getActiveContext()).toMatchObject({
+            tabId: "markdown-readme",
+            descriptor: {
+                contextId: "markdown-readme",
+                label: "README updated"
+            },
+            contextData: {
+                path: "README.updated.md"
             }
         });
     });
