@@ -500,7 +500,9 @@ host context, runtime identity и bus helpers; конкретный framework о
 Reference-only UI/runtime dependencies such as React, ReactDOM, Monaco and
 React Flow must not become platform core dependencies or imports. They may live
 in external plugin bundles or dev/reference entries under `src/dev/*`; the
-`yoomount` core entry and non-dev `src` modules stay framework-agnostic.
+`yoomount` core entry and non-dev `src` modules stay framework-agnostic. Any
+bundled reference entry that imports `src/dev/*` or `src/dev-local.js` must be
+named with the `dev-` prefix.
 
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием

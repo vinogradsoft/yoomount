@@ -49,6 +49,7 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("Reference-only UI/runtime dependencies");
         expect(contract).toContain("React, ReactDOM, Monaco and");
         expect(contract).toContain("`yoomount` core entry and non-dev `src` modules stay framework-agnostic");
+        expect(contract).toContain("named with the `dev-` prefix");
     });
 
     it("documents the live runtime room map debug surface", () => {

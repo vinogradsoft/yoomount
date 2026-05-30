@@ -51,6 +51,20 @@ function collectEntryImports(entry) {
     return imports;
 }
 
+function collectEntryImportsByName(entry) {
+    let result = {};
+    if (entry == null || typeof entry !== "object") {
+        return result;
+    }
+
+    for (let [entryName, value] of Object.entries(entry)) {
+        result[entryName] = collectEntryImports({
+            [entryName]: value
+        });
+    }
+    return result;
+}
+
 function collectJavaScriptFiles(dir) {
     let entries = fs.readdirSync(dir, {
         withFileTypes: true
@@ -103,6 +117,11 @@ function collectCoreDependencyImports(sourceFiles, dependencyName) {
         .map(toRepositoryPath);
 }
 
+function isDevReferenceEntryImport(importPath) {
+    return importPath === "./src/dev-local.js" ||
+        importPath.startsWith("./src/dev/");
+}
+
 describe("webpack config", () => {
 
     it("does not build the legacy extracted app stylesheet", () => {
@@ -136,6 +155,35 @@ describe("webpack config", () => {
         expect(packageJson.devDependencies["monaco-editor"]).toEqual(expect.any(String));
         expect(yoomountImports).toEqual(["./src/Yoomount.js"]);
         expect(config.entry["dev-monaco-plugin"]).toBe("./src/dev/monaco/MonacoMarkdownPlugin.js");
+    });
+
+    it("keeps dev and framework reference entries out of core bundles", () => {
+        let config = createProductionConfig();
+        let importsByEntry = collectEntryImportsByName(config.entry);
+        let invalidEntries = [];
+
+        for (let [entryName, imports] of Object.entries(importsByEntry)) {
+            let hasDevReferenceImport = imports.some(isDevReferenceEntryImport);
+            if (hasDevReferenceImport && !entryName.startsWith("dev-")) {
+                invalidEntries.push({
+                    entryName,
+                    imports
+                });
+            }
+            if (!entryName.startsWith("dev-")) {
+                let devImports = imports.filter(isDevReferenceEntryImport);
+                if (devImports.length > 0) {
+                    invalidEntries.push({
+                        entryName,
+                        imports: devImports
+                    });
+                }
+            }
+        }
+
+        expect(invalidEntries).toEqual([]);
+        expect(importsByEntry.yoomount).toEqual(["./src/Yoomount.js"]);
+        expect(importsByEntry["queue-worker"]).toEqual(["./src/workers/QueueTransportWorker.js"]);
     });
 
 });
