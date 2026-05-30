@@ -48,4 +48,15 @@ describe("Platform runtime docs", () => {
         expect(contract).toMatch(/конкретный framework остается\s+внутри external plugin bundle/);
     });
 
+    it("documents the live runtime room map debug surface", () => {
+        let contract = readPlatformRuntimeDocs();
+
+        expect(contract).toContain("`__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMap()`");
+        expect(contract).toContain("Это live snapshot, а не чтение");
+        expect(contract).toContain("component instances, runtime");
+        expect(contract).toContain("deferred/surrogate endpoints");
+        expect(contract).toContain("external host handoff");
+        expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`");
+    });
+
 });
