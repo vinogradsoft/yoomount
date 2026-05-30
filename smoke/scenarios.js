@@ -1747,7 +1747,10 @@
                 label: 'external react-like smoke frame'
             });
 
-            let host = frame.getChildrenInRole('center')[0];
+            let host = frame.getChildByRuntimeTarget({
+                pluginId: HOST_PLUGIN_ID,
+                instanceId: HOST_INSTANCE_ID
+            }, 'center');
             let hiddenDescriptor = host.getHostedPluginDescriptor();
             monitorPlugin = createMonitorPlugin();
             runtime.bus.registerPlugin(monitorPlugin);
@@ -2052,7 +2055,10 @@
                 runtime.bus.unregisterPlugin(monitorPlugin);
             }
             if (runtime != null && runtime.frame != null) {
-                let host = runtime.frame.getChildrenInRole('center')[0];
+                let host = runtime.frame.getChildByRuntimeTarget({
+                    pluginId: HOST_PLUGIN_ID,
+                    instanceId: HOST_INSTANCE_ID
+                }, 'center');
                 if (host != null && typeof host.setVisible === 'function' && host.isVisible()) {
                     host.setVisible(false);
                 }
@@ -2281,7 +2287,10 @@
                 label: 'external authoring smoke frame'
             });
 
-            let host = frame.getChildrenInRole('center')[0];
+            let host = frame.getChildByRuntimeTarget({
+                pluginId: HOST_PLUGIN_ID,
+                instanceId: HOST_INSTANCE_ID
+            }, 'center');
             host.setOwnerContext({
                 contextId: CONTEXT_ID,
                 contextData: {
@@ -2503,7 +2512,10 @@
                 runtime.bus.unregisterPlugin(decoyMonitorPlugin);
             }
             if (runtime != null && runtime.frame != null) {
-                let host = runtime.frame.getChildrenInRole('center')[0];
+                let host = runtime.frame.getChildByRuntimeTarget({
+                    pluginId: HOST_PLUGIN_ID,
+                    instanceId: HOST_INSTANCE_ID
+                }, 'center');
                 if (host != null && typeof host.setVisible === 'function' && host.isVisible()) {
                     host.setVisible(false);
                 }
