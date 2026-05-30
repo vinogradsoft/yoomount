@@ -776,6 +776,49 @@
             hasCreateBusReplayPolicyDiagnostics: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPolicyDiagnostics) === 'function',
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasRoomPathMatcher: typeof (yoomount && yoomount.bus && yoomount.bus.matchRoomRule) === 'function',
+            hasDomBoundExternalPlugin: typeof (yoomount && yoomount.bus && yoomount.bus.DomBoundExternalPlugin) === 'function',
+            hasDomBoundExternalPluginRuntimeRoom: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.getRuntimeRoom
+            ) === 'function',
+            hasDomBoundExternalPluginDescriptorNormalizer: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.normalizeTransportDescriptors
+            ) === 'function',
+            hasDomBoundExternalPluginOwnerContextMeta: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.createOwnerContextMeta
+            ) === 'function',
+            hasDomBoundExternalPluginMessageMeta: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.getMessageMetaValue
+            ) === 'function',
+            hasDomBoundExternalPluginPublishFact: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.publishFact
+            ) === 'function',
+            hasDomBoundExternalPluginPublishOwnerContextFact: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.publishOwnerContextFact
+            ) === 'function',
+            hasDomBoundExternalPluginSendCommand: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.sendCommand
+            ) === 'function',
             externalPluginHostShowIntent: yoomount && yoomount.bus
                 ? yoomount.bus.EXTERNAL_PLUGIN_HOST_SHOW
                 : null,
@@ -929,6 +972,14 @@
             report.hasCreateBusReplayPolicyDiagnostics === true &&
             report.hasCreateBusReplayPreflightSummary === true &&
             report.hasRoomPathMatcher === true &&
+            report.hasDomBoundExternalPlugin === true &&
+            report.hasDomBoundExternalPluginRuntimeRoom === true &&
+            report.hasDomBoundExternalPluginDescriptorNormalizer === true &&
+            report.hasDomBoundExternalPluginOwnerContextMeta === true &&
+            report.hasDomBoundExternalPluginMessageMeta === true &&
+            report.hasDomBoundExternalPluginPublishFact === true &&
+            report.hasDomBoundExternalPluginPublishOwnerContextFact === true &&
+            report.hasDomBoundExternalPluginSendCommand === true &&
             report.externalPluginHostShowIntent === 'EXTERNAL_PLUGIN_HOST_SHOW' &&
             report.externalPluginHostHideIntent === 'EXTERNAL_PLUGIN_HOST_HIDE' &&
             report.externalPluginHostToggleIntent === 'EXTERNAL_PLUGIN_HOST_TOGGLE' &&

@@ -141,6 +141,14 @@ describe("public runtime command API", () => {
         expect(api.components.TABLE_INTENTS.SELECT_CELL).toBe("TABLE_SELECT_CELL");
         expect(api.components.TABLE_INTENTS.UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
         expect(typeof api.bus.DomBoundExternalPlugin).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.getRuntimeRoom).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.normalizeTransportDescriptors).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.getOwnerContextValue).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.createOwnerContextMeta).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.getMessageMetaValue).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.publishFact).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.publishOwnerContextFact).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.sendCommand).toBe("function");
         expect(api.bus.createExternalRuntimeMessage("PLUGIN_READY", {
             ok: true
         })).toEqual({
@@ -150,6 +158,26 @@ describe("public runtime command API", () => {
                 meta: {
                     ok: true
                 }
+            }
+        });
+        expect(api.bus.createExternalRuntimeMessage("PLUGIN_READY", {
+            ok: true
+        }, {
+            family: "fact",
+            room: "workspace.external",
+            semantic: "semantic",
+            transient: true
+        })).toEqual({
+            head: "job",
+            body: {
+                name: "PLUGIN_READY",
+                meta: {
+                    ok: true
+                },
+                family: "fact",
+                room: "workspace.external",
+                semantic: "semantic",
+                transient: true
             }
         });
         expect(typeof api.components.createTaskRuntimeJobMessage).toBe("function");
