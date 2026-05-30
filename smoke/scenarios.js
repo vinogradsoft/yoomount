@@ -1127,6 +1127,8 @@
         const HOST_PLUGIN_ID = 'SmokeReactLikeHost';
         const HOST_INSTANCE_ID = 'smokeReactLikeHost';
         const UPDATE_MESSAGE = 'SMOKE_REACT_LIKE_SET_MARKDOWN';
+        const READY_MESSAGE = 'SMOKE_REACT_LIKE_READY';
+        const CONTENT_CHANGED_MESSAGE = 'SMOKE_REACT_LIKE_CONTENT_CHANGED';
         const ROOM = 'workspace.smoke.external.editor';
         const HOST_ROOM = 'workspace.smoke.external.host';
         const markdown = '# Desktop markdown smoke';
@@ -1184,7 +1186,16 @@
                                         room: ROOM
                                     }
                                 },
-                                publish: {},
+                                publish: {
+                                    [READY_MESSAGE]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    },
+                                    [CONTENT_CHANGED_MESSAGE]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    }
+                                },
                                 subscribe: {}
                             },
                             capabilities: [],
@@ -1217,6 +1228,7 @@
                             state: {
                                 visible: false,
                                 runtimeProfile: 'dom-bound',
+                                hiddenBindingMode: 'keep-bound',
                                 target: target
                             }
                         }]
@@ -1292,34 +1304,74 @@
                 label: 'external react-like markdown update'
             });
 
+            let contentElement = host.getHostedPluginContentElement();
+            let internalInput = mountedElement.querySelector('[data-smoke-role="internal-input"]');
+            let internalDndButton = mountedElement.querySelector('[data-smoke-role="internal-dnd-button"]');
+            let opaqueDndSubtree = contentElement instanceof Element &&
+                contentElement.hasAttribute('data-dnd-no-drag') &&
+                internalInput instanceof Element &&
+                internalInput.closest('[data-dnd-no-drag]') === contentElement &&
+                internalDndButton instanceof Element &&
+                internalDndButton.closest('[data-dnd-no-drag]') === contentElement;
+
             let hideResult = host.setVisible(false);
             await waitFor(function () {
                 let events = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events;
                 return events.filter(function (event) {
-                    return event.type === 'terminate';
-                }).length > 0 && host.getHostedPluginDescriptor().pluginBound === false;
+                    return event.type === 'onHidden';
+                }).length > 0 && host.getHostedPluginDescriptor().pluginBound === true;
             }, {
                 timeoutMs: 8000,
-                label: 'external react-like unmount'
+                label: 'external react-like keep-bound hide'
             });
 
-            let removedAfterHide = mountedElement.isConnected === false;
+            let eventsAfterHide = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events.slice();
+            let retainedAfterHide = mountedElement.isConnected === true &&
+                host.getHostedPluginElement() === mountedElement &&
+                host.getHostedPluginDescriptor().pluginBound === true;
+
             let showAgainResult = host.setVisible(true);
-            let remountedElement = await waitFor(function () {
+            let retainedElement = await waitFor(function () {
                 let element = host.getHostedPluginElement();
                 return element instanceof Element &&
-                    element !== mountedElement &&
+                    element === mountedElement &&
                     element.getAttribute('data-smoke-mounted') === 'true'
                     ? element
                     : null;
             }, {
                 timeoutMs: 8000,
-                label: 'external react-like remount'
+                label: 'external react-like keep-bound show'
+            });
+            let retainedPreviewBeforeDetach = retainedElement.querySelector('[data-smoke-role="markdown-preview"]');
+            let retainedTextBeforeDetach = retainedPreviewBeforeDetach instanceof Element
+                ? retainedPreviewBeforeDetach.textContent
+                : null;
+
+            let hideAgainResult = host.setVisible(false);
+            let detachModeResult = host.setHiddenBindingMode('detach');
+            await waitFor(function () {
+                let events = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events;
+                return events.filter(function (event) {
+                    return event.type === 'onTerminate';
+                }).length > 0 && host.getHostedPluginDescriptor().pluginBound === false;
+            }, {
+                timeoutMs: 8000,
+                label: 'external react-like detach cleanup'
             });
 
+            let removedAfterDetach = mountedElement.isConnected === false;
             let events = window.__YM_SMOKE_EXTERNAL_REACT_LIKE__.events.slice();
             let initEvents = events.filter(function (event) {
-                return event.type === 'init';
+                return event.type === 'onInit';
+            });
+            let createEvents = events.filter(function (event) {
+                return event.type === 'createPlugin';
+            });
+            let mountEvents = events.filter(function (event) {
+                return event.type === 'onMount';
+            });
+            let unmountEvents = events.filter(function (event) {
+                return event.type === 'onUnmount';
             });
             let renderEvents = events.filter(function (event) {
                 return event.type === 'render';
@@ -1327,27 +1379,59 @@
             let updateEvents = events.filter(function (event) {
                 return event.type === 'acceptMarkdownUpdate';
             });
+            let readyEvents = events.filter(function (event) {
+                return event.type === 'publishReady';
+            });
+            let contentChangedEvents = events.filter(function (event) {
+                return event.type === 'publishContentChanged';
+            });
+            let hiddenEventsAfterHide = eventsAfterHide.filter(function (event) {
+                return event.type === 'onHidden';
+            });
+            let terminateEventsAfterHide = eventsAfterHide.filter(function (event) {
+                return event.type === 'onTerminate';
+            });
             let terminateEvents = events.filter(function (event) {
-                return event.type === 'terminate';
+                return event.type === 'onTerminate';
             });
             let firstInit = initEvents[0] || null;
-            let remountedPreview = remountedElement.querySelector('[data-smoke-role="markdown-preview"]');
+            let createEvent = createEvents[0] || null;
+            let readyEvent = readyEvents[0] || null;
+            let contentChangedEvent = contentChangedEvents[0] || null;
 
             report = {
                 hiddenInitially: hiddenDescriptor.visible === false,
                 initiallyUnbound: hiddenDescriptor.pluginBound === false,
+                hiddenMode: hiddenDescriptor.hiddenBindingMode,
                 pluginReady: pluginDescription.ready === true,
                 pluginInstanceId: pluginDescription.instanceId,
+                usesDomBoundBase: createEvent != null && createEvent.usesDomBoundBase === true,
                 showResult: showResult,
                 mounted: mountedBeforeUpdate,
                 firstMountText: firstMountText,
                 commandUpdated: updatedPreview.textContent === markdown,
+                readyPublished: readyEvent != null &&
+                    readyEvent.sent === true &&
+                    readyEvent.targetPluginId === PLUGIN_ID &&
+                    readyEvent.targetInstanceId === INSTANCE_ID,
+                contentChangedPublished: contentChangedEvent != null &&
+                    contentChangedEvent.sent === true &&
+                    contentChangedEvent.targetPluginId === PLUGIN_ID &&
+                    contentChangedEvent.targetInstanceId === INSTANCE_ID,
+                opaqueDndSubtree: opaqueDndSubtree,
                 hideResult: hideResult,
-                removedAfterHide: removedAfterHide,
+                retainedAfterHide: retainedAfterHide,
+                hiddenCountAfterHide: hiddenEventsAfterHide.length,
+                terminateCountAfterHide: terminateEventsAfterHide.length,
                 showAgainResult: showAgainResult,
-                remounted: remountedElement.getAttribute('data-smoke-mounted') === 'true',
-                remountText: remountedPreview instanceof Element ? remountedPreview.textContent : null,
+                retainedAfterShow: retainedElement === mountedElement,
+                retainedText: retainedTextBeforeDetach,
+                hideAgainResult: hideAgainResult,
+                detachModeResult: detachModeResult,
+                removedAfterDetach: removedAfterDetach,
                 initCount: initEvents.length,
+                mountCount: mountEvents.length,
+                unmountCount: unmountEvents.length,
                 renderCount: renderEvents.length,
                 updateCount: updateEvents.length,
                 terminateCount: terminateEvents.length,
@@ -1365,19 +1449,31 @@
             report.ok =
                 report.hiddenInitially === true &&
                 report.initiallyUnbound === true &&
+                report.hiddenMode === 'keep-bound' &&
                 report.pluginReady === true &&
                 report.pluginInstanceId === INSTANCE_ID &&
+                report.usesDomBoundBase === true &&
                 report.showResult === true &&
                 report.mounted === true &&
                 report.firstMountText === 'initial markdown' &&
                 report.commandUpdated === true &&
+                report.readyPublished === true &&
+                report.contentChangedPublished === true &&
+                report.opaqueDndSubtree === true &&
                 report.hideResult === true &&
-                report.removedAfterHide === true &&
+                report.retainedAfterHide === true &&
+                report.hiddenCountAfterHide === 1 &&
+                report.terminateCountAfterHide === 0 &&
                 report.showAgainResult === true &&
-                report.remounted === true &&
-                report.remountText === markdown &&
-                report.initCount === 2 &&
-                report.renderCount >= 3 &&
+                report.retainedAfterShow === true &&
+                report.retainedText === markdown &&
+                report.hideAgainResult === true &&
+                report.detachModeResult === true &&
+                report.removedAfterDetach === true &&
+                report.initCount === 1 &&
+                report.mountCount === 1 &&
+                report.unmountCount === 1 &&
+                report.renderCount >= 2 &&
                 report.updateCount === 1 &&
                 report.terminateCount === 1 &&
                 report.contextTargetOk === true;

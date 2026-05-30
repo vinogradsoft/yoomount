@@ -490,10 +490,13 @@ External plugin wrappers may render any internal HTML inside
 `external-plugin-content`, but the host/content markers stay platform-owned.
 Mounted plugins should use `ExternalPluginHost` lifecycle context
 `context.element` as their DOM root and `context.sendMessage()` for outgoing bus
-messages. Template authors may change wrappers and CSS, but must keep
-`external-plugin-content` as the clipping/projection role. The content role must
-carry `data-dnd-no-drag` so platform DnD treats external plugin DOM as an opaque
-interaction zone by default.
+messages. The recommended public base class for React/Vue/Monaco wrappers is
+`Yoomount.bus.DomBoundExternalPlugin`: implement `onMount`, `onUnmount` and
+`onLayout` there instead of reaching into the host component tree. Template
+authors may change wrappers and CSS, but must keep `external-plugin-content` as
+the clipping/projection role. The content role must carry `data-dnd-no-drag` so
+platform DnD treats external plugin DOM as an opaque interaction zone by
+default.
 
 DOM-bound plugins must treat `onEventListeners` / `offEventListeners` as real
 DOM mount and unmount boundaries. Tab, split, panel or template changes may
