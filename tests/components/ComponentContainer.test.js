@@ -94,6 +94,8 @@ describe("Component and Container", () => {
             "setRuntimeContract",
             "getRuntimeIdentity",
             "getRuntimeContractEnvironment",
+            "createRuntimeIntentMeta",
+            "requestRuntimeIntent",
             "getTransportMessageDescriptors",
             "getCapabilityDeclarations",
             "getCapabilityApi",
@@ -445,6 +447,67 @@ describe("Component and Container", () => {
         expect(component.setDraggableProgram(program)).toBe(false);
         expect(component.setDraggableProgram(null)).toBe(true);
         expect(component.getDraggableProgram()).toBe(null);
+    });
+
+    it("sends runtime intents through canonical target metadata", () => {
+        let component = new TestComponent();
+        let sentMessages = [];
+        let sender = {
+            sendMessage(message) {
+                sentMessages.push(message);
+            }
+        };
+        let createJobMessage = (name, meta, options = {}) => ({
+            type: "job",
+            name: name,
+            body: {
+                meta: meta,
+                room: options.room
+            }
+        });
+
+        component.setRuntimeIdentity({
+            pluginId: "TestPlugin",
+            instanceId: "testPlugin",
+            room: "test.room"
+        });
+        component.setSender(sender);
+
+        expect(component.requestRuntimeIntent("TEST_COMMAND", {
+            value: 1,
+            nested: {flag: true},
+            target: {pluginId: "Wrong"}
+        }, createJobMessage)).toBe(true);
+
+        expect(sentMessages).toEqual([{
+            type: "job",
+            name: "TEST_COMMAND",
+            body: {
+                meta: {
+                    value: 1,
+                    nested: {flag: true},
+                    target: {
+                        pluginId: "TestPlugin",
+                        instanceId: "testPlugin"
+                    }
+                },
+                room: "test.room"
+            }
+        }]);
+    });
+
+    it("falls back locally when runtime intent cannot be sent", () => {
+        let component = new TestComponent();
+        let calls = 0;
+        let createJobMessage = () => ({});
+
+        component.setName(null);
+
+        expect(component.requestRuntimeIntent("TEST_COMMAND", {}, createJobMessage, () => {
+            calls++;
+            return "local";
+        })).toBe("local");
+        expect(calls).toBe(1);
     });
 
     it("stores drop-zone programs by explicit template program name", () => {

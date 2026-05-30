@@ -257,6 +257,9 @@ The public surface should be built from:
   `requestSelectContext()` or `requestUpdateCell()`. A request helper should
   route through semantic transport when the component is a runtime participant
   and keep the local owner fallback for direct/component-author use.
+  Component authors can use base `requestRuntimeIntent()` to keep this
+  sender/target/room/fallback pattern canonical while still exposing
+  domain-specific request methods on the root component.
 - renderer/editor hooks that adapt custom UI to the same root API, for example
   `setItemRenderer()`, `setNodeRenderer()`, `setCellRenderer()`, and
   `setCellEditor()`
@@ -312,6 +315,12 @@ customizes drag/drop through `DraggableProgram` and `DropZoneProgram`, while the
 real drop operation still calls the owner component public API, for example a
 `requestMove...()` helper. Pointer hover, native drag image, threshold and ghost
 placement do not become bus/replay messages.
+
+For request helpers, do not hand-build message envelopes in each component. The
+base `requestRuntimeIntent(name, meta, createJobMessage, fallback)` helper adds
+canonical `meta.target`, uses the component runtime room, sends through the
+runtime sender when available, and executes the provided fallback when the
+component is used without runtime wiring.
 
 ## Designing new components
 

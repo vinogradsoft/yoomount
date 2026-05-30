@@ -902,25 +902,7 @@ export default class Palettes extends Panel {
     }
 
     requestIntent(name, meta = {}, fallback = null) {
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        sender.sendMessage(createPalettesIntentJobMessage(name, {
-            ...cloneConfigValue(meta),
-            target: target
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        return this.requestRuntimeIntent(name, meta, createPalettesIntentJobMessage, fallback);
     }
 
 }

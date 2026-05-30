@@ -211,6 +211,42 @@ export default class Component {
         };
     }
 
+    createRuntimeIntentMeta(meta = {}) {
+        let target = this.createRuntimeTarget();
+        if (target == null) {
+            return null;
+        }
+
+        let input = meta != null && typeof meta === "object"
+            ? meta
+            : {};
+        return {
+            ...cloneRuntimeContractValue(input),
+            target: target
+        };
+    }
+
+    requestRuntimeIntent(name, meta = {}, createJobMessage, fallback = null) {
+        if (typeof createJobMessage !== "function") {
+            throw new Error("Component requestRuntimeIntent requires a job message factory.");
+        }
+
+        let sender = this.getSender();
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let messageMeta = this.createRuntimeIntentMeta(meta);
+        if (messageMeta == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createJobMessage(name, messageMeta, {
+            room: this.getRuntimeRoom()
+        }));
+        return true;
+    }
+
     getRuntimeIdentityEnvironment() {
         let runtime = this.getRuntimeIdentity();
         let env = {};
