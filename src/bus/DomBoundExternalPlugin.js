@@ -183,6 +183,20 @@ export default class DomBoundExternalPlugin {
         return hasOwn(contextData, name) ? contextData[name] : fallbackValue;
     }
 
+    createOwnerContextMeta(extra = {}, context = this.context) {
+        let meta = Object.assign(
+            {},
+            this.getOwnerContextData(context),
+            resolveObject(extra) || {}
+        );
+        let contextId = this.getOwnerContextId(context);
+        if (contextId != null) {
+            meta.contextId = contextId;
+        }
+        meta.target = this.getTargetMeta();
+        return meta;
+    }
+
     resolveMountElement(context = this.context) {
         return resolveNativeElement(context != null ? context.element : null);
     }

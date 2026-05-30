@@ -266,6 +266,25 @@ describe("DomBoundExternalPlugin", () => {
             resourceUri: "dev://markdown/readme.md",
             language: "markdown"
         });
+
+        expect(plugin.createOwnerContextMeta({
+            contextId: "wrong-context",
+            target: {
+                pluginId: "WrongPlugin",
+                instanceId: "wrong"
+            },
+            resourceUri: "dev://markdown/normalized.md",
+            valueLength: 42
+        })).toEqual({
+            target: {
+                pluginId: "ProbeDomPlugin",
+                instanceId: "probe-dom-plugin"
+            },
+            contextId: "markdown-readme",
+            resourceUri: "dev://markdown/normalized.md",
+            language: "markdown",
+            valueLength: 42
+        });
     });
 
 });

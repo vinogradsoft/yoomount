@@ -430,10 +430,12 @@ canonical runtime envelope.
 Чтобы wrappers не обходили component parent tree и не парсили lifecycle object
 вручную, `DomBoundExternalPlugin` дает helper API:
 `getLifecycleContext()`, `getOwnerContext()`, `getOwnerContextId()`,
-`getOwnerContextData()` и `getOwnerContextValue(name, fallbackValue)`. Например
-editor wrapper может получить `resourceUri` через
-`this.getOwnerContextValue("resourceUri")`, а активный context id через
-`this.getOwnerContextId()`.
+`getOwnerContextData()`, `getOwnerContextValue(name, fallbackValue)` и
+`createOwnerContextMeta(extra)`. Например editor wrapper может получить
+`resourceUri` через `this.getOwnerContextValue("resourceUri")`, а активный
+context id через `this.getOwnerContextId()`. Для публикации facts wrapper может
+вызвать `this.createOwnerContextMeta({valueLength})`: helper добавит
+`target`, `contextId` и owner `contextData`.
 
 Минимальный wrapper:
 

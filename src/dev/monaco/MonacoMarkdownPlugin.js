@@ -357,14 +357,12 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     getResourceDescriptor() {
-        return {
-            target: this.getTargetMeta(),
-            contextId: this.contextId,
+        return this.createOwnerContextMeta({
             resourceUri: this.resourceUri,
             modelUri: this.modelResourceUri,
             language: this.language,
             valueLength: this.value.length
-        };
+        });
     }
 
     layoutEditor() {
