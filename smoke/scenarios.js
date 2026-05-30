@@ -1199,6 +1199,352 @@
         return report;
     }
 
+    async function t5AlternateProductShellLayout() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let rootId = 'ch-t5-alternate-shell-smoke-root';
+        let root = document.getElementById(rootId);
+        if (root) {
+            root.remove();
+        }
+
+        root = document.createElement('div');
+        root.id = rootId;
+        document.body.append(root);
+
+        let bootstrap = new yoomount.bootstrap.PlatformBootstrap({
+            frameFactory() {
+                return new yoomount.components.Frame();
+            },
+            queueTransportFactory() {
+                return new yoomount.bus.LocalAsyncQueueTransport();
+            }
+        });
+
+        let runtime = null;
+
+        function collectConfigComponents(node, output) {
+            if (node == null || typeof node !== 'object') {
+                return;
+            }
+
+            if (typeof node.component === 'string') {
+                output.push(node.component);
+            }
+
+            if (node.layout != null && typeof node.layout === 'object') {
+                collectConfigComponents(node.layout, output);
+            }
+
+            if (Array.isArray(node.children)) {
+                for (let i = 0; i < node.children.length; i++) {
+                    collectConfigComponents(node.children[i], output);
+                }
+            }
+        }
+
+        function hasTreeRow(rows, expected) {
+            if (!Array.isArray(rows)) {
+                return false;
+            }
+
+            return rows.some(function (row) {
+                if (row == null || typeof row !== 'object') {
+                    return false;
+                }
+
+                return Object.keys(expected).every(function (key) {
+                    return row[key] === expected[key];
+                });
+            });
+        }
+
+        try {
+            runtime = await bootstrap.start({
+                jsonObject: {
+                    name: 'alternate-shell-smoke',
+                    title: 'Alternate Shell Smoke',
+                    mountSelector: '#' + rootId,
+                    theme: {
+                        templatePack: 'studio'
+                    },
+                    platform: {
+                        builtinDocumentWorkbench: {
+                            enabled: false
+                        }
+                    },
+                    plugins: {
+                        catalog: [],
+                        assembly: []
+                    },
+                    layout: {
+                        runtime: {
+                            pluginId: 'AltRootFrame',
+                            instanceId: 'altRootFrame',
+                            room: 'alt.frame'
+                        },
+                        children: [{
+                            component: 'SplitPane',
+                            role: 'center',
+                            runtime: {
+                                pluginId: 'AltWorkspaceSplit',
+                                instanceId: 'altWorkspaceSplit',
+                                room: 'alt.workspace.layout'
+                            },
+                            state: {
+                                panes: [{
+                                    id: 'preview',
+                                    sizePx: 520,
+                                    minSizePx: 240
+                                }, {
+                                    id: 'inspector',
+                                    minSizePx: 160
+                                }]
+                            },
+                            children: [{
+                                component: 'TabbedPane',
+                                role: 'pane:preview',
+                                runtime: {
+                                    pluginId: 'PreviewTabs',
+                                    instanceId: 'previewTabs',
+                                    room: 'alt.preview.tabs'
+                                },
+                                state: {
+                                    activeContextId: 'page',
+                                    contexts: [{
+                                        contextId: 'page',
+                                        title: 'Page'
+                                    }, {
+                                        contextId: 'data',
+                                        title: 'Data'
+                                    }]
+                                }
+                            }, {
+                                component: 'Palettes',
+                                role: 'pane:inspector',
+                                runtime: {
+                                    pluginId: 'InspectorPalettes',
+                                    instanceId: 'inspectorPalettes',
+                                    room: 'alt.inspector.panels'
+                                },
+                                state: {
+                                    position: 'right',
+                                    slots: [{
+                                        id: 'selection',
+                                        target: {
+                                            pluginId: 'SelectionInspector',
+                                            instanceId: 'selectionInspector'
+                                        }
+                                    }]
+                                }
+                            }]
+                        }, {
+                            component: 'TabbedPane',
+                            role: 'bottom',
+                            runtime: {
+                                pluginId: 'FooterTabs',
+                                instanceId: 'footerTabs',
+                                room: 'alt.footer.tabs'
+                            },
+                            state: {
+                                activeContextId: 'log',
+                                contexts: [{
+                                    contextId: 'log',
+                                    title: 'Log'
+                                }]
+                            }
+                        }]
+                    },
+                    styles: {}
+                }
+            });
+
+            let frame = runtime != null ? runtime.frame : null;
+            await waitFor(function () {
+                return frame != null && document.getElementById(frame.getId());
+            }, {
+                timeoutMs: 8000,
+                label: 'alternate product shell smoke frame'
+            });
+
+            let rootSplit = frame.getChildrenInRole('center')[0] || null;
+            let previewTabs = rootSplit != null && typeof rootSplit.getPaneComponents === 'function'
+                ? rootSplit.getPaneComponents('preview')[0] || null
+                : null;
+            let inspectorPalettes = rootSplit != null && typeof rootSplit.getPaneComponents === 'function'
+                ? rootSplit.getPaneComponents('inspector')[0] || null
+                : null;
+            let footerTabs = frame.getChildrenInRole('bottom')[0] || null;
+            let exported = frame != null && typeof frame.toConfig === 'function'
+                ? frame.toConfig()
+                : null;
+            let exportedComponents = [];
+            collectConfigComponents(exported, exportedComponents);
+
+            let bootstrapDebug = window.__CH_BOOTSTRAP_DEBUG__;
+            let createRuntimeDebugApi = bootstrapDebug != null &&
+                bootstrapDebug.app != null &&
+                typeof bootstrapDebug.app.createRuntimeDebugApi === 'function'
+                ? bootstrapDebug.app.createRuntimeDebugApi
+                : null;
+            let debugApi = typeof createRuntimeDebugApi === 'function'
+                ? createRuntimeDebugApi(function () {
+                    return runtime;
+                })
+                : null;
+            let componentTreeRows = debugApi != null && typeof debugApi.getComponentTreeRows === 'function'
+                ? debugApi.getComponentTreeRows()
+                : [];
+            let roomMapRows = debugApi != null && typeof debugApi.getRoomMapRows === 'function'
+                ? debugApi.getRoomMapRows()
+                : [];
+            let roomRows = {};
+            for (let i = 0; i < roomMapRows.length; i++) {
+                let row = roomMapRows[i];
+                if (row != null && typeof row.roomKey === 'string') {
+                    roomRows[row.roomKey] = row;
+                }
+            }
+
+            let previewContextIds = previewTabs != null && typeof previewTabs.getContextDescriptors === 'function'
+                ? previewTabs.getContextDescriptors().map(function (descriptor) {
+                    return descriptor.contextId;
+                })
+                : [];
+            let inspectorSlotIds = inspectorPalettes != null &&
+                typeof inspectorPalettes.getSlotDescriptors === 'function'
+                ? inspectorPalettes.getSlotDescriptors().map(function (descriptor) {
+                    return descriptor.id;
+                })
+                : [];
+            let footerContextIds = footerTabs != null && typeof footerTabs.getContextDescriptors === 'function'
+                ? footerTabs.getContextDescriptors().map(function (descriptor) {
+                    return descriptor.contextId;
+                })
+                : [];
+            let componentNames = Array.isArray(componentTreeRows)
+                ? componentTreeRows.map(function (row) {
+                    return row != null ? row.configName : null;
+                }).filter(Boolean)
+                : [];
+
+            let report = {
+                hasFrame: frame != null,
+                hasRootSplit: rootSplit != null,
+                rootPaneIds: rootSplit != null && typeof rootSplit.getPaneIds === 'function'
+                    ? rootSplit.getPaneIds()
+                    : [],
+                hasPreviewTabs: previewTabs != null,
+                previewContextIds: previewContextIds,
+                previewActiveContextId: previewTabs != null && typeof previewTabs.getActiveContextId === 'function'
+                    ? previewTabs.getActiveContextId()
+                    : null,
+                hasInspectorPalettes: inspectorPalettes != null,
+                inspectorSlotIds: inspectorSlotIds,
+                hasFooterTabs: footerTabs != null,
+                footerContextIds: footerContextIds,
+                topChildrenCount: frame != null && typeof frame.getChildrenInRole === 'function'
+                    ? frame.getChildrenInRole('top').length
+                    : null,
+                componentTreeRowCount: Array.isArray(componentTreeRows) ? componentTreeRows.length : null,
+                componentTreeHasMenuBar: componentNames.includes('MenuBar'),
+                componentTreeHasExpectedTargets:
+                    hasTreeRow(componentTreeRows, {
+                        path: 'frame',
+                        pluginId: 'AltRootFrame',
+                        instanceId: 'altRootFrame',
+                        room: 'alt.frame'
+                    }) &&
+                    hasTreeRow(componentTreeRows, {
+                        path: 'frame/center[0]',
+                        pluginId: 'AltWorkspaceSplit',
+                        instanceId: 'altWorkspaceSplit',
+                        room: 'alt.workspace.layout'
+                    }) &&
+                    hasTreeRow(componentTreeRows, {
+                        path: 'frame/center[0]/pane:preview[0]',
+                        pluginId: 'PreviewTabs',
+                        instanceId: 'previewTabs',
+                        room: 'alt.preview.tabs'
+                    }) &&
+                    hasTreeRow(componentTreeRows, {
+                        path: 'frame/center[0]/pane:inspector[0]',
+                        pluginId: 'InspectorPalettes',
+                        instanceId: 'inspectorPalettes',
+                        room: 'alt.inspector.panels'
+                    }) &&
+                    hasTreeRow(componentTreeRows, {
+                        path: 'frame/bottom[0]',
+                        pluginId: 'FooterTabs',
+                        instanceId: 'footerTabs',
+                        room: 'alt.footer.tabs'
+                    }),
+                exportedHasNoTopLevelChildren: exported != null &&
+                    !Object.prototype.hasOwnProperty.call(exported, 'children'),
+                exportedHasNoTopLevelRuntime: exported != null &&
+                    !Object.prototype.hasOwnProperty.call(exported, 'runtime'),
+                exportedChildrenCount: exported != null &&
+                    exported.layout != null &&
+                    Array.isArray(exported.layout.children)
+                    ? exported.layout.children.length
+                    : null,
+                exportedHasNoMenuBar: !exportedComponents.includes('MenuBar'),
+                previewRoomComponents: roomRows['alt.preview.tabs'] != null
+                    ? roomRows['alt.preview.tabs'].components
+                    : null,
+                inspectorRoomComponents: roomRows['alt.inspector.panels'] != null
+                    ? roomRows['alt.inspector.panels'].components
+                    : null,
+                footerRoomComponents: roomRows['alt.footer.tabs'] != null
+                    ? roomRows['alt.footer.tabs'].components
+                    : null,
+                ok: false
+            };
+
+            report.ok =
+                report.hasFrame === true &&
+                report.hasRootSplit === true &&
+                report.rootPaneIds.join(',') === 'preview,inspector' &&
+                report.hasPreviewTabs === true &&
+                report.previewContextIds.join(',') === 'page,data' &&
+                report.previewActiveContextId === 'page' &&
+                report.hasInspectorPalettes === true &&
+                report.inspectorSlotIds.join(',') === 'selection' &&
+                report.hasFooterTabs === true &&
+                report.footerContextIds.join(',') === 'log' &&
+                report.topChildrenCount === 0 &&
+                report.componentTreeRowCount >= 6 &&
+                report.componentTreeHasMenuBar === false &&
+                report.componentTreeHasExpectedTargets === true &&
+                report.exportedHasNoTopLevelChildren === true &&
+                report.exportedHasNoTopLevelRuntime === true &&
+                report.exportedChildrenCount === 2 &&
+                report.exportedHasNoMenuBar === true &&
+                Number.isInteger(report.previewRoomComponents) &&
+                report.previewRoomComponents >= 1 &&
+                Number.isInteger(report.inspectorRoomComponents) &&
+                report.inspectorRoomComponents >= 1 &&
+                Number.isInteger(report.footerRoomComponents) &&
+                report.footerRoomComponents >= 1;
+
+            return report;
+        } finally {
+            if (runtime != null && runtime.frame != null) {
+                let frameElement = runtime.frame.getHtml && runtime.frame.getHtml().get
+                    ? runtime.frame.getHtml().get()
+                    : null;
+                runtime.frame.setVisible(false);
+                if (frameElement instanceof Element && frameElement.parentNode != null) {
+                    frameElement.parentNode.removeChild(frameElement);
+                }
+            }
+            root.remove();
+            window.__CH_DEBUG_BUS__ = previousDebugBus;
+        }
+    }
+
     async function t18ExternalReactLikePluginLifecycle() {
         let yoomount = await getYoomount();
         await ensureSmokeRuntimeStyles();
@@ -7898,6 +8244,7 @@
     let scenarios = {
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
+        't5-alternate-product-shell-layout': t5AlternateProductShellLayout,
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
         't20-external-plugin-authoring-contract': t20ExternalPluginAuthoringContract,
         't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
@@ -7939,6 +8286,7 @@
         core: [
             't11-public-api',
             't5-platform-bootstrap',
+            't5-alternate-product-shell-layout',
             't18-external-react-like-plugin-lifecycle',
             't20-external-plugin-authoring-contract',
             't19-desktop-markdown-workbench-reference',
