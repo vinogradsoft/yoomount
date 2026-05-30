@@ -22,6 +22,10 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("descriptor snapshots with stable ids");
         expect(contract).toContain("request helpers for user/application intent");
         expect(contract).toContain("renderer/editor hooks");
+        expect(contract).toContain("DnD extension hooks");
+        expect(contract).toContain("`setDraggableProgram()`");
+        expect(contract).toContain("`getDropZoneProgram()`");
+        expect(contract).toContain("Pointer hover, native drag image, threshold and ghost");
         expect(contract).toContain("initialization-time template/role replacement");
         expect(contract).toContain("Do not make the caller walk `getChild()` chains");
     });

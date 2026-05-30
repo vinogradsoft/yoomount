@@ -19,6 +19,23 @@ DnD не должен ломать component boundaries:
 - component owner меняет model/component tree только через свой публичный API
 - UI делает DOM projection и visual ghost placement
 
+## Связь с component author API
+
+DnD является отдельной extension surface для авторов компонентов, но работает по
+тем же boundary-правилам, что и остальные root APIs:
+- draggable component хранит `DraggableProgram` через
+  `setDraggableProgram()` / `getDraggableProgram()`
+- owner container хранит drop-zone programs через
+  `setDropZoneProgram(name, program)` / `getDropZoneProgram(name)`
+- template markers только соединяют DOM с этими programs
+- `dropCondition(...)` не меняет состояние и не вызывает semantic commands
+- `drop(...)` применяет итоговую операцию через публичный API owner component,
+  например `requestMoveSlotToIndex()` или `requestMoveContext()`
+
+Если компоненту не хватает DnD-сценария, добавляется program/root API contract.
+Не нужно решать это обходом DOM, доступом к внутренним child components или
+дублированием логики `DragEngine` в конкретной UI.
+
 ## Template markers
 
 DnD-атрибуты в шаблоне являются wiring markers, не domain identity.

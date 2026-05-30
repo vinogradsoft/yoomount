@@ -260,6 +260,10 @@ The public surface should be built from:
 - renderer/editor hooks that adapt custom UI to the same root API, for example
   `setItemRenderer()`, `setNodeRenderer()`, `setCellRenderer()`, and
   `setCellEditor()`
+- DnD extension hooks, such as `setDraggableProgram()`,
+  `getDraggableProgram()`, `setDropZoneProgram()`, and
+  `getDropZoneProgram()`. DnD programs are public component-author hooks, but
+  pointer/ghost interaction remains separate from semantic request APIs.
 - initialization-time template/role replacement, so a project can change
   markup through the theme/template contract without changing ownership
 
@@ -302,6 +306,12 @@ If a developer needs data or behavior that is not represented by a root API
 group, add a root-level descriptor, query, mutator, request helper, or renderer
 context helper. Do not make the caller walk `getChild()` chains, inspect
 structural children, or read DOM projection details to coordinate components.
+
+DnD is a separate interaction surface over the same boundary. A component author
+customizes drag/drop through `DraggableProgram` and `DropZoneProgram`, while the
+real drop operation still calls the owner component public API, for example a
+`requestMove...()` helper. Pointer hover, native drag image, threshold and ghost
+placement do not become bus/replay messages.
 
 ## Designing new components
 

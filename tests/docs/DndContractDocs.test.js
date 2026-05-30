@@ -1,0 +1,46 @@
+import {readFileSync} from "node:fs";
+import {describe, expect, it} from "vitest";
+
+function readDndContract() {
+    return readFileSync(new URL("../../docs/dnd-contract.md", import.meta.url), "utf8");
+}
+
+describe("DnD contract docs", () => {
+
+    it("documents DnD as a component-author extension surface", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("## Связь с component author API");
+        expect(contract).toContain("`setDraggableProgram()` / `getDraggableProgram()`");
+        expect(contract).toContain("`setDropZoneProgram(name, program)` / `getDropZoneProgram(name)`");
+        expect(contract).toContain("template markers только соединяют DOM");
+        expect(contract).toContain("`dropCondition(...)` не меняет состояние");
+        expect(contract).toContain("`drop(...)` применяет итоговую операцию через публичный API owner component");
+        expect(contract).toContain("Не нужно решать это обходом DOM");
+        expect(contract).toContain("дублированием логики `DragEngine`");
+    });
+
+    it("keeps DnD separated from bus/replay pointer noise", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("Pointer-события `dragover`, hover, enter/leave");
+        expect(contract).toContain("Это interaction noise.");
+        expect(contract).toContain("Итоговое действие после `drop` может стать semantic command/message");
+        expect(contract).toContain("не идут через");
+        expect(contract).toContain("worker/bus/replay");
+        expect(contract).toContain("semantic commands");
+    });
+
+    it("documents role/index/ghost guarantees for author programs", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("`data-dnd-dropzone=\"items\"` выбирает program");
+        expect(contract).toContain("`data-dnd-role=\"items\"` задает component child role");
+        expect(contract).toContain("`createGhost(draggableComponent)` возвращает объект");
+        expect(contract).toContain("Движок делает ghost pointer-inert");
+        expect(contract).toContain("`newIndex` нормализован движком");
+        expect(contract).toContain("component-model индекс");
+        expect(contract).toContain("DOM decorations, whitespace, pseudo-elements");
+    });
+
+});
