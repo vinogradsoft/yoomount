@@ -419,6 +419,42 @@ describe("DomBoundExternalPlugin", () => {
                 sessionId: "session-1"
             }
         });
+        expect(plugin.createCommandMeta({
+            pluginId: "ProbeTarget",
+            instanceId: "probe-target"
+        }, {
+            value: 42
+        })).toEqual({
+            value: 42,
+            target: {
+                pluginId: "ProbeTarget",
+                instanceId: "probe-target"
+            }
+        });
+        expect(plugin.sendCommandTo({
+            target: {
+                pluginId: "ProbeTarget",
+                instanceId: "probe-target"
+            }
+        }, "PROBE_RUN", {
+            value: 42
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PROBE_RUN",
+                meta: {
+                    value: 42,
+                    target: {
+                        pluginId: "ProbeTarget",
+                        instanceId: "probe-target"
+                    }
+                },
+                family: "command",
+                room: "workspace.probe",
+                semantic: "semantic"
+            }
+        });
 
         plugin.ownerContextChanged(null, {
             ownerContext: {
@@ -458,6 +494,22 @@ describe("DomBoundExternalPlugin", () => {
             value: true
         })).toThrow(
             "External plugin command PROBE_RUN must declare meta.target.pluginId and meta.target.instanceId."
+        );
+        expect(() => plugin.createCommandMeta({
+            pluginId: "ProbeTarget"
+        })).toThrow(
+            "External plugin command target must declare pluginId and instanceId."
+        );
+        expect(() => plugin.createCommandMeta({
+            pluginId: "ProbeTarget",
+            instanceId: "probe-target"
+        }, {
+            target: {
+                pluginId: "OtherTarget",
+                instanceId: "other-target"
+            }
+        })).toThrow(
+            "External plugin command meta target must be passed as the target argument."
         );
         expect(() => plugin.sendCommand("PROBE_UNDECLARED", {
             target: {

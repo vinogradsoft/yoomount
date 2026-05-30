@@ -104,8 +104,7 @@
             this.publishOwnerContextFact(READY, {
                 value: this.value
             });
-            this.sendCommand(REQUEST_APPLY, {
-                target: APPLY_TARGET,
+            this.sendCommandTo(APPLY_TARGET, REQUEST_APPLY, {
                 contextId: this.getOwnerContextId(),
                 value: this.value
             });

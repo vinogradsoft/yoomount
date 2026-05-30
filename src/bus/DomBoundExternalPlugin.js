@@ -1,5 +1,6 @@
 import {normalizeRuntimeTransportDescriptors} from "./RuntimePluginContract";
 import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
+import {normalizePluginRuntimeTarget} from "./PluginRuntimeTarget";
 
 function resolveObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value)
@@ -38,6 +39,20 @@ function hasRuntimeTargetMeta(meta = null) {
     let target = resolveObject(object != null ? object.target : null);
     return resolveString(target != null ? target.pluginId : null) != null &&
         resolveString(target != null ? target.instanceId : null) != null;
+}
+
+function normalizeExternalCommandTarget(target = null) {
+    let normalized = normalizePluginRuntimeTarget(target);
+    if (normalized == null ||
+        resolveString(normalized.pluginId) == null ||
+        resolveString(normalized.instanceId) == null) {
+        throw new Error("External plugin command target must declare pluginId and instanceId.");
+    }
+
+    return {
+        pluginId: normalized.pluginId,
+        instanceId: normalized.instanceId
+    };
 }
 
 function normalizeExternalTransportDescriptors(descriptors = null, room = null) {
@@ -264,6 +279,18 @@ export default class DomBoundExternalPlugin {
         return meta;
     }
 
+    createCommandMeta(target, extra = {}) {
+        let object = resolveObject(extra) || {};
+        if (hasOwn(object, "target")) {
+            throw new Error("External plugin command meta target must be passed as the target argument.");
+        }
+
+        return {
+            ...object,
+            target: normalizeExternalCommandTarget(target)
+        };
+    }
+
     getMessageMeta(event = null) {
         let directMeta = resolveObject(event != null ? event.meta : null);
         if (directMeta != null) {
@@ -486,6 +513,10 @@ export default class DomBoundExternalPlugin {
         }
 
         return this.send(name, meta, messageOptions);
+    }
+
+    sendCommandTo(target, name, extra = {}, options = {}) {
+        return this.sendCommand(name, this.createCommandMeta(target, extra), options);
     }
 
     onInit(component, context) {

@@ -438,8 +438,12 @@ unmount, `componentVisible` / `componentHidden` не уничтожают runtim
 `resourceUri` через `this.getOwnerContextValue("resourceUri")`, а активный
 context id через `this.getOwnerContextId()`. Для отправки в bus base class дает
 явные helpers: `publishFact(name, meta)`, `publishOwnerContextFact(name, extra)`
-и `sendCommand(name, meta)`. `publishOwnerContextFact` добавляет `target`,
-`contextId` и owner `contextData`, а helper отправки берет `room`, `semantic`,
+и `sendCommand(name, meta)`. Для owner-routed commands, адресованных другому
+runtime participant, есть `createCommandMeta(target, extra)` и
+`sendCommandTo(target, name, extra)`: они принимают target в canonical форме
+`{pluginId, instanceId}` и не дают смешивать его с `extra.target`.
+`publishOwnerContextFact` добавляет `target`, `contextId` и owner `contextData`,
+а helper отправки берет `room`, `semantic`,
 `transient` из outgoing descriptor. Эти typed helpers требуют, чтобы message name
 был объявлен в `publish` descriptors wrapper-а; если нужно вручную отправить
 экспериментальный envelope вне contract, остается низкоуровневый
@@ -461,7 +465,7 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `instanceId` в constructor, но получает runtime-assigned identity в
 `getTargetMeta()`, читает owner context, принимает command через
 `getMessageMetaValue`, публикует facts через `publishOwnerContextFact` и
-отправляет command через `sendCommand`.
+отправляет command через `sendCommandTo`.
 
 Минимальный wrapper:
 

@@ -801,6 +801,12 @@
                 yoomount.bus.DomBoundExternalPlugin &&
                 yoomount.bus.DomBoundExternalPlugin.prototype.createOwnerContextMeta
             ) === 'function',
+            hasDomBoundExternalPluginCommandMeta: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.createCommandMeta
+            ) === 'function',
             hasDomBoundExternalPluginMessageMeta: typeof (
                 yoomount &&
                 yoomount.bus &&
@@ -824,6 +830,12 @@
                 yoomount.bus &&
                 yoomount.bus.DomBoundExternalPlugin &&
                 yoomount.bus.DomBoundExternalPlugin.prototype.sendCommand
+            ) === 'function',
+            hasDomBoundExternalPluginSendCommandTo: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.sendCommandTo
             ) === 'function',
             externalPluginHostShowIntent: yoomount && yoomount.bus
                 ? yoomount.bus.EXTERNAL_PLUGIN_HOST_SHOW
@@ -983,10 +995,12 @@
             report.hasDomBoundExternalPluginRuntimeRoom === true &&
             report.hasDomBoundExternalPluginDescriptorNormalizer === true &&
             report.hasDomBoundExternalPluginOwnerContextMeta === true &&
+            report.hasDomBoundExternalPluginCommandMeta === true &&
             report.hasDomBoundExternalPluginMessageMeta === true &&
             report.hasDomBoundExternalPluginPublishFact === true &&
             report.hasDomBoundExternalPluginPublishOwnerContextFact === true &&
             report.hasDomBoundExternalPluginSendCommand === true &&
+            report.hasDomBoundExternalPluginSendCommandTo === true &&
             report.externalPluginHostShowIntent === 'EXTERNAL_PLUGIN_HOST_SHOW' &&
             report.externalPluginHostHideIntent === 'EXTERNAL_PLUGIN_HOST_HIDE' &&
             report.externalPluginHostToggleIntent === 'EXTERNAL_PLUGIN_HOST_TOGGLE' &&

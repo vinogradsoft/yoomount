@@ -146,10 +146,12 @@ describe("public runtime command API", () => {
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.normalizeTransportDescriptors).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.getOwnerContextValue).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.createOwnerContextMeta).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.createCommandMeta).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.getMessageMetaValue).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.publishFact).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.publishOwnerContextFact).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.sendCommand).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.sendCommandTo).toBe("function");
         expect(api.bus.createExternalRuntimeMessage("PLUGIN_READY", {
             ok: true
         })).toEqual({
