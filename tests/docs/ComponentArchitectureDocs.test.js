@@ -21,6 +21,10 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("### Component author public surface");
         expect(contract).toContain("descriptor snapshots with stable ids");
         expect(contract).toContain("request helpers for user/application intent");
+        expect(contract).toContain("DOM service APIs");
+        expect(contract).toContain("`unmountFromDom()`");
+        expect(contract).toContain("`mountToDom()`");
+        expect(contract).toContain("`isDomMounted()`");
         expect(contract).toContain("`requestRuntimeIntent()`");
         expect(contract).toContain("`publishRuntimeFact(name, meta, createJobMessage,");
         expect(contract).toContain("sender/target/room/fallback pattern");

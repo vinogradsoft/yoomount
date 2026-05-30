@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
@@ -111,12 +111,32 @@ describe("Component and Container", () => {
             "removeDocumentChangedListener",
             "insertToDocument",
             "removeFromDocument",
-            "isDocumentInserted"
+            "isDocumentInserted",
+            "unmountFromDom",
+            "mountToDom",
+            "isDomMounted"
         ];
 
         for (let method of methods) {
             expect(typeof component[method], method).toBe("function");
         }
+    });
+
+    it("delegates developer-facing DOM service methods to the installed UI", () => {
+        let component = new TestComponent();
+        let ui = createContainerUiStub();
+        ui.unmountFromDom = vi.fn(() => true);
+        ui.mountToDom = vi.fn(() => true);
+        ui.isDomMounted = vi.fn(() => true);
+
+        component.setUI(ui);
+
+        expect(component.unmountFromDom()).toBe(true);
+        expect(component.mountToDom("main", 2)).toBe(true);
+        expect(component.isDomMounted()).toBe(true);
+        expect(ui.unmountFromDom).toHaveBeenCalledWith(component);
+        expect(ui.mountToDom).toHaveBeenCalledWith(component, "main", 2);
+        expect(ui.isDomMounted).toHaveBeenCalledWith(component);
     });
 
     it("preserves the developer-facing container composition API", () => {
