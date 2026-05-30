@@ -155,6 +155,7 @@ describe("Component and Container", () => {
             "getChildrenByRuntimeTarget",
             "getChildByRuntimeTarget",
             "hasChildRuntimeTarget",
+            "describeChildRuntimeTarget",
             "getChildIndexInRole",
             "getRoleTarget",
             "setRoleOverride",
@@ -492,6 +493,86 @@ describe("Component and Container", () => {
             },
             pluginId: "InspectorPanel"
         })).toThrow("Plugin runtime target identity fields must agree");
+
+        expect(parent.describeChildRuntimeTarget({
+            pluginId: "InspectorPanel",
+            instanceId: "alphaInspector"
+        }, "right")).toEqual({
+            status: "matched",
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "alphaInspector"
+            },
+            role: "right",
+            matchCount: 1,
+            matches: [{
+                name: "Component",
+                component: "TestContainer",
+                configName: "TestContainer",
+                role: "right",
+                roleIndex: 0,
+                runtimeTarget: {
+                    pluginId: "InspectorPanel",
+                    instanceId: "alphaInspector"
+                }
+            }]
+        });
+
+        expect(parent.describeChildRuntimeTarget("InspectorPanel", "right")).toMatchObject({
+            status: "ambiguous",
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: null
+            },
+            role: "right",
+            matchCount: 2,
+            matches: [{
+                roleIndex: 0,
+                runtimeTarget: {
+                    pluginId: "InspectorPanel",
+                    instanceId: "alphaInspector"
+                }
+            }, {
+                roleIndex: 1,
+                runtimeTarget: {
+                    pluginId: "InspectorPanel",
+                    instanceId: "betaInspector"
+                }
+            }]
+        });
+
+        expect(parent.describeChildRuntimeTarget({
+            pluginId: "MissingPanel"
+        })).toEqual({
+            status: "missing",
+            target: {
+                pluginId: "MissingPanel",
+                instanceId: null
+            },
+            role: null,
+            matchCount: 0,
+            matches: []
+        });
+        expect(parent.describeChildRuntimeTarget(null)).toEqual({
+            status: "invalid",
+            target: null,
+            role: null,
+            matchCount: 0,
+            matches: []
+        });
+        expect(parent.describeChildRuntimeTarget({
+            target: {
+                pluginId: "InspectorPanel"
+            },
+            pluginId: "InspectorPanel"
+        })).toMatchObject({
+            status: "invalid",
+            target: null,
+            role: null,
+            matchCount: 0,
+            matches: [],
+            error: "Plugin runtime target identity fields must agree"
+        });
     });
 
     it("exposes child query snapshots without leaking the backing child storage", () => {

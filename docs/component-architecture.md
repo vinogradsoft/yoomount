@@ -179,6 +179,8 @@ reaching into internals:
   `hasChildRuntimeTarget()`. These helpers only inspect direct children;
   `getChildByRuntimeTarget()` returns a component only when the target resolves
   to exactly one direct child, so pluginId-only repeated children stay explicit.
+  Use `describeChildRuntimeTarget()` when author code needs to diagnose whether
+  a target is `matched`, `missing`, `ambiguous`, or `invalid`.
 - DnD program APIs, such as `setDraggableProgram()`,
   `getDraggableProgram()`, `setDropZoneProgram()`, and
   `getDropZoneProgram()`

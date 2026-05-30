@@ -1,6 +1,7 @@
 import Component from "./Component";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
+import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
 
 function resolveComponentInsertIndex(container, role, index = null) {
     if (!Number.isInteger(index)) {
@@ -41,6 +42,26 @@ function attachComponent(container, component, role = null, index = null) {
     let event = new PropertyEvent(container, container.contextSupport.COMPONENT_ADDED, null, component);
     container.contextSupport.getSupport(container).executeEvent(event);
     component.setParent(container);
+}
+
+function createChildRuntimeTargetMatchDescriptor(container, component) {
+    let role = component != null && typeof component.getRole === "function"
+        ? component.getRole()
+        : null;
+    return {
+        name: component != null && typeof component.getName === "function" ? component.getName() : null,
+        component: component != null && component.constructor != null ? component.constructor.name : null,
+        configName: component != null && typeof component.getComponentConfigName === "function"
+            ? component.getComponentConfigName()
+            : null,
+        role: role,
+        roleIndex: typeof container.getChildIndexInRole === "function"
+            ? container.getChildIndexInRole(component, role)
+            : -1,
+        runtimeTarget: component != null && typeof component.createRuntimeTarget === "function"
+            ? component.createRuntimeTarget()
+            : null
+    };
 }
 
 export default class Container extends Component {
@@ -173,6 +194,48 @@ export default class Container extends Component {
 
     hasChildRuntimeTarget(target = null, role = null) {
         return this.getChildrenByRuntimeTarget(target, role).length > 0;
+    }
+
+    describeChildRuntimeTarget(target = null, role = null) {
+        let normalizedTarget;
+        try {
+            normalizedTarget = normalizePluginRuntimeTarget(target);
+        } catch (error) {
+            return {
+                status: "invalid",
+                target: null,
+                role: typeof role === "string" && role.length > 0 ? role : null,
+                matchCount: 0,
+                matches: [],
+                error: error != null ? error.message : null
+            };
+        }
+
+        if (normalizedTarget == null) {
+            return {
+                status: "invalid",
+                target: null,
+                role: typeof role === "string" && role.length > 0 ? role : null,
+                matchCount: 0,
+                matches: []
+            };
+        }
+
+        let matches = this.getChildrenByRuntimeTarget(normalizedTarget, role);
+        let status = "missing";
+        if (matches.length === 1) {
+            status = "matched";
+        } else if (matches.length > 1) {
+            status = "ambiguous";
+        }
+
+        return {
+            status: status,
+            target: normalizedTarget,
+            role: typeof role === "string" && role.length > 0 ? role : null,
+            matchCount: matches.length,
+            matches: matches.map((component) => createChildRuntimeTargetMatchDescriptor(this, component))
+        };
     }
 
     getChildIndexInRole(child, role) {
