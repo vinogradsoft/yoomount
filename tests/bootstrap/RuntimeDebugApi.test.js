@@ -1672,7 +1672,14 @@ describe("RuntimeDebugApi", () => {
         let target = {
             __CH_BOOTSTRAP_DEBUG__: {}
         };
+        let frame = new DebugComponent({
+            name: "Frame",
+            pluginId: "RootFrame",
+            instanceId: "rootFrame",
+            room: "workspace.frame"
+        });
         let runtime = {
+            frame: frame,
             bus: {
                 getSender() {
                     return {
@@ -1701,6 +1708,13 @@ describe("RuntimeDebugApi", () => {
         expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeTruthy();
         expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getRuntime()).toBe(runtime);
         expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getBus()).toBe(runtime.bus);
+        expect(target.__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows()).toEqual([expect.objectContaining({
+            path: "frame",
+            configName: "Frame",
+            pluginId: "RootFrame",
+            instanceId: "rootFrame",
+            room: "workspace.frame"
+        })]);
 
         syncRuntimeDebugApi(target, () => null);
         expect(target.__CH_BOOTSTRAP_DEBUG__.runtime).toBeUndefined();
