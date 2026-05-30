@@ -6,7 +6,10 @@ import {
     hasMultiplePluginDefinitions,
     isAmbiguousPluginReference
 } from "./PluginDebugReferenceGuards";
-import {createRuntimeRoomMapDiagnostics} from "./RuntimeRoomMapDiagnostics";
+import {
+    createRuntimeRoomMapDiagnostics,
+    createRuntimeRoomMapRows
+} from "./RuntimeRoomMapDiagnostics";
 import {createBusMessageDiagnostics} from "../bus/BusMessageDiagnostics";
 import {createRoutingHealthDiagnostics} from "./RuntimeRoutingHealth";
 import {createBusReplayPolicyDiagnostics} from "../bus/BusReplay";
@@ -488,6 +491,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getRoomMap() {
             return createRuntimeRoomMapDiagnostics(getRuntime);
+        },
+        getRoomMapRows() {
+            return createRuntimeRoomMapRows(getRuntime);
         },
         getCausalityPolicyDiagnostics() {
             return resolveCausalityPolicyDiagnostics(getRuntime);

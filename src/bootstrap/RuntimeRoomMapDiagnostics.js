@@ -337,6 +337,36 @@ function collectRouteRoomMapEntries(getRuntime = null) {
     return result;
 }
 
+function countRoutesByType(routes = [], routeType) {
+    return Array.isArray(routes)
+        ? routes.filter((route) => route != null && route.routeType === routeType).length
+        : 0;
+}
+
+function countSubscriptionsByScope(subscriptions = [], scope) {
+    return Array.isArray(subscriptions)
+        ? subscriptions.filter((subscription) => subscription != null && subscription.scope === scope).length
+        : 0;
+}
+
+function createRoomMapRow(room = null) {
+    return {
+        room: room != null ? room.room : null,
+        roomKey: room != null ? room.roomKey : UNSCOPED_ROUTE_KEY,
+        components: resolveDiagnosticSummaryNumber(room, "componentCount"),
+        plugins: resolveDiagnosticSummaryNumber(room, "pluginCount"),
+        deferred: resolveDiagnosticSummaryNumber(room, "deferredCount"),
+        routes: resolveDiagnosticSummaryNumber(room, "routeCount"),
+        ownerRoutes: countRoutesByType(room != null ? room.routes : null, "owner"),
+        fanOutRoutes: countRoutesByType(room != null ? room.routes : null, "fan-out"),
+        subscriptions: resolveDiagnosticSummaryNumber(room, "subscriptionRouteCount"),
+        subscribers: resolveDiagnosticSummaryNumber(room, "subscriberCount"),
+        broadSubscriptions: resolveDiagnosticSummaryNumber(room, "broadSubscriptionCount"),
+        branchSubscriptions: countSubscriptionsByScope(room != null ? room.subscriptions : null, "branch"),
+        globalSubscriptions: countSubscriptionsByScope(room != null ? room.subscriptions : null, "global")
+    };
+}
+
 export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
     let buckets = new Map();
     let componentEntries = collectComponentRoomMapEntries(resolveRuntimeFrame(getRuntime));
@@ -419,4 +449,11 @@ export function createRuntimeRoomMapDiagnostics(getRuntime = null) {
             : null,
         rooms: rooms
     };
+}
+
+export function createRuntimeRoomMapRows(getRuntime = null) {
+    let roomMap = createRuntimeRoomMapDiagnostics(getRuntime);
+    return Array.isArray(roomMap.rooms)
+        ? roomMap.rooms.map((room) => createRoomMapRow(room))
+        : [];
 }

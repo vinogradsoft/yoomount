@@ -1643,6 +1643,9 @@
         let roomMap = runtime && typeof runtime.getRoomMap === 'function'
             ? runtime.getRoomMap()
             : null;
+        let roomMapRows = runtime && typeof runtime.getRoomMapRows === 'function'
+            ? runtime.getRoomMapRows()
+            : null;
         let replayPolicyDiagnostics = runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'
             ? runtime.getReplayPolicyDiagnostics()
             : null;
@@ -1666,6 +1669,7 @@
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
             hasGetRoomMap: !!(runtime && typeof runtime.getRoomMap === 'function'),
+            hasGetRoomMapRows: !!(runtime && typeof runtime.getRoomMapRows === 'function'),
             hasGetThemeDiagnostics: !!(runtime && typeof runtime.getThemeDiagnostics === 'function'),
             hasGetReplayPolicyDiagnostics: !!(runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'),
             hasDispatchErrorLog: !!(runtime && typeof runtime.getDispatchErrorLog === 'function'),
@@ -1731,6 +1735,10 @@
                 roomMap && Number.isInteger(roomMap.broadSubscriptionCount)
                     ? roomMap.broadSubscriptionCount
                     : null,
+            roomMapRowCount: Array.isArray(roomMapRows) ? roomMapRows.length : null,
+            roomMapRowsHaveRouteCounts: Array.isArray(roomMapRows)
+                ? roomMapRows.every((row) => Number.isInteger(row.routes))
+                : false,
             replayPolicyPackCount: summary && Number.isInteger(summary.replayPolicyPackCount) ? summary.replayPolicyPackCount : null,
             replayAllowlistCount: summary && Number.isInteger(summary.replayAllowlistCount) ? summary.replayAllowlistCount : null,
             replayCausalityPolicyPolicyPack: summary ? summary.replayCausalityPolicyPolicyPack : null,
@@ -1754,6 +1762,7 @@
             report.hasRuntimeDebugApi === true &&
             report.hasGetHealth === true &&
             report.hasGetRoomMap === true &&
+            report.hasGetRoomMapRows === true &&
             report.hasGetThemeDiagnostics === true &&
             report.hasGetReplayPolicyDiagnostics === true &&
             report.hasDispatchErrorLog === true &&
@@ -1793,6 +1802,8 @@
             report.roomMapRouteCount === report.routeCount &&
             report.roomMapSubscriptionRouteCount === report.subscriptionRouteCount &&
             Number.isInteger(report.roomMapBroadSubscriptionCount) &&
+            report.roomMapRowCount === report.roomMapRoomCount &&
+            report.roomMapRowsHaveRouteCounts === true &&
             report.replayPolicyPackCount >= 4 &&
             report.replayAllowlistCount >= 4 &&
             report.replayCausalityPolicyPolicyPack === true &&

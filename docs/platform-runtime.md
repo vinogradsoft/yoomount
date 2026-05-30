@@ -227,6 +227,8 @@ policy diagnostics и live causality diagnostics summary в
 plugin descriptors, deferred/surrogate endpoints, owner/fan-out route entries и
 subscription routes. Поэтому через него видно, какие rooms получились после
 defaults, assembly overrides, lazy activation и external host handoff.
+Для быстрого console view есть табличная проекция:
+`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
 rooms, owner/fan-out/unknown routes, unscoped routes, subscription routes и

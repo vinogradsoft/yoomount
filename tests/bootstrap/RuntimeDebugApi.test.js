@@ -910,7 +910,9 @@ describe("RuntimeDebugApi", () => {
         }));
 
         let roomMap = api.getRoomMap();
+        let roomMapRows = api.getRoomMapRows();
         let roomsByKey = Object.fromEntries(roomMap.rooms.map((room) => [room.roomKey, room]));
+        let rowsByKey = Object.fromEntries(roomMapRows.map((room) => [room.roomKey, room]));
 
         expect(roomMap).toMatchObject({
             roomCount: 5,
@@ -932,6 +934,41 @@ describe("RuntimeDebugApi", () => {
                 globalSubscriptionRouteCount: 1,
                 globalSubscriptionSubscriberCount: 1
             }
+        });
+        expect(roomMapRows).toHaveLength(roomMap.roomCount);
+        expect(rowsByKey["workspace.left.tabs"]).toMatchObject({
+            room: "workspace.left.tabs",
+            roomKey: "workspace.left.tabs",
+            components: 1,
+            plugins: 1,
+            deferred: 0,
+            routes: 2,
+            ownerRoutes: 1,
+            fanOutRoutes: 1,
+            subscriptions: 0,
+            subscribers: 0,
+            broadSubscriptions: 0,
+            branchSubscriptions: 0,
+            globalSubscriptions: 0
+        });
+        expect(rowsByKey["workspace.left"]).toMatchObject({
+            components: 0,
+            plugins: 0,
+            routes: 0,
+            subscriptions: 1,
+            subscribers: 1,
+            broadSubscriptions: 1,
+            branchSubscriptions: 1,
+            globalSubscriptions: 0
+        });
+        expect(rowsByKey.__unscoped__).toMatchObject({
+            room: null,
+            roomKey: "__unscoped__",
+            subscriptions: 1,
+            subscribers: 1,
+            broadSubscriptions: 1,
+            branchSubscriptions: 0,
+            globalSubscriptions: 1
         });
         expect(roomsByKey["workspace.left.tabs"]).toMatchObject({
             room: "workspace.left.tabs",

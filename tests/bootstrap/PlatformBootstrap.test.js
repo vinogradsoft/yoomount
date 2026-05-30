@@ -2585,11 +2585,13 @@ describe("PlatformBootstrap", () => {
         let api = createRuntimeDebugApi(() => runtime);
         let routeTable = api.getRouteTableDiagnostics();
         let roomMap = api.getRoomMap();
+        let roomMapRows = api.getRoomMapRows();
         let health = api.getHealth();
         let findRoute = (name, family, room) => routeTable.routes.find((route) => route.name === name
             && route.family === family
             && route.room === room);
         let roomsByKey = Object.fromEntries(roomMap.rooms.map((room) => [room.roomKey, room]));
+        let roomRowsByKey = Object.fromEntries(roomMapRows.map((row) => [row.roomKey, row]));
         let leftCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.left.properties");
         let rightCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.right.properties");
         let leftFactRoute = findRoute("PROJECT_PANEL_CHANGED", "fact", "workspace.left.properties");
@@ -2661,6 +2663,17 @@ describe("PlatformBootstrap", () => {
             routeCount: routeTable.routeCount,
             subscriptionRouteCount: routeTable.subscriptionRouteCount,
             subscriberCount: routeTable.subscriptionSubscriberCount
+        });
+        expect(roomRowsByKey["workspace.left.properties"]).toMatchObject({
+            components: 1,
+            routes: 2,
+            ownerRoutes: 1,
+            fanOutRoutes: 1,
+            subscriptions: 1,
+            subscribers: 1,
+            broadSubscriptions: 1,
+            branchSubscriptions: 1,
+            globalSubscriptions: 0
         });
         expect(roomsByKey["workspace.left.properties"]).toMatchObject({
             componentCount: 1,
