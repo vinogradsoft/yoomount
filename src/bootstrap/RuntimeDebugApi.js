@@ -6,6 +6,7 @@ import {
     hasMultiplePluginDefinitions,
     isAmbiguousPluginReference
 } from "./PluginDebugReferenceGuards";
+import {createRuntimeRoomMapDiagnostics} from "./RuntimeRoomMapDiagnostics";
 import {createBusMessageDiagnostics} from "../bus/BusMessageDiagnostics";
 import {createRoutingHealthDiagnostics} from "./RuntimeRoutingHealth";
 import {createBusReplayPolicyDiagnostics} from "../bus/BusReplay";
@@ -148,6 +149,11 @@ function resolveRouteTableDiagnostics(getRuntime = null) {
     return router != null && typeof router.getRouteTableDiagnostics === "function"
         ? router.getRouteTableDiagnostics()
         : null;
+}
+
+function resolveRuntimeFrame(getRuntime = null) {
+    let runtime = resolveRuntime(getRuntime);
+    return runtime != null && runtime.frame != null ? runtime.frame : null;
 }
 
 function resolveMessageDiagnostics(getRuntime = null, message = null) {
@@ -457,8 +463,7 @@ export function createRuntimeDebugApi(getRuntime = null) {
             return resolveRuntime(getRuntime);
         },
         getFrame() {
-            let runtime = resolveRuntime(getRuntime);
-            return runtime != null && runtime.frame != null ? runtime.frame : null;
+            return resolveRuntimeFrame(getRuntime);
         },
         getConfig() {
             return resolveRuntimeConfig(getRuntime);
@@ -480,6 +485,9 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getRouteTableDiagnostics() {
             return resolveRouteTableDiagnostics(getRuntime);
+        },
+        getRoomMap() {
+            return createRuntimeRoomMapDiagnostics(getRuntime);
         },
         getCausalityPolicyDiagnostics() {
             return resolveCausalityPolicyDiagnostics(getRuntime);

@@ -5,6 +5,109 @@ import {
 } from "../../src/bootstrap/RuntimeDebugApi.js";
 import {createReplayContributionRegistry} from "../../src/bus/ReplayContributionRegistry.js";
 
+class DebugComponent {
+    constructor({
+        name,
+        configName = null,
+        role = null,
+        pluginId = null,
+        instanceId = null,
+        room = null,
+        visible = true,
+        children = []
+    } = {}) {
+        this.name = name;
+        this.configName = configName;
+        this.role = role;
+        this.pluginId = pluginId;
+        this.instanceId = instanceId;
+        this.room = room;
+        this.visible = visible;
+        this.children = children;
+    }
+
+    getName() {
+        return this.name;
+    }
+
+    getComponentConfigName() {
+        return this.configName || this.name;
+    }
+
+    getRole() {
+        return this.role;
+    }
+
+    getRuntimePluginId() {
+        return this.pluginId;
+    }
+
+    getRuntimeInstanceId() {
+        return this.instanceId;
+    }
+
+    getRuntimeRoom() {
+        return this.room;
+    }
+
+    isVisible() {
+        return this.visible;
+    }
+
+    getChildComponents() {
+        return this.children.slice();
+    }
+
+    getChildIndexInRole(child, role) {
+        return this.children.filter((component) => component.getRole() === role).indexOf(child);
+    }
+}
+
+function createRuntimePlugin({
+    name,
+    pluginId = null,
+    instanceId = null,
+    room = null,
+    type = "visible",
+    accept = {},
+    subscribe = {},
+    publish = {}
+} = {}) {
+    return {
+        getPluginId() {
+            return pluginId || name;
+        },
+        getName() {
+            return name;
+        },
+        getInstanceId() {
+            return instanceId;
+        },
+        getRuntimeRoom() {
+            return room;
+        },
+        getType() {
+            return type;
+        },
+        getTransportMessageDescriptors() {
+            return {
+                accept,
+                subscribe,
+                publish
+            };
+        },
+        getTransportHandlers() {
+            return {
+                accept: {},
+                subscribe: {}
+            };
+        },
+        getCapabilityDeclarations() {
+            return [];
+        }
+    };
+}
+
 describe("RuntimeDebugApi", () => {
 
     it("exposes grouped runtime accessors for bus, sender, registries, and config", () => {
@@ -643,6 +746,272 @@ describe("RuntimeDebugApi", () => {
                 name: "TEST"
             }
         }]);
+    });
+
+    it("builds a live room map from component instances, runtime plugins, deferred endpoints and routes", () => {
+        let tabs = new DebugComponent({
+            name: "LeftTabs",
+            configName: "TabbedPane",
+            role: "main",
+            pluginId: "GenericTabs",
+            instanceId: "leftTabs",
+            room: "workspace.left.tabs"
+        });
+        let externalHost = new DebugComponent({
+            name: "ReactHost",
+            configName: "ExternalPluginHost",
+            role: "side",
+            pluginId: "ExternalPluginHost",
+            instanceId: "reactHost",
+            room: "workspace.editor.host",
+            visible: false
+        });
+        let frame = new DebugComponent({
+            name: "Frame",
+            pluginId: "Frame",
+            instanceId: "frame",
+            room: "workspace.frame",
+            children: [tabs, externalHost]
+        });
+        let runtimePlugins = [
+            createRuntimePlugin({
+                name: "GenericTabs",
+                instanceId: "leftTabs",
+                room: "workspace.left.tabs",
+                publish: {
+                    TABBED_PANE_ACTIVE_CONTEXT_CHANGED: {
+                        family: "event",
+                        room: "workspace.left.tabs"
+                    }
+                }
+            }),
+            createRuntimePlugin({
+                name: "ReactEditor",
+                instanceId: "reactEditor",
+                room: "workspace.editor.host",
+                type: "external"
+            })
+        ];
+        let deferredEndpoint = {
+            pluginId: "LazyOutline",
+            instanceId: "lazyOutline",
+            room: "workspace.editor.host",
+            definitionState: "deferred",
+            endpointState: "deferred",
+            activationState: "idle",
+            ready: false,
+            bufferedCount: 2,
+            droppedCount: 0,
+            expiredCount: 0,
+            overflowDroppedCount: 0,
+            overflowRejectedCount: 0,
+            rejectedCount: 0,
+            transportDescriptors: {
+                accept: {
+                    OUTLINE_REFRESH: {
+                        family: "command",
+                        room: "workspace.editor.host"
+                    }
+                },
+                subscribe: {},
+                publish: {}
+            },
+            deferredMessages: {
+                accept: ["OUTLINE_REFRESH"]
+            }
+        };
+        let routeTableDiagnostics = {
+            routeCount: 2,
+            roomCount: 3,
+            ownerRouteCount: 1,
+            fanOutRouteCount: 1,
+            unknownRouteCount: 0,
+            unscopedRouteCount: 0,
+            subscriptionRouteCount: 2,
+            subscriptionSubscriberCount: 2,
+            globalSubscriptionRouteCount: 1,
+            globalSubscriptionSubscriberCount: 1,
+            routes: [{
+                name: "TABBED_PANE_SELECT_TAB",
+                family: "command",
+                familyKey: "command",
+                room: "workspace.left.tabs",
+                roomKey: "workspace.left.tabs",
+                routeType: "owner",
+                owner: {
+                    pluginId: "GenericTabs",
+                    instanceId: "leftTabs"
+                }
+            }, {
+                name: "TABBED_PANE_ACTIVE_CONTEXT_CHANGED",
+                family: "event",
+                familyKey: "event",
+                room: "workspace.left.tabs",
+                roomKey: "workspace.left.tabs",
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: "GenericTabs",
+                    instanceId: "leftTabs"
+                },
+                subscriptionRouteCount: 2,
+                subscriberCount: 2,
+                subscriptions: [{
+                    name: "TABBED_PANE_ACTIVE_CONTEXT_CHANGED",
+                    family: "event",
+                    familyKey: "event",
+                    scope: "branch",
+                    room: "workspace.left",
+                    roomKey: "workspace.left",
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "LeftRoomObserver",
+                        instanceId: "leftRoomObserver"
+                    }]
+                }, {
+                    name: "TABBED_PANE_ACTIVE_CONTEXT_CHANGED",
+                    family: "event",
+                    familyKey: "event",
+                    scope: "global",
+                    room: null,
+                    roomKey: "__unscoped__",
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "GlobalObserver",
+                        instanceId: "globalObserver"
+                    }]
+                }]
+            }]
+        };
+        let api = createRuntimeDebugApi(() => ({
+            frame: frame,
+            bus: {
+                getPluginInstanceRegistry() {
+                    return {
+                        getInstances() {
+                            return runtimePlugins;
+                        }
+                    };
+                },
+                getMessageRouter() {
+                    return {
+                        getRouteTableDiagnostics() {
+                            return routeTableDiagnostics;
+                        }
+                    };
+                },
+                getDeferredEndpointInspector() {
+                    return {
+                        list() {
+                            return [deferredEndpoint];
+                        }
+                    };
+                }
+            }
+        }));
+
+        let roomMap = api.getRoomMap();
+        let roomsByKey = Object.fromEntries(roomMap.rooms.map((room) => [room.roomKey, room]));
+
+        expect(roomMap).toMatchObject({
+            roomCount: 5,
+            componentCount: 3,
+            pluginCount: 2,
+            deferredCount: 1,
+            routeCount: 2,
+            subscriptionRouteCount: 2,
+            subscriberCount: 2,
+            broadSubscriptionCount: 2,
+            unscopedRoomKey: "__unscoped__",
+            routeTable: {
+                routeCount: 2,
+                roomCount: 3,
+                ownerRouteCount: 1,
+                fanOutRouteCount: 1,
+                subscriptionRouteCount: 2,
+                subscriptionSubscriberCount: 2,
+                globalSubscriptionRouteCount: 1,
+                globalSubscriptionSubscriberCount: 1
+            }
+        });
+        expect(roomsByKey["workspace.left.tabs"]).toMatchObject({
+            room: "workspace.left.tabs",
+            componentCount: 1,
+            pluginCount: 1,
+            routeCount: 2,
+            components: [expect.objectContaining({
+                path: "frame/main[0]",
+                role: "main",
+                index: 0,
+                component: "DebugComponent",
+                name: "LeftTabs",
+                configName: "TabbedPane",
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs",
+                runtimeTarget: {
+                    pluginId: "GenericTabs",
+                    instanceId: "leftTabs"
+                },
+                visible: true
+            })],
+            plugins: [expect.objectContaining({
+                pluginId: "GenericTabs",
+                instanceId: "leftTabs",
+                room: "workspace.left.tabs",
+                runtimeState: "active"
+            })],
+            routes: [expect.objectContaining({
+                name: "TABBED_PANE_SELECT_TAB",
+                routeType: "owner",
+                owner: {
+                    pluginId: "GenericTabs",
+                    instanceId: "leftTabs"
+                }
+            }), expect.objectContaining({
+                name: "TABBED_PANE_ACTIVE_CONTEXT_CHANGED",
+                routeType: "fan-out",
+                subscriberCount: 2
+            })]
+        });
+        expect(roomsByKey["workspace.editor.host"]).toMatchObject({
+            componentCount: 1,
+            pluginCount: 1,
+            deferredCount: 1,
+            components: [expect.objectContaining({
+                path: "frame/side[0]",
+                visible: false
+            })],
+            plugins: [expect.objectContaining({
+                pluginId: "ReactEditor",
+                pluginType: "external"
+            })],
+            deferred: [expect.objectContaining({
+                pluginId: "LazyOutline",
+                instanceId: "lazyOutline",
+                bufferedCount: 2,
+                endpointState: "deferred"
+            })]
+        });
+        expect(roomsByKey["workspace.left"]).toMatchObject({
+            subscriptionRouteCount: 1,
+            subscriberCount: 1,
+            broadSubscriptionCount: 1,
+            subscriptions: [expect.objectContaining({
+                name: "TABBED_PANE_ACTIVE_CONTEXT_CHANGED",
+                scope: "branch",
+                routeRoom: "workspace.left.tabs"
+            })]
+        });
+        expect(roomsByKey.__unscoped__).toMatchObject({
+            room: null,
+            roomKey: "__unscoped__",
+            subscriptionRouteCount: 1,
+            subscriberCount: 1,
+            broadSubscriptionCount: 1,
+            subscriptions: [expect.objectContaining({
+                scope: "global",
+                routeRoom: "workspace.left.tabs"
+            })]
+        });
     });
 
     it("reports routing table identity issues in runtime health", () => {

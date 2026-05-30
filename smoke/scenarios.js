@@ -1640,6 +1640,9 @@
         let routeTable = routingCheck && routingCheck.diagnostics ? routingCheck.diagnostics : null;
         let routeCoverage = routeTable && routeTable.coverage ? routeTable.coverage : null;
         let issues = health && typeof health === 'object' ? health.issues : null;
+        let roomMap = runtime && typeof runtime.getRoomMap === 'function'
+            ? runtime.getRoomMap()
+            : null;
         let replayPolicyDiagnostics = runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'
             ? runtime.getReplayPolicyDiagnostics()
             : null;
@@ -1662,6 +1665,7 @@
         let report = {
             hasRuntimeDebugApi: !!runtime,
             hasGetHealth: !!(runtime && typeof runtime.getHealth === 'function'),
+            hasGetRoomMap: !!(runtime && typeof runtime.getRoomMap === 'function'),
             hasGetThemeDiagnostics: !!(runtime && typeof runtime.getThemeDiagnostics === 'function'),
             hasGetReplayPolicyDiagnostics: !!(runtime && typeof runtime.getReplayPolicyDiagnostics === 'function'),
             hasDispatchErrorLog: !!(runtime && typeof runtime.getDispatchErrorLog === 'function'),
@@ -1686,6 +1690,9 @@
             diagnosticErrors: summary && Number.isInteger(summary.diagnosticErrors) ? summary.diagnosticErrors : null,
             routeCount: summary && Number.isInteger(summary.routeCount) ? summary.routeCount : null,
             routeRoomCount: summary && Number.isInteger(summary.routeRoomCount) ? summary.routeRoomCount : null,
+            subscriptionRouteCount: summary && Number.isInteger(summary.subscriptionRouteCount)
+                ? summary.subscriptionRouteCount
+                : null,
             unscopedRouteCount: summary && Number.isInteger(summary.unscopedRouteCount)
                 ? summary.unscopedRouteCount
                 : null,
@@ -1713,6 +1720,17 @@
                 routeCoverage && Array.isArray(routeCoverage.globalSubscriptionRoutes)
                     ? routeCoverage.globalSubscriptionRoutes.length
                     : null,
+            roomMapRoomCount: roomMap && Number.isInteger(roomMap.roomCount) ? roomMap.roomCount : null,
+            roomMapComponentCount: roomMap && Number.isInteger(roomMap.componentCount) ? roomMap.componentCount : null,
+            roomMapRouteCount: roomMap && Number.isInteger(roomMap.routeCount) ? roomMap.routeCount : null,
+            roomMapSubscriptionRouteCount:
+                roomMap && Number.isInteger(roomMap.subscriptionRouteCount)
+                    ? roomMap.subscriptionRouteCount
+                    : null,
+            roomMapBroadSubscriptionCount:
+                roomMap && Number.isInteger(roomMap.broadSubscriptionCount)
+                    ? roomMap.broadSubscriptionCount
+                    : null,
             replayPolicyPackCount: summary && Number.isInteger(summary.replayPolicyPackCount) ? summary.replayPolicyPackCount : null,
             replayAllowlistCount: summary && Number.isInteger(summary.replayAllowlistCount) ? summary.replayAllowlistCount : null,
             replayCausalityPolicyPolicyPack: summary ? summary.replayCausalityPolicyPolicyPack : null,
@@ -1735,6 +1753,7 @@
         report.ok =
             report.hasRuntimeDebugApi === true &&
             report.hasGetHealth === true &&
+            report.hasGetRoomMap === true &&
             report.hasGetThemeDiagnostics === true &&
             report.hasGetReplayPolicyDiagnostics === true &&
             report.hasDispatchErrorLog === true &&
@@ -1759,6 +1778,7 @@
             report.diagnosticErrors === 0 &&
             Number.isInteger(report.routeCount) &&
             Number.isInteger(report.routeRoomCount) &&
+            Number.isInteger(report.subscriptionRouteCount) &&
             Number.isInteger(report.unscopedRouteCount) &&
             Number.isInteger(report.unscopedSubscriptionRouteCount) &&
             Number.isInteger(report.globalSubscriptionRouteCount) &&
@@ -1768,6 +1788,11 @@
             report.hasRouteCoverage === true &&
             Number.isInteger(report.routeCoverageUnscopedRouteCount) &&
             Number.isInteger(report.routeCoverageGlobalSubscriptionRouteCount) &&
+            Number.isInteger(report.roomMapRoomCount) &&
+            report.roomMapComponentCount > 0 &&
+            report.roomMapRouteCount === report.routeCount &&
+            report.roomMapSubscriptionRouteCount === report.subscriptionRouteCount &&
+            Number.isInteger(report.roomMapBroadSubscriptionCount) &&
             report.replayPolicyPackCount >= 4 &&
             report.replayAllowlistCount >= 4 &&
             report.replayCausalityPolicyPolicyPack === true &&

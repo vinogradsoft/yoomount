@@ -221,6 +221,12 @@ assembly diagnostics, layout diagnostics, theme diagnostics, deferred health,
 dispatch error log, route table diagnostics, текущую causality policy, replay
 policy diagnostics и live causality diagnostics summary в
 `healthy/status/summary/issues/checks`.
+Для отладки фактической wiring-карты после bootstrap есть
+`__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMap()`. Это live snapshot, а не чтение
+исходного env config: он группирует по `roomKey` component instances, runtime
+plugin descriptors, deferred/surrogate endpoints, owner/fan-out route entries и
+subscription routes. Поэтому через него видно, какие rooms получились после
+defaults, assembly overrides, lazy activation и external host handoff.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
 rooms, owner/fan-out/unknown routes, unscoped routes, subscription routes и

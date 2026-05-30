@@ -2584,10 +2584,12 @@ describe("PlatformBootstrap", () => {
         }));
         let api = createRuntimeDebugApi(() => runtime);
         let routeTable = api.getRouteTableDiagnostics();
+        let roomMap = api.getRoomMap();
         let health = api.getHealth();
         let findRoute = (name, family, room) => routeTable.routes.find((route) => route.name === name
             && route.family === family
             && route.room === room);
+        let roomsByKey = Object.fromEntries(roomMap.rooms.map((room) => [room.roomKey, room]));
         let leftCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.left.properties");
         let rightCommandRoute = findRoute("PROJECT_PANEL_REFRESH", "command", "workspace.right.properties");
         let leftFactRoute = findRoute("PROJECT_PANEL_CHANGED", "fact", "workspace.left.properties");
@@ -2655,6 +2657,57 @@ describe("PlatformBootstrap", () => {
         });
         expect(health.summary.subscriptionRouteCount).toBeGreaterThanOrEqual(2);
         expect(health.summary.subscriptionSubscriberCount).toBeGreaterThanOrEqual(2);
+        expect(roomMap).toMatchObject({
+            routeCount: routeTable.routeCount,
+            subscriptionRouteCount: routeTable.subscriptionRouteCount,
+            subscriberCount: routeTable.subscriptionSubscriberCount
+        });
+        expect(roomsByKey["workspace.left.properties"]).toMatchObject({
+            componentCount: 1,
+            routeCount: 2,
+            subscriptionRouteCount: 1,
+            subscriberCount: 1,
+            broadSubscriptionCount: 1,
+            components: [expect.objectContaining({
+                component: "ProjectPanel",
+                pluginId: "PropertyPanel",
+                instanceId: "leftPropertyPanel",
+                room: "workspace.left.properties"
+            })],
+            routes: expect.arrayContaining([expect.objectContaining({
+                name: "PROJECT_PANEL_REFRESH",
+                routeType: "owner",
+                owner: {
+                    pluginId: "PropertyPanel",
+                    instanceId: "leftPropertyPanel"
+                }
+            }), expect.objectContaining({
+                name: "PROJECT_PANEL_CHANGED",
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: "PropertyPanel",
+                    instanceId: "leftPropertyPanel"
+                }
+            })]),
+            subscriptions: expect.arrayContaining([expect.objectContaining({
+                name: "PROJECT_PANEL_CHANGED",
+                scope: "branch",
+                subscriberCount: 1
+            })])
+        });
+        expect(roomsByKey["workspace.right.properties"]).toMatchObject({
+            componentCount: 1,
+            routeCount: 2,
+            subscriptionRouteCount: 1,
+            subscriberCount: 1,
+            broadSubscriptionCount: 1,
+            components: [expect.objectContaining({
+                component: "ProjectPanel",
+                pluginId: "PropertyPanel",
+                instanceId: "rightPropertyPanel",
+                room: "workspace.right.properties"
+            })]
+        });
     });
 
     it("records and replays nested split pane owner commands with canonical room targets", async () => {
