@@ -1684,6 +1684,430 @@
         return report;
     }
 
+    async function t20ExternalPluginAuthoringContract() {
+        let yoomount = await getYoomount();
+        await ensureSmokeRuntimeStyles();
+
+        const PLUGIN_ID = 'SmokeExternalAuthoringPanel';
+        const INSTANCE_ID = 'smokeExternalAuthoringPanel';
+        const HOST_PLUGIN_ID = 'SmokeExternalAuthoringHost';
+        const HOST_INSTANCE_ID = 'smokeExternalAuthoringHost';
+        const APPLY_TARGET = {
+            pluginId: 'SmokeExternalAuthoringApplyTarget',
+            instanceId: 'smokeExternalAuthoringApplyTarget'
+        };
+        const SET_VALUE = 'SMOKE_EXTERNAL_AUTHORING_SET_VALUE';
+        const READY = 'SMOKE_EXTERNAL_AUTHORING_READY';
+        const VALUE_CHANGED = 'SMOKE_EXTERNAL_AUTHORING_VALUE_CHANGED';
+        const REQUEST_APPLY = 'SMOKE_EXTERNAL_AUTHORING_REQUEST_APPLY';
+        const ROOM = 'workspace.smoke.external.authoring';
+        const HOST_ROOM = 'workspace.smoke.external.authoring.host';
+        const CONTEXT_ID = 'external-authoring-context';
+        const RESOURCE_URI = 'dev://external-authoring/panel.md';
+        const UPDATED_VALUE = 'updated through command meta';
+        let target = {
+            pluginId: PLUGIN_ID,
+            instanceId: INSTANCE_ID
+        };
+        let previousDebug = window.__CH_BOOTSTRAP_DEBUG__;
+        let previousDebugBus = window.__CH_DEBUG_BUS__;
+        let previousProbe = window.__YM_SMOKE_EXTERNAL_AUTHORING__;
+        window.__YM_SMOKE_EXTERNAL_AUTHORING__ = {
+            events: []
+        };
+
+        let bootstrap = new yoomount.bootstrap.PlatformBootstrap({
+            frameFactory() {
+                return new yoomount.components.Frame();
+            },
+            queueTransportFactory() {
+                return new yoomount.bus.LocalAsyncQueueTransport();
+            }
+        });
+        let runtime = null;
+        let monitorPlugin = null;
+        let monitorEvents = [];
+        let report = {
+            ok: false
+        };
+
+        function cloneEvent(value) {
+            try {
+                return JSON.parse(JSON.stringify(value));
+            } catch (error) {
+                return value;
+            }
+        }
+
+        function recordMonitorEvent(event, kind) {
+            monitorEvents.push(cloneEvent({
+                kind: kind,
+                name: event != null ? event.name : null,
+                family: event != null ? event.family : null,
+                room: event != null ? event.room : null,
+                meta: event != null ? event.meta : null
+            }));
+            return true;
+        }
+
+        function createMonitorPlugin() {
+            return {
+                getName() {
+                    return APPLY_TARGET.pluginId;
+                },
+                getInstanceId() {
+                    return APPLY_TARGET.instanceId;
+                },
+                getType() {
+                    return 'system';
+                },
+                getDefinitionDescriptor() {
+                    return {
+                        transport: {
+                            accept: {
+                                [REQUEST_APPLY]: {
+                                    family: 'command',
+                                    room: ROOM
+                                }
+                            },
+                            publish: {},
+                            subscribe: {
+                                [READY]: {
+                                    family: 'fact',
+                                    room: ROOM
+                                },
+                                [VALUE_CHANGED]: {
+                                    family: 'fact',
+                                    room: ROOM
+                                }
+                            }
+                        }
+                    };
+                },
+                getTransportHandlers() {
+                    return {
+                        accept: {
+                            [REQUEST_APPLY]: (event) => recordMonitorEvent(event, 'accept')
+                        },
+                        subscribe: {
+                            [READY]: (event) => recordMonitorEvent(event, 'subscribe'),
+                            [VALUE_CHANGED]: (event) => recordMonitorEvent(event, 'subscribe')
+                        }
+                    };
+                }
+            };
+        }
+
+        try {
+            runtime = await bootstrap.start({
+                jsonObject: {
+                    name: 'external-authoring-smoke',
+                    title: 'External Authoring Smoke',
+                    theme: {
+                        templatePack: 'studio'
+                    },
+                    plugins: {
+                        catalog: [{
+                            pluginId: PLUGIN_ID,
+                            pluginType: 'visible',
+                            runtime: {
+                                lazyLoad: false,
+                                supportedProfiles: [
+                                    'dom-bound'
+                                ],
+                                defaultProfile: 'dom-bound'
+                            },
+                            self: {
+                                src: '/smoke/external-authoring-wrapper-plugin.js',
+                                type: 'text/javascript'
+                            },
+                            transport: {
+                                accept: {
+                                    [SET_VALUE]: {
+                                        family: 'command',
+                                        room: ROOM
+                                    }
+                                },
+                                publish: {
+                                    [READY]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    },
+                                    [VALUE_CHANGED]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    },
+                                    [REQUEST_APPLY]: {
+                                        family: 'command',
+                                        room: ROOM
+                                    }
+                                },
+                                subscribe: {}
+                            },
+                            capabilities: []
+                        }],
+                        assembly: [{
+                            target: target,
+                            activation: {
+                                eager: true
+                            },
+                            overrides: {
+                                runtime: {
+                                    room: ROOM
+                                }
+                            }
+                        }]
+                    },
+                    layout: {
+                        children: [{
+                            component: 'ExternalPluginHost',
+                            role: 'center',
+                            runtime: {
+                                pluginId: HOST_PLUGIN_ID,
+                                instanceId: HOST_INSTANCE_ID,
+                                room: HOST_ROOM
+                            },
+                            state: {
+                                visible: false,
+                                runtimeProfile: 'dom-bound',
+                                hiddenBindingMode: 'keep-bound',
+                                target: target
+                            }
+                        }]
+                    },
+                    styles: {}
+                }
+            });
+
+            let frame = runtime.frame;
+            await waitFor(function () {
+                return document.getElementById(frame.getId());
+            }, {
+                timeoutMs: 8000,
+                label: 'external authoring smoke frame'
+            });
+
+            let host = frame.getChildrenInRole('center')[0];
+            host.setOwnerContext({
+                contextId: CONTEXT_ID,
+                contextData: {
+                    resourceUri: RESOURCE_URI,
+                    language: 'markdown'
+                }
+            });
+
+            monitorPlugin = createMonitorPlugin();
+            runtime.bus.registerPlugin(monitorPlugin);
+
+            let pluginDescription = await waitFor(function () {
+                let resolver = runtime.bus.getPluginReferenceResolver();
+                let description = resolver.describe(target);
+                return description != null && description.ready === true ? description : null;
+            }, {
+                timeoutMs: 12000,
+                label: 'external authoring plugin registration'
+            });
+
+            let showResult = host.setVisible(true);
+            let mountedElement = await waitFor(function () {
+                let element = host.getHostedPluginElement();
+                return element instanceof Element &&
+                    element.getAttribute('data-smoke-mounted') === 'true'
+                    ? element
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external authoring mount'
+            });
+            let initialValueElement = mountedElement.querySelector('[data-smoke-role="authoring-value"]');
+            let initialValue = initialValueElement instanceof Element ? initialValueElement.textContent : null;
+
+            runtime.bus.getSender().sendMessage({
+                head: 'job',
+                body: {
+                    name: SET_VALUE,
+                    family: 'command',
+                    room: ROOM,
+                    meta: {
+                        target: target,
+                        value: UPDATED_VALUE
+                    },
+                    priority: 1
+                }
+            });
+
+            let updatedValueElement = await waitFor(function () {
+                let value = mountedElement.querySelector('[data-smoke-role="authoring-value"]');
+                return value instanceof Element && value.textContent === UPDATED_VALUE
+                    ? value
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external authoring command update'
+            });
+
+            await waitFor(function () {
+                let readyEvent = monitorEvents.find(function (event) {
+                    return event.name === READY;
+                });
+                let changedEvent = monitorEvents.find(function (event) {
+                    return event.name === VALUE_CHANGED;
+                });
+                let requestEvent = monitorEvents.find(function (event) {
+                    return event.name === REQUEST_APPLY;
+                });
+                return readyEvent != null && changedEvent != null && requestEvent != null
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external authoring helper messages'
+            });
+
+            let hideResult = host.setVisible(false);
+            await waitFor(function () {
+                return window.__YM_SMOKE_EXTERNAL_AUTHORING__.events.some(function (event) {
+                    return event.type === 'onHidden';
+                })
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'external authoring keep-bound hide'
+            });
+            let retainedAfterHide = host.getHostedPluginElement() === mountedElement &&
+                host.getHostedPluginDescriptor().pluginBound === true;
+
+            let showAgainResult = host.setVisible(true);
+            let retainedAfterShow = host.getHostedPluginElement() === mountedElement;
+
+            let events = window.__YM_SMOKE_EXTERNAL_AUTHORING__.events.slice();
+            let constructorEvent = events.find(function (event) {
+                return event.type === 'constructor';
+            }) || null;
+            let mountEvent = events.find(function (event) {
+                return event.type === 'onMount';
+            }) || null;
+            let updateEvent = events.find(function (event) {
+                return event.type === 'acceptSetValue';
+            }) || null;
+            let readyEvent = monitorEvents.find(function (event) {
+                return event.name === READY;
+            }) || null;
+            let changedEvent = monitorEvents.find(function (event) {
+                return event.name === VALUE_CHANGED;
+            }) || null;
+            let requestEvent = monitorEvents.find(function (event) {
+                return event.name === REQUEST_APPLY;
+            }) || null;
+            let readyMeta = readyEvent != null ? readyEvent.meta : null;
+            let changedMeta = changedEvent != null ? changedEvent.meta : null;
+            let requestMeta = requestEvent != null ? requestEvent.meta : null;
+
+            report = {
+                pluginReady: pluginDescription.ready === true,
+                pluginInstanceId: pluginDescription.instanceId,
+                showResult: showResult,
+                initialValue: initialValue,
+                updatedValue: updatedValueElement.textContent,
+                constructorGotFactoryInstance: constructorEvent != null &&
+                    constructorEvent.factoryInstanceId === INSTANCE_ID,
+                constructorDidNotSetInstance: constructorEvent != null &&
+                    constructorEvent.constructorInstanceId == null,
+                mountSawAssignedInstance: mountEvent != null &&
+                    mountEvent.instanceId === INSTANCE_ID &&
+                    mountEvent.targetInstanceId === INSTANCE_ID,
+                ownerContextRead: mountEvent != null &&
+                    mountEvent.ownerContextId === CONTEXT_ID &&
+                    mountEvent.resourceUri === RESOURCE_URI,
+                updateReadCommandMeta: updateEvent != null &&
+                    updateEvent.value === UPDATED_VALUE &&
+                    updateEvent.instanceId === INSTANCE_ID,
+                readyFactOk: readyMeta != null &&
+                    readyEvent.family === 'fact' &&
+                    readyEvent.room === ROOM &&
+                    readyMeta.contextId === CONTEXT_ID &&
+                    readyMeta.resourceUri === RESOURCE_URI &&
+                    readyMeta.target != null &&
+                    readyMeta.target.pluginId === PLUGIN_ID &&
+                    readyMeta.target.instanceId === INSTANCE_ID,
+                changedFactOk: changedMeta != null &&
+                    changedEvent.family === 'fact' &&
+                    changedEvent.room === ROOM &&
+                    changedMeta.value === UPDATED_VALUE &&
+                    changedMeta.contextId === CONTEXT_ID &&
+                    changedMeta.target != null &&
+                    changedMeta.target.pluginId === PLUGIN_ID &&
+                    changedMeta.target.instanceId === INSTANCE_ID,
+                requestCommandOk: requestMeta != null &&
+                    requestEvent.kind === 'accept' &&
+                    requestEvent.family === 'command' &&
+                    requestEvent.room === ROOM &&
+                    requestMeta.target != null &&
+                    requestMeta.target.pluginId === APPLY_TARGET.pluginId &&
+                    requestMeta.target.instanceId === APPLY_TARGET.instanceId &&
+                    requestMeta.source != null &&
+                    requestMeta.source.pluginId === PLUGIN_ID &&
+                    requestMeta.source.instanceId === INSTANCE_ID,
+                hideResult: hideResult,
+                retainedAfterHide: retainedAfterHide,
+                showAgainResult: showAgainResult,
+                retainedAfterShow: retainedAfterShow,
+                ok: false
+            };
+
+            report.ok =
+                report.pluginReady === true &&
+                report.pluginInstanceId === INSTANCE_ID &&
+                report.showResult === true &&
+                report.initialValue === 'initial authoring value' &&
+                report.updatedValue === UPDATED_VALUE &&
+                report.constructorGotFactoryInstance === true &&
+                report.constructorDidNotSetInstance === true &&
+                report.mountSawAssignedInstance === true &&
+                report.ownerContextRead === true &&
+                report.updateReadCommandMeta === true &&
+                report.readyFactOk === true &&
+                report.changedFactOk === true &&
+                report.requestCommandOk === true &&
+                report.hideResult === true &&
+                report.retainedAfterHide === true &&
+                report.showAgainResult === true &&
+                report.retainedAfterShow === true;
+        } finally {
+            if (runtime != null && monitorPlugin != null) {
+                runtime.bus.unregisterPlugin(monitorPlugin);
+            }
+            if (runtime != null && runtime.frame != null) {
+                let host = runtime.frame.getChildrenInRole('center')[0];
+                if (host != null && typeof host.setVisible === 'function' && host.isVisible()) {
+                    host.setVisible(false);
+                }
+                if (host != null && typeof host.setHiddenBindingMode === 'function') {
+                    host.setHiddenBindingMode('detach');
+                }
+                runtime.frame.setVisible(false);
+            }
+            if (previousDebug === undefined) {
+                delete window.__CH_BOOTSTRAP_DEBUG__;
+            } else {
+                window.__CH_BOOTSTRAP_DEBUG__ = previousDebug;
+            }
+            if (previousDebugBus === undefined) {
+                delete window.__CH_DEBUG_BUS__;
+            } else {
+                window.__CH_DEBUG_BUS__ = previousDebugBus;
+            }
+            if (previousProbe === undefined) {
+                delete window.__YM_SMOKE_EXTERNAL_AUTHORING__;
+            } else {
+                window.__YM_SMOKE_EXTERNAL_AUTHORING__ = previousProbe;
+            }
+        }
+
+        return report;
+    }
+
     async function t19DesktopMarkdownWorkbenchReference() {
         let yoomount = await getYoomount();
         await ensureSmokeBootstrap();
@@ -6868,6 +7292,7 @@
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
+        't20-external-plugin-authoring-contract': t20ExternalPluginAuthoringContract,
         't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
@@ -6907,6 +7332,7 @@
             't11-public-api',
             't5-platform-bootstrap',
             't18-external-react-like-plugin-lifecycle',
+            't20-external-plugin-authoring-contract',
             't19-desktop-markdown-workbench-reference',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',

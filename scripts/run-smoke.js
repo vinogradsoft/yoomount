@@ -147,7 +147,7 @@ function runChrome(url, chromePath) {
         '--hide-scrollbars',
         '--mute-audio',
         '--user-data-dir=' + userDataDir,
-        '--virtual-time-budget=20000',
+        '--virtual-time-budget=60000',
         '--dump-dom',
         url
     ];

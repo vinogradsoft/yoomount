@@ -453,6 +453,13 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 которые переопределяют `getTransportMessageDescriptors()`, есть
 `this.normalizeTransportDescriptors(...)`: он добавляет default room к
 `accept`/`publish`/`subscribe`, кроме descriptors со `scope: "global"`.
+Исполняемый authoring reference лежит в
+`smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием
+`t20-external-plugin-authoring-contract`: wrapper намеренно не передает
+`instanceId` в constructor, но получает runtime-assigned identity в
+`getTargetMeta()`, читает owner context, принимает command через
+`getMessageMetaValue`, публикует facts через `publishOwnerContextFact` и
+отправляет command через `sendCommand`.
 
 Минимальный wrapper:
 
