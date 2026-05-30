@@ -217,25 +217,7 @@ export default class Frame extends Container {
     }
 
     requestFrameIntent(name, meta = {}, fallback = null) {
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        sender.sendMessage(createFrameIntentJobMessage(name, {
-            ...cloneConfigValue(meta),
-            target: target
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        return this.requestRuntimeIntent(name, meta, createFrameIntentJobMessage, fallback);
     }
 
     buildFromEnvironment(environment) {

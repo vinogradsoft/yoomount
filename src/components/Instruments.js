@@ -444,25 +444,9 @@ export default class Instruments extends Panel {
             return this.requestExecuteItemCommand(itemId);
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.getSelectedItemId() === itemId || this.selectItemById(itemId);
-        }
-
-        sender.sendMessage(createInstrumentsIntentJobMessage(INSTRUMENTS_SELECT_ITEM, {
-            target: target,
+        return this.requestRuntimeIntent(INSTRUMENTS_SELECT_ITEM, {
             itemId: itemId
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createInstrumentsIntentJobMessage, () => this.getSelectedItemId() === itemId || this.selectItemById(itemId));
     }
 
     hasItemCommand(itemId) {
@@ -526,27 +510,11 @@ export default class Instruments extends Panel {
         }
 
         let normalizedPosition = position === "after" ? "after" : "before";
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
-        }
-
-        sender.sendMessage(createInstrumentsIntentJobMessage(INSTRUMENTS_MOVE_ITEM, {
-            target: target,
+        return this.requestRuntimeIntent(INSTRUMENTS_MOVE_ITEM, {
             sourceItemId: sourceItemId,
             targetItemId: targetItemId,
             position: normalizedPosition
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createInstrumentsIntentJobMessage, () => this.moveItemById(sourceItemId, targetItemId, normalizedPosition));
     }
 
     addDisabledIds(ids) {

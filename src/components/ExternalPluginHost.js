@@ -472,24 +472,7 @@ export default class ExternalPluginHost extends Container {
     }
 
     requestVisibilityIntent(name, fallback) {
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return typeof fallback === "function" ? fallback() : false;
-        }
-
-        sender.sendMessage(createPlatformUiJobMessage(name, {
-            target: target
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        return this.requestRuntimeIntent(name, {}, createPlatformUiJobMessage, fallback);
     }
 
     requestShow() {
