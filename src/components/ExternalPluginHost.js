@@ -7,6 +7,7 @@ import {
     isSameHostedPluginRef,
     normalizeHostedPluginRef
 } from "./HostedPluginReference";
+import {normalizeContextSnapshot} from "./ContextSnapshot";
 import {normalizeVisualRuntimeProfile, VISUAL_RUNTIME_PROFILES} from "../bus/VisualRuntimeProfile";
 import {
     createPlatformUiJobMessage,
@@ -107,6 +108,7 @@ export default class ExternalPluginHost extends Container {
         this.name = "ExternalPluginHost";
         this.target = null;
         this.hostedRuntimeProfile = null;
+        this.ownerContext = null;
         this.hiddenBindingMode = EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.DETACH;
         this.activateDeferred = true;
         this.pluginContainer = null;
@@ -145,6 +147,20 @@ export default class ExternalPluginHost extends Container {
 
     getHostedRuntimeProfile() {
         return this.hostedRuntimeProfile;
+    }
+
+    setOwnerContext(context = null) {
+        let oldValue = this.ownerContext;
+        this.ownerContext = normalizeContextSnapshot(context);
+
+        let event = new PropertyEvent(this, "HOSTED_OWNER_CONTEXT_CHANGED", oldValue, this.getOwnerContext());
+        this.contextSupport.getSupport(this).executeEvent(event);
+        this.notifyHostedPluginOwnerContextChanged();
+        return true;
+    }
+
+    getOwnerContext() {
+        return normalizeContextSnapshot(this.ownerContext);
     }
 
     setHiddenBindingMode(mode = null) {
@@ -349,6 +365,7 @@ export default class ExternalPluginHost extends Container {
             document: element != null ? element.ownerDocument : null,
             target: this.getTarget(),
             hostTarget: this.createRuntimeTarget(),
+            ownerContext: this.getOwnerContext(),
             room: this.getRuntimeRoom(),
             visible: this.isVisible(),
             inserted: typeof container.isDocumentInserted === "function"
@@ -396,8 +413,22 @@ export default class ExternalPluginHost extends Container {
             pluginName: pluginName,
             runtimeProfile: runtimeProfile,
             hostContextAvailable: this.getHostedPluginContext() != null,
+            ownerContextAvailable: this.getOwnerContext() != null,
             elementAvailable: this.getHostedPluginElement(container) != null
         };
+    }
+
+    notifyHostedPluginOwnerContextChanged() {
+        let container = this.pluginContainer instanceof Plugin ? this.pluginContainer : null;
+        let plugin = container != null && typeof container.getPlugin === "function"
+            ? container.getPlugin()
+            : null;
+        if (plugin == null || typeof plugin.ownerContextChanged !== "function") {
+            return false;
+        }
+
+        plugin.ownerContextChanged(null, this.createHostedPluginContext(container, {plugin: plugin}));
+        return true;
     }
 
     notifyHostedPluginLayoutChanged() {

@@ -1,39 +1,6 @@
 import Container from "./Container";
 import EditorShellUI from "./ui/EditorShellUI";
-
-function cloneContextValue(value, seen = new WeakMap()) {
-    if (Array.isArray(value)) {
-        if (seen.has(value)) {
-            return seen.get(value);
-        }
-
-        let result = [];
-        seen.set(value, result);
-        value.forEach((item) => {
-            result.push(cloneContextValue(item, seen));
-        });
-        return result;
-    }
-
-    if (value != null && typeof value === "object") {
-        let prototype = Object.getPrototypeOf(value);
-        if (prototype !== Object.prototype && prototype !== null) {
-            return value;
-        }
-        if (seen.has(value)) {
-            return seen.get(value);
-        }
-
-        let result = {};
-        seen.set(value, result);
-        for (let key of Object.getOwnPropertyNames(value)) {
-            result[key] = cloneContextValue(value[key], seen);
-        }
-        return result;
-    }
-
-    return value;
-}
+import {normalizeContextSnapshot} from "./ContextSnapshot";
 
 function normalizeTabHeaderControls(input) {
     let source = Array.isArray(input)
@@ -144,9 +111,8 @@ export default class EditorShell extends Container {
     }
 
     setActiveContext(context = null) {
-        this.activeContext = context != null && typeof context === "object"
-            ? cloneContextValue(context)
-            : null;
+        this.activeContext = normalizeContextSnapshot(context);
+        this.syncOwnerContextToChildren();
         return true;
     }
 
@@ -181,7 +147,34 @@ export default class EditorShell extends Container {
     }
 
     getActiveContext() {
-        return this.activeContext != null ? cloneContextValue(this.activeContext) : null;
+        return normalizeContextSnapshot(this.activeContext);
+    }
+
+    insertChild(component, role = null, index = null) {
+        let child = super.insertChild(component, role, index);
+        this.syncOwnerContextToChild(child);
+        return child;
+    }
+
+    syncOwnerContextToChildren() {
+        let children = typeof this.getChildComponents === "function"
+            ? this.getChildComponents()
+            : [];
+        let handled = false;
+
+        for (let i = 0; i < children.length; i++) {
+            handled = this.syncOwnerContextToChild(children[i]) === true || handled;
+        }
+
+        return handled;
+    }
+
+    syncOwnerContextToChild(child) {
+        if (child == null || typeof child.setOwnerContext !== "function") {
+            return false;
+        }
+
+        return child.setOwnerContext(this.getActiveContext()) === true;
     }
 
     setCommandRuntime(commandRuntime) {

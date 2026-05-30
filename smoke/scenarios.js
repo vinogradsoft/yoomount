@@ -1734,6 +1734,15 @@
                 context.tabApi.getContextId() === MARKDOWN_CONTEXT_ID;
         }
 
+        function isExpectedOwnerContext(context) {
+            return context != null &&
+                context.ownerContext != null &&
+                context.ownerContext.tabId === MARKDOWN_CONTEXT_ID &&
+                context.ownerContext.contextData != null &&
+                context.ownerContext.contextData.resourceUri === MARKDOWN_RESOURCE_URI &&
+                context.ownerContext.contextData.language === 'markdown';
+        }
+
         try {
             let splitRef = await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split');
             let workspaceTabsRef = await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs');
@@ -1887,6 +1896,7 @@
             let editorShellContext = typeof editorShell.getActiveContext === 'function'
                 ? editorShell.getActiveContext()
                 : null;
+            let pluginLifecycleContext = plugin != null ? plugin.context : null;
             let rows = getRoomMapRows();
             let monacoRoomRow = getRoomRow(rows, MONACO_ROOM);
             let expectedRooms = [
@@ -1944,6 +1954,12 @@
                 editorShellContextResourceUri: editorShellContext != null && editorShellContext.contextData != null
                     ? editorShellContext.contextData.resourceUri
                     : null,
+                pluginOwnerContextOk: isExpectedOwnerContext(pluginLifecycleContext),
+                pluginOwnerContextResourceUri: pluginLifecycleContext != null &&
+                    pluginLifecycleContext.ownerContext != null &&
+                    pluginLifecycleContext.ownerContext.contextData != null
+                    ? pluginLifecycleContext.ownerContext.contextData.resourceUri
+                    : null,
                 roomMapRows: Array.isArray(rows) ? rows.length : null,
                 expectedRoomsPresent: expectedRoomsPresent,
                 monacoRoomRoutes: monacoRoomRow != null ? monacoRoomRow.routes : null,
@@ -1979,6 +1995,7 @@
                 report.secondCommandApplied === true &&
                 report.layoutNotified === true &&
                 report.editorShellContextOk === true &&
+                report.pluginOwnerContextOk === true &&
                 report.expectedRoomsPresent === true &&
                 Number.isInteger(report.monacoRoomRoutes) &&
                 report.monacoRoomRoutes > 0 &&

@@ -40,6 +40,13 @@ class ProbeDomPlugin extends DomBoundExternalPlugin {
     onHidden() {
         this.calls.push(["hidden"]);
     }
+
+    onOwnerContextChanged(event, context) {
+        this.calls.push([
+            "owner-context",
+            context != null && context.ownerContext != null ? context.ownerContext.tabId : null
+        ]);
+    }
 }
 
 describe("DomBoundExternalPlugin", () => {
@@ -198,6 +205,25 @@ describe("DomBoundExternalPlugin", () => {
                 }
             }
         });
+    });
+
+    it("updates lifecycle context when owner context changes", () => {
+        let plugin = new ProbeDomPlugin();
+
+        plugin.ownerContextChanged(null, {
+            ownerContext: {
+                tabId: "markdown-readme"
+            }
+        });
+
+        expect(plugin.context).toEqual({
+            ownerContext: {
+                tabId: "markdown-readme"
+            }
+        });
+        expect(plugin.calls).toEqual([
+            ["owner-context", "markdown-readme"]
+        ]);
     });
 
 });

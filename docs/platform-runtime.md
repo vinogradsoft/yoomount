@@ -389,10 +389,16 @@ visible -> hidden не удаляет hosted plugin container и не вызыв
 React/Monaco wrapper-а основной entrypoint - `context.element`: DOM root,
 который вернул сам plugin через `getHtml()`. Context также содержит
 `host`, `component`, `plugin`, `target`, `hostTarget`, `room`, `visible`,
-`inserted`, `runtimeProfile`, `pluginDefinition`, `sender` и
+`inserted`, `runtimeProfile`, `pluginDefinition`, `ownerContext`, `sender` и
 `sendMessage(message)`. Внешний plugin не должен искать host через
 `component.getParent()`: при первом `init` wrapper уже имеет DOM root и target,
 но parent attachment может еще не быть developer-facing контрактом.
+`ownerContext` - это context прямого владельца host-а, если владелец его
+предоставляет. Например `EditorShell` передает туда tab context:
+`tabId`, descriptor, `contextData`, `tabApi` и live content handle. При смене
+owner context host вызывает `ownerContextChanged(event, context)` у внешнего
+plugin-а; `DomBoundExternalPlugin` прокидывает это в hook
+`onOwnerContextChanged(event, context)`.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

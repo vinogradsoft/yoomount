@@ -176,6 +176,11 @@ export default class DomBoundExternalPlugin {
         this.layout();
     }
 
+    ownerContextChanged(event, context) {
+        this.updateLifecycleContext(null, context);
+        this.onOwnerContextChanged(event, this.context);
+    }
+
     mount(context = this.context) {
         let element = this.resolveMountElement(context);
         if (!this.isElementMountable(element)) {
@@ -258,6 +263,9 @@ export default class DomBoundExternalPlugin {
     }
 
     onLayoutChanged(event, context) {
+    }
+
+    onOwnerContextChanged(event, context) {
     }
 
     onLayout(element, context) {

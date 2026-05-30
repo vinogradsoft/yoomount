@@ -157,6 +157,46 @@ describe("EditorShell", () => {
         });
     });
 
+    it("passes active editor context to direct editor children", () => {
+        let shell = new EditorShell();
+        let host = new ExternalPluginHost();
+
+        shell.setActiveContext({
+            tabId: "markdown-readme",
+            contextData: {
+                path: "README.md"
+            }
+        });
+        shell.addTo("editor", host);
+
+        expect(host.getOwnerContext()).toMatchObject({
+            tabId: "markdown-readme",
+            contextData: {
+                path: "README.md"
+            }
+        });
+
+        shell.setActiveContext({
+            tabId: "markdown-changelog",
+            contextData: {
+                path: "CHANGELOG.md"
+            }
+        });
+
+        let ownerContext = host.getOwnerContext();
+        ownerContext.contextData.path = "mutated.md";
+
+        expect(host.getOwnerContext()).toMatchObject({
+            tabId: "markdown-changelog",
+            contextData: {
+                path: "CHANGELOG.md"
+            }
+        });
+
+        shell.setActiveContext(null);
+        expect(host.getOwnerContext()).toBe(null);
+    });
+
     it("forwards layout notifications to mounted editor children", () => {
         let shell = new EditorShell();
         let child = new ExternalPluginHost();

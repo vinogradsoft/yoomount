@@ -206,6 +206,64 @@ describe("ExternalPluginHost", () => {
         expect(host.getHostedPluginContext()).toBe(null);
     });
 
+    it("passes owner context to external plugin lifecycle context and update hook", () => {
+        let livePlugin = {
+            ...createLivePlugin("MarkdownEditor"),
+            init: vi.fn(),
+            ownerContextChanged: vi.fn()
+        };
+        let host = new ExternalPluginHost();
+
+        host.setOwnerContext({
+            tabId: "markdown-readme",
+            contextData: {
+                resourceUri: "dev://markdown/readme.md"
+            }
+        });
+        host.setBus(createBus({
+            plugin: livePlugin
+        }));
+
+        expect(host.setTarget({
+            pluginId: "MarkdownEditor",
+            instanceId: "rightMarkdownEditor"
+        })).toBe(true);
+
+        let [, initContext] = livePlugin.init.mock.calls[0];
+        expect(initContext.ownerContext).toMatchObject({
+            tabId: "markdown-readme",
+            contextData: {
+                resourceUri: "dev://markdown/readme.md"
+            }
+        });
+        expect(host.getHostedPluginDescriptor()).toMatchObject({
+            ownerContextAvailable: true
+        });
+
+        initContext.ownerContext.contextData.resourceUri = "mutated.md";
+        expect(host.getOwnerContext()).toMatchObject({
+            tabId: "markdown-readme",
+            contextData: {
+                resourceUri: "dev://markdown/readme.md"
+            }
+        });
+
+        host.setOwnerContext({
+            tabId: "markdown-changelog",
+            contextData: {
+                resourceUri: "dev://markdown/changelog.md"
+            }
+        });
+
+        expect(livePlugin.ownerContextChanged).toHaveBeenCalledTimes(1);
+        expect(livePlugin.ownerContextChanged.mock.calls[0][1].ownerContext).toMatchObject({
+            tabId: "markdown-changelog",
+            contextData: {
+                resourceUri: "dev://markdown/changelog.md"
+            }
+        });
+    });
+
     it("passes layout notifications to the hosted plugin without rebinding it", () => {
         let livePlugin = {
             ...createLivePlugin("MarkdownEditor"),
