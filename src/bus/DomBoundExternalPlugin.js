@@ -389,9 +389,17 @@ export default class DomBoundExternalPlugin {
         semantic = null,
         transient = null,
         priority = null,
-        sessionId = null
+        sessionId = null,
+        requireDescriptor = false
     } = {}) {
         let descriptor = this.getTransportMessageDescriptor(section, name);
+        if (requireDescriptor === true && descriptor == null) {
+            throw new Error(
+                "External plugin message " + name + " must be declared in " + section +
+                " transport descriptors before using the typed helper."
+            );
+        }
+
         let descriptorFamily = resolveString(descriptor != null ? descriptor.family : null);
         let expectedFamily = resolveString(family);
         if (descriptorFamily != null && expectedFamily != null && descriptorFamily !== expectedFamily) {
@@ -436,7 +444,8 @@ export default class DomBoundExternalPlugin {
         return this.send(name, meta, this.createRuntimeMessageOptions(name, {
             ...(resolveObject(options) || {}),
             section: "publish",
-            family: "fact"
+            family: "fact",
+            requireDescriptor: true
         }));
     }
 
@@ -453,7 +462,8 @@ export default class DomBoundExternalPlugin {
         return this.send(name, meta, this.createRuntimeMessageOptions(name, {
             ...(resolveObject(options) || {}),
             section: "publish",
-            family: "command"
+            family: "command",
+            requireDescriptor: true
         }));
     }
 

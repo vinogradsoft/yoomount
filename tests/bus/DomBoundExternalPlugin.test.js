@@ -335,6 +335,10 @@ describe("DomBoundExternalPlugin", () => {
                         room: "workspace.probe",
                         semantic: "semantic"
                     },
+                    PROBE_OWNER_READY: {
+                        family: "fact",
+                        room: "workspace.probe"
+                    },
                     PROBE_MISMATCH: {
                         family: "command",
                         room: "workspace.probe"
@@ -423,6 +427,28 @@ describe("DomBoundExternalPlugin", () => {
         expect(() => plugin.publishFact("PROBE_MISMATCH")).toThrow(
             "External plugin message PROBE_MISMATCH is declared as command and cannot be sent as fact."
         );
+        expect(() => plugin.publishFact("PROBE_UNDECLARED", {}, {
+            room: "workspace.probe"
+        })).toThrow(
+            "External plugin message PROBE_UNDECLARED must be declared in publish transport descriptors before using the typed helper."
+        );
+        expect(plugin.send("PROBE_UNDECLARED", {
+            manual: true
+        }, {
+            family: "fact",
+            room: "workspace.probe"
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PROBE_UNDECLARED",
+                meta: {
+                    manual: true
+                },
+                family: "fact",
+                room: "workspace.probe"
+            }
+        });
     });
 
     it("exposes canonical message meta helpers for command handlers", () => {

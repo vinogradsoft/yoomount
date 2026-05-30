@@ -437,7 +437,10 @@ context id через `this.getOwnerContextId()`. Для отправки в bus
 явные helpers: `publishFact(name, meta)`, `publishOwnerContextFact(name, extra)`
 и `sendCommand(name, meta)`. `publishOwnerContextFact` добавляет `target`,
 `contextId` и owner `contextData`, а helper отправки берет `room`, `semantic`,
-`transient` из outgoing descriptor, если он объявлен.
+`transient` из outgoing descriptor. Эти typed helpers требуют, чтобы message name
+был объявлен в `publish` descriptors wrapper-а; если нужно вручную отправить
+экспериментальный envelope вне contract, остается низкоуровневый
+`send(name, meta, options)`.
 Для входящих command/subscription handlers base class дает canonical meta
 helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `getMessageMetaValue(event, name, fallbackValue)`. Они читают только
