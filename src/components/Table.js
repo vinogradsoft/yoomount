@@ -346,26 +346,10 @@ export default class Table extends Container {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.isCellSelected(rowId, columnId) || this.selectCell(rowId, columnId);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.isCellSelected(rowId, columnId) || this.selectCell(rowId, columnId);
-        }
-
-        sender.sendMessage(createTableIntentJobMessage(TABLE_SELECT_CELL, {
-            target: target,
+        return this.requestRuntimeIntent(TABLE_SELECT_CELL, {
             rowId: rowId,
             columnId: columnId
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createTableIntentJobMessage, () => this.isCellSelected(rowId, columnId) || this.selectCell(rowId, columnId));
     }
 
     requestUpdateCell(rowId, columnId, value) {
@@ -373,27 +357,11 @@ export default class Table extends Container {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.updateCellById(rowId, columnId, value);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.updateCellById(rowId, columnId, value);
-        }
-
-        sender.sendMessage(createTableIntentJobMessage(TABLE_UPDATE_CELL, {
-            target: target,
+        return this.requestRuntimeIntent(TABLE_UPDATE_CELL, {
             rowId: rowId,
             columnId: columnId,
             value: value
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createTableIntentJobMessage, () => this.updateCellById(rowId, columnId, value));
     }
 
     applyStateConfig(state = null) {

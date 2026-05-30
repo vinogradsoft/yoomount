@@ -266,25 +266,9 @@ export default class List extends Container {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.isItemSelected(itemId) || this.selectItemById(itemId);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.isItemSelected(itemId) || this.selectItemById(itemId);
-        }
-
-        sender.sendMessage(createListIntentJobMessage(LIST_SELECT_ITEM, {
-            target: target,
+        return this.requestRuntimeIntent(LIST_SELECT_ITEM, {
             itemId: itemId
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createListIntentJobMessage, () => this.isItemSelected(itemId) || this.selectItemById(itemId));
     }
 
     requestUpdateItem(itemId, patch = null) {
@@ -293,26 +277,10 @@ export default class List extends Container {
         }
 
         let normalizedPatch = normalizeListItemPatch(patch);
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.updateItemById(itemId, normalizedPatch);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.updateItemById(itemId, normalizedPatch);
-        }
-
-        sender.sendMessage(createListIntentJobMessage(LIST_UPDATE_ITEM, {
-            target: target,
+        return this.requestRuntimeIntent(LIST_UPDATE_ITEM, {
             itemId: itemId,
             patch: normalizedPatch
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createListIntentJobMessage, () => this.updateItemById(itemId, normalizedPatch));
     }
 
     requestMoveItem(sourceItemId, targetItemId, position = "before") {
@@ -321,27 +289,11 @@ export default class List extends Container {
         }
 
         let normalizedPosition = normalizeListItemMovePosition(position);
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.moveItemById(sourceItemId, targetItemId, normalizedPosition);
-        }
-
-        sender.sendMessage(createListIntentJobMessage(LIST_MOVE_ITEM, {
-            target: target,
+        return this.requestRuntimeIntent(LIST_MOVE_ITEM, {
             sourceItemId: sourceItemId,
             targetItemId: targetItemId,
             position: normalizedPosition
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createListIntentJobMessage, () => this.moveItemById(sourceItemId, targetItemId, normalizedPosition));
     }
 
     applyStateConfig(state = null) {

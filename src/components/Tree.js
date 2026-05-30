@@ -254,25 +254,9 @@ export default class Tree extends Container {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.isNodeSelected(nodeId) || this.selectNodeById(nodeId);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.isNodeSelected(nodeId) || this.selectNodeById(nodeId);
-        }
-
-        sender.sendMessage(createTreeIntentJobMessage(TREE_SELECT_NODE, {
-            target: target,
+        return this.requestRuntimeIntent(TREE_SELECT_NODE, {
             nodeId: nodeId
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createTreeIntentJobMessage, () => this.isNodeSelected(nodeId) || this.selectNodeById(nodeId));
     }
 
     requestToggleNode(nodeId) {
@@ -280,25 +264,9 @@ export default class Tree extends Container {
             return false;
         }
 
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.toggleNodeById(nodeId);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.toggleNodeById(nodeId);
-        }
-
-        sender.sendMessage(createTreeIntentJobMessage(TREE_TOGGLE_NODE, {
-            target: target,
+        return this.requestRuntimeIntent(TREE_TOGGLE_NODE, {
             nodeId: nodeId
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createTreeIntentJobMessage, () => this.toggleNodeById(nodeId));
     }
 
     requestUpdateNode(nodeId, patch = null) {
@@ -307,26 +275,10 @@ export default class Tree extends Container {
         }
 
         let normalizedPatch = normalizeTreeNodePatch(patch);
-        let sender = typeof this.getSender === "function"
-            ? this.getSender()
-            : null;
-        if (sender == null || typeof sender.sendMessage !== "function") {
-            return this.updateNodeById(nodeId, normalizedPatch);
-        }
-
-        let target = this.createRuntimeTarget();
-        if (target == null) {
-            return this.updateNodeById(nodeId, normalizedPatch);
-        }
-
-        sender.sendMessage(createTreeIntentJobMessage(TREE_UPDATE_NODE, {
-            target: target,
+        return this.requestRuntimeIntent(TREE_UPDATE_NODE, {
             nodeId: nodeId,
             patch: normalizedPatch
-        }, {
-            room: this.getRuntimeRoom()
-        }));
-        return true;
+        }, createTreeIntentJobMessage, () => this.updateNodeById(nodeId, normalizedPatch));
     }
 
     applyStateConfig(state = null) {
