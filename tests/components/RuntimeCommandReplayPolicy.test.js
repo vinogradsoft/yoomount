@@ -10,6 +10,7 @@ import {
     replayBusRecords
 } from "../../src/bus/BusReplay.js";
 import Bus from "../../src/bus/Bus.js";
+import DomBoundExternalPlugin from "../../src/bus/DomBoundExternalPlugin.js";
 import {createRuntimePluginDefinitionDescriptor} from "../../src/bus/RuntimePluginDefinitionDescriptor.js";
 import {
     CREATE_MENU_ITEMS,
@@ -139,8 +140,63 @@ function registerRuntimeParticipant(bus, participant) {
     return participant;
 }
 
+function subscribeRuntimeParticipant(bus, participant) {
+    registerRuntimeParticipant(bus, participant);
+    bus.getMessageRouter().subscribeDeclaredMessages(participant);
+    return participant;
+}
+
 function flushBus(bus) {
     bus.getQueueTransport().flush();
+}
+
+function createRuntimeFactSubscriber({
+    pluginId,
+    instanceId,
+    messageName,
+    room,
+    scope = "branch",
+    handler
+}) {
+    return {
+        getName() {
+            return pluginId;
+        },
+
+        getInstanceId() {
+            return instanceId;
+        },
+
+        getRuntimeRoom() {
+            return room;
+        },
+
+        setSender() {
+        },
+
+        getTransportMessageDescriptors() {
+            return {
+                accept: {},
+                publish: {},
+                subscribe: {
+                    [messageName]: {
+                        family: "fact",
+                        room: room,
+                        scope: scope
+                    }
+                }
+            };
+        },
+
+        getTransportHandlers() {
+            return {
+                accept: {},
+                subscribe: {
+                    [messageName]: handler
+                }
+            };
+        }
+    };
 }
 
 function createRuntimeReplayRecord(name, meta = {}, {room = null} = {}) {
@@ -2274,6 +2330,130 @@ describe("runtime command replay policy", () => {
         ]);
         expect(result.preflight.routeDiagnostics[0].routeSummary.owner).toEqual(target);
         expect(host.isVisible()).toBe(true);
+    });
+
+    it("records and replays external owner-context facts from descriptor policy", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let factName = "PAGE_BUILDER_CONTEXT_OBSERVED";
+        let target = {
+            pluginId: "PageBuilderContextProbe",
+            instanceId: "pageBuilderContextProbe"
+        };
+        let observed = [];
+        let plugin = new DomBoundExternalPlugin({
+            ...target,
+            room: "workspace.pageBuilder.host",
+            transport: {
+                publish: {
+                    [factName]: {
+                        family: "fact",
+                        semantic: "semantic",
+                        recordable: true,
+                        replayable: true
+                    }
+                }
+            }
+        });
+        let subscriber = createRuntimeFactSubscriber({
+            pluginId: "PageBuilderInspector",
+            instanceId: "pageBuilderInspector",
+            messageName: factName,
+            room: "workspace.pageBuilder",
+            scope: "branch",
+            handler(event) {
+                observed.push(event);
+            }
+        });
+
+        registerRuntimeParticipant(bus, plugin);
+        subscribeRuntimeParticipant(bus, subscriber);
+        plugin.ownerContextChanged(null, {
+            ownerContext: {
+                contextId: "document-home",
+                contextData: {
+                    resourceUri: "iframe://page/home",
+                    selectedNodeId: "hero-title",
+                    viewportId: "desktop"
+                }
+            }
+        });
+
+        expect(plugin.publishOwnerContextFact(factName, {
+            phase: "selected"
+        })).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            factName
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: factName,
+            family: "fact",
+            room: "workspace.pageBuilder.host",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].recordDecision.familyDecision).toMatchObject({
+            ok: true,
+            family: "fact",
+            recordableFamilies: ["fact"],
+            source: "recordableFamilies"
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: factName,
+            family: "fact",
+            room: "workspace.pageBuilder.host",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                contextId: "document-home",
+                resourceUri: "iframe://page/home",
+                selectedNodeId: "hero-title",
+                viewportId: "desktop",
+                phase: "selected"
+            }
+        });
+        expect(observed.map((event) => event.meta.contextId)).toEqual([
+            "document-home"
+        ]);
+
+        observed.length = 0;
+        bus.setRecorderConfig({
+            enabled: false
+        });
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(1);
+        expect(result.replayedNames).toEqual([
+            factName
+        ]);
+        expect(result.preflight.routeDiagnostics[0].routeSummary).toMatchObject({
+            routeFound: true,
+            routeType: "fan-out",
+            publisher: target,
+            subscriberCount: 1,
+            recipientCount: 1
+        });
+        expect(observed.map((event) => event.meta)).toEqual([
+            expect.objectContaining({
+                target: target,
+                source: target,
+                contextId: "document-home",
+                resourceUri: "iframe://page/home",
+                selectedNodeId: "hero-title",
+                viewportId: "desktop",
+                phase: "selected"
+            })
+        ]);
     });
 
     it("records and replays instruments selection and reorder intents", async () => {

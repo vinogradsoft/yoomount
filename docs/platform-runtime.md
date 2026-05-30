@@ -1487,8 +1487,10 @@ contract на replay path: canonical `meta.target` роутится в
 }
 ```
 
-`recordable: true` добавляет message в default recorder allowlist,
-`replayable: true` - в default replay allowlist. `manifest.replay.recorder` и
+`recordable: true` добавляет message в default recorder allowlist и добавляет
+его `family` в default `recordableFamilies`, поэтому opt-in fact/event не
+отсекается macro recorder-ом как не-command. `replayable: true` - в default
+replay allowlist. `manifest.replay.recorder` и
 `manifest.replay.replay` принимают тот же фильтрующий словарь, что
 `automation.recordReplay.recorder/replay`: `allow`, `allowFamilies`,
 `allowRooms`, `excludeNames`, `excludeFamilies`, `excludeRooms`; recorder также

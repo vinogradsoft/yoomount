@@ -113,6 +113,14 @@ function addDescriptorFlags(policy, descriptors = {}, flagName = "") {
         if (descriptor != null && descriptor[flagName] === true && !next.allow.includes(names[i])) {
             next.allow.push(names[i]);
         }
+        if (flagName === "recordable"
+            && descriptor != null
+            && descriptor[flagName] === true
+            && typeof descriptor.family === "string"
+            && descriptor.family.length > 0
+            && !next.recordableFamilies.includes(descriptor.family)) {
+            next.recordableFamilies.push(descriptor.family);
+        }
     }
 
     return next;
