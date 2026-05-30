@@ -408,6 +408,10 @@ identity открытого документа из `context.ownerContext.contex
 `resourceUri` и `language`, а не искать активный tab через parent tree. Если
 owner context меняет resource identity у уже смонтированного DOM-bound editor-а,
 wrapper отвечает за переключение своего внутреннего document/model handle.
+Page-builder/iframe wrappers используют тот же путь для текущего выбранного
+участка или viewport, например `selectedNodeId` и `viewportId`: эти значения
+должны идти через owner context и `publishOwnerContextFact(...)`, а не через
+обход дерева компонентов.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

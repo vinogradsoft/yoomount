@@ -10,6 +10,7 @@ import {
 } from "../../src/bus/PlatformUiMessageNames.js";
 import BusRouter from "../../src/bus/BusRouter.js";
 import PluginTransportSender from "../../src/bus/PluginTransportSender.js";
+import DomBoundExternalPlugin from "../../src/bus/DomBoundExternalPlugin.js";
 
 function createLivePlugin(name = "ReactWidget") {
     return {
@@ -67,6 +68,43 @@ function createEnvironment(definition) {
             return true;
         }
     };
+}
+
+class PageBuilderContextProbePlugin extends DomBoundExternalPlugin {
+
+    constructor() {
+        super({
+            pluginId: "PageBuilderContextProbe",
+            title: "Page Builder Context Probe",
+            html: '<section data-plugin="PageBuilderContextProbe"></section>',
+            room: "workspace.pageBuilder.host",
+            instanceId: "pageBuilderContextProbe",
+            transport: {
+                publish: {
+                    PAGE_BUILDER_CONTEXT_OBSERVED: {
+                        family: "fact",
+                        semantic: "semantic"
+                    }
+                }
+            }
+        });
+        this.observedContexts = [];
+    }
+
+    onOwnerContextChanged(event, context) {
+        this.observedContexts.push({
+            contextId: this.getOwnerContextId(context),
+            resourceUri: this.getOwnerContextValue("resourceUri", null, context),
+            selectedNodeId: this.getOwnerContextValue("selectedNodeId", null, context),
+            viewportId: this.getOwnerContextValue("viewportId", null, context)
+        });
+        this.publishOwnerContextFact("PAGE_BUILDER_CONTEXT_OBSERVED", {
+            observed: true
+        }, {
+            context: context
+        });
+    }
+
 }
 
 describe("ExternalPluginHost", () => {
@@ -260,6 +298,68 @@ describe("ExternalPluginHost", () => {
             tabId: "markdown-changelog",
             contextData: {
                 resourceUri: "dev://markdown/changelog.md"
+            }
+        });
+    });
+
+    it("lets DOM-bound external wrappers publish facts from the latest owner context", () => {
+        let sender = {
+            sendMessage: vi.fn(() => true)
+        };
+        let livePlugin = new PageBuilderContextProbePlugin();
+        let host = new ExternalPluginHost();
+
+        host.setOwnerContext({
+            contextId: "page-builder-document",
+            contextData: {
+                resourceUri: "iframe://page/home",
+                selectedNodeId: "hero",
+                viewportId: "desktop"
+            }
+        });
+        host.setBus(createBus({
+            plugin: livePlugin,
+            sender: sender
+        }));
+
+        expect(host.setTarget({
+            pluginId: "PageBuilderContextProbe",
+            instanceId: "pageBuilderContextProbe"
+        })).toBe(true);
+
+        host.setOwnerContext({
+            contextId: "page-builder-document",
+            contextData: {
+                resourceUri: "iframe://page/home",
+                selectedNodeId: "cta-button",
+                viewportId: "mobile"
+            }
+        });
+
+        expect(livePlugin.observedContexts).toEqual([{
+            contextId: "page-builder-document",
+            resourceUri: "iframe://page/home",
+            selectedNodeId: "cta-button",
+            viewportId: "mobile"
+        }]);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: "PAGE_BUILDER_CONTEXT_OBSERVED",
+                meta: {
+                    resourceUri: "iframe://page/home",
+                    selectedNodeId: "cta-button",
+                    viewportId: "mobile",
+                    observed: true,
+                    contextId: "page-builder-document",
+                    target: {
+                        pluginId: "PageBuilderContextProbe",
+                        instanceId: "pageBuilderContextProbe"
+                    }
+                },
+                family: "fact",
+                room: "workspace.pageBuilder.host",
+                semantic: "semantic"
             }
         });
     });

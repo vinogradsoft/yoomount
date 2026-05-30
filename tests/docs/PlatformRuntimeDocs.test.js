@@ -38,6 +38,8 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("`getOwnerContextValue(name, fallbackValue)`");
         expect(contract).toContain("`getMessageMetaValue(event, name)`");
         expect(contract).toContain("`publishOwnerContextFact(name, extra)`");
+        expect(contract).toContain("`selectedNodeId`");
+        expect(contract).toContain("`viewportId`");
         expect(contract).toContain("`sendCommandTo(target, name, extra)`");
         expect(contract).toContain("`publish` descriptor с `family: \"command\"`");
         expect(contract).toContain("не создает fan-out route");
