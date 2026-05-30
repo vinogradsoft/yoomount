@@ -892,12 +892,16 @@ runtimes могут публиковать один lifecycle fact в одной
 Fan-out subscriber может зарегистрироваться раньше publisher-а. `BusRouter`
 создает subscription hub по declared `name/family/room`, поэтому lazy/surrogate
 endpoint уже может слушать `event/fact` сообщения, пока настоящий plugin или
-внешний runtime еще загружается. Когда publisher появляется позже, он
-подключается к тому же fan-out route; если publisher временно снимается, уже
-зарегистрированные subscribers не сбрасываются и получают сообщения после
-повторной регистрации publisher-а. Для `command/request` это запрещено:
-subscription считается fan-out контрактом, поэтому owner-routed family требует
-явного `routing: "fan-out"`.
+внешний runtime еще загружается. Доставка fan-out сообщения собирает подходящие
+exact, parent-room и unscoped subscription routes, поэтому `scope: "branch"` и
+`scope: "global"` не зависят от того, появился publisher до или после
+subscriber-а. Когда publisher появляется позже, он подключается к подходящему
+fan-out route; если publisher временно снимается, уже зарегистрированные
+subscribers не сбрасываются и получают сообщения после повторной регистрации
+publisher-а. Subscriber-only fan-out route с `publisherCount: 0` считается
+валидным промежуточным состоянием lazy/deferred runtime и не ломает routing
+health. Для `command/request` это запрещено: subscription считается fan-out
+контрактом, поэтому owner-routed family требует явного `routing: "fan-out"`.
 
 `BusRouter.getRouteDiagnostics(message)` и debug API
 `__CH_BOOTSTRAP_DEBUG__.runtime.getRouteDiagnostics(message)` показывают, как

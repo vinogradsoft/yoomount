@@ -190,7 +190,7 @@ export default class MessageSubscriptionHub {
         this.subscribersByMessageName.clear();
     }
 
-    accept(message) {
+    accept(message, deliveredSubscribers = null) {
         let routeDescriptor = resolveRouteDescriptor(message);
         let subscribersByFamily = this.subscribersByMessageName.get(routeDescriptor.name);
         if (!(subscribersByFamily instanceof Map) || subscribersByFamily.size === 0) {
@@ -220,6 +220,12 @@ export default class MessageSubscriptionHub {
 
         for (let i = 0; i < subscribers.length; i++) {
             let plugin = subscribers[i];
+            if (deliveredSubscribers instanceof Set) {
+                if (deliveredSubscribers.has(plugin)) {
+                    continue;
+                }
+                deliveredSubscribers.add(plugin);
+            }
             let subscribeHandlers = resolveSubscribedTransportHandlers(plugin);
             let handler = subscribeHandlers[routeDescriptor.name];
             if (typeof handler === "function") {

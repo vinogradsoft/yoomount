@@ -106,6 +106,10 @@ function appendSubscriberIdentityIssues(issues, route, routeIndex) {
 }
 
 function appendPublisherIdentityIssues(issues, route, routeIndex) {
+    if (route != null && route.publisherCount === 0) {
+        return;
+    }
+
     let publishers = Array.isArray(route != null ? route.publishers : null)
         ? route.publishers
         : [];

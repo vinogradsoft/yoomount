@@ -78,4 +78,55 @@ describe("RuntimeRoutingHealth", () => {
             issues: []
         });
     });
+
+    it("allows subscriber-only fan-out routes while a publisher is still lazy", () => {
+        let routeTable = {
+            routeCount: 1,
+            roomCount: 1,
+            ownerRouteCount: 0,
+            fanOutRouteCount: 1,
+            unknownRouteCount: 0,
+            unscopedRouteCount: 0,
+            subscriptionRouteCount: 1,
+            subscriptionSubscriberCount: 1,
+            unscopedSubscriptionRouteCount: 0,
+            unscopedSubscriptionSubscriberCount: 0,
+            globalSubscriptionRouteCount: 0,
+            globalSubscriptionSubscriberCount: 0,
+            routes: [{
+                name: "TOPIC_CHANGED",
+                family: "fact",
+                familyKey: "fact",
+                room: "workspace.topic",
+                roomKey: "workspace.topic",
+                routeType: "fan-out",
+                publisher: {
+                    pluginId: null,
+                    instanceId: null
+                },
+                publisherCount: 0,
+                subscriberCount: 1,
+                subscriptions: [{
+                    scope: "branch",
+                    room: "workspace.topic",
+                    roomKey: "workspace.topic",
+                    subscriberCount: 1,
+                    subscribers: [{
+                        pluginId: "TopicObserver",
+                        instanceId: "topicObserver"
+                    }]
+                }]
+            }]
+        };
+
+        expect(createRoutingHealthDiagnostics(routeTable)).toMatchObject({
+            healthy: true,
+            summary: {
+                issues: 0,
+                errors: 0,
+                warnings: 0
+            },
+            issues: []
+        });
+    });
 });

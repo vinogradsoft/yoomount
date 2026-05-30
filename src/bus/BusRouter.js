@@ -224,6 +224,18 @@ export default class BusRouter {
     }
 
     dispatch(message) {
+        let descriptor = this.createDispatchRouteDescriptor(message);
+        if (!isOwnerRoutedMessage(descriptor)) {
+            let matches = this.resolveFanOutRouteMatches(
+                descriptor.name,
+                descriptor.family,
+                descriptor.room,
+                descriptor.allowFallback
+            );
+            if (matches.length > 0) {
+                return this.acceptFanOutRouteMatches(matches, message);
+            }
+        }
         return this.assertRoute(message).accept(message);
     }
 
@@ -408,6 +420,32 @@ export default class BusRouter {
             selected != null ? selected.room : null
         );
         return true;
+    }
+
+    resolveFanOutRouteMatches(messageName, family = null, room = null, allowFallback = true) {
+        let result = this.resolveRouteMatches(messageName, family, room, allowFallback, {
+            collectAll: true
+        });
+        let matches = [];
+        let routes = [];
+        for (let i = 0; i < result.matches.length; i++) {
+            let match = result.matches[i];
+            if (match.route instanceof MessageSubscriptionHub && routes.indexOf(match.route) === -1) {
+                routes.push(match.route);
+                matches.push(match);
+            }
+        }
+        return matches;
+    }
+
+    acceptFanOutRouteMatches(matches = [], message = null) {
+        let deliveredSubscribers = new Set();
+        for (let i = 0; i < matches.length; i++) {
+            let route = matches[i] != null ? matches[i].route : null;
+            if (route instanceof MessageSubscriptionHub) {
+                route.accept(message, deliveredSubscribers);
+            }
+        }
     }
 
     getFamilyBucket(messageName, family = null, createIfMissing = false) {
@@ -828,7 +866,9 @@ export default class BusRouter {
             }
             if (typeof route.getPublisherDiagnosticsList === "function") {
                 let publishers = route.getPublisherDiagnosticsList();
-                if (publishers.length > 1) {
+                if (publishers.length === 0) {
+                    entry.publisherCount = 0;
+                } else if (publishers.length > 1) {
                     entry.publishers = publishers;
                     entry.publisherCount = publishers.length;
                 }
@@ -854,6 +894,22 @@ export default class BusRouter {
     }
 
     resolveRouteMatch(messageName, family = null, room = null, allowFallback = true) {
+        let result = this.resolveRouteMatches(messageName, family, room, allowFallback);
+        let match = result.matches.length > 0 ? result.matches[0] : null;
+        return {
+            route: match != null ? match.route : null,
+            selected: match != null ? match.selected : null,
+            attempts: result.attempts
+        };
+    }
+
+    resolveRouteMatches(
+        messageName,
+        family = null,
+        room = null,
+        allowFallback = true,
+        {collectAll = false} = {}
+    ) {
         let roomKeys = allowFallback === true
             ? resolveRoomRouteKeys(room, {
                 includeUnscoped: true
@@ -864,6 +920,7 @@ export default class BusRouter {
             : [family];
         let exactRoomKey = resolveRouteKey(room);
         let attempts = [];
+        let matches = [];
 
         for (let i = 0; i < families.length; i++) {
             let currentFamily = families[i];
@@ -889,18 +946,22 @@ export default class BusRouter {
                 attempts.push(attempt);
 
                 if (route != null) {
-                    return {
+                    matches.push({
                         route: route,
-                        selected: attempt,
-                        attempts: attempts
-                    };
+                        selected: attempt
+                    });
+                    if (collectAll !== true) {
+                        return {
+                            matches: matches,
+                            attempts: attempts
+                        };
+                    }
                 }
             }
         }
 
         return {
-            route: null,
-            selected: null,
+            matches: matches,
             attempts: attempts
         };
     }

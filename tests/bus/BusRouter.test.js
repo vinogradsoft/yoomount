@@ -731,6 +731,71 @@ describe("BusRouter", () => {
         });
     });
 
+    it("delivers branch subscribers registered before exact room publishers", () => {
+        let router = new BusRouter();
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            room: "workspace.topic",
+            scope: "branch"
+        });
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic.details"
+            }
+        });
+
+        router.subscribeDeclaredMessages(subscriber);
+        router.registerPlugin(publisher);
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic.details",
+            payload: {
+                version: 1
+            }
+        });
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic.details",
+            payload: {
+                version: 1
+            }
+        });
+    });
+
+    it("delivers global subscribers registered before exact room publishers", () => {
+        let router = new BusRouter();
+        let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
+            family: "fact",
+            scope: "global"
+        });
+        let publisher = createPublishingPlugin(["TOPIC_CHANGED"], {
+            TOPIC_CHANGED: {
+                family: "fact",
+                room: "workspace.topic"
+            }
+        });
+
+        router.subscribeDeclaredMessages(subscriber);
+        router.registerPlugin(publisher);
+        router.dispatch({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic"
+        });
+
+        expect(subscriber.handler).toHaveBeenCalledTimes(1);
+        expect(subscriber.handler).toHaveBeenCalledWith({
+            name: "TOPIC_CHANGED",
+            family: "fact",
+            room: "workspace.topic"
+        });
+    });
+
     it("prunes subscriber-created fan-out routes after the last subscriber leaves", () => {
         let router = new BusRouter();
         let subscriber = createSubscriber("TOPIC_CHANGED", vi.fn(), {
