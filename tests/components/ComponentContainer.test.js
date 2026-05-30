@@ -94,6 +94,7 @@ describe("Component and Container", () => {
             "setRuntimeContract",
             "getRuntimeIdentity",
             "getRuntimeContractEnvironment",
+            "matchesRuntimeTarget",
             "createRuntimeIntentMeta",
             "createRuntimeMessageOptions",
             "requestRuntimeIntent",
@@ -151,6 +152,9 @@ describe("Component and Container", () => {
             "getChildrenInRole",
             "getChildInRole",
             "hasChildrenInRole",
+            "getChildrenByRuntimeTarget",
+            "getChildByRuntimeTarget",
+            "hasChildRuntimeTarget",
             "getChildIndexInRole",
             "getRoleTarget",
             "setRoleOverride",
@@ -432,6 +436,62 @@ describe("Component and Container", () => {
         expect(parent.getChildInRole("main", 2)).toBeNull();
         expect(parent.getChildInRole("", 0)).toBeNull();
         expect(parent.getChildInRole("main", 0.5)).toBeNull();
+    });
+
+    it("queries direct children by canonical runtime target without hiding ambiguity", () => {
+        let parent = new SlottedTestContainer();
+        let alpha = new TestContainer();
+        let beta = new TestContainer();
+        let gamma = new TestContainer();
+
+        alpha.setRuntimeContract({
+            pluginId: "InspectorPanel",
+            instanceId: "alphaInspector",
+            room: "workspace.inspector.alpha"
+        });
+        beta.setRuntimeContract({
+            pluginId: "InspectorPanel",
+            instanceId: "betaInspector",
+            room: "workspace.inspector.beta"
+        });
+        gamma.setRuntimeContract({
+            pluginId: "ToolsPanel",
+            instanceId: "gammaTools",
+            room: "workspace.tools"
+        });
+
+        parent.addTo("right", alpha);
+        parent.addTo("right", beta);
+        parent.addTo("left", gamma);
+
+        expect(parent.getChildrenByRuntimeTarget("InspectorPanel")).toEqual([alpha, beta]);
+        expect(parent.getChildByRuntimeTarget("InspectorPanel")).toBeNull();
+        expect(parent.getChildByRuntimeTarget({
+            target: {
+                pluginId: "InspectorPanel",
+                instanceId: "alphaInspector"
+            }
+        })).toBe(alpha);
+        expect(parent.getChildByRuntimeTarget({
+            instanceId: "betaInspector"
+        }, "right")).toBe(beta);
+        expect(parent.getChildByRuntimeTarget({
+            instanceId: "betaInspector"
+        }, "left")).toBeNull();
+        expect(parent.hasChildRuntimeTarget({
+            pluginId: "ToolsPanel",
+            instanceId: "gammaTools"
+        })).toBe(true);
+        expect(parent.hasChildRuntimeTarget({
+            pluginId: "MissingPanel"
+        })).toBe(false);
+        expect(parent.getChildrenByRuntimeTarget(null)).toEqual([]);
+        expect(() => parent.getChildrenByRuntimeTarget({
+            target: {
+                pluginId: "InspectorPanel"
+            },
+            pluginId: "InspectorPanel"
+        })).toThrow("Plugin runtime target identity fields must agree");
     });
 
     it("exposes child query snapshots without leaking the backing child storage", () => {

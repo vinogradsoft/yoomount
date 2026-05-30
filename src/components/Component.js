@@ -9,6 +9,7 @@ import {
     normalizeRuntimeCapabilityDeclarations,
     normalizeRuntimeTransportDescriptors
 } from "../bus/RuntimePluginContract";
+import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
 
 export default class Component {
 
@@ -209,6 +210,27 @@ export default class Component {
             pluginId: pluginId,
             instanceId: instanceId
         };
+    }
+
+    matchesRuntimeTarget(target = null) {
+        let expected = normalizePluginRuntimeTarget(target);
+        if (expected == null) {
+            return false;
+        }
+
+        let actual = this.createRuntimeTarget();
+        if (actual == null) {
+            return false;
+        }
+
+        if (expected.pluginId != null && actual.pluginId !== expected.pluginId) {
+            return false;
+        }
+        if (expected.instanceId != null && actual.instanceId !== expected.instanceId) {
+            return false;
+        }
+
+        return true;
     }
 
     createRuntimeIntentMeta(meta = {}) {

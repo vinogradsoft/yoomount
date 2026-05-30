@@ -172,7 +172,13 @@ reaching into internals:
   registration, when a platform user needs to replace a component template
   before components are created
 - runtime contract APIs, such as `setRuntimeContract()`,
-  `getRuntimeIdentity()`, transport descriptors, and capability declarations
+  `getRuntimeIdentity()`, `matchesRuntimeTarget()`, transport descriptors,
+  and capability declarations
+- direct runtime-target child lookup on containers, such as
+  `getChildrenByRuntimeTarget()`, `getChildByRuntimeTarget()`, and
+  `hasChildRuntimeTarget()`. These helpers only inspect direct children;
+  `getChildByRuntimeTarget()` returns a component only when the target resolves
+  to exactly one direct child, so pluginId-only repeated children stay explicit.
 - DnD program APIs, such as `setDraggableProgram()`,
   `getDraggableProgram()`, `setDropZoneProgram()`, and
   `getDropZoneProgram()`

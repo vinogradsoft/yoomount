@@ -77,4 +77,42 @@ describe("Component runtime identity", () => {
         });
     });
 
+    it("matches canonical runtime targets without accepting split identity objects", () => {
+        let component = new Component();
+        component.setName("FallbackComponent");
+
+        expect(component.matchesRuntimeTarget("FallbackComponent")).toBe(true);
+        expect(component.matchesRuntimeTarget("OtherComponent")).toBe(false);
+
+        component.setRuntimeContract({
+            pluginId: "InspectorPane",
+            instanceId: "rightInspectorPane",
+            room: "workspace.inspector"
+        });
+
+        expect(component.matchesRuntimeTarget({
+            target: {
+                pluginId: "InspectorPane",
+                instanceId: "rightInspectorPane"
+            }
+        })).toBe(true);
+        expect(component.matchesRuntimeTarget({
+            pluginId: "InspectorPane"
+        })).toBe(true);
+        expect(component.matchesRuntimeTarget({
+            instanceId: "rightInspectorPane"
+        })).toBe(true);
+        expect(component.matchesRuntimeTarget({
+            pluginId: "InspectorPane",
+            instanceId: "otherInspectorPane"
+        })).toBe(false);
+        expect(component.matchesRuntimeTarget(null)).toBe(false);
+        expect(() => component.matchesRuntimeTarget({
+            target: {
+                pluginId: "InspectorPane"
+            },
+            pluginId: "InspectorPane"
+        })).toThrow("Plugin runtime target identity fields must agree");
+    });
+
 });

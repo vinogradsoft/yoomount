@@ -155,6 +155,26 @@ export default class Container extends Component {
         return this.components.slice();
     }
 
+    getChildrenByRuntimeTarget(target = null, role = null) {
+        let children = typeof role === "string" && role.length > 0
+            ? this.getChildrenInRole(role)
+            : this.getChildComponents();
+        return children.filter((component) => {
+            return component != null
+                && typeof component.matchesRuntimeTarget === "function"
+                && component.matchesRuntimeTarget(target);
+        });
+    }
+
+    getChildByRuntimeTarget(target = null, role = null) {
+        let children = this.getChildrenByRuntimeTarget(target, role);
+        return children.length === 1 ? children[0] : null;
+    }
+
+    hasChildRuntimeTarget(target = null, role = null) {
+        return this.getChildrenByRuntimeTarget(target, role).length > 0;
+    }
+
     getChildIndexInRole(child, role) {
         let children = this.getChildrenInRole(role);
         return children.indexOf(child);
