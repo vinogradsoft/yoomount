@@ -1950,6 +1950,9 @@ Popup может быть прикреплен к UI-элементу для п�
 - продолжать конфигурируемое дерево полезных компонентов из `dist/env` через
   `layout.children`, theme templates и component public API, не возвращая
   старые top-level identity fallback-и
+- product shell не должен быть hardcoded редакторским workbench-ом: альтернативный
+  layout может собрать `Frame` без `MenuBar`, с `SplitPane`, несколькими
+  независимыми `TabbedPane` и inspector panels через тот же `layout.children`
 - ближайший продуктовый фокус - внешний desktop markdown/Monaco host поверх
   `ExternalPluginHost` lifecycle context; React/Monaco не должны становиться
   hardcoded core dependency

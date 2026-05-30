@@ -24,6 +24,7 @@ import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
+import Palettes from "../../src/components/Palettes.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {
@@ -2262,6 +2263,193 @@ describe("PlatformBootstrap", () => {
                     }
                 }]
             }]
+        });
+    });
+
+    it("builds an alternate product shell from layout config without a menu bar", () => {
+        let jsonObject = {
+            name: "alternate-shell-env",
+            title: "Alternate Shell Env",
+            mountSelector: "#app2",
+            theme: {
+                templatePack: "studio"
+            },
+            platform: {
+                builtinDocumentWorkbench: {
+                    enabled: false
+                }
+            },
+            plugins: {
+                catalog: [],
+                assembly: []
+            },
+            layout: {
+                runtime: {
+                    pluginId: "AltRootFrame",
+                    instanceId: "altRootFrame",
+                    room: "alt.frame"
+                },
+                children: [{
+                    component: "SplitPane",
+                    role: "center",
+                    runtime: {
+                        pluginId: "AltWorkspaceSplit",
+                        instanceId: "altWorkspaceSplit",
+                        room: "alt.workspace.layout"
+                    },
+                    state: {
+                        panes: [{
+                            id: "preview",
+                            sizePx: 880,
+                            minSizePx: 240
+                        }, {
+                            id: "inspector",
+                            minSizePx: 160
+                        }]
+                    },
+                    children: [{
+                        component: "TabbedPane",
+                        role: "pane:preview",
+                        runtime: {
+                            pluginId: "PreviewTabs",
+                            instanceId: "previewTabs",
+                            room: "alt.preview.tabs"
+                        },
+                        state: {
+                            activeContextId: "page",
+                            contexts: [{
+                                contextId: "page",
+                                title: "Page"
+                            }, {
+                                contextId: "data",
+                                title: "Data"
+                            }]
+                        }
+                    }, {
+                        component: "Palettes",
+                        role: "pane:inspector",
+                        runtime: {
+                            pluginId: "InspectorPalettes",
+                            instanceId: "inspectorPalettes",
+                            room: "alt.inspector.panels"
+                        },
+                        state: {
+                            position: "right",
+                            slots: [{
+                                id: "selection",
+                                target: {
+                                    pluginId: "SelectionInspector",
+                                    instanceId: "selectionInspector"
+                                }
+                            }]
+                        }
+                    }]
+                }, {
+                    component: "TabbedPane",
+                    role: "bottom",
+                    runtime: {
+                        pluginId: "FooterTabs",
+                        instanceId: "footerTabs",
+                        room: "alt.footer.tabs"
+                    },
+                    state: {
+                        activeContextId: "log",
+                        contexts: [{
+                            contextId: "log",
+                            title: "Log"
+                        }]
+                    }
+                }]
+            }
+        };
+        let bootstrap = new PlatformBootstrap({
+            queueTransportFactory() {
+                return createNoopQueueTransport();
+            },
+            assetLoader: createNoopAssetLoader()
+        });
+        let runtime = bootstrap.bootstrap(new RuntimeConfig({
+            jsonObject: jsonObject
+        }));
+        let rootSplit = runtime.frame.getChildrenInRole("center")[0];
+        let previewTabs = rootSplit.getPaneComponents("preview")[0];
+        let inspectorPalettes = rootSplit.getPaneComponents("inspector")[0];
+        let footerTabs = runtime.frame.getChildrenInRole("bottom")[0];
+        let exported = runtime.frame.toConfig();
+        let exportedComponents = collectComponentNodes(exported).map((node) => node.component);
+        let roomRows = Object.fromEntries(createRuntimeDebugApi(() => runtime)
+            .getRoomMapRows()
+            .map((row) => [row.roomKey, row]));
+
+        expect(rootSplit).toBeInstanceOf(SplitPane);
+        expect(rootSplit.getPaneIds()).toEqual(["preview", "inspector"]);
+        expect(previewTabs).toBeInstanceOf(TabbedPane);
+        expect(previewTabs.getActiveContextId()).toBe("page");
+        expect(previewTabs.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["page", "data"]);
+        expect(inspectorPalettes).toBeInstanceOf(Palettes);
+        expect(inspectorPalettes.getSlotDescriptors().map((descriptor) => descriptor.id)).toEqual(["selection"]);
+        expect(footerTabs).toBeInstanceOf(TabbedPane);
+        expect(footerTabs.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["log"]);
+        expect(runtime.frame.getChildrenInRole("top")).toEqual([]);
+        expect(runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "AltRootFrame",
+            instanceId: "altRootFrame"
+        }).getComponent()).toBe(runtime.frame);
+        expect(runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewTabs",
+            instanceId: "previewTabs"
+        }).getComponent()).toBe(previewTabs);
+        expect(runtime.bus.getPluginInstanceResolver().resolve({
+            pluginId: "InspectorPalettes",
+            instanceId: "inspectorPalettes"
+        }).getComponent()).toBe(inspectorPalettes);
+        expect(exportedComponents).not.toContain("MenuBar");
+        expect(exported).not.toHaveProperty("children");
+        expect(exported).not.toHaveProperty("runtime");
+        expect(exported.layout.children).toHaveLength(2);
+        expect(exported.layout.children[0]).toMatchObject({
+            component: "SplitPane",
+            role: "center",
+            runtime: {
+                pluginId: "AltWorkspaceSplit",
+                instanceId: "altWorkspaceSplit",
+                room: "alt.workspace.layout"
+            },
+            children: [{
+                component: "TabbedPane",
+                role: "pane:preview",
+                runtime: {
+                    pluginId: "PreviewTabs",
+                    instanceId: "previewTabs",
+                    room: "alt.preview.tabs"
+                }
+            }, {
+                component: "Palettes",
+                role: "pane:inspector",
+                runtime: {
+                    pluginId: "InspectorPalettes",
+                    instanceId: "inspectorPalettes",
+                    room: "alt.inspector.panels"
+                }
+            }]
+        });
+        expect(exported.layout.children[1]).toMatchObject({
+            component: "TabbedPane",
+            role: "bottom",
+            runtime: {
+                pluginId: "FooterTabs",
+                instanceId: "footerTabs",
+                room: "alt.footer.tabs"
+            }
+        });
+        expect(roomRows["alt.preview.tabs"]).toMatchObject({
+            components: 1
+        });
+        expect(roomRows["alt.inspector.panels"]).toMatchObject({
+            components: 1
+        });
+        expect(roomRows["alt.footer.tabs"]).toMatchObject({
+            components: 1
         });
     });
 
