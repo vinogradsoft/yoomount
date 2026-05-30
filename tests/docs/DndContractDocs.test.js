@@ -38,6 +38,7 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("`data-dnd-role=\"items\"` задает component child role");
         expect(contract).toContain("`createGhost(draggableComponent)` возвращает объект");
         expect(contract).toContain("Движок делает ghost pointer-inert");
+        expect(contract).toContain("удаляет все `Element` values текущего");
         expect(contract).toContain("`newIndex` нормализован движком");
         expect(contract).toContain("component-model индекс");
         expect(contract).toContain("DOM decorations, whitespace, pseudo-elements");

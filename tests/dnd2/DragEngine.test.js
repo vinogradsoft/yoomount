@@ -162,6 +162,28 @@ describe("DragEngine", () => {
         expect(rootGhost.getAttribute("aria-hidden")).toBe("true");
     });
 
+    it("removes every mounted element from a composite drag ghost", () => {
+        let engine = new DragEngine();
+        let rootParent = document.createElement("div");
+        let bodyParent = document.createElement("div");
+        let rootGhost = document.createElement("div");
+        let bodyGhost = document.createElement("section");
+
+        rootParent.appendChild(rootGhost);
+        bodyParent.appendChild(bodyGhost);
+        engine.demoFragment = rootGhost;
+        engine.demoGhost = {
+            default: rootGhost,
+            draggable: rootGhost,
+            body: bodyGhost
+        };
+
+        expect(engine.removeDropGhost()).toBe(true);
+
+        expect(rootGhost.parentElement).toBe(null);
+        expect(bodyGhost.parentElement).toBe(null);
+    });
+
     it("binds draggable program callbacks to the program instance", () => {
         let engine = new DragEngine();
         let program = new BoundDraggableProgram();

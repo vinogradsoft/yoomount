@@ -684,6 +684,50 @@ export default class DragEngine {
         return null;
     }
 
+    resolveGhostElements(ghost) {
+        let elements = [];
+        let addElement = function (element) {
+            if (isDomElement(element) && elements.indexOf(element) === -1) {
+                elements.push(element);
+            }
+        };
+
+        if (isDomElement(ghost)) {
+            addElement(ghost);
+            return elements;
+        }
+
+        if (ghost != null && typeof ghost === "object") {
+            let keys = Object.keys(ghost);
+            for (let i = 0; i < keys.length; i++) {
+                addElement(ghost[keys[i]]);
+            }
+        }
+
+        return elements;
+    }
+
+    resolveCurrentGhostElements() {
+        let elements = this.resolveGhostElements(this.demoGhost);
+        let fragmentElements = this.resolveGhostElements(this.demoFragment);
+        for (let i = 0; i < fragmentElements.length; i++) {
+            if (elements.indexOf(fragmentElements[i]) === -1) {
+                elements.push(fragmentElements[i]);
+            }
+        }
+        return elements;
+    }
+
+    hasMountedDropGhost() {
+        let elements = this.resolveCurrentGhostElements();
+        for (let i = 0; i < elements.length; i++) {
+            if (elements[i].parentElement != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     createDropGhostPayload(context) {
         let ghost = this.normalizeGhost(this.demoGhost || this.demoFragment, context != null ? context.role : "default");
         let payload = Object.assign({}, ghost);
@@ -711,19 +755,7 @@ export default class DragEngine {
     }
 
     prepareGhost(ghost) {
-        let elements = [];
-        if (isDomElement(ghost)) {
-            elements.push(ghost);
-        } else if (ghost != null && typeof ghost === "object") {
-            let keys = Object.keys(ghost);
-            for (let i = 0; i < keys.length; i++) {
-                let element = ghost[keys[i]];
-                if (isDomElement(element) && elements.indexOf(element) === -1) {
-                    elements.push(element);
-                }
-            }
-        }
-
+        let elements = this.resolveGhostElements(ghost);
         for (let i = 0; i < elements.length; i++) {
             this.makeGhostElementInert(elements[i]);
         }
@@ -1043,11 +1075,16 @@ export default class DragEngine {
     }
 
     removeDropGhost() {
-        if (this.demoFragment != null && this.demoFragment.parentElement != null) {
-            this.demoFragment.parentElement.removeChild(this.demoFragment);
-            return true;
+        let elements = this.resolveCurrentGhostElements();
+        let removed = false;
+        for (let i = 0; i < elements.length; i++) {
+            let element = elements[i];
+            if (element.parentElement != null) {
+                element.parentElement.removeChild(element);
+                removed = true;
+            }
         }
-        return false;
+        return removed;
     }
 
     executeDropAtIndex(context, index) {
@@ -1165,14 +1202,15 @@ export default class DragEngine {
         if (typeof context === "undefined") {
             return;
         }
+        if (!this.hasMountedDropGhost()) {
+            return;
+        }
         let rect = context.dropzoneElement.getBoundingClientRect();
         if (
             (e.clientX <= rect.left || e.clientX >= rect.right) ||
             (e.clientY <= rect.top || e.clientY >= rect.bottom)
         ) {
-            if (this.demoFragment != null && this.demoFragment.parentElement !== null) {
-                this.demoFragment.parentElement.removeChild(this.demoFragment);
-            }
+            this.removeDropGhost();
             context.removeSelectorsActive(context);
             delete this.demoFragmentIndex;
         }
@@ -1305,9 +1343,7 @@ export default class DragEngine {
         }
         delete this.manager.handleUuid;
         delete this.manager.noDragComponent;
-        if (this.manager.demoFragment && this.manager.demoFragment.parentElement) {
-            this.manager.demoFragment.parentElement.removeChild(this.manager.demoFragment);
-        }
+        this.manager.removeDropGhost();
         let draggableProgram = this.component.getDraggableProgram();
 
         this.removeActiveDraggableSelectors(draggableProgram, this.component);

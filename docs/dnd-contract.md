@@ -101,6 +101,9 @@ Drop zones сравнивают `DropZoneProgram.getAcceptable()` с
 сложным компонентам, когда разные части ghost должны попадать в разные DOM места.
 Движок делает ghost pointer-inert и дальше перемещает эти же elements. Он не
 должен повторно клонировать ghost при hover.
+На `dragleave`, `drop` и `dragend` движок удаляет все `Element` values текущего
+ghost-а, а не только `default`/`draggable`. Это нужно сложным компонентам,
+которые показывают preview несколькими несвязанными DOM-частями.
 
 ## DropZoneProgram
 
@@ -197,7 +200,7 @@ component index, движок передает `targetIndexHtml` отдельн�
 - horizontal transfer между двумя `HorizontalDndStrip`
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
-- role-keyed ghost object
+- role-keyed/composite ghost object lifecycle
 - template rebuild/reinsert без утечек DnD listeners
 - индексы считаются по component children, а не по raw DOM children
 
@@ -218,5 +221,4 @@ empty `HorizontalDndStrip` transfer, `TabbedPane`.
 для браузерного DnD сейчас только `src/dnd2`.
 
 Следующие этапы:
-- composite ghost для сложных компонентов
 - semantic command/replay слой поверх итогового drop
