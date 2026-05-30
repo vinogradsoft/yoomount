@@ -1626,6 +1626,367 @@
         return report;
     }
 
+    async function t19DesktopMarkdownWorkbenchReference() {
+        let yoomount = await getYoomount();
+        await ensureSmokeBootstrap();
+
+        const SPLIT_TARGET = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        const WORKSPACE_TABS_TARGET = {
+            pluginId: 'WorkspaceTabs',
+            instanceId: 'workspaceTabs'
+        };
+        const PREVIEW_TABS_TARGET = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+        const EDITOR_SHELL_TARGET = {
+            pluginId: 'DevMarkdownEditorShell',
+            instanceId: 'devMarkdownEditorShell'
+        };
+        const HOST_TARGET = {
+            pluginId: 'DevMonacoHost',
+            instanceId: 'devMonacoHost'
+        };
+        const MONACO_TARGET = {
+            pluginId: 'DevMonacoMarkdownEditor',
+            instanceId: 'devMonacoMarkdownEditor'
+        };
+        const MONACO_ROOM = 'workspace.dev.monaco';
+        const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
+        const SMOKE_CONTEXT_ID = 'smoke-reference-notes';
+        const FIRST_MARKDOWN = '# Desktop markdown reference\n\nMonaco receives command through runtime bus.';
+        const SECOND_MARKDOWN = '# Desktop markdown reference\n\nEditor survived tab switch and layout notify.';
+
+        let debug = await getDebugApi();
+        let runtime = debug != null && typeof debug === 'object' ? debug.runtime : null;
+        let bus = runtime != null && typeof runtime.getBus === 'function'
+            ? runtime.getBus()
+            : await getDebugBus();
+        let workspaceTabs = null;
+        let originalActiveContextId = null;
+        let report = {
+            ok: false
+        };
+
+        function sendMarkdown(markdown) {
+            let sender = bus != null && typeof bus.getSender === 'function'
+                ? bus.getSender()
+                : null;
+            if (sender == null || typeof sender.sendMessage !== 'function') {
+                return false;
+            }
+
+            sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: 'DEV_MONACO_SET_MARKDOWN',
+                    family: 'command',
+                    room: MONACO_ROOM,
+                    meta: {
+                        target: MONACO_TARGET,
+                        markdown: markdown
+                    },
+                    priority: 1
+                }
+            });
+            return true;
+        }
+
+        function resolveHostedPlugin(host) {
+            let container = host != null && host.pluginContainer != null
+                ? host.pluginContainer
+                : null;
+            return container != null && typeof container.getPlugin === 'function'
+                ? container.getPlugin()
+                : null;
+        }
+
+        function getRoomMapRows() {
+            return runtime != null && typeof runtime.getRoomMapRows === 'function'
+                ? runtime.getRoomMapRows()
+                : [];
+        }
+
+        function getRoomRow(rows, roomKey) {
+            return Array.isArray(rows)
+                ? rows.find(function (row) {
+                    return row != null && row.roomKey === roomKey;
+                }) || null
+                : null;
+        }
+
+        try {
+            let splitRef = await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split');
+            let workspaceTabsRef = await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs');
+            let previewTabsRef = await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'preview tabs');
+            let editorShellRef = await getSmokeRuntimeComponent(EDITOR_SHELL_TARGET, 'markdown editor shell');
+            let hostRef = await getSmokeRuntimeComponent(HOST_TARGET, 'dev monaco host');
+            let splitPane = splitRef.component;
+            workspaceTabs = workspaceTabsRef.component;
+            let previewTabs = previewTabsRef.component;
+            let editorShell = editorShellRef.component;
+            let host = hostRef.component;
+
+            originalActiveContextId = typeof workspaceTabs.getActiveContextId === 'function'
+                ? workspaceTabs.getActiveContextId()
+                : null;
+
+            if (typeof workspaceTabs.hasContext === 'function'
+                && workspaceTabs.hasContext(SMOKE_CONTEXT_ID)
+                && typeof workspaceTabs.closeContext === 'function') {
+                workspaceTabs.closeContext(SMOKE_CONTEXT_ID);
+            }
+            if (typeof workspaceTabs.selectContext === 'function') {
+                workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+            }
+
+            let pluginDescription = await waitFor(function () {
+                let resolver = bus != null && typeof bus.getPluginReferenceResolver === 'function'
+                    ? bus.getPluginReferenceResolver()
+                    : null;
+                let description = resolver != null && typeof resolver.describe === 'function'
+                    ? resolver.describe(MONACO_TARGET)
+                    : null;
+                return description != null && description.ready === true
+                    ? description
+                    : null;
+            }, {
+                timeoutMs: 16000,
+                label: 'desktop markdown monaco plugin registration'
+            });
+
+            let hostDescriptor = await waitFor(function () {
+                let descriptor = host != null && typeof host.getHostedPluginDescriptor === 'function'
+                    ? host.getHostedPluginDescriptor()
+                    : null;
+                return descriptor != null &&
+                    descriptor.pluginBound === true &&
+                    descriptor.elementAvailable === true
+                    ? descriptor
+                    : null;
+            }, {
+                timeoutMs: 16000,
+                label: 'desktop markdown external host binding'
+            });
+
+            let plugin = await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return candidate != null &&
+                    candidate.mounted === true &&
+                    candidate.mountedElement instanceof Element
+                    ? candidate
+                    : null;
+            }, {
+                timeoutMs: 16000,
+                label: 'desktop markdown monaco mount'
+            });
+            let mountedElement = plugin.mountedElement;
+            let hostElement = typeof host.getHostedPluginElement === 'function'
+                ? host.getHostedPluginElement()
+                : null;
+
+            let sentFirstMarkdown = sendMarkdown(FIRST_MARKDOWN);
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return candidate != null && candidate.value === FIRST_MARKDOWN
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown first command'
+            });
+            let firstCommandApplied = resolveHostedPlugin(host) != null &&
+                resolveHostedPlugin(host).value === FIRST_MARKDOWN;
+
+            let smokeNotes = new yoomount.components.TopBar();
+            if (typeof smokeNotes.setComponentConfigName === 'function') {
+                smokeNotes.setComponentConfigName('DesktopMarkdownSmokeNotes');
+            }
+            if (typeof workspaceTabs.openContext === 'function') {
+                workspaceTabs.openContext({
+                    contextId: SMOKE_CONTEXT_ID,
+                    title: 'Smoke notes',
+                    content: smokeNotes,
+                    select: false
+                });
+            }
+
+            let selectedOther = typeof workspaceTabs.selectContext === 'function'
+                ? workspaceTabs.selectContext(SMOKE_CONTEXT_ID)
+                : false;
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return editorShell.isVisible() === false &&
+                    candidate === plugin &&
+                    candidate.mounted === true &&
+                    candidate.mountedElement === mountedElement &&
+                    mountedElement.isConnected === true
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown retained while hidden'
+            });
+            let editorShellHiddenWhileOtherContext = editorShell.isVisible() === false;
+            let retainedWhileHidden = plugin.mountedElement === mountedElement && mountedElement.isConnected === true;
+
+            let selectedEditorAgain = typeof workspaceTabs.selectContext === 'function'
+                ? workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID)
+                : false;
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return editorShell.isVisible() === true &&
+                    candidate === plugin &&
+                    candidate.mounted === true &&
+                    candidate.mountedElement === mountedElement
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown restored after tab switch'
+            });
+            let editorShellVisibleAfterRestore = editorShell.isVisible() === true;
+            let retainedAfterShow = resolveHostedPlugin(host) === plugin &&
+                plugin.mountedElement === mountedElement;
+
+            let sentSecondMarkdown = sendMarkdown(SECOND_MARKDOWN);
+            await waitFor(function () {
+                let candidate = resolveHostedPlugin(host);
+                return candidate != null && candidate.value === SECOND_MARKDOWN
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 8000,
+                label: 'desktop markdown command after tab switch'
+            });
+            let secondCommandApplied = resolveHostedPlugin(host) != null &&
+                resolveHostedPlugin(host).value === SECOND_MARKDOWN;
+
+            let layoutNotified = typeof editorShell.notifyLayoutChanged === 'function'
+                ? editorShell.notifyLayoutChanged()
+                : false;
+            let rows = getRoomMapRows();
+            let monacoRoomRow = getRoomRow(rows, MONACO_ROOM);
+            let expectedRooms = [
+                'workspace.layout.split',
+                'workspace.host',
+                'workspace.preview.tabs',
+                'workspace.dev.editor',
+                'workspace.dev.monaco.host',
+                MONACO_ROOM
+            ];
+            let expectedRoomsPresent = expectedRooms.every(function (room) {
+                return getRoomRow(rows, room) != null;
+            });
+            let panes = splitPane != null && typeof splitPane.getPaneDescriptors === 'function'
+                ? splitPane.getPaneDescriptors()
+                : [];
+            let hostTarget = typeof host.getTarget === 'function' ? host.getTarget() : null;
+            let previewContexts = typeof previewTabs.getContextDescriptors === 'function'
+                ? previewTabs.getContextDescriptors()
+                : [];
+
+            report = {
+                hasRuntime: runtime != null,
+                splitPaneCount: Array.isArray(panes) ? panes.length : null,
+                workspaceTabsStrategy: typeof workspaceTabs.getContentSwitchStrategy === 'function'
+                    ? workspaceTabs.getContentSwitchStrategy()
+                    : null,
+                workspaceHasMarkdownContext: typeof workspaceTabs.hasContext === 'function'
+                    ? workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID)
+                    : false,
+                previewContextCount: Array.isArray(previewContexts) ? previewContexts.length : null,
+                editorShellFound: editorShell != null,
+                hostTargetOk: hostTarget != null &&
+                    hostTarget.pluginId === MONACO_TARGET.pluginId &&
+                    hostTarget.instanceId === MONACO_TARGET.instanceId,
+                hostHiddenBindingMode: hostDescriptor.hiddenBindingMode,
+                hostRuntimeProfile: hostDescriptor.runtimeProfile || hostDescriptor.requiredRuntimeProfile,
+                hostElementAvailable: hostElement instanceof Element,
+                pluginReady: pluginDescription.ready === true,
+                pluginInstanceId: pluginDescription.instanceId,
+                pluginMounted: plugin.mounted === true,
+                readyPublished: plugin.readyPublished === true,
+                sentFirstMarkdown: sentFirstMarkdown,
+                firstCommandApplied: firstCommandApplied,
+                selectedOther: selectedOther,
+                editorShellHiddenWhileOtherContext: editorShellHiddenWhileOtherContext,
+                retainedWhileHidden: retainedWhileHidden,
+                selectedEditorAgain: selectedEditorAgain,
+                editorShellVisibleAfterRestore: editorShellVisibleAfterRestore,
+                retainedAfterShow: retainedAfterShow,
+                sentSecondMarkdown: sentSecondMarkdown,
+                secondCommandApplied: secondCommandApplied,
+                layoutNotified: layoutNotified,
+                roomMapRows: Array.isArray(rows) ? rows.length : null,
+                expectedRoomsPresent: expectedRoomsPresent,
+                monacoRoomRoutes: monacoRoomRow != null ? monacoRoomRow.routes : null,
+                monacoRoomPlugins: monacoRoomRow != null ? monacoRoomRow.plugins : null,
+                monacoRoomDeferred: monacoRoomRow != null ? monacoRoomRow.deferred : null,
+                ok: false
+            };
+
+            report.ok =
+                report.hasRuntime === true &&
+                report.splitPaneCount >= 2 &&
+                report.workspaceTabsStrategy === 'retain-mounted' &&
+                report.workspaceHasMarkdownContext === true &&
+                report.previewContextCount >= 2 &&
+                report.editorShellFound === true &&
+                report.hostTargetOk === true &&
+                report.hostHiddenBindingMode === 'keep-bound' &&
+                report.hostRuntimeProfile === 'dom-bound' &&
+                report.hostElementAvailable === true &&
+                report.pluginReady === true &&
+                report.pluginInstanceId === MONACO_TARGET.instanceId &&
+                report.pluginMounted === true &&
+                report.readyPublished === true &&
+                report.sentFirstMarkdown === true &&
+                report.firstCommandApplied === true &&
+                report.selectedOther === true &&
+                report.editorShellHiddenWhileOtherContext === true &&
+                report.retainedWhileHidden === true &&
+                report.selectedEditorAgain === true &&
+                report.editorShellVisibleAfterRestore === true &&
+                report.retainedAfterShow === true &&
+                report.sentSecondMarkdown === true &&
+                report.secondCommandApplied === true &&
+                report.layoutNotified === true &&
+                report.expectedRoomsPresent === true &&
+                Number.isInteger(report.monacoRoomRoutes) &&
+                report.monacoRoomRoutes > 0 &&
+                (
+                    (Number.isInteger(report.monacoRoomPlugins) && report.monacoRoomPlugins > 0) ||
+                    (Number.isInteger(report.monacoRoomDeferred) && report.monacoRoomDeferred > 0)
+                );
+        } finally {
+            if (workspaceTabs != null) {
+                if (typeof workspaceTabs.hasContext === 'function'
+                    && workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID)
+                    && typeof workspaceTabs.selectContext === 'function') {
+                    workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+                }
+                if (typeof workspaceTabs.hasContext === 'function'
+                    && workspaceTabs.hasContext(SMOKE_CONTEXT_ID)
+                    && typeof workspaceTabs.closeContext === 'function') {
+                    workspaceTabs.closeContext(SMOKE_CONTEXT_ID);
+                }
+                if (originalActiveContextId != null &&
+                    originalActiveContextId !== MARKDOWN_CONTEXT_ID &&
+                    typeof workspaceTabs.hasContext === 'function' &&
+                    workspaceTabs.hasContext(originalActiveContextId) &&
+                    typeof workspaceTabs.selectContext === 'function') {
+                    workspaceTabs.selectContext(originalActiveContextId);
+                }
+            }
+        }
+
+        return report;
+    }
+
     async function t12RuntimeHealth() {
         await ensureSmokeBootstrap();
         let debug = await getDebugApi();
@@ -6132,6 +6493,7 @@
         't11-public-api': t11PublicApi,
         't5-platform-bootstrap': t5PlatformBootstrap,
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
+        't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
         't14-replay-inspector-tabs-execution': t14ReplayInspectorTabsExecution,
@@ -6170,6 +6532,7 @@
             't11-public-api',
             't5-platform-bootstrap',
             't18-external-react-like-plugin-lifecycle',
+            't19-desktop-markdown-workbench-reference',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',
             't14-replay-inspector-tabs-execution',
