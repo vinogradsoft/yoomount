@@ -1,0 +1,88 @@
+import {readFileSync} from "node:fs";
+import {describe, expect, it} from "vitest";
+
+function readComponentArchitectureDocs() {
+    return readFileSync(new URL("../../docs/component-architecture.md", import.meta.url), "utf8");
+}
+
+function expectDocumentedApi(contract, componentName, methodNames) {
+    expect(contract).toContain("`" + componentName + "`");
+
+    for (let i = 0; i < methodNames.length; i++) {
+        expect(contract).toContain("`" + methodNames[i] + "()`");
+    }
+}
+
+describe("Component architecture docs", () => {
+
+    it("documents the component author public surface", () => {
+        let contract = readComponentArchitectureDocs();
+
+        expect(contract).toContain("### Component author public surface");
+        expect(contract).toContain("descriptor snapshots with stable ids");
+        expect(contract).toContain("request helpers for user/application intent");
+        expect(contract).toContain("renderer/editor hooks");
+        expect(contract).toContain("initialization-time template/role replacement");
+        expect(contract).toContain("Do not make the caller walk `getChild()` chains");
+    });
+
+    it("documents public root API groups for useful components", () => {
+        let contract = readComponentArchitectureDocs();
+
+        expectDocumentedApi(contract, "TabbedPane", [
+            "openContext",
+            "selectContext",
+            "closeContext",
+            "moveContext",
+            "getContextDescriptors",
+            "requestSelectContext"
+        ]);
+        expectDocumentedApi(contract, "Palettes", [
+            "getSlotDescriptors",
+            "getSelectedSlotDescriptor",
+            "getActivePluginBindingDescriptor",
+            "requestToggleSlotSelectionById",
+            "requestSetSlotHeightPx"
+        ]);
+        expectDocumentedApi(contract, "Instruments", [
+            "getItemDescriptors",
+            "getItemDescriptorByPluginRef",
+            "requestExecuteItemCommand",
+            "requestMoveItem"
+        ]);
+        expectDocumentedApi(contract, "SplitPane", [
+            "getPaneDescriptors",
+            "insertPane",
+            "requestResizeDivider",
+            "requestInsertPane"
+        ]);
+        expectDocumentedApi(contract, "ModalDialog", [
+            "getActionDescriptors",
+            "getContentDescriptors",
+            "requestOpen",
+            "requestTriggerAction"
+        ]);
+        expectDocumentedApi(contract, "List", [
+            "getItemDescriptors",
+            "setItemRenderer",
+            "requestUpdateItem",
+            "requestMoveItem"
+        ]);
+        expectDocumentedApi(contract, "Tree", [
+            "getVisibleNodeDescriptors",
+            "setNodeRenderer",
+            "requestToggleNode",
+            "requestUpdateNode"
+        ]);
+        expectDocumentedApi(contract, "Table", [
+            "getColumnDescriptors",
+            "getCellDescriptor",
+            "setCellRenderer",
+            "setCellEditor",
+            "requestUpdateCell",
+            "startCellEdit",
+            "commitCellEdit"
+        ]);
+    });
+
+});

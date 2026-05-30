@@ -242,6 +242,67 @@ call the root update/request API instead of keeping canonical state in DOM.
 Inline editors follow the same rule: opening/cancelling an editor is local UI
 interaction state, while commit uses the collection root update/request API.
 
+### Component author public surface
+
+Useful root components must expose a stable developer-facing surface in domain
+terms. This surface is how application/component authors coordinate components;
+it is not a mirror of the internal child tree.
+
+The public surface should be built from:
+- descriptor snapshots with stable ids, for example selected/current item,
+  context, pane, slot, tool, content, row, column, or cell descriptors
+- local domain mutators for the owner model, for example `selectContext()` or
+  `moveItemById()`
+- request helpers for user/application intent, for example
+  `requestSelectContext()` or `requestUpdateCell()`. A request helper should
+  route through semantic transport when the component is a runtime participant
+  and keep the local owner fallback for direct/component-author use.
+- renderer/editor hooks that adapt custom UI to the same root API, for example
+  `setItemRenderer()`, `setNodeRenderer()`, `setCellRenderer()`, and
+  `setCellEditor()`
+- initialization-time template/role replacement, so a project can change
+  markup through the theme/template contract without changing ownership
+
+Current useful root components expose these public API groups:
+- `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,
+  `moveContext()`, `moveContextToIndex()`, `updateContext()`,
+  `getContextDescriptors()`, `getContextDescriptorById()`,
+  `requestSelectContext()`, `requestCloseContext()`,
+  `requestMoveContext()`, `requestUpdateContext()`
+- `Palettes`: `getSlotDescriptors()`, `getSlotDescriptorById()`,
+  `getSelectedSlotDescriptor()`, `getActivePluginBindingDescriptor()`,
+  `requestSelectSlotById()`, `requestToggleSlotSelectionById()`,
+  `requestMoveSlotToIndex()`, `requestSetSlotHeightPx()`,
+  `requestSetPanelWidthPx()`, `requestSetSizeMode()`
+- `Instruments`: `getItemDescriptors()`, `getItemDescriptorById()`,
+  `getItemDescriptorByPluginRef()`, `getSelectedItemDescriptor()`,
+  `getActivePluginBindingDescriptor()`, `requestSelectItem()`,
+  `requestExecuteItemCommand()`, `requestMoveItem()`
+- `SplitPane`: `getPaneDescriptors()`, `getPaneDescriptor()`,
+  `insertPane()`, `removePane()`, `requestSetOrientation()`,
+  `requestResizeDivider()`, `requestSetPrimarySizePx()`,
+  `requestInsertPane()`, `requestRemovePane()`
+- `ModalDialog`: `getActionDescriptors()`, `getContentDescriptors()`,
+  `getActiveContentComponent()`, `requestOpen()`, `requestClose()`,
+  `requestSetContent()`, `requestSelectContent()`,
+  `requestTriggerAction()`
+- `List`: `getItemDescriptors()`, `getItemDescriptorById()`,
+  `getSelectedItemDescriptor()`, `setItemRenderer()`,
+  `requestSelectItem()`, `requestUpdateItem()`, `requestMoveItem()`
+- `Tree`: `getVisibleNodeDescriptors()`, `getNodeDescriptorById()`,
+  `getSelectedNodeDescriptor()`, `setNodeRenderer()`,
+  `requestSelectNode()`, `requestToggleNode()`, `requestUpdateNode()`
+- `Table`: `getColumnDescriptors()`, `getRowDescriptors()`,
+  `getCellDescriptor()`, `getSelectedCellDescriptor()`,
+  `setCellRenderer()`, `setCellEditor()`, `requestSelectCell()`,
+  `requestUpdateCell()`, `startCellEdit()`, `commitCellEdit()`,
+  `cancelCellEdit()`
+
+If a developer needs data or behavior that is not represented by a root API
+group, add a root-level descriptor, query, mutator, request helper, or renderer
+context helper. Do not make the caller walk `getChild()` chains, inspect
+structural children, or read DOM projection details to coordinate components.
+
 ## Designing new components
 
 ### Design from the logical unit outward
