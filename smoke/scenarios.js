@@ -1710,6 +1710,10 @@
             pluginId: 'SmokeExternalAuthoringApplyTarget',
             instanceId: 'smokeExternalAuthoringApplyTarget'
         };
+        const APPLY_DECOY_TARGET = {
+            pluginId: 'SmokeExternalAuthoringApplyTarget',
+            instanceId: 'smokeExternalAuthoringApplyTargetDecoy'
+        };
         const SET_VALUE = 'SMOKE_EXTERNAL_AUTHORING_SET_VALUE';
         const READY = 'SMOKE_EXTERNAL_AUTHORING_READY';
         const VALUE_CHANGED = 'SMOKE_EXTERNAL_AUTHORING_VALUE_CHANGED';
@@ -1740,6 +1744,7 @@
         });
         let runtime = null;
         let monitorPlugin = null;
+        let decoyMonitorPlugin = null;
         let monitorEvents = [];
         let report = {
             ok: false
@@ -1764,13 +1769,13 @@
             return true;
         }
 
-        function createMonitorPlugin() {
+        function createMonitorPlugin(routeTarget, kind, subscribeFacts = false) {
             return {
                 getName() {
-                    return APPLY_TARGET.pluginId;
+                    return routeTarget.pluginId;
                 },
                 getInstanceId() {
-                    return APPLY_TARGET.instanceId;
+                    return routeTarget.instanceId;
                 },
                 getType() {
                     return 'system';
@@ -1785,28 +1790,32 @@
                                 }
                             },
                             publish: {},
-                            subscribe: {
-                                [READY]: {
-                                    family: 'fact',
-                                    room: ROOM
-                                },
-                                [VALUE_CHANGED]: {
-                                    family: 'fact',
-                                    room: ROOM
+                            subscribe: subscribeFacts === true
+                                ? {
+                                    [READY]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    },
+                                    [VALUE_CHANGED]: {
+                                        family: 'fact',
+                                        room: ROOM
+                                    }
                                 }
-                            }
+                                : {}
                         }
                     };
                 },
                 getTransportHandlers() {
                     return {
                         accept: {
-                            [REQUEST_APPLY]: (event) => recordMonitorEvent(event, 'accept')
+                            [REQUEST_APPLY]: (event) => recordMonitorEvent(event, kind)
                         },
-                        subscribe: {
-                            [READY]: (event) => recordMonitorEvent(event, 'subscribe'),
-                            [VALUE_CHANGED]: (event) => recordMonitorEvent(event, 'subscribe')
-                        }
+                        subscribe: subscribeFacts === true
+                            ? {
+                                [READY]: (event) => recordMonitorEvent(event, 'subscribe'),
+                                [VALUE_CHANGED]: (event) => recordMonitorEvent(event, 'subscribe')
+                            }
+                            : {}
                     };
                 }
             };
@@ -1910,8 +1919,21 @@
                 }
             });
 
-            monitorPlugin = createMonitorPlugin();
+            monitorPlugin = createMonitorPlugin(APPLY_TARGET, 'target-accept', true);
+            decoyMonitorPlugin = createMonitorPlugin(APPLY_DECOY_TARGET, 'decoy-accept', false);
             runtime.bus.registerPlugin(monitorPlugin);
+            runtime.bus.registerPlugin(decoyMonitorPlugin);
+
+            let pluginOnlyRouteDiagnostics = runtime.bus.getMessageRouter().getRouteDiagnostics({
+                name: REQUEST_APPLY,
+                family: 'command',
+                room: ROOM,
+                meta: {
+                    target: {
+                        pluginId: APPLY_TARGET.pluginId
+                    }
+                }
+            });
 
             let pluginDescription = await waitFor(function () {
                 let resolver = runtime.bus.getPluginReferenceResolver();
@@ -1968,7 +1990,7 @@
                     return event.name === VALUE_CHANGED;
                 });
                 let requestEvent = monitorEvents.find(function (event) {
-                    return event.name === REQUEST_APPLY;
+                    return event.name === REQUEST_APPLY && event.kind === 'target-accept';
                 });
                 return readyEvent != null && changedEvent != null && requestEvent != null
                     ? true
@@ -2012,7 +2034,10 @@
                 return event.name === VALUE_CHANGED;
             }) || null;
             let requestEvent = monitorEvents.find(function (event) {
-                return event.name === REQUEST_APPLY;
+                return event.name === REQUEST_APPLY && event.kind === 'target-accept';
+            }) || null;
+            let decoyRequestEvent = monitorEvents.find(function (event) {
+                return event.name === REQUEST_APPLY && event.kind === 'decoy-accept';
             }) || null;
             let readyMeta = readyEvent != null ? readyEvent.meta : null;
             let changedMeta = changedEvent != null ? changedEvent.meta : null;
@@ -2054,7 +2079,7 @@
                     changedMeta.target.pluginId === PLUGIN_ID &&
                     changedMeta.target.instanceId === INSTANCE_ID,
                 requestCommandOk: requestMeta != null &&
-                    requestEvent.kind === 'accept' &&
+                    requestEvent.kind === 'target-accept' &&
                     requestEvent.family === 'command' &&
                     requestEvent.room === ROOM &&
                     requestMeta.target != null &&
@@ -2063,6 +2088,15 @@
                     requestMeta.source != null &&
                     requestMeta.source.pluginId === PLUGIN_ID &&
                     requestMeta.source.instanceId === INSTANCE_ID,
+                requestCommandSkippedDecoy: decoyRequestEvent == null,
+                pluginOnlyRouteRejected: pluginOnlyRouteDiagnostics != null &&
+                    pluginOnlyRouteDiagnostics.routeFound === false &&
+                    pluginOnlyRouteDiagnostics.ownerRouting != null &&
+                    pluginOnlyRouteDiagnostics.ownerRouting.ownerCount === 2 &&
+                    pluginOnlyRouteDiagnostics.ownerRouting.error ===
+                        'Message ' + REQUEST_APPLY +
+                        ' target pluginId ' + APPLY_TARGET.pluginId +
+                        ' is ambiguous; provide meta.target.instanceId',
                 hideResult: hideResult,
                 retainedAfterHide: retainedAfterHide,
                 showAgainResult: showAgainResult,
@@ -2084,6 +2118,8 @@
                 report.readyFactOk === true &&
                 report.changedFactOk === true &&
                 report.requestCommandOk === true &&
+                report.requestCommandSkippedDecoy === true &&
+                report.pluginOnlyRouteRejected === true &&
                 report.hideResult === true &&
                 report.retainedAfterHide === true &&
                 report.showAgainResult === true &&
@@ -2091,6 +2127,9 @@
         } finally {
             if (runtime != null && monitorPlugin != null) {
                 runtime.bus.unregisterPlugin(monitorPlugin);
+            }
+            if (runtime != null && decoyMonitorPlugin != null) {
+                runtime.bus.unregisterPlugin(decoyMonitorPlugin);
             }
             if (runtime != null && runtime.frame != null) {
                 let host = runtime.frame.getChildrenInRole('center')[0];

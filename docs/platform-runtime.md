@@ -465,7 +465,10 @@ helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
 `instanceId` в constructor, но получает runtime-assigned identity в
 `getTargetMeta()`, читает owner context, принимает command через
 `getMessageMetaValue`, публикует facts через `publishOwnerContextFact` и
-отправляет command через `sendCommandTo`.
+отправляет command через `sendCommandTo`. Сценарий также держит второй owner с
+тем же `pluginId`, чтобы проверить, что command доставляется именно в
+`meta.target.instanceId`, а pluginId-only route для repeated owners считается
+ambiguous.
 
 Минимальный wrapper:
 
