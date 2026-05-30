@@ -149,6 +149,8 @@ describe("Component and Container", () => {
             "moveChildToRoleIndex",
             "getChildComponents",
             "getChildrenInRole",
+            "getChildInRole",
+            "hasChildrenInRole",
             "getChildIndexInRole",
             "getRoleTarget",
             "setRoleOverride",
@@ -409,6 +411,27 @@ describe("Component and Container", () => {
         expect(parent.getChildIndexInRole(mainB, "main")).toBe(1);
         expect(parent.getChildIndexInRole(secondary, "secondary")).toBe(0);
         expect(parent.getChildIndexInRole(mainB, "secondary")).toBe(-1);
+    });
+
+    it("queries direct children by role-relative index without exposing backing storage", () => {
+        let parent = new SlottedTestContainer();
+        let mainA = new TestContainer();
+        let secondary = new TestContainer();
+        let mainB = new TestContainer();
+
+        parent.addTo("main", mainA);
+        parent.addTo("secondary", secondary);
+        parent.addTo("main", mainB);
+
+        expect(parent.getChildInRole("main")).toBe(mainA);
+        expect(parent.getChildInRole("main", 1)).toBe(mainB);
+        expect(parent.getChildInRole("secondary")).toBe(secondary);
+        expect(parent.hasChildrenInRole("main")).toBe(true);
+        expect(parent.hasChildrenInRole("missing")).toBe(false);
+        expect(parent.getChildInRole("main", -1)).toBeNull();
+        expect(parent.getChildInRole("main", 2)).toBeNull();
+        expect(parent.getChildInRole("", 0)).toBeNull();
+        expect(parent.getChildInRole("main", 0.5)).toBeNull();
     });
 
     it("exposes child query snapshots without leaking the backing child storage", () => {

@@ -157,7 +157,9 @@ reaching into internals:
   returns whether the state changed.
 - direct composition APIs on containers, such as `addTo()`, `insertChild()`,
   `removeComponent()`, `moveChildToRoleIndex()`, `getChildComponents()`,
-  `getChildrenInRole()`
+  `getChildrenInRole()`, `getChildInRole()`, `hasChildrenInRole()`.
+  Role helpers are direct-child helpers; they do not authorize walking through
+  nested component internals.
 - document lifecycle APIs, such as `insertToDocument()`,
   `removeFromDocument()`, `isDocumentInserted()`, and document listeners.
   Document insertion state is boolean; lifecycle mutators and listener

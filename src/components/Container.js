@@ -139,6 +139,18 @@ export default class Container extends Component {
         return this.components.filter(c => c.getRole() === role);
     }
 
+    getChildInRole(role, index = 0) {
+        if (!Number.isInteger(index) || index < 0) {
+            return null;
+        }
+        let children = this.getChildrenInRole(role);
+        return index < children.length ? children[index] : null;
+    }
+
+    hasChildrenInRole(role) {
+        return this.getChildInRole(role) != null;
+    }
+
     getChildComponents() {
         return this.components.slice();
     }
