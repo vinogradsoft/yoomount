@@ -4,6 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import DomBoundExternalPlugin, {
     createExternalRuntimeMessage
 } from "../../src/bus/DomBoundExternalPlugin.js";
+import {assignPluginInstanceId} from "../../src/bus/PluginInstanceIdentity.js";
 
 class ProbeDomPlugin extends DomBoundExternalPlugin {
 
@@ -203,6 +204,32 @@ describe("DomBoundExternalPlugin", () => {
                 meta: {
                     value: 2
                 }
+            }
+        });
+    });
+
+    it("uses runtime-assigned instance identity in outgoing target meta", () => {
+        let plugin = new ProbeDomPlugin({
+            instanceId: null
+        });
+
+        expect(plugin.getInstanceId()).toBe(null);
+        expect(plugin.getTargetMeta()).toEqual({
+            pluginId: "ProbeDomPlugin",
+            instanceId: null
+        });
+
+        assignPluginInstanceId(plugin, "runtime-assigned-probe");
+
+        expect(plugin.getInstanceId()).toBe("runtime-assigned-probe");
+        expect(plugin.getTargetMeta()).toEqual({
+            pluginId: "ProbeDomPlugin",
+            instanceId: "runtime-assigned-probe"
+        });
+        expect(plugin.createOwnerContextMeta()).toEqual({
+            target: {
+                pluginId: "ProbeDomPlugin",
+                instanceId: "runtime-assigned-probe"
             }
         });
     });

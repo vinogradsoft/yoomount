@@ -1,4 +1,5 @@
 import {normalizeRuntimeTransportDescriptors} from "./RuntimePluginContract";
+import {resolvePluginInstanceId} from "./PluginInstanceIdentity";
 
 function resolveObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value)
@@ -138,6 +139,10 @@ export default class DomBoundExternalPlugin {
         return this.room;
     }
 
+    getInstanceId() {
+        return this.instanceId;
+    }
+
     getRuntimeRoom() {
         return this.getRoom();
     }
@@ -173,7 +178,7 @@ export default class DomBoundExternalPlugin {
     getTargetMeta() {
         return {
             pluginId: this.getName(),
-            instanceId: this.instanceId
+            instanceId: resolvePluginInstanceId(this) || this.instanceId
         };
     }
 

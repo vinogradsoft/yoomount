@@ -429,9 +429,12 @@ unmount, `componentVisible` / `componentHidden` не уничтожают runtim
 
 Чтобы wrappers не обходили component parent tree и не парсили lifecycle object
 вручную, `DomBoundExternalPlugin` дает helper API:
-`getLifecycleContext()`, `getOwnerContext()`, `getOwnerContextId()`,
-`getOwnerContextData()`, `getOwnerContextValue(name, fallbackValue)` и
-`createOwnerContextMeta(extra)`. Например editor wrapper может получить
+`getInstanceId()`, `getTargetMeta()`, `getLifecycleContext()`,
+`getOwnerContext()`, `getOwnerContextId()`, `getOwnerContextData()`,
+`getOwnerContextValue(name, fallbackValue)` и `createOwnerContextMeta(extra)`.
+`getTargetMeta()` использует runtime-assigned `instanceId`, даже если wrapper
+не прокинул `factoryContext.instanceId` в constructor. Например editor wrapper
+может получить
 `resourceUri` через `this.getOwnerContextValue("resourceUri")`, а активный
 context id через `this.getOwnerContextId()`. Для отправки в bus base class дает
 явные helpers: `publishFact(name, meta)`, `publishOwnerContextFact(name, extra)`

@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest";
+import DomBoundExternalPlugin from "../../src/bus/DomBoundExternalPlugin.js";
 import {createExternalPluginInstance} from "../../src/bus/ExternalPluginEntryRuntime.js";
 
 describe("ExternalPluginEntryRuntime", () => {
@@ -87,6 +88,46 @@ describe("ExternalPluginEntryRuntime", () => {
         expect(instance.getName()).toBe("TabbedPane");
         expect(instance.getInstanceId()).toBe("rightTabs");
         expect(instance.definitionDescriptor.runtime.instanceId).toBe("rightTabs");
+    });
+
+    it("makes runtime-assigned instance id visible to DomBoundExternalPlugin helpers", () => {
+        let instance = createExternalPluginInstance({
+            createPlugin(context) {
+                expect(context.instanceId).toBe("rightPanel");
+                return new DomBoundExternalPlugin({
+                    pluginId: "ExternalPanel",
+                    html: "<section></section>"
+                });
+            }
+        }, {
+            pluginId: "ExternalPanel",
+            definition: {
+                pluginId: "ExternalPanel",
+                runtime: {
+                    lazyLoad: true,
+                    instanceId: "rightPanel"
+                },
+                transport: {
+                    accept: {},
+                    publish: {},
+                    subscribe: {}
+                }
+            },
+            event: {
+                meta: {
+                    target: {
+                        pluginId: "ExternalPanel",
+                        instanceId: "rightPanel"
+                    }
+                }
+            }
+        });
+
+        expect(instance.getInstanceId()).toBe("rightPanel");
+        expect(instance.getTargetMeta()).toEqual({
+            pluginId: "ExternalPanel",
+            instanceId: "rightPanel"
+        });
     });
 
     it("rejects entries without createPlugin", () => {

@@ -777,6 +777,12 @@
             hasCreateBusReplayPreflightSummary: typeof (yoomount && yoomount.bus && yoomount.bus.createBusReplayPreflightSummary) === 'function',
             hasRoomPathMatcher: typeof (yoomount && yoomount.bus && yoomount.bus.matchRoomRule) === 'function',
             hasDomBoundExternalPlugin: typeof (yoomount && yoomount.bus && yoomount.bus.DomBoundExternalPlugin) === 'function',
+            hasDomBoundExternalPluginInstanceId: typeof (
+                yoomount &&
+                yoomount.bus &&
+                yoomount.bus.DomBoundExternalPlugin &&
+                yoomount.bus.DomBoundExternalPlugin.prototype.getInstanceId
+            ) === 'function',
             hasDomBoundExternalPluginRuntimeRoom: typeof (
                 yoomount &&
                 yoomount.bus &&
@@ -973,6 +979,7 @@
             report.hasCreateBusReplayPreflightSummary === true &&
             report.hasRoomPathMatcher === true &&
             report.hasDomBoundExternalPlugin === true &&
+            report.hasDomBoundExternalPluginInstanceId === true &&
             report.hasDomBoundExternalPluginRuntimeRoom === true &&
             report.hasDomBoundExternalPluginDescriptorNormalizer === true &&
             report.hasDomBoundExternalPluginOwnerContextMeta === true &&

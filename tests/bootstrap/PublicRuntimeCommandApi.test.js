@@ -141,6 +141,7 @@ describe("public runtime command API", () => {
         expect(api.components.TABLE_INTENTS.SELECT_CELL).toBe("TABLE_SELECT_CELL");
         expect(api.components.TABLE_INTENTS.UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
         expect(typeof api.bus.DomBoundExternalPlugin).toBe("function");
+        expect(typeof api.bus.DomBoundExternalPlugin.prototype.getInstanceId).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.getRuntimeRoom).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.normalizeTransportDescriptors).toBe("function");
         expect(typeof api.bus.DomBoundExternalPlugin.prototype.getOwnerContextValue).toBe("function");
