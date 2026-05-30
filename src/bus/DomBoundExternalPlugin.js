@@ -239,6 +239,34 @@ export default class DomBoundExternalPlugin {
         return meta;
     }
 
+    getMessageMeta(event = null) {
+        let directMeta = resolveObject(event != null ? event.meta : null);
+        if (directMeta != null) {
+            return Object.assign({}, directMeta);
+        }
+
+        let body = resolveObject(event != null ? event.body : null);
+        let bodyMeta = resolveObject(body != null ? body.meta : null);
+        return bodyMeta != null ? Object.assign({}, bodyMeta) : {};
+    }
+
+    hasMessageMetaValue(event = null, name = null) {
+        if (typeof name !== "string" || name.length < 1) {
+            return false;
+        }
+
+        return hasOwn(this.getMessageMeta(event), name);
+    }
+
+    getMessageMetaValue(event = null, name = null, fallbackValue = null) {
+        if (typeof name !== "string" || name.length < 1) {
+            return fallbackValue;
+        }
+
+        let meta = this.getMessageMeta(event);
+        return hasOwn(meta, name) ? meta[name] : fallbackValue;
+    }
+
     resolveMountElement(context = this.context) {
         return resolveNativeElement(context != null ? context.element : null);
     }

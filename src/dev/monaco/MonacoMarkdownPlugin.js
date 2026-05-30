@@ -40,41 +40,6 @@ function installWorkerEnvironment() {
     };
 }
 
-function resolveObject(value) {
-    return value != null && typeof value === "object" && !Array.isArray(value)
-        ? value
-        : null;
-}
-
-function resolveMessageMeta(event = null) {
-    let body = resolveObject(event != null ? event.body : null);
-    return resolveObject(body != null ? body.meta : null)
-        || resolveObject(event != null ? event.meta : null)
-        || {};
-}
-
-function resolveMarkdownValue(event = null) {
-    let meta = resolveMessageMeta(event);
-    if (typeof meta.markdown === "string") {
-        return meta.markdown;
-    }
-    if (typeof meta.value === "string") {
-        return meta.value;
-    }
-
-    let body = resolveObject(event != null ? event.body : null);
-    let payload = resolveObject(body != null ? body.payload : null)
-        || resolveObject(event != null ? event.payload : null);
-    if (typeof (payload != null ? payload.markdown : null) === "string") {
-        return payload.markdown;
-    }
-    if (typeof (payload != null ? payload.value : null) === "string") {
-        return payload.value;
-    }
-
-    return null;
-}
-
 function resolveEditorElement(context = null) {
     let root = context != null && context.element instanceof Element
         ? context.element
@@ -181,7 +146,10 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     acceptSetMarkdown(event) {
-        let value = resolveMarkdownValue(event);
+        let value = this.getMessageMetaValue(event, "markdown", null);
+        if (typeof value !== "string") {
+            value = this.getMessageMetaValue(event, "value", null);
+        }
         if (value == null) {
             return false;
         }

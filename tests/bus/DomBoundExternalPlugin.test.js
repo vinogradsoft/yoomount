@@ -315,6 +315,53 @@ describe("DomBoundExternalPlugin", () => {
         );
     });
 
+    it("exposes canonical message meta helpers for command handlers", () => {
+        let plugin = new ProbeDomPlugin();
+        let normalizedEvent = {
+            name: "PROBE_SET_VALUE",
+            meta: {
+                markdown: "# Readme",
+                checked: false,
+                empty: null
+            },
+            payload: {
+                markdown: "# Legacy payload"
+            }
+        };
+        let rawRuntimeEnvelope = createExternalRuntimeMessage("PROBE_SET_VALUE", {
+            markdown: "# Raw envelope"
+        });
+
+        let meta = plugin.getMessageMeta(normalizedEvent);
+        meta.markdown = "# Mutated";
+
+        expect(plugin.getMessageMeta(normalizedEvent)).toEqual({
+            markdown: "# Readme",
+            checked: false,
+            empty: null
+        });
+        expect(plugin.getMessageMeta(rawRuntimeEnvelope)).toEqual({
+            markdown: "# Raw envelope"
+        });
+        expect(plugin.getMessageMeta({
+            payload: {
+                markdown: "# Legacy payload"
+            }
+        })).toEqual({});
+        expect(plugin.hasMessageMetaValue(normalizedEvent, "checked")).toBe(true);
+        expect(plugin.hasMessageMetaValue(normalizedEvent, "empty")).toBe(true);
+        expect(plugin.hasMessageMetaValue(normalizedEvent, "missing")).toBe(false);
+        expect(plugin.getMessageMetaValue(normalizedEvent, "markdown")).toBe("# Readme");
+        expect(plugin.getMessageMetaValue(normalizedEvent, "checked", true)).toBe(false);
+        expect(plugin.getMessageMetaValue(normalizedEvent, "empty", "fallback")).toBe(null);
+        expect(plugin.getMessageMetaValue(normalizedEvent, "missing", "fallback")).toBe("fallback");
+        expect(plugin.getMessageMetaValue({
+            payload: {
+                markdown: "# Legacy payload"
+            }
+        }, "markdown", "fallback")).toBe("fallback");
+    });
+
     it("updates lifecycle context when owner context changes", () => {
         let plugin = new ProbeDomPlugin();
 

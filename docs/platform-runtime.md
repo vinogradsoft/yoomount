@@ -438,6 +438,11 @@ context id через `this.getOwnerContextId()`. Для отправки в bus
 и `sendCommand(name, meta)`. `publishOwnerContextFact` добавляет `target`,
 `contextId` и owner `contextData`, а helper отправки берет `room`, `semantic`,
 `transient` из outgoing descriptor, если он объявлен.
+Для входящих command/subscription handlers base class дает canonical meta
+helpers: `getMessageMeta(event)`, `hasMessageMetaValue(event, name)` и
+`getMessageMetaValue(event, name, fallbackValue)`. Они читают только
+`event.meta` или raw `event.body.meta`; `event.payload` не является fallback
+для command contract.
 
 Минимальный wrapper:
 

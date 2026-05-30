@@ -20,12 +20,6 @@
         }, details || {}));
     }
 
-    function resolveMeta(event) {
-        return event != null && event.meta != null && typeof event.meta === "object"
-            ? event.meta
-            : {};
-    }
-
     function resolveDomBoundBase() {
         let yoomount = scope.Yoomount != null && typeof scope.Yoomount === "object"
             ? scope.Yoomount
@@ -193,9 +187,9 @@
         }
 
         acceptMarkdownUpdate(event) {
-            let meta = resolveMeta(event);
-            this.markdown = typeof meta.markdown === "string"
-                ? meta.markdown
+            let markdown = this.getMessageMetaValue(event, "markdown", null);
+            this.markdown = typeof markdown === "string"
+                ? markdown
                 : "";
             record("acceptMarkdownUpdate", {
                 markdown: this.markdown
@@ -234,7 +228,7 @@
                 return false;
             }
             this.readyPublished = true;
-            let sent = this.send(READY_MESSAGE, {
+            let sent = this.publishFact(READY_MESSAGE, {
                 target: this.getTargetMeta(),
                 valueLength: this.markdown.length
             });
@@ -247,7 +241,7 @@
         }
 
         publishContentChanged() {
-            let sent = this.send(CONTENT_CHANGED_MESSAGE, {
+            let sent = this.publishFact(CONTENT_CHANGED_MESSAGE, {
                 target: this.getTargetMeta(),
                 valueLength: this.markdown.length
             });
