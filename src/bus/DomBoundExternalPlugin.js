@@ -16,6 +16,12 @@ function resolveNativeElement(value) {
         : null;
 }
 
+function hasOwn(value, propertyName) {
+    return value != null
+        && typeof value === "object"
+        && Object.prototype.hasOwnProperty.call(value, propertyName);
+}
+
 function cloneTransportDescriptors(descriptors = null) {
     let source = resolveObject(descriptors) || {};
     return {
@@ -124,6 +130,57 @@ export default class DomBoundExternalPlugin {
             this.context = context;
         }
         return this.context;
+    }
+
+    getLifecycleContext() {
+        return this.context;
+    }
+
+    getOwnerContext(context = this.context) {
+        let lifecycleContext = resolveObject(context);
+        let ownerContext = resolveObject(lifecycleContext != null ? lifecycleContext.ownerContext : null);
+        if (ownerContext == null) {
+            return null;
+        }
+
+        let result = Object.assign({}, ownerContext);
+        result.contextData = this.getOwnerContextData(context);
+        return result;
+    }
+
+    getOwnerContextData(context = this.context) {
+        let lifecycleContext = resolveObject(context);
+        let ownerContext = resolveObject(lifecycleContext != null ? lifecycleContext.ownerContext : null);
+        let contextData = resolveObject(ownerContext != null ? ownerContext.contextData : null);
+        return contextData != null ? Object.assign({}, contextData) : {};
+    }
+
+    getOwnerContextId(context = this.context) {
+        let ownerContext = this.getOwnerContext(context);
+        if (ownerContext == null) {
+            return null;
+        }
+        if (typeof ownerContext.tabId === "string" && ownerContext.tabId.length > 0) {
+            return ownerContext.tabId;
+        }
+        if (typeof ownerContext.contextId === "string" && ownerContext.contextId.length > 0) {
+            return ownerContext.contextId;
+        }
+
+        let descriptor = resolveObject(ownerContext.descriptor);
+        return typeof (descriptor != null ? descriptor.contextId : null) === "string" &&
+            descriptor.contextId.length > 0
+            ? descriptor.contextId
+            : null;
+    }
+
+    getOwnerContextValue(name, fallbackValue = null, context = this.context) {
+        if (typeof name !== "string" || name.length < 1) {
+            return fallbackValue;
+        }
+
+        let contextData = this.getOwnerContextData(context);
+        return hasOwn(contextData, name) ? contextData[name] : fallbackValue;
     }
 
     resolveMountElement(context = this.context) {

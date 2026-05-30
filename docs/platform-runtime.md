@@ -427,6 +427,14 @@ unmount, `componentVisible` / `componentHidden` не уничтожают runtim
 Исходящие сообщения можно отправлять через `send(name, meta)`, который строит
 canonical runtime envelope.
 
+Чтобы wrappers не обходили component parent tree и не парсили lifecycle object
+вручную, `DomBoundExternalPlugin` дает helper API:
+`getLifecycleContext()`, `getOwnerContext()`, `getOwnerContextId()`,
+`getOwnerContextData()` и `getOwnerContextValue(name, fallbackValue)`. Например
+editor wrapper может получить `resourceUri` через
+`this.getOwnerContextValue("resourceUri")`, а активный context id через
+`this.getOwnerContextId()`.
+
 Минимальный wrapper:
 
 ```js

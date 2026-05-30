@@ -226,4 +226,46 @@ describe("DomBoundExternalPlugin", () => {
         ]);
     });
 
+    it("exposes owner context helpers for external wrapper authors", () => {
+        let plugin = new ProbeDomPlugin();
+        let tabApi = {
+            close: vi.fn()
+        };
+
+        plugin.ownerContextChanged(null, {
+            ownerContext: {
+                tabId: "markdown-readme",
+                descriptor: {
+                    contextId: "descriptor-readme"
+                },
+                tabApi: tabApi,
+                contextData: {
+                    resourceUri: "dev://markdown/readme.md",
+                    language: "markdown"
+                }
+            }
+        });
+
+        let ownerContext = plugin.getOwnerContext();
+        let contextData = plugin.getOwnerContextData();
+
+        contextData.resourceUri = "mutated.md";
+
+        expect(plugin.getLifecycleContext()).toMatchObject({
+            ownerContext: {
+                tabId: "markdown-readme"
+            }
+        });
+        expect(ownerContext.tabId).toBe("markdown-readme");
+        expect(ownerContext.tabApi).toBe(tabApi);
+        expect(plugin.getOwnerContextId()).toBe("markdown-readme");
+        expect(plugin.getOwnerContextValue("resourceUri")).toBe("dev://markdown/readme.md");
+        expect(plugin.getOwnerContextValue("language", "plaintext")).toBe("markdown");
+        expect(plugin.getOwnerContextValue("missing", "fallback")).toBe("fallback");
+        expect(plugin.getOwnerContextData()).toEqual({
+            resourceUri: "dev://markdown/readme.md",
+            language: "markdown"
+        });
+    });
+
 });

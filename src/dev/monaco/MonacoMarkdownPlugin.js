@@ -86,44 +86,6 @@ function resolveEditorElement(context = null) {
     return editor instanceof Element ? editor : root;
 }
 
-function resolveOwnerContext(context = null) {
-    return resolveObject(context != null ? context.ownerContext : null) || {};
-}
-
-function resolveOwnerContextData(context = null) {
-    let ownerContext = resolveOwnerContext(context);
-    return resolveObject(ownerContext.contextData) || {};
-}
-
-function resolveOwnerContextId(context = null) {
-    let ownerContext = resolveOwnerContext(context);
-    if (typeof ownerContext.tabId === "string" && ownerContext.tabId.length > 0) {
-        return ownerContext.tabId;
-    }
-    if (typeof ownerContext.contextId === "string" && ownerContext.contextId.length > 0) {
-        return ownerContext.contextId;
-    }
-
-    let descriptor = resolveObject(ownerContext.descriptor);
-    return typeof (descriptor != null ? descriptor.contextId : null) === "string" && descriptor.contextId.length > 0
-        ? descriptor.contextId
-        : null;
-}
-
-function resolveResourceUri(context = null) {
-    let contextData = resolveOwnerContextData(context);
-    return typeof contextData.resourceUri === "string" && contextData.resourceUri.length > 0
-        ? contextData.resourceUri
-        : null;
-}
-
-function resolveLanguage(context = null) {
-    let contextData = resolveOwnerContextData(context);
-    return typeof contextData.language === "string" && contextData.language.length > 0
-        ? contextData.language
-        : "markdown";
-}
-
 function createMonacoUri(resourceUri = null) {
     if (typeof resourceUri !== "string" || resourceUri.length < 1) {
         return undefined;
@@ -323,9 +285,15 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     applyOwnerContext(context = this.context) {
-        let contextId = resolveOwnerContextId(context);
-        let resourceUri = resolveResourceUri(context);
-        let language = resolveLanguage(context);
+        let contextId = this.getOwnerContextId(context);
+        let resourceUriValue = this.getOwnerContextValue("resourceUri", null, context);
+        let languageValue = this.getOwnerContextValue("language", "markdown", context);
+        let resourceUri = typeof resourceUriValue === "string" && resourceUriValue.length > 0
+            ? resourceUriValue
+            : null;
+        let language = typeof languageValue === "string" && languageValue.length > 0
+            ? languageValue
+            : "markdown";
         let changed = this.contextId !== contextId ||
             this.resourceUri !== resourceUri ||
             this.language !== language;
