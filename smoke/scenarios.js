@@ -4207,11 +4207,56 @@
             label: 'tab list popup select action'
         });
 
+        dispatchMouse(button, 'click');
+
+        let closePopupElement = await waitFor(function () {
+            return getOpenPopupElement();
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup close reopen'
+        });
+        let closeTrigger = closePopupElement
+            ? closePopupElement.querySelector('[data-ym-role="tabs-overflow-close-trigger"]')
+            : null;
+        let closeTargetId = closeTrigger instanceof Element
+            ? closeTrigger.getAttribute('data-ym-tab-id')
+            : null;
+        let closeTriggerCount = closePopupElement
+            ? closePopupElement.querySelectorAll('[data-ym-role="tabs-overflow-close-trigger"]').length
+            : 0;
+
+        if (!(closeTrigger instanceof Element)) {
+            throw new Error('Tab overflow close trigger not found');
+        }
+
+        if (closeTrigger instanceof Element) {
+            dispatchMouse(closeTrigger, 'click');
+        }
+
+        await waitFor(function () {
+            return typeof closeTargetId === 'string'
+                && closeTargetId.length > 0
+                && getSmokeTabDescriptors(tabbedPane).every(function (descriptor) {
+                    return descriptor.contextId !== closeTargetId;
+                })
+                && getVisiblePopupCount() === 0;
+        }, {
+            timeoutMs: 4000,
+            label: 'tab list popup close trigger'
+        });
+
+        let visibleAfterCloseTrigger = getVisiblePopupCount();
+
         let report = {
             firstVisibleCount: firstVisibleCount,
             firstItemCount: firstItemCount,
             visibleAfterOutsideClose: visibleAfterOutsideClose,
             secondVisibleCount: secondVisibleCount,
+            closeTriggerCount: closeTriggerCount,
+            closeTargetRemoved: getSmokeTabDescriptors(tabbedPane).every(function (descriptor) {
+                return descriptor.contextId !== closeTargetId;
+            }),
+            visibleAfterCloseTrigger: visibleAfterCloseTrigger,
             activeLabel: (getSmokeTabDescriptors(tabbedPane).find(function (descriptor) {
                 return descriptor.active === true;
             }) || {}).label || null,
@@ -4226,9 +4271,12 @@
             report.firstItemCount === hiddenLabelsBefore.length &&
             report.visibleAfterOutsideClose === 0 &&
             report.secondVisibleCount === 1 &&
+            report.closeTriggerCount > 0 &&
+            report.closeTargetRemoved === true &&
+            report.visibleAfterCloseTrigger === 0 &&
             selectedLabel != null &&
             report.activeLabel === selectedLabel &&
-            report.remainingLabels.length === 8;
+            report.remainingLabels.length === 7;
 
         clearTabbedPane(tabbedPane);
         frame.setVisible(false);

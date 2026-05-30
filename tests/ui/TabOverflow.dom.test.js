@@ -162,6 +162,90 @@ describe("Tab overflow UI", () => {
         expect(root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]")).toBe(null);
     });
 
+    it("closes hidden closable tabs from the overflow popup close trigger", async () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab(null, {title: "One"});
+        tabContainer.addTab(null, {title: "Two", select: false});
+        let third = tabContainer.addTab(null, {title: "Three", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 100);
+        defineLayoutMetric(tabsList, "scrollWidth", 180);
+        tabsList.scrollLeft = 0;
+
+        setElementRect(tabsList, {
+            left: 0,
+            right: 100,
+            top: 0,
+            bottom: 24,
+            width: 100,
+            height: 24
+        });
+        setElementRect(findTabElement(root, first.tabId), {
+            left: 0,
+            right: 40,
+            top: 0,
+            bottom: 24,
+            width: 40,
+            height: 24
+        });
+        setElementRect(findTabElement(root, third.tabId), {
+            left: 110,
+            right: 170,
+            top: 0,
+            bottom: 24,
+            width: 60,
+            height: 24
+        });
+        setElementRect(findTabElement(root, tabContainer.getTabContextId(tabContainer.getTab(1))), {
+            left: 40,
+            right: 100,
+            top: 0,
+            bottom: 24,
+            width: 60,
+            height: 24
+        });
+
+        let requestCloseTabById = vi.spyOn(tabContainer, "requestCloseTabById");
+        let requestSelectTabById = vi.spyOn(tabContainer, "requestSelectTabById");
+
+        tabContainer.transform(tabContainer);
+
+        let overflowTrigger = root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]");
+        expect(overflowTrigger).not.toBe(null);
+        setElementRect(overflowTrigger, {
+            left: 120,
+            right: 144,
+            top: 0,
+            bottom: 24,
+            width: 24,
+            height: 24
+        });
+
+        overflowTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        let popupRoot = document.querySelector("[data-ym-role=\"popup-menu-root\"]");
+        expect(popupRoot).not.toBe(null);
+
+        let closeTrigger = popupRoot.querySelector("[data-ym-role=\"tabs-overflow-close-trigger\"]");
+        expect(closeTrigger).not.toBe(null);
+        expect(closeTrigger.getAttribute("data-ym-tab-id")).toBe(third.tabId);
+
+        closeTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect(requestCloseTabById).toHaveBeenCalledWith(third.tabId);
+        expect(requestSelectTabById).not.toHaveBeenCalled();
+        expect(tabContainer.getTabById(third.tabId)).toBe(null);
+        expect(document.getElementById(popupRoot.id)).toBe(null);
+    });
+
     it("uses vertical wheel input to scroll the tab strip when overflow is active", () => {
         let tabContainer = new TabContainer();
         tabContainer.addTab(null, {title: "One"});

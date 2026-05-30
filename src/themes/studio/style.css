@@ -2015,6 +2015,42 @@ body {
   white-space: nowrap;
 }
 
+.studio-popup__item[data-ym-overflow-tab="true"] .studio-popup__info {
+  min-width: 30px;
+  padding-left: 8px;
+  padding-right: 7px;
+}
+
+.studio-tabs-overflow__close {
+  inline-size: 16px;
+  block-size: 16px;
+  min-inline-size: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.studio-tabs-overflow__close::before {
+  content: "×";
+  display: block;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+
+.studio-tabs-overflow__close:hover,
+.studio-tabs-overflow__close:focus {
+  background: var(--bg-close);
+  color: var(--text-active);
+  outline: none;
+}
+
 .studio-top-bar,
 .studio-panel__top-actions,
 .studio-panel__slots--tools,
@@ -2022,6 +2058,7 @@ body {
 .studio-tab,
 .studio-tab__drag-handle,
 .studio-tab__close,
+.studio-tabs-overflow__close,
 .studio-status-strip,
 .studio-status-strip__item,
 .studio-popup__item,

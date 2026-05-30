@@ -6,10 +6,19 @@ import TabOverflowMenuManager from "./TabOverflowMenuManager";
 const OVERFLOW_ICON = '<svg viewBox="0 0 500 500" aria-hidden="true"><path d="M250,355 C277.614237,355 300,377.385763 300,405 C300,432.614237 277.614237,455 250,455 C222.385763,455 200,432.614237 200,405 C200,377.385763 222.385763,355 250,355 Z M250,200 C277.614237,200 300,222.385763 300,250 C300,277.614237 277.614237,300 250,300 C222.385763,300 200,277.614237 200,250 C200,222.385763 222.385763,200 250,200 Z M250,45 C277.614237,45 300,67.3857625 300,95 C300,122.614237 277.614237,145 250,145 C222.385763,145 200,122.614237 200,95 C200,67.3857625 222.385763,45 250,45 Z"></path></svg>';
 const VISIBILITY_EPSILON = 1;
 
+function escapeHtmlAttribute(value) {
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+}
+
 export default class TabOverflowController {
 
     constructor(tabContainer) {
         this.tabContainer = tabContainer;
+        this.handlePopupCloseClick = this.handlePopupCloseClick.bind(this);
         this.button = this.createButton();
         this.popupMenu = this.createPopupMenu();
         this.menuManager = new TabOverflowMenuManager();
@@ -23,6 +32,7 @@ export default class TabOverflowController {
         this.hostElement = null;
         this.resizeObserver = null;
         this.refreshFrame = 0;
+        this.boundPopupElement = null;
         this.buttonActionHandler = {
             actionPerformed: this.handleButtonAction.bind(this)
         };
@@ -107,6 +117,7 @@ export default class TabOverflowController {
         this.cancelScheduledRefresh();
         this.unbindLayoutEvents();
         this.clearPopupItems();
+        this.unbindPopupCloseListener();
         this.button.removeActionListener(this.buttonActionHandler);
         this.button.setSelected(false);
         this.menuManager.setComponent(null);
@@ -326,6 +337,11 @@ export default class TabOverflowController {
         if (nextSelected && buttonElement != null && typeof buttonElement.focus === "function") {
             buttonElement.focus();
         }
+        if (nextSelected) {
+            this.bindPopupCloseListener();
+        } else {
+            this.unbindPopupCloseListener();
+        }
     }
 
     handlePopupAction(actionEvent) {
@@ -346,6 +362,7 @@ export default class TabOverflowController {
         let action = parts[0];
         let tabId = parts[1];
         this.button.setSelected(false);
+        this.unbindPopupCloseListener();
 
         if (action === "select") {
             this.revealTab(tabId);
@@ -354,6 +371,71 @@ export default class TabOverflowController {
             }
             this.scheduleRefresh();
         }
+    }
+
+    handlePopupCloseClick(event) {
+        let target = event != null && event.target instanceof Element
+            ? event.target.closest('[data-ym-role="tabs-overflow-close-trigger"]')
+            : null;
+        let popupElement = this.resolvePopupElement();
+        if (!(target instanceof Element)
+            || !(popupElement instanceof Element)
+            || !popupElement.contains(target)) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        let tabId = target.getAttribute("data-ym-tab-id");
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return;
+        }
+
+        this.button.setSelected(false);
+        this.unbindPopupCloseListener();
+        if (typeof this.tabContainer.requestCloseTabById === "function") {
+            this.tabContainer.requestCloseTabById(tabId);
+        }
+        this.scheduleRefresh();
+    }
+
+    bindPopupCloseListener() {
+        let popupElement = this.resolvePopupElement();
+        if (!(popupElement instanceof Element)) {
+            return false;
+        }
+        if (this.boundPopupElement === popupElement) {
+            return true;
+        }
+
+        this.unbindPopupCloseListener();
+        popupElement.addEventListener("click", this.handlePopupCloseClick, true);
+        this.boundPopupElement = popupElement;
+        return true;
+    }
+
+    unbindPopupCloseListener() {
+        if (this.boundPopupElement instanceof Element) {
+            this.boundPopupElement.removeEventListener("click", this.handlePopupCloseClick, true);
+        }
+        this.boundPopupElement = null;
+        return true;
+    }
+
+    resolvePopupElement() {
+        let popupHtml = this.popupMenu != null && typeof this.popupMenu.getHtml === "function"
+            ? this.popupMenu.getHtml()
+            : null;
+        let popupElement = popupHtml != null && typeof popupHtml.get === "function"
+            ? popupHtml.get()
+            : null;
+        if (popupElement instanceof Element) {
+            return popupElement;
+        }
+        return this.popupMenu != null && typeof this.popupMenu.getId === "function"
+            ? document.getElementById(this.popupMenu.getId())
+            : null;
     }
 
     revealTab(tabId) {
@@ -607,18 +689,67 @@ export default class TabOverflowController {
             }
 
             let menuItem = new MenuItem();
-            menuItem.setLabel(this.resolveMenuLabel(descriptor));
+            let label = this.resolveMenuLabel(descriptor);
+            menuItem.setLabel(label);
             menuItem.setIcon(descriptor.icon == null ? "" : descriptor.icon);
+            menuItem.setLabelInfo(this.createCloseButtonMarkup(descriptor, label));
             menuItem.setActionCommand("select#" + tabId);
             menuItem.setEnable(descriptor.disabled !== true);
             menuItem.setSelected(descriptor.active === true);
             menuItem.addActionListener(this.popupActionHandler);
+            this.markPopupItem(menuItem, descriptor);
 
             this.popupMenu.add(menuItem);
             this.popupEntries.push(menuItem);
         }
 
         this.popupSignature = nextSignature;
+    }
+
+    markPopupItem(menuItem, descriptor) {
+        let html = menuItem != null && typeof menuItem.getHtml === "function"
+            ? menuItem.getHtml()
+            : null;
+        let element = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (!(element instanceof Element)) {
+            return false;
+        }
+
+        element.setAttribute("data-ym-overflow-tab", "true");
+        if (this.isDescriptorClosable(descriptor)) {
+            element.setAttribute("data-ym-overflow-tab-closable", "true");
+        } else {
+            element.removeAttribute("data-ym-overflow-tab-closable");
+        }
+        return true;
+    }
+
+    createCloseButtonMarkup(descriptor, label) {
+        if (!this.isDescriptorClosable(descriptor)) {
+            return "";
+        }
+
+        let tabId = descriptor != null ? descriptor.contextId : null;
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return "";
+        }
+
+        let ariaLabel = "Close tab";
+        if (typeof label === "string" && label.length > 0) {
+            ariaLabel += " " + label;
+        }
+
+        return '<button class="studio-tabs-overflow__close" type="button"'
+            + ' data-ym-role="tabs-overflow-close-trigger"'
+            + ' data-ym-tab-id="' + escapeHtmlAttribute(tabId) + '"'
+            + ' data-dnd-no-drag=""'
+            + ' aria-label="' + escapeHtmlAttribute(ariaLabel) + '"></button>';
+    }
+
+    isDescriptorClosable(descriptor) {
+        return descriptor != null && descriptor.closable !== false && descriptor.disabled !== true;
     }
 
     clearPopupItems() {
