@@ -355,6 +355,31 @@ Committing the editor calls the same root update path as renderer controls:
 Custom editors may replace the default input through `setCellEditor()` without
 owning canonical cell state.
 
+### HtmlSurface
+
+Required roles:
+- `html-surface-root`
+- `html-surface-frame`
+- `html-surface-overlay`
+- `html-surface-selection`
+
+Interaction roles:
+- `frame -> [data-ym-role="html-surface-frame"]`
+- `overlay -> [data-ym-role="html-surface-overlay"]`
+- `selection -> [data-ym-role="html-surface-selection"]`
+
+`HtmlSurface` owns `documentHtml`, `selectedNodeId`, `viewportId` and
+`resourceUri` in its model. The iframe document and selection rectangle are UI
+projection, not component children and not domain state. Template replacement
+may change wrappers and visual treatment, but must keep the iframe and overlay
+markers so UI click handling can translate DOM selection into semantic runtime
+messages.
+
+HTML nodes inside the iframe are identified by stable `data-ym-node-id`
+attributes. Pointer/click handling stays local to the UI; the root component
+sends `HTML_SURFACE_SELECT_NODE` / `HTML_SURFACE_CLEAR_SELECTION` and publishes
+`HTML_SURFACE_SELECTION_CHANGED` when selection state actually changes.
+
 ### ModalDialog
 
 Required roles:

@@ -9,8 +9,10 @@ import TabbedPane from "../TabbedPane";
 import Table from "../Table";
 import Tree from "../Tree";
 import ExternalPluginHost from "../ExternalPluginHost";
+import HtmlSurface from "../HtmlSurface";
 import FrameTransportAdapter from "./FrameTransportAdapter";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
+import HtmlSurfaceTransportAdapter from "./HtmlSurfaceTransportAdapter";
 import ListTransportAdapter from "./ListTransportAdapter";
 import ModalDialogTransportAdapter from "./ModalDialogTransportAdapter";
 import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
@@ -95,6 +97,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(Table, TableTransportAdapter);
         this.register(Tree, TreeTransportAdapter);
         this.register(ExternalPluginHost, ExternalPluginHostTransportAdapter);
+        this.register(HtmlSurface, HtmlSurfaceTransportAdapter);
         return this;
     }
 

@@ -23,6 +23,31 @@ export {
     default as ExternalPluginHost,
     EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES
 } from "../components/ExternalPluginHost";
+export {default as HtmlSurface} from "../components/HtmlSurface";
+export {default as HtmlSurfaceModel} from "../components/HtmlSurfaceModel";
+export {
+    createHtmlSurfaceStateConfig,
+    normalizeHtmlSurfaceNodeId,
+    normalizeHtmlSurfaceText
+} from "../components/HtmlSurfaceModel";
+export {
+    createHtmlSurfaceCommandJobMessage,
+    createHtmlSurfaceFactJobMessage,
+    HTML_SURFACE_CLEAR_SELECTION,
+    HTML_SURFACE_COMMAND_FAMILY,
+    HTML_SURFACE_COMMAND_MESSAGE_DESCRIPTORS,
+    HTML_SURFACE_COMMANDS,
+    HTML_SURFACE_FACT_FAMILY,
+    HTML_SURFACE_FACT_MESSAGE_DESCRIPTORS,
+    HTML_SURFACE_FACTS,
+    HTML_SURFACE_MESSAGE_DESCRIPTORS,
+    HTML_SURFACE_MESSAGE_SEMANTIC,
+    HTML_SURFACE_SELECT_NODE,
+    HTML_SURFACE_SELECTION_CHANGED,
+    resolveHtmlSurfaceCommandDescriptor,
+    resolveHtmlSurfaceFactDescriptor,
+    resolveHtmlSurfaceMessageDescriptor
+} from "../components/HtmlSurfaceIntentNames";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";

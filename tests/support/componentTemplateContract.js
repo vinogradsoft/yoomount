@@ -104,5 +104,14 @@ export function createComponentTemplateCases(components = {}) {
         typeName: "ExternalPluginHost",
         create: () => new components.ExternalPluginHost(),
         roles: ["external-plugin-host", "external-plugin-content"]
+    }, {
+        typeName: "HtmlSurface",
+        create: () => new components.HtmlSurface(),
+        roles: [
+            "html-surface-root",
+            "html-surface-frame",
+            "html-surface-overlay",
+            "html-surface-selection"
+        ]
     }];
 }

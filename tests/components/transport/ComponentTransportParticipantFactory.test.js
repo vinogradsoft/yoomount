@@ -12,6 +12,7 @@ import TabbedPane from "../../../src/components/TabbedPane.js";
 import Table from "../../../src/components/Table.js";
 import Tree from "../../../src/components/Tree.js";
 import ExternalPluginHost from "../../../src/components/ExternalPluginHost.js";
+import HtmlSurface from "../../../src/components/HtmlSurface.js";
 import Component from "../../../src/components/Component.js";
 import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
 import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
@@ -26,6 +27,7 @@ import TabbedPaneTransportAdapter from "../../../src/components/transport/Tabbed
 import TableTransportAdapter from "../../../src/components/transport/TableTransportAdapter.js";
 import TreeTransportAdapter from "../../../src/components/transport/TreeTransportAdapter.js";
 import ExternalPluginHostTransportAdapter from "../../../src/components/transport/ExternalPluginHostTransportAdapter.js";
+import HtmlSurfaceTransportAdapter from "../../../src/components/transport/HtmlSurfaceTransportAdapter.js";
 
 class ProjectPanel extends Component {
 }
@@ -49,6 +51,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new Table())).toBeInstanceOf(TableTransportAdapter);
         expect(factory.create(new Tree())).toBeInstanceOf(TreeTransportAdapter);
         expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
+        expect(factory.create(new HtmlSurface())).toBeInstanceOf(HtmlSurfaceTransportAdapter);
     });
 
     it("registers project-level component adapters without changing core defaults", () => {

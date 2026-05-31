@@ -112,6 +112,13 @@ describe("Component architecture docs", () => {
             "startCellEdit",
             "commitCellEdit"
         ]);
+        expectDocumentedApi(contract, "HtmlSurface", [
+            "setDocumentHtml",
+            "getSelectionDescriptor",
+            "requestSelectNode",
+            "requestClearSelection",
+            "publishSelectionChanged"
+        ]);
     });
 
 });

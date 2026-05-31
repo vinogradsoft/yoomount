@@ -5,6 +5,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 
 let ExternalPluginHost;
 let Frame;
+let HtmlSurface;
 let HorizontalDndItem;
 let HorizontalDndStrip;
 let IconButton;
@@ -34,6 +35,7 @@ beforeAll(async () => {
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
+    ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
     ({default: HorizontalDndItem} = await import("../../src/components/HorizontalDndItem.js"));
     ({default: HorizontalDndStrip} = await import("../../src/components/HorizontalDndStrip.js"));
     ({default: IconButton} = await import("../../src/components/IconButton.js"));
@@ -112,6 +114,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         Frame,
+        HtmlSurface,
         HorizontalDndItem,
         HorizontalDndStrip,
         IconButton,

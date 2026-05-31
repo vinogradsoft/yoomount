@@ -418,6 +418,11 @@ Page-builder/iframe wrappers используют тот же путь для т
 участка или viewport, например `selectedNodeId` и `viewportId`: эти значения
 должны идти через owner context и `publishOwnerContextFact(...)`, а не через
 обход дерева компонентов.
+Для платформенного HTML/iframe selection baseline добавлен generic
+`HtmlSurface`: он хранит `documentHtml`, `selectedNodeId`, `viewportId` и
+`resourceUri` в модели, локально обрабатывает iframe pointer/click в UI, а в
+runtime публикует только semantic `HTML_SURFACE_SELECT_NODE`,
+`HTML_SURFACE_CLEAR_SELECTION` и `HTML_SURFACE_SELECTION_CHANGED`.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у
@@ -1951,8 +1956,8 @@ Popup может быть прикреплен к UI-элементу для п�
   новым fallback-форматом маршрутизации
 - component command replay foundation закрыт для текущего базового набора:
   `TabbedPane`, `Palettes`, `Instruments`, `List`, `Tree`, `Table`,
-  `SplitPane`, `ModalDialog`; `Frame` operation notices являются transient и
-  не попадают в macro record/replay
+  `SplitPane`, `ModalDialog`, `HtmlSurface`; `Frame` operation notices являются
+  transient и не попадают в macro record/replay
 - component authoring API считать достаточным для разработки своих компонентов:
   root/model/UI boundaries, runtime command/fact helpers, role target lookup,
   data-role template helper, direct-child runtime target lookup,

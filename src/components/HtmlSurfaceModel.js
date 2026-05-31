@@ -1,0 +1,241 @@
+import ModelEvent from "./event/ModelEvent";
+
+function hasOwn(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function cloneConfigValue(value) {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneConfigValue(item));
+    }
+
+    if (value != null && typeof value === "object") {
+        let result = {};
+        for (let key of Object.getOwnPropertyNames(value)) {
+            result[key] = cloneConfigValue(value[key]);
+        }
+        return result;
+    }
+
+    return value;
+}
+
+export function normalizeHtmlSurfaceNodeId(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+export function normalizeHtmlSurfaceText(value) {
+    return typeof value === "string"
+        ? value
+        : null;
+}
+
+export function createHtmlSurfaceStateConfig(model = null) {
+    if (model == null || typeof model !== "object") {
+        return null;
+    }
+
+    let result = {};
+    let documentHtml = typeof model.getDocumentHtml === "function"
+        ? model.getDocumentHtml()
+        : normalizeHtmlSurfaceText(model.documentHtml);
+    if (documentHtml != null && documentHtml.length > 0) {
+        result.documentHtml = documentHtml;
+    }
+
+    let selectedNodeId = typeof model.getSelectedNodeId === "function"
+        ? model.getSelectedNodeId()
+        : normalizeHtmlSurfaceNodeId(model.selectedNodeId);
+    if (selectedNodeId != null) {
+        result.selectedNodeId = selectedNodeId;
+    }
+
+    let viewportId = typeof model.getViewportId === "function"
+        ? model.getViewportId()
+        : normalizeHtmlSurfaceNodeId(model.viewportId);
+    if (viewportId != null) {
+        result.viewportId = viewportId;
+    }
+
+    let resourceUri = typeof model.getResourceUri === "function"
+        ? model.getResourceUri()
+        : normalizeHtmlSurfaceText(model.resourceUri);
+    if (resourceUri != null && resourceUri.length > 0) {
+        result.resourceUri = resourceUri;
+    }
+
+    return Object.keys(result).length > 0 ? result : null;
+}
+
+export default class HtmlSurfaceModel {
+
+    constructor(state = {}) {
+        this.stateChangeListeners = new Map();
+        this.documentHtml = "";
+        this.selectedNodeId = null;
+        this.viewportId = null;
+        this.resourceUri = null;
+        this.applyState(state, {silent: true});
+    }
+
+    addStateChangedListener(listener) {
+        if (listener == null) {
+            return false;
+        }
+        this.stateChangeListeners.set(listener, listener);
+        return true;
+    }
+
+    removeStateChangedListener(listener) {
+        return this.stateChangeListeners.delete(listener);
+    }
+
+    fireStateChanged(data, type) {
+        let event = new ModelEvent(this, data, type);
+        for (let [key, listener] of this.stateChangeListeners) {
+            if (listener != null && typeof listener.stateChanged === "function") {
+                listener.stateChanged(event);
+            }
+        }
+    }
+
+    setDocumentHtml(documentHtml = "", {silent = false} = {}) {
+        let normalized = normalizeHtmlSurfaceText(documentHtml);
+        if (normalized == null) {
+            return false;
+        }
+        if (this.documentHtml === normalized) {
+            return false;
+        }
+
+        let oldValue = this.documentHtml;
+        this.documentHtml = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldDocumentHtml: oldValue,
+                documentHtml: normalized
+            }, "DOCUMENT_HTML_CHANGED");
+        }
+        return true;
+    }
+
+    getDocumentHtml() {
+        return this.documentHtml;
+    }
+
+    setViewportId(viewportId = null, {silent = false} = {}) {
+        let normalized = normalizeHtmlSurfaceNodeId(viewportId);
+        if (this.viewportId === normalized) {
+            return false;
+        }
+
+        let oldValue = this.viewportId;
+        this.viewportId = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldViewportId: oldValue,
+                viewportId: normalized
+            }, "VIEWPORT_ID_CHANGED");
+        }
+        return true;
+    }
+
+    getViewportId() {
+        return this.viewportId;
+    }
+
+    setResourceUri(resourceUri = null, {silent = false} = {}) {
+        let normalized = normalizeHtmlSurfaceText(resourceUri);
+        if (normalized != null && normalized.length === 0) {
+            normalized = null;
+        }
+        if (this.resourceUri === normalized) {
+            return false;
+        }
+
+        let oldValue = this.resourceUri;
+        this.resourceUri = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldResourceUri: oldValue,
+                resourceUri: normalized
+            }, "RESOURCE_URI_CHANGED");
+        }
+        return true;
+    }
+
+    getResourceUri() {
+        return this.resourceUri;
+    }
+
+    selectNodeById(nodeId, {silent = false} = {}) {
+        let normalized = normalizeHtmlSurfaceNodeId(nodeId);
+        if (normalized == null || this.selectedNodeId === normalized) {
+            return false;
+        }
+
+        let oldValue = this.selectedNodeId;
+        this.selectedNodeId = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldSelectedNodeId: oldValue,
+                selectedNodeId: normalized
+            }, "NODE_SELECTED");
+        }
+        return true;
+    }
+
+    clearSelection({silent = false} = {}) {
+        if (this.selectedNodeId == null) {
+            return false;
+        }
+
+        let oldValue = this.selectedNodeId;
+        this.selectedNodeId = null;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldSelectedNodeId: oldValue,
+                selectedNodeId: null
+            }, "SELECTION_CLEARED");
+        }
+        return true;
+    }
+
+    getSelectedNodeId() {
+        return this.selectedNodeId;
+    }
+
+    applyState(state = null, {silent = false} = {}) {
+        if (state == null || typeof state !== "object" || Array.isArray(state)) {
+            return false;
+        }
+
+        let changed = false;
+        if (hasOwn(state, "documentHtml")) {
+            changed = this.setDocumentHtml(state.documentHtml, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "viewportId")) {
+            changed = this.setViewportId(state.viewportId, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "resourceUri")) {
+            changed = this.setResourceUri(state.resourceUri, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "selectedNodeId")) {
+            let selectedNodeId = normalizeHtmlSurfaceNodeId(state.selectedNodeId);
+            if (selectedNodeId != null) {
+                changed = this.selectNodeById(selectedNodeId, {silent: true}) || changed;
+            } else {
+                changed = this.clearSelection({silent: true}) || changed;
+            }
+        }
+
+        if (changed && silent !== true) {
+            this.fireStateChanged({
+                state: cloneConfigValue(createHtmlSurfaceStateConfig(this) || {})
+            }, "STATE_CHANGED");
+        }
+        return changed;
+    }
+}

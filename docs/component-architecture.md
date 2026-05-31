@@ -342,6 +342,9 @@ Current useful root components expose these public API groups:
   `setCellRenderer()`, `setCellEditor()`, `requestSelectCell()`,
   `requestUpdateCell()`, `startCellEdit()`, `commitCellEdit()`,
   `cancelCellEdit()`
+- `HtmlSurface`: `setDocumentHtml()`, `getSelectionDescriptor()`,
+  `selectNodeById()`, `clearSelection()`, `requestSelectNode()`,
+  `requestClearSelection()`, `publishSelectionChanged()`
 
 If a developer needs data or behavior that is not represented by a root API
 group, add a root-level descriptor, query, mutator, request helper, or renderer

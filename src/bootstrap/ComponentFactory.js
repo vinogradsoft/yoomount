@@ -10,6 +10,7 @@ import Table from "../components/Table";
 import Tree from "../components/Tree";
 import EditorShell from "../components/EditorShell";
 import ExternalPluginHost from "../components/ExternalPluginHost";
+import HtmlSurface from "../components/HtmlSurface";
 import HorizontalDndStrip from "../components/HorizontalDndStrip";
 import HorizontalDndItem from "../components/HorizontalDndItem";
 
@@ -34,6 +35,7 @@ export default class ComponentFactory {
         this.register('Tree', Tree);
         this.register('EditorShell', EditorShell);
         this.register('ExternalPluginHost', ExternalPluginHost);
+        this.register('HtmlSurface', HtmlSurface);
         this.register('HorizontalDndStrip', HorizontalDndStrip);
         this.register('HorizontalDndItem', HorizontalDndItem);
     }

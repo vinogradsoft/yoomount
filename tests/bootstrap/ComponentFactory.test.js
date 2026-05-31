@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Component from "../../src/components/Component.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import HtmlSurface from "../../src/components/HtmlSurface.js";
 import List from "../../src/components/List.js";
 import ModalDialog from "../../src/components/ModalDialog.js";
 import SplitPane from "../../src/components/SplitPane.js";
@@ -28,6 +29,7 @@ describe("ComponentFactory", () => {
 
         expect(factory.has("TabbedPane")).toBe(true);
         expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
+        expect(factory.create("HtmlSurface")).toBeInstanceOf(HtmlSurface);
         expect(factory.create("List")).toBeInstanceOf(List);
         expect(factory.create("ModalDialog")).toBeInstanceOf(ModalDialog);
         expect(factory.create("SplitPane")).toBeInstanceOf(SplitPane);

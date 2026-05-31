@@ -1,5 +1,6 @@
 import frameContainer from "./html/frame-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
+import htmlSurfaceContainer from "./html/html-surface-container.html";
 import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
 import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.html";
 import iconButtonContainer from "./html/icon-button-container.html";
@@ -226,5 +227,20 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "content",
         requiredRoles: ["external-plugin-host", "external-plugin-content"]
+    },
+    HtmlSurface: {
+        html: htmlSurfaceContainer,
+        roles: {
+            frame: '[data-ym-role="html-surface-frame"]',
+            overlay: '[data-ym-role="html-surface-overlay"]',
+            selection: '[data-ym-role="html-surface-selection"]'
+        },
+        defaultRole: null,
+        requiredRoles: [
+            "html-surface-root",
+            "html-surface-frame",
+            "html-surface-overlay",
+            "html-surface-selection"
+        ]
     }
 });

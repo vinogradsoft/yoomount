@@ -40,6 +40,13 @@ import {
     LIST_UPDATE_ITEM
 } from "../../src/components/ListIntentNames.js";
 import ListTransportAdapter from "../../src/components/transport/ListTransportAdapter.js";
+import HtmlSurface from "../../src/components/HtmlSurface.js";
+import {
+    HTML_SURFACE_CLEAR_SELECTION,
+    HTML_SURFACE_SELECT_NODE,
+    HTML_SURFACE_SELECTION_CHANGED
+} from "../../src/components/HtmlSurfaceIntentNames.js";
+import HtmlSurfaceTransportAdapter from "../../src/components/transport/HtmlSurfaceTransportAdapter.js";
 import ModalDialog from "../../src/components/ModalDialog.js";
 import {
     MODAL_DIALOG_CLOSE,
@@ -326,6 +333,9 @@ describe("runtime command replay policy", () => {
             new ListTransportAdapter(new List())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
+            new HtmlSurfaceTransportAdapter(new HtmlSurface())
+        ));
+        registry.upsert(createRuntimePluginDefinitionDescriptor(
             new TreeTransportAdapter(new Tree())
         ));
         registry.upsert(createRuntimePluginDefinitionDescriptor(
@@ -397,6 +407,12 @@ describe("runtime command replay policy", () => {
             .toContain(LIST_UPDATE_ITEM);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(LIST_UPDATE_ITEM);
+        expect(recordAllowlist).toContain(HTML_SURFACE_SELECT_NODE);
+        expect(replayAllowlist).toContain(HTML_SURFACE_SELECT_NODE);
+        expect(recordAllowlist).toContain(HTML_SURFACE_CLEAR_SELECTION);
+        expect(replayAllowlist).toContain(HTML_SURFACE_CLEAR_SELECTION);
+        expect(recordAllowlist).not.toContain(HTML_SURFACE_SELECTION_CHANGED);
+        expect(replayAllowlist).not.toContain(HTML_SURFACE_SELECTION_CHANGED);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(TREE_SELECT_NODE);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
@@ -2733,6 +2749,107 @@ describe("runtime command replay policy", () => {
             "alpha",
             "charlie"
         ]);
+    });
+
+    it("records and replays html surface selection intents without iframe pointer noise", async () => {
+        let bus = createRuntimeBusWithDefinitionPolicy();
+        let target = {
+            pluginId: "HtmlSurface",
+            instanceId: "pageSurface"
+        };
+        let surface = new HtmlSurface({
+            documentHtml: [
+                '<main>',
+                '  <section data-ym-node-id="intro">Intro</section>',
+                '  <section data-ym-node-id="hero">Hero</section>',
+                '</main>'
+            ].join(""),
+            selectedNodeId: "intro",
+            viewportId: "preview",
+            resourceUri: "page:/landing"
+        });
+
+        surface.setRuntimeContract({
+            ...target,
+            room: "workspace.page.surface"
+        });
+        registerRuntimeParticipant(bus, new HtmlSurfaceTransportAdapter(surface));
+
+        expect(surface.requestSelectNode("hero")).toBe(true);
+        expect(surface.requestClearSelection()).toBe(true);
+        flushBus(bus);
+
+        let records = bus.getRecordReplayLog() || [];
+        expect(records.map((record) => record.normalizedName)).toEqual([
+            HTML_SURFACE_SELECT_NODE,
+            HTML_SURFACE_CLEAR_SELECTION
+        ]);
+        expect(records[0]).toMatchObject({
+            phase: "send",
+            normalizedName: HTML_SURFACE_SELECT_NODE,
+            family: "command",
+            room: "workspace.page.surface",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[0].raw.body).toMatchObject({
+            name: HTML_SURFACE_SELECT_NODE,
+            family: "command",
+            room: "workspace.page.surface",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                nodeId: "hero",
+                viewportId: "preview",
+                resourceUri: "page:/landing"
+            }
+        });
+        expect(records[1]).toMatchObject({
+            phase: "send",
+            normalizedName: HTML_SURFACE_CLEAR_SELECTION,
+            family: "command",
+            room: "workspace.page.surface",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[1].raw.body).toMatchObject({
+            name: HTML_SURFACE_CLEAR_SELECTION,
+            family: "command",
+            room: "workspace.page.surface",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                viewportId: "preview",
+                resourceUri: "page:/landing"
+            }
+        });
+        expect(surface.getSelectedNodeId()).toBe(null);
+
+        bus.setRecorderConfig({
+            enabled: false
+        });
+        surface.selectNodeById("intro");
+
+        let result = await replayBusRecords(bus, records);
+        flushBus(bus);
+
+        expect(result.ok).toBe(true);
+        expect(result.preflight.ok).toBe(true);
+        expect(result.preflight.skipped).toEqual([]);
+        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.replayedNames).toEqual([
+            HTML_SURFACE_SELECT_NODE,
+            HTML_SURFACE_CLEAR_SELECTION
+        ]);
+        expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
+            target,
+            target
+        ]);
+        expect(surface.getSelectedNodeId()).toBe(null);
     });
 
     it("records and replays tree selection, toggle, and update intents", async () => {
