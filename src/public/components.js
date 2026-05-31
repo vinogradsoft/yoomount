@@ -26,7 +26,10 @@ export {
 export {default as HtmlSelectionInspector} from "../components/HtmlSelectionInspector";
 export {default as HtmlSelectionInspectorModel} from "../components/HtmlSelectionInspectorModel";
 export {
+    createHtmlSelectionAttributeControlsPatch,
     createHtmlSelectionInspectorStateConfig,
+    normalizeHtmlSelectionAttributeControl,
+    normalizeHtmlSelectionAttributeControls,
     normalizeHtmlSelectionDescriptor,
     normalizeHtmlSelectionNodeDescriptor,
     normalizeHtmlSelectionSurfaceTarget

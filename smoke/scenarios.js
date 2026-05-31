@@ -3775,21 +3775,30 @@
         let patchForm = inspectorRoot instanceof Element
             ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-patch"]')
             : null;
-        let patchInput = inspectorRoot instanceof Element
-            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-attribute-value"]')
+        let componentPatchInput = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name="data-component"]')
+            : null;
+        let sourcePatchInput = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name="data-source"]')
             : null;
         let patchApply = inspectorRoot instanceof Element
             ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-apply"]')
             : null;
         let patchControlAvailable = patchForm instanceof HTMLFormElement &&
-            patchInput instanceof HTMLInputElement &&
+            componentPatchInput instanceof HTMLInputElement &&
+            sourcePatchInput instanceof HTMLInputElement &&
             patchApply instanceof HTMLButtonElement &&
-            patchInput.disabled === false &&
+            componentPatchInput.disabled === false &&
+            sourcePatchInput.disabled === false &&
             patchApply.disabled === false;
         let patchControlSubmitted = false;
         if (patchControlAvailable === true) {
-            patchInput.value = 'feature-list';
-            patchInput.dispatchEvent(new Event('input', {
+            componentPatchInput.value = 'feature-list';
+            sourcePatchInput.value = 'home-feed';
+            componentPatchInput.dispatchEvent(new Event('input', {
+                bubbles: true
+            }));
+            sourcePatchInput.dispatchEvent(new Event('input', {
                 bubbles: true
             }));
             patchForm.dispatchEvent(new Event('submit', {
@@ -3804,7 +3813,8 @@
                 : null;
             return descriptor != null &&
                 descriptor.attributes != null &&
-                descriptor.attributes['data-component'] === 'feature-list'
+                descriptor.attributes['data-component'] === 'feature-list' &&
+                descriptor.attributes['data-source'] === 'home-feed'
                 ? descriptor
                 : null;
         }, {
@@ -3819,14 +3829,20 @@
             let frameAttribute = node instanceof Element
                 ? node.getAttribute('data-component')
                 : null;
+            let frameSourceAttribute = node instanceof Element
+                ? node.getAttribute('data-source')
+                : null;
             let srcdoc = frame instanceof HTMLIFrameElement
                 ? frame.getAttribute('srcdoc')
                 : null;
             let srcdocContainsPatch = typeof srcdoc === 'string' &&
-                srcdoc.indexOf('data-component="feature-list"') !== -1;
-            return frameAttribute === 'feature-list' || srcdocContainsPatch === true
+                srcdoc.indexOf('data-component="feature-list"') !== -1 &&
+                srcdoc.indexOf('data-source="home-feed"') !== -1;
+            return (frameAttribute === 'feature-list' && frameSourceAttribute === 'home-feed') ||
+                srcdocContainsPatch === true
                 ? {
                     frameAttribute: frameAttribute,
+                    frameSourceAttribute: frameSourceAttribute,
                     srcdocContainsPatch: srcdocContainsPatch
                 }
                 : null;
@@ -3842,12 +3858,58 @@
                 descriptor.nodeId === 'features' &&
                 descriptor.nodeDescriptor != null &&
                 descriptor.nodeDescriptor.attributes != null &&
-                descriptor.nodeDescriptor.attributes['data-component'] === 'feature-list'
+                descriptor.nodeDescriptor.attributes['data-component'] === 'feature-list' &&
+                descriptor.nodeDescriptor.attributes['data-source'] === 'home-feed'
                 ? descriptor
                 : null;
         }, {
             timeoutMs: 6000,
             label: 'HtmlSurface inspector attribute patch fact'
+        });
+        let sourceRemoveInput = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name="data-source"]')
+            : null;
+        let removePatchControlSubmitted = false;
+        if (patchForm instanceof HTMLFormElement && sourceRemoveInput instanceof HTMLInputElement) {
+            sourceRemoveInput.value = '';
+            sourceRemoveInput.dispatchEvent(new Event('input', {
+                bubbles: true
+            }));
+            patchForm.dispatchEvent(new Event('submit', {
+                bubbles: true,
+                cancelable: true
+            }));
+            removePatchControlSubmitted = true;
+        }
+        let sourceRemovedDescriptorAfterPatch = await waitFor(function () {
+            let descriptor = surface != null && typeof surface.getNodeDescriptorById === 'function'
+                ? surface.getNodeDescriptorById('features')
+                : null;
+            return descriptor != null &&
+                descriptor.attributes != null &&
+                descriptor.attributes['data-component'] === 'feature-list' &&
+                typeof descriptor.attributes['data-source'] === 'undefined'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface attribute remove descriptor'
+        });
+        let inspectorSelectionAfterSourceRemove = await waitFor(function () {
+            let descriptor = inspector != null && typeof inspector.getSelectionDescriptor === 'function'
+                ? inspector.getSelectionDescriptor()
+                : null;
+            return descriptor != null &&
+                descriptor.nodeId === 'features' &&
+                descriptor.nodeDescriptor != null &&
+                descriptor.nodeDescriptor.attributes != null &&
+                descriptor.nodeDescriptor.attributes['data-component'] === 'feature-list' &&
+                typeof descriptor.nodeDescriptor.attributes['data-source'] === 'undefined'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface inspector attribute remove fact'
         });
         let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
         let emptyTarget = frameDocument != null
@@ -3963,8 +4025,15 @@
                 patchedDescriptorAfterPatch.attributes != null
                 ? patchedDescriptorAfterPatch.attributes['data-component']
                 : null,
+            patchedDescriptorSource: patchedDescriptorAfterPatch != null &&
+                patchedDescriptorAfterPatch.attributes != null
+                ? patchedDescriptorAfterPatch.attributes['data-source']
+                : null,
             patchedFrameAttribute: patchedFrameState != null
                 ? patchedFrameState.frameAttribute
+                : null,
+            patchedFrameSourceAttribute: patchedFrameState != null
+                ? patchedFrameState.frameSourceAttribute
                 : null,
             patchedFrameSrcdocContainsPatch: patchedFrameState != null
                 ? patchedFrameState.srcdocContainsPatch
@@ -3974,6 +4043,19 @@
                 inspectorSelectionAfterPatch.nodeDescriptor.attributes != null
                 ? inspectorSelectionAfterPatch.nodeDescriptor.attributes['data-component']
                 : null,
+            inspectorPatchedSource: inspectorSelectionAfterPatch != null &&
+                inspectorSelectionAfterPatch.nodeDescriptor != null &&
+                inspectorSelectionAfterPatch.nodeDescriptor.attributes != null
+                ? inspectorSelectionAfterPatch.nodeDescriptor.attributes['data-source']
+                : null,
+            removePatchControlSubmitted: removePatchControlSubmitted === true,
+            sourceRemovedDescriptor: sourceRemovedDescriptorAfterPatch != null &&
+                sourceRemovedDescriptorAfterPatch.attributes != null &&
+                !Object.prototype.hasOwnProperty.call(sourceRemovedDescriptorAfterPatch.attributes, 'data-source'),
+            inspectorSourceRemoved: inspectorSelectionAfterSourceRemove != null &&
+                inspectorSelectionAfterSourceRemove.nodeDescriptor != null &&
+                inspectorSelectionAfterSourceRemove.nodeDescriptor.attributes != null &&
+                !Object.prototype.hasOwnProperty.call(inspectorSelectionAfterSourceRemove.nodeDescriptor.attributes, 'data-source'),
             selectedAfterClear: selectedAfterClear === '__cleared__' ? null : selectedAfterClear,
             inspectorNodeIdAfterClear: inspectorSelectionAfterClear != null
                 ? inspectorSelectionAfterClear.nodeId
@@ -4031,9 +4113,15 @@
             report.patchControlAvailable === true &&
             report.patchControlSubmitted === true &&
             report.patchedDescriptorAttribute === 'feature-list' &&
-            (report.patchedFrameAttribute === 'feature-list' ||
+            report.patchedDescriptorSource === 'home-feed' &&
+            ((report.patchedFrameAttribute === 'feature-list' &&
+                    report.patchedFrameSourceAttribute === 'home-feed') ||
                 report.patchedFrameSrcdocContainsPatch === true) &&
             report.inspectorPatchedAttribute === 'feature-list' &&
+            report.inspectorPatchedSource === 'home-feed' &&
+            report.removePatchControlSubmitted === true &&
+            report.sourceRemovedDescriptor === true &&
+            report.inspectorSourceRemoved === true &&
             report.selectedAfterClear == null &&
             report.inspectorNodeIdAfterClear == null &&
             report.inspectorPreviousNodeIdAfterClear === 'features' &&

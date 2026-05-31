@@ -136,6 +136,9 @@ describe("Component architecture docs", () => {
             "clearSelectionDescriptor",
             "setSurfaceTarget",
             "getSurfaceTarget",
+            "setAttributeControls",
+            "getAttributeControls",
+            "requestPatchSelectedAttributeControls",
             "requestPatchSelectedNodeAttributes"
         ]);
     });

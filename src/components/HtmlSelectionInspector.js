@@ -2,7 +2,9 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import HtmlSelectionInspectorUI from "./ui/HtmlSelectionInspectorUI";
 import HtmlSelectionInspectorModel, {
+    createHtmlSelectionAttributeControlsPatch,
     createHtmlSelectionInspectorStateConfig,
+    normalizeHtmlSelectionAttributeControls,
     normalizeHtmlSelectionDescriptor,
     normalizeHtmlSelectionSurfaceTarget
 } from "./HtmlSelectionInspectorModel";
@@ -103,10 +105,35 @@ export default class HtmlSelectionInspector extends Container {
         return this.getSelectedNodeId() != null && this.getSurfaceTarget() != null;
     }
 
+    setAttributeControls(attributeControls = []) {
+        let model = this.getModel();
+        return model != null && typeof model.setAttributeControls === "function"
+            ? model.setAttributeControls(attributeControls)
+            : false;
+    }
+
+    getAttributeControls() {
+        let model = this.getModel();
+        return model != null && typeof model.getAttributeControls === "function"
+            ? model.getAttributeControls()
+            : [];
+    }
+
+    canPatchAttributeControls() {
+        return this.canPatchSelection() && this.getAttributeControls().length > 0;
+    }
+
     requestPatchSelectedNodeAttributes(patch = null) {
         let nodeId = this.getSelectedNodeId();
         return nodeId != null
             ? this.requestPatchNodeAttributes(nodeId, patch)
+            : false;
+    }
+
+    requestPatchSelectedAttributeControls(values = null) {
+        let patch = createHtmlSelectionAttributeControlsPatch(this.getAttributeControls(), values);
+        return patch != null
+            ? this.requestPatchSelectedNodeAttributes(patch)
             : false;
     }
 
@@ -140,7 +167,10 @@ export default class HtmlSelectionInspector extends Container {
                 : this.getSelectionDescriptor(),
             surfaceTarget: Object.prototype.hasOwnProperty.call(state, "surfaceTarget")
                 ? normalizeHtmlSelectionSurfaceTarget(state.surfaceTarget)
-                : this.getSurfaceTarget()
+                : this.getSurfaceTarget(),
+            attributeControls: Object.prototype.hasOwnProperty.call(state, "attributeControls")
+                ? normalizeHtmlSelectionAttributeControls(state.attributeControls)
+                : this.getAttributeControls()
         });
     }
 

@@ -160,6 +160,30 @@ describe("public runtime command API", () => {
         });
         expect(typeof api.components.HtmlSelectionInspector).toBe("function");
         expect(typeof api.components.normalizeHtmlSelectionDescriptor).toBe("function");
+        expect(api.components.normalizeHtmlSelectionAttributeControls([
+            "data-component",
+            "data-source"
+        ])).toEqual([{
+            attribute: "data-component",
+            label: "data-component",
+            type: "text"
+        }, {
+            attribute: "data-source",
+            label: "data-source",
+            type: "text"
+        }]);
+        expect(api.components.createHtmlSelectionAttributeControlsPatch([
+            "data-component",
+            "data-source"
+        ], {
+            "data-component": "feature-list",
+            "data-source": ""
+        })).toEqual({
+            set: {
+                "data-component": "feature-list"
+            },
+            remove: ["data-source"]
+        });
         expect(api.components.normalizeHtmlSelectionSurfaceTarget({
             pluginId: "PagePreviewSurface",
             instanceId: "pagePreviewSurface"

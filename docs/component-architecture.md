@@ -351,6 +351,8 @@ Current useful root components expose these public API groups:
 - `HtmlSelectionInspector`: `setSelectionDescriptor()`,
   `getSelectionDescriptor()`, `getSelectedNodeDescriptor()`,
   `clearSelectionDescriptor()`, `setSurfaceTarget()`, `getSurfaceTarget()`,
+  `setAttributeControls()`, `getAttributeControls()`,
+  `requestPatchSelectedAttributeControls()`,
   `requestPatchSelectedNodeAttributes()`
 
 If a developer needs data or behavior that is not represented by a root API

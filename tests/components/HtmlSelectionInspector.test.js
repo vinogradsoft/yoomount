@@ -4,6 +4,11 @@ import {describe, expect, it} from "vitest";
 import HtmlSelectionInspector from "../../src/components/HtmlSelectionInspector.js";
 import HtmlSelectionInspectorTransportAdapter from "../../src/components/transport/HtmlSelectionInspectorTransportAdapter.js";
 import {
+    createHtmlSelectionAttributeControlsPatch,
+    normalizeHtmlSelectionAttributeControl,
+    normalizeHtmlSelectionAttributeControls
+} from "../../src/components/HtmlSelectionInspectorModel.js";
+import {
     HTML_SURFACE_COMMAND_FAMILY,
     HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECTION_CHANGED
@@ -66,10 +71,58 @@ describe("HtmlSelectionInspector", () => {
             .toBe("<section> #features");
         expect(root.textContent).toContain("page://studio/home");
         expect(root.textContent).toContain("Feature A Feature B");
+        expect(root.querySelector('[data-ym-role="html-selection-inspector-patch"]').hidden).toBe(true);
 
         expect(inspector.clearSelectionDescriptor()).toBe(true);
         expect(inspector.getSelectionDescriptor()).toBe(null);
         expect(root.getAttribute("data-ym-state-empty")).toBe("true");
+    });
+
+    it("normalizes generic attribute controls and creates set/remove patches", () => {
+        expect(normalizeHtmlSelectionAttributeControl({
+            attribute: "data-component",
+            label: "Component"
+        })).toEqual({
+            attribute: "data-component",
+            label: "Component",
+            type: "text"
+        });
+        expect(normalizeHtmlSelectionAttributeControl({
+            attribute: "data-ym-node-id"
+        })).toBe(null);
+        expect(normalizeHtmlSelectionAttributeControls([
+            "data-component",
+            {
+                attribute: "data-component",
+                label: "Duplicate"
+            },
+            {
+                attribute: "data-source",
+                label: "Source",
+                placeholder: "source id"
+            }
+        ])).toEqual([{
+            attribute: "data-component",
+            label: "data-component",
+            type: "text"
+        }, {
+            attribute: "data-source",
+            label: "Source",
+            type: "text",
+            placeholder: "source id"
+        }]);
+        expect(createHtmlSelectionAttributeControlsPatch([
+            "data-component",
+            "data-source"
+        ], {
+            "data-component": "feature-list",
+            "data-source": ""
+        })).toEqual({
+            set: {
+                "data-component": "feature-list"
+            },
+            remove: ["data-source"]
+        });
     });
 
     it("stores a target surface and requests attribute patches through runtime commands", () => {
@@ -95,12 +148,28 @@ describe("HtmlSelectionInspector", () => {
             pluginId: "PagePreviewSurface",
             instanceId: "pagePreviewSurface"
         });
+        expect(inspector.setAttributeControls([{
+            attribute: "data-component",
+            label: "Component"
+        }, {
+            attribute: "data-source",
+            label: "Source"
+        }])).toBe(true);
+        expect(inspector.getAttributeControls()).toEqual([{
+            attribute: "data-component",
+            label: "Component",
+            type: "text"
+        }, {
+            attribute: "data-source",
+            label: "Source",
+            type: "text"
+        }]);
         expect(inspector.setSelectionDescriptor(createSelectionDescriptor())).toBe(true);
         expect(inspector.canPatchSelection()).toBe(true);
-        expect(inspector.requestPatchSelectedNodeAttributes({
-            set: {
-                "data-component": "feature-list"
-            }
+        expect(inspector.canPatchAttributeControls()).toBe(true);
+        expect(inspector.requestPatchSelectedAttributeControls({
+            "data-component": "feature-list",
+            "data-source": "home-feed"
         })).toBe(true);
 
         expect(sent).toHaveLength(1);
@@ -118,7 +187,8 @@ describe("HtmlSelectionInspector", () => {
                 nodeId: "features",
                 patch: {
                     set: {
-                        "data-component": "feature-list"
+                        "data-component": "feature-list",
+                        "data-source": "home-feed"
                     },
                     remove: []
                 }
@@ -128,9 +198,18 @@ describe("HtmlSelectionInspector", () => {
             pluginId: "PagePreviewSurface",
             instanceId: "pagePreviewSurface"
         });
+        expect(inspector.toConfig().state.attributeControls).toEqual([{
+            attribute: "data-component",
+            label: "Component",
+            type: "text"
+        }, {
+            attribute: "data-source",
+            label: "Source",
+            type: "text"
+        }]);
     });
 
-    it("lets the inspector UI patch data-component for the selected HtmlSurface node", () => {
+    it("lets the inspector UI patch configured HtmlSurface attributes", () => {
         let inspector = new HtmlSelectionInspector();
         let sent = [];
         inspector.setRuntimeContract({
@@ -142,6 +221,13 @@ describe("HtmlSelectionInspector", () => {
             pluginId: "PagePreviewSurface",
             instanceId: "pagePreviewSurface"
         });
+        inspector.setAttributeControls([{
+            attribute: "data-component",
+            label: "Component"
+        }, {
+            attribute: "data-source",
+            label: "Source"
+        }]);
         inspector.setSender({
             sendMessage(message) {
                 sent.push(message);
@@ -151,18 +237,23 @@ describe("HtmlSelectionInspector", () => {
         inspector.setSelectionDescriptor(createSelectionDescriptor());
 
         let root = getRoot(inspector);
-        let input = root.querySelector('[data-ym-role="html-selection-inspector-attribute-value"]');
+        let componentInput = root.querySelector('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name="data-component"]');
+        let sourceInput = root.querySelector('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name="data-source"]');
         let form = root.querySelector('[data-ym-role="html-selection-inspector-patch"]');
         let apply = root.querySelector('[data-ym-role="html-selection-inspector-apply"]');
-        expect(input).toBeInstanceOf(HTMLInputElement);
+        expect(componentInput).toBeInstanceOf(HTMLInputElement);
+        expect(sourceInput).toBeInstanceOf(HTMLInputElement);
         expect(form).toBeInstanceOf(HTMLFormElement);
         expect(apply).toBeInstanceOf(HTMLButtonElement);
-        expect(input.disabled).toBe(false);
+        expect(componentInput.disabled).toBe(false);
+        expect(sourceInput.disabled).toBe(false);
         expect(apply.disabled).toBe(false);
-        expect(input.value).toBe("old-feature");
+        expect(componentInput.value).toBe("old-feature");
+        expect(sourceInput.value).toBe("");
 
         inspector.getUI().installDomListeners(inspector);
-        input.value = "feature-list";
+        componentInput.value = "feature-list";
+        sourceInput.value = "";
         form.dispatchEvent(new Event("submit", {
             bubbles: true,
             cancelable: true
@@ -180,7 +271,7 @@ describe("HtmlSelectionInspector", () => {
                 set: {
                     "data-component": "feature-list"
                 },
-                remove: []
+                remove: ["data-source"]
             }
         });
     });

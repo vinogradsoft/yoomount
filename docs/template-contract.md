@@ -399,7 +399,7 @@ Required roles:
 - `html-selection-inspector-content`
 - `html-selection-inspector-summary`
 - `html-selection-inspector-patch`
-- `html-selection-inspector-attribute-value`
+- `html-selection-inspector-attribute-controls`
 - `html-selection-inspector-apply`
 - `html-selection-inspector-fields`
 
@@ -408,7 +408,7 @@ Interaction roles:
 - `content -> [data-ym-role="html-selection-inspector-content"]`
 - `summary -> [data-ym-role="html-selection-inspector-summary"]`
 - `patch -> [data-ym-role="html-selection-inspector-patch"]`
-- `attributeValue -> [data-ym-role="html-selection-inspector-attribute-value"]`
+- `attributeControls -> [data-ym-role="html-selection-inspector-attribute-controls"]`
 - `apply -> [data-ym-role="html-selection-inspector-apply"]`
 - `fields -> [data-ym-role="html-selection-inspector-fields"]`
 
@@ -417,7 +417,10 @@ meta. It renders the last selection descriptor from
 `HTML_SURFACE_SELECTION_CHANGED`; it must not read iframe DOM directly. If its
 state has `surfaceTarget`, its patch control sends
 `HTML_SURFACE_PATCH_NODE_ATTRIBUTES` to that target through runtime messages
-instead of mutating the selected iframe node itself.
+instead of mutating the selected iframe node itself. Dynamic attribute inputs
+inside `attributeControls` use
+`data-ym-role="html-selection-inspector-attribute-value"` and
+`data-ym-attribute-name`.
 
 ### ModalDialog
 

@@ -9,7 +9,7 @@ const HTML_SELECTION_INSPECTOR_ROLE_TEMPLATE = createRoleTemplate({
         content: '[data-ym-role="html-selection-inspector-content"]',
         summary: '[data-ym-role="html-selection-inspector-summary"]',
         patch: '[data-ym-role="html-selection-inspector-patch"]',
-        attributeValue: '[data-ym-role="html-selection-inspector-attribute-value"]',
+        attributeControls: '[data-ym-role="html-selection-inspector-attribute-controls"]',
         apply: '[data-ym-role="html-selection-inspector-apply"]',
         fields: '[data-ym-role="html-selection-inspector-fields"]'
     },
@@ -20,7 +20,7 @@ const HTML_SELECTION_INSPECTOR_ROLE_TEMPLATE = createRoleTemplate({
         "html-selection-inspector-content",
         "html-selection-inspector-summary",
         "html-selection-inspector-patch",
-        "html-selection-inspector-attribute-value",
+        "html-selection-inspector-attribute-controls",
         "html-selection-inspector-apply",
         "html-selection-inspector-fields"
     ]
@@ -81,6 +81,61 @@ function createSummary(nodeDescriptor = null) {
     return nodeId != null ? "<" + tagName + "> #" + nodeId : "<" + tagName + ">";
 }
 
+function resolveAttributeValue(attributes = {}, attribute = null) {
+    if (attributes == null || typeof attributes !== "object" || typeof attribute !== "string") {
+        return "";
+    }
+
+    return typeof attributes[attribute] === "string"
+        ? attributes[attribute]
+        : "";
+}
+
+function renderAttributeControls(documentRef, containerElement, controls = [], attributes = {}, patchable = false) {
+    clearElement(containerElement);
+
+    if (!Array.isArray(controls) || controls.length < 1) {
+        return;
+    }
+
+    for (let i = 0; i < controls.length; i++) {
+        let control = controls[i];
+        if (control == null || typeof control.attribute !== "string" || control.attribute.length < 1) {
+            continue;
+        }
+
+        let row = documentRef.createElement("label");
+        row.className = "studio-html-selection-inspector__patch-control";
+        row.setAttribute("data-ym-role", "html-selection-inspector-attribute-control");
+        row.setAttribute("data-ym-attribute-name", control.attribute);
+
+        let label = documentRef.createElement("span");
+        label.className = "studio-html-selection-inspector__patch-label";
+        label.textContent = typeof control.label === "string" && control.label.length > 0
+            ? control.label
+            : control.attribute;
+
+        let input = documentRef.createElement("input");
+        input.className = "studio-html-selection-inspector__patch-input";
+        input.setAttribute("data-ym-role", "html-selection-inspector-attribute-value");
+        input.setAttribute("data-ym-attribute-name", control.attribute);
+        input.setAttribute("data-dnd-no-drag", "");
+        input.type = "text";
+        input.name = control.attribute;
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.placeholder = typeof control.placeholder === "string" && control.placeholder.length > 0
+            ? control.placeholder
+            : control.attribute;
+        input.value = resolveAttributeValue(attributes, control.attribute);
+        input.disabled = !patchable;
+
+        row.appendChild(label);
+        row.appendChild(input);
+        containerElement.appendChild(row);
+    }
+}
+
 var ui = null;
 export default class HtmlSelectionInspectorUI extends ComponentUI {
 
@@ -128,25 +183,25 @@ export default class HtmlSelectionInspectorUI extends ComponentUI {
     }
 
     submitPatch(component) {
-        let input = this.resolveRoleTarget(component, "attributeValue");
-        if (!(input instanceof HTMLInputElement)
+        let patchElement = this.resolveRoleTarget(component, "patch");
+        if (!(patchElement instanceof Element)
             || component == null
-            || typeof component.requestPatchSelectedNodeAttributes !== "function") {
+            || typeof component.requestPatchSelectedAttributeControls !== "function") {
             return false;
         }
 
-        let value = input.value.trim();
-        return component.requestPatchSelectedNodeAttributes(value.length > 0
-            ? {
-                set: {
-                    "data-component": value
-                },
-                remove: []
+        let values = {};
+        let inputs = patchElement.querySelectorAll('[data-ym-role="html-selection-inspector-attribute-value"][data-ym-attribute-name]');
+        for (let i = 0; i < inputs.length; i++) {
+            let input = inputs[i];
+            if (input instanceof HTMLInputElement && input.disabled !== true) {
+                let attribute = input.getAttribute("data-ym-attribute-name");
+                if (typeof attribute === "string" && attribute.length > 0) {
+                    values[attribute] = input.value;
+                }
             }
-            : {
-                set: {},
-                remove: ["data-component"]
-            });
+        }
+        return component.requestPatchSelectedAttributeControls(values);
     }
 
     transform(component) {
@@ -155,12 +210,12 @@ export default class HtmlSelectionInspectorUI extends ComponentUI {
         let contentElement = this.resolveRoleTarget(component, "content");
         let summaryElement = this.resolveRoleTarget(component, "summary");
         let patchElement = this.resolveRoleTarget(component, "patch");
-        let attributeValueElement = this.resolveRoleTarget(component, "attributeValue");
+        let attributeControlsElement = this.resolveRoleTarget(component, "attributeControls");
         let applyElement = this.resolveRoleTarget(component, "apply");
         let fieldsElement = this.resolveRoleTarget(component, "fields");
         if (!(root instanceof Element) || !(emptyElement instanceof Element)
             || !(contentElement instanceof Element) || !(summaryElement instanceof Element)
-            || !(patchElement instanceof Element) || !(attributeValueElement instanceof HTMLInputElement)
+            || !(patchElement instanceof Element) || !(attributeControlsElement instanceof Element)
             || !(applyElement instanceof HTMLButtonElement) || !(fieldsElement instanceof Element)) {
             return;
         }
@@ -170,13 +225,18 @@ export default class HtmlSelectionInspectorUI extends ComponentUI {
             : null;
         let nodeDescriptor = selectionDescriptor != null ? selectionDescriptor.nodeDescriptor : null;
         let hasSelection = nodeDescriptor != null;
-        let patchable = hasSelection && component != null && typeof component.canPatchSelection === "function"
-            ? component.canPatchSelection()
+        let controls = component != null && typeof component.getAttributeControls === "function"
+            ? component.getAttributeControls()
+            : [];
+        let hasControls = controls.length > 0;
+        let patchable = hasSelection && component != null && typeof component.canPatchAttributeControls === "function"
+            ? component.canPatchAttributeControls()
             : false;
         let documentRef = fieldsElement.ownerDocument || document;
 
         root.setAttribute("data-ym-state-empty", hasSelection ? "false" : "true");
         root.setAttribute("data-ym-state-patchable", patchable ? "true" : "false");
+        root.setAttribute("data-ym-state-has-attribute-controls", hasControls ? "true" : "false");
         if (selectionDescriptor != null && typeof selectionDescriptor.nodeId === "string") {
             root.setAttribute("data-ym-selected-node-id", selectionDescriptor.nodeId);
         } else {
@@ -186,25 +246,19 @@ export default class HtmlSelectionInspectorUI extends ComponentUI {
         emptyElement.hidden = hasSelection;
         contentElement.hidden = !hasSelection;
         summaryElement.textContent = createSummary(nodeDescriptor);
-        patchElement.hidden = !hasSelection;
-        attributeValueElement.disabled = !patchable;
+        patchElement.hidden = !hasSelection || !hasControls;
         applyElement.disabled = !patchable;
+        clearElement(attributeControlsElement);
         clearElement(fieldsElement);
 
         if (!hasSelection) {
-            attributeValueElement.value = "";
             return;
         }
 
         let attributes = nodeDescriptor.attributes != null && typeof nodeDescriptor.attributes === "object"
             ? nodeDescriptor.attributes
             : {};
-        let dataComponent = typeof attributes["data-component"] === "string"
-            ? attributes["data-component"]
-            : "";
-        if (documentRef.activeElement !== attributeValueElement) {
-            attributeValueElement.value = dataComponent;
-        }
+        renderAttributeControls(documentRef, attributeControlsElement, controls, attributes, patchable);
 
         appendField(documentRef, fieldsElement, "nodeId", nodeDescriptor.nodeId);
         appendField(documentRef, fieldsElement, "tag", nodeDescriptor.tagName);

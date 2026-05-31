@@ -1,5 +1,9 @@
 import ModelEvent from "./event/ModelEvent";
 import {normalizeHostedPluginRef} from "./HostedPluginReference";
+import {
+    normalizeHtmlSurfaceAttributeName,
+    normalizeHtmlSurfaceAttributePatch
+} from "./HtmlSurfaceModel";
 
 function hasOwn(value, propertyName) {
     return value != null
@@ -91,6 +95,81 @@ export function normalizeHtmlSelectionSurfaceTarget(input = null) {
     return normalizeHostedPluginRef(input);
 }
 
+function normalizeAttributeControlType(value = null) {
+    return value === "text" ? "text" : "text";
+}
+
+export function normalizeHtmlSelectionAttributeControl(input = null) {
+    let source = typeof input === "string"
+        ? {attribute: input}
+        : input;
+    if (source == null || typeof source !== "object" || Array.isArray(source)) {
+        return null;
+    }
+
+    let attribute = normalizeHtmlSurfaceAttributeName(source.attribute);
+    if (attribute == null) {
+        return null;
+    }
+
+    let label = normalizeString(source.label) || attribute;
+    let placeholder = normalizeString(source.placeholder);
+    let result = {
+        attribute: attribute,
+        label: label,
+        type: normalizeAttributeControlType(source.type)
+    };
+    if (placeholder != null) {
+        result.placeholder = placeholder;
+    }
+    return result;
+}
+
+export function normalizeHtmlSelectionAttributeControls(input = null) {
+    if (!Array.isArray(input)) {
+        return [];
+    }
+
+    let result = [];
+    let seen = new Set();
+    for (let i = 0; i < input.length; i++) {
+        let control = normalizeHtmlSelectionAttributeControl(input[i]);
+        if (control != null && !seen.has(control.attribute)) {
+            result.push(control);
+            seen.add(control.attribute);
+        }
+    }
+    return result;
+}
+
+export function createHtmlSelectionAttributeControlsPatch(attributeControls = [], values = null) {
+    let controls = normalizeHtmlSelectionAttributeControls(attributeControls);
+    if (controls.length < 1 || values == null || typeof values !== "object" || Array.isArray(values)) {
+        return null;
+    }
+
+    let set = {};
+    let remove = [];
+    for (let i = 0; i < controls.length; i++) {
+        let attribute = controls[i].attribute;
+        if (!hasOwn(values, attribute)) {
+            continue;
+        }
+
+        let value = values[attribute] == null ? "" : String(values[attribute]).trim();
+        if (value.length > 0) {
+            set[attribute] = value;
+        } else {
+            remove.push(attribute);
+        }
+    }
+
+    return normalizeHtmlSurfaceAttributePatch({
+        set: set,
+        remove: remove
+    });
+}
+
 export function createHtmlSelectionInspectorStateConfig(model = null) {
     if (model == null || typeof model.getSelectionDescriptor !== "function") {
         return null;
@@ -109,6 +188,13 @@ export function createHtmlSelectionInspectorStateConfig(model = null) {
         result.surfaceTarget = cloneConfigValue(surfaceTarget);
     }
 
+    let attributeControls = typeof model.getAttributeControls === "function"
+        ? model.getAttributeControls()
+        : normalizeHtmlSelectionAttributeControls(model.attributeControls);
+    if (attributeControls.length > 0) {
+        result.attributeControls = cloneConfigValue(attributeControls);
+    }
+
     return Object.keys(result).length > 0 ? result : null;
 }
 
@@ -118,6 +204,7 @@ export default class HtmlSelectionInspectorModel {
         this.stateChangeListeners = new Map();
         this.selectionDescriptor = null;
         this.surfaceTarget = null;
+        this.attributeControls = [];
         this.applyState(state, {silent: true});
     }
 
@@ -195,6 +282,27 @@ export default class HtmlSelectionInspectorModel {
         return cloneConfigValue(this.surfaceTarget);
     }
 
+    setAttributeControls(attributeControls = [], {silent = false} = {}) {
+        let normalized = normalizeHtmlSelectionAttributeControls(attributeControls);
+        if (sameConfigValue(this.attributeControls, normalized)) {
+            return false;
+        }
+
+        let oldValue = this.attributeControls;
+        this.attributeControls = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldAttributeControls: cloneConfigValue(oldValue),
+                attributeControls: cloneConfigValue(normalized)
+            }, "ATTRIBUTE_CONTROLS_CHANGED");
+        }
+        return true;
+    }
+
+    getAttributeControls() {
+        return cloneConfigValue(this.attributeControls);
+    }
+
     applyState(state = null, {silent = false} = {}) {
         if (state == null || typeof state !== "object" || Array.isArray(state)) {
             return false;
@@ -206,6 +314,9 @@ export default class HtmlSelectionInspectorModel {
         }
         if (hasOwn(state, "surfaceTarget")) {
             changed = this.setSurfaceTarget(state.surfaceTarget, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "attributeControls")) {
+            changed = this.setAttributeControls(state.attributeControls, {silent: true}) || changed;
         }
 
         if (changed && silent !== true) {
