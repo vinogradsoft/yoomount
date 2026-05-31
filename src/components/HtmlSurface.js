@@ -2,6 +2,7 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import HtmlSurfaceUI from "./ui/HtmlSurfaceUI";
 import HtmlSurfaceModel, {
+    createHtmlSurfaceNodeDescriptor,
     createHtmlSurfaceStateConfig,
     normalizeHtmlSurfaceNodeId,
     normalizeHtmlSurfaceText
@@ -136,10 +137,26 @@ export default class HtmlSurface extends Container {
             : null;
     }
 
+    getNodeDescriptorById(nodeId) {
+        let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+        if (normalizedNodeId == null) {
+            return null;
+        }
+        return createHtmlSurfaceNodeDescriptor(this.getDocumentHtml(), normalizedNodeId);
+    }
+
+    getSelectedNodeDescriptor() {
+        return this.getNodeDescriptorById(this.getSelectedNodeId());
+    }
+
     getSelectionDescriptor(previousNodeId = null) {
+        let nodeId = this.getSelectedNodeId();
+        let normalizedPreviousNodeId = normalizeHtmlSurfaceNodeId(previousNodeId);
         return {
-            nodeId: this.getSelectedNodeId(),
-            previousNodeId: normalizeHtmlSurfaceNodeId(previousNodeId),
+            nodeId: nodeId,
+            previousNodeId: normalizedPreviousNodeId,
+            nodeDescriptor: this.getNodeDescriptorById(nodeId),
+            previousNodeDescriptor: this.getNodeDescriptorById(normalizedPreviousNodeId),
             viewportId: this.getViewportId(),
             resourceUri: this.getResourceUri()
         };
@@ -153,6 +170,7 @@ export default class HtmlSurface extends Container {
         let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
         return this.requestRuntimeIntent(HTML_SURFACE_SELECT_NODE, {
             nodeId: normalizedNodeId,
+            nodeDescriptor: this.getNodeDescriptorById(normalizedNodeId),
             viewportId: this.getViewportId(),
             resourceUri: this.getResourceUri()
         }, createHtmlSurfaceCommandJobMessage, () => this.getSelectedNodeId() === normalizedNodeId || this.selectNodeById(normalizedNodeId));

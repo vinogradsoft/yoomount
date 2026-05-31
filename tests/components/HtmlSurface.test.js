@@ -67,13 +67,54 @@ describe("HtmlSurface", () => {
         expect(surface.getSelectionDescriptor()).toEqual({
             nodeId: "card",
             previousNodeId: null,
+            nodeDescriptor: {
+                nodeId: "card",
+                tagName: "article",
+                attributes: {
+                    "data-ym-node-id": "card"
+                },
+                textContent: "Card",
+                parentNodeId: null,
+                path: ["card"]
+            },
+            previousNodeDescriptor: null,
             viewportId: "canvas",
             resourceUri: "page:/landing"
         });
     });
 
+    it("describes selected html nodes without exposing iframe DOM", () => {
+        let surface = new HtmlSurface({
+            documentHtml: [
+                '<main>',
+                '<section data-ym-node-id="hero">',
+                '<article class="card featured" data-ym-node-id="card">',
+                'Hello <strong>world</strong>',
+                '</article>',
+                '</section>',
+                '</main>'
+            ].join("")
+        });
+
+        expect(surface.selectNodeById("card")).toBe(true);
+        expect(surface.getNodeDescriptorById("card")).toEqual({
+            nodeId: "card",
+            tagName: "article",
+            attributes: {
+                class: "card featured",
+                "data-ym-node-id": "card"
+            },
+            textContent: "Hello world",
+            parentNodeId: "hero",
+            path: ["hero", "card"]
+        });
+        expect(surface.getSelectedNodeDescriptor()).toEqual(surface.getNodeDescriptorById("card"));
+        expect(surface.getNodeDescriptorById("missing")).toBe(null);
+    });
+
     it("sends semantic runtime commands for selection requests", () => {
         let surface = new HtmlSurface({
+            documentHtml: '<main><section data-ym-node-id="hero">Hero</section></main>',
             viewportId: "preview",
             resourceUri: "page:/home"
         });
@@ -103,6 +144,16 @@ describe("HtmlSurface", () => {
             transient: false,
             meta: {
                 nodeId: "hero",
+                nodeDescriptor: {
+                    nodeId: "hero",
+                    tagName: "section",
+                    attributes: {
+                        "data-ym-node-id": "hero"
+                    },
+                    textContent: "Hero",
+                    parentNodeId: null,
+                    path: ["hero"]
+                },
                 viewportId: "preview",
                 resourceUri: "page:/home",
                 target: {
@@ -128,6 +179,7 @@ describe("HtmlSurface", () => {
 
     it("publishes a selection fact when the root api changes selection", () => {
         let surface = new HtmlSurface({
+            documentHtml: '<main><section data-ym-node-id="hero">Hero</section></main>',
             viewportId: "preview",
             resourceUri: "page:/home"
         });
@@ -158,13 +210,28 @@ describe("HtmlSurface", () => {
             meta: {
                 nodeId: "hero",
                 previousNodeId: null,
+                nodeDescriptor: {
+                    nodeId: "hero",
+                    tagName: "section",
+                    attributes: {
+                        "data-ym-node-id": "hero"
+                    },
+                    textContent: "Hero",
+                    parentNodeId: null,
+                    path: ["hero"]
+                },
+                previousNodeDescriptor: null,
                 viewportId: "preview",
                 resourceUri: "page:/home"
             }
         });
         expect(sent[1].body.meta).toMatchObject({
             nodeId: null,
-            previousNodeId: "hero"
+            previousNodeId: "hero",
+            nodeDescriptor: null,
+            previousNodeDescriptor: {
+                nodeId: "hero"
+            }
         });
     });
 

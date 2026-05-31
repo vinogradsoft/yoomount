@@ -423,6 +423,10 @@ Page-builder/iframe wrappers используют тот же путь для т
 `resourceUri` в модели, локально обрабатывает iframe pointer/click в UI, а в
 runtime публикует только semantic `HTML_SURFACE_SELECT_NODE`,
 `HTML_SURFACE_CLEAR_SELECTION` и `HTML_SURFACE_SELECTION_CHANGED`.
+Selection fact несет не только ids, но и generic node descriptor:
+`nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`, `path`.
+Inspector/settings plugins должны читать эти данные через root API или fact meta,
+а не трогать iframe DOM напрямую.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

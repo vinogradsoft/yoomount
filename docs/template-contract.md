@@ -379,6 +379,9 @@ HTML nodes inside the iframe are identified by stable `data-ym-node-id`
 attributes. Pointer/click handling stays local to the UI; the root component
 sends `HTML_SURFACE_SELECT_NODE` / `HTML_SURFACE_CLEAR_SELECTION` and publishes
 `HTML_SURFACE_SELECTION_CHANGED` when selection state actually changes.
+`getNodeDescriptorById()` and `getSelectedNodeDescriptor()` expose the selected
+node as data (`nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`,
+`path`) so inspector/settings components do not need to read iframe DOM.
 
 ### ModalDialog
 

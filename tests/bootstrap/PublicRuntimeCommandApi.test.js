@@ -140,6 +140,7 @@ describe("public runtime command API", () => {
         expect(api.components.TABLE_UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
         expect(api.components.TABLE_INTENTS.SELECT_CELL).toBe("TABLE_SELECT_CELL");
         expect(api.components.TABLE_INTENTS.UPDATE_CELL).toBe("TABLE_UPDATE_CELL");
+        expect(typeof api.components.createHtmlSurfaceNodeDescriptor).toBe("function");
         expect(api.components.TABBED_PANE_CLOSE_MODE_CLOSABLE).toBe("closable");
         expect(api.components.TABBED_PANE_CLOSE_MODE_LOCKED).toBe("locked");
         expect(api.components.TABBED_PANE_CLOSE_MODES.CLOSABLE).toBe("closable");

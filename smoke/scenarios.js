@@ -3737,6 +3737,9 @@
         let overlaySelectionNodeId = overlaySelection instanceof Element
             ? overlaySelection.getAttribute('data-ym-selected-node-id')
             : null;
+        let selectionDescriptorAfterClick = surface != null && typeof surface.getSelectionDescriptor === 'function'
+            ? surface.getSelectionDescriptor()
+            : null;
         let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
         let emptyTarget = frameDocument != null
             ? frameDocument.querySelector('main') || frameDocument.body || frameDocument
@@ -3803,6 +3806,21 @@
             clearRequestObserved: clearRequestObserved,
             rootSelectionAfterClick: rootSelectionAfterClick,
             overlaySelectionNodeId: overlaySelectionNodeId,
+            descriptorNodeId: selectionDescriptorAfterClick != null
+                ? selectionDescriptorAfterClick.nodeId
+                : null,
+            descriptorNodeTagName: selectionDescriptorAfterClick != null &&
+                selectionDescriptorAfterClick.nodeDescriptor != null
+                ? selectionDescriptorAfterClick.nodeDescriptor.tagName
+                : null,
+            descriptorNodePath: selectionDescriptorAfterClick != null &&
+                selectionDescriptorAfterClick.nodeDescriptor != null
+                ? selectionDescriptorAfterClick.nodeDescriptor.path
+                : null,
+            descriptorNodeText: selectionDescriptorAfterClick != null &&
+                selectionDescriptorAfterClick.nodeDescriptor != null
+                ? selectionDescriptorAfterClick.nodeDescriptor.textContent
+                : null,
             selectedAfterClear: selectedAfterClear === '__cleared__' ? null : selectedAfterClear,
             viewportId: surface != null && typeof surface.getViewportId === 'function'
                 ? surface.getViewportId()
@@ -3837,6 +3855,12 @@
             report.clearRequestObserved === true &&
             report.rootSelectionAfterClick === 'features' &&
             report.overlaySelectionNodeId === 'features' &&
+            report.descriptorNodeId === 'features' &&
+            report.descriptorNodeTagName === 'section' &&
+            Array.isArray(report.descriptorNodePath) &&
+            report.descriptorNodePath.join('/') === 'features' &&
+            typeof report.descriptorNodeText === 'string' &&
+            report.descriptorNodeText.indexOf('Feature A') !== -1 &&
             report.selectedAfterClear == null &&
             report.viewportId === 'desktop-preview' &&
             report.resourceUri === 'page://studio/home' &&

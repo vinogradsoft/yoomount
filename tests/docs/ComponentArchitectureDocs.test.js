@@ -117,6 +117,8 @@ describe("Component architecture docs", () => {
         ]);
         expectDocumentedApi(contract, "HtmlSurface", [
             "setDocumentHtml",
+            "getNodeDescriptorById",
+            "getSelectedNodeDescriptor",
             "getSelectionDescriptor",
             "requestSelectNode",
             "requestClearSelection",

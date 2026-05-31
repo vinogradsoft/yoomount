@@ -32,6 +32,101 @@ export function normalizeHtmlSurfaceText(value) {
         : null;
 }
 
+function createHtmlDocumentFromText(documentHtml = "") {
+    let html = normalizeHtmlSurfaceText(documentHtml);
+    if (html == null) {
+        return null;
+    }
+
+    if (typeof DOMParser === "function") {
+        return new DOMParser().parseFromString(html, "text/html");
+    }
+
+    if (typeof document !== "undefined" && document.implementation != null
+        && typeof document.implementation.createHTMLDocument === "function") {
+        let documentRef = document.implementation.createHTMLDocument("");
+        documentRef.body.innerHTML = html;
+        return documentRef;
+    }
+
+    return null;
+}
+
+function findHtmlSurfaceNodeElement(documentRef = null, nodeId = null) {
+    if (documentRef == null || typeof documentRef.querySelectorAll !== "function") {
+        return null;
+    }
+
+    let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+    if (normalizedNodeId == null) {
+        return null;
+    }
+
+    let candidates = documentRef.querySelectorAll("[data-ym-node-id]");
+    for (let i = 0; i < candidates.length; i++) {
+        if (candidates[i].getAttribute("data-ym-node-id") === normalizedNodeId) {
+            return candidates[i];
+        }
+    }
+    return null;
+}
+
+function normalizeHtmlSurfaceElementText(element = null) {
+    if (element == null || typeof element.textContent !== "string") {
+        return "";
+    }
+    return element.textContent.replace(/\s+/g, " ").trim();
+}
+
+function createHtmlSurfaceElementAttributes(element = null) {
+    if (element == null || element.attributes == null) {
+        return {};
+    }
+
+    let attributes = {};
+    for (let i = 0; i < element.attributes.length; i++) {
+        let attribute = element.attributes[i];
+        if (attribute != null && typeof attribute.name === "string") {
+            attributes[attribute.name] = attribute.value;
+        }
+    }
+    return attributes;
+}
+
+function createHtmlSurfaceNodePath(element = null) {
+    let path = [];
+    let node = element;
+    while (node != null && node.nodeType === 1) {
+        if (typeof node.getAttribute === "function") {
+            let nodeId = normalizeHtmlSurfaceNodeId(node.getAttribute("data-ym-node-id"));
+            if (nodeId != null) {
+                path.unshift(nodeId);
+            }
+        }
+        node = node.parentElement;
+    }
+    return path;
+}
+
+export function createHtmlSurfaceNodeDescriptor(documentHtml = "", nodeId = null) {
+    let documentRef = createHtmlDocumentFromText(documentHtml);
+    let element = findHtmlSurfaceNodeElement(documentRef, nodeId);
+    if (element == null) {
+        return null;
+    }
+
+    let path = createHtmlSurfaceNodePath(element);
+    let descriptorNodeId = normalizeHtmlSurfaceNodeId(element.getAttribute("data-ym-node-id"));
+    return {
+        nodeId: descriptorNodeId,
+        tagName: typeof element.tagName === "string" ? element.tagName.toLowerCase() : null,
+        attributes: createHtmlSurfaceElementAttributes(element),
+        textContent: normalizeHtmlSurfaceElementText(element),
+        parentNodeId: path.length > 1 ? path[path.length - 2] : null,
+        path: path
+    };
+}
+
 export function createHtmlSurfaceStateConfig(model = null) {
     if (model == null || typeof model !== "object") {
         return null;
