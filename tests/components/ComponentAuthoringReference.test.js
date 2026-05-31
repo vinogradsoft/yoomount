@@ -197,6 +197,74 @@ class AuthorCounterPanel extends Container {
 
 }
 
+class AuthorCounterDashboardUI extends ComponentUI {
+
+    getComponentTypeName() {
+        return "AuthorCounterDashboard";
+    }
+
+    getBuiltinRoleTemplate() {
+        return createRoleTemplate({
+            html: [
+                '<section class="author-counter-dashboard" data-ym-role="dashboard-root">',
+                '  <div data-ym-role="dashboard-primary"></div>',
+                '  <div data-ym-role="dashboard-secondary"></div>',
+                '</section>'
+            ].join(""),
+            roles: {
+                root: '[data-ym-role="dashboard-root"]',
+                primary: '[data-ym-role="dashboard-primary"]',
+                secondary: '[data-ym-role="dashboard-secondary"]'
+            },
+            defaultRole: "primary",
+            requiredRoles: ["dashboard-primary", "dashboard-secondary"]
+        });
+    }
+
+    installListeners() {
+    }
+
+}
+
+class AuthorCounterDashboard extends Container {
+
+    constructor() {
+        super();
+        this.name = "AuthorCounterDashboard";
+        this.setUI(new AuthorCounterDashboardUI());
+    }
+
+    addCounter(role, counter) {
+        if (!(counter instanceof AuthorCounterPanel)) {
+            return null;
+        }
+        return this.insertChild(counter, role);
+    }
+
+    getCounterByTarget(target, role = null) {
+        return this.getChildByRuntimeTarget(target, role);
+    }
+
+    describeCounterTarget(target, role = null) {
+        return this.describeChildRuntimeTarget(target, role);
+    }
+
+    requestSetCounterValue(target, value, role = null) {
+        let counter = this.getCounterByTarget(target, role);
+        return counter != null && typeof counter.requestSetValue === "function"
+            ? counter.requestSetValue(value)
+            : false;
+    }
+
+    transform() {
+        if (this.getChildComponents().length > 0) {
+            this.hierarchyManager.buildHierarchy(this.getChildComponents(), this);
+        }
+        this.getUI().transform(this);
+    }
+
+}
+
 class AuthorCounterDragProgram extends DraggableProgram {
 
     constructor() {
@@ -339,6 +407,75 @@ describe("component authoring reference", () => {
         expect(requestSetValue).toHaveBeenCalledWith(4);
         expect(target.getValue()).toBe(4);
         expect(getValueElement(target).textContent).toBe("4");
+    });
+
+    it("coordinates useful direct child components through runtime target lookup diagnostics", () => {
+        let dashboard = new AuthorCounterDashboard();
+        let primary = new AuthorCounterPanel({
+            value: 1
+        });
+        let secondary = new AuthorCounterPanel({
+            value: 2
+        });
+
+        primary.setRuntimeContract({
+            pluginId: "AuthorCounterPanel",
+            instanceId: "primaryCounter",
+            room: AUTHOR_COUNTER_ROOM
+        });
+        secondary.setRuntimeContract({
+            pluginId: "AuthorCounterPanel",
+            instanceId: "secondaryCounter",
+            room: AUTHOR_COUNTER_ROOM
+        });
+
+        expect(dashboard.addCounter("primary", primary)).toBe(primary);
+        expect(dashboard.addCounter("secondary", secondary)).toBe(secondary);
+        expect(dashboard.getChildComponents()).toEqual([primary, secondary]);
+
+        expect(dashboard.getCounterByTarget("AuthorCounterPanel")).toBeNull();
+        expect(dashboard.describeCounterTarget("AuthorCounterPanel")).toMatchObject({
+            status: "ambiguous",
+            matchCount: 2,
+            matches: [{
+                role: "primary",
+                roleIndex: 0,
+                runtimeTarget: {
+                    pluginId: "AuthorCounterPanel",
+                    instanceId: "primaryCounter"
+                }
+            }, {
+                role: "secondary",
+                roleIndex: 0,
+                runtimeTarget: {
+                    pluginId: "AuthorCounterPanel",
+                    instanceId: "secondaryCounter"
+                }
+            }]
+        });
+        expect(dashboard.describeCounterTarget({
+            pluginId: "MissingCounter"
+        })).toMatchObject({
+            status: "missing",
+            matchCount: 0
+        });
+        expect(dashboard.getCounterByTarget({
+            target: {
+                pluginId: "AuthorCounterPanel",
+                instanceId: "primaryCounter"
+            }
+        }, "primary")).toBe(primary);
+
+        expect(dashboard.requestSetCounterValue({
+            pluginId: "AuthorCounterPanel",
+            instanceId: "primaryCounter"
+        }, 8, "primary")).toBe(true);
+        expect(primary.getValue()).toBe(8);
+        expect(secondary.getValue()).toBe(2);
+        expect(getValueElement(primary).textContent).toBe("8");
+        expect(getValueElement(secondary).textContent).toBe("2");
+        expect(dashboard.getRoleTarget("primary").contains(primary.getHtml().get())).toBe(true);
+        expect(dashboard.getRoleTarget("secondary").contains(secondary.getHtml().get())).toBe(true);
     });
 
     it("uses Component runtime helpers for commands and facts without manual envelopes", () => {

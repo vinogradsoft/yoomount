@@ -290,8 +290,13 @@ come from `ComponentUI`/`RoleTemplate`. It also defines tiny
 `AuthorCounterDragProgram` / `AuthorCounterDropProgram` classes: drag permission
 and preview/drop checks stay in DnD programs, while the final `drop()` calls the
 root `requestSetValue()` helper instead of mutating DOM or model state directly.
-The example intentionally has no deep-child API and does not call
-`sender.sendMessage(...)` directly from the root component.
+The same file includes `AuthorCounterDashboard`, a composite root that owns two
+direct `AuthorCounterPanel` children with the same `pluginId` and different
+`instanceId`s. It uses `getChildByRuntimeTarget()` and
+`describeChildRuntimeTarget()` to coordinate those direct useful children
+without positional `[0]` lookups, DOM traversal, or deep child chains. The
+example intentionally has no deep-child API and does not call
+`sender.sendMessage(...)` directly from useful root components.
 
 Current useful root components expose these public API groups:
 - `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,

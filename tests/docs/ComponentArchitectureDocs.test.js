@@ -28,8 +28,11 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("Executable component authoring reference");
         expect(contract).toContain("`tests/components/ComponentAuthoringReference.test.js`");
         expect(contract).toContain("`AuthorCounterModel`, `AuthorCounterPanel` and");
+        expect(contract).toContain("`AuthorCounterDashboard`");
         expect(contract).toContain("`AuthorCounterDragProgram` / `AuthorCounterDropProgram`");
         expect(contract).toContain("`requestRuntimeIntent()`");
+        expect(contract).toContain("`getChildByRuntimeTarget()`");
+        expect(contract).toContain("`describeChildRuntimeTarget()`");
         expect(contract).toContain("`publishRuntimeFact(name, meta, createJobMessage,");
         expect(contract).toContain("sender/target/room/fallback pattern");
         expect(contract).toContain("renderer/editor hooks");
