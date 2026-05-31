@@ -4,6 +4,11 @@
 компонент под платформу. Нормативные правила лежат в
 `docs/component-architecture.md`; здесь только прикладной порядок действий.
 
+Статус: достаточный authoring-срез закрыт. Этот checklist и executable
+reference считаются базовым contract-ом для разработки своих компонентов; новые
+helper-ы стоит добавлять только от конкретного компонента или product scenario,
+а не ради общей полировки.
+
 Исполняемый reference: `tests/components/ComponentAuthoringReference.test.js`.
 Если есть сомнение, как должен выглядеть маленький MVC-компонент или composite
 root, сначала смотри этот тест.

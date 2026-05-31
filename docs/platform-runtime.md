@@ -1953,6 +1953,12 @@ Popup может быть прикреплен к UI-элементу для п�
   `TabbedPane`, `Palettes`, `Instruments`, `List`, `Tree`, `Table`,
   `SplitPane`, `ModalDialog`; `Frame` operation notices являются transient и
   не попадают в macro record/replay
+- component authoring API считать достаточным для разработки своих компонентов:
+  root/model/UI boundaries, runtime command/fact helpers, role target lookup,
+  data-role template helper, direct-child runtime target lookup,
+  renderer/editor hooks, DnD Program hooks и executable reference уже являются
+  базовым contract; новые helper-ы должны появляться от конкретного component
+  или product scenario
 - продолжать конфигурируемое дерево полезных компонентов из `dist/env` через
   `layout.children`, theme templates и component public API, не возвращая
   старые top-level identity fallback-и

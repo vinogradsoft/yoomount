@@ -11,6 +11,7 @@ describe("Platform runtime docs", () => {
         let contract = readPlatformRuntimeDocs();
 
         expect(contract).toContain("Контракт metadata для component commands");
+        expect(contract).toContain("component authoring API считать достаточным");
         expect(contract).toContain("semantic component commands передают");
         expect(contract).toContain("`event.meta`");
         expect(contract).toMatch(/`event\.payload`\s+не является\s+fallback для таких команд/);

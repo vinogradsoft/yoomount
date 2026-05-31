@@ -11,6 +11,7 @@ describe("Component authoring docs", () => {
         let contract = readComponentAuthoringDocs();
 
         expect(contract).toContain("# Component Authoring Checklist");
+        expect(contract).toContain("Статус: достаточный authoring-срез закрыт");
         expect(contract).toContain("`tests/components/ComponentAuthoringReference.test.js`");
         expect(contract).toContain("## 1. Определи полезную root-единицу");
         expect(contract).toContain("## 2. Держи состояние в model");
