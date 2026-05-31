@@ -70,8 +70,22 @@ export function listDataTransferTypes(dataTransfer = null) {
 }
 
 export function listDataTransferFiles(dataTransfer = null) {
-    return toArray(dataTransfer != null ? dataTransfer.files : null)
+    let files = toArray(dataTransfer != null ? dataTransfer.files : null)
         .filter((file) => file != null);
+    let items = toArray(dataTransfer != null ? dataTransfer.items : null);
+
+    for (let i = 0; i < items.length; i++) {
+        let item = items[i];
+        if (item == null || item.kind !== "file" || typeof item.getAsFile !== "function") {
+            continue;
+        }
+        let file = item.getAsFile();
+        if (file != null && files.indexOf(file) === -1) {
+            files.push(file);
+        }
+    }
+
+    return files;
 }
 
 export function hasNativeFileDataTransfer(dataTransfer = null) {

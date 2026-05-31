@@ -1176,6 +1176,10 @@ export default class DragEngine {
         this.currentNativePayload = payload;
 
         if (!this.callDropPayloadCondition(context, payload)) {
+            e.preventDefault();
+            if (e.dataTransfer != null) {
+                e.dataTransfer.dropEffect = "none";
+            }
             context.dropzoneSettings.insertPayloadProhibitedFeedback(
                 payload,
                 context.component,
@@ -1202,6 +1206,7 @@ export default class DragEngine {
     }
 
     executeNativePayloadDrop(context, payload, e) {
+        e.preventDefault();
         if (context == null || payload == null) {
             return false;
         }
@@ -1210,7 +1215,6 @@ export default class DragEngine {
             return false;
         }
 
-        e.preventDefault();
         let dropped = context.dropzoneSettings.dropPayload(
             payload,
             context.component,

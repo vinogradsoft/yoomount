@@ -8817,8 +8817,8 @@
         let frame = host.frame;
         let root = host.root;
         let fileDropZone = new yoomount.components.FileDropZone({
-            accept: ['.md'],
-            multiple: false
+            accept: ['.md', '.json'],
+            multiple: true
         });
 
         frame.addTo('center', fileDropZone);
@@ -8840,8 +8840,20 @@
             centerX: rect.centerX,
             centerY: rect.centerY
         };
-        let file = new File(['# file drop'], 'drop.md', {type: 'text/markdown'});
-        let dataTransfer = createDnd2FileDataTransfer([file]);
+        let markdownFile = new File(['# file drop'], 'drop.md', {type: 'text/markdown'});
+        let jsonFile = new File(['{"ok":true}'], 'drop.json', {type: 'application/json'});
+        let dataTransfer = createDnd2FileDataTransfer([markdownFile]);
+        dataTransfer.items = [{
+            kind: 'file',
+            getAsFile() {
+                return markdownFile;
+            }
+        }, {
+            kind: 'file',
+            getAsFile() {
+                return jsonFile;
+            }
+        }];
 
         let hoverEvent = dispatchDrag(surface, 'dragover', dataTransfer, {
             clientX: point.centerX,
@@ -8885,11 +8897,12 @@
             report.hoverPrevented === true &&
             report.hoverDropEffect === 'copy' &&
             report.dropPrevented === true &&
-            report.rawFileCount === 1 &&
-            report.descriptors.length === 1 &&
+            report.rawFileCount === 2 &&
+            report.descriptors.length === 2 &&
             report.descriptors[0].name === 'drop.md' &&
             report.descriptors[0].size === 11 &&
-            report.statusText === '1 file selected';
+            report.descriptors[1].name === 'drop.json' &&
+            report.statusText === '2 files selected';
 
         return report;
     }

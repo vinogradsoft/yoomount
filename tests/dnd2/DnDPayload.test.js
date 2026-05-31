@@ -41,4 +41,28 @@ describe("DnDPayload", () => {
         });
     });
 
+    it("collects native files from DataTransfer items as well as files", () => {
+        let first = new File(["one"], "one.md", {type: "text/markdown"});
+        let second = new File(["two"], "two.json", {type: "application/json"});
+        let payload = createNativeFilesPayload({
+            types: ["Files"],
+            files: [first],
+            items: [{
+                kind: "file",
+                getAsFile() {
+                    return first;
+                }
+            }, {
+                kind: "file",
+                getAsFile() {
+                    return second;
+                }
+            }]
+        });
+
+        expect(payload.files).toEqual([first, second]);
+        expect(payload.fileCount).toBe(2);
+        expect(payload.descriptors.map((descriptor) => descriptor.name)).toEqual(["one.md", "two.json"]);
+    });
+
 });

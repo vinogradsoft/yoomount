@@ -757,6 +757,72 @@ describe("DragEngine", () => {
         expect(engine.currentDragged).toBeUndefined();
     });
 
+    it("prevents browser default when a native file payload is rejected", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let program = new NativeFilesDropZoneProgram();
+        let file = new File(["data"], "data.exe", {type: "application/octet-stream"});
+        let dataTransfer = {
+            types: ["Files"],
+            files: [file],
+            dropEffect: "copy"
+        };
+        let preventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "files";
+        dropzone.dataset.dndRole = "files";
+        dropzone.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 80,
+            width: 100,
+            height: 80
+        }));
+        root.appendChild(dropzone);
+
+        program.dropPayloadCondition = vi.fn(() => false);
+        program.dropPayload = vi.fn();
+        program.insertPayloadProhibitedFeedback = vi.fn();
+        program.removePayloadFeedback = vi.fn();
+
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "files" ? program : null;
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+            engine.drop.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(preventDefault).toHaveBeenCalled();
+        expect(dataTransfer.dropEffect).toBe("none");
+        expect(program.dropPayloadCondition).toHaveBeenCalled();
+        expect(program.insertPayloadProhibitedFeedback).toHaveBeenCalled();
+        expect(program.dropPayload).not.toHaveBeenCalled();
+    });
+
     it("prefers dnd role over dom role for dropzone component children", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");
