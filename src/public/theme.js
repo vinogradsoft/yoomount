@@ -1,5 +1,9 @@
 export {default as ThemeManager} from "../components/ui/ThemeManager";
-export {createRoleTemplate, getTemplateRoleSelector} from "../components/ui/RoleTemplate";
+export {
+    createDataRoleTemplate,
+    createRoleTemplate,
+    getTemplateRoleSelector
+} from "../components/ui/RoleTemplate";
 export {
     applyRuntimeThemeConfig,
     diagnoseRuntimeThemeConfig,

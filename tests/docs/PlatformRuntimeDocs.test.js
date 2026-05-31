@@ -41,6 +41,7 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("`selectedNodeId`");
         expect(contract).toContain("`viewportId`");
         expect(contract).toContain("`sendCommandTo(target, name, extra)`");
+        expect(contract).toContain("`createDataRoleTemplate`");
         expect(contract).toContain("`publish` descriptor с `family: \"command\"`");
         expect(contract).toContain("не создает fan-out route");
         expect(contract).toContain("`npm run smoke:external`");

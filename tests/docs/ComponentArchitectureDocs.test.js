@@ -31,6 +31,8 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`AuthorCounterDashboard`");
         expect(contract).toContain("`AuthorCounterDragProgram` / `AuthorCounterDropProgram`");
         expect(contract).toContain("`getRoleTarget(role)`");
+        expect(contract).toContain("`createDataRoleTemplate()`");
+        expect(contract).toContain("`createRoleTemplate()`");
         expect(contract).toContain("`requestRuntimeCommand(name, meta, fallback, options)`");
         expect(contract).toContain("`requestRuntimeIntent()`");
         expect(contract).toContain("transient preview command");

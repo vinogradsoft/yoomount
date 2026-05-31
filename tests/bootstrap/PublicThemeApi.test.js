@@ -11,6 +11,7 @@ describe("public theme API", () => {
     it("collects template replacement helpers under a dedicated namespace", () => {
         expect(typeof themeApi.ThemeManager).toBe("function");
         expect(typeof themeApi.createRoleTemplate).toBe("function");
+        expect(typeof themeApi.createDataRoleTemplate).toBe("function");
         expect(themeApi.applyRuntimeThemeConfig).toBe(bootstrapApi.applyRuntimeThemeConfig);
         expect(themeApi.diagnoseRuntimeThemeConfig).toBe(bootstrapApi.diagnoseRuntimeThemeConfig);
         expect(themeApi.normalizeRuntimeThemeConfig).toBe(bootstrapApi.normalizeRuntimeThemeConfig);
@@ -19,11 +20,38 @@ describe("public theme API", () => {
 
         expect(componentsApi.ThemeManager).toBeUndefined();
         expect(componentsApi.createRoleTemplate).toBeUndefined();
+        expect(componentsApi.createDataRoleTemplate).toBeUndefined();
         expect(componentsApi.getTemplateRoleSelector).toBeUndefined();
         expect(themeApi.getRuntimeThemePackNames()).toContain("studio");
         expect(themeApi.resolveRuntimeThemePackTemplateDescriptors("studio"))
             .toBe(themeApi.STUDIO_THEME_TEMPLATE_DESCRIPTORS);
         expect(themeApi.STUDIO_THEME_STYLE_HREF).toBe("/src/themes/studio/style.css");
+    });
+
+    it("creates role templates from data-ym-role markers for simple author templates", () => {
+        let template = themeApi.createDataRoleTemplate({
+            html: [
+                '<section data-ym-role="panel-root">',
+                '  <button data-ym-role="panel-action"></button>',
+                '</section>'
+            ].join(""),
+            roles: {
+                root: "panel-root",
+                action: "panel-action"
+            },
+            defaultRole: "root",
+            requiredRoles: ["action"]
+        });
+
+        expect(template.html).toContain('data-ym-role="panel-root"');
+        expect(template.roles).toEqual({
+            root: '[data-ym-role="panel-root"]',
+            action: '[data-ym-role="panel-action"]'
+        });
+        expect(template.defaultRole).toBe("root");
+        expect(template.requiredRoles).toEqual(["panel-action"]);
+        expect(Object.isFrozen(template.roles)).toBe(true);
+        expect(Object.isFrozen(template.requiredRoles)).toBe(true);
     });
 
     it("supports initialization-time component template replacement", () => {

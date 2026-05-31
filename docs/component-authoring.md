@@ -179,7 +179,7 @@ hardcoded `querySelector("[data-ym-role=...]")`. Тогда компонент �
 
 ```js
 getBuiltinRoleTemplate() {
-    return createRoleTemplate({
+    return createDataRoleTemplate({
         html: [
             '<section data-ym-role="panel-root">',
             '  <output data-ym-role="panel-value"></output>',
@@ -187,18 +187,20 @@ getBuiltinRoleTemplate() {
             '</section>'
         ].join(""),
         roles: {
-            root: '[data-ym-role="panel-root"]',
-            value: '[data-ym-role="panel-value"]',
-            action: '[data-ym-role="panel-action"]'
+            root: "panel-root",
+            value: "panel-value",
+            action: "panel-action"
         },
-        defaultRole: "root",
-        requiredRoles: ["panel-value", "panel-action"]
+        defaultRole: "root"
     });
 }
 ```
 
 Не завязывай поведение на случайные классы темы. Классы - визуальная часть,
-`data-ym-role` - контракт.
+`data-ym-role` - контракт. `createDataRoleTemplate()` подходит для обычного
+случая, где каждый role key соответствует одному `data-ym-role` marker.
+Для сложных selectors, например role + дополнительный attribute, используй
+низкоуровневый `createRoleTemplate()`.
 
 ## 8. Composite root знает только direct children
 

@@ -292,7 +292,9 @@ UI clicks call the root request helper, ordinary command messages use
 `requestRuntimeCommand()`, a transient preview command uses custom
 `requestRuntimeIntent()`, facts use `publishRuntimeFact()`, and DOM elements are
 resolved through `getRoleTarget(role)` against the active
-`ComponentUI`/`RoleTemplate`. It also defines tiny
+`ComponentUI`/`RoleTemplate`. Simple `data-ym-role` templates use
+`createDataRoleTemplate()`; complex selector contracts still use
+`createRoleTemplate()`. It also defines tiny
 `AuthorCounterDragProgram` / `AuthorCounterDropProgram` classes: drag permission
 and preview/drop checks stay in DnD programs, while the final `drop()` calls the
 root `requestSetValue()` helper instead of mutating DOM or model state directly.

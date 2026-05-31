@@ -4,7 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import Container from "../../src/components/Container.js";
 import AbstractModel from "../../src/components/AbstractModel.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
-import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
+import {createDataRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 import {createJobMessage} from "../../src/bus/BusJobMessage.js";
@@ -56,7 +56,7 @@ class AuthorCounterPanelUI extends ComponentUI {
     }
 
     getBuiltinRoleTemplate() {
-        return createRoleTemplate({
+        return createDataRoleTemplate({
             html: [
                 '<section class="author-counter" data-ym-role="counter-root">',
                 '  <output data-ym-role="counter-value"></output>',
@@ -64,12 +64,11 @@ class AuthorCounterPanelUI extends ComponentUI {
                 '</section>'
             ].join(""),
             roles: {
-                root: '[data-ym-role="counter-root"]',
-                value: '[data-ym-role="counter-value"]',
-                increment: '[data-ym-role="counter-increment"]'
+                root: "counter-root",
+                value: "counter-value",
+                increment: "counter-increment"
             },
-            defaultRole: "root",
-            requiredRoles: ["counter-value", "counter-increment"]
+            defaultRole: "root"
         });
     }
 
@@ -197,7 +196,7 @@ class AuthorCounterDashboardUI extends ComponentUI {
     }
 
     getBuiltinRoleTemplate() {
-        return createRoleTemplate({
+        return createDataRoleTemplate({
             html: [
                 '<section class="author-counter-dashboard" data-ym-role="dashboard-root">',
                 '  <div data-ym-role="dashboard-primary"></div>',
@@ -205,12 +204,11 @@ class AuthorCounterDashboardUI extends ComponentUI {
                 '</section>'
             ].join(""),
             roles: {
-                root: '[data-ym-role="dashboard-root"]',
-                primary: '[data-ym-role="dashboard-primary"]',
-                secondary: '[data-ym-role="dashboard-secondary"]'
+                root: "dashboard-root",
+                primary: "dashboard-primary",
+                secondary: "dashboard-secondary"
             },
-            defaultRole: "primary",
-            requiredRoles: ["dashboard-primary", "dashboard-secondary"]
+            defaultRole: "primary"
         });
     }
 

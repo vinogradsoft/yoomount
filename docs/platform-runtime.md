@@ -280,7 +280,7 @@ replacement map: если тема объявлена, старые глобал
 их. Если theme config отсутствует, ручная инициализация `ThemeManager` перед
 bootstrap сохраняется. Публичный runtime вход для авторов приложений -
 `Yoomount.theme`; там доступны `ThemeManager`, `createRoleTemplate`,
-diagnostics и built-in pack resolver. Template replacement применяется до
+`createDataRoleTemplate`, diagnostics и built-in pack resolver. Template replacement применяется до
 создания frame/layout, поэтому действует и на компоненты, которые появляются
 глубже из `layout.children` или component state, например `Slot` из
 `Palettes.state.slots`. `issues` является плоским нормализованным списком

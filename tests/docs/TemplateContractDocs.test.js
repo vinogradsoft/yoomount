@@ -52,6 +52,7 @@ describe("Template contract docs", () => {
 
         expect(contract).toContain("Yoomount.theme.ThemeManager");
         expect(contract).toContain("Yoomount.theme.createRoleTemplate");
+        expect(contract).toContain("createDataRoleTemplate");
         expect(contract).toContain("Yoomount.theme.applyRuntimeThemeConfig");
         expect(contract).toContain("Yoomount.theme.diagnoseRuntimeThemeConfig");
         expect(contract).toContain('"templatePack": "studio"');
