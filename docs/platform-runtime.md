@@ -1965,8 +1965,11 @@ Popup может быть прикреплен к UI-элементу для п�
 - product shell не должен быть hardcoded редакторским workbench-ом: альтернативный
   layout может собрать `Frame` без `MenuBar`, с `SplitPane`, несколькими
   независимыми `TabbedPane` и inspector panels через тот же `layout.children`
-- ближайший продуктовый фокус - внешний desktop markdown/Monaco host поверх
-  `ExternalPluginHost` lifecycle context; React/Monaco не должны становиться
-  hardcoded core dependency
+- desktop markdown/Monaco reference-срез считать baseline-ом поверх
+  `ExternalPluginHost` lifecycle context: `npm run smoke:markdown` закрепляет
+  `TabbedPane -> EditorShell -> ExternalPluginHost -> Monaco wrapper`,
+  multi-instance routing, ownerContext resource update и save-request command;
+  реальные изменения дальше должны идти от desktop app integration, при этом
+  React/Monaco не должны становиться hardcoded core dependency
 - DnD вести отдельным контрактом (`docs/dnd-contract.md`), не смешивая pointer
   noise с plugin runtime/replay

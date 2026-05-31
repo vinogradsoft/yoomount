@@ -47,6 +47,8 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("не создает fan-out route");
         expect(contract).toContain("`npm run smoke:external`");
         expect(contract).toContain("`npm run smoke:markdown`");
+        expect(contract).toContain("desktop markdown/Monaco reference-срез считать baseline");
+        expect(contract).toContain("multi-instance routing");
         expect(contract).toContain("`TabbedPane -> EditorShell -> ExternalPluginHost -> Monaco wrapper`");
         expect(contract).toContain("Не использовать в wrapper-е");
         expect(contract).toContain("обход component parent tree");
