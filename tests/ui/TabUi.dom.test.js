@@ -50,7 +50,12 @@ describe("Tab UI", () => {
         expect(root.getAttribute("data-ym-state-closable")).toBe(null);
         expect(root.querySelector("[data-ym-role=\"tab-title\"]").innerHTML).toBe("Alpha");
         expect(root.querySelector("[data-ym-role=\"tab-icon\"]").innerHTML).toContain("data-icon=\"alpha\"");
-        expect(root.querySelector("[data-ym-role=\"tab-close-trigger\"]").style.display).toBe("none");
+        let closeTrigger = root.querySelector("[data-ym-role=\"tab-close-trigger\"]");
+        expect(closeTrigger.style.display).toBe("flex");
+        expect(closeTrigger.style.visibility).toBe("hidden");
+        expect(closeTrigger.style.pointerEvents).toBe("none");
+        expect(closeTrigger.getAttribute("aria-hidden")).toBe("true");
+        expect(closeTrigger.getAttribute("tabindex")).toBe("-1");
     });
 
     it("emits action events from the close trigger only when the tab is closable and enabled", () => {
@@ -153,15 +158,20 @@ describe("TabContainer UI", () => {
             .querySelector("[data-ym-role=\"tab-close-trigger\"]");
 
         expect(closeTrigger.style.display).toBe("flex");
+        expect(closeTrigger.style.visibility).toBe("visible");
 
         tabContainer.setCloseMode("locked");
-        expect(closeTrigger.style.display).toBe("none");
+        expect(closeTrigger.style.display).toBe("flex");
+        expect(closeTrigger.style.visibility).toBe("hidden");
+        expect(closeTrigger.style.pointerEvents).toBe("none");
 
         closeTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         expect(closeRequests).toEqual([]);
 
         tabContainer.setCloseMode("closable");
         expect(closeTrigger.style.display).toBe("flex");
+        expect(closeTrigger.style.visibility).toBe("visible");
+        expect(closeTrigger.style.pointerEvents).toBe("");
 
         closeTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
         expect(closeRequests).toEqual(["ctx-a"]);

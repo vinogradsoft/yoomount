@@ -91,10 +91,24 @@ export default class TabUI extends ToolUI {
             return;
         }
         if (closable) {
-            closeEl.css('display', 'flex');
+            closeEl.css({
+                display: 'flex',
+                visibility: 'visible',
+                pointerEvents: ''
+            });
+            closeEl.removeAttr('aria-hidden');
+            closeEl.removeAttr('tabindex');
+            closeEl.removeAttr('disabled');
             setStateFlag(html, "closable", true);
         } else {
-            closeEl.css('display', 'none');
+            closeEl.css({
+                display: 'flex',
+                visibility: 'hidden',
+                pointerEvents: 'none'
+            });
+            closeEl.attr('aria-hidden', 'true');
+            closeEl.attr('tabindex', '-1');
+            closeEl.attr('disabled', 'disabled');
             setStateFlag(html, "closable", false);
         }
     }
