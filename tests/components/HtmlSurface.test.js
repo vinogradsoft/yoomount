@@ -59,10 +59,14 @@ describe("HtmlSurface", () => {
                 documentHtml: '<article data-ym-node-id="card">Card</article>',
                 selectedNodeId: "card",
                 viewportId: "canvas",
-                resourceUri: "page:/landing"
+                resourceUri: "page:/landing",
+                allowScripts: true
             }
         }));
 
+        expect(surface.allowsScripts()).toBe(true);
+        expect(getFrame(surface).getAttribute("sandbox")).toBe("allow-same-origin allow-scripts");
+        expect(surface.toConfig().state.allowScripts).toBe(true);
         expect(surface.getSelectedNodeId()).toBe("card");
         expect(surface.getSelectionDescriptor()).toEqual({
             nodeId: "card",
@@ -81,6 +85,22 @@ describe("HtmlSurface", () => {
             viewportId: "canvas",
             resourceUri: "page:/landing"
         });
+    });
+
+    it("keeps iframe scripts sandboxed unless explicitly enabled", () => {
+        let surface = new HtmlSurface({
+            documentHtml: '<main><script>window.__ran = true;</script></main>'
+        });
+        let frame = getFrame(surface);
+
+        expect(surface.allowsScripts()).toBe(false);
+        expect(frame.getAttribute("sandbox")).toBe("allow-same-origin");
+        expect(surface.toConfig().state.allowScripts).toBeUndefined();
+
+        expect(surface.setAllowScripts(true)).toBe(true);
+        expect(surface.allowsScripts()).toBe(true);
+        expect(frame.getAttribute("sandbox")).toBe("allow-same-origin allow-scripts");
+        expect(surface.toConfig().state.allowScripts).toBe(true);
     });
 
     it("describes selected html nodes without exposing iframe DOM", () => {

@@ -35,6 +35,7 @@ export {default as HtmlSurfaceModel} from "../components/HtmlSurfaceModel";
 export {
     createHtmlSurfaceNodeDescriptor,
     createHtmlSurfaceStateConfig,
+    normalizeHtmlSurfaceAllowScripts,
     normalizeHtmlSurfaceNodeId,
     normalizeHtmlSurfaceText
 } from "../components/HtmlSurfaceModel";

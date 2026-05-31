@@ -369,11 +369,14 @@ Interaction roles:
 - `selection -> [data-ym-role="html-surface-selection"]`
 
 `HtmlSurface` owns `documentHtml`, `selectedNodeId`, `viewportId` and
-`resourceUri` in its model. The iframe document and selection rectangle are UI
-projection, not component children and not domain state. Template replacement
-may change wrappers and visual treatment, but must keep the iframe and overlay
-markers so UI click handling can translate DOM selection into semantic runtime
-messages.
+`resourceUri` in its model. `allowScripts` controls the iframe sandbox: by
+default scripts inside `documentHtml` are blocked and the iframe keeps
+`sandbox="allow-same-origin"`; trusted previews may set `allowScripts: true` to
+render with `sandbox="allow-same-origin allow-scripts"`. The iframe document and
+selection rectangle are UI projection, not component children and not domain
+state. Template replacement may change wrappers and visual treatment, but must
+keep the iframe and overlay markers so UI click handling can translate DOM
+selection into semantic runtime messages.
 
 HTML nodes inside the iframe are identified by stable `data-ym-node-id`
 attributes. Pointer/click handling stays local to the UI; the root component

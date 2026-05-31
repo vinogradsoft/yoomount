@@ -84,6 +84,17 @@ function clearElementVisual(element) {
     element.removeAttribute("data-ym-selected-node-id");
 }
 
+function createSandboxValue(component) {
+    let tokens = ["allow-same-origin"];
+    let allowScripts = component != null && typeof component.allowsScripts === "function"
+        ? component.allowsScripts()
+        : false;
+    if (allowScripts === true) {
+        tokens.push("allow-scripts");
+    }
+    return tokens.join(" ");
+}
+
 var ui = null;
 export default class HtmlSurfaceUI extends ComponentUI {
 
@@ -157,6 +168,7 @@ export default class HtmlSurfaceUI extends ComponentUI {
             : null;
 
         this.syncRootState(root, selectedNodeId, viewportId, resourceUri);
+        this.syncSandbox(component, frame);
         this.syncFrameContent(component, frame, component.getDocumentHtml());
         this.syncSelectionOverlay(component);
     }
@@ -179,6 +191,19 @@ export default class HtmlSurfaceUI extends ComponentUI {
         } else {
             root.removeAttribute("data-ym-resource-uri");
         }
+    }
+
+    syncSandbox(component, frame) {
+        if (!(frame instanceof HTMLIFrameElement)) {
+            return false;
+        }
+
+        let sandbox = createSandboxValue(component);
+        if (frame.getAttribute("sandbox") === sandbox) {
+            return false;
+        }
+        frame.setAttribute("sandbox", sandbox);
+        return true;
     }
 
     syncFrameContent(component, frame, documentHtml) {

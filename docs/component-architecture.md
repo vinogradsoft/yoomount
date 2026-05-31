@@ -345,8 +345,8 @@ Current useful root components expose these public API groups:
   `cancelCellEdit()`
 - `HtmlSurface`: `setDocumentHtml()`, `getNodeDescriptorById()`,
   `getSelectedNodeDescriptor()`, `getSelectionDescriptor()`, `selectNodeById()`,
-  `clearSelection()`, `requestSelectNode()`, `requestClearSelection()`,
-  `publishSelectionChanged()`
+  `clearSelection()`, `setAllowScripts()`, `allowsScripts()`,
+  `requestSelectNode()`, `requestClearSelection()`, `publishSelectionChanged()`
 - `HtmlSelectionInspector`: `setSelectionDescriptor()`,
   `getSelectionDescriptor()`, `getSelectedNodeDescriptor()`,
   `clearSelectionDescriptor()`

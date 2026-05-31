@@ -4,6 +4,7 @@ import HtmlSurfaceUI from "./ui/HtmlSurfaceUI";
 import HtmlSurfaceModel, {
     createHtmlSurfaceNodeDescriptor,
     createHtmlSurfaceStateConfig,
+    normalizeHtmlSurfaceAllowScripts,
     normalizeHtmlSurfaceNodeId,
     normalizeHtmlSurfaceText
 } from "./HtmlSurfaceModel";
@@ -95,6 +96,20 @@ export default class HtmlSurface extends Container {
         return model != null && typeof model.getResourceUri === "function"
             ? model.getResourceUri()
             : null;
+    }
+
+    setAllowScripts(allowScripts = false) {
+        let model = this.getModel();
+        return model != null && typeof model.setAllowScripts === "function"
+            ? model.setAllowScripts(allowScripts)
+            : false;
+    }
+
+    allowsScripts() {
+        let model = this.getModel();
+        return model != null && typeof model.allowsScripts === "function"
+            ? model.allowsScripts()
+            : false;
     }
 
     canSelectNodeById(nodeId) {
@@ -210,6 +225,9 @@ export default class HtmlSurface extends Container {
             resourceUri: Object.prototype.hasOwnProperty.call(state, "resourceUri")
                 ? state.resourceUri
                 : this.getResourceUri(),
+            allowScripts: Object.prototype.hasOwnProperty.call(state, "allowScripts")
+                ? normalizeHtmlSurfaceAllowScripts(state.allowScripts)
+                : this.allowsScripts(),
             selectedNodeId: Object.prototype.hasOwnProperty.call(state, "selectedNodeId")
                 ? state.selectedNodeId
                 : this.getSelectedNodeId()

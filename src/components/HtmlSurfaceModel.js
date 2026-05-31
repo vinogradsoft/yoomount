@@ -32,6 +32,10 @@ export function normalizeHtmlSurfaceText(value) {
         : null;
 }
 
+export function normalizeHtmlSurfaceAllowScripts(value) {
+    return value === true;
+}
+
 function createHtmlDocumentFromText(documentHtml = "") {
     let html = normalizeHtmlSurfaceText(documentHtml);
     if (html == null) {
@@ -161,6 +165,13 @@ export function createHtmlSurfaceStateConfig(model = null) {
         result.resourceUri = resourceUri;
     }
 
+    let allowScripts = typeof model.allowsScripts === "function"
+        ? model.allowsScripts()
+        : normalizeHtmlSurfaceAllowScripts(model.allowScripts);
+    if (allowScripts === true) {
+        result.allowScripts = true;
+    }
+
     return Object.keys(result).length > 0 ? result : null;
 }
 
@@ -172,6 +183,7 @@ export default class HtmlSurfaceModel {
         this.selectedNodeId = null;
         this.viewportId = null;
         this.resourceUri = null;
+        this.allowScripts = false;
         this.applyState(state, {silent: true});
     }
 
@@ -265,6 +277,27 @@ export default class HtmlSurfaceModel {
         return this.resourceUri;
     }
 
+    setAllowScripts(allowScripts = false, {silent = false} = {}) {
+        let normalized = normalizeHtmlSurfaceAllowScripts(allowScripts);
+        if (this.allowScripts === normalized) {
+            return false;
+        }
+
+        let oldValue = this.allowScripts;
+        this.allowScripts = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldAllowScripts: oldValue,
+                allowScripts: normalized
+            }, "ALLOW_SCRIPTS_CHANGED");
+        }
+        return true;
+    }
+
+    allowsScripts() {
+        return this.allowScripts === true;
+    }
+
     selectNodeById(nodeId, {silent = false} = {}) {
         let normalized = normalizeHtmlSurfaceNodeId(nodeId);
         if (normalized == null || this.selectedNodeId === normalized) {
@@ -316,6 +349,9 @@ export default class HtmlSurfaceModel {
         }
         if (hasOwn(state, "resourceUri")) {
             changed = this.setResourceUri(state.resourceUri, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "allowScripts")) {
+            changed = this.setAllowScripts(state.allowScripts, {silent: true}) || changed;
         }
         if (hasOwn(state, "selectedNodeId")) {
             let selectedNodeId = normalizeHtmlSurfaceNodeId(state.selectedNodeId);

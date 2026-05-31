@@ -3848,6 +3848,9 @@
             clearRequestObserved: clearRequestObserved,
             rootSelectionAfterClick: rootSelectionAfterClick,
             overlaySelectionNodeId: overlaySelectionNodeId,
+            frameSandbox: frame instanceof HTMLIFrameElement
+                ? frame.getAttribute('sandbox')
+                : null,
             descriptorNodeId: selectionDescriptorAfterClick != null
                 ? selectionDescriptorAfterClick.nodeId
                 : null,
@@ -3917,6 +3920,7 @@
             report.clearRequestObserved === true &&
             report.rootSelectionAfterClick === 'features' &&
             report.overlaySelectionNodeId === 'features' &&
+            report.frameSandbox === 'allow-same-origin allow-scripts' &&
             report.descriptorNodeId === 'features' &&
             report.descriptorNodeTagName === 'section' &&
             Array.isArray(report.descriptorNodePath) &&

@@ -423,6 +423,11 @@ Page-builder/iframe wrappers используют тот же путь для т
 `resourceUri` в модели, локально обрабатывает iframe pointer/click в UI, а в
 runtime публикует только semantic `HTML_SURFACE_SELECT_NODE`,
 `HTML_SURFACE_CLEAR_SELECTION` и `HTML_SURFACE_SELECTION_CHANGED`.
+По умолчанию iframe блокирует скрипты (`sandbox="allow-same-origin"`). Для
+доверенного preview можно включить `state.allowScripts: true`, тогда sandbox
+становится `allow-same-origin allow-scripts`; это убирает browser error
+`Blocked script execution ... allow-scripts`, но должно использоваться только
+для доверенного HTML.
 Selection fact несет не только ids, но и generic node descriptor:
 `nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`, `path`.
 Inspector/settings plugins должны читать эти данные через root API или fact meta,

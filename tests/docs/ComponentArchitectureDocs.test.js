@@ -120,6 +120,8 @@ describe("Component architecture docs", () => {
             "getNodeDescriptorById",
             "getSelectedNodeDescriptor",
             "getSelectionDescriptor",
+            "setAllowScripts",
+            "allowsScripts",
             "requestSelectNode",
             "requestClearSelection",
             "publishSelectionChanged"
