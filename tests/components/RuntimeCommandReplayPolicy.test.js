@@ -43,6 +43,7 @@ import ListTransportAdapter from "../../src/components/transport/ListTransportAd
 import HtmlSurface from "../../src/components/HtmlSurface.js";
 import {
     HTML_SURFACE_CLEAR_SELECTION,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECT_NODE,
     HTML_SURFACE_SELECTION_CHANGED
 } from "../../src/components/HtmlSurfaceIntentNames.js";
@@ -411,6 +412,8 @@ describe("runtime command replay policy", () => {
         expect(replayAllowlist).toContain(HTML_SURFACE_SELECT_NODE);
         expect(recordAllowlist).toContain(HTML_SURFACE_CLEAR_SELECTION);
         expect(replayAllowlist).toContain(HTML_SURFACE_CLEAR_SELECTION);
+        expect(recordAllowlist).toContain(HTML_SURFACE_PATCH_NODE_ATTRIBUTES);
+        expect(replayAllowlist).toContain(HTML_SURFACE_PATCH_NODE_ATTRIBUTES);
         expect(recordAllowlist).not.toContain(HTML_SURFACE_SELECTION_CHANGED);
         expect(replayAllowlist).not.toContain(HTML_SURFACE_SELECTION_CHANGED);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
@@ -2757,13 +2760,14 @@ describe("runtime command replay policy", () => {
             pluginId: "HtmlSurface",
             instanceId: "pageSurface"
         };
+        let initialHtml = [
+            '<main>',
+            '  <section data-ym-node-id="intro">Intro</section>',
+            '  <section data-ym-node-id="hero">Hero</section>',
+            '</main>'
+        ].join("");
         let surface = new HtmlSurface({
-            documentHtml: [
-                '<main>',
-                '  <section data-ym-node-id="intro">Intro</section>',
-                '  <section data-ym-node-id="hero">Hero</section>',
-                '</main>'
-            ].join(""),
+            documentHtml: initialHtml,
             selectedNodeId: "intro",
             viewportId: "preview",
             resourceUri: "page:/landing"
@@ -2776,12 +2780,19 @@ describe("runtime command replay policy", () => {
         registerRuntimeParticipant(bus, new HtmlSurfaceTransportAdapter(surface));
 
         expect(surface.requestSelectNode("hero")).toBe(true);
+        expect(surface.requestPatchNodeAttributes("hero", {
+            set: {
+                "data-component": "promo"
+            },
+            remove: []
+        })).toBe(true);
         expect(surface.requestClearSelection()).toBe(true);
         flushBus(bus);
 
         let records = bus.getRecordReplayLog() || [];
         expect(records.map((record) => record.normalizedName)).toEqual([
             HTML_SURFACE_SELECT_NODE,
+            HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
             HTML_SURFACE_CLEAR_SELECTION
         ]);
         expect(records[0]).toMatchObject({
@@ -2808,7 +2819,7 @@ describe("runtime command replay policy", () => {
         });
         expect(records[1]).toMatchObject({
             phase: "send",
-            normalizedName: HTML_SURFACE_CLEAR_SELECTION,
+            normalizedName: HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
             family: "command",
             room: "workspace.page.surface",
             semanticKind: "semantic",
@@ -2816,6 +2827,34 @@ describe("runtime command replay policy", () => {
             replayable: true
         });
         expect(records[1].raw.body).toMatchObject({
+            name: HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
+            family: "command",
+            room: "workspace.page.surface",
+            semantic: "semantic",
+            meta: {
+                target: target,
+                source: target,
+                nodeId: "hero",
+                patch: {
+                    set: {
+                        "data-component": "promo"
+                    },
+                    remove: []
+                },
+                viewportId: "preview",
+                resourceUri: "page:/landing"
+            }
+        });
+        expect(records[2]).toMatchObject({
+            phase: "send",
+            normalizedName: HTML_SURFACE_CLEAR_SELECTION,
+            family: "command",
+            room: "workspace.page.surface",
+            semanticKind: "semantic",
+            recordable: true,
+            replayable: true
+        });
+        expect(records[2].raw.body).toMatchObject({
             name: HTML_SURFACE_CLEAR_SELECTION,
             family: "command",
             room: "workspace.page.surface",
@@ -2832,6 +2871,7 @@ describe("runtime command replay policy", () => {
         bus.setRecorderConfig({
             enabled: false
         });
+        surface.setDocumentHtml(initialHtml);
         surface.selectNodeById("intro");
 
         let result = await replayBusRecords(bus, records);
@@ -2840,16 +2880,19 @@ describe("runtime command replay policy", () => {
         expect(result.ok).toBe(true);
         expect(result.preflight.ok).toBe(true);
         expect(result.preflight.skipped).toEqual([]);
-        expect(result.preflight.replayableCount).toBe(2);
+        expect(result.preflight.replayableCount).toBe(3);
         expect(result.replayedNames).toEqual([
             HTML_SURFACE_SELECT_NODE,
+            HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
             HTML_SURFACE_CLEAR_SELECTION
         ]);
         expect(result.preflight.routeDiagnostics.map((entry) => entry.routeSummary.owner)).toEqual([
             target,
+            target,
             target
         ]);
         expect(surface.getSelectedNodeId()).toBe(null);
+        expect(surface.getNodeDescriptorById("hero").attributes["data-component"]).toBe("promo");
     });
 
     it("records and replays tree selection, toggle, and update intents", async () => {

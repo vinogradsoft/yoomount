@@ -27,6 +27,12 @@ import {
     LIST_UPDATE_ITEM
 } from "../components/ListIntentNames";
 import {
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES
+} from "../components/HtmlSurfaceIntentNames";
+import {
+    normalizeHtmlSurfaceAttributePatch
+} from "../components/HtmlSurfaceModel";
+import {
     MODAL_DIALOG_CLOSE,
     MODAL_DIALOG_OPEN,
     MODAL_DIALOG_SELECT_CONTENT,
@@ -447,6 +453,18 @@ function validateTableUpdateCellCommand(item = null) {
         : `${TABLE_UPDATE_CELL} replay metadata must use rowId+columnId+value`;
 }
 
+function validateHtmlSurfacePatchNodeAttributesCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, HTML_SURFACE_PATCH_NODE_ATTRIBUTES);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    return typeof meta.nodeId === "string" && normalizeHtmlSurfaceAttributePatch(meta.patch) != null
+        ? null
+        : `${HTML_SURFACE_PATCH_NODE_ATTRIBUTES} replay metadata must use nodeId+patch`;
+}
+
 function validateModalDialogMetaOnlyCommand(item = null, commandName = "ModalDialog command") {
     return validateMetaOnlyCommand(item, commandName);
 }
@@ -558,6 +576,7 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [TREE_UPDATE_NODE]: validateTreeUpdateNodeCommand,
     [TABLE_SELECT_CELL]: (item) => validateTableCellCommand(item, TABLE_SELECT_CELL),
     [TABLE_UPDATE_CELL]: validateTableUpdateCellCommand,
+    [HTML_SURFACE_PATCH_NODE_ATTRIBUTES]: validateHtmlSurfacePatchNodeAttributesCommand,
     [MODAL_DIALOG_OPEN]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_OPEN),
     [MODAL_DIALOG_CLOSE]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_CLOSE),
     [MODAL_DIALOG_SET_CONTENT]: (item) => validateModalDialogMetaOnlyCommand(item, MODAL_DIALOG_SET_CONTENT),

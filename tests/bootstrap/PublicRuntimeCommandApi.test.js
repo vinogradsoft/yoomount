@@ -143,6 +143,21 @@ describe("public runtime command API", () => {
         expect(typeof api.components.createHtmlSurfaceNodeDescriptor).toBe("function");
         expect(api.components.normalizeHtmlSurfaceAllowScripts(true)).toBe(true);
         expect(api.components.normalizeHtmlSurfaceAllowScripts("true")).toBe(false);
+        expect(api.components.HTML_SURFACE_PATCH_NODE_ATTRIBUTES).toBe("HTML_SURFACE_PATCH_NODE_ATTRIBUTES");
+        expect(api.components.HTML_SURFACE_COMMANDS.PATCH_NODE_ATTRIBUTES).toBe("HTML_SURFACE_PATCH_NODE_ATTRIBUTES");
+        expect(api.components.normalizeHtmlSurfaceAttributeName("data-component")).toBe("data-component");
+        expect(api.components.normalizeHtmlSurfaceAttributeName("data-ym-node-id")).toBe(null);
+        expect(api.components.normalizeHtmlSurfaceAttributePatch({
+            set: {
+                "data-component": "promo"
+            },
+            remove: ["class"]
+        })).toEqual({
+            set: {
+                "data-component": "promo"
+            },
+            remove: ["class"]
+        });
         expect(typeof api.components.HtmlSelectionInspector).toBe("function");
         expect(typeof api.components.normalizeHtmlSelectionDescriptor).toBe("function");
         expect(api.components.TABBED_PANE_CLOSE_MODE_CLOSABLE).toBe("closable");

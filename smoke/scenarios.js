@@ -3769,6 +3769,86 @@
             timeoutMs: 6000,
             label: 'HtmlSurface inspector selection fact'
         });
+        let bus = runtime && typeof runtime.getBus === 'function'
+            ? runtime.getBus()
+            : null;
+        let sender = bus != null && typeof bus.getSender === 'function'
+            ? bus.getSender()
+            : null;
+        let patchCommandSent = false;
+        if (sender != null && typeof sender.sendMessage === 'function') {
+            sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: 'HTML_SURFACE_PATCH_NODE_ATTRIBUTES',
+                    family: 'command',
+                    room: 'workspace.page.surface',
+                    meta: {
+                        target: SURFACE_TARGET,
+                        nodeId: 'features',
+                        patch: {
+                            set: {
+                                'data-component': 'feature-list'
+                            },
+                            remove: []
+                        }
+                    },
+                    priority: 1
+                }
+            });
+            patchCommandSent = true;
+        }
+        let patchedDescriptorAfterPatch = await waitFor(function () {
+            let descriptor = surface != null && typeof surface.getNodeDescriptorById === 'function'
+                ? surface.getNodeDescriptorById('features')
+                : null;
+            return descriptor != null &&
+                descriptor.attributes != null &&
+                descriptor.attributes['data-component'] === 'feature-list'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface attribute patch descriptor'
+        });
+        let patchedFrameState = await waitFor(function () {
+            let frameDocumentRef = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
+            let node = frameDocumentRef != null
+                ? frameDocumentRef.querySelector('[data-ym-node-id="features"]')
+                : null;
+            let frameAttribute = node instanceof Element
+                ? node.getAttribute('data-component')
+                : null;
+            let srcdoc = frame instanceof HTMLIFrameElement
+                ? frame.getAttribute('srcdoc')
+                : null;
+            let srcdocContainsPatch = typeof srcdoc === 'string' &&
+                srcdoc.indexOf('data-component="feature-list"') !== -1;
+            return frameAttribute === 'feature-list' || srcdocContainsPatch === true
+                ? {
+                    frameAttribute: frameAttribute,
+                    srcdocContainsPatch: srcdocContainsPatch
+                }
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface attribute patch iframe'
+        });
+        let inspectorSelectionAfterPatch = await waitFor(function () {
+            let descriptor = inspector != null && typeof inspector.getSelectionDescriptor === 'function'
+                ? inspector.getSelectionDescriptor()
+                : null;
+            return descriptor != null &&
+                descriptor.nodeId === 'features' &&
+                descriptor.nodeDescriptor != null &&
+                descriptor.nodeDescriptor.attributes != null &&
+                descriptor.nodeDescriptor.attributes['data-component'] === 'feature-list'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface inspector attribute patch fact'
+        });
         let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
         let emptyTarget = frameDocument != null
             ? frameDocument.querySelector('main') || frameDocument.body || frameDocument
@@ -3877,6 +3957,22 @@
                 inspectorSelectionAfterClick.nodeDescriptor != null
                 ? inspectorSelectionAfterClick.nodeDescriptor.path
                 : null,
+            patchCommandSent: patchCommandSent === true,
+            patchedDescriptorAttribute: patchedDescriptorAfterPatch != null &&
+                patchedDescriptorAfterPatch.attributes != null
+                ? patchedDescriptorAfterPatch.attributes['data-component']
+                : null,
+            patchedFrameAttribute: patchedFrameState != null
+                ? patchedFrameState.frameAttribute
+                : null,
+            patchedFrameSrcdocContainsPatch: patchedFrameState != null
+                ? patchedFrameState.srcdocContainsPatch
+                : false,
+            inspectorPatchedAttribute: inspectorSelectionAfterPatch != null &&
+                inspectorSelectionAfterPatch.nodeDescriptor != null &&
+                inspectorSelectionAfterPatch.nodeDescriptor.attributes != null
+                ? inspectorSelectionAfterPatch.nodeDescriptor.attributes['data-component']
+                : null,
             selectedAfterClear: selectedAfterClear === '__cleared__' ? null : selectedAfterClear,
             inspectorNodeIdAfterClear: inspectorSelectionAfterClear != null
                 ? inspectorSelectionAfterClear.nodeId
@@ -3931,6 +4027,11 @@
             report.inspectorNodeTagName === 'section' &&
             Array.isArray(report.inspectorNodePath) &&
             report.inspectorNodePath.join('/') === 'features' &&
+            report.patchCommandSent === true &&
+            report.patchedDescriptorAttribute === 'feature-list' &&
+            (report.patchedFrameAttribute === 'feature-list' ||
+                report.patchedFrameSrcdocContainsPatch === true) &&
+            report.inspectorPatchedAttribute === 'feature-list' &&
             report.selectedAfterClear == null &&
             report.inspectorNodeIdAfterClear == null &&
             report.inspectorPreviousNodeIdAfterClear === 'features' &&

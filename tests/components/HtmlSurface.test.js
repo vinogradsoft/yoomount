@@ -6,6 +6,7 @@ import {
     HTML_SURFACE_CLEAR_SELECTION,
     HTML_SURFACE_COMMAND_FAMILY,
     HTML_SURFACE_FACT_FAMILY,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECT_NODE,
     HTML_SURFACE_SELECTION_CHANGED
 } from "../../src/components/HtmlSurfaceIntentNames.js";
@@ -132,6 +133,69 @@ describe("HtmlSurface", () => {
         expect(surface.getNodeDescriptorById("missing")).toBe(null);
     });
 
+    it("patches html node attributes through root api and keeps node identity stable", () => {
+        let surface = new HtmlSurface({
+            documentHtml: [
+                '<main>',
+                '<section data-ym-node-id="hero" class="old" data-old="yes">Hero</section>',
+                '</main>'
+            ].join("")
+        });
+        let sent = [];
+        surface.setRuntimeContract({
+            pluginId: "HtmlSurface",
+            instanceId: "mainSurface",
+            room: "workspace.page"
+        });
+        surface.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(surface.selectNodeById("hero")).toBe(true);
+        sent.length = 0;
+
+        expect(surface.patchNodeAttributes("hero", {
+            set: {
+                class: "new",
+                "data-component": "promo",
+                "data-ym-node-id": "broken"
+            },
+            remove: ["data-old"]
+        })).toBe(true);
+        expect(surface.getSelectedNodeDescriptor()).toMatchObject({
+            nodeId: "hero",
+            attributes: {
+                class: "new",
+                "data-component": "promo",
+                "data-ym-node-id": "hero"
+            }
+        });
+        expect(surface.getSelectedNodeDescriptor().attributes["data-old"]).toBeUndefined();
+        expect(getFrame(surface).getAttribute("srcdoc")).toContain('data-component="promo"');
+        expect(getFrame(surface).getAttribute("srcdoc")).not.toContain('data-old="yes"');
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0].body).toMatchObject({
+            name: HTML_SURFACE_SELECTION_CHANGED,
+            family: HTML_SURFACE_FACT_FAMILY,
+            room: "workspace.page",
+            meta: {
+                nodeId: "hero",
+                previousNodeId: "hero",
+                nodeDescriptor: {
+                    attributes: {
+                        class: "new",
+                        "data-component": "promo",
+                        "data-ym-node-id": "hero"
+                    }
+                }
+            }
+        });
+    });
+
     it("sends semantic runtime commands for selection requests", () => {
         let surface = new HtmlSurface({
             documentHtml: '<main><section data-ym-node-id="hero">Hero</section></main>',
@@ -154,8 +218,13 @@ describe("HtmlSurface", () => {
         expect(surface.requestSelectNode("hero")).toBe(true);
         expect(surface.getSelectedNodeId()).toBe(null);
         expect(surface.requestClearSelection()).toBe(true);
+        expect(surface.requestPatchNodeAttributes("hero", {
+            set: {
+                "data-component": "promo"
+            }
+        })).toBe(true);
 
-        expect(sent).toHaveLength(2);
+        expect(sent).toHaveLength(3);
         expect(sent[0].body).toMatchObject({
             name: HTML_SURFACE_SELECT_NODE,
             family: HTML_SURFACE_COMMAND_FAMILY,
@@ -189,6 +258,26 @@ describe("HtmlSurface", () => {
             meta: {
                 viewportId: "preview",
                 resourceUri: "page:/home",
+                target: {
+                    pluginId: "HtmlSurface",
+                    instanceId: "mainSurface"
+                }
+            }
+        });
+        expect(sent[2].body).toMatchObject({
+            name: HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
+            family: HTML_SURFACE_COMMAND_FAMILY,
+            room: "workspace.page",
+            semantic: "semantic",
+            transient: false,
+            meta: {
+                nodeId: "hero",
+                patch: {
+                    set: {
+                        "data-component": "promo"
+                    },
+                    remove: []
+                },
                 target: {
                     pluginId: "HtmlSurface",
                     instanceId: "mainSurface"

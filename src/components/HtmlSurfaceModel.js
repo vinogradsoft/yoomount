@@ -36,6 +36,69 @@ export function normalizeHtmlSurfaceAllowScripts(value) {
     return value === true;
 }
 
+export function normalizeHtmlSurfaceAttributeName(value) {
+    if (typeof value !== "string" || value.length < 1) {
+        return null;
+    }
+
+    let normalized = value.trim();
+    if (normalized.length < 1 || normalized === "data-ym-node-id") {
+        return null;
+    }
+
+    return /^[^\s"'<>/=]+$/.test(normalized)
+        ? normalized
+        : null;
+}
+
+export function normalizeHtmlSurfaceAttributePatch(patch = null) {
+    if (patch == null || typeof patch !== "object" || Array.isArray(patch)) {
+        return null;
+    }
+
+    let set = {};
+    let remove = [];
+    let removeMap = new Set();
+
+    if (patch.set != null && typeof patch.set === "object" && !Array.isArray(patch.set)) {
+        for (let key of Object.getOwnPropertyNames(patch.set)) {
+            let name = normalizeHtmlSurfaceAttributeName(key);
+            if (name == null) {
+                continue;
+            }
+            let value = patch.set[key];
+            if (value == null) {
+                if (!removeMap.has(name)) {
+                    remove.push(name);
+                    removeMap.add(name);
+                }
+                continue;
+            }
+            set[name] = String(value);
+        }
+    }
+
+    if (Array.isArray(patch.remove)) {
+        for (let i = 0; i < patch.remove.length; i++) {
+            let name = normalizeHtmlSurfaceAttributeName(patch.remove[i]);
+            if (name != null && !removeMap.has(name)) {
+                remove.push(name);
+                removeMap.add(name);
+            }
+        }
+    }
+
+    let setNames = Object.getOwnPropertyNames(set);
+    if (setNames.length < 1 && remove.length < 1) {
+        return null;
+    }
+
+    return {
+        set: set,
+        remove: remove
+    };
+}
+
 function createHtmlDocumentFromText(documentHtml = "") {
     let html = normalizeHtmlSurfaceText(documentHtml);
     if (html == null) {
@@ -56,6 +119,56 @@ function createHtmlDocumentFromText(documentHtml = "") {
     return null;
 }
 
+function isFullHtmlDocumentText(documentHtml = "") {
+    return /<!doctype|<html[\s>]|<head[\s>]|<body[\s>]/i.test(documentHtml);
+}
+
+function serializeHtmlDocument(documentRef = null) {
+    if (documentRef == null || documentRef.documentElement == null) {
+        return null;
+    }
+
+    let doctype = "";
+    if (documentRef.doctype != null) {
+        doctype = "<!doctype " + documentRef.doctype.name + ">\n";
+    }
+    return doctype + documentRef.documentElement.outerHTML;
+}
+
+function createHtmlSurfaceMutationContext(documentHtml = "") {
+    let html = normalizeHtmlSurfaceText(documentHtml);
+    if (html == null) {
+        return null;
+    }
+
+    if (isFullHtmlDocumentText(html)) {
+        let documentRef = createHtmlDocumentFromText(html);
+        return documentRef != null
+            ? {
+                root: documentRef,
+                serialize: () => serializeHtmlDocument(documentRef)
+            }
+            : null;
+    }
+
+    if (typeof document !== "undefined" && typeof document.createElement === "function") {
+        let template = document.createElement("template");
+        template.innerHTML = html;
+        return {
+            root: template.content,
+            serialize: () => template.innerHTML
+        };
+    }
+
+    let documentRef = createHtmlDocumentFromText(html);
+    return documentRef != null
+        ? {
+            root: documentRef,
+            serialize: () => documentRef.body != null ? documentRef.body.innerHTML : serializeHtmlDocument(documentRef)
+        }
+        : null;
+}
+
 function findHtmlSurfaceNodeElement(documentRef = null, nodeId = null) {
     if (documentRef == null || typeof documentRef.querySelectorAll !== "function") {
         return null;
@@ -73,6 +186,48 @@ function findHtmlSurfaceNodeElement(documentRef = null, nodeId = null) {
         }
     }
     return null;
+}
+
+function patchHtmlSurfaceNodeAttributes(documentHtml = "", nodeId = null, patch = null) {
+    let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+    let normalizedPatch = normalizeHtmlSurfaceAttributePatch(patch);
+    let context = createHtmlSurfaceMutationContext(documentHtml);
+    let element = context != null
+        ? findHtmlSurfaceNodeElement(context.root, normalizedNodeId)
+        : null;
+    if (element == null || normalizedPatch == null) {
+        return null;
+    }
+
+    let changed = false;
+    let setNames = new Set(Object.getOwnPropertyNames(normalizedPatch.set));
+    for (let i = 0; i < normalizedPatch.remove.length; i++) {
+        let name = normalizedPatch.remove[i];
+        if (!setNames.has(name) && element.hasAttribute(name)) {
+            element.removeAttribute(name);
+            changed = true;
+        }
+    }
+
+    for (let name of setNames) {
+        let value = normalizedPatch.set[name];
+        if (element.getAttribute(name) !== value) {
+            element.setAttribute(name, value);
+            changed = true;
+        }
+    }
+
+    if (!changed) {
+        return null;
+    }
+
+    let nextHtml = context.serialize();
+    return typeof nextHtml === "string"
+        ? {
+            documentHtml: nextHtml,
+            patch: normalizedPatch
+        }
+        : null;
 }
 
 function normalizeHtmlSurfaceElementText(element = null) {
@@ -333,6 +488,26 @@ export default class HtmlSurfaceModel {
 
     getSelectedNodeId() {
         return this.selectedNodeId;
+    }
+
+    patchNodeAttributes(nodeId, patch = null, {silent = false} = {}) {
+        let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+        let result = patchHtmlSurfaceNodeAttributes(this.documentHtml, normalizedNodeId, patch);
+        if (result == null) {
+            return false;
+        }
+
+        let oldValue = this.documentHtml;
+        this.documentHtml = result.documentHtml;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldDocumentHtml: oldValue,
+                documentHtml: result.documentHtml,
+                nodeId: normalizedNodeId,
+                patch: cloneConfigValue(result.patch)
+            }, "NODE_ATTRIBUTES_PATCHED");
+        }
+        return true;
     }
 
     applyState(state = null, {silent = false} = {}) {

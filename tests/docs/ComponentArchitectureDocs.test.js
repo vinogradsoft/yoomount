@@ -120,10 +120,12 @@ describe("Component architecture docs", () => {
             "getNodeDescriptorById",
             "getSelectedNodeDescriptor",
             "getSelectionDescriptor",
+            "patchNodeAttributes",
             "setAllowScripts",
             "allowsScripts",
             "requestSelectNode",
             "requestClearSelection",
+            "requestPatchNodeAttributes",
             "publishSelectionChanged"
         ]);
         expectDocumentedApi(contract, "HtmlSelectionInspector", [

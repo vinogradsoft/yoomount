@@ -36,6 +36,8 @@ export {
     createHtmlSurfaceNodeDescriptor,
     createHtmlSurfaceStateConfig,
     normalizeHtmlSurfaceAllowScripts,
+    normalizeHtmlSurfaceAttributeName,
+    normalizeHtmlSurfaceAttributePatch,
     normalizeHtmlSurfaceNodeId,
     normalizeHtmlSurfaceText
 } from "../components/HtmlSurfaceModel";
@@ -51,6 +53,7 @@ export {
     HTML_SURFACE_FACTS,
     HTML_SURFACE_MESSAGE_DESCRIPTORS,
     HTML_SURFACE_MESSAGE_SEMANTIC,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECT_NODE,
     HTML_SURFACE_SELECTION_CHANGED,
     resolveHtmlSurfaceCommandDescriptor,

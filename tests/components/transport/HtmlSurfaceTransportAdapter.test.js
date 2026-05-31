@@ -5,6 +5,7 @@ import HtmlSurface from "../../../src/components/HtmlSurface.js";
 import {
     HTML_SURFACE_CLEAR_SELECTION,
     HTML_SURFACE_COMMAND_FAMILY,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECT_NODE,
     HTML_SURFACE_SELECTION_CHANGED,
     resolveHtmlSurfaceCommandDescriptor,
@@ -17,7 +18,8 @@ describe("HtmlSurfaceTransportAdapter", () => {
     it("declares surface selection commands and facts", () => {
         [
             HTML_SURFACE_SELECT_NODE,
-            HTML_SURFACE_CLEAR_SELECTION
+            HTML_SURFACE_CLEAR_SELECTION,
+            HTML_SURFACE_PATCH_NODE_ATTRIBUTES
         ].forEach((name) => {
             expect(resolveHtmlSurfaceCommandDescriptor(name)).toEqual({
                 family: HTML_SURFACE_COMMAND_FAMILY,
@@ -35,6 +37,11 @@ describe("HtmlSurfaceTransportAdapter", () => {
 
         let adapter = new HtmlSurfaceTransportAdapter(new HtmlSurface());
         expect(adapter.getTransportMessageDescriptors().accept[HTML_SURFACE_SELECT_NODE]).toMatchObject({
+            family: "command",
+            semantic: "semantic",
+            transient: false
+        });
+        expect(adapter.getTransportMessageDescriptors().accept[HTML_SURFACE_PATCH_NODE_ATTRIBUTES]).toMatchObject({
             family: "command",
             semantic: "semantic",
             transient: false
@@ -69,6 +76,31 @@ describe("HtmlSurfaceTransportAdapter", () => {
         expect(surface.getSelectedNodeId()).toBe(null);
     });
 
+    it("patches node attributes through the root api", () => {
+        let surface = new HtmlSurface({
+            documentHtml: '<main><section data-ym-node-id="hero" class="old">Hero</section></main>'
+        });
+        let adapter = new HtmlSurfaceTransportAdapter(surface);
+        let handlers = adapter.getTransportHandlers().accept;
+
+        expect(handlers[HTML_SURFACE_PATCH_NODE_ATTRIBUTES]({
+            meta: {
+                nodeId: "hero",
+                patch: {
+                    set: {
+                        class: "new",
+                        "data-component": "promo"
+                    }
+                }
+            }
+        })).toBe(true);
+        expect(surface.getNodeDescriptorById("hero").attributes).toMatchObject({
+            class: "new",
+            "data-component": "promo",
+            "data-ym-node-id": "hero"
+        });
+    });
+
     it("rejects non-canonical payload locations", () => {
         let surface = new HtmlSurface();
         let adapter = new HtmlSurfaceTransportAdapter(surface);
@@ -81,6 +113,16 @@ describe("HtmlSurfaceTransportAdapter", () => {
         })).toBe(false);
         expect(handlers[HTML_SURFACE_SELECT_NODE]({
             nodeId: "hero"
+        })).toBe(false);
+        expect(handlers[HTML_SURFACE_PATCH_NODE_ATTRIBUTES]({
+            payload: {
+                nodeId: "hero",
+                patch: {
+                    set: {
+                        class: "bad"
+                    }
+                }
+            }
         })).toBe(false);
         expect(surface.getSelectedNodeId()).toBe(null);
     });

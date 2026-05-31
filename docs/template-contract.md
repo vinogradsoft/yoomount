@@ -380,8 +380,13 @@ selection into semantic runtime messages.
 
 HTML nodes inside the iframe are identified by stable `data-ym-node-id`
 attributes. Pointer/click handling stays local to the UI; the root component
-sends `HTML_SURFACE_SELECT_NODE` / `HTML_SURFACE_CLEAR_SELECTION` and publishes
-`HTML_SURFACE_SELECTION_CHANGED` when selection state actually changes.
+sends `HTML_SURFACE_SELECT_NODE`, `HTML_SURFACE_CLEAR_SELECTION` and
+`HTML_SURFACE_PATCH_NODE_ATTRIBUTES`. Attribute patching must go through
+`patchNodeAttributes()` / `requestPatchNodeAttributes()` so settings panels do
+not mutate iframe DOM directly; `data-ym-node-id` is not patchable because it is
+the stable node identity. The root publishes `HTML_SURFACE_SELECTION_CHANGED`
+when selection state actually changes or when the selected node descriptor is
+updated by an attribute patch.
 `getNodeDescriptorById()` and `getSelectedNodeDescriptor()` expose the selected
 node as data (`nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`,
 `path`) so inspector/settings components do not need to read iframe DOM.

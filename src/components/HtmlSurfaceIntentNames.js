@@ -2,6 +2,7 @@ import {createJobMessage} from "../bus/BusJobMessage";
 
 export const HTML_SURFACE_SELECT_NODE = "HTML_SURFACE_SELECT_NODE";
 export const HTML_SURFACE_CLEAR_SELECTION = "HTML_SURFACE_CLEAR_SELECTION";
+export const HTML_SURFACE_PATCH_NODE_ATTRIBUTES = "HTML_SURFACE_PATCH_NODE_ATTRIBUTES";
 export const HTML_SURFACE_SELECTION_CHANGED = "HTML_SURFACE_SELECTION_CHANGED";
 
 export const HTML_SURFACE_COMMAND_FAMILY = "command";
@@ -28,7 +29,8 @@ function createHtmlSurfaceFactDescriptor() {
 
 export const HTML_SURFACE_COMMAND_MESSAGE_DESCRIPTORS = Object.freeze({
     [HTML_SURFACE_SELECT_NODE]: createHtmlSurfaceCommandDescriptor(),
-    [HTML_SURFACE_CLEAR_SELECTION]: createHtmlSurfaceCommandDescriptor()
+    [HTML_SURFACE_CLEAR_SELECTION]: createHtmlSurfaceCommandDescriptor(),
+    [HTML_SURFACE_PATCH_NODE_ATTRIBUTES]: createHtmlSurfaceCommandDescriptor()
 });
 
 export const HTML_SURFACE_FACT_MESSAGE_DESCRIPTORS = Object.freeze({
@@ -42,7 +44,8 @@ export const HTML_SURFACE_MESSAGE_DESCRIPTORS = Object.freeze({
 
 export const HTML_SURFACE_COMMANDS = Object.freeze({
     SELECT_NODE: HTML_SURFACE_SELECT_NODE,
-    CLEAR_SELECTION: HTML_SURFACE_CLEAR_SELECTION
+    CLEAR_SELECTION: HTML_SURFACE_CLEAR_SELECTION,
+    PATCH_NODE_ATTRIBUTES: HTML_SURFACE_PATCH_NODE_ATTRIBUTES
 });
 
 export const HTML_SURFACE_FACTS = Object.freeze({

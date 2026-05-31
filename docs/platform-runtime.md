@@ -421,8 +421,9 @@ Page-builder/iframe wrappers используют тот же путь для т
 Для платформенного HTML/iframe selection baseline добавлен generic
 `HtmlSurface`: он хранит `documentHtml`, `selectedNodeId`, `viewportId` и
 `resourceUri` в модели, локально обрабатывает iframe pointer/click в UI, а в
-runtime публикует только semantic `HTML_SURFACE_SELECT_NODE`,
-`HTML_SURFACE_CLEAR_SELECTION` и `HTML_SURFACE_SELECTION_CHANGED`.
+runtime пропускает только semantic `HTML_SURFACE_SELECT_NODE`,
+`HTML_SURFACE_CLEAR_SELECTION`, `HTML_SURFACE_PATCH_NODE_ATTRIBUTES` и
+`HTML_SURFACE_SELECTION_CHANGED`.
 По умолчанию iframe блокирует скрипты (`sandbox="allow-same-origin"`). Для
 доверенного preview можно включить `state.allowScripts: true`, тогда sandbox
 становится `allow-same-origin allow-scripts`; это убирает browser error
@@ -432,6 +433,11 @@ Selection fact несет не только ids, но и generic node descriptor
 `nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`, `path`.
 Inspector/settings plugins должны читать эти данные через root API или fact meta,
 а не трогать iframe DOM напрямую.
+Изменение атрибутов выбранного HTML-узла идет тем же путем:
+settings/inspector отправляет `HTML_SURFACE_PATCH_NODE_ATTRIBUTES` с
+`meta.nodeId` и `meta.patch`, `HtmlSurface` меняет модельный `documentHtml`,
+перерисовывает iframe и публикует обновленный descriptor. `data-ym-node-id`
+через patch не меняется, потому что это identity узла.
 Generic `HtmlSelectionInspector` закрепляет этот путь как обычный компонент:
 его можно визуально положить в `Palettes`, но runtime room оставить рядом с
 `HtmlSurface`, чтобы он слушал `HTML_SURFACE_SELECTION_CHANGED` без обхода

@@ -2,6 +2,7 @@ import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
 import HtmlSurfaceUI from "./ui/HtmlSurfaceUI";
 import HtmlSurfaceModel, {
+    normalizeHtmlSurfaceAttributePatch,
     createHtmlSurfaceNodeDescriptor,
     createHtmlSurfaceStateConfig,
     normalizeHtmlSurfaceAllowScripts,
@@ -12,6 +13,7 @@ import {
     createHtmlSurfaceCommandJobMessage,
     createHtmlSurfaceFactJobMessage,
     HTML_SURFACE_CLEAR_SELECTION,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECT_NODE,
     HTML_SURFACE_SELECTION_CHANGED
 } from "./HtmlSurfaceIntentNames";
@@ -164,6 +166,26 @@ export default class HtmlSurface extends Container {
         return this.getNodeDescriptorById(this.getSelectedNodeId());
     }
 
+    patchNodeAttributes(nodeId, patch = null) {
+        let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+        let normalizedPatch = normalizeHtmlSurfaceAttributePatch(patch);
+        if (normalizedNodeId == null || normalizedPatch == null) {
+            return false;
+        }
+
+        let model = this.getModel();
+        let patched = model != null && typeof model.patchNodeAttributes === "function"
+            ? model.patchNodeAttributes(normalizedNodeId, normalizedPatch)
+            : false;
+        if (patched === true) {
+            this.transform(this);
+            if (this.getSelectedNodeId() === normalizedNodeId) {
+                this.publishSelectionChanged(normalizedNodeId);
+            }
+        }
+        return patched;
+    }
+
     getSelectionDescriptor(previousNodeId = null) {
         let nodeId = this.getSelectedNodeId();
         let normalizedPreviousNodeId = normalizeHtmlSurfaceNodeId(previousNodeId);
@@ -196,6 +218,22 @@ export default class HtmlSurface extends Container {
             viewportId: this.getViewportId(),
             resourceUri: this.getResourceUri()
         }, createHtmlSurfaceCommandJobMessage, () => this.getSelectedNodeId() == null || this.clearSelection());
+    }
+
+    requestPatchNodeAttributes(nodeId, patch = null) {
+        let normalizedNodeId = normalizeHtmlSurfaceNodeId(nodeId);
+        let normalizedPatch = normalizeHtmlSurfaceAttributePatch(patch);
+        if (normalizedNodeId == null || normalizedPatch == null) {
+            return false;
+        }
+
+        return this.requestRuntimeIntent(HTML_SURFACE_PATCH_NODE_ATTRIBUTES, {
+            nodeId: normalizedNodeId,
+            patch: normalizedPatch,
+            nodeDescriptor: this.getNodeDescriptorById(normalizedNodeId),
+            viewportId: this.getViewportId(),
+            resourceUri: this.getResourceUri()
+        }, createHtmlSurfaceCommandJobMessage, () => this.patchNodeAttributes(normalizedNodeId, normalizedPatch));
     }
 
     publishSelectionChanged(previousNodeId = null) {

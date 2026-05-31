@@ -213,10 +213,10 @@ export default class HtmlSurfaceUI extends ComponentUI {
             return;
         }
 
-        frame.setAttribute("srcdoc", html);
         if (typeof frame.srcdoc === "string") {
             frame.srcdoc = html;
         }
+        frame.setAttribute("srcdoc", html);
 
         let frameDocument = getFrameDocument(frame);
         if (frameDocument != null && typeof frameDocument.open === "function") {
