@@ -118,6 +118,16 @@ export function createComponentTemplateCases(components = {}) {
             "file-drop-zone-files"
         ]
     }, {
+        typeName: "HtmlSnippet",
+        create: () => new components.HtmlSnippet(),
+        roles: [
+            "html-snippet-root",
+            "html-snippet-icon",
+            "html-snippet-label",
+            "html-snippet-description",
+            "html-snippet-code"
+        ]
+    }, {
         typeName: "HtmlSelectionInspector",
         create: () => new components.HtmlSelectionInspector(),
         roles: [

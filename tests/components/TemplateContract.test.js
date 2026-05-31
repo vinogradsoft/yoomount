@@ -6,6 +6,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 let ExternalPluginHost;
 let FileDropZone;
 let Frame;
+let HtmlSnippet;
 let HtmlSelectionInspector;
 let HtmlSurface;
 let HorizontalDndItem;
@@ -38,6 +39,7 @@ beforeAll(async () => {
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
+    ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
     ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
     ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
     ({default: HorizontalDndItem} = await import("../../src/components/HorizontalDndItem.js"));
@@ -119,6 +121,7 @@ function createTemplateCases() {
         ExternalPluginHost,
         FileDropZone,
         Frame,
+        HtmlSnippet,
         HtmlSelectionInspector,
         HtmlSurface,
         HorizontalDndItem,
@@ -241,6 +244,11 @@ describe("Template contract", () => {
             expectRoleTarget(fileDropZone, "surface", "file-drop-zone-surface");
             expectRoleTarget(fileDropZone, "input", "file-drop-zone-input");
             expectRoleTarget(fileDropZone, "files", "file-drop-zone-files");
+
+            let htmlSnippet = new HtmlSnippet();
+            expectRoleTarget(htmlSnippet, "label", "html-snippet-label");
+            expectRoleTarget(htmlSnippet, "description", "html-snippet-description");
+            expectRoleTarget(htmlSnippet, "code", "html-snippet-code");
         } finally {
             themeManager.setTheme(previousTheme);
         }
@@ -284,6 +292,10 @@ describe("Template contract", () => {
             let item = new HorizontalDndItem();
             expect(getRoot(item).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(item.getDraggableProgram()).toBeTruthy();
+
+            let htmlSnippet = new HtmlSnippet();
+            expect(getRoot(htmlSnippet).hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(htmlSnippet.getDraggableProgram()).toBeTruthy();
 
             let externalHost = new ExternalPluginHost();
             let externalContent = getRoleElement(getRoot(externalHost), "external-plugin-content");

@@ -9,6 +9,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 let Frame;
 let ExternalPluginHost;
 let FileDropZone;
+let HtmlSnippet;
 let HtmlSelectionInspector;
 let HtmlSurface;
 let HorizontalDndItem;
@@ -40,6 +41,7 @@ beforeAll(async () => {
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
+    ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
     ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
@@ -95,6 +97,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         FileDropZone,
+        HtmlSnippet,
         Frame,
         HtmlSelectionInspector,
         HtmlSurface,
@@ -218,6 +221,7 @@ describe("Studio theme contract", () => {
             expect(getRoot(new Slot()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new Tab()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new HorizontalDndItem()).hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(getRoot(new HtmlSnippet()).hasAttribute("data-dnd-draggable")).toBe(true);
         });
     });
 

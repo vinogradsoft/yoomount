@@ -11,6 +11,7 @@ import Tree from "../components/Tree";
 import EditorShell from "../components/EditorShell";
 import ExternalPluginHost from "../components/ExternalPluginHost";
 import FileDropZone from "../components/FileDropZone";
+import HtmlSnippet from "../components/HtmlSnippet";
 import HtmlSelectionInspector from "../components/HtmlSelectionInspector";
 import HtmlSurface from "../components/HtmlSurface";
 import HorizontalDndStrip from "../components/HorizontalDndStrip";
@@ -38,6 +39,7 @@ export default class ComponentFactory {
         this.register('EditorShell', EditorShell);
         this.register('ExternalPluginHost', ExternalPluginHost);
         this.register('FileDropZone', FileDropZone);
+        this.register('HtmlSnippet', HtmlSnippet);
         this.register('HtmlSelectionInspector', HtmlSelectionInspector);
         this.register('HtmlSurface', HtmlSurface);
         this.register('HorizontalDndStrip', HorizontalDndStrip);

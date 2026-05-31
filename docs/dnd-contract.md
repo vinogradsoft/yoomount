@@ -116,6 +116,8 @@ convertFormat(component, format) {
 format. Значение `null`/`undefined` не записывается. Для browser-native formats
 нужно возвращать строку; объектные ссылки component tree не являются
 переносимым native payload и используются только внутренней runtime-логикой.
+Built-in `HtmlSnippet` использует этот путь как маленький palette item: он
+остается обычным component/plugin, но наружу отдает `text/html` и `text/plain`.
 
 `dragCondition(draggableHtmlElement, draggableComponent)` отвечает только на
 вопрос, можно ли начать drag. Базовая реализация возвращает `false`.

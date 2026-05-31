@@ -45,6 +45,14 @@ export {
     normalizeFileDropMaxSizeBytes,
     normalizeFileDropZoneState
 } from "../components/FileDropZoneModel";
+export {default as HtmlSnippet} from "../components/HtmlSnippet";
+export {default as HtmlSnippetModel} from "../components/HtmlSnippetModel";
+export {
+    createHtmlSnippetStateConfig,
+    HTML_SNIPPET_DEFAULT_LABEL,
+    normalizeHtmlSnippetLabel,
+    normalizeHtmlSnippetText
+} from "../components/HtmlSnippetModel";
 export {default as HtmlSelectionInspector} from "../components/HtmlSelectionInspector";
 export {default as HtmlSelectionInspectorModel} from "../components/HtmlSelectionInspectorModel";
 export {

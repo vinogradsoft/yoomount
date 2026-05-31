@@ -549,6 +549,29 @@ Child projection role:
 DnD markers:
 - root carries `data-dnd-draggable`
 
+### HtmlSnippet
+
+Required roles:
+- `html-snippet-root`
+- `html-snippet-icon`
+- `html-snippet-label`
+- `html-snippet-description`
+- `html-snippet-code`
+
+Child projection roles:
+- `label -> [data-ym-role="html-snippet-label"]`
+- `description -> [data-ym-role="html-snippet-description"]`
+- `code -> [data-ym-role="html-snippet-code"]`
+
+DnD markers:
+- root carries `data-dnd-draggable`
+
+`HtmlSnippet` is a small draggable palette item for snippet-like data. Template
+markup shows only a safe preview; it must not render the configured snippet HTML
+as live DOM. The drag payload is produced by `HtmlSnippetDraggableProgram` as
+browser-native `text/html` and `text/plain`, so editors, iframes and external
+drop targets can consume it without depending on component tree internals.
+
 ### FileDropZone
 
 Required roles:

@@ -2150,6 +2150,87 @@ body {
   white-space: nowrap;
 }
 
+.studio-html-snippet {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 54px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 8px;
+  box-sizing: border-box;
+  border: 1px solid rgba(197, 207, 211, .18);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .045);
+  color: var(--text-active);
+  cursor: grab;
+}
+
+.studio-html-snippet:hover {
+  border-color: rgba(138, 197, 255, .46);
+  background: rgba(73, 84, 89, .5);
+}
+
+.studio-html-snippet:active {
+  cursor: grabbing;
+}
+
+.studio-html-snippet--ghost {
+  opacity: .74;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .24);
+}
+
+.studio-html-snippet__icon {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(138, 197, 255, .13);
+  color: var(--text-active);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.studio-html-snippet__content {
+  min-inline-size: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.studio-html-snippet__label {
+  min-inline-size: 0;
+  color: var(--text-active);
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-html-snippet__description {
+  min-inline-size: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-html-snippet__code {
+  min-inline-size: 0;
+  display: block;
+  color: var(--text-grey);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 10px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .studio-status-strip {
   height: 34px;
   min-height: 34px;
@@ -2335,6 +2416,7 @@ body {
 .studio-status-strip,
 .studio-status-strip__item,
 .studio-file-drop-zone__trigger,
+.studio-html-snippet,
 .studio-popup__item,
 .studio-icon-button,
 .studio-slot__icon,

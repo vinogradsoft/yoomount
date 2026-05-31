@@ -4182,6 +4182,7 @@
             hasPalettes: componentNames.includes('Palettes'),
             hasInstruments: componentNames.includes('Instruments'),
             hasFileDropZone: componentNames.includes('FileDropZone'),
+            hasHtmlSnippet: componentNames.includes('HtmlSnippet'),
             runtimeTargetRowCount: runtimeTargetRows.length,
             rowsHavePaths: Array.isArray(componentTreeRows)
                 ? componentTreeRows.every(function (row) {
@@ -4211,6 +4212,7 @@
             report.hasPalettes === true &&
             report.hasInstruments === true &&
             report.hasFileDropZone === true &&
+            report.hasHtmlSnippet === true &&
             report.runtimeTargetRowCount >= 3 &&
             report.rowsHavePaths === true &&
             report.rowsHaveRoles === true;

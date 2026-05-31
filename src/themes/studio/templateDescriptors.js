@@ -1,6 +1,7 @@
 import frameContainer from "./html/frame-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
 import fileDropZoneContainer from "./html/file-drop-zone-container.html";
+import htmlSnippetContainer from "./html/html-snippet-container.html";
 import htmlSelectionInspectorContainer from "./html/html-selection-inspector-container.html";
 import htmlSurfaceContainer from "./html/html-surface-container.html";
 import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
@@ -251,6 +252,22 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             "file-drop-zone-trigger",
             "file-drop-zone-status",
             "file-drop-zone-files"
+        ]
+    },
+    HtmlSnippet: {
+        html: htmlSnippetContainer,
+        roles: {
+            label: '[data-ym-role="html-snippet-label"]',
+            description: '[data-ym-role="html-snippet-description"]',
+            code: '[data-ym-role="html-snippet-code"]'
+        },
+        defaultRole: null,
+        requiredRoles: [
+            "html-snippet-root",
+            "html-snippet-icon",
+            "html-snippet-label",
+            "html-snippet-description",
+            "html-snippet-code"
         ]
     },
     HtmlSelectionInspector: {

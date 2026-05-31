@@ -145,6 +145,8 @@ describe("public runtime command API", () => {
         expect(api.components.normalizeHtmlSurfaceAllowScripts("true")).toBe(false);
         expect(api.components.HTML_SURFACE_PATCH_NODE_ATTRIBUTES).toBe("HTML_SURFACE_PATCH_NODE_ATTRIBUTES");
         expect(api.components.HTML_SURFACE_COMMANDS.PATCH_NODE_ATTRIBUTES).toBe("HTML_SURFACE_PATCH_NODE_ATTRIBUTES");
+        expect(typeof api.components.HtmlSnippet).toBe("function");
+        expect(api.components.normalizeHtmlSnippetLabel("  Snippet  ")).toBe("Snippet");
         expect(api.components.normalizeHtmlSurfaceAttributeName("data-component")).toBe("data-component");
         expect(api.components.normalizeHtmlSurfaceAttributeName("data-ym-node-id")).toBe(null);
         expect(api.components.normalizeHtmlSurfaceAttributePatch({
