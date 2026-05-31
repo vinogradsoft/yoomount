@@ -97,7 +97,11 @@ describe("Component and Container", () => {
             "matchesRuntimeTarget",
             "createRuntimeIntentMeta",
             "createRuntimeMessageOptions",
+            "createRuntimeJobMessage",
+            "createRuntimeCommandJobMessage",
+            "createRuntimeFactJobMessage",
             "requestRuntimeIntent",
+            "requestRuntimeCommand",
             "publishRuntimeFact",
             "getTransportMessageDescriptors",
             "getCapabilityDeclarations",
@@ -696,6 +700,49 @@ describe("Component and Container", () => {
         expect(calls).toBe(1);
     });
 
+    it("sends ordinary runtime commands without component-local job factories", () => {
+        let component = new TestComponent();
+        let sentMessages = [];
+        let sender = {
+            sendMessage(message) {
+                sentMessages.push(message);
+            }
+        };
+
+        component.setRuntimeIdentity({
+            pluginId: "TestPlugin",
+            instanceId: "testPlugin",
+            room: "test.room"
+        });
+        component.setSender(sender);
+
+        expect(component.requestRuntimeCommand("TEST_COMMAND", {
+            value: 1,
+            target: {pluginId: "Wrong"}
+        }, () => false, {
+            priority: 4
+        })).toBe(true);
+
+        expect(sentMessages).toEqual([{
+            head: "job",
+            body: {
+                name: "TEST_COMMAND",
+                priority: 4,
+                meta: {
+                    value: 1,
+                    target: {
+                        pluginId: "TestPlugin",
+                        instanceId: "testPlugin"
+                    }
+                },
+                family: "command",
+                room: "test.room",
+                semantic: "semantic",
+                transient: false
+            }
+        }]);
+    });
+
     it("publishes runtime facts without command target metadata", () => {
         let component = new TestComponent();
         let sentMessages = [];
@@ -736,6 +783,48 @@ describe("Component and Container", () => {
                 },
                 room: "test.room",
                 priority: 3
+            }
+        }]);
+    });
+
+    it("publishes ordinary runtime facts without component-local job factories", () => {
+        let component = new TestComponent();
+        let sentMessages = [];
+        let sender = {
+            sendMessage(message) {
+                sentMessages.push(message);
+            }
+        };
+
+        component.setRuntimeIdentity({
+            pluginId: "TestPlugin",
+            instanceId: "testPlugin",
+            room: "test.room"
+        });
+        component.setSender(sender);
+
+        expect(component.publishRuntimeFact("TEST_FACT", {
+            value: 1,
+            target: {pluginId: "Wrong"}
+        }, {
+            priority: 5
+        })).toBe(true);
+
+        expect(sentMessages).toEqual([{
+            head: "job",
+            body: {
+                name: "TEST_FACT",
+                priority: 5,
+                meta: {
+                    value: 1,
+                    target: {
+                        pluginId: "Wrong"
+                    }
+                },
+                family: "fact",
+                room: "test.room",
+                semantic: "semantic",
+                transient: false
             }
         }]);
     });

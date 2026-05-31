@@ -73,8 +73,8 @@ setValue(value) {
 ## 4. Request helpers идут через runtime helper
 
 Если действие может быть command/request в runtime, root-компонент должен иметь
-`request...()` метод. Внутри используй `requestRuntimeIntent()`, а не ручную
-сборку envelope.
+`request...()` метод. Для обычных semantic command используй
+`requestRuntimeCommand()`, а не ручную сборку envelope.
 
 ```js
 requestSetValue(value) {
@@ -82,10 +82,9 @@ requestSetValue(value) {
         return false;
     }
 
-    return this.requestRuntimeIntent(
+    return this.requestRuntimeCommand(
         "MY_PANEL_SET_VALUE",
         {value},
-        createMyPanelCommand,
         () => this.setValue(value)
     );
 }
@@ -98,6 +97,10 @@ requestSetValue(value) {
 - без runtime есть local fallback
 - root API остается одинаковым для runtime и unit-тестов
 
+Если компоненту нужен свой descriptor/factory, например transient command или
+особый replay shape, используй нижележащий `requestRuntimeIntent()` и передай
+свою `create...JobMessage` фабрику.
+
 ## 5. Facts/events публикуй через publishRuntimeFact
 
 Наблюдения о случившемся не должны выглядеть как request helper.
@@ -106,14 +109,15 @@ requestSetValue(value) {
 publishValueChanged() {
     return this.publishRuntimeFact(
         "MY_PANEL_VALUE_CHANGED",
-        this.getValueDescriptor(),
-        createMyPanelFact
+        this.getValueDescriptor()
     );
 }
 ```
 
 `publishRuntimeFact()` не добавляет `meta.target`: facts/events являются fan-out
-наблюдениями, а source задается runtime sender context.
+наблюдениями, а source задается runtime sender context. Для обычных semantic
+facts отдельная фабрика не нужна; если fact имеет специальный descriptor,
+передай свою `create...JobMessage` фабрику третьим аргументом.
 
 ## 6. UI вызывает root API
 
@@ -256,7 +260,8 @@ bus/replay messages. Итоговая доменная операция може
 
 - model/root state через descriptor и mutator
 - UI action вызывает root `request...()` helper
-- request helper отправляет command через `requestRuntimeIntent()` и имеет local
+- request helper отправляет command через `requestRuntimeCommand()` или
+  custom `requestRuntimeIntent()` и имеет local
   fallback
 - fact/event публикуется через `publishRuntimeFact()`
 - template roles есть и обязательные markers валидируются

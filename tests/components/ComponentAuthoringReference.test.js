@@ -5,37 +5,12 @@ import Container from "../../src/components/Container.js";
 import AbstractModel from "../../src/components/AbstractModel.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
-import {createJobMessage} from "../../src/bus/BusJobMessage.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 
 const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";
 const AUTHOR_COUNTER_VALUE_CHANGED = "AUTHOR_COUNTER_VALUE_CHANGED";
 const AUTHOR_COUNTER_ROOM = "workspace.author.counter";
-
-function createAuthorCounterIntentJobMessage(name, meta = undefined, options = {}) {
-    return createJobMessage(name, {
-        meta,
-        family: "command",
-        room: typeof options.room === "string" ? options.room : AUTHOR_COUNTER_ROOM,
-        semantic: "semantic",
-        transient: false,
-        priority: options.priority,
-        sessionId: options.sessionId
-    });
-}
-
-function createAuthorCounterFactJobMessage(name, meta = undefined, options = {}) {
-    return createJobMessage(name, {
-        meta,
-        family: "fact",
-        room: typeof options.room === "string" ? options.room : AUTHOR_COUNTER_ROOM,
-        semantic: "semantic",
-        transient: false,
-        priority: options.priority,
-        sessionId: options.sessionId
-    });
-}
 
 class AuthorCounterModel extends AbstractModel {
 
@@ -173,12 +148,11 @@ class AuthorCounterPanel extends Container {
             return false;
         }
 
-        return this.requestRuntimeIntent(
+        return this.requestRuntimeCommand(
             AUTHOR_COUNTER_SET_VALUE,
             {
                 value
             },
-            createAuthorCounterIntentJobMessage,
             () => this.setValue(value)
         );
     }
@@ -186,8 +160,7 @@ class AuthorCounterPanel extends Container {
     publishValueChanged() {
         return this.publishRuntimeFact(
             AUTHOR_COUNTER_VALUE_CHANGED,
-            this.getValueDescriptor(),
-            createAuthorCounterFactJobMessage
+            this.getValueDescriptor()
         );
     }
 

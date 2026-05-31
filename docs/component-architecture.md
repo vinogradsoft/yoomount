@@ -346,23 +346,28 @@ real drop operation still calls the owner component public API, for example a
 `requestMove...()` helper. Pointer hover, native drag image, threshold and ghost
 placement do not become bus/replay messages.
 
-For request helpers, do not hand-build message envelopes in each component. The
-base `requestRuntimeIntent(name, meta, createJobMessage, fallback)` helper adds
-canonical `meta.target`, uses the component runtime room, sends through the
-runtime sender when available, and executes the provided fallback when the
-component is used without runtime wiring.
+For request helpers, do not hand-build message envelopes in each component. Use
+`requestRuntimeCommand(name, meta, fallback, options)` for ordinary semantic
+commands. It adds canonical `meta.target`, uses the component runtime room,
+sends through the runtime sender when available, and executes the provided
+fallback when the component is used without runtime wiring. Components with a
+custom descriptor/factory can use the lower-level
+`requestRuntimeIntent(name, meta, createJobMessage, fallback)`.
 
-For observation messages, use `publishRuntimeFact(name, meta, createJobMessage,
-options)` instead of reusing request helpers. It keeps the component runtime room
-and sender behavior, but deliberately does not add `meta.target`; facts/events
-are fan-out observations whose source is handled by runtime sender context.
+For observation messages, use `publishRuntimeFact(name, meta, options)` instead
+of reusing request helpers. It keeps the component runtime room and sender
+behavior, but deliberately does not add `meta.target`; facts/events are fan-out
+observations whose source is handled by runtime sender context. Components with
+a custom fact descriptor can still pass a `createJobMessage` factory as the
+third argument.
 
 Direct `sender.sendMessage(create...JobMessage(...))` calls in `src/components`
 are reserved for runtime services/support objects, not useful root component
 APIs. Lifecycle policy support, plugin placement communicators, plugin runtime
 support, and planning/task/undo runtimes may build transport envelopes directly;
 visual root components should expose domain helpers and route through
-`requestRuntimeIntent()` or `publishRuntimeFact()`.
+`requestRuntimeCommand()`, custom `requestRuntimeIntent()`, or
+`publishRuntimeFact()`.
 
 ## Designing new components
 

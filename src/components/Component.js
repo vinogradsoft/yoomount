@@ -10,6 +10,33 @@ import {
     normalizeRuntimeTransportDescriptors
 } from "../bus/RuntimePluginContract";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import {createJobMessage} from "../bus/BusJobMessage";
+
+function resolveRuntimeMessageOptions(options = {}) {
+    return options != null && typeof options === "object"
+        ? cloneRuntimeContractValue(options)
+        : {};
+}
+
+function createCommandMessageOptions(options = {}) {
+    let input = resolveRuntimeMessageOptions(options);
+    return {
+        ...input,
+        family: "command",
+        semantic: typeof input.semantic === "string" ? input.semantic : "semantic",
+        transient: typeof input.transient === "boolean" ? input.transient : false
+    };
+}
+
+function createFactMessageOptions(options = {}) {
+    let input = resolveRuntimeMessageOptions(options);
+    return {
+        ...input,
+        family: "fact",
+        semantic: typeof input.semantic === "string" ? input.semantic : "semantic",
+        transient: typeof input.transient === "boolean" ? input.transient : false
+    };
+}
 
 export default class Component {
 
@@ -258,6 +285,27 @@ export default class Component {
         return input;
     }
 
+    createRuntimeJobMessage(name, meta = undefined, options = {}) {
+        let messageOptions = this.createRuntimeMessageOptions(options);
+        return createJobMessage(name, {
+            meta: meta,
+            family: messageOptions.family,
+            room: messageOptions.room,
+            semantic: messageOptions.semantic,
+            transient: messageOptions.transient,
+            priority: messageOptions.priority,
+            sessionId: messageOptions.sessionId
+        });
+    }
+
+    createRuntimeCommandJobMessage(name, meta = undefined, options = {}) {
+        return this.createRuntimeJobMessage(name, meta, createCommandMessageOptions(options));
+    }
+
+    createRuntimeFactJobMessage(name, meta = undefined, options = {}) {
+        return this.createRuntimeJobMessage(name, meta, createFactMessageOptions(options));
+    }
+
     requestRuntimeIntent(name, meta = {}, createJobMessage, fallback = null) {
         if (typeof createJobMessage !== "function") {
             throw new Error("Component requestRuntimeIntent requires a job message factory.");
@@ -277,8 +325,29 @@ export default class Component {
         return true;
     }
 
+    requestRuntimeCommand(name, meta = {}, fallback = null, options = {}) {
+        let commandOptions = resolveRuntimeMessageOptions(options);
+        let createRuntimeCommandJobMessage = (messageName, messageMeta, messageOptions = {}) => {
+            return this.createRuntimeCommandJobMessage(messageName, messageMeta, {
+                ...resolveRuntimeMessageOptions(messageOptions),
+                ...commandOptions
+            });
+        };
+
+        return this.requestRuntimeIntent(name, meta, createRuntimeCommandJobMessage, fallback);
+    }
+
     publishRuntimeFact(name, meta = {}, createJobMessage, options = {}) {
-        if (typeof createJobMessage !== "function") {
+        let resolvedCreateJobMessage = createJobMessage;
+        let resolvedOptions = options;
+        if (resolvedCreateJobMessage == null || typeof resolvedCreateJobMessage === "object") {
+            resolvedOptions = resolvedCreateJobMessage != null ? resolvedCreateJobMessage : options;
+            resolvedCreateJobMessage = (messageName, messageMeta, messageOptions = {}) => {
+                return this.createRuntimeFactJobMessage(messageName, messageMeta, messageOptions);
+            };
+        }
+
+        if (typeof resolvedCreateJobMessage !== "function") {
             throw new Error("Component publishRuntimeFact requires a job message factory.");
         }
 
@@ -290,7 +359,7 @@ export default class Component {
         let messageMeta = meta != null && typeof meta === "object"
             ? cloneRuntimeContractValue(meta)
             : {};
-        sender.sendMessage(createJobMessage(name, messageMeta, this.createRuntimeMessageOptions(options)));
+        sender.sendMessage(resolvedCreateJobMessage(name, messageMeta, this.createRuntimeMessageOptions(resolvedOptions)));
         return true;
     }
 

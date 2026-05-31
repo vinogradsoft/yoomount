@@ -15,6 +15,7 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("## 1. Определи полезную root-единицу");
         expect(contract).toContain("## 2. Держи состояние в model");
         expect(contract).toContain("## 4. Request helpers идут через runtime helper");
+        expect(contract).toContain("`requestRuntimeCommand()`");
         expect(contract).toContain("`requestRuntimeIntent()`");
         expect(contract).toContain("## 5. Facts/events публикуй через publishRuntimeFact");
         expect(contract).toContain("`publishRuntimeFact()`");
