@@ -7,10 +7,24 @@ import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
+import {createJobMessage} from "../../src/bus/BusJobMessage.js";
 
 const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";
+const AUTHOR_COUNTER_PREVIEW_VALUE = "AUTHOR_COUNTER_PREVIEW_VALUE";
 const AUTHOR_COUNTER_VALUE_CHANGED = "AUTHOR_COUNTER_VALUE_CHANGED";
 const AUTHOR_COUNTER_ROOM = "workspace.author.counter";
+
+function createAuthorCounterPreviewJobMessage(name, meta = undefined, options = {}) {
+    return createJobMessage(name, {
+        meta,
+        family: "command",
+        room: typeof options.room === "string" ? options.room : AUTHOR_COUNTER_ROOM,
+        semantic: "transient",
+        transient: true,
+        priority: 9,
+        sessionId: options.sessionId
+    });
+}
 
 class AuthorCounterModel extends AbstractModel {
 
@@ -154,6 +168,21 @@ class AuthorCounterPanel extends Container {
                 value
             },
             () => this.setValue(value)
+        );
+    }
+
+    requestPreviewValue(value) {
+        if (!Number.isFinite(value)) {
+            return false;
+        }
+
+        return this.requestRuntimeIntent(
+            AUTHOR_COUNTER_PREVIEW_VALUE,
+            {
+                previewValue: value
+            },
+            createAuthorCounterPreviewJobMessage,
+            () => false
         );
     }
 
@@ -484,6 +513,26 @@ describe("component authoring reference", () => {
                 room: AUTHOR_COUNTER_ROOM,
                 semantic: "semantic",
                 transient: false
+            }
+        });
+
+        expect(counter.requestPreviewValue(13)).toBe(true);
+        expect(sender.sendMessage).toHaveBeenLastCalledWith({
+            head: "job",
+            body: {
+                name: AUTHOR_COUNTER_PREVIEW_VALUE,
+                priority: 9,
+                meta: {
+                    previewValue: 13,
+                    target: {
+                        pluginId: "AuthorCounterPanel",
+                        instanceId: "authorCounterA"
+                    }
+                },
+                family: "command",
+                room: AUTHOR_COUNTER_ROOM,
+                semantic: "transient",
+                transient: true
             }
         });
 

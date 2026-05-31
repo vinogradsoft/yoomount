@@ -101,6 +101,28 @@ requestSetValue(value) {
 особый replay shape, используй нижележащий `requestRuntimeIntent()` и передай
 свою `create...JobMessage` фабрику.
 
+```js
+function createPreviewJobMessage(name, meta, options = {}) {
+    return createJobMessage(name, {
+        meta,
+        family: "command",
+        room: options.room,
+        semantic: "transient",
+        transient: true,
+        priority: 9
+    });
+}
+
+requestPreviewValue(value) {
+    return this.requestRuntimeIntent(
+        "MY_PANEL_PREVIEW_VALUE",
+        {previewValue: value},
+        createPreviewJobMessage,
+        () => false
+    );
+}
+```
+
 ## 5. Facts/events публикуй через publishRuntimeFact
 
 Наблюдения о случившемся не должны выглядеть как request helper.

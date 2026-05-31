@@ -17,6 +17,8 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("## 4. Request helpers идут через runtime helper");
         expect(contract).toContain("`requestRuntimeCommand()`");
         expect(contract).toContain("`requestRuntimeIntent()`");
+        expect(contract).toContain("MY_PANEL_PREVIEW_VALUE");
+        expect(contract).toContain("semantic: \"transient\"");
         expect(contract).toContain("## 5. Facts/events публикуй через publishRuntimeFact");
         expect(contract).toContain("`publishRuntimeFact()`");
         expect(contract).toContain("## 7. Template roles являются контрактом разметки");

@@ -352,7 +352,9 @@ commands. It adds canonical `meta.target`, uses the component runtime room,
 sends through the runtime sender when available, and executes the provided
 fallback when the component is used without runtime wiring. Components with a
 custom descriptor/factory can use the lower-level
-`requestRuntimeIntent(name, meta, createJobMessage, fallback)`.
+`requestRuntimeIntent(name, meta, createJobMessage, fallback)`, for example a
+transient preview command that should not look like an ordinary semantic
+command.
 
 For observation messages, use `publishRuntimeFact(name, meta, options)` instead
 of reusing request helpers. It keeps the component runtime room and sender
