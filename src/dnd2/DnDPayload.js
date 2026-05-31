@@ -47,6 +47,40 @@ function normalizeFileRelativePath(file) {
         : null;
 }
 
+function createFileIdentity(file) {
+    if (file == null) {
+        return null;
+    }
+    let lastModified = normalizeFileLastModified(file);
+    let relativePath = normalizeFileRelativePath(file);
+    return [
+        relativePath != null ? relativePath : "",
+        typeof file.name === "string" ? file.name : "",
+        normalizeFileSize(file),
+        normalizeFileType(file),
+        lastModified != null ? lastModified : ""
+    ].join("\u0000");
+}
+
+function appendUniqueFile(files, file) {
+    if (file == null) {
+        return false;
+    }
+
+    let identity = createFileIdentity(file);
+    for (let i = 0; i < files.length; i++) {
+        if (files[i] === file) {
+            return false;
+        }
+        if (identity != null && createFileIdentity(files[i]) === identity) {
+            return false;
+        }
+    }
+
+    files.push(file);
+    return true;
+}
+
 export function createNativeFileDescriptor(file, index = 0) {
     let descriptor = {
         name: normalizeFileName(file, index),
@@ -70,8 +104,8 @@ export function listDataTransferTypes(dataTransfer = null) {
 }
 
 export function listDataTransferFiles(dataTransfer = null) {
-    let files = toArray(dataTransfer != null ? dataTransfer.files : null)
-        .filter((file) => file != null);
+    let files = [];
+    toArray(dataTransfer != null ? dataTransfer.files : null).forEach((file) => appendUniqueFile(files, file));
     let items = toArray(dataTransfer != null ? dataTransfer.items : null);
 
     for (let i = 0; i < items.length; i++) {
@@ -80,12 +114,61 @@ export function listDataTransferFiles(dataTransfer = null) {
             continue;
         }
         let file = item.getAsFile();
-        if (file != null && files.indexOf(file) === -1) {
-            files.push(file);
-        }
+        appendUniqueFile(files, file);
     }
 
     return files;
+}
+
+function getDataTransferItemEntry(item) {
+    if (item == null || item.kind !== "file") {
+        return null;
+    }
+
+    let entryFactory = typeof item.webkitGetAsEntry === "function"
+        ? item.webkitGetAsEntry
+        : item.getAsEntry;
+    if (typeof entryFactory !== "function") {
+        return null;
+    }
+
+    try {
+        return entryFactory.call(item);
+    } catch (e) {
+        return null;
+    }
+}
+
+export function listDataTransferFileEntries(dataTransfer = null) {
+    let entries = [];
+    let items = toArray(dataTransfer != null ? dataTransfer.items : null);
+
+    for (let i = 0; i < items.length; i++) {
+        let entry = getDataTransferItemEntry(items[i]);
+        if (entry != null && entry.isFile === true && typeof entry.file === "function") {
+            entries.push(entry);
+        }
+    }
+
+    return entries;
+}
+
+function readFileEntry(entry) {
+    return new Promise((resolve) => {
+        if (entry == null || typeof entry.file !== "function") {
+            resolve(null);
+            return;
+        }
+
+        try {
+            entry.file(
+                (file) => resolve(file != null ? file : null),
+                () => resolve(null)
+            );
+        } catch (e) {
+            resolve(null);
+        }
+    });
 }
 
 export function hasNativeFileDataTransfer(dataTransfer = null) {
@@ -123,6 +206,31 @@ export function createNativeFilesPayload(dataTransfer = null) {
         types: listDataTransferTypes(dataTransfer),
         dataTransfer: dataTransfer
     };
+}
+
+export function completeNativeFilesPayload(payload = null) {
+    if (!isNativeFilesPayload(payload)) {
+        return payload;
+    }
+
+    let entries = listDataTransferFileEntries(payload.dataTransfer);
+    if (entries.length < 1) {
+        return payload;
+    }
+
+    let files = [];
+    toArray(payload.files).forEach((file) => appendUniqueFile(files, file));
+
+    return Promise.all(entries.map((entry) => readFileEntry(entry)))
+        .then((entryFiles) => {
+            entryFiles.forEach((file) => appendUniqueFile(files, file));
+            let descriptors = files.map((file, index) => createNativeFileDescriptor(file, index));
+            return Object.assign({}, payload, {
+                files: files,
+                descriptors: descriptors,
+                fileCount: descriptors.length
+            });
+        });
 }
 
 export function isNativeFilesPayload(payload = null) {

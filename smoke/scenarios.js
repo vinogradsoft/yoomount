@@ -8847,11 +8847,29 @@
             kind: 'file',
             getAsFile() {
                 return markdownFile;
+            },
+            webkitGetAsEntry() {
+                return {
+                    isFile: true,
+                    file(callback) {
+                        callback(markdownFile);
+                    }
+                };
             }
         }, {
             kind: 'file',
             getAsFile() {
-                return jsonFile;
+                return null;
+            },
+            webkitGetAsEntry() {
+                return {
+                    isFile: true,
+                    file(callback) {
+                        setTimeout(function () {
+                            callback(jsonFile);
+                        }, 0);
+                    }
+                };
             }
         }];
 
@@ -8866,6 +8884,12 @@
         let dropEvent = dispatchDrag(surface, 'drop', dataTransfer, {
             clientX: point.centerX,
             clientY: point.centerY
+        });
+        await waitFor(function () {
+            return fileDropZone.getDroppedFiles().length === 2;
+        }, {
+            timeoutMs: 1000,
+            label: 'file drop entry payload'
         });
         let descriptors = fileDropZone.getDroppedFileDescriptors();
         let droppedFiles = fileDropZone.getDroppedFiles();

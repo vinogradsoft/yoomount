@@ -77,6 +77,25 @@ describe("FileDropZone", () => {
         ]);
     });
 
+    it("accumulates repeated drops when multiple files are allowed", () => {
+        let component = new FileDropZone({
+            accept: [".md", ".json"],
+            multiple: true
+        });
+        let markdownFile = createFile("notes.md", "text/markdown", "hello");
+        let jsonFile = createFile("config.json", "application/json", "{}");
+
+        expect(component.requestDropFiles([markdownFile], "drag")).toBe(true);
+        expect(component.requestDropFiles([jsonFile], "drag")).toBe(true);
+        expect(component.requestDropFiles([jsonFile], "drag")).toBe(true);
+
+        expect(component.getDroppedFiles()).toEqual([markdownFile, jsonFile]);
+        expect(component.getDroppedFileDescriptors().map((descriptor) => descriptor.name)).toEqual([
+            "notes.md",
+            "config.json"
+        ]);
+    });
+
     it("rejects unsupported file payloads without storing files", () => {
         let component = new FileDropZone({
             accept: [".md"],

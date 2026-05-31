@@ -51,6 +51,54 @@ function normalizePayloadDescriptors(payload = null) {
     return toArray(payload.files).map((file, index) => createFileDropDescriptor(file, index));
 }
 
+function createDescriptorIdentity(descriptor = null, index = 0) {
+    if (descriptor == null || typeof descriptor !== "object") {
+        return "descriptor-" + index;
+    }
+    return [
+        descriptor.relativePath != null ? descriptor.relativePath : "",
+        descriptor.name != null ? descriptor.name : "",
+        Number.isFinite(descriptor.size) ? descriptor.size : "",
+        descriptor.type != null ? descriptor.type : "",
+        descriptor.lastModified != null ? descriptor.lastModified : ""
+    ].join("\u0000");
+}
+
+function mergeByIdentity(currentItems = [], newItems = [], identityFactory) {
+    let merged = [];
+    let identities = new Set();
+
+    currentItems.concat(newItems).forEach((item, index) => {
+        if (item == null) {
+            return;
+        }
+        let identity = identityFactory(item, index);
+        if (identities.has(identity)) {
+            return;
+        }
+        identities.add(identity);
+        merged.push(item);
+    });
+
+    return merged;
+}
+
+function mergeFiles(currentFiles = [], newFiles = []) {
+    return mergeByIdentity(
+        toArray(currentFiles),
+        toArray(newFiles),
+        (file, index) => createDescriptorIdentity(createFileDropDescriptor(file, index), index)
+    );
+}
+
+function mergeDescriptors(currentDescriptors = [], newDescriptors = []) {
+    return mergeByIdentity(
+        toArray(currentDescriptors),
+        toArray(newDescriptors),
+        (descriptor, index) => createDescriptorIdentity(descriptor, index)
+    );
+}
+
 function createFilesPayload(files = []) {
     let normalizedFiles = toArray(files).filter((file) => file != null);
     return {
@@ -253,8 +301,15 @@ export default class FileDropZone extends Container {
             files: this.getDroppedFiles(),
             descriptors: this.getDroppedFileDescriptors()
         };
-        this.lastFiles = toArray(payload.files).filter((file) => file != null);
-        this.getModel().setFileDescriptors(validation.descriptors);
+        let nextFiles = toArray(payload.files).filter((file) => file != null);
+        let nextDescriptors = validation.descriptors;
+        if (this.isMultiple()) {
+            nextFiles = mergeFiles(oldValue.files, nextFiles);
+            nextDescriptors = mergeDescriptors(oldValue.descriptors, nextDescriptors);
+        }
+
+        this.lastFiles = nextFiles;
+        this.getModel().setFileDescriptors(nextDescriptors);
         this.setDragState(FILE_DROP_ZONE_STATE_DROPPED);
         let newValue = {
             files: this.getDroppedFiles(),

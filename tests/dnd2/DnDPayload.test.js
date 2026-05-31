@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {
+    completeNativeFilesPayload,
     createNativeFileDescriptor,
     createNativeFilesPayload,
     DND_NATIVE_FILES_PAYLOAD_NAME,
@@ -63,6 +64,50 @@ describe("DnDPayload", () => {
         expect(payload.files).toEqual([first, second]);
         expect(payload.fileCount).toBe(2);
         expect(payload.descriptors.map((descriptor) => descriptor.name)).toEqual(["one.md", "two.json"]);
+    });
+
+    it("completes native payloads from browser file entries", async () => {
+        let first = new File(["one"], "one.md", {type: "text/markdown"});
+        let second = new File(["two"], "two.json", {type: "application/json"});
+        let payload = createNativeFilesPayload({
+            types: ["Files"],
+            files: [first],
+            items: [{
+                kind: "file",
+                getAsFile() {
+                    return first;
+                },
+                webkitGetAsEntry() {
+                    return {
+                        isFile: true,
+                        file(callback) {
+                            callback(first);
+                        }
+                    };
+                }
+            }, {
+                kind: "file",
+                getAsFile() {
+                    return null;
+                },
+                webkitGetAsEntry() {
+                    return {
+                        isFile: true,
+                        file(callback) {
+                            callback(second);
+                        }
+                    };
+                }
+            }]
+        });
+
+        expect(payload.files).toEqual([first]);
+
+        let completedPayload = await completeNativeFilesPayload(payload);
+
+        expect(completedPayload.files).toEqual([first, second]);
+        expect(completedPayload.fileCount).toBe(2);
+        expect(completedPayload.descriptors.map((descriptor) => descriptor.name)).toEqual(["one.md", "two.json"]);
     });
 
 });

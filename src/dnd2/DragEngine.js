@@ -1,7 +1,7 @@
 import SpaceOrientation from "./geometry/SpaceOrientation.js";
 import DnDContext from "./DnDContext.js";
 import DraggableProgram from "./DraggableProgram";
-import {createNativeFilesPayload} from "./DnDPayload.js";
+import {completeNativeFilesPayload, createNativeFilesPayload} from "./DnDPayload.js";
 import {DomElement} from "../utils/DOMUtils";
 import Container from "../components/Container.js";
 
@@ -41,6 +41,10 @@ export default class DragEngine {
 
     resolveNativePayload(dataTransfer = null) {
         return createNativeFilesPayload(dataTransfer);
+    }
+
+    completeNativePayload(payload = null) {
+        return completeNativeFilesPayload(payload);
     }
 
     hasDndDraggableMarker(element) {
@@ -1205,13 +1209,10 @@ export default class DragEngine {
         return true;
     }
 
-    executeNativePayloadDrop(context, payload, e) {
-        e.preventDefault();
-        if (context == null || payload == null) {
-            return false;
-        }
+    commitNativePayloadDrop(context, payload, e) {
         if (!this.callDropPayloadCondition(context, payload)) {
             this.removeNativePayloadFeedback(context, payload, e);
+            delete this.currentNativePayload;
             return false;
         }
 
@@ -1225,6 +1226,24 @@ export default class DragEngine {
         this.removeNativePayloadFeedback(context, payload, e);
         delete this.currentNativePayload;
         return dropped === true;
+    }
+
+    executeNativePayloadDrop(context, payload, e) {
+        e.preventDefault();
+        if (context == null || payload == null) {
+            return false;
+        }
+
+        let completedPayload = this.completeNativePayload(payload);
+        if (completedPayload != null && typeof completedPayload.then === "function") {
+            completedPayload.then(
+                (resolvedPayload) => this.commitNativePayloadDrop(context, resolvedPayload || payload, e),
+                () => this.commitNativePayloadDrop(context, payload, e)
+            );
+            return true;
+        }
+
+        return this.commitNativePayloadDrop(context, completedPayload || payload, e);
     }
 
     dragover(e) {

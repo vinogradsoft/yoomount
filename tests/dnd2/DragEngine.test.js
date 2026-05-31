@@ -757,6 +757,91 @@ describe("DragEngine", () => {
         expect(engine.currentDragged).toBeUndefined();
     });
 
+    it("waits for native file entries before dropping a file payload", async () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let program = new NativeFilesDropZoneProgram();
+        let first = new File(["one"], "one.md", {type: "text/markdown"});
+        let second = new File(["two"], "two.json", {type: "application/json"});
+        let dataTransfer = {
+            types: ["Files"],
+            files: [first],
+            items: [{
+                kind: "file",
+                webkitGetAsEntry() {
+                    return {
+                        isFile: true,
+                        file(callback) {
+                            setTimeout(() => callback(second), 0);
+                        }
+                    };
+                }
+            }],
+            dropEffect: "none"
+        };
+        let preventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "files";
+        dropzone.dataset.dndRole = "files";
+        dropzone.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 80,
+            width: 100,
+            height: 80
+        }));
+        root.appendChild(dropzone);
+
+        program.dropPayloadCondition = vi.fn(() => true);
+        program.dropPayload = vi.fn(() => true);
+        program.insertPayloadFeedback = vi.fn();
+        program.removePayloadFeedback = vi.fn();
+
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "files" ? program : null;
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+            engine.drop.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+            await new Promise((resolve) => setTimeout(resolve, 1));
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(program.dropPayload).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: DND_NATIVE_FILES_PAYLOAD_NAME,
+                files: [first, second],
+                fileCount: 2
+            }),
+            component,
+            "files",
+            expect.anything(),
+            expect.anything()
+        );
+    });
+
     it("prevents browser default when a native file payload is rejected", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");
