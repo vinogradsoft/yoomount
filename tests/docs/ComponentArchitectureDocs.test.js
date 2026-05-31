@@ -34,6 +34,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`getChildByRuntimeTarget()`");
         expect(contract).toContain("`describeChildRuntimeTarget()`");
         expect(contract).toContain("`publishRuntimeFact(name, meta, createJobMessage,");
+        expect(contract).toContain("Practical author checklist: `docs/component-authoring.md`");
         expect(contract).toContain("sender/target/room/fallback pattern");
         expect(contract).toContain("renderer/editor hooks");
         expect(contract).toContain("DnD extension hooks");

@@ -298,6 +298,8 @@ without positional `[0]` lookups, DOM traversal, or deep child chains. The
 example intentionally has no deep-child API and does not call
 `sender.sendMessage(...)` directly from useful root components.
 
+Practical author checklist: `docs/component-authoring.md`.
+
 Current useful root components expose these public API groups:
 - `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,
   `moveContext()`, `moveContextToIndex()`, `updateContext()`,

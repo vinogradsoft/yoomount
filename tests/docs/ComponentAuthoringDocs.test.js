@@ -1,0 +1,37 @@
+import {readFileSync} from "node:fs";
+import {describe, expect, it} from "vitest";
+
+function readComponentAuthoringDocs() {
+    return readFileSync(new URL("../../docs/component-authoring.md", import.meta.url), "utf8");
+}
+
+describe("Component authoring docs", () => {
+
+    it("documents the practical component author checklist", () => {
+        let contract = readComponentAuthoringDocs();
+
+        expect(contract).toContain("# Component Authoring Checklist");
+        expect(contract).toContain("`tests/components/ComponentAuthoringReference.test.js`");
+        expect(contract).toContain("## 1. Определи полезную root-единицу");
+        expect(contract).toContain("## 2. Держи состояние в model");
+        expect(contract).toContain("## 4. Request helpers идут через runtime helper");
+        expect(contract).toContain("`requestRuntimeIntent()`");
+        expect(contract).toContain("## 5. Facts/events публикуй через publishRuntimeFact");
+        expect(contract).toContain("`publishRuntimeFact()`");
+        expect(contract).toContain("## 7. Template roles являются контрактом разметки");
+        expect(contract).toContain("`data-ym-role` - контракт");
+        expect(contract).toContain("## 8. Composite root знает только direct children");
+        expect(contract).toContain("return this.getChildByRuntimeTarget(target, \"editor\");");
+        expect(contract).toContain("return this.describeChildRuntimeTarget(target, \"editor\");");
+        expect(contract).toContain("## 9. DnD логика живет в Program hooks");
+        expect(contract).toContain("Drop не должен вручную мутировать DOM или model");
+        expect(contract).toContain("## 10. Runtime identity задавай явно");
+        expect(contract).toContain("`runtime.pluginId`");
+        expect(contract).toContain("`runtime.instanceId`");
+        expect(contract).toContain("## 11. Минимальный набор тестов для нового компонента");
+        expect(contract).toContain("## 12. Чего не делать");
+        expect(contract).toContain("не обходить дерево через цепочки");
+        expect(contract).toContain("не строить bus envelope вручную");
+    });
+
+});

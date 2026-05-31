@@ -1,0 +1,287 @@
+# Component Authoring Checklist
+
+Этот документ - практический чеклист для разработчика, который пишет свой
+компонент под платформу. Нормативные правила лежат в
+`docs/component-architecture.md`; здесь только прикладной порядок действий.
+
+Исполняемый reference: `tests/components/ComponentAuthoringReference.test.js`.
+Если есть сомнение, как должен выглядеть маленький MVC-компонент или composite
+root, сначала смотри этот тест.
+
+## 1. Определи полезную root-единицу
+
+Компонент, который добавляется в `layout.children`, должен быть полезной
+root-единицей: его можно назвать, дать `runtime.pluginId`, `runtime.instanceId`,
+`room` и использовать через публичный API.
+
+Минимальная структура:
+
+```js
+class MyPanel extends Container {
+    constructor() {
+        super();
+        this.name = "MyPanel";
+        this.model = new MyPanelModel();
+        this.setUI(new MyPanelUI());
+    }
+}
+```
+
+Не начинай с DOM. Сначала определи, что root-компонент умеет делать и какие
+descriptor snapshots он отдает наружу.
+
+## 2. Держи состояние в model
+
+Model хранит canonical state. Root-компонент читает и меняет model через свои
+методы, а UI только проецирует это состояние в DOM.
+
+Хорошая форма:
+
+```js
+getValueDescriptor() {
+    return {
+        value: this.getValue()
+    };
+}
+
+setValue(value) {
+    let changed = this.model.setValue(value);
+    if (changed !== true) {
+        return false;
+    }
+    this.getUI().render(this);
+    this.publishValueChanged();
+    return true;
+}
+```
+
+Плохая форма: хранить canonical value в DOM input, dataset или случайном поле UI.
+
+## 3. Root API говорит доменными словами
+
+Публичный API root-компонента должен быть в терминах предмета компонента:
+
+- `get...Descriptor()`
+- `get...Descriptors()`
+- `get...ById()`
+- `select...()`, `update...()`, `move...()`
+- `requestSelect...()`, `requestUpdate...()`, `requestMove...()`
+
+Не отдавай наружу внутреннюю форму детей, если можно отдать descriptor или
+предметный метод.
+
+## 4. Request helpers идут через runtime helper
+
+Если действие может быть command/request в runtime, root-компонент должен иметь
+`request...()` метод. Внутри используй `requestRuntimeIntent()`, а не ручную
+сборку envelope.
+
+```js
+requestSetValue(value) {
+    if (!Number.isFinite(value)) {
+        return false;
+    }
+
+    return this.requestRuntimeIntent(
+        "MY_PANEL_SET_VALUE",
+        {value},
+        createMyPanelCommand,
+        () => this.setValue(value)
+    );
+}
+```
+
+Что это дает:
+
+- при наличии sender команда уходит в bus с canonical `meta.target`
+- используется runtime room компонента
+- без runtime есть local fallback
+- root API остается одинаковым для runtime и unit-тестов
+
+## 5. Facts/events публикуй через publishRuntimeFact
+
+Наблюдения о случившемся не должны выглядеть как request helper.
+
+```js
+publishValueChanged() {
+    return this.publishRuntimeFact(
+        "MY_PANEL_VALUE_CHANGED",
+        this.getValueDescriptor(),
+        createMyPanelFact
+    );
+}
+```
+
+`publishRuntimeFact()` не добавляет `meta.target`: facts/events являются fan-out
+наблюдениями, а source задается runtime sender context.
+
+## 6. UI вызывает root API
+
+UI знает template roles и DOM, но не владеет доменным состоянием.
+
+Хорошо:
+
+```js
+button.addEventListener("click", (event) => {
+    event.preventDefault();
+    component.requestSetValue(component.getValue() + 1);
+});
+```
+
+Плохо:
+
+```js
+button.addEventListener("click", () => {
+    component.model.value++;
+    button.dataset.value = component.model.value;
+});
+```
+
+UI может синхронизировать прямые structural parts своего root-компонента, но не
+ходит внутрь дочерних компонентов.
+
+## 7. Template roles являются контрактом разметки
+
+Компонент должен иметь role template с обязательными role markers. Тогда проект
+сможет заменить HTML при инициализации через theme/template contract, не ломая
+логику компонента.
+
+```js
+getBuiltinRoleTemplate() {
+    return createRoleTemplate({
+        html: [
+            '<section data-ym-role="panel-root">',
+            '  <output data-ym-role="panel-value"></output>',
+            '  <button data-ym-role="panel-action"></button>',
+            '</section>'
+        ].join(""),
+        roles: {
+            root: '[data-ym-role="panel-root"]',
+            value: '[data-ym-role="panel-value"]',
+            action: '[data-ym-role="panel-action"]'
+        },
+        defaultRole: "root",
+        requiredRoles: ["panel-value", "panel-action"]
+    });
+}
+```
+
+Не завязывай поведение на случайные классы темы. Классы - визуальная часть,
+`data-ym-role` - контракт.
+
+## 8. Composite root знает только direct children
+
+Если компонент состоит из полезных дочерних компонентов, root может знать их
+только как direct children по роли, runtime target или публичному API ребенка.
+
+Хорошо:
+
+```js
+getEditorByTarget(target) {
+    return this.getChildByRuntimeTarget(target, "editor");
+}
+
+describeEditorTarget(target) {
+    return this.describeChildRuntimeTarget(target, "editor");
+}
+```
+
+Если `pluginId` совпадает у нескольких direct children, single lookup должен
+оставаться неоднозначным. Используй точный `{pluginId, instanceId}` или plural
+lookup:
+
+```js
+let matches = this.getChildrenByRuntimeTarget("EditorPanel");
+let exact = this.getChildByRuntimeTarget({
+    pluginId: "EditorPanel",
+    instanceId: "editorA"
+});
+```
+
+Не делай так:
+
+```js
+this.getChildInRole("editor").getChildInRole("content").someInternalMethod();
+```
+
+Если внешний код нуждается в действии внутри child, добавь root-level метод или
+descriptor у владельца.
+
+## 9. DnD логика живет в Program hooks
+
+Drag/drop поведение компонента настраивается через `DraggableProgram` и
+`DropZoneProgram`.
+
+Правило:
+
+- `dragCondition()` решает, можно ли начать drag
+- `dropCondition()` решает, можно ли drop в эту позицию
+- `createGhost()`/ghost hooks отвечают за preview
+- итоговый `drop()` вызывает публичный root API владельца
+
+Drop не должен вручную мутировать DOM или model, если есть root request helper.
+
+```js
+drop(draggable, fromOwner, oldIndex, oldRole, toOwner, newIndex, newRole) {
+    return toOwner.requestMoveItem(draggable.getId(), newIndex);
+}
+```
+
+Pointer hover, ghost placement, native drag image и threshold не являются
+bus/replay messages. Итоговая доменная операция может быть command/request.
+
+## 10. Runtime identity задавай явно
+
+Для каждого экземпляра компонента в runtime:
+
+```json
+{
+    "component": "MyPanel",
+    "role": "right",
+    "runtime": {
+        "pluginId": "MyPanel",
+        "instanceId": "rightMyPanel",
+        "room": "workspace.myPanel"
+    }
+}
+```
+
+`pluginId` - definition/class/use-case identity. `instanceId` - конкретный
+экземпляр. Если в системе два `MyPanel`, у них могут быть одинаковые `pluginId`,
+но разные `instanceId`.
+
+## 11. Минимальный набор тестов для нового компонента
+
+Перед тем как считать компонент готовым для платформы, закрой:
+
+- model/root state через descriptor и mutator
+- UI action вызывает root `request...()` helper
+- request helper отправляет command через `requestRuntimeIntent()` и имеет local
+  fallback
+- fact/event публикуется через `publishRuntimeFact()`
+- template roles есть и обязательные markers валидируются
+- если есть direct child components, lookup идет через role/runtime target и
+  diagnostics показывает ambiguity
+- если есть DnD, Program hooks вызывают root request API, а не DOM/model mutation
+- `toConfig()` сохраняет `runtime.pluginId`, `runtime.instanceId`, `room`
+
+## 12. Чего не делать
+
+- не читать и не менять `component.components` напрямую
+- не возвращать старые generic lookup-и по id/index ради удобства
+- не обходить дерево через цепочки `getChild...().getChild...()`
+- не строить bus envelope вручную в полезном root-компоненте
+- не использовать `event.payload` как fallback для component command meta
+- не хранить canonical state в DOM
+- не делать template classes частью поведения
+- не смешивать `target` с top-level `pluginId`/`instanceId`
+
+## 13. Быстрая проверка reference
+
+```sh
+npm test -- tests/components/ComponentAuthoringReference.test.js
+```
+
+Этот тест является минимальным executable contract для component authoring:
+leaf/root MVC, request/fact helpers, DnD hooks, template roles и composite
+direct-child coordination.
