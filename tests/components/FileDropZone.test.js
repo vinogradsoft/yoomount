@@ -2,6 +2,7 @@
 
 import {describe, expect, it, vi} from "vitest";
 import FileDropZone, {FILE_DROP_ZONE_FILES_DROPPED} from "../../src/components/FileDropZone.js";
+import FrameEnvironment from "../../src/bootstrap/FrameEnvironment.js";
 import {
     FILE_DROP_ZONE_REJECT_MULTIPLE,
     FILE_DROP_ZONE_REJECT_SIZE,
@@ -58,6 +59,24 @@ describe("FileDropZone", () => {
         }]);
         expect(listener.firePropertyChange).toHaveBeenCalled();
         expect(listener.firePropertyChange.mock.calls[0][0].getNewValue().source).toBe("input");
+    });
+
+    it("builds from layout state", () => {
+        let environment = new FrameEnvironment();
+        let component = new FileDropZone();
+
+        environment.setDefinition({
+            state: {
+                accept: [".md", "image/*"],
+                multiple: true,
+                maxSizeBytes: 100
+            }
+        });
+        component.buildFromEnvironment(environment);
+
+        expect(component.isMultiple()).toBe(true);
+        expect(component.getAccept()).toEqual([".md", "image/*"]);
+        expect(component.getMaxSizeBytes()).toBe(100);
     });
 
     it("stores multiple files when the component allows multiple payloads", () => {

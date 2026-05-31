@@ -8931,6 +8931,62 @@
         return report;
     }
 
+    async function t10Dnd2RuntimeFileDropZoneAccumulation() {
+        await ensureSmokeBootstrap();
+        let runtimeRef = await getSmokeRuntimeComponent({
+            pluginId: 'FileDropZone',
+            instanceId: 'standFileDropZone'
+        }, 'stand FileDropZone');
+        let fileDropZone = runtimeRef.component;
+        let first = new File(['one'], 'stand-one.md', {type: 'text/markdown'});
+        let second = new File(['two'], 'stand-two.png', {type: 'image/png'});
+
+        if (typeof fileDropZone.clearDroppedFiles === 'function') {
+            fileDropZone.clearDroppedFiles();
+        }
+
+        let firstResult = fileDropZone.requestDropFiles([first], 'smoke');
+        let secondResult = fileDropZone.requestDropFiles([second], 'smoke');
+
+        let descriptors = fileDropZone.getDroppedFileDescriptors();
+        let droppedFiles = fileDropZone.getDroppedFiles();
+        let componentRoot = document.getElementById(fileDropZone.getId());
+        let renderedFiles = componentRoot instanceof Element
+            ? componentRoot.querySelectorAll('[data-ym-role="file-drop-zone-file"]')
+            : [];
+        let status = componentRoot instanceof Element
+            ? componentRoot.querySelector('[data-ym-role="file-drop-zone-status"]')
+            : null;
+
+        let report = {
+            type: 't10-dnd2-runtime-file-drop-zone-accumulation',
+            multiple: typeof fileDropZone.isMultiple === 'function' ? fileDropZone.isMultiple() : null,
+            firstResult: firstResult,
+            secondResult: secondResult,
+            descriptors: descriptors,
+            rawFileCount: droppedFiles.length,
+            renderedFileCount: renderedFiles.length,
+            statusText: status instanceof Element ? status.textContent : null,
+            ok: false
+        };
+
+        report.ok = report.multiple === true &&
+            report.firstResult === true &&
+            report.secondResult === true &&
+            report.rawFileCount === 2 &&
+            report.descriptors.length === 2 &&
+            report.descriptors[0].name === 'stand-one.md' &&
+            report.descriptors[1].name === 'stand-two.png' &&
+            report.renderedFileCount === 2 &&
+            report.statusText === '2 files selected';
+
+        if (typeof fileDropZone.clearDroppedFiles === 'function') {
+            fileDropZone.clearDroppedFiles();
+        }
+
+        return report;
+    }
+
 
     let scenarios = {
         't11-public-api': t11PublicApi,
@@ -8965,6 +9021,7 @@
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
+        't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,
         't6-tab-list-popup': t6TabListPopup,
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
@@ -8998,6 +9055,7 @@
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
             't10-dnd2-file-drop-zone-native-payload',
+            't10-dnd2-runtime-file-drop-zone-accumulation',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

@@ -321,6 +321,14 @@ export default class FileDropZone extends Container {
         return true;
     }
 
+    buildFromEnvironment(environment) {
+        super.buildFromEnvironment(environment);
+        let object = environment != null && typeof environment.getDefinition === "function"
+            ? environment.getDefinition()
+            : null;
+        this.applyStateConfig(resolveStateConfig(object));
+    }
+
     getStateEnvironment() {
         return createFileDropZoneStateConfig(this.getModel());
     }
