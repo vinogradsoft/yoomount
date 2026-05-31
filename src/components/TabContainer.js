@@ -3,6 +3,11 @@ import TabHeaderControlsHost from "./TabHeaderControlsHost";
 import TabContainerUI from "./ui/TabContainerUI";
 import Tab from "./Tab";
 import TabSelectionModel from "./TabSelectionModel";
+import {
+    TABBED_PANE_DEFAULT_CLOSE_MODE,
+    TABBED_PANE_CLOSE_MODE_CLOSABLE,
+    normalizeTabbedPaneCloseMode
+} from "./TabbedPaneCloseModes";
 
 function isTabConfig(value = null) {
     if (value == null || typeof value !== "object" || Array.isArray(value) || value instanceof Tab) {
@@ -60,6 +65,7 @@ export default class TabContainer extends Container {
         this.tabHeaderControls = null;
         this.selectionRequestHandler = null;
         this.closeRequestHandler = null;
+        this.closeMode = TABBED_PANE_DEFAULT_CLOSE_MODE;
         this.init();
     }
 
@@ -159,6 +165,28 @@ export default class TabContainer extends Container {
         return this.closeRequestHandler;
     }
 
+    getCloseMode() {
+        return this.closeMode;
+    }
+
+    setCloseMode(closeMode) {
+        let normalized = normalizeTabbedPaneCloseMode(closeMode);
+        if (this.closeMode === normalized) {
+            return false;
+        }
+
+        this.closeMode = normalized;
+        this.transformTabs();
+        if (this.getUI() != null) {
+            this.transform(this);
+        }
+        return true;
+    }
+
+    isCloseModeClosable() {
+        return this.closeMode === TABBED_PANE_CLOSE_MODE_CLOSABLE;
+    }
+
     getDisabledTabIds() {
         let selectedModel = this.getSelectedModel();
         if (selectedModel == null || typeof selectedModel.getDisabledIds !== "function") {
@@ -223,6 +251,17 @@ export default class TabContainer extends Container {
             }
         }
         return null;
+    }
+
+    isTabClosable(tabOrId) {
+        if (!this.isCloseModeClosable()) {
+            return false;
+        }
+
+        let tab = tabOrId instanceof Tab
+            ? tabOrId
+            : this.getTabById(tabOrId);
+        return tab != null && (typeof tab.isClosable !== "function" || tab.isClosable());
     }
 
     hasTab(tabId) {
@@ -347,7 +386,7 @@ export default class TabContainer extends Container {
     }
 
     requestCloseTabById(tabId) {
-        if (this.getTabIndexById(tabId) === -1) {
+        if (this.getTabIndexById(tabId) === -1 || !this.isTabClosable(tabId)) {
             return false;
         }
 
@@ -416,24 +455,37 @@ export default class TabContainer extends Container {
         return this._applyTabPatch(tab, patch);
     }
 
-    getTabDescriptors() {
+    getTabDescriptors(options = {}) {
+        let effectiveClosable = options == null ||
+            typeof options !== "object" ||
+            options.effectiveClosable !== false;
         let selectedTabId = this.getSelectedTabId();
         let tabs = this.getTabs();
 
         return tabs.map((tab) => {
             let contextId = this.getTabContextId(tab);
+            let tabClosable = typeof tab.isClosable === "function" ? tab.isClosable() : true;
             return {
                 contextId: contextId,
                 label: tab.getLabel(),
                 icon: tab.getIcon(),
                 active: contextId === selectedTabId,
                 disabled: this.isTabDisabled(contextId),
-                closable: typeof tab.isClosable === "function" ? tab.isClosable() : true,
+                closable: effectiveClosable ? this.isTabClosable(tab) : tabClosable,
                 dirty: typeof tab.isDirty === "function" ? tab.isDirty() : false,
                 tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
                 contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
             };
         });
+    }
+
+    transformTabs() {
+        let tabs = this.getTabs();
+        for (let i = 0; i < tabs.length; i++) {
+            if (tabs[i] != null && typeof tabs[i].transform === "function") {
+                tabs[i].transform(this);
+            }
+        }
     }
 
     _removeTabAtIndex(index) {

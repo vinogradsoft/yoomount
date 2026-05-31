@@ -1,0 +1,15 @@
+export const TABBED_PANE_CLOSE_MODE_CLOSABLE = "closable";
+export const TABBED_PANE_CLOSE_MODE_LOCKED = "locked";
+
+export const TABBED_PANE_CLOSE_MODES = Object.freeze({
+    CLOSABLE: TABBED_PANE_CLOSE_MODE_CLOSABLE,
+    LOCKED: TABBED_PANE_CLOSE_MODE_LOCKED
+});
+
+export const TABBED_PANE_DEFAULT_CLOSE_MODE = TABBED_PANE_CLOSE_MODE_CLOSABLE;
+
+export function normalizeTabbedPaneCloseMode(value) {
+    return value === TABBED_PANE_CLOSE_MODE_LOCKED
+        ? TABBED_PANE_CLOSE_MODE_LOCKED
+        : TABBED_PANE_CLOSE_MODE_CLOSABLE;
+}

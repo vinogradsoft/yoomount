@@ -474,6 +474,10 @@ Required roles:
 - `tab-title`
 - `tab-close-trigger`
 
+`tab-close-trigger` visibility is driven by effective closability: the tab's own
+`closable` flag plus the owning `TabbedPane` close policy. Templates should keep
+the trigger role even when the current pane hides it.
+
 DnD markers:
 - root carries `data-dnd-draggable`
 - current default template has `data-dnd-draghandle` on the tab content wrapper

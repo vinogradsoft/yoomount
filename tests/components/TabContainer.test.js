@@ -1,7 +1,11 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import Container from "../../src/components/Container.js";
 import Tab from "../../src/components/Tab.js";
 import TabContainer from "../../src/components/TabContainer.js";
+import {
+    TABBED_PANE_CLOSE_MODE_CLOSABLE,
+    TABBED_PANE_CLOSE_MODE_LOCKED
+} from "../../src/components/TabbedPaneCloseModes.js";
 import {createContainerUiStub} from "../support/componentUiStubs.js";
 
 class UtilityChild extends Container {
@@ -184,6 +188,37 @@ describe("TabContainer", () => {
         expect(tabContainer.requestCloseTabById(second.tabId)).toBe(true);
         expect(tabContainer.hasTab(second.tabId)).toBe(false);
         expect(tabContainer.hasTab(first.tabId)).toBe(true);
+    });
+
+    it("applies close mode as an owner policy without rewriting per-tab closable state", () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab({id: "ctx-a", title: "Alpha"});
+        let second = tabContainer.addTab({id: "ctx-b", title: "Beta", closable: false, select: false});
+        let closeHandler = vi.fn(() => true);
+
+        tabContainer.setCloseRequestHandler(closeHandler);
+
+        expect(tabContainer.getCloseMode()).toBe(TABBED_PANE_CLOSE_MODE_CLOSABLE);
+        expect(tabContainer.isTabClosable(first.tabId)).toBe(true);
+        expect(tabContainer.isTabClosable(second.tabId)).toBe(false);
+
+        expect(tabContainer.setCloseMode(TABBED_PANE_CLOSE_MODE_LOCKED)).toBe(true);
+        expect(tabContainer.getTabDescriptors()).toMatchObject([
+            {contextId: "ctx-a", closable: false},
+            {contextId: "ctx-b", closable: false}
+        ]);
+        expect(tabContainer.getTabDescriptors({effectiveClosable: false})).toMatchObject([
+            {contextId: "ctx-a", closable: true},
+            {contextId: "ctx-b", closable: false}
+        ]);
+        expect(tabContainer.requestCloseTabById(first.tabId)).toBe(false);
+        expect(closeHandler).not.toHaveBeenCalled();
+        expect(tabContainer.hasTab(first.tabId)).toBe(true);
+
+        expect(tabContainer.setCloseMode(TABBED_PANE_CLOSE_MODE_CLOSABLE)).toBe(true);
+        expect(tabContainer.isTabClosable(first.tabId)).toBe(true);
+        expect(tabContainer.requestCloseTabById(first.tabId)).toBe(true);
+        expect(closeHandler).toHaveBeenCalledWith("ctx-a");
     });
 
     it("refuses to select disabled tabs and keeps canonical selection owner in the container", () => {

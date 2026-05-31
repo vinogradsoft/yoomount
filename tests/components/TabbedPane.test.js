@@ -8,6 +8,10 @@ import TabbedPaneTransportAdapter from "../../src/components/transport/TabbedPan
 import TabContentHost from "../../src/components/TabContentHost.js";
 import TopBar from "../../src/components/TopBar.js";
 import {
+    TABBED_PANE_CLOSE_MODE_CLOSABLE,
+    TABBED_PANE_CLOSE_MODE_LOCKED
+} from "../../src/components/TabbedPaneCloseModes.js";
+import {
     TABBED_PANE_ACTIVE_CONTEXT_CHANGED,
     TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_FACT_FAMILY,
@@ -511,6 +515,44 @@ describe("TabbedPane", () => {
                 }
             }
         });
+    });
+
+    it("applies close mode per TabbedPane instance and blocks user-facing closes", () => {
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Alpha"
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "Beta",
+            closable: false,
+            select: false
+        });
+
+        expect(tabbedPane.getCloseMode()).toBe(TABBED_PANE_CLOSE_MODE_CLOSABLE);
+        expect(tabbedPane.isContextClosable("ctx-a")).toBe(true);
+        expect(tabbedPane.isContextClosable("ctx-b")).toBe(false);
+
+        expect(tabbedPane.setCloseMode(TABBED_PANE_CLOSE_MODE_LOCKED)).toBe(true);
+        expect(tabbedPane.getContextDescriptors()).toMatchObject([
+            {contextId: "ctx-a", closable: false},
+            {contextId: "ctx-b", closable: false}
+        ]);
+        expect(tabbedPane.getContextDescriptors({effectiveClosable: false})).toMatchObject([
+            {contextId: "ctx-a", closable: true},
+            {contextId: "ctx-b", closable: false}
+        ]);
+        expect(tabbedPane.requestCloseContext("ctx-a")).toBe(false);
+        expect(tabbedPane.closeContext("ctx-a")).toBe(false);
+        expect(tabbedPane.hasContext("ctx-a")).toBe(true);
+
+        expect(tabbedPane.closeContext("ctx-a", {force: true})).toBe(true);
+        expect(tabbedPane.hasContext("ctx-a")).toBe(false);
+
+        expect(tabbedPane.setCloseMode(TABBED_PANE_CLOSE_MODE_CLOSABLE)).toBe(true);
+        expect(tabbedPane.isContextClosable("ctx-b")).toBe(false);
     });
 
     it("publishes an active context changed fact after successful selection", () => {
@@ -1022,5 +1064,48 @@ describe("TabbedPane", () => {
             room: "workspace.inspector"
         });
         expect(environment.createdComponents).toHaveLength(1);
+    });
+
+    it("roundtrips close mode as pane policy instead of serializing every tab as not closable", () => {
+        let tabbedPane = new TabbedPane();
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Alpha"
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "Beta",
+            select: false
+        });
+        tabbedPane.setCloseMode(TABBED_PANE_CLOSE_MODE_LOCKED);
+
+        let config = tabbedPane.toConfig();
+
+        expect(config.state).toMatchObject({
+            closeMode: TABBED_PANE_CLOSE_MODE_LOCKED,
+            contexts: [{
+                contextId: "ctx-a",
+                title: "Alpha"
+            }, {
+                contextId: "ctx-b",
+                title: "Beta"
+            }]
+        });
+        expect(config.state.contexts[0].closable).toBeUndefined();
+        expect(config.state.contexts[1].closable).toBeUndefined();
+
+        let restored = new TabbedPane();
+        restored.buildFromEnvironment(createComponentTestEnvironment(config));
+
+        expect(restored.getCloseMode()).toBe(TABBED_PANE_CLOSE_MODE_LOCKED);
+        expect(restored.getContextDescriptors().map((descriptor) => descriptor.closable)).toEqual([
+            false,
+            false
+        ]);
+        expect(restored.getContextDescriptors({effectiveClosable: false}).map((descriptor) => descriptor.closable)).toEqual([
+            true,
+            true
+        ]);
     });
 });

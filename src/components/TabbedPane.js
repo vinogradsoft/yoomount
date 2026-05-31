@@ -6,6 +6,11 @@ import Tab from "./Tab";
 import TabContainer from "./TabContainer";
 import TabContentHost, {applyHostedContentContext} from "./TabContentHost";
 import {
+    TABBED_PANE_CLOSE_MODES,
+    TABBED_PANE_DEFAULT_CLOSE_MODE,
+    normalizeTabbedPaneCloseMode
+} from "./TabbedPaneCloseModes";
+import {
     createTabbedPaneFactJobMessage,
     createTabbedPaneIntentJobMessage,
     enrichTabbedPaneIntentTransportDescriptors,
@@ -230,6 +235,7 @@ export default class TabbedPane extends Container {
         this.tabContainer = new TabContainer();
         this.contentHost = new TabContentHost({owner: this});
         this.contentSwitchStrategy = TABBED_PANE_CONTENT_SWITCH_STRATEGIES.RETAIN_MOUNTED;
+        this.closeMode = TABBED_PANE_DEFAULT_CLOSE_MODE;
         this.sharedEditorComponent = null;
         this.boundSelectedModel = null;
         this.name = 'TabbedPane';
@@ -337,6 +343,9 @@ export default class TabbedPane extends Container {
         if (this.tabContainer != null && typeof this.tabContainer.setCloseRequestHandler === "function") {
             this.tabContainer.setCloseRequestHandler(this.tabCloseRequestHandler);
         }
+        if (this.tabContainer != null && typeof this.tabContainer.setCloseMode === "function") {
+            this.tabContainer.setCloseMode(this.getCloseMode());
+        }
 
         if (this.tabContainer != null) {
             let tabsOverride = this.getRoleOverride('tabContainer');
@@ -374,6 +383,32 @@ export default class TabbedPane extends Container {
 
     getContentSwitchStrategies() {
         return TABBED_PANE_CONTENT_SWITCH_STRATEGIES;
+    }
+
+    getCloseMode() {
+        return this.closeMode;
+    }
+
+    getCloseModes() {
+        return TABBED_PANE_CLOSE_MODES;
+    }
+
+    setCloseMode(closeMode) {
+        let normalized = normalizeTabbedPaneCloseMode(closeMode);
+        let oldValue = this.closeMode;
+        if (oldValue === normalized) {
+            return false;
+        }
+
+        this.closeMode = normalized;
+        let tabContainer = this.getTabContainer();
+        if (tabContainer != null && typeof tabContainer.setCloseMode === "function") {
+            tabContainer.setCloseMode(normalized);
+        }
+
+        let event = new PropertyEvent(this, "CLOSE_MODE_CHANGED", oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     normalizeContentSwitchStrategy(strategy) {
@@ -467,7 +502,7 @@ export default class TabbedPane extends Container {
 
     requestCloseContext(reference) {
         let contextId = this.resolveContextId(reference);
-        if (contextId == null) {
+        if (contextId == null || !this.isContextClosable(contextId)) {
             return false;
         }
 
@@ -568,6 +603,15 @@ export default class TabbedPane extends Container {
         return tabContainer.hasTab(contextId);
     }
 
+    isContextClosable(reference) {
+        let contextId = this.resolveContextId(reference);
+        let tabContainer = this.getTabContainer();
+        return contextId != null &&
+            tabContainer != null &&
+            typeof tabContainer.isTabClosable === "function" &&
+            tabContainer.isTabClosable(contextId);
+    }
+
     bindSelectedModel(model) {
         if (this.boundSelectedModel != null && typeof this.boundSelectedModel.removeStateChangedListener === "function") {
             this.boundSelectedModel.removeStateChangedListener(this.selectedModelListener);
@@ -641,7 +685,12 @@ export default class TabbedPane extends Container {
         };
     }
 
-    closeContext(contextId) {
+    closeContext(contextId, options = {}) {
+        let force = options != null && typeof options === "object" && options.force === true;
+        if (!force && !this.isContextClosable(contextId)) {
+            return false;
+        }
+
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.removeTabById !== "function") {
             return false;
@@ -730,12 +779,12 @@ export default class TabbedPane extends Container {
         return updated;
     }
 
-    getContextDescriptors() {
+    getContextDescriptors(options = {}) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.getTabDescriptors !== "function") {
             return [];
         }
-        return tabContainer.getTabDescriptors();
+        return tabContainer.getTabDescriptors(options);
     }
 
     getContextDescriptorById(contextId) {
@@ -980,6 +1029,10 @@ export default class TabbedPane extends Container {
             this.selectContext(activeContextId);
         }
 
+        if (Object.prototype.hasOwnProperty.call(state, "closeMode")) {
+            this.setCloseMode(state.closeMode);
+        }
+
         this.syncContentHost();
         return true;
     }
@@ -988,7 +1041,7 @@ export default class TabbedPane extends Container {
         let descriptors = this.getContextDescriptors().slice();
         for (let i = 0; i < descriptors.length; i++) {
             if (descriptors[i] != null) {
-                this.closeContext(descriptors[i].contextId);
+                this.closeContext(descriptors[i].contextId, {force: true});
             }
         }
 
@@ -1045,9 +1098,13 @@ export default class TabbedPane extends Container {
         if (contentSwitchStrategy != null) {
             state.contentSwitchStrategy = contentSwitchStrategy;
         }
+        let closeMode = this.getCloseMode();
+        if (closeMode !== TABBED_PANE_DEFAULT_CLOSE_MODE) {
+            state.closeMode = closeMode;
+        }
 
         let contentHost = this.getContentHost();
-        let contexts = this.getContextDescriptors()
+        let contexts = this.getContextDescriptors({effectiveClosable: false})
             .map((descriptor) => createContextStateConfig(
                 descriptor,
                 contentHost != null && typeof contentHost.get === "function"

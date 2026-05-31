@@ -1553,6 +1553,13 @@ hosted component. Если hosted component хочет открыть planning/L
 которые конкретный `TabbedPane` действительно объявил в своем runtime transport;
 новые routes автоматически не создаются.
 
+`TabbedPane.state.closeMode` задает политику закрытия для конкретного экземпляра:
+`"closable"` оставляет per-tab `closable`, `"locked"` запрещает user-facing
+закрытие всех contexts в этом `TabbedPane`. В locked mode UI не показывает
+крестики, `requestCloseContext()` и входящий `TABBED_PANE_CLOSE_TAB` не закрывают
+context. Это policy pane-а, а не переписывание состояния каждого tab: serialize
+сохраняет `closeMode`, а per-tab `closable` остается исходной настройкой.
+
 Platform UI placement имеет отдельный core policy pack. `PALETTES_TOGGLE_PLUGIN`
 и `INSTRUMENTS_TOGGLE_PLUGIN` являются semantic `platform-ui` intents с
 `recordable: true` и `replayable: true`, поэтому macro recorder/replay может
@@ -1637,6 +1644,9 @@ sender они отправляют `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_
 `TABBED_PANE_MOVE_TAB` или `TABBED_PANE_UPDATE_TAB` с `meta.target`; без sender
 вызывают соответствующие локальные методы `selectContext`/`closeContext`/
 `moveContext`/`moveContextToIndex`/`updateContext`.
+`setCloseMode("locked")` блокирует user-facing close path для одного экземпляра
+`TabbedPane`; `isContextClosable(contextId)` возвращает effective state с учетом
+этой policy.
 
 `Instruments` объявляет `INSTRUMENTS_SELECT_ITEM` и `INSTRUMENTS_MOVE_ITEM` как
 semantic component commands для выбора и перестановки tool items по стабильным

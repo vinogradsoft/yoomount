@@ -276,6 +276,13 @@ export {default as TabContainer} from "../components/TabContainer";
 export {default as TabContentHost} from "../components/TabContentHost";
 export {default as TabSelectionModel} from "../components/TabSelectionModel";
 export {default as TabbedPane} from "../components/TabbedPane";
+export {
+    normalizeTabbedPaneCloseMode,
+    TABBED_PANE_CLOSE_MODE_CLOSABLE,
+    TABBED_PANE_CLOSE_MODE_LOCKED,
+    TABBED_PANE_CLOSE_MODES,
+    TABBED_PANE_DEFAULT_CLOSE_MODE
+} from "../components/TabbedPaneCloseModes";
 export {default as ComponentTransportAdapter} from "../components/transport/ComponentTransportAdapter";
 export {default as ComponentTransportParticipantFactory} from "../components/transport/ComponentTransportParticipantFactory";
 export {

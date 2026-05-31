@@ -16,6 +16,16 @@ const TAB_ROLE_TEMPLATE = createRoleTemplate({
 
 var ui = null;
 
+function isTabEffectivelyClosable(component) {
+    let parent = component != null && typeof component.getParent === "function"
+        ? component.getParent()
+        : null;
+    if (parent != null && typeof parent.isTabClosable === "function") {
+        return parent.isTabClosable(component);
+    }
+    return typeof component.isClosable === 'function' ? component.isClosable() : true;
+}
+
 export default class TabUI extends ToolUI {
 
     constructor() {
@@ -75,7 +85,7 @@ export default class TabUI extends ToolUI {
     }
 
     renderClosable(component, html) {
-        let closable = typeof component.isClosable === 'function' ? component.isClosable() : true;
+        let closable = isTabEffectivelyClosable(component);
         let closeEl = $(html).find('[data-ym-role="tab-close-trigger"]');
         if (!closeEl) {
             return;
@@ -115,7 +125,7 @@ export default class TabUI extends ToolUI {
         if (!component.isEnable()) {
             return;
         }
-        if (typeof component.isClosable === 'function' && !component.isClosable()) {
+        if (!isTabEffectivelyClosable(component)) {
             return;
         }
         let actionEvent = new ActionEvent(component, component.getActionCommand());

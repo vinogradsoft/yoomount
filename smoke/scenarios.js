@@ -5790,6 +5790,25 @@
         let titleAtA = getSmokeTabTitle(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
         let iconAtA = getSmokeTabIcon(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
         let closableAtA = isSmokeTabClosable(tabbedPane, getSmokeTabIndexOfTitle(tabbedPane, 'A*'));
+        let lockedPane = new yoomount.components.TabbedPane();
+        let lockedAdd = addSmokeTab(lockedPane, new yoomount.components.Tab(), {
+            title: 'Locked',
+            select: true
+        });
+        let closeModes = yoomount.components.TABBED_PANE_CLOSE_MODES || {};
+        let closeModeLockedValue = closeModes.LOCKED || yoomount.components.TABBED_PANE_CLOSE_MODE_LOCKED || 'locked';
+        let closeModeDefaultValue = yoomount.components.TABBED_PANE_DEFAULT_CLOSE_MODE || 'closable';
+        let closeModeExportOk =
+            yoomount.components.TABBED_PANE_CLOSE_MODE_CLOSABLE === closeModeDefaultValue &&
+            closeModeLockedValue === 'locked' &&
+            typeof yoomount.components.normalizeTabbedPaneCloseMode === 'function' &&
+            yoomount.components.normalizeTabbedPaneCloseMode('unexpected') === closeModeDefaultValue;
+        let setLockedCloseModeOk = lockedPane.setCloseMode(closeModeLockedValue);
+        let lockedDescriptors = lockedPane.getContextDescriptors();
+        let lockedRawDescriptors = lockedPane.getContextDescriptors({effectiveClosable: false});
+        let lockedRequestClose = lockedPane.requestCloseContext(lockedAdd.tabId);
+        let lockedDirectClose = lockedPane.closeContext(lockedAdd.tabId);
+        let lockedStillHasContext = lockedPane.hasContext(lockedAdd.tabId);
 
         let report = {
             addA: {
@@ -5823,6 +5842,13 @@
             titleAtA: titleAtA,
             iconAtA: iconAtA,
             closableAtA: closableAtA,
+            closeModeExportOk: closeModeExportOk,
+            setLockedCloseModeOk: setLockedCloseModeOk,
+            lockedDescriptorClosable: lockedDescriptors[0] ? lockedDescriptors[0].closable : null,
+            lockedRawDescriptorClosable: lockedRawDescriptors[0] ? lockedRawDescriptors[0].closable : null,
+            lockedRequestClose: lockedRequestClose,
+            lockedDirectClose: lockedDirectClose,
+            lockedStillHasContext: lockedStillHasContext,
             ok: false
         };
 
@@ -5847,7 +5873,14 @@
             report.indexOfATitle === 0 &&
             report.titleAtA === 'A*' &&
             report.iconAtA === 'icon-a' &&
-            report.closableAtA === false;
+            report.closableAtA === false &&
+            report.closeModeExportOk === true &&
+            report.setLockedCloseModeOk === true &&
+            report.lockedDescriptorClosable === false &&
+            report.lockedRawDescriptorClosable === true &&
+            report.lockedRequestClose === false &&
+            report.lockedDirectClose === false &&
+            report.lockedStillHasContext === true;
 
         return report;
     }

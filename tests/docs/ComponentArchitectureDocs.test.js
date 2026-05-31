@@ -63,6 +63,9 @@ describe("Component architecture docs", () => {
             "selectContext",
             "closeContext",
             "moveContext",
+            "setCloseMode",
+            "getCloseMode",
+            "isContextClosable",
             "getContextDescriptors",
             "requestSelectContext"
         ]);

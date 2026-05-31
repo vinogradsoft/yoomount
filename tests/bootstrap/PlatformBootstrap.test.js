@@ -4214,9 +4214,14 @@ describe("PlatformBootstrap", () => {
         expect(workspaceSplitComponent).toBeInstanceOf(SplitPane);
         expect(workspaceSplitComponent.getStartComponents()).toContain(workspaceTabsComponent);
         expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
+        expect(previewTabsComponent.getCloseMode()).toBe("locked");
         expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
             "Preview",
             "Notes"
+        ]);
+        expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.closable)).toEqual([
+            false,
+            false
         ]);
         let pagePreviewSurfaceComponent = typeof pagePreviewSurface.getComponent === "function"
             ? pagePreviewSurface.getComponent()
@@ -4230,9 +4235,14 @@ describe("PlatformBootstrap", () => {
             : inspectorTabs;
         let bravoSlot = rightComponents[0].getSlotById("palette-bravo");
         expect(bravoSlot.getChildrenInRole("control")).toContain(inspectorTabsComponent);
+        expect(inspectorTabsComponent.getCloseMode()).toBe("locked");
         expect(inspectorTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
             "Панель",
             "Данные"
+        ]);
+        expect(inspectorTabsComponent.getContextDescriptors().map((descriptor) => descriptor.closable)).toEqual([
+            false,
+            false
         ]);
         expect(plugVisHost.getComponent().getTarget()).toEqual({
             pluginId: "PlugVis",

@@ -311,6 +311,7 @@ Practical author checklist: `docs/component-authoring.md`.
 Current useful root components expose these public API groups:
 - `TabbedPane`: `openContext()`, `selectContext()`, `closeContext()`,
   `moveContext()`, `moveContextToIndex()`, `updateContext()`,
+  `setCloseMode()`, `getCloseMode()`, `isContextClosable()`,
   `getContextDescriptors()`, `getContextDescriptorById()`,
   `requestSelectContext()`, `requestCloseContext()`,
   `requestMoveContext()`, `requestUpdateContext()`

@@ -134,6 +134,39 @@ describe("TabContainer UI", () => {
         expect(tabContainer.getSelectedTabId()).toBe(first.tabId);
     });
 
+    it("renders close triggers from the container close policy", () => {
+        let tabContainer = new TabContainer();
+        let closeRequests = [];
+
+        appendRoot(tabContainer);
+
+        let tab = tabContainer.addTab({id: "ctx-a", title: "One"});
+        tabContainer.setCloseRequestHandler((tabId) => {
+            closeRequests.push(tabId);
+            return true;
+        });
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = tabContainer.getHtml().get();
+        let closeTrigger = findTabElement(root, tab.tabId)
+            .querySelector("[data-ym-role=\"tab-close-trigger\"]");
+
+        expect(closeTrigger.style.display).toBe("flex");
+
+        tabContainer.setCloseMode("locked");
+        expect(closeTrigger.style.display).toBe("none");
+
+        closeTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        expect(closeRequests).toEqual([]);
+
+        tabContainer.setCloseMode("closable");
+        expect(closeTrigger.style.display).toBe("flex");
+
+        closeTrigger.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        expect(closeRequests).toEqual(["ctx-a"]);
+    });
+
     it("keeps DOM ids unique when different tab containers use the same context id", () => {
         let firstContainer = new TabContainer();
         let secondContainer = new TabContainer();
