@@ -3,8 +3,14 @@ import PropertyEvent from "./event/PropertyEvent";
 import HtmlSelectionInspectorUI from "./ui/HtmlSelectionInspectorUI";
 import HtmlSelectionInspectorModel, {
     createHtmlSelectionInspectorStateConfig,
-    normalizeHtmlSelectionDescriptor
+    normalizeHtmlSelectionDescriptor,
+    normalizeHtmlSelectionSurfaceTarget
 } from "./HtmlSelectionInspectorModel";
+import {
+    createHtmlSurfaceCommandJobMessage,
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES
+} from "./HtmlSurfaceIntentNames";
+import {normalizeHtmlSurfaceAttributePatch} from "./HtmlSurfaceModel";
 
 function resolveStateConfig(input = null) {
     if (input != null && typeof input === "object" && input.state != null && typeof input.state === "object") {
@@ -79,6 +85,46 @@ export default class HtmlSelectionInspector extends Container {
         return descriptor != null ? descriptor.nodeId : null;
     }
 
+    setSurfaceTarget(surfaceTarget = null) {
+        let model = this.getModel();
+        return model != null && typeof model.setSurfaceTarget === "function"
+            ? model.setSurfaceTarget(surfaceTarget)
+            : false;
+    }
+
+    getSurfaceTarget() {
+        let model = this.getModel();
+        return model != null && typeof model.getSurfaceTarget === "function"
+            ? model.getSurfaceTarget()
+            : null;
+    }
+
+    canPatchSelection() {
+        return this.getSelectedNodeId() != null && this.getSurfaceTarget() != null;
+    }
+
+    requestPatchSelectedNodeAttributes(patch = null) {
+        let nodeId = this.getSelectedNodeId();
+        return nodeId != null
+            ? this.requestPatchNodeAttributes(nodeId, patch)
+            : false;
+    }
+
+    requestPatchNodeAttributes(nodeId, patch = null) {
+        let normalizedPatch = normalizeHtmlSurfaceAttributePatch(patch);
+        let target = this.getSurfaceTarget();
+        let sender = this.getSender();
+        if (typeof nodeId !== "string" || nodeId.length < 1 || normalizedPatch == null
+            || target == null || sender == null || typeof sender.sendMessage !== "function") {
+            return false;
+        }
+
+        return this.requestRuntimeIntentToTarget(HTML_SURFACE_PATCH_NODE_ATTRIBUTES, target, {
+            nodeId: nodeId,
+            patch: normalizedPatch
+        }, createHtmlSurfaceCommandJobMessage);
+    }
+
     applyStateConfig(state = null) {
         if (state == null || typeof state !== "object") {
             return false;
@@ -91,7 +137,10 @@ export default class HtmlSelectionInspector extends Container {
         return model.applyState({
             selectionDescriptor: Object.prototype.hasOwnProperty.call(state, "selectionDescriptor")
                 ? normalizeHtmlSelectionDescriptor(state.selectionDescriptor)
-                : this.getSelectionDescriptor()
+                : this.getSelectionDescriptor(),
+            surfaceTarget: Object.prototype.hasOwnProperty.call(state, "surfaceTarget")
+                ? normalizeHtmlSelectionSurfaceTarget(state.surfaceTarget)
+                : this.getSurfaceTarget()
         });
     }
 

@@ -112,6 +112,9 @@ export function createComponentTemplateCases(components = {}) {
             "html-selection-inspector-empty",
             "html-selection-inspector-content",
             "html-selection-inspector-summary",
+            "html-selection-inspector-patch",
+            "html-selection-inspector-attribute-value",
+            "html-selection-inspector-apply",
             "html-selection-inspector-fields"
         ]
     }, {

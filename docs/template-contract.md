@@ -398,17 +398,26 @@ Required roles:
 - `html-selection-inspector-empty`
 - `html-selection-inspector-content`
 - `html-selection-inspector-summary`
+- `html-selection-inspector-patch`
+- `html-selection-inspector-attribute-value`
+- `html-selection-inspector-apply`
 - `html-selection-inspector-fields`
 
 Interaction roles:
 - `empty -> [data-ym-role="html-selection-inspector-empty"]`
 - `content -> [data-ym-role="html-selection-inspector-content"]`
 - `summary -> [data-ym-role="html-selection-inspector-summary"]`
+- `patch -> [data-ym-role="html-selection-inspector-patch"]`
+- `attributeValue -> [data-ym-role="html-selection-inspector-attribute-value"]`
+- `apply -> [data-ym-role="html-selection-inspector-apply"]`
 - `fields -> [data-ym-role="html-selection-inspector-fields"]`
 
 `HtmlSelectionInspector` is a generic view of `HtmlSurface` selection fact
 meta. It renders the last selection descriptor from
-`HTML_SURFACE_SELECTION_CHANGED`; it must not read iframe DOM directly.
+`HTML_SURFACE_SELECTION_CHANGED`; it must not read iframe DOM directly. If its
+state has `surfaceTarget`, its patch control sends
+`HTML_SURFACE_PATCH_NODE_ATTRIBUTES` to that target through runtime messages
+instead of mutating the selected iframe node itself.
 
 ### ModalDialog
 

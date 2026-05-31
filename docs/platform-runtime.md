@@ -441,7 +441,11 @@ settings/inspector отправляет `HTML_SURFACE_PATCH_NODE_ATTRIBUTES` с
 Generic `HtmlSelectionInspector` закрепляет этот путь как обычный компонент:
 его можно визуально положить в `Palettes`, но runtime room оставить рядом с
 `HtmlSurface`, чтобы он слушал `HTML_SURFACE_SELECTION_CHANGED` без обхода
-component tree и без доступа к iframe DOM.
+component tree и без доступа к iframe DOM. Если инспектору задан
+`state.surfaceTarget`, его settings-control может отправить
+`HTML_SURFACE_PATCH_NODE_ATTRIBUTES` именно в этот `HtmlSurface` через
+`meta.target`, поэтому UI остается сменяемым, а write path остается semantic
+command-ом.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у

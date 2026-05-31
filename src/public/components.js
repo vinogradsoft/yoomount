@@ -28,7 +28,8 @@ export {default as HtmlSelectionInspectorModel} from "../components/HtmlSelectio
 export {
     createHtmlSelectionInspectorStateConfig,
     normalizeHtmlSelectionDescriptor,
-    normalizeHtmlSelectionNodeDescriptor
+    normalizeHtmlSelectionNodeDescriptor,
+    normalizeHtmlSelectionSurfaceTarget
 } from "../components/HtmlSelectionInspectorModel";
 export {default as HtmlSurface} from "../components/HtmlSurface";
 export {default as HtmlSurfaceModel} from "../components/HtmlSurfaceModel";

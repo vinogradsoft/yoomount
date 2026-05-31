@@ -756,6 +756,54 @@ describe("Component and Container", () => {
         }]);
     });
 
+    it("sends runtime commands to an explicit target for cooperating components", () => {
+        let component = new TestComponent();
+        let sentMessages = [];
+        let sender = {
+            sendMessage(message) {
+                sentMessages.push(message);
+            }
+        };
+
+        component.setRuntimeIdentity({
+            pluginId: "SettingsPanel",
+            instanceId: "settingsPanel",
+            room: "workspace.settings"
+        });
+        component.setSender(sender);
+
+        expect(component.requestRuntimeCommandToTarget("PATCH_TARGET", {
+            pluginId: "HtmlSurface",
+            instanceId: "preview"
+        }, {
+            value: "feature-list",
+            target: {
+                pluginId: "Wrong"
+            }
+        }, () => false, {
+            priority: 6
+        })).toBe(true);
+
+        expect(sentMessages).toEqual([{
+            head: "job",
+            body: {
+                name: "PATCH_TARGET",
+                priority: 6,
+                meta: {
+                    value: "feature-list",
+                    target: {
+                        pluginId: "HtmlSurface",
+                        instanceId: "preview"
+                    }
+                },
+                family: "command",
+                room: "workspace.settings",
+                semantic: "semantic",
+                transient: false
+            }
+        }]);
+    });
+
     it("publishes runtime facts without command target metadata", () => {
         let component = new TestComponent();
         let sentMessages = [];

@@ -266,12 +266,21 @@ export default class Component {
             return null;
         }
 
+        return this.createRuntimeTargetIntentMeta(target, meta);
+    }
+
+    createRuntimeTargetIntentMeta(target, meta = {}) {
+        let normalizedTarget = normalizePluginRuntimeTarget(target);
+        if (normalizedTarget == null) {
+            return null;
+        }
+
         let input = meta != null && typeof meta === "object"
             ? meta
             : {};
         return {
             ...cloneRuntimeContractValue(input),
-            target: target
+            target: normalizedTarget
         };
     }
 
@@ -325,6 +334,25 @@ export default class Component {
         return true;
     }
 
+    requestRuntimeIntentToTarget(name, target = null, meta = {}, createJobMessage, fallback = null, options = {}) {
+        if (typeof createJobMessage !== "function") {
+            throw new Error("Component requestRuntimeIntentToTarget requires a job message factory.");
+        }
+
+        let sender = this.getSender();
+        if (sender == null || typeof sender.sendMessage !== "function") {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        let messageMeta = this.createRuntimeTargetIntentMeta(target, meta);
+        if (messageMeta == null) {
+            return typeof fallback === "function" ? fallback() : false;
+        }
+
+        sender.sendMessage(createJobMessage(name, messageMeta, this.createRuntimeMessageOptions(options)));
+        return true;
+    }
+
     requestRuntimeCommand(name, meta = {}, fallback = null, options = {}) {
         let commandOptions = resolveRuntimeMessageOptions(options);
         let createRuntimeCommandJobMessage = (messageName, messageMeta, messageOptions = {}) => {
@@ -335,6 +363,18 @@ export default class Component {
         };
 
         return this.requestRuntimeIntent(name, meta, createRuntimeCommandJobMessage, fallback);
+    }
+
+    requestRuntimeCommandToTarget(name, target = null, meta = {}, fallback = null, options = {}) {
+        let commandOptions = resolveRuntimeMessageOptions(options);
+        let createRuntimeCommandJobMessage = (messageName, messageMeta, messageOptions = {}) => {
+            return this.createRuntimeCommandJobMessage(messageName, messageMeta, {
+                ...resolveRuntimeMessageOptions(messageOptions),
+                ...commandOptions
+            });
+        };
+
+        return this.requestRuntimeIntentToTarget(name, target, meta, createRuntimeCommandJobMessage, fallback);
     }
 
     publishRuntimeFact(name, meta = {}, createJobMessage, options = {}) {

@@ -34,6 +34,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`createDataRoleTemplate()`");
         expect(contract).toContain("`createRoleTemplate()`");
         expect(contract).toContain("`requestRuntimeCommand(name, meta, fallback, options)`");
+        expect(contract).toContain("`requestRuntimeCommandToTarget(name, target, meta, fallback, options)`");
         expect(contract).toContain("`requestRuntimeIntent()`");
         expect(contract).toContain("transient preview command");
         expect(contract).toContain("`getChildByRuntimeTarget()`");
@@ -132,7 +133,10 @@ describe("Component architecture docs", () => {
             "setSelectionDescriptor",
             "getSelectionDescriptor",
             "getSelectedNodeDescriptor",
-            "clearSelectionDescriptor"
+            "clearSelectionDescriptor",
+            "setSurfaceTarget",
+            "getSurfaceTarget",
+            "requestPatchSelectedNodeAttributes"
         ]);
     });
 

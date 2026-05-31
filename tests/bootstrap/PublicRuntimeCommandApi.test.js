@@ -160,6 +160,13 @@ describe("public runtime command API", () => {
         });
         expect(typeof api.components.HtmlSelectionInspector).toBe("function");
         expect(typeof api.components.normalizeHtmlSelectionDescriptor).toBe("function");
+        expect(api.components.normalizeHtmlSelectionSurfaceTarget({
+            pluginId: "PagePreviewSurface",
+            instanceId: "pagePreviewSurface"
+        })).toEqual({
+            pluginId: "PagePreviewSurface",
+            instanceId: "pagePreviewSurface"
+        });
         expect(api.components.TABBED_PANE_CLOSE_MODE_CLOSABLE).toBe("closable");
         expect(api.components.TABBED_PANE_CLOSE_MODE_LOCKED).toBe("locked");
         expect(api.components.TABBED_PANE_CLOSE_MODES.CLOSABLE).toBe("closable");

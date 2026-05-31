@@ -3769,34 +3769,34 @@
             timeoutMs: 6000,
             label: 'HtmlSurface inspector selection fact'
         });
-        let bus = runtime && typeof runtime.getBus === 'function'
-            ? runtime.getBus()
+        let inspectorRoot = inspector != null && typeof inspector.getHtml === 'function'
+            ? inspector.getHtml().get()
             : null;
-        let sender = bus != null && typeof bus.getSender === 'function'
-            ? bus.getSender()
+        let patchForm = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-patch"]')
             : null;
-        let patchCommandSent = false;
-        if (sender != null && typeof sender.sendMessage === 'function') {
-            sender.sendMessage({
-                head: 'job',
-                body: {
-                    name: 'HTML_SURFACE_PATCH_NODE_ATTRIBUTES',
-                    family: 'command',
-                    room: 'workspace.page.surface',
-                    meta: {
-                        target: SURFACE_TARGET,
-                        nodeId: 'features',
-                        patch: {
-                            set: {
-                                'data-component': 'feature-list'
-                            },
-                            remove: []
-                        }
-                    },
-                    priority: 1
-                }
-            });
-            patchCommandSent = true;
+        let patchInput = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-attribute-value"]')
+            : null;
+        let patchApply = inspectorRoot instanceof Element
+            ? inspectorRoot.querySelector('[data-ym-role="html-selection-inspector-apply"]')
+            : null;
+        let patchControlAvailable = patchForm instanceof HTMLFormElement &&
+            patchInput instanceof HTMLInputElement &&
+            patchApply instanceof HTMLButtonElement &&
+            patchInput.disabled === false &&
+            patchApply.disabled === false;
+        let patchControlSubmitted = false;
+        if (patchControlAvailable === true) {
+            patchInput.value = 'feature-list';
+            patchInput.dispatchEvent(new Event('input', {
+                bubbles: true
+            }));
+            patchForm.dispatchEvent(new Event('submit', {
+                bubbles: true,
+                cancelable: true
+            }));
+            patchControlSubmitted = true;
         }
         let patchedDescriptorAfterPatch = await waitFor(function () {
             let descriptor = surface != null && typeof surface.getNodeDescriptorById === 'function'
@@ -3957,7 +3957,8 @@
                 inspectorSelectionAfterClick.nodeDescriptor != null
                 ? inspectorSelectionAfterClick.nodeDescriptor.path
                 : null,
-            patchCommandSent: patchCommandSent === true,
+            patchControlAvailable: patchControlAvailable === true,
+            patchControlSubmitted: patchControlSubmitted === true,
             patchedDescriptorAttribute: patchedDescriptorAfterPatch != null &&
                 patchedDescriptorAfterPatch.attributes != null
                 ? patchedDescriptorAfterPatch.attributes['data-component']
@@ -4027,7 +4028,8 @@
             report.inspectorNodeTagName === 'section' &&
             Array.isArray(report.inspectorNodePath) &&
             report.inspectorNodePath.join('/') === 'features' &&
-            report.patchCommandSent === true &&
+            report.patchControlAvailable === true &&
+            report.patchControlSubmitted === true &&
             report.patchedDescriptorAttribute === 'feature-list' &&
             (report.patchedFrameAttribute === 'feature-list' ||
                 report.patchedFrameSrcdocContainsPatch === true) &&

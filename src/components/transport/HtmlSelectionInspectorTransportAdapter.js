@@ -1,6 +1,8 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
+    HTML_SURFACE_PATCH_NODE_ATTRIBUTES,
     HTML_SURFACE_SELECTION_CHANGED,
+    resolveHtmlSurfaceCommandDescriptor,
     resolveHtmlSurfaceFactDescriptor
 } from "../HtmlSurfaceIntentNames";
 
@@ -16,7 +18,9 @@ export default class HtmlSelectionInspectorTransportAdapter extends ComponentTra
     getTransportMessageDescriptors() {
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {},
-            publish: {},
+            publish: {
+                [HTML_SURFACE_PATCH_NODE_ATTRIBUTES]: resolveHtmlSurfaceCommandDescriptor(HTML_SURFACE_PATCH_NODE_ATTRIBUTES)
+            },
             subscribe: {
                 [HTML_SURFACE_SELECTION_CHANGED]: resolveHtmlSurfaceFactDescriptor(HTML_SURFACE_SELECTION_CHANGED)
             }

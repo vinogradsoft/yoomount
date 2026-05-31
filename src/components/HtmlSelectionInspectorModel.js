@@ -1,4 +1,5 @@
 import ModelEvent from "./event/ModelEvent";
+import {normalizeHostedPluginRef} from "./HostedPluginReference";
 
 function hasOwn(value, propertyName) {
     return value != null
@@ -86,14 +87,29 @@ export function normalizeHtmlSelectionDescriptor(input = null) {
     };
 }
 
+export function normalizeHtmlSelectionSurfaceTarget(input = null) {
+    return normalizeHostedPluginRef(input);
+}
+
 export function createHtmlSelectionInspectorStateConfig(model = null) {
     if (model == null || typeof model.getSelectionDescriptor !== "function") {
         return null;
     }
 
-    return {
-        selectionDescriptor: cloneConfigValue(model.getSelectionDescriptor())
-    };
+    let result = {};
+    let selectionDescriptor = model.getSelectionDescriptor();
+    if (selectionDescriptor != null) {
+        result.selectionDescriptor = cloneConfigValue(selectionDescriptor);
+    }
+
+    let surfaceTarget = typeof model.getSurfaceTarget === "function"
+        ? model.getSurfaceTarget()
+        : normalizeHtmlSelectionSurfaceTarget(model.surfaceTarget);
+    if (surfaceTarget != null) {
+        result.surfaceTarget = cloneConfigValue(surfaceTarget);
+    }
+
+    return Object.keys(result).length > 0 ? result : null;
 }
 
 export default class HtmlSelectionInspectorModel {
@@ -101,6 +117,7 @@ export default class HtmlSelectionInspectorModel {
     constructor(state = {}) {
         this.stateChangeListeners = new Map();
         this.selectionDescriptor = null;
+        this.surfaceTarget = null;
         this.applyState(state, {silent: true});
     }
 
@@ -157,6 +174,27 @@ export default class HtmlSelectionInspectorModel {
             : null;
     }
 
+    setSurfaceTarget(surfaceTarget = null, {silent = false} = {}) {
+        let normalized = normalizeHtmlSelectionSurfaceTarget(surfaceTarget);
+        if (sameConfigValue(this.surfaceTarget, normalized)) {
+            return false;
+        }
+
+        let oldValue = this.surfaceTarget;
+        this.surfaceTarget = normalized;
+        if (silent !== true) {
+            this.fireStateChanged({
+                oldSurfaceTarget: cloneConfigValue(oldValue),
+                surfaceTarget: cloneConfigValue(normalized)
+            }, "SURFACE_TARGET_CHANGED");
+        }
+        return true;
+    }
+
+    getSurfaceTarget() {
+        return cloneConfigValue(this.surfaceTarget);
+    }
+
     applyState(state = null, {silent = false} = {}) {
         if (state == null || typeof state !== "object" || Array.isArray(state)) {
             return false;
@@ -165,6 +203,9 @@ export default class HtmlSelectionInspectorModel {
         let changed = false;
         if (hasOwn(state, "selectionDescriptor")) {
             changed = this.setSelectionDescriptor(state.selectionDescriptor, {silent: true}) || changed;
+        }
+        if (hasOwn(state, "surfaceTarget")) {
+            changed = this.setSurfaceTarget(state.surfaceTarget, {silent: true}) || changed;
         }
 
         if (changed && silent !== true) {

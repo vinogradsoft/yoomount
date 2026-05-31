@@ -235,6 +235,9 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             empty: '[data-ym-role="html-selection-inspector-empty"]',
             content: '[data-ym-role="html-selection-inspector-content"]',
             summary: '[data-ym-role="html-selection-inspector-summary"]',
+            patch: '[data-ym-role="html-selection-inspector-patch"]',
+            attributeValue: '[data-ym-role="html-selection-inspector-attribute-value"]',
+            apply: '[data-ym-role="html-selection-inspector-apply"]',
             fields: '[data-ym-role="html-selection-inspector-fields"]'
         },
         defaultRole: "content",
@@ -243,6 +246,9 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             "html-selection-inspector-empty",
             "html-selection-inspector-content",
             "html-selection-inspector-summary",
+            "html-selection-inspector-patch",
+            "html-selection-inspector-attribute-value",
+            "html-selection-inspector-apply",
             "html-selection-inspector-fields"
         ]
     },

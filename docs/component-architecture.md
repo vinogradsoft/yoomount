@@ -350,7 +350,8 @@ Current useful root components expose these public API groups:
   `requestPatchNodeAttributes()`, `publishSelectionChanged()`
 - `HtmlSelectionInspector`: `setSelectionDescriptor()`,
   `getSelectionDescriptor()`, `getSelectedNodeDescriptor()`,
-  `clearSelectionDescriptor()`
+  `clearSelectionDescriptor()`, `setSurfaceTarget()`, `getSurfaceTarget()`,
+  `requestPatchSelectedNodeAttributes()`
 
 If a developer needs data or behavior that is not represented by a root API
 group, add a root-level descriptor, query, mutator, request helper, or renderer
@@ -372,6 +373,11 @@ custom descriptor/factory can use the lower-level
 `requestRuntimeIntent(name, meta, createJobMessage, fallback)`, for example a
 transient preview command that should not look like an ordinary semantic
 command.
+Settings/inspector components that intentionally command another root component
+should use `requestRuntimeCommandToTarget(name, target, meta, fallback, options)`
+or `requestRuntimeIntentToTarget()` with a custom message factory. The explicit
+target replaces any `meta.target` supplied by caller code and keeps cross-root
+cooperation on the same sender/target/room/fallback pattern.
 
 For observation messages, use `publishRuntimeFact(name, meta, options)` instead
 of reusing request helpers. It keeps the component runtime room and sender

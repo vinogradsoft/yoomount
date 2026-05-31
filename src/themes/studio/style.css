@@ -1933,7 +1933,7 @@ body {
 
 .studio-html-selection-inspector__content {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 6px;
   height: 100%;
   min-height: 0;
@@ -1949,6 +1949,45 @@ body {
   color: var(--text-active);
   font-size: 12px;
   font-weight: 700;
+}
+
+.studio-html-selection-inspector__patch {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.studio-html-selection-inspector__patch-input {
+  min-width: 0;
+  height: 24px;
+  padding: 3px 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.studio-html-selection-inspector__patch-apply {
+  height: 24px;
+  min-width: 42px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-tab-active);
+  color: var(--text-active);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.studio-html-selection-inspector__patch-input:disabled,
+.studio-html-selection-inspector__patch-apply:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .studio-html-selection-inspector__fields {

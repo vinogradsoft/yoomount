@@ -128,6 +128,20 @@ requestPreviewValue(value) {
 }
 ```
 
+Если settings/inspector-компонент должен отправить command другому root
+component-у, не подставляй `meta.target` вручную. Используй
+`requestRuntimeCommandToTarget()` или `requestRuntimeIntentToTarget()`:
+
+```js
+requestPatchSurfaceNode(surfaceTarget, nodeId, patch) {
+    return this.requestRuntimeCommandToTarget(
+        "HTML_SURFACE_PATCH_NODE_ATTRIBUTES",
+        surfaceTarget,
+        {nodeId, patch}
+    );
+}
+```
+
 ## 5. Facts/events публикуй через publishRuntimeFact
 
 Наблюдения о случившемся не должны выглядеть как request helper.
