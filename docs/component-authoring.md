@@ -148,6 +148,7 @@ UI знает template roles и DOM, но не владеет доменным �
 Хорошо:
 
 ```js
+let button = component.getRoleTarget("action");
 button.addEventListener("click", (event) => {
     event.preventDefault();
     component.requestSetValue(component.getValue() + 1);
@@ -165,6 +166,10 @@ button.addEventListener("click", () => {
 
 UI может синхронизировать прямые structural parts своего root-компонента, но не
 ходит внутрь дочерних компонентов.
+
+Внутри UI ищи элементы через `component.getRoleTarget(role)`, а не через
+hardcoded `querySelector("[data-ym-role=...]")`. Тогда компонент переживет
+замену template/theme, если новый template сохраняет role contract.
 
 ## 7. Template roles являются контрактом разметки
 

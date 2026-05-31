@@ -477,6 +477,12 @@ export default class Component {
         return this.roleTemplate;
     }
 
+    getRoleTarget(role) {
+        return this.ui != null && typeof this.ui.resolveRoleTarget === "function"
+            ? this.ui.resolveRoleTarget(this, role)
+            : null;
+    }
+
     unmountFromDom() {
         return this.ui != null && typeof this.ui.unmountFromDom === "function"
             ? this.ui.unmountFromDom(this) === true

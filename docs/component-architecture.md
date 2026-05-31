@@ -267,9 +267,13 @@ The public surface should be built from:
   `requestSelectContext()` or `requestUpdateCell()`. A request helper should
   route through semantic transport when the component is a runtime participant
   and keep the local owner fallback for direct/component-author use.
-  Component authors can use base `requestRuntimeIntent()` to keep this
-  sender/target/room/fallback pattern canonical while still exposing
-  domain-specific request methods on the root component.
+- role target helpers, for example `getRoleTarget(role)`, so UI code resolves
+  the active template role instead of binding behavior to hardcoded DOM
+  selectors.
+  Component authors can use base `requestRuntimeCommand()` or custom
+  `requestRuntimeIntent()` to keep this sender/target/room/fallback pattern
+  canonical while still exposing domain-specific request methods on the root
+  component.
 - renderer/editor hooks that adapt custom UI to the same root API, for example
   `setItemRenderer()`, `setNodeRenderer()`, `setCellRenderer()`, and
   `setCellEditor()`
@@ -284,9 +288,11 @@ Executable component authoring reference:
 `tests/components/ComponentAuthoringReference.test.js`. It defines a small
 test-only MVC component with `AuthorCounterModel`, `AuthorCounterPanel` and
 `AuthorCounterPanelUI`: model state is exposed through a root descriptor/mutator,
-UI clicks call the root request helper, command messages use
-`requestRuntimeIntent()`, facts use `publishRuntimeFact()`, and template roles
-come from `ComponentUI`/`RoleTemplate`. It also defines tiny
+UI clicks call the root request helper, ordinary command messages use
+`requestRuntimeCommand()`, a transient preview command uses custom
+`requestRuntimeIntent()`, facts use `publishRuntimeFact()`, and DOM elements are
+resolved through `getRoleTarget(role)` against the active
+`ComponentUI`/`RoleTemplate`. It also defines tiny
 `AuthorCounterDragProgram` / `AuthorCounterDropProgram` classes: drag permission
 and preview/drop checks stay in DnD programs, while the final `drop()` calls the
 root `requestSetValue()` helper instead of mutating DOM or model state directly.

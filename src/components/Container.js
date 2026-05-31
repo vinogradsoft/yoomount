@@ -243,10 +243,6 @@ export default class Container extends Component {
         return children.indexOf(child);
     }
 
-    getRoleTarget(role) {
-        return this.ui.resolveRoleTarget(this, role);
-    }
-
     setBus(bus) {
         super.setBus(bus);
         if (!Array.isArray(this.components) || this.components.length < 1) {

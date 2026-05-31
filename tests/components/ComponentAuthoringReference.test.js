@@ -83,8 +83,7 @@ class AuthorCounterPanelUI extends ComponentUI {
     }
 
     bindIncrementButton(component) {
-        let root = component.getHtml().get();
-        let button = root.querySelector('[data-ym-role="counter-increment"]');
+        let button = component.getRoleTarget("increment");
         let handler = (event) => {
             event.preventDefault();
             component.requestSetValue(component.getValue() + 1);
@@ -95,11 +94,7 @@ class AuthorCounterPanelUI extends ComponentUI {
     }
 
     uninstallListeners(component) {
-        let root = component.getHtml();
-        let element = root != null && typeof root.get === "function" ? root.get() : null;
-        let button = element instanceof Element
-            ? element.querySelector('[data-ym-role="counter-increment"]')
-            : null;
+        let button = component.getRoleTarget("increment");
 
         if (button != null && component.__authorCounterIncrementHandler != null) {
             button.removeEventListener("click", component.__authorCounterIncrementHandler);
@@ -108,11 +103,7 @@ class AuthorCounterPanelUI extends ComponentUI {
     }
 
     render(component) {
-        let root = component.getHtml();
-        let element = root != null && typeof root.get === "function" ? root.get() : null;
-        let valueElement = element instanceof Element
-            ? element.querySelector('[data-ym-role="counter-value"]')
-            : null;
+        let valueElement = component.getRoleTarget("value");
 
         if (valueElement != null) {
             valueElement.textContent = String(component.getValue());
@@ -323,11 +314,11 @@ class AuthorCounterDropProgram extends DropZoneProgram {
 }
 
 function getValueElement(component) {
-    return component.getHtml().get().querySelector('[data-ym-role="counter-value"]');
+    return component.getRoleTarget("value");
 }
 
 function getIncrementButton(component) {
-    return component.getHtml().get().querySelector('[data-ym-role="counter-increment"]');
+    return component.getRoleTarget("increment");
 }
 
 describe("component authoring reference", () => {

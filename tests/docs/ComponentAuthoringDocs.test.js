@@ -21,6 +21,7 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("semantic: \"transient\"");
         expect(contract).toContain("## 5. Facts/events публикуй через publishRuntimeFact");
         expect(contract).toContain("`publishRuntimeFact()`");
+        expect(contract).toContain("`component.getRoleTarget(role)`");
         expect(contract).toContain("## 7. Template roles являются контрактом разметки");
         expect(contract).toContain("`data-ym-role` - контракт");
         expect(contract).toContain("## 8. Composite root знает только direct children");

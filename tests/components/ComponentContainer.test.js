@@ -91,6 +91,7 @@ describe("Component and Container", () => {
             "getTopAncestor",
             "setRoleTemplate",
             "getRoleTemplate",
+            "getRoleTarget",
             "setRuntimeContract",
             "getRuntimeIdentity",
             "getRuntimeContractEnvironment",
@@ -142,6 +143,18 @@ describe("Component and Container", () => {
         expect(ui.unmountFromDom).toHaveBeenCalledWith(component);
         expect(ui.mountToDom).toHaveBeenCalledWith(component, "main", 2);
         expect(ui.isDomMounted).toHaveBeenCalledWith(component);
+    });
+
+    it("resolves template role targets through the installed UI for all components", () => {
+        let component = new TestComponent();
+        let ui = createContainerUiStub();
+        let target = {role: "content"};
+        ui.resolveRoleTarget = vi.fn(() => target);
+
+        component.setUI(ui);
+
+        expect(component.getRoleTarget("content")).toBe(target);
+        expect(ui.resolveRoleTarget).toHaveBeenCalledWith(component, "content");
     });
 
     it("preserves the developer-facing container composition API", () => {
