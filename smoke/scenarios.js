@@ -312,7 +312,8 @@
             if (Number.isInteger(meta.toIndex)
                 && tabbedPane != null
                 && typeof tabbedPane.moveContextToIndex === 'function') {
-                let contextId = resolveSmokeTabId(tabbedPane, meta);
+                let contextId = resolveSmokeTabId(tabbedPane, meta) ||
+                    resolveSmokeTabId(tabbedPane, {index: meta.fromIndex});
                 return contextId != null
                     ? tabbedPane.moveContextToIndex(contextId, meta.toIndex)
                     : false;
@@ -3630,6 +3631,216 @@
                 cleanupDefinitionRegistry.remove(SECOND_MONACO_TARGET);
             }
         }
+
+        return report;
+    }
+
+    async function t21HtmlSurfaceRuntimeStand() {
+        await ensureSmokeBootstrap();
+
+        const SURFACE_TARGET = {
+            pluginId: 'PagePreviewSurface',
+            instanceId: 'pagePreviewSurface'
+        };
+        const PREVIEW_TABS_TARGET = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+
+        let debug = await getDebugApi();
+        let runtime = debug && typeof debug === 'object' ? debug.runtime : null;
+        let surfaceRuntime = await getSmokeRuntimeComponent(SURFACE_TARGET, 'PagePreviewSurface');
+        let previewRuntime = await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'PreviewTabs');
+        let surface = surfaceRuntime.component;
+        let previewTabs = previewRuntime.component;
+        let dispatchErrorsBefore = runtime && typeof runtime.getDispatchErrorLog === 'function'
+            ? runtime.getDispatchErrorLog()
+            : null;
+        let dispatchErrorCountBefore = Array.isArray(dispatchErrorsBefore) ? dispatchErrorsBefore.length : null;
+        let roomRows = runtime && typeof runtime.getRoomMapRows === 'function'
+            ? runtime.getRoomMapRows()
+            : [];
+        let pageRoomRow = Array.isArray(roomRows)
+            ? roomRows.find(function (row) {
+                return row != null && row.room === 'workspace.page.surface';
+            }) || null
+            : null;
+        let requestSelectCount = 0;
+        let requestClearCount = 0;
+        let originalRequestSelectNode = surface != null && typeof surface.requestSelectNode === 'function'
+            ? surface.requestSelectNode
+            : null;
+        let originalRequestClearSelection = surface != null && typeof surface.requestClearSelection === 'function'
+            ? surface.requestClearSelection
+            : null;
+        if (originalRequestSelectNode != null) {
+            surface.requestSelectNode = function (nodeId) {
+                requestSelectCount += 1;
+                return originalRequestSelectNode.call(surface, nodeId);
+            };
+        }
+        if (originalRequestClearSelection != null) {
+            surface.requestClearSelection = function () {
+                requestClearCount += 1;
+                return originalRequestClearSelection.call(surface);
+            };
+        }
+
+        let selectedPreview = previewTabs != null && typeof previewTabs.selectContext === 'function'
+            ? previewTabs.selectContext('preview')
+            : false;
+        let root = surface != null && typeof surface.getHtml === 'function'
+            ? surface.getHtml().get()
+            : null;
+        let frame = root instanceof Element
+            ? root.querySelector('[data-ym-role="html-surface-frame"]')
+            : null;
+        let frameNode = await waitFor(function () {
+            let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
+            return frameDocument != null
+                ? frameDocument.querySelector('[data-ym-node-id="features"]')
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface iframe node'
+        });
+
+        let selectedBeforeClick = surface != null && typeof surface.getSelectedNodeId === 'function'
+            ? surface.getSelectedNodeId()
+            : null;
+        let frameWindow = frame instanceof HTMLIFrameElement ? frame.contentWindow : null;
+        let MouseCtor = frameWindow != null && typeof frameWindow.MouseEvent === 'function'
+            ? frameWindow.MouseEvent
+            : MouseEvent;
+        frameNode.dispatchEvent(new MouseCtor('click', {
+            bubbles: true,
+            cancelable: true,
+            view: frameWindow || window
+        }));
+
+        let selectedAfterClick = await waitFor(function () {
+            return surface != null &&
+                typeof surface.getSelectedNodeId === 'function' &&
+                surface.getSelectedNodeId() === 'features'
+                ? surface.getSelectedNodeId()
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface runtime iframe selection'
+        });
+        let rootSelectionAfterClick = root instanceof Element
+            ? root.getAttribute('data-ym-selected-node-id')
+            : null;
+        let overlaySelection = root instanceof Element
+            ? root.querySelector('[data-ym-role="html-surface-selection"]')
+            : null;
+        let overlaySelectionNodeId = overlaySelection instanceof Element
+            ? overlaySelection.getAttribute('data-ym-selected-node-id')
+            : null;
+        let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
+        let emptyTarget = frameDocument != null
+            ? frameDocument.querySelector('main') || frameDocument.body || frameDocument
+            : null;
+        if (emptyTarget != null && typeof emptyTarget.dispatchEvent === 'function') {
+            emptyTarget.dispatchEvent(new MouseCtor('click', {
+                bubbles: true,
+                cancelable: true,
+                view: frameWindow || window
+            }));
+        }
+
+        let clearRequestObserved = await waitFor(function () {
+            return requestClearCount > 0 ? true : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface iframe clear request'
+        });
+        let selectedAfterClear = await waitFor(function () {
+            return surface != null &&
+                typeof surface.getSelectedNodeId === 'function' &&
+                surface.getSelectedNodeId() == null
+                ? '__cleared__'
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface runtime iframe clear selection'
+        });
+        let dispatchErrorsAfter = runtime && typeof runtime.getDispatchErrorLog === 'function'
+            ? runtime.getDispatchErrorLog()
+            : null;
+        let dispatchErrorCountAfter = Array.isArray(dispatchErrorsAfter) ? dispatchErrorsAfter.length : null;
+        if (originalRequestSelectNode != null) {
+            surface.requestSelectNode = originalRequestSelectNode;
+        }
+        if (originalRequestClearSelection != null) {
+            surface.requestClearSelection = originalRequestClearSelection;
+        }
+        let report = {
+            hasRuntime: !!runtime,
+            hasSurface: !!surface,
+            hasPreviewTabs: !!previewTabs,
+            selectedPreview: selectedPreview === true ||
+                (previewTabs != null &&
+                    typeof previewTabs.getActiveContextId === 'function' &&
+                    previewTabs.getActiveContextId() === 'preview'),
+            surfaceTargetPluginId: surfaceRuntime.participant &&
+                typeof surfaceRuntime.participant.getPluginId === 'function'
+                ? surfaceRuntime.participant.getPluginId()
+                : null,
+            surfaceTargetInstanceId: surfaceRuntime.participant &&
+                typeof surfaceRuntime.participant.getInstanceId === 'function'
+                ? surfaceRuntime.participant.getInstanceId()
+                : null,
+            surfaceRoom: surface != null && typeof surface.getRuntimeRoom === 'function'
+                ? surface.getRuntimeRoom()
+                : null,
+            pageRoomRoutes: pageRoomRow != null ? pageRoomRow.routes : null,
+            pageRoomComponents: pageRoomRow != null ? pageRoomRow.components : null,
+            selectedBeforeClick: selectedBeforeClick,
+            selectedAfterClick: selectedAfterClick,
+            requestSelectCount: requestSelectCount,
+            requestClearCount: requestClearCount,
+            clearRequestObserved: clearRequestObserved,
+            rootSelectionAfterClick: rootSelectionAfterClick,
+            overlaySelectionNodeId: overlaySelectionNodeId,
+            selectedAfterClear: selectedAfterClear === '__cleared__' ? null : selectedAfterClear,
+            viewportId: surface != null && typeof surface.getViewportId === 'function'
+                ? surface.getViewportId()
+                : null,
+            resourceUri: surface != null && typeof surface.getResourceUri === 'function'
+                ? surface.getResourceUri()
+                : null,
+            dispatchErrorCountBefore: dispatchErrorCountBefore,
+            dispatchErrorCountAfter: dispatchErrorCountAfter,
+            dispatchErrorDelta: Number.isInteger(dispatchErrorCountBefore) && Number.isInteger(dispatchErrorCountAfter)
+                ? dispatchErrorCountAfter - dispatchErrorCountBefore
+                : null,
+            ok: false
+        };
+
+        report.ok =
+            report.hasRuntime === true &&
+            report.hasSurface === true &&
+            report.hasPreviewTabs === true &&
+            report.selectedPreview === true &&
+            report.surfaceTargetPluginId === SURFACE_TARGET.pluginId &&
+            report.surfaceTargetInstanceId === SURFACE_TARGET.instanceId &&
+            report.surfaceRoom === 'workspace.page.surface' &&
+            Number.isInteger(report.pageRoomRoutes) &&
+            report.pageRoomRoutes > 0 &&
+            Number.isInteger(report.pageRoomComponents) &&
+            report.pageRoomComponents > 0 &&
+            report.selectedBeforeClick === 'hero' &&
+            report.selectedAfterClick === 'features' &&
+            report.requestSelectCount > 0 &&
+            report.requestClearCount > 0 &&
+            report.clearRequestObserved === true &&
+            report.rootSelectionAfterClick === 'features' &&
+            report.overlaySelectionNodeId === 'features' &&
+            report.selectedAfterClear == null &&
+            report.viewportId === 'desktop-preview' &&
+            report.resourceUri === 'page://studio/home' &&
+            report.dispatchErrorDelta === 0;
 
         return report;
     }
@@ -8276,6 +8487,7 @@
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
         't20-external-plugin-authoring-contract': t20ExternalPluginAuthoringContract,
         't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
+        't21-html-surface-runtime-stand': t21HtmlSurfaceRuntimeStand,
         't12-runtime-component-tree-debug-surface': t12RuntimeComponentTreeDebugSurface,
         't12-runtime-health': t12RuntimeHealth,
         't13-replay-inspector-tabs-preflight': t13ReplayInspectorTabsPreflight,
@@ -8318,6 +8530,7 @@
             't18-external-react-like-plugin-lifecycle',
             't20-external-plugin-authoring-contract',
             't19-desktop-markdown-workbench-reference',
+            't21-html-surface-runtime-stand',
             't12-runtime-component-tree-debug-surface',
             't12-runtime-health',
             't13-replay-inspector-tabs-preflight',

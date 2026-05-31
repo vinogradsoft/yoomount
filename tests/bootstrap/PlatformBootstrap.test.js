@@ -24,6 +24,7 @@ import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
+import HtmlSurface from "../../src/components/HtmlSurface.js";
 import Palettes from "../../src/components/Palettes.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
@@ -4178,6 +4179,10 @@ describe("PlatformBootstrap", () => {
             pluginId: "PreviewTabs",
             instanceId: "previewTabs"
         });
+        let pagePreviewSurface = bus.getPluginInstanceResolver().resolve({
+            pluginId: "PagePreviewSurface",
+            instanceId: "pagePreviewSurface"
+        });
         let inspectorTabs = bus.getPluginInstanceResolver().resolve({
             pluginId: "InspectorTabs",
             instanceId: "inspectorTabs"
@@ -4194,6 +4199,7 @@ describe("PlatformBootstrap", () => {
         expect(workspaceTabs).toBeTruthy();
         expect(workspaceSplit).toBeTruthy();
         expect(previewTabs).toBeTruthy();
+        expect(pagePreviewSurface).toBeTruthy();
         expect(inspectorTabs).toBeTruthy();
         expect(plugVisHost).toBeTruthy();
         let workspaceSplitComponent = typeof workspaceSplit.getComponent === "function"
@@ -4212,6 +4218,13 @@ describe("PlatformBootstrap", () => {
             "Preview",
             "Notes"
         ]);
+        let pagePreviewSurfaceComponent = typeof pagePreviewSurface.getComponent === "function"
+            ? pagePreviewSurface.getComponent()
+            : pagePreviewSurface;
+        expect(pagePreviewSurfaceComponent).toBeInstanceOf(HtmlSurface);
+        expect(pagePreviewSurfaceComponent.getSelectedNodeId()).toBe("hero");
+        expect(pagePreviewSurfaceComponent.getViewportId()).toBe("desktop-preview");
+        expect(previewTabsComponent.getContextComponent("preview")).toBe(pagePreviewSurfaceComponent);
         let inspectorTabsComponent = typeof inspectorTabs.getComponent === "function"
             ? inspectorTabs.getComponent()
             : inspectorTabs;
