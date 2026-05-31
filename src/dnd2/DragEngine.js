@@ -181,6 +181,7 @@ export default class DragEngine {
         delete component.draghandleElement;
         delete component.draggableElement;
         delete component.draggableFormat;
+        delete component.draggableFormats;
         return true;
     }
 
@@ -222,6 +223,7 @@ export default class DragEngine {
         }
 
         let draggableFormat = this.resolveDraggableFormat(draggableProgram);
+        let draggableFormats = this.resolveDraggableDataTransferFormats(draggableProgram, component, draggableFormat);
         let handle = fragment.querySelector('[data-dnd-draghandle]');
         fragment.setAttribute("draggable", true);
 
@@ -241,6 +243,7 @@ export default class DragEngine {
             addDemoDraggableSelectors: addDemoDraggableSelectors,
             draggableCondition: draggableCondition,
             convertFormat: convertFormat,
+            writeDataTransferFormats: this.writeDataTransferFormats,
             dragImage: dragImage,
             createDemoFragment: createDemoFragment,
             manager: this
@@ -300,8 +303,30 @@ export default class DragEngine {
         }
 
         component.draggableFormat = draggableFormat;
+        component.draggableFormats = draggableFormats;
         component.draggableElement = fragment;
         return true;
+    }
+
+    resolveDraggableDataTransferFormats(draggableProgram, component, fallbackFormat) {
+        let source = typeof draggableProgram.getDataTransferFormats === "function"
+            ? draggableProgram.getDataTransferFormats(component)
+            : null;
+        let formats = Array.isArray(source) ? source : [];
+        let result = [];
+
+        for (let i = 0; i < formats.length; i++) {
+            let format = typeof formats[i] === "string" ? formats[i].trim() : "";
+            if (format.length > 0 && result.indexOf(format) === -1) {
+                result.push(format);
+            }
+        }
+
+        if (result.indexOf(fallbackFormat) === -1) {
+            result.unshift(fallbackFormat);
+        }
+
+        return result;
     }
 
     resolveDropzoneRole(dropzone) {
@@ -1455,11 +1480,10 @@ export default class DragEngine {
             return;
         }
 
-        let value = this.convertFormat(this.component, this.component.draggableFormat);
+        this.writeDataTransferFormats(e.dataTransfer, this.component);
 
         this.dragImage(this.component, this.component.draggableFormat, e.dataTransfer.setDragImage);
 
-        e.dataTransfer.setData(this.component.draggableFormat, value);
         this.manager.currentDragged = this.component;
         this.manager.demoGhost = this.manager.normalizeGhost(this.createDemoFragment(this.component));
         this.manager.prepareGhost(this.manager.demoGhost);
@@ -1576,6 +1600,34 @@ export default class DragEngine {
 
     defaultConvertFormat(component, draggableFormat) {
         return component;
+    }
+
+    writeDataTransferFormats(dataTransfer, component) {
+        if (dataTransfer == null || typeof dataTransfer.setData !== "function") {
+            return 0;
+        }
+
+        let formats = Array.isArray(component.draggableFormats)
+            ? component.draggableFormats
+            : [component.draggableFormat];
+        let count = 0;
+
+        for (let i = 0; i < formats.length; i++) {
+            let format = formats[i];
+            if (typeof format !== "string" || format.length < 1) {
+                continue;
+            }
+
+            let value = this.convertFormat(component, format);
+            if (value == null) {
+                continue;
+            }
+
+            dataTransfer.setData(format, typeof value === "string" ? value : String(value));
+            count++;
+        }
+
+        return count;
     }
 
     defaultSetDragImage(component, draggableFormat, setDragImage) {

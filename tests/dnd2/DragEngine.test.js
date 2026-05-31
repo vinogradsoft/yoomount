@@ -62,6 +62,40 @@ class FormatDraggableProgram extends DraggableProgram {
 
 }
 
+class SnippetDraggableProgram extends DraggableProgram {
+
+    constructor() {
+        super("snippet-root");
+    }
+
+    getDataTransferFormats() {
+        return ["text/html", "text/plain"];
+    }
+
+    dragCondition() {
+        return true;
+    }
+
+    convertFormat(draggableComponent, format) {
+        if (format === "text/html") {
+            return "<strong>Snippet</strong>";
+        }
+        if (format === "text/plain") {
+            return "Snippet";
+        }
+        return null;
+    }
+
+    createGhost() {
+        let element = document.createElement("div");
+        return {
+            default: element,
+            draggable: element
+        };
+    }
+
+}
+
 class BoundDropZoneProgram extends DropZoneProgram {
 
     constructor() {
@@ -273,6 +307,60 @@ describe("DragEngine", () => {
 
         expect(component.draggableFormat).toBe("program-format");
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("program-format", "converted");
+    });
+
+    it("writes several browser dataTransfer formats for export drags", () => {
+        vi.useFakeTimers();
+        let engine = new DragEngine();
+        let program = new SnippetDraggableProgram();
+        let root = document.createElement("div");
+        let listeners = {};
+        let parent = {
+            getChildRoleName: vi.fn(() => "default"),
+            getChildIndexInRole: vi.fn(() => 0),
+            getRoleTarget: vi.fn(() => root),
+            ui: {
+                insertElement: vi.fn()
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            },
+            getParent() {
+                return parent;
+            },
+            unmountFromDom: vi.fn()
+        };
+        let event = {
+            preventDefault: vi.fn(),
+            dataTransfer: {
+                setData: vi.fn(),
+                setDragImage: vi.fn()
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        root.addEventListener = function(type, listener) {
+            listeners[type] = listener;
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            listeners.dragstart.handleEvent.call(listeners.dragstart, event);
+            vi.runOnlyPendingTimers();
+        } finally {
+            vi.useRealTimers();
+        }
+
+        expect(component.draggableFormat).toBe("snippet-root");
+        expect(component.draggableFormats).toEqual(["snippet-root", "text/html", "text/plain"]);
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/html", "<strong>Snippet</strong>");
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/plain", "Snippet");
+        expect(event.dataTransfer.setData).not.toHaveBeenCalledWith("snippet-root", expect.anything());
     });
 
     it("blocks platform drag starts from no-drag subtrees", () => {

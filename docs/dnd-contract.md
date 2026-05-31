@@ -90,6 +90,33 @@ program. Это не имя компонента и не acceptance identity.
 Drop zones сравнивают `DropZoneProgram.getAcceptable()` с
 `draggableComponent.getName()`.
 
+`getDataTransferFormats(draggableComponent)` возвращает browser-native formats,
+которые будут записаны в `event.dataTransfer` на `dragstart`.
+По умолчанию это `[getName()]`, чтобы старые program-ы продолжали работать.
+Если drag должен экспортировать данные в редактор, iframe или внешний target,
+program может вернуть несколько форматов:
+
+```js
+getDataTransferFormats() {
+    return ["text/html", "text/plain"];
+}
+
+convertFormat(component, format) {
+    if (format === "text/html") {
+        return "<section>Snippet</section>";
+    }
+    if (format === "text/plain") {
+        return "Snippet";
+    }
+    return null;
+}
+```
+
+`convertFormat(draggableComponent, format)` вызывается отдельно для каждого
+format. Значение `null`/`undefined` не записывается. Для browser-native formats
+нужно возвращать строку; объектные ссылки component tree не являются
+переносимым native payload и используются только внутренней runtime-логикой.
+
 `dragCondition(draggableHtmlElement, draggableComponent)` отвечает только на
 вопрос, можно ли начать drag. Базовая реализация возвращает `false`.
 

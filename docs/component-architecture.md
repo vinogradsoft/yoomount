@@ -530,6 +530,8 @@ The broader template marker inventory for layout replacement lives in
 For draggable roots:
 - `data-dnd-draggable` marks the DOM node where native drag listeners are installed
 - the drag format/name comes from `DraggableProgram.getName()`
+- exported browser formats such as `text/plain` and `text/html` come from
+  `DraggableProgram.getDataTransferFormats()`
 - the component identity used by drop zones comes from `draggableComponent.getName()`
 
 For drop zones:
