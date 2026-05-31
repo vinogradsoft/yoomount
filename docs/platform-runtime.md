@@ -427,6 +427,10 @@ Selection fact несет не только ids, но и generic node descriptor
 `nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`, `path`.
 Inspector/settings plugins должны читать эти данные через root API или fact meta,
 а не трогать iframe DOM напрямую.
+Generic `HtmlSelectionInspector` закрепляет этот путь как обычный компонент:
+его можно визуально положить в `Palettes`, но runtime room оставить рядом с
+`HtmlSurface`, чтобы он слушал `HTML_SURFACE_SELECTION_CHANGED` без обхода
+component tree и без доступа к iframe DOM.
 `context.sender` и `context.sendMessage()` выбирают sender живого external
 plugin, если он доступен через `plugin.getSender()` или `plugin.sender`; это
 сохраняет runtime source внешнего plugin-а для исходящих сообщений. Если у
@@ -1970,7 +1974,8 @@ Popup может быть прикреплен к UI-элементу для п�
   новым fallback-форматом маршрутизации
 - component command replay foundation закрыт для текущего базового набора:
   `TabbedPane`, `Palettes`, `Instruments`, `List`, `Tree`, `Table`,
-  `SplitPane`, `ModalDialog`, `HtmlSurface`; `Frame` operation notices являются
+  `SplitPane`, `ModalDialog`, `HtmlSurface`, `HtmlSelectionInspector`;
+  `Frame` operation notices являются
   transient и не попадают в macro record/replay
 - component authoring API считать достаточным для разработки своих компонентов:
   root/model/UI boundaries, runtime command/fact helpers, role target lookup,

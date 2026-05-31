@@ -8,6 +8,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 
 let Frame;
 let ExternalPluginHost;
+let HtmlSelectionInspector;
 let HtmlSurface;
 let HorizontalDndItem;
 let HorizontalDndStrip;
@@ -38,6 +39,7 @@ beforeAll(async () => {
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
+    ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
     ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
     ({default: HorizontalDndItem} = await import("../../src/components/HorizontalDndItem.js"));
     ({default: HorizontalDndStrip} = await import("../../src/components/HorizontalDndStrip.js"));
@@ -91,6 +93,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         Frame,
+        HtmlSelectionInspector,
         HtmlSurface,
         HorizontalDndItem,
         HorizontalDndStrip,

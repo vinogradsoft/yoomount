@@ -23,6 +23,13 @@ export {
     default as ExternalPluginHost,
     EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES
 } from "../components/ExternalPluginHost";
+export {default as HtmlSelectionInspector} from "../components/HtmlSelectionInspector";
+export {default as HtmlSelectionInspectorModel} from "../components/HtmlSelectionInspectorModel";
+export {
+    createHtmlSelectionInspectorStateConfig,
+    normalizeHtmlSelectionDescriptor,
+    normalizeHtmlSelectionNodeDescriptor
+} from "../components/HtmlSelectionInspectorModel";
 export {default as HtmlSurface} from "../components/HtmlSurface";
 export {default as HtmlSurfaceModel} from "../components/HtmlSurfaceModel";
 export {

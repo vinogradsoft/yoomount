@@ -3646,25 +3646,43 @@
             pluginId: 'PreviewTabs',
             instanceId: 'previewTabs'
         };
+        const INSPECTOR_TARGET = {
+            pluginId: 'HtmlSelectionInspector',
+            instanceId: 'pageSelectionInspector'
+        };
 
         let debug = await getDebugApi();
         let runtime = debug && typeof debug === 'object' ? debug.runtime : null;
         let surfaceRuntime = await getSmokeRuntimeComponent(SURFACE_TARGET, 'PagePreviewSurface');
         let previewRuntime = await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'PreviewTabs');
+        let inspectorRuntime = await getSmokeRuntimeComponent(INSPECTOR_TARGET, 'HtmlSelectionInspector');
         let surface = surfaceRuntime.component;
         let previewTabs = previewRuntime.component;
+        let inspector = inspectorRuntime.component;
         let dispatchErrorsBefore = runtime && typeof runtime.getDispatchErrorLog === 'function'
             ? runtime.getDispatchErrorLog()
             : null;
         let dispatchErrorCountBefore = Array.isArray(dispatchErrorsBefore) ? dispatchErrorsBefore.length : null;
-        let roomRows = runtime && typeof runtime.getRoomMapRows === 'function'
-            ? runtime.getRoomMapRows()
-            : [];
-        let pageRoomRow = Array.isArray(roomRows)
-            ? roomRows.find(function (row) {
-                return row != null && row.room === 'workspace.page.surface';
-            }) || null
-            : null;
+        function getPageRoomRow() {
+            let roomRows = runtime && typeof runtime.getRoomMapRows === 'function'
+                ? runtime.getRoomMapRows()
+                : [];
+            return Array.isArray(roomRows)
+                ? roomRows.find(function (row) {
+                    return row != null && row.room === 'workspace.page.surface';
+                }) || null
+                : null;
+        }
+
+        let pageRoomRow = await waitFor(function () {
+            let row = getPageRoomRow();
+            return row != null && Number.isInteger(row.subscribers) && row.subscribers > 0
+                ? row
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface inspector subscription'
+        });
         let requestSelectCount = 0;
         let requestClearCount = 0;
         let originalRequestSelectNode = surface != null && typeof surface.requestSelectNode === 'function'
@@ -3740,6 +3758,17 @@
         let selectionDescriptorAfterClick = surface != null && typeof surface.getSelectionDescriptor === 'function'
             ? surface.getSelectionDescriptor()
             : null;
+        let inspectorSelectionAfterClick = await waitFor(function () {
+            let descriptor = inspector != null && typeof inspector.getSelectionDescriptor === 'function'
+                ? inspector.getSelectionDescriptor()
+                : null;
+            return descriptor != null && descriptor.nodeId === 'features'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface inspector selection fact'
+        });
         let frameDocument = frame instanceof HTMLIFrameElement ? frame.contentDocument : null;
         let emptyTarget = frameDocument != null
             ? frameDocument.querySelector('main') || frameDocument.body || frameDocument
@@ -3768,6 +3797,17 @@
             timeoutMs: 6000,
             label: 'HtmlSurface runtime iframe clear selection'
         });
+        let inspectorSelectionAfterClear = await waitFor(function () {
+            let descriptor = inspector != null && typeof inspector.getSelectionDescriptor === 'function'
+                ? inspector.getSelectionDescriptor()
+                : null;
+            return descriptor != null && descriptor.nodeId == null && descriptor.previousNodeId === 'features'
+                ? descriptor
+                : null;
+        }, {
+            timeoutMs: 6000,
+            label: 'HtmlSurface inspector clear fact'
+        });
         let dispatchErrorsAfter = runtime && typeof runtime.getDispatchErrorLog === 'function'
             ? runtime.getDispatchErrorLog()
             : null;
@@ -3782,6 +3822,7 @@
             hasRuntime: !!runtime,
             hasSurface: !!surface,
             hasPreviewTabs: !!previewTabs,
+            hasInspector: !!inspector,
             selectedPreview: selectedPreview === true ||
                 (previewTabs != null &&
                     typeof previewTabs.getActiveContextId === 'function' &&
@@ -3799,6 +3840,7 @@
                 : null,
             pageRoomRoutes: pageRoomRow != null ? pageRoomRow.routes : null,
             pageRoomComponents: pageRoomRow != null ? pageRoomRow.components : null,
+            pageRoomSubscribers: pageRoomRow != null ? pageRoomRow.subscribers : null,
             selectedBeforeClick: selectedBeforeClick,
             selectedAfterClick: selectedAfterClick,
             requestSelectCount: requestSelectCount,
@@ -3821,7 +3863,24 @@
                 selectionDescriptorAfterClick.nodeDescriptor != null
                 ? selectionDescriptorAfterClick.nodeDescriptor.textContent
                 : null,
+            inspectorNodeId: inspectorSelectionAfterClick != null
+                ? inspectorSelectionAfterClick.nodeId
+                : null,
+            inspectorNodeTagName: inspectorSelectionAfterClick != null &&
+                inspectorSelectionAfterClick.nodeDescriptor != null
+                ? inspectorSelectionAfterClick.nodeDescriptor.tagName
+                : null,
+            inspectorNodePath: inspectorSelectionAfterClick != null &&
+                inspectorSelectionAfterClick.nodeDescriptor != null
+                ? inspectorSelectionAfterClick.nodeDescriptor.path
+                : null,
             selectedAfterClear: selectedAfterClear === '__cleared__' ? null : selectedAfterClear,
+            inspectorNodeIdAfterClear: inspectorSelectionAfterClear != null
+                ? inspectorSelectionAfterClear.nodeId
+                : undefined,
+            inspectorPreviousNodeIdAfterClear: inspectorSelectionAfterClear != null
+                ? inspectorSelectionAfterClear.previousNodeId
+                : null,
             viewportId: surface != null && typeof surface.getViewportId === 'function'
                 ? surface.getViewportId()
                 : null,
@@ -3840,6 +3899,7 @@
             report.hasRuntime === true &&
             report.hasSurface === true &&
             report.hasPreviewTabs === true &&
+            report.hasInspector === true &&
             report.selectedPreview === true &&
             report.surfaceTargetPluginId === SURFACE_TARGET.pluginId &&
             report.surfaceTargetInstanceId === SURFACE_TARGET.instanceId &&
@@ -3848,6 +3908,8 @@
             report.pageRoomRoutes > 0 &&
             Number.isInteger(report.pageRoomComponents) &&
             report.pageRoomComponents > 0 &&
+            Number.isInteger(report.pageRoomSubscribers) &&
+            report.pageRoomSubscribers > 0 &&
             report.selectedBeforeClick === 'hero' &&
             report.selectedAfterClick === 'features' &&
             report.requestSelectCount > 0 &&
@@ -3861,7 +3923,13 @@
             report.descriptorNodePath.join('/') === 'features' &&
             typeof report.descriptorNodeText === 'string' &&
             report.descriptorNodeText.indexOf('Feature A') !== -1 &&
+            report.inspectorNodeId === 'features' &&
+            report.inspectorNodeTagName === 'section' &&
+            Array.isArray(report.inspectorNodePath) &&
+            report.inspectorNodePath.join('/') === 'features' &&
             report.selectedAfterClear == null &&
+            report.inspectorNodeIdAfterClear == null &&
+            report.inspectorPreviousNodeIdAfterClear === 'features' &&
             report.viewportId === 'desktop-preview' &&
             report.resourceUri === 'page://studio/home' &&
             report.dispatchErrorDelta === 0;

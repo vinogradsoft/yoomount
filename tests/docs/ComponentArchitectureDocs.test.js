@@ -124,6 +124,12 @@ describe("Component architecture docs", () => {
             "requestClearSelection",
             "publishSelectionChanged"
         ]);
+        expectDocumentedApi(contract, "HtmlSelectionInspector", [
+            "setSelectionDescriptor",
+            "getSelectionDescriptor",
+            "getSelectedNodeDescriptor",
+            "clearSelectionDescriptor"
+        ]);
     });
 
 });

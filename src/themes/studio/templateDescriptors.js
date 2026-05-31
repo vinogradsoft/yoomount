@@ -1,5 +1,6 @@
 import frameContainer from "./html/frame-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
+import htmlSelectionInspectorContainer from "./html/html-selection-inspector-container.html";
 import htmlSurfaceContainer from "./html/html-surface-container.html";
 import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
 import horizontalDndStripContainer from "./html/horizontal-dnd-strip-container.html";
@@ -227,6 +228,23 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "content",
         requiredRoles: ["external-plugin-host", "external-plugin-content"]
+    },
+    HtmlSelectionInspector: {
+        html: htmlSelectionInspectorContainer,
+        roles: {
+            empty: '[data-ym-role="html-selection-inspector-empty"]',
+            content: '[data-ym-role="html-selection-inspector-content"]',
+            summary: '[data-ym-role="html-selection-inspector-summary"]',
+            fields: '[data-ym-role="html-selection-inspector-fields"]'
+        },
+        defaultRole: "content",
+        requiredRoles: [
+            "html-selection-inspector-root",
+            "html-selection-inspector-empty",
+            "html-selection-inspector-content",
+            "html-selection-inspector-summary",
+            "html-selection-inspector-fields"
+        ]
     },
     HtmlSurface: {
         html: htmlSurfaceContainer,

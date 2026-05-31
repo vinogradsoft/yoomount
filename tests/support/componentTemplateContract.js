@@ -105,6 +105,16 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.ExternalPluginHost(),
         roles: ["external-plugin-host", "external-plugin-content"]
     }, {
+        typeName: "HtmlSelectionInspector",
+        create: () => new components.HtmlSelectionInspector(),
+        roles: [
+            "html-selection-inspector-root",
+            "html-selection-inspector-empty",
+            "html-selection-inspector-content",
+            "html-selection-inspector-summary",
+            "html-selection-inspector-fields"
+        ]
+    }, {
         typeName: "HtmlSurface",
         create: () => new components.HtmlSurface(),
         roles: [

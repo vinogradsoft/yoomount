@@ -9,6 +9,7 @@ import TabbedPane from "../TabbedPane";
 import Table from "../Table";
 import Tree from "../Tree";
 import ExternalPluginHost from "../ExternalPluginHost";
+import HtmlSelectionInspector from "../HtmlSelectionInspector";
 import HtmlSurface from "../HtmlSurface";
 import FrameTransportAdapter from "./FrameTransportAdapter";
 import InstrumentsTransportAdapter from "./InstrumentsTransportAdapter";
@@ -22,6 +23,7 @@ import TabbedPaneTransportAdapter from "./TabbedPaneTransportAdapter";
 import TableTransportAdapter from "./TableTransportAdapter";
 import TreeTransportAdapter from "./TreeTransportAdapter";
 import ExternalPluginHostTransportAdapter from "./ExternalPluginHostTransportAdapter";
+import HtmlSelectionInspectorTransportAdapter from "./HtmlSelectionInspectorTransportAdapter";
 
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
@@ -97,6 +99,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(Table, TableTransportAdapter);
         this.register(Tree, TreeTransportAdapter);
         this.register(ExternalPluginHost, ExternalPluginHostTransportAdapter);
+        this.register(HtmlSelectionInspector, HtmlSelectionInspectorTransportAdapter);
         this.register(HtmlSurface, HtmlSurfaceTransportAdapter);
         return this;
     }

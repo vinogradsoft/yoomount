@@ -383,6 +383,25 @@ sends `HTML_SURFACE_SELECT_NODE` / `HTML_SURFACE_CLEAR_SELECTION` and publishes
 node as data (`nodeId`, `tagName`, `attributes`, `textContent`, `parentNodeId`,
 `path`) so inspector/settings components do not need to read iframe DOM.
 
+### HtmlSelectionInspector
+
+Required roles:
+- `html-selection-inspector-root`
+- `html-selection-inspector-empty`
+- `html-selection-inspector-content`
+- `html-selection-inspector-summary`
+- `html-selection-inspector-fields`
+
+Interaction roles:
+- `empty -> [data-ym-role="html-selection-inspector-empty"]`
+- `content -> [data-ym-role="html-selection-inspector-content"]`
+- `summary -> [data-ym-role="html-selection-inspector-summary"]`
+- `fields -> [data-ym-role="html-selection-inspector-fields"]`
+
+`HtmlSelectionInspector` is a generic view of `HtmlSurface` selection fact
+meta. It renders the last selection descriptor from
+`HTML_SURFACE_SELECTION_CHANGED`; it must not read iframe DOM directly.
+
 ### ModalDialog
 
 Required roles:

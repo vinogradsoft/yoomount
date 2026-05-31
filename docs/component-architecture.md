@@ -347,6 +347,9 @@ Current useful root components expose these public API groups:
   `getSelectedNodeDescriptor()`, `getSelectionDescriptor()`, `selectNodeById()`,
   `clearSelection()`, `requestSelectNode()`, `requestClearSelection()`,
   `publishSelectionChanged()`
+- `HtmlSelectionInspector`: `setSelectionDescriptor()`,
+  `getSelectionDescriptor()`, `getSelectedNodeDescriptor()`,
+  `clearSelectionDescriptor()`
 
 If a developer needs data or behavior that is not represented by a root API
 group, add a root-level descriptor, query, mutator, request helper, or renderer

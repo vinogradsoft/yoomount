@@ -1916,6 +1916,71 @@ body {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.22);
 }
 
+.studio-html-selection-inspector {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--text);
+  overflow: hidden;
+}
+
+.studio-html-selection-inspector__empty {
+  padding: 8px;
+  color: var(--text-grey);
+  font-size: 12px;
+}
+
+.studio-html-selection-inspector__content {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+  height: 100%;
+  min-height: 0;
+  padding: 8px;
+  box-sizing: border-box;
+}
+
+.studio-html-selection-inspector__summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-active);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.studio-html-selection-inspector__fields {
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.studio-html-selection-inspector__field {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.studio-html-selection-inspector__field-key {
+  margin: 0;
+  color: var(--text-grey);
+}
+
+.studio-html-selection-inspector__field-value {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+
 .studio-status-strip {
   height: 34px;
   min-height: 34px;
