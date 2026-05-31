@@ -32,6 +32,8 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("return this.describeChildRuntimeTarget(target, \"editor\");");
         expect(contract).toContain("## 9. DnD логика живет в Program hooks");
         expect(contract).toContain("Drop не должен вручную мутировать DOM или model");
+        expect(contract).toContain("`dropPayloadCondition()` / `dropPayload()`");
+        expect(contract).toContain("`native:files`");
         expect(contract).toContain("## 10. Runtime identity задавай явно");
         expect(contract).toContain("`runtime.pluginId`");
         expect(contract).toContain("`runtime.instanceId`");

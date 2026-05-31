@@ -19,6 +19,12 @@ DnD не должен ломать component boundaries:
 - component owner меняет model/component tree только через свой публичный API
 - UI делает DOM projection и visual ghost placement
 
+External/native payloads, например файлы из browser `DataTransfer.files`, не
+маскируются под component. Движок нормализует их в payload с именем
+`native:files`, а drop zone принимает его через `DropZoneProgram.getAcceptable()`.
+Raw `File` objects остаются локальными browser objects; worker/replay может
+получать только descriptors/resource ids, если конкретный компонент так решит.
+
 ## Связь с component author API
 
 DnD является отдельной extension surface для авторов компонентов, но работает по
@@ -197,6 +203,44 @@ component index, движок передает `targetIndexHtml` отдельн�
 `insertProhibitedFeedback(...)` зарезервирован для visual feedback при запрете.
 Он не должен менять model/component tree.
 
+## Native file payloads
+
+Файловый drag с рабочего стола или из браузера приходит не из component tree.
+Для него нет `DraggableProgram`, `oldIndex`, `newIndex` и ghost reorder.
+
+Движок распознает `DataTransfer.types/items/files` и создает payload:
+
+```js
+{
+    kind: "native-files",
+    name: "native:files",
+    files: [File],
+    descriptors: [{name, size, type, lastModified}],
+    fileCount: 1,
+    types: ["Files"]
+}
+```
+
+Drop zone, которая принимает файлы, возвращает `["native:files"]` из
+`getAcceptable()` и реализует native hooks:
+
+```js
+dropPayloadCondition(payload, owner, role) {
+    return owner.canDropPayload(payload);
+}
+
+dropPayload(payload, owner, role) {
+    return owner.requestDropPayload(payload);
+}
+```
+
+`dropPayloadCondition(...)` может быть оптимистичным во время `dragover`, потому
+что часть браузеров раскрывает реальные `File` objects только на `drop`. Поэтому
+валидация по имени/типу/размеру должна окончательно повторяться в `dropPayload`.
+
+Built-in `FileDropZone` использует этот путь: он хранит raw `File` objects
+локально в компоненте, наружу отдает descriptors и не делает upload сам.
+
 ## Текущий scope
 
 Стабилизированные сценарии:
@@ -209,6 +253,7 @@ component index, движок передает `targetIndexHtml` отдельн�
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
   `moveContextToIndex()`, когда доступен root request API
+- native file drop через `FileDropZone` и payload `native:files`
 - role-keyed/composite ghost object lifecycle
 - template rebuild/reinsert без утечек DnD listeners
 - индексы считаются по component children, а не по raw DOM children
@@ -219,12 +264,16 @@ component index, движок передает `targetIndexHtml` отдельн�
 
 ```sh
 npm run smoke:drag
+npm run smoke:dnd:file
 ```
 
 Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
 `Palettes`, forbidden-position `Palettes`, forbidden-end `Palettes`, `HorizontalDndStrip`,
 forbidden-position `HorizontalDndStrip`, `HorizontalDndStrip` transfer,
 empty `HorizontalDndStrip` transfer, `TabbedPane`.
+`npm run smoke:dnd:file` отдельно проверяет synthetic browser file payload на
+`FileDropZone`, потому что этот сценарий не является real mouse-driven component
+drag.
 
 Старые real-drag проверки прежнего DnD runtime удалены. Acceptance-критерий
 для браузерного DnD сейчас только `src/dnd2`.

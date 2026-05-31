@@ -2044,6 +2044,112 @@ body {
   color: var(--text);
 }
 
+.studio-file-drop-zone {
+  inline-size: 100%;
+  min-block-size: 120px;
+  color: var(--text-active);
+  font-size: 12px;
+}
+
+.studio-file-drop-zone__surface {
+  min-block-size: 120px;
+  border: 1px dashed rgba(197, 207, 211, .32);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(23, 25, 26, .64);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.studio-file-drop-zone[data-ym-state="over"] .studio-file-drop-zone__surface {
+  border-color: rgba(138, 197, 255, .76);
+  background: rgba(40, 62, 76, .48);
+}
+
+.studio-file-drop-zone[data-ym-state="rejected"] .studio-file-drop-zone__surface {
+  border-color: rgba(255, 123, 104, .82);
+  background: rgba(79, 45, 42, .42);
+}
+
+.studio-file-drop-zone__input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.studio-file-drop-zone__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title trigger"
+    "status trigger";
+  gap: 4px 10px;
+  align-items: center;
+}
+
+.studio-file-drop-zone__title {
+  grid-area: title;
+  min-inline-size: 0;
+  font-weight: 700;
+  color: var(--text-active);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-file-drop-zone__trigger {
+  grid-area: trigger;
+  min-inline-size: 70px;
+  block-size: 26px;
+  border: 0;
+  border-radius: 4px;
+  padding: 0 10px;
+  background: var(--bg-hover);
+  color: var(--text-active);
+  cursor: pointer;
+}
+
+.studio-file-drop-zone__trigger:hover,
+.studio-file-drop-zone__trigger:focus {
+  background: var(--bg-selected);
+  outline: none;
+}
+
+.studio-file-drop-zone__status {
+  grid-area: status;
+  min-inline-size: 0;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-file-drop-zone__files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+.studio-file-drop-zone__file {
+  min-inline-size: 0;
+  block-size: 22px;
+  line-height: 22px;
+  border-radius: 4px;
+  padding: 0 8px;
+  background: rgba(255, 255, 255, .05);
+  color: var(--text-active);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .studio-status-strip {
   height: 34px;
   min-height: 34px;
@@ -2228,6 +2334,7 @@ body {
 .studio-tabs-overflow__close,
 .studio-status-strip,
 .studio-status-strip__item,
+.studio-file-drop-zone__trigger,
 .studio-popup__item,
 .studio-icon-button,
 .studio-slot__icon,

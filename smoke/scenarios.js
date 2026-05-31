@@ -7797,6 +7797,15 @@
         };
     }
 
+    function createDnd2FileDataTransfer(files) {
+        return {
+            effectAllowed: 'copy',
+            dropEffect: 'none',
+            types: ['Files'],
+            files: Array.isArray(files) ? files.slice() : []
+        };
+    }
+
     function getDnd2Engine(component) {
         let ui = component != null && typeof component.getUI === 'function'
             ? component.getUI()
@@ -8799,6 +8808,90 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10Dnd2FileDropZoneNativePayload() {
+        let yoomount = await getYoomount();
+        let rootId = 't10-dnd2-file-drop-zone-native-payload-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let frame = host.frame;
+        let root = host.root;
+        let fileDropZone = new yoomount.components.FileDropZone({
+            accept: ['.md'],
+            multiple: false
+        });
+
+        frame.addTo('center', fileDropZone);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '420px', height: '220px'});
+
+        let surface = await waitFor(function () {
+            let componentRoot = document.getElementById(fileDropZone.getId());
+            return componentRoot instanceof Element
+                ? componentRoot.querySelector('[data-ym-role="file-drop-zone-surface"]')
+                : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'file drop zone surface'
+        });
+
+        let rect = getRectSnapshot(surface);
+        let point = {
+            centerX: rect.centerX,
+            centerY: rect.centerY
+        };
+        let file = new File(['# file drop'], 'drop.md', {type: 'text/markdown'});
+        let dataTransfer = createDnd2FileDataTransfer([file]);
+
+        let hoverEvent = dispatchDrag(surface, 'dragover', dataTransfer, {
+            clientX: point.centerX,
+            clientY: point.centerY
+        });
+        let hoverState = fileDropZone.getDragState();
+        let hoverPrevented = hoverEvent.defaultPrevented === true;
+        let hoverDropEffect = dataTransfer.dropEffect;
+
+        let dropEvent = dispatchDrag(surface, 'drop', dataTransfer, {
+            clientX: point.centerX,
+            clientY: point.centerY
+        });
+        let descriptors = fileDropZone.getDroppedFileDescriptors();
+        let droppedFiles = fileDropZone.getDroppedFiles();
+        let componentRoot = document.getElementById(fileDropZone.getId());
+        let status = componentRoot instanceof Element
+            ? componentRoot.querySelector('[data-ym-role="file-drop-zone-status"]')
+            : null;
+
+        let report = {
+            type: 't10-dnd2-file-drop-zone-native-payload',
+            hoverState: hoverState,
+            hoverPrevented: hoverPrevented,
+            hoverDropEffect: hoverDropEffect,
+            dropPrevented: dropEvent.defaultPrevented === true,
+            descriptors: descriptors,
+            rawFileCount: droppedFiles.length,
+            statusText: status instanceof Element ? status.textContent : null
+        };
+
+        let frameElement = document.getElementById(frame.getId());
+        if (frameElement instanceof Element) {
+            frameElement.remove();
+        }
+        if (root instanceof Element) {
+            root.remove();
+        }
+
+        report.ok = report.hoverState === 'over' &&
+            report.hoverPrevented === true &&
+            report.hoverDropEffect === 'copy' &&
+            report.dropPrevented === true &&
+            report.rawFileCount === 1 &&
+            report.descriptors.length === 1 &&
+            report.descriptors[0].name === 'drop.md' &&
+            report.descriptors[0].size === 11 &&
+            report.statusText === '1 file selected';
+
+        return report;
+    }
+
 
     let scenarios = {
         't11-public-api': t11PublicApi,
@@ -8832,6 +8925,7 @@
         't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
+        't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
         't6-tab-list-popup': t6TabListPopup,
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
@@ -8864,6 +8958,7 @@
             't4-instruments-frame-operation-notice-command',
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
+            't10-dnd2-file-drop-zone-native-payload',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

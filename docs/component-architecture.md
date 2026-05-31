@@ -364,7 +364,10 @@ DnD is a separate interaction surface over the same boundary. A component author
 customizes drag/drop through `DraggableProgram` and `DropZoneProgram`, while the
 real drop operation still calls the owner component public API, for example a
 `requestMove...()` helper. Pointer hover, native drag image, threshold and ghost
-placement do not become bus/replay messages.
+placement do not become bus/replay messages. Native browser payloads, such as
+files from `DataTransfer.files`, enter through payload-specific
+`DropZoneProgram` hooks (`dropPayloadCondition()` / `dropPayload()`) instead of
+pretending to be component children.
 
 For request helpers, do not hand-build message envelopes in each component. Use
 `requestRuntimeCommand(name, meta, fallback, options)` for ordinary semantic
@@ -533,6 +536,8 @@ For drop zones:
 - `data-dnd-dropzone="name"` selects the drop-zone program through `component.getDropZoneProgram(name)`
 - `data-dnd-role="role"` defines the component child role used by DnD
 - when `data-dnd-role` is absent, DnD falls back to `data-ym-role`
+- native payload drop zones can accept payload names such as `native:files`
+  without defining a draggable component source
 
 Changing a template may move these markers, but must not rename runtime roles or program
 names unless the component contract is changed at the same time.

@@ -18,11 +18,13 @@ export default class DndContext {
         this.drop = drop;
     }
 
-    isAvailable() {
-        // Acceptability is based on component identity, not on draggable program format.
-        let draggableName = this.manager != null && typeof this.manager.getCurrentDraggableComponentName === "function"
-            ? this.manager.getCurrentDraggableComponentName()
-            : null;
+    isAvailable(payload = null) {
+        // Component DnD is accepted by component identity; native payloads use payload.name.
+        let draggableName = payload != null && typeof payload.name === "string" && payload.name.length > 0
+            ? payload.name
+            : this.manager != null && typeof this.manager.getCurrentDraggableComponentName === "function"
+                ? this.manager.getCurrentDraggableComponentName()
+                : null;
         return draggableName != null && this.dropzoneAcceptable.indexOf(draggableName) !== -1;
     }
 

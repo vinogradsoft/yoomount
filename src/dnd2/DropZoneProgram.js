@@ -90,6 +90,60 @@ export default class DropZoneProgram {
     }
 
     /**
+     * Проверка external/native payload, например files из browser DataTransfer.
+     *
+     * Этот hook не должен менять component tree, model или DOM. Для raw browser
+     * payload-ов индексов нет, потому что это не component reorder.
+     * @param payload нормализованный DnD payload
+     * @param toDropzoneComponent component owner drop zone
+     * @param newRole role из data-dnd-role
+     * @returns {boolean}
+     */
+    dropPayloadCondition(payload, toDropzoneComponent, newRole) {
+        return false;
+    }
+
+    /**
+     * Применение external/native payload. Raw File objects не должны уходить в
+     * worker/replay; конкретный component сам решает, что с ними делать.
+     * @param payload нормализованный DnD payload
+     * @param toDropzoneComponent component owner drop zone
+     * @param newRole role из data-dnd-role
+     * @returns {boolean}
+     */
+    dropPayload(payload, toDropzoneComponent, newRole) {
+        return false;
+    }
+
+    /**
+     * Visual feedback для разрешенного external/native payload hover.
+     * Не должен менять component tree.
+     * @param payload нормализованный DnD payload
+     * @param toDropzoneComponent component owner drop zone
+     * @param newRole role из data-dnd-role
+     */
+    insertPayloadFeedback(payload, toDropzoneComponent, newRole) {
+    }
+
+    /**
+     * Visual cleanup после ухода external/native payload из drop zone.
+     * @param payload нормализованный DnD payload
+     * @param toDropzoneComponent component owner drop zone
+     * @param newRole role из data-dnd-role
+     */
+    removePayloadFeedback(payload, toDropzoneComponent, newRole) {
+    }
+
+    /**
+     * Visual feedback для запрещенного external/native payload hover.
+     * @param payload нормализованный DnD payload
+     * @param toDropzoneComponent component owner drop zone
+     * @param newRole role из data-dnd-role
+     */
+    insertPayloadProhibitedFeedback(payload, toDropzoneComponent, newRole) {
+    }
+
+    /**
      *
      * Визуальная вставка ghost-а. Этот метод должен вызываться только если
      * dropCondition() == true или движок показывает исходную позицию dragged.

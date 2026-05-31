@@ -1,5 +1,6 @@
 import frameContainer from "./html/frame-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
+import fileDropZoneContainer from "./html/file-drop-zone-container.html";
 import htmlSelectionInspectorContainer from "./html/html-selection-inspector-container.html";
 import htmlSurfaceContainer from "./html/html-surface-container.html";
 import horizontalDndItemContainer from "./html/horizontal-dnd-item-container.html";
@@ -228,6 +229,29 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "content",
         requiredRoles: ["external-plugin-host", "external-plugin-content"]
+    },
+    FileDropZone: {
+        html: fileDropZoneContainer,
+        roles: {
+            surface: '[data-ym-role="file-drop-zone-surface"]',
+            input: '[data-ym-role="file-drop-zone-input"]',
+            body: '[data-ym-role="file-drop-zone-body"]',
+            title: '[data-ym-role="file-drop-zone-title"]',
+            trigger: '[data-ym-role="file-drop-zone-trigger"]',
+            status: '[data-ym-role="file-drop-zone-status"]',
+            files: '[data-ym-role="file-drop-zone-files"]'
+        },
+        defaultRole: "surface",
+        requiredRoles: [
+            "file-drop-zone-root",
+            "file-drop-zone-surface",
+            "file-drop-zone-input",
+            "file-drop-zone-body",
+            "file-drop-zone-title",
+            "file-drop-zone-trigger",
+            "file-drop-zone-status",
+            "file-drop-zone-files"
+        ]
     },
     HtmlSelectionInspector: {
         html: htmlSelectionInspectorContainer,

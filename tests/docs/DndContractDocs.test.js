@@ -46,4 +46,15 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("DOM decorations, whitespace, pseudo-elements");
     });
 
+    it("documents native file payload boundaries", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("## Native file payloads");
+        expect(contract).toContain("`native:files`");
+        expect(contract).toContain("Raw `File` objects остаются локальными");
+        expect(contract).toContain("`dropPayloadCondition(...)` может быть оптимистичным");
+        expect(contract).toContain("Built-in `FileDropZone`");
+        expect(contract).toContain("`npm run smoke:dnd:file`");
+    });
+
 });

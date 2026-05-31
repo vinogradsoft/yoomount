@@ -8,6 +8,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 
 let Frame;
 let ExternalPluginHost;
+let FileDropZone;
 let HtmlSelectionInspector;
 let HtmlSurface;
 let HorizontalDndItem;
@@ -38,6 +39,7 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
+    ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
     ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
@@ -92,6 +94,7 @@ function expectRoles(root, roles) {
 function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
+        FileDropZone,
         Frame,
         HtmlSelectionInspector,
         HtmlSurface,
@@ -207,6 +210,10 @@ describe("Studio theme contract", () => {
             let stripItems = getRoleElement(getRoot(new HorizontalDndStrip()), "horizontal-dnd-strip-items");
             expect(stripItems.getAttribute("data-dnd-dropzone")).toBe("items");
             expect(stripItems.getAttribute("data-dnd-role")).toBe("items");
+
+            let fileSurface = getRoleElement(getRoot(new FileDropZone()), "file-drop-zone-surface");
+            expect(fileSurface.getAttribute("data-dnd-dropzone")).toBe("files");
+            expect(fileSurface.getAttribute("data-dnd-role")).toBe("files");
 
             expect(getRoot(new Slot()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new Tab()).hasAttribute("data-dnd-draggable")).toBe(true);

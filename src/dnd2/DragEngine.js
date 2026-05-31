@@ -1,6 +1,7 @@
 import SpaceOrientation from "./geometry/SpaceOrientation.js";
 import DnDContext from "./DnDContext.js";
 import DraggableProgram from "./DraggableProgram";
+import {createNativeFilesPayload} from "./DnDPayload.js";
 import {DomElement} from "../utils/DOMUtils";
 import Container from "../components/Container.js";
 
@@ -36,6 +37,10 @@ export default class DragEngine {
         return this.currentDragged != null && typeof this.currentDragged.getName === "function"
             ? this.currentDragged.getName()
             : null;
+    }
+
+    resolveNativePayload(dataTransfer = null) {
+        return createNativeFilesPayload(dataTransfer);
     }
 
     hasDndDraggableMarker(element) {
@@ -596,6 +601,14 @@ export default class DragEngine {
     }
 
     dragleave(e) {
+        if (this.manager.currentNativePayload != null) {
+            this.manager.contextNativeDragleave(
+                this.manager.currentContext,
+                this.manager.currentNativePayload,
+                e
+            );
+            return;
+        }
         if (!this.manager.demoFragment) {
             return;
         }
@@ -613,10 +626,16 @@ export default class DragEngine {
     }
 
     dragenter(e) {
-        let el = document.elementFromPoint(e.clientX, e.clientY);
-        let context = this.manager.findContext(el);
+        let payload = this.manager.currentDragged instanceof Container
+            ? null
+            : this.manager.resolveNativePayload(e.dataTransfer);
+        let context = this.manager.resolveEventContext(e, payload);
         if (this.manager.currentContext && this.manager.currentContext !== context) {
-            this.manager.contextDragleave(this.manager.currentContext, e);
+            if (payload != null) {
+                this.manager.removeNativePayloadFeedback(this.manager.currentContext, payload, e);
+            } else {
+                this.manager.contextDragleave(this.manager.currentContext, e);
+            }
         }
         if (context) {
             this.manager.currentContext = context;
@@ -624,12 +643,12 @@ export default class DragEngine {
 
     }
 
-    findContext(element) {
+    findContext(element, payload = null) {
         let node = element;
         while (node) {
-            if (node.dataset.hasOwnProperty('dndDropzone')) {
+            if (node.dataset != null && node.dataset.hasOwnProperty('dndDropzone')) {
                 let context = this.contexts.get(node);
-                if (context && context.isAvailable()) {
+                if (context && context.isAvailable(payload)) {
                     return context;
                 }
                 node = node.parentElement;
@@ -638,6 +657,11 @@ export default class DragEngine {
             }
         }
         return null;
+    }
+
+    resolveEventContext(event, payload = null) {
+        let pointElement = document.elementFromPoint(event.clientX, event.clientY);
+        return this.findContext(pointElement, payload) || this.findContext(event.target, payload);
     }
 
     normalizeGhost(ghost, fallbackRole = "default") {
@@ -1111,7 +1135,102 @@ export default class DragEngine {
         return true;
     }
 
+    callDropPayloadCondition(context, payload) {
+        return context.dropzoneSettings.dropPayloadCondition(
+            payload,
+            context.component,
+            context.role,
+            context
+        );
+    }
+
+    removeNativePayloadFeedback(context, payload, e = null) {
+        if (context == null) {
+            return false;
+        }
+
+        context.removeSelectorsActive(context);
+        context.dropzoneSettings.removePayloadFeedback(
+            payload,
+            context.component,
+            context.role,
+            context,
+            e
+        );
+        if (this.currentContext === context) {
+            delete this.currentContext;
+        }
+        return true;
+    }
+
+    dragoverNativePayload(e, payload) {
+        let context = this.resolveEventContext(e, payload);
+        if (this.currentContext != null && this.currentContext !== context) {
+            this.removeNativePayloadFeedback(this.currentContext, payload, e);
+        }
+        if (context == null) {
+            return false;
+        }
+
+        this.currentContext = context;
+        this.currentNativePayload = payload;
+
+        if (!this.callDropPayloadCondition(context, payload)) {
+            context.dropzoneSettings.insertPayloadProhibitedFeedback(
+                payload,
+                context.component,
+                context.role,
+                context,
+                e
+            );
+            return false;
+        }
+
+        e.preventDefault();
+        if (e.dataTransfer != null) {
+            e.dataTransfer.dropEffect = "copy";
+        }
+        context.addSelectorsActive(context);
+        context.dropzoneSettings.insertPayloadFeedback(
+            payload,
+            context.component,
+            context.role,
+            context,
+            e
+        );
+        return true;
+    }
+
+    executeNativePayloadDrop(context, payload, e) {
+        if (context == null || payload == null) {
+            return false;
+        }
+        if (!this.callDropPayloadCondition(context, payload)) {
+            this.removeNativePayloadFeedback(context, payload, e);
+            return false;
+        }
+
+        e.preventDefault();
+        let dropped = context.dropzoneSettings.dropPayload(
+            payload,
+            context.component,
+            context.role,
+            context,
+            e
+        );
+        this.removeNativePayloadFeedback(context, payload, e);
+        delete this.currentNativePayload;
+        return dropped === true;
+    }
+
     dragover(e) {
+        let payload = this.manager.currentDragged instanceof Container
+            ? null
+            : this.manager.resolveNativePayload(e.dataTransfer);
+        if (payload != null) {
+            this.manager.dragoverNativePayload(e, payload);
+            return;
+        }
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
         }
@@ -1220,7 +1339,32 @@ export default class DragEngine {
         }
     }
 
+    contextNativeDragleave(context, payload, e) {
+        if (context == null) {
+            return;
+        }
+        let rect = context.dropzoneElement.getBoundingClientRect();
+        if (
+            (e.clientX <= rect.left || e.clientX >= rect.right) ||
+            (e.clientY <= rect.top || e.clientY >= rect.bottom)
+        ) {
+            this.removeNativePayloadFeedback(context, payload, e);
+            delete this.currentNativePayload;
+        }
+    }
+
     drop(e) {
+        let payload = this.manager.currentDragged instanceof Container
+            ? null
+            : this.manager.resolveNativePayload(e.dataTransfer);
+        if (payload != null) {
+            let context = this.manager.resolveEventContext(e, payload) || this.manager.currentContext;
+            if (context != null && !this.manager.containsElementPoint(context.dropzoneElement, e.clientX, e.clientY)) {
+                context = null;
+            }
+            this.manager.executeNativePayloadDrop(context, payload, e);
+            return;
+        }
         if (
             !(this.manager.currentDragged instanceof Container) ||
             this.manager.demoFragmentIndex < 0 ||
@@ -1336,6 +1480,7 @@ export default class DragEngine {
             delete this.manager.demoFragment;
             delete this.manager.demoGhost;
             delete this.manager.currentContext;
+            delete this.manager.currentNativePayload;
             delete this.manager.oldParentCurrentDragged;
             delete this.manager.oldRoleName;
             delete this.manager.oldIndexCurrentDragged;
@@ -1360,6 +1505,7 @@ export default class DragEngine {
             this.manager.currentDragged.mountToDom(this.manager.oldRoleName, this.manager.oldIndexCurrentDragged);
         }
         delete this.manager.currentContext;
+        delete this.manager.currentNativePayload;
         delete this.manager.oldParentCurrentDragged;
         delete this.manager.oldRoleName;
         delete this.manager.oldIndexCurrentDragged;

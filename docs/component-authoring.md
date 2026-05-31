@@ -282,6 +282,12 @@ drop(draggable, fromOwner, oldIndex, oldRole, toOwner, newIndex, newRole) {
 Pointer hover, ghost placement, native drag image и threshold не являются
 bus/replay messages. Итоговая доменная операция может быть command/request.
 
+Для external/native payload-ов, например файлов из `DataTransfer.files`, не
+создавай fake component. Drop zone принимает payload name (`native:files`) через
+`getAcceptable()` и реализует `dropPayloadCondition()` / `dropPayload()`.
+Raw `File` objects обрабатываются локально компонентом; для replay публикуй
+descriptors или resource ids, если это нужно продукту.
+
 ## 10. Runtime identity задавай явно
 
 Для каждого экземпляра компонента в runtime:

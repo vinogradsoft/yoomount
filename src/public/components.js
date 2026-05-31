@@ -23,6 +23,28 @@ export {
     default as ExternalPluginHost,
     EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES
 } from "../components/ExternalPluginHost";
+export {
+    default as FileDropZone,
+    FILE_DROP_ZONE_FILES_DROPPED
+} from "../components/FileDropZone";
+export {
+    cloneFileDropDescriptors,
+    createFileDropDescriptor,
+    createFileDropZoneStateConfig,
+    FILE_DROP_ZONE_REJECT_EMPTY,
+    FILE_DROP_ZONE_REJECT_MULTIPLE,
+    FILE_DROP_ZONE_REJECT_SIZE,
+    FILE_DROP_ZONE_REJECT_TYPE,
+    FILE_DROP_ZONE_STATE_DROPPED,
+    FILE_DROP_ZONE_STATE_IDLE,
+    FILE_DROP_ZONE_STATE_OVER,
+    FILE_DROP_ZONE_STATE_REJECTED,
+    isFileDropDescriptorAccepted,
+    matchesFileDropAcceptToken,
+    normalizeFileDropAccept,
+    normalizeFileDropMaxSizeBytes,
+    normalizeFileDropZoneState
+} from "../components/FileDropZoneModel";
 export {default as HtmlSelectionInspector} from "../components/HtmlSelectionInspector";
 export {default as HtmlSelectionInspectorModel} from "../components/HtmlSelectionInspectorModel";
 export {

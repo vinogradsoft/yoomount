@@ -47,6 +47,7 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("`setDraggableProgram()`");
         expect(contract).toContain("`getDropZoneProgram()`");
         expect(contract).toContain("Pointer hover, native drag image, threshold and ghost");
+        expect(contract).toContain("`dropPayloadCondition()` / `dropPayload()`");
         expect(contract).toContain("canonical `meta.target`");
         expect(contract).toContain("deliberately does not add `meta.target`");
         expect(contract).toContain("Direct `sender.sendMessage(create...JobMessage(...))` calls");

@@ -105,6 +105,19 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.ExternalPluginHost(),
         roles: ["external-plugin-host", "external-plugin-content"]
     }, {
+        typeName: "FileDropZone",
+        create: () => new components.FileDropZone(),
+        roles: [
+            "file-drop-zone-root",
+            "file-drop-zone-surface",
+            "file-drop-zone-input",
+            "file-drop-zone-body",
+            "file-drop-zone-title",
+            "file-drop-zone-trigger",
+            "file-drop-zone-status",
+            "file-drop-zone-files"
+        ]
+    }, {
         typeName: "HtmlSelectionInspector",
         create: () => new components.HtmlSelectionInspector(),
         roles: [

@@ -549,6 +549,32 @@ Child projection role:
 DnD markers:
 - root carries `data-dnd-draggable`
 
+### FileDropZone
+
+Required roles:
+- `file-drop-zone-root`
+- `file-drop-zone-surface`
+- `file-drop-zone-input`
+- `file-drop-zone-body`
+- `file-drop-zone-title`
+- `file-drop-zone-trigger`
+- `file-drop-zone-status`
+- `file-drop-zone-files`
+
+Child projection role:
+- `surface -> [data-ym-role="file-drop-zone-surface"]`
+- `input -> [data-ym-role="file-drop-zone-input"]`
+- `files -> [data-ym-role="file-drop-zone-files"]`
+
+DnD markers:
+- `file-drop-zone-surface` carries `data-dnd-dropzone="files"`
+- `file-drop-zone-surface` carries `data-dnd-role="files"`
+
+The hidden input is a keyboard/click fallback for browser file selection. The
+surface accepts native file payloads (`native:files`) through the platform DnD
+engine; templates must keep the DnD markers on the owner component surface, not
+inside projected child content.
+
 ### ExternalPluginHost
 
 Required roles:

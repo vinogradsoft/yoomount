@@ -4,6 +4,7 @@ import {beforeAll, describe, expect, it, vi} from "vitest";
 import {createComponentTemplateCases} from "../support/componentTemplateContract.js";
 
 let ExternalPluginHost;
+let FileDropZone;
 let Frame;
 let HtmlSelectionInspector;
 let HtmlSurface;
@@ -35,6 +36,7 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
+    ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
     ({default: HtmlSurface} = await import("../../src/components/HtmlSurface.js"));
@@ -115,6 +117,7 @@ function expectNoLegacyClassNamespace(component) {
 function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
+        FileDropZone,
         Frame,
         HtmlSelectionInspector,
         HtmlSurface,
@@ -233,6 +236,11 @@ describe("Template contract", () => {
 
             let host = new ExternalPluginHost();
             expectRoleTarget(host, "content", "external-plugin-content");
+
+            let fileDropZone = new FileDropZone();
+            expectRoleTarget(fileDropZone, "surface", "file-drop-zone-surface");
+            expectRoleTarget(fileDropZone, "input", "file-drop-zone-input");
+            expectRoleTarget(fileDropZone, "files", "file-drop-zone-files");
         } finally {
             themeManager.setTheme(previousTheme);
         }
@@ -280,6 +288,12 @@ describe("Template contract", () => {
             let externalHost = new ExternalPluginHost();
             let externalContent = getRoleElement(getRoot(externalHost), "external-plugin-content");
             expect(externalContent.hasAttribute("data-dnd-no-drag")).toBe(true);
+
+            let fileDropZone = new FileDropZone();
+            let fileSurface = getRoleElement(getRoot(fileDropZone), "file-drop-zone-surface");
+            expect(fileSurface.getAttribute("data-dnd-dropzone")).toBe("files");
+            expect(fileSurface.getAttribute("data-dnd-role")).toBe("files");
+            expect(fileDropZone.getDropZoneProgram("files")).toBeTruthy();
         } finally {
             themeManager.setTheme(previousTheme);
         }

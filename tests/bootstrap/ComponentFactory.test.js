@@ -4,6 +4,7 @@ import {describe, expect, it} from "vitest";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Component from "../../src/components/Component.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import FileDropZone from "../../src/components/FileDropZone.js";
 import HtmlSelectionInspector from "../../src/components/HtmlSelectionInspector.js";
 import HtmlSurface from "../../src/components/HtmlSurface.js";
 import List from "../../src/components/List.js";
@@ -30,6 +31,7 @@ describe("ComponentFactory", () => {
 
         expect(factory.has("TabbedPane")).toBe(true);
         expect(factory.create("ExternalPluginHost")).toBeInstanceOf(ExternalPluginHost);
+        expect(factory.create("FileDropZone")).toBeInstanceOf(FileDropZone);
         expect(factory.create("HtmlSelectionInspector")).toBeInstanceOf(HtmlSelectionInspector);
         expect(factory.create("HtmlSurface")).toBeInstanceOf(HtmlSurface);
         expect(factory.create("List")).toBeInstanceOf(List);

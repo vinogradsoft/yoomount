@@ -5,6 +5,7 @@ import DragEngine from "../../src/dnd2/DragEngine.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
 import SpaceOrientation from "../../src/dnd2/geometry/SpaceOrientation.js";
+import {DND_NATIVE_FILES_PAYLOAD_NAME} from "../../src/dnd2/DnDPayload.js";
 import Container from "../../src/components/Container.js";
 import $ from "../../src/utils/DOMUtils.js";
 
@@ -78,6 +79,14 @@ class BoundDropZoneProgram extends DropZoneProgram {
 
     drop() {
         return this.marker === "dropzone-program";
+    }
+
+}
+
+class NativeFilesDropZoneProgram extends DropZoneProgram {
+
+    getAcceptable() {
+        return [DND_NATIVE_FILES_PAYLOAD_NAME];
     }
 
 }
@@ -669,6 +678,83 @@ describe("DragEngine", () => {
 
         expect(engine.getCurrentDraggableComponentName()).toBe("Slot");
         expect(engine.currentContext).toBeUndefined();
+    });
+
+    it("routes native file payloads without requiring a current dragged component", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let program = new NativeFilesDropZoneProgram();
+        let file = new File(["data"], "data.json", {type: "application/json"});
+        let dataTransfer = {
+            types: ["Files"],
+            files: [file],
+            dropEffect: "none"
+        };
+        let preventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "files";
+        dropzone.dataset.dndRole = "files";
+        dropzone.getBoundingClientRect = vi.fn(() => ({
+            left: 0,
+            top: 0,
+            right: 100,
+            bottom: 80,
+            width: 100,
+            height: 80
+        }));
+        root.appendChild(dropzone);
+
+        program.dropPayloadCondition = vi.fn(() => true);
+        program.dropPayload = vi.fn(() => true);
+        program.insertPayloadFeedback = vi.fn();
+        program.removePayloadFeedback = vi.fn();
+
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "files" ? program : null;
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+            engine.drop.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                dataTransfer: dataTransfer,
+                preventDefault: preventDefault
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+        }
+
+        expect(preventDefault).toHaveBeenCalled();
+        expect(dataTransfer.dropEffect).toBe("copy");
+        expect(program.dropPayloadCondition).toHaveBeenCalled();
+        expect(program.insertPayloadFeedback).toHaveBeenCalled();
+        expect(program.dropPayload).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: DND_NATIVE_FILES_PAYLOAD_NAME,
+                files: [file]
+            }),
+            component,
+            "files",
+            expect.anything(),
+            expect.anything()
+        );
+        expect(program.removePayloadFeedback).toHaveBeenCalled();
+        expect(engine.currentDragged).toBeUndefined();
     });
 
     it("prefers dnd role over dom role for dropzone component children", () => {
