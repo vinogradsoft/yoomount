@@ -1,6 +1,10 @@
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
 import DomBoundExternalPlugin from "../../bus/DomBoundExternalPlugin";
+import {
+    insertMonacoDroppedText,
+    resolveNativeTextDropPayload
+} from "./MonacoDropText";
 import "./monacoMarkdownPlugin.css";
 
 const PLUGIN_ID = "DevMonacoMarkdownEditor";
@@ -110,6 +114,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.resourceUri = null;
         this.language = "markdown";
         this.modelResourceUri = null;
+        this.nativeTextDropDisposables = [];
     }
 
     getTransportMessageDescriptors() {
@@ -195,6 +200,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     onMount(element, context) {
         installWorkerEnvironment();
         this.applyOwnerContext(context);
+        this.installNativeTextDropHandler(element);
 
         this.model = this.createEditorModel(this.value);
         this.editor = monaco.editor.create(element, {
@@ -224,6 +230,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         if (this.model != null) {
             this.value = this.model.getValue();
         }
+        this.disposeNativeTextDropHandler();
         this.disposeContentSubscription();
         if (this.resizeObserver != null) {
             this.resizeObserver.disconnect();
@@ -236,6 +243,69 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.disposeEditorModel();
         this.readyPublished = false;
         return true;
+    }
+
+    installNativeTextDropHandler(element) {
+        this.disposeNativeTextDropHandler();
+        if (!(element instanceof Element)) {
+            return false;
+        }
+
+        let dragoverHandler = (event) => {
+            let text = resolveNativeTextDropPayload(event != null ? event.dataTransfer : null);
+            if (text == null) {
+                return;
+            }
+            event.preventDefault();
+            if (typeof event.stopImmediatePropagation === "function") {
+                event.stopImmediatePropagation();
+            } else {
+                event.stopPropagation();
+            }
+            if (event.dataTransfer != null) {
+                event.dataTransfer.dropEffect = "copy";
+            }
+        };
+        let dropHandler = (event) => {
+            let text = resolveNativeTextDropPayload(event != null ? event.dataTransfer : null);
+            if (text == null) {
+                return;
+            }
+            event.preventDefault();
+            if (typeof event.stopImmediatePropagation === "function") {
+                event.stopImmediatePropagation();
+            } else {
+                event.stopPropagation();
+            }
+            insertMonacoDroppedText(this.editor, monaco, text, event);
+        };
+
+        element.addEventListener("dragover", dragoverHandler, true);
+        element.addEventListener("drop", dropHandler, true);
+        this.nativeTextDropDisposables = [{
+            element: element,
+            type: "dragover",
+            handler: dragoverHandler
+        }, {
+            element: element,
+            type: "drop",
+            handler: dropHandler
+        }];
+        return true;
+    }
+
+    disposeNativeTextDropHandler() {
+        let disposables = Array.isArray(this.nativeTextDropDisposables)
+            ? this.nativeTextDropDisposables
+            : [];
+        for (let i = 0; i < disposables.length; i++) {
+            let item = disposables[i];
+            if (item.element instanceof Element && typeof item.handler === "function") {
+                item.element.removeEventListener(item.type, item.handler, true);
+            }
+        }
+        this.nativeTextDropDisposables = [];
+        return disposables.length > 0;
     }
 
     installResizeObserver(element) {
