@@ -16,20 +16,6 @@ export function normalizeHtmlSnippetText(value) {
     return typeof value === "string" ? value : "";
 }
 
-function createPlainTextFromHtml(html) {
-    let normalized = normalizeHtmlSnippetText(html);
-    if (normalized.length < 1) {
-        return "";
-    }
-
-    return normalized
-        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, " ")
-        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, " ")
-        .replace(/<[^>]+>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-}
-
 function readSourceString(source = null, propertyName, getterName) {
     if (source != null && typeof source[getterName] === "function") {
         return source[getterName]();
@@ -166,8 +152,8 @@ export default class HtmlSnippetModel {
             return text;
         }
 
-        let htmlText = createPlainTextFromHtml(this.getHtml());
-        return htmlText.length > 0 ? htmlText : this.getLabel();
+        let html = normalizeHtmlSnippetText(this.getHtml());
+        return html.length > 0 ? html : this.getLabel();
     }
 
     getConfiguredText() {

@@ -119,6 +119,14 @@ format. Значение `null`/`undefined` не записывается. Дл�
 Built-in `HtmlSnippet` использует этот путь как маленький palette item: он
 остается обычным component/plugin, но наружу отдает `text/html` и `text/plain`.
 
+`usesPlatformGhost(draggableComponent)` решает, должен ли движок временно
+вынимать source component из дерева и заменять его platform ghost-ом. По
+умолчанию возвращается `true`, это режим сортировки/перемещения компонентов.
+Компоненты, которые только экспортируют данные во внешний target, должны
+вернуть `false`: тогда source остается в DOM, а drag ограничивается записью
+browser `DataTransfer`. Built-in `HtmlSnippet` работает именно так, чтобы
+native drop в редакторы, input/textarea и iframe не ломал component tree.
+
 `dragCondition(draggableHtmlElement, draggableComponent)` отвечает только на
 вопрос, можно ли начать drag. Базовая реализация возвращает `false`.
 

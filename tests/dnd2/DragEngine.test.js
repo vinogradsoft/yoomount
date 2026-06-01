@@ -96,6 +96,14 @@ class SnippetDraggableProgram extends DraggableProgram {
 
 }
 
+class DataOnlySnippetDraggableProgram extends SnippetDraggableProgram {
+
+    usesPlatformGhost() {
+        return false;
+    }
+
+}
+
 class BoundDropZoneProgram extends DropZoneProgram {
 
     constructor() {
@@ -361,6 +369,119 @@ describe("DragEngine", () => {
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/html", "<strong>Snippet</strong>");
         expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/plain", "Snippet");
         expect(event.dataTransfer.setData).not.toHaveBeenCalledWith("snippet-root", expect.anything());
+    });
+
+    it("allows data-only drags without replacing the source component with a platform ghost", () => {
+        let engine = new DragEngine();
+        let program = new DataOnlySnippetDraggableProgram();
+        let root = document.createElement("div");
+        let listeners = {};
+        let parent = {
+            getChildRoleName: vi.fn(() => "default"),
+            getChildIndexInRole: vi.fn(() => 0),
+            getRoleTarget: vi.fn(() => root),
+            ui: {
+                insertElement: vi.fn()
+            }
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            },
+            getParent() {
+                return parent;
+            },
+            unmountFromDom: vi.fn()
+        };
+        let event = {
+            preventDefault: vi.fn(),
+            dataTransfer: {
+                setData: vi.fn(),
+                setDragImage: vi.fn()
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        root.addEventListener = function(type, listener) {
+            listeners[type] = listener;
+        };
+
+        engine.detectAndInstall(component);
+        listeners.dragstart.handleEvent.call(listeners.dragstart, event);
+
+        expect(component.unmountFromDom).not.toHaveBeenCalled();
+        expect(parent.ui.insertElement).not.toHaveBeenCalled();
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/html", "<strong>Snippet</strong>");
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/plain", "Snippet");
+
+        listeners.dragend.handleEvent.call(listeners.dragend, event);
+        expect(engine.currentDataDragged).toBeUndefined();
+        expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it("does not let a parent draggable hijack a nested data-only dragstart", () => {
+        let engine = new DragEngine();
+        let parentProgram = new FormatDraggableProgram();
+        let childProgram = new DataOnlySnippetDraggableProgram();
+        let parentRoot = document.createElement("div");
+        let childRoot = document.createElement("article");
+        let parentListeners = {};
+        let childListeners = {};
+        let parent = {
+            getHtml() {
+                return $(parentRoot);
+            },
+            getDraggableProgram() {
+                return parentProgram;
+            },
+            getParent() {
+                return null;
+            },
+            unmountFromDom: vi.fn()
+        };
+        let child = {
+            getHtml() {
+                return $(childRoot);
+            },
+            getDraggableProgram() {
+                return childProgram;
+            },
+            getParent() {
+                return parent;
+            },
+            unmountFromDom: vi.fn()
+        };
+        let event = {
+            preventDefault: vi.fn(),
+            target: childRoot,
+            dataTransfer: {
+                setData: vi.fn(),
+                setDragImage: vi.fn()
+            }
+        };
+
+        parentRoot.appendChild(childRoot);
+        parentRoot.setAttribute("data-dnd-draggable", "");
+        childRoot.setAttribute("data-dnd-draggable", "");
+        parentRoot.addEventListener = function(type, listener) {
+            parentListeners[type] = listener;
+        };
+        childRoot.addEventListener = function(type, listener) {
+            childListeners[type] = listener;
+        };
+
+        engine.detectAndInstall(parent);
+        engine.detectAndInstall(child);
+        childListeners.dragstart.handleEvent.call(childListeners.dragstart, event);
+        parentListeners.dragstart.handleEvent.call(parentListeners.dragstart, event);
+
+        expect(child.unmountFromDom).not.toHaveBeenCalled();
+        expect(parent.unmountFromDom).not.toHaveBeenCalled();
+        expect(event.dataTransfer.setData).toHaveBeenCalledWith("text/html", "<strong>Snippet</strong>");
+        expect(event.dataTransfer.setData).not.toHaveBeenCalledWith("program-format", "converted");
     });
 
     it("blocks platform drag starts from no-drag subtrees", () => {

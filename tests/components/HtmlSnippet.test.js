@@ -58,7 +58,7 @@ describe("HtmlSnippet", () => {
 
         expect(component.getLabel()).toBe("Card");
         expect(component.getSnippetHtml()).toBe("<article>Card</article>");
-        expect(component.getSnippetText()).toBe("Card");
+        expect(component.getSnippetText()).toBe("<article>Card</article>");
         expect(component.toConfig().state).toEqual({
             label: "Card",
             html: "<article>Card</article>"
@@ -78,6 +78,7 @@ describe("HtmlSnippet", () => {
             HTML_SNIPPET_HTML_FORMAT,
             HTML_SNIPPET_TEXT_FORMAT
         ]);
+        expect(program.usesPlatformGhost(component)).toBe(false);
         expect(program.convertFormat(component, HTML_SNIPPET_HTML_FORMAT)).toBe("<button>Save</button>");
         expect(program.convertFormat(component, HTML_SNIPPET_TEXT_FORMAT)).toBe("Save");
         expect(program.convertFormat(component, HTML_SNIPPET_DND_NAME)).toBeNull();

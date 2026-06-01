@@ -232,6 +232,7 @@ export default class DragEngine {
         let addDemoDraggableSelectors = this.defaultAddDemoDraggableSelectors;
         let dragEnd = this.userDragEnd;
         let draggableCondition = draggableProgram.dragCondition.bind(draggableProgram);
+        let usesPlatformGhost = draggableProgram.usesPlatformGhost.bind(draggableProgram);
         let convertFormat = draggableProgram.convertFormat.bind(draggableProgram);
         let dragImage = draggableProgram.dragImage.bind(draggableProgram);
         let createDemoFragment = draggableProgram.createGhost.bind(draggableProgram);
@@ -242,6 +243,7 @@ export default class DragEngine {
             addActiveDraggableSelectors: addActiveDraggableSelectors,
             addDemoDraggableSelectors: addDemoDraggableSelectors,
             draggableCondition: draggableCondition,
+            usesPlatformGhost: usesPlatformGhost,
             convertFormat: convertFormat,
             writeDataTransferFormats: this.writeDataTransferFormats,
             dragImage: dragImage,
@@ -1456,7 +1458,7 @@ export default class DragEngine {
     }
 
     dragstart(e) {
-        if (this.manager.currentDragged) {
+        if (this.manager.currentDragged || this.manager.currentDataDragged) {
             return;
         }
         if (this.manager.isNoDragStartBlocked(e, this.component)) {
@@ -1483,6 +1485,11 @@ export default class DragEngine {
         this.writeDataTransferFormats(e.dataTransfer, this.component);
 
         this.dragImage(this.component, this.component.draggableFormat, e.dataTransfer.setDragImage);
+
+        if (this.usesPlatformGhost(this.component) !== true) {
+            this.manager.currentDataDragged = this.component;
+            return;
+        }
 
         this.manager.currentDragged = this.component;
         this.manager.demoGhost = this.manager.normalizeGhost(this.createDemoFragment(this.component));
@@ -1521,6 +1528,24 @@ export default class DragEngine {
     }
 
     dragend(e) {
+        if (!this.manager.currentDragged && !this.manager.currentDataDragged) {
+            delete this.manager.handleUuid;
+            delete this.manager.noDragComponent;
+            return;
+        }
+        if (this.component === this.manager.currentDataDragged && this.manager.currentDragged == null) {
+            delete this.manager.handleUuid;
+            delete this.manager.noDragComponent;
+            let draggableProgram = this.component.getDraggableProgram();
+            this.userDragEnd(draggableProgram, this.component);
+            delete this.manager.currentDataDragged;
+            delete this.manager.currentContext;
+            delete this.manager.currentNativePayload;
+            return;
+        }
+        if (this.manager.currentDataDragged) {
+            return;
+        }
         if (this.component !== this.manager.currentDragged) {
             delete this.manager.handleUuid;
             delete this.manager.noDragComponent;
@@ -1528,6 +1553,7 @@ export default class DragEngine {
             delete this.manager.demoGhost;
             delete this.manager.currentContext;
             delete this.manager.currentNativePayload;
+            delete this.manager.currentDataDragged;
             delete this.manager.oldParentCurrentDragged;
             delete this.manager.oldRoleName;
             delete this.manager.oldIndexCurrentDragged;
@@ -1553,6 +1579,7 @@ export default class DragEngine {
         }
         delete this.manager.currentContext;
         delete this.manager.currentNativePayload;
+        delete this.manager.currentDataDragged;
         delete this.manager.oldParentCurrentDragged;
         delete this.manager.oldRoleName;
         delete this.manager.oldIndexCurrentDragged;

@@ -228,11 +228,17 @@ Child projection roles:
 
 DnD markers:
 - root carries `data-dnd-draggable`
+- default studio template keeps `data-dnd-draghandle` on `slot-icon`
 
 `slot-resize-handle` is reserved for slot-level resize interaction. Templates
 must keep the marker and should keep it pointer-accessible. The built-in Slot UI
 uses it for local vertical resize; the gesture is rendering interaction, while
 the resulting size lives on the slot model/config.
+
+Slot drag should not make arbitrary `slot-content` a handle: nested plugin
+content may contain its own draggable components, browser-native drag exports,
+inputs, editors, or iframes. Use an explicit handle when the slot itself should
+be movable.
 
 The built-in slot viewport is not the scrolling owner for plugin content. If a
 nested plugin needs scrolling, responsive rearrangement, or its own viewport, it
@@ -570,7 +576,10 @@ DnD markers:
 markup shows only a safe preview; it must not render the configured snippet HTML
 as live DOM. The drag payload is produced by `HtmlSnippetDraggableProgram` as
 browser-native `text/html` and `text/plain`, so editors, iframes and external
-drop targets can consume it without depending on component tree internals.
+drop targets can consume it without depending on component tree internals. It
+does not use the platform ghost mode: the snippet stays mounted while native
+targets consume the browser `DataTransfer`. Unless state explicitly provides
+`text`, `text/plain` falls back to the configured HTML source.
 
 ### FileDropZone
 
@@ -654,7 +663,7 @@ Use `Yoomount.theme` before constructing the affected components:
 const slotTemplate = Yoomount.theme.createRoleTemplate({
     html: `
         <article class="my-slot" data-ym-role="slot-root" data-dnd-draggable>
-            <div data-ym-role="slot-icon"></div>
+            <div data-ym-role="slot-icon" data-dnd-draghandle="slot"></div>
             <header data-ym-role="slot-head">
                 <strong data-ym-role="slot-title"></strong>
             </header>
@@ -701,7 +710,7 @@ The same replacement can be declared in JSON:
     "templatePack": "studio",
     "templates": {
       "Slot": {
-        "html": "<article class=\"my-slot\" data-ym-role=\"slot-root\" data-dnd-draggable><div data-ym-role=\"slot-icon\"></div><header data-ym-role=\"slot-head\"><strong data-ym-role=\"slot-title\"></strong></header><main data-ym-role=\"slot-content\"></main><button type=\"button\" data-ym-role=\"slot-resize-handle\"></button></article>",
+        "html": "<article class=\"my-slot\" data-ym-role=\"slot-root\" data-dnd-draggable><div data-ym-role=\"slot-icon\" data-dnd-draghandle=\"slot\"></div><header data-ym-role=\"slot-head\"><strong data-ym-role=\"slot-title\"></strong></header><main data-ym-role=\"slot-content\"></main><button type=\"button\" data-ym-role=\"slot-resize-handle\"></button></article>",
         "roles": {
           "head": "[data-ym-role=\"slot-head\"]",
           "control": "[data-ym-role=\"slot-content\"]"

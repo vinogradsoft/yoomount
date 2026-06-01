@@ -21,6 +21,10 @@ export default class HtmlSnippetDraggableProgram extends DraggableProgram {
         return true;
     }
 
+    usesPlatformGhost() {
+        return false;
+    }
+
     convertFormat(draggableComponent, format) {
         if (format === HTML_SNIPPET_HTML_FORMAT) {
             return typeof draggableComponent.getSnippetHtml === "function"

@@ -218,7 +218,9 @@ describe("Studio theme contract", () => {
             expect(fileSurface.getAttribute("data-dnd-dropzone")).toBe("files");
             expect(fileSurface.getAttribute("data-dnd-role")).toBe("files");
 
-            expect(getRoot(new Slot()).hasAttribute("data-dnd-draggable")).toBe(true);
+            let slotRoot = getRoot(new Slot());
+            expect(slotRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(slotRoot.querySelector("[data-dnd-draghandle]")).toBeInstanceOf(Element);
             expect(getRoot(new Tab()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new HorizontalDndItem()).hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoot(new HtmlSnippet()).hasAttribute("data-dnd-draggable")).toBe(true);

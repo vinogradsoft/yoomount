@@ -262,7 +262,9 @@ describe("Template contract", () => {
             themeManager.setTheme(null);
 
             let slot = new Slot();
-            expect(getRoot(slot).hasAttribute("data-dnd-draggable")).toBe(true);
+            let slotRoot = getRoot(slot);
+            expect(slotRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(slotRoot.querySelector("[data-dnd-draghandle]")).toBeInstanceOf(Element);
             expect(slot.getDraggableProgram()).toBeTruthy();
 
             let tab = new Tab();

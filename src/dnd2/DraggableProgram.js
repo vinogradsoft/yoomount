@@ -25,6 +25,18 @@ export default class DraggableProgram {
     }
 
     /**
+     * Whether DragEngine should temporarily replace the source component with
+     * a platform ghost and treat the drag as component tree movement.
+     * Data-export components can return false and rely only on browser
+     * DataTransfer formats.
+     * @param draggableComponent
+     * @returns {boolean}
+     */
+    usesPlatformGhost(draggableComponent) {
+        return true;
+    }
+
+    /**
      * Имя drag handle/program, которое кладется в dataTransfer format.
      * Шаблонный data-dnd-draggable только включает DnD для корневого DOM-узла.
      * DropZoneProgram.getAcceptable() сравнивается не с этим именем, а с

@@ -415,6 +415,7 @@ describe("PlatformBootstrap", () => {
             expect(themeManager.getTemplate("Slot")).toBe(config.getThemeConfig().templates.Slot);
             expect(slotRoot.classList.contains("custom-slot")).toBe(true);
             expect(slotRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(slotRoot.querySelector("[data-dnd-draghandle]")).toBeInstanceOf(Element);
             expect(slotRoot.querySelector('[data-ym-role="slot-resize-handle"]')).toBeInstanceOf(Element);
             expect(child).toBeInstanceOf(TabbedPane);
             expect(child.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual(["Custom"]);
