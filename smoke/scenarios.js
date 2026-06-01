@@ -862,6 +862,11 @@
                 yoomount.bus.isExternalPluginHostVisibilityMessageName
             ) === 'function',
             hasComponentsNamespace: typeof (yoomount && yoomount.components && yoomount.components.Frame) === 'function',
+            hasDndTemplateDiagnostics: typeof (
+                yoomount &&
+                yoomount.components &&
+                yoomount.components.createDndTemplateDiagnostics
+            ) === 'function',
             hasFrameOperationNoticeNormalizer: typeof (
                 yoomount &&
                 yoomount.components &&
@@ -1016,6 +1021,7 @@
             report.externalPluginHostToggleIntent === 'EXTERNAL_PLUGIN_HOST_TOGGLE' &&
             report.hasExternalPluginHostVisibilityClassifier === true &&
             report.hasComponentsNamespace === true &&
+            report.hasDndTemplateDiagnostics === true &&
             report.hasFrameOperationNoticeNormalizer === true &&
             report.frameOperationNoticeChanged === 'FRAME_OPERATION_NOTICE_CHANGED' &&
             report.frameBeginOperationNoticeIntent === 'FRAME_BEGIN_OPERATION_NOTICE' &&
@@ -7969,7 +7975,8 @@
             clientY: targetPoint.centerY
         });
 
-        let afterDropElement = fixture.getElements().source || elements.source;
+        let afterDropElements = fixture.getElements();
+        let afterDropElement = afterDropElements.dragendTarget || afterDropElements.source || elements.source;
         if (afterDropElement instanceof Element) {
             dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
                 clientX: targetPoint.centerX,
@@ -8025,7 +8032,8 @@
             clientY: allowedPoint.centerY
         });
 
-        let afterDropElement = fixture.getElements().source || elements.source;
+        let afterDropElements = fixture.getElements();
+        let afterDropElement = afterDropElements.dragendTarget || afterDropElements.source || elements.source;
         if (afterDropElement instanceof Element) {
             dispatchDrag(afterDropElement, 'dragend', dataTransfer, {
                 clientX: allowedPoint.centerX,
@@ -8240,6 +8248,167 @@
             },
             cleanup() {
                 palettes.clearSlots();
+            }
+        });
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    function getDnd2PalettePairLabels(sourcePalettes, targetPalettes) {
+        let sourceLabels = sourcePalettes.getSlots().map(function (slot) {
+            return 'source:' + slot.getLabel();
+        });
+        let targetLabels = targetPalettes.getSlots().map(function (slot) {
+            return 'target:' + slot.getLabel();
+        });
+        return sourceLabels.concat(targetLabels);
+    }
+
+    function getDnd2FrameSidePanelLabels(frame) {
+        let left = frame.getChildrenInRole('left').map(function (component) {
+            return 'left:' + component.getName();
+        });
+        let right = frame.getChildrenInRole('right').map(function (component) {
+            return 'right:' + component.getName();
+        });
+        return left.concat(right);
+    }
+
+    async function t10RealDnd2FramePanelTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-frame-panel-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let factory = new yoomount.bootstrap.ComponentFactory();
+        let instruments = factory.create('Instruments');
+        let palettes = factory.create('Palettes');
+
+        instruments.setPosition('left');
+        palettes.setSizeMode('normal');
+        palettes.setPosition('right');
+
+        frame.addTo('left', instruments);
+        frame.addTo('right', palettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+
+        let sourceHandle = palettes.getHtml().get().querySelector('[data-ym-role="panel-drag-handle"]');
+        if (sourceHandle instanceof Element) {
+            sourceHandle.id = 'dnd2-frame-panel-palettes-handle';
+        }
+
+        await waitFor(function () {
+            let source = document.getElementById('dnd2-frame-panel-palettes-handle');
+            let target = instruments.getHtml().get();
+            let rootElement = palettes.getHtml().get();
+            return source instanceof Element &&
+                target instanceof Element &&
+                rootElement instanceof Element &&
+                rootElement.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 frame panel transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-frame-panel-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'frame-left/left',
+            direction: 'vertical',
+            getElements() {
+                return {
+                    source: document.getElementById('dnd2-frame-panel-palettes-handle'),
+                    target: instruments.getHtml().get(),
+                    dragendTarget: palettes.getHtml().get()
+                };
+            },
+            getLabels() {
+                return getDnd2FrameSidePanelLabels(frame);
+            },
+            cleanup() {
+            }
+        });
+
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'vertical');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2PalettesTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let factory = new yoomount.bootstrap.ComponentFactory();
+        let sourcePalettes = factory.create('Palettes');
+        let targetPalettes = factory.create('Palettes');
+        let sourceSlots = [];
+        let targetSlots = [];
+
+        sourcePalettes.setSizeMode('normal');
+        sourcePalettes.setPosition('left');
+        targetPalettes.setSizeMode('normal');
+        targetPalettes.setPosition('right');
+
+        for (let i = 1; i <= 5; i++) {
+            let slot = new yoomount.components.Slot();
+            slot.setId('dnd2-palette-transfer-source-' + i);
+            slot.setPluginId('PalettePlugin' + i);
+            slot.setLabel('Palette ' + i);
+            sourceSlots.push(slot);
+            sourcePalettes.add(slot);
+        }
+
+        for (let i = 1; i <= 2; i++) {
+            let slot = new yoomount.components.Slot();
+            slot.setId('dnd2-palette-transfer-target-' + i);
+            slot.setPluginId('TargetPalettePlugin' + i);
+            slot.setLabel('Target Palette ' + i);
+            targetSlots.push(slot);
+            targetPalettes.add(slot);
+        }
+
+        frame.addTo('left', sourcePalettes);
+        frame.addTo('right', targetPalettes);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+
+        await waitFor(function () {
+            let source = document.getElementById(sourceSlots[4].getId());
+            let target = document.getElementById(targetSlots[0].getId());
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 palettes transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-palettes-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'palettes-transfer/default',
+            direction: 'vertical',
+            getElements() {
+                return {
+                    source: document.getElementById('dnd2-palette-transfer-source-5'),
+                    target: document.getElementById('dnd2-palette-transfer-target-1')
+                };
+            },
+            getLabels() {
+                return getDnd2PalettePairLabels(sourcePalettes, targetPalettes);
+            },
+            cleanup() {
+                sourcePalettes.clearSlots();
+                targetPalettes.clearSlots();
             }
         });
 
@@ -9016,6 +9185,8 @@
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
         't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
         't10-real-dnd2-palettes-reject-end-then-reorder-fixture': t10RealDnd2PalettesRejectEndThenReorderFixture,
+        't10-real-dnd2-palettes-transfer-fixture': t10RealDnd2PalettesTransferFixture,
+        't10-real-dnd2-frame-panel-transfer-fixture': t10RealDnd2FramePanelTransferFixture,
         't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
         't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': t10RealDnd2HorizontalStripRejectThenReorderFixture,
         't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': t10RealDnd2HorizontalStripRejectEndThenReorderFixture,

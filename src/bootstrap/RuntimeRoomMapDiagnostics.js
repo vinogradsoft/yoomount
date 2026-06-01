@@ -4,6 +4,7 @@ import {
     isFanOutMessage,
     isOwnerRoutedMessage
 } from "../bus/MessageRoutingPolicy";
+import {createDndTemplateDiagnostics} from "../dnd2/DnDTemplateDiagnostics";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
@@ -128,6 +129,32 @@ function resolveComponentChildren(component = null) {
     return [];
 }
 
+function resolveComponentDndCapabilities(component = null) {
+    if (component == null || typeof component.getDndCapabilityDeclarations !== "function") {
+        return [];
+    }
+
+    let capabilities = component.getDndCapabilityDeclarations();
+    return Array.isArray(capabilities) ? capabilities : [];
+}
+
+function shouldIncludeDndTemplateDiagnostics(diagnostics = null) {
+    let summary = diagnostics != null && diagnostics.summary != null
+        ? diagnostics.summary
+        : null;
+    let draggable = diagnostics != null && diagnostics.draggable != null
+        ? diagnostics.draggable
+        : null;
+    if (summary == null) {
+        return false;
+    }
+
+    return summary.draggableMarkerCount > 0
+        || summary.dropzoneMarkerCount > 0
+        || summary.dropzoneProgramCount > 0
+        || (draggable != null && draggable.programName != null);
+}
+
 function createComponentRoomMapEntry(component, {
     path,
     role = null,
@@ -144,7 +171,7 @@ function createComponentRoomMapEntry(component, {
         }
         : null;
 
-    return {
+    let entry = {
         path: path,
         parentPath: parentPath,
         role: resolveNonEmptyString(role),
@@ -161,6 +188,15 @@ function createComponentRoomMapEntry(component, {
             ? component.isVisible() === true
             : null
     };
+    let dnd = resolveComponentDndCapabilities(component);
+    if (dnd.length > 0) {
+        entry.dnd = dnd;
+    }
+    let dndTemplate = createDndTemplateDiagnostics(component);
+    if (shouldIncludeDndTemplateDiagnostics(dndTemplate)) {
+        entry.dndTemplate = dndTemplate;
+    }
+    return entry;
 }
 
 function collectComponentRoomMapEntries(root = null) {
@@ -464,7 +500,7 @@ function createRoomMapRow(room = null) {
 }
 
 function createComponentTreeRow(entry = null) {
-    return {
+    let row = {
         path: entry != null ? entry.path : null,
         parentPath: entry != null ? entry.parentPath : null,
         role: entry != null ? entry.role : null,
@@ -477,6 +513,13 @@ function createComponentTreeRow(entry = null) {
         room: entry != null ? entry.room : null,
         visible: entry != null ? entry.visible : null
     };
+    if (Array.isArray(entry != null ? entry.dnd : null) && entry.dnd.length > 0) {
+        row.dnd = entry.dnd;
+    }
+    if (entry != null && entry.dndTemplate != null) {
+        row.dndTemplate = entry.dndTemplate;
+    }
+    return row;
 }
 
 export function createRuntimeComponentTreeDiagnostics(getRuntime = null) {

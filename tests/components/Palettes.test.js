@@ -22,6 +22,7 @@ import {
     PALETTES_RESIZE_PANEL,
     PALETTES_RESIZE_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "../../src/components/PalettesIntentNames.js";
 import {
@@ -571,6 +572,66 @@ describe("Palettes", () => {
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
     });
 
+    it("transfers slots between palettes without cloning the slot dom", () => {
+        let source = new Palettes();
+        let target = new Palettes();
+        let first = new Slot();
+        let moved = new Slot();
+        let targetFirst = new Slot();
+        let targetSecond = new Slot();
+
+        first.setId("slot-a");
+        moved.setId("slot-b");
+        targetFirst.setId("target-a");
+        targetSecond.setId("target-b");
+
+        source.add(first);
+        source.add(moved);
+        target.add(targetFirst);
+        target.add(targetSecond);
+        source.selectSlotById("slot-b");
+        target.selectSlotById("target-b");
+
+        let movedElement = moved.getHtml().get();
+
+        expect(target.transferSlotToIndex(moved, 1)).toBe(true);
+
+        expect(source.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+        expect(target.getSlots().map((slot) => slot.getId())).toEqual([
+            "target-a",
+            "slot-b",
+            "target-b"
+        ]);
+        expect(moved.getParent()).toBe(target);
+        expect(moved.getRole()).toBe("default");
+        expect(moved.getHtml().get()).toBe(movedElement);
+        expect(target.getHtml().get().querySelector("#slot-b")).toBe(movedElement);
+        expect(source.getSelectedSlotId()).toBe(null);
+        expect(target.getSelectedSlotId()).toBe("target-b");
+        expect(moved.isSelected()).toBe(false);
+        expect(targetSecond.isSelected()).toBe(true);
+    });
+
+    it("rejects invalid palette slot transfers", () => {
+        let source = new Palettes();
+        let target = new Palettes();
+        let moved = new Slot();
+        let duplicate = new Slot();
+
+        moved.setId("slot-a");
+        duplicate.setId("slot-a");
+
+        source.add(moved);
+        target.add(duplicate);
+
+        expect(target.canTransferSlotToIndex(moved, 0)).toBe(false);
+        expect(target.transferSlotToIndex(moved, 0)).toBe(false);
+        expect(target.transferSlotToIndex(moved, -1)).toBe(false);
+        expect(target.transferSlotToIndex(moved, 2)).toBe(false);
+        expect(source.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+        expect(target.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+    });
+
     it("reorders slots without moving useful non-slot children", () => {
         let palettes = new Palettes();
         let usefulChild = new TopBar();
@@ -641,6 +702,111 @@ describe("Palettes", () => {
             "slot-a"
         ]);
         expect(palettes.getSelectedSlotId()).toBe("slot-b");
+    });
+
+    it("drops slot transfer between palettes through the target palettes public api", () => {
+        let source = new Palettes();
+        let target = new Palettes();
+        let first = new Slot();
+        let moved = new Slot();
+        let targetFirst = new Slot();
+        let targetSecond = new Slot();
+        let dropZone = new PalettesDropZone();
+
+        first.setId("slot-a");
+        moved.setId("slot-b");
+        targetFirst.setId("target-a");
+        targetSecond.setId("target-b");
+
+        source.add(first);
+        source.add(moved);
+        target.add(targetFirst);
+        target.add(targetSecond);
+
+        expect(dropZone.dropCondition(moved, source, 1, "default", target, 1, "default")).toBe(true);
+        expect(dropZone.drop(moved, source, 1, "default", target, 1, "default")).toBe(true);
+
+        expect(source.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+        expect(target.getSlots().map((slot) => slot.getId())).toEqual([
+            "target-a",
+            "slot-b",
+            "target-b"
+        ]);
+        expect(moved.getParent()).toBe(target);
+    });
+
+    it("drops slot transfer into an empty palettes at index zero", () => {
+        let source = new Palettes();
+        let target = new Palettes();
+        let moved = new Slot();
+        let dropZone = new PalettesDropZone();
+
+        moved.setId("slot-a");
+        source.add(moved);
+
+        expect(dropZone.dropCondition(moved, source, 0, "default", target, 0, "default")).toBe(true);
+        expect(dropZone.drop(moved, source, 0, "default", target, 0, "default")).toBe(true);
+
+        expect(source.getSlots()).toEqual([]);
+        expect(target.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+    });
+
+    it("requests palette-to-palette slot transfer through semantic command when a sender is available", () => {
+        let source = new Palettes();
+        let target = new Palettes();
+        let moved = new Slot();
+        let targetSlot = new Slot();
+        let dropZone = new PalettesDropZone();
+        let sent = [];
+
+        moved.setId("slot-a");
+        targetSlot.setId("target-a");
+
+        source.add(moved);
+        target.add(targetSlot);
+        source.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "leftPalettes",
+            room: "workspace.panels"
+        });
+        target.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        target.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(dropZone.drop(moved, source, 0, "default", target, 0, "default")).toBe(true);
+        expect(source.getSlots().map((slot) => slot.getId())).toEqual(["slot-a"]);
+        expect(target.getSlots().map((slot) => slot.getId())).toEqual(["target-a"]);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            head: "job",
+            body: {
+                name: PALETTES_TRANSFER_SLOT,
+                family: "command",
+                room: "workspace.panels",
+                semantic: "semantic",
+                transient: false,
+                meta: {
+                    target: {
+                        pluginId: "Palettes",
+                        instanceId: "rightPalettes"
+                    },
+                    source: {
+                        pluginId: "Palettes",
+                        instanceId: "leftPalettes"
+                    },
+                    slotId: "slot-a",
+                    toIndex: 0
+                }
+            }
+        });
     });
 
     it("requests slot reorder through semantic command when a sender is available", () => {
@@ -1107,6 +1273,21 @@ describe("Palettes", () => {
             pluginId: "InspectorPanel",
             instanceId: "leftInspector"
         })).not.toBe(null);
+    });
+
+    it("roundtrips fixed frame-panel DnD mode", () => {
+        let palettes = new Palettes();
+        palettes.setFramePanelMovable(false);
+
+        let config = palettes.toConfig();
+
+        expect(config.state.framePanelMovable).toBe(false);
+
+        let restored = new Palettes();
+        restored.buildFromEnvironment(createComponentTestEnvironment(config));
+
+        expect(restored.isFramePanelMovable()).toBe(false);
+        expect(restored.getDraggableProgram().dragCondition(restored.getHtml().get(), restored)).toBe(false);
     });
 
     it("restores useful components inside a slot state entry", () => {

@@ -4195,8 +4195,10 @@ describe("PlatformBootstrap", () => {
 
         expect(rightComponents.map((component) => component.getName())).toEqual([
             "Palettes",
+            "Palettes",
             "ExternalPluginHost"
         ]);
+        expect(rightComponents[1].getSlotDescriptors()).toEqual([]);
         expect(workspaceTabs).toBeTruthy();
         expect(workspaceSplit).toBeTruthy();
         expect(previewTabs).toBeTruthy();

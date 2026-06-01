@@ -10,7 +10,7 @@ worker/bus/replay. Это interaction noise.
 
 Итоговое действие после `drop` может стать semantic command/message, если
 конкретный компонент или transport adapter так решит. Пример: `MOVE_COMPONENT_NODE`,
-`MOVE_PLUGIN_SLOT`, будущий `MOVE_TAB_CONTEXT`.
+`MOVE_PLUGIN_SLOT`, `PALETTES_TRANSFER_SLOT`, `MOVE_TAB_CONTEXT`.
 
 DnD не должен ломать component boundaries:
 - `DragEngine` вычисляет hit testing, роли, индексы и lifecycle listeners
@@ -42,6 +42,60 @@ DnD является отдельной extension surface для авторов 
 Не нужно решать это обходом DOM, доступом к внутренним child components или
 дублированием логики `DragEngine` в конкретной UI.
 
+## DnD capability declarations
+
+DnD имеет отдельные component-level capabilities. Они не подмешиваются в
+`getCapabilityDeclarations()` runtime/bus, потому что drag hover/preview не
+является message/capability routing. Для авторов компонентов и runtime debug
+есть отдельный API:
+
+```js
+component.getDndCapabilityDeclarations()
+```
+
+Draggable component возвращает:
+
+```js
+{
+    type: "draggable",
+    componentName: "Slot",
+    programName: "slot-root",
+    formats: ["slot-root"],
+    platformGhost: true
+}
+```
+
+Drop-zone owner возвращает:
+
+```js
+{
+    type: "dropzone",
+    programName: "slots",
+    accepts: ["Slot"],
+    direction: "vertical",
+    threshold: 0.3
+}
+```
+
+Смысл этого слоя:
+- runtime/debug может показать, что компонент реально умеет по DnD
+- разработчик компонента видит, какие program names должен сохранить template
+- template markers остаются wiring, а не скрытым источником capabilities
+- bus/replay не засоряется pointer-level декларациями
+
+`Container.getDropZoneProgramNames()` возвращает имена установленных drop-zone
+programs. Эти имена должны совпадать с `data-dnd-dropzone`.
+
+`createDndTemplateDiagnostics(component)` сверяет текущий DOM-шаблон компонента
+с его DnD programs:
+
+- `data-dnd-draggable` должен иметь matching `DraggableProgram`
+- зарегистрированный `DraggableProgram` должен иметь marker в template
+- `data-dnd-dropzone="name"` должен совпадать с именем registered drop-zone
+  program
+- drop-zone marker должен объявлять `data-dnd-role`, чтобы `newIndex` считался
+  в component-model role, а не зависел от DOM decorations
+
 ## Template markers
 
 DnD-атрибуты в шаблоне являются wiring markers, не domain identity.
@@ -68,6 +122,8 @@ Opaque interaction zone:
 
 Правила:
 - `data-dnd-draggable` только включает native drag listeners на root DOM node
+- если внутри root есть `data-dnd-draghandle`, drag стартует только из этих
+  собственных handles; декор внутри handle тоже считается частью handle
 - `data-dnd-no-drag` запрещает старт platform DnD из отмеченного subtree
 - `data-dnd-dropzone="items"` выбирает program через `component.getDropZoneProgram("items")`
 - `data-dnd-role="items"` задает component child role для индексов и drop
@@ -118,6 +174,12 @@ format. Значение `null`/`undefined` не записывается. Дл�
 переносимым native payload и используются только внутренней runtime-логикой.
 Built-in `HtmlSnippet` использует этот путь как маленький palette item: он
 остается обычным component/plugin, но наружу отдает `text/html` и `text/plain`.
+
+Built-in `FramePanelDraggableProgram` используется панелями, которые можно
+двигать внутри `Frame` side areas. Он не хранит политику в DOM: перед стартом
+drag он спрашивает component API `isFramePanelMovable()`. Поэтому один экземпляр
+`Instruments` может быть закрепленным (`state.framePanelMovable: false`), а
+другой - переносимым, без смены шаблона.
 
 `usesPlatformGhost(draggableComponent)` решает, должен ли движок временно
 вынимать source component из дерева и заменять его platform ghost-ом. По
@@ -202,13 +264,11 @@ dropCondition(
 dragged из hit-test списка. Поэтому при `N` текущих child components пользователь
 получает индекс в диапазоне `0..N-1`.
 
-Для будущего transfer между разными drop zones target range будет `0..N`, где
-`N` - число существующих child components в target role.
+Для transfer между разными drop zones target range равен `0..N`, где `N` -
+число существующих child components в target role.
 
 Пустая drop zone может дать preview с `newIndex = 0`, но конкретная program сама
-решает, поддерживает ли первый insert. Текущие built-in reorder programs
-(`PalettesDropZone`, `HorizontalDndStripDropZone`) поддерживают только
-same-container reorder и поэтому reject пустой target.
+решает, поддерживает ли первый insert.
 
 ## dropCondition и drop
 
@@ -229,6 +289,22 @@ drop(draggable, from, oldIndex, oldRole, to, newIndex, newRole) {
 предпочитать `requestMove...()` над прямым `move...()`: так итоговый `drop`
 становится semantic command для worker/replay при наличии runtime sender-а и
 остается локальным fallback-ом без runtime wiring.
+Для transfer между разными owner components command маршрутизируется в target
+owner через `meta.target`, а source owner передается отдельным runtime target в
+component-specific поле. Встроенный `Palettes` использует:
+
+```js
+{
+    name: "PALETTES_TRANSFER_SLOT",
+    meta: {
+        target: {pluginId: "Palettes", instanceId: "rightPalettes"},
+        source: {pluginId: "Palettes", instanceId: "leftPalettes"},
+        slotId: "slot-a",
+        toIndex: 0
+    }
+}
+```
+
 `drop(...)` должен вернуть `true` только если итоговая операция принята. Если
 он возвращает `false`, drag engine считает drop отмененным и восстанавливает
 перетаскиваемый компонент на исходное место.
@@ -278,14 +354,47 @@ dropPayload(payload, owner, role) {
 Built-in `FileDropZone` использует этот путь: он хранит raw `File` objects
 локально в компоненте, наружу отдает descriptors и не делает upload сам.
 
+## Frame side panel DnD
+
+`Frame` регистрирует side drop zones:
+
+```html
+<div data-ym-role="frame-left" data-dnd-dropzone="left" data-dnd-role="left"></div>
+<div data-ym-role="frame-right" data-dnd-dropzone="right" data-dnd-role="right"></div>
+```
+
+Built-in `FrameSideDropZone` принимает `Palettes` и `Instruments`. Она работает
+только с roles `left`/`right` одного `Frame`:
+- same-role drop вызывает `frame.moveChildToRoleIndex(...)`
+- cross-role drop вызывает `frame.transferChildToRoleIndex(...)`
+- при переносе между сторонами panel `position` синхронизируется с новой ролью
+- после успешного drop вызывается `frame.transform(frame)`, а DOM не правится
+  вручную из program
+
+Шаблоны панелей должны иметь root marker и собственную handle-зону:
+
+```html
+<aside data-ym-role="panel-root" data-dnd-draggable draggable="true">
+    <div data-ym-role="panel-drag-handle" data-dnd-draghandle="frame-panel"></div>
+</aside>
+```
+
+Кнопки, resize handles и вложенные компоненты не должны становиться скрытой
+ручкой всей панели. Если нужно другое поведение, компонент меняет
+`DraggableProgram` или свою policy, а не смысл `FrameSideDropZone`.
+
 ## Текущий scope
 
 Стабилизированные сценарии:
 - vertical same-container reorder на `Palettes`
+- vertical transfer между двумя `Palettes` через root API и
+  `PALETTES_TRANSFER_SLOT` при наличии runtime sender-а
 - forbidden vertical preview на `Palettes` в начале и конце списка
 - horizontal same-container reorder на `HorizontalDndStrip`
 - forbidden horizontal preview на `HorizontalDndStrip` в начале и конце списка
 - horizontal transfer между двумя `HorizontalDndStrip`
+- vertical reorder/transfer side panels (`Palettes`, `Instruments`) inside
+  `Frame` left/right roles
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
@@ -305,9 +414,10 @@ npm run smoke:dnd:file
 ```
 
 Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
-`Palettes`, forbidden-position `Palettes`, forbidden-end `Palettes`, `HorizontalDndStrip`,
-forbidden-position `HorizontalDndStrip`, `HorizontalDndStrip` transfer,
-empty `HorizontalDndStrip` transfer, `TabbedPane`.
+`Palettes`, `Palettes` transfer, forbidden-position `Palettes`,
+forbidden-end `Palettes`, `HorizontalDndStrip`, forbidden-position
+`HorizontalDndStrip`, `HorizontalDndStrip` transfer, empty
+`HorizontalDndStrip` transfer, `TabbedPane`.
 `npm run smoke:dnd:file` отдельно проверяет synthetic browser file payload на
 `FileDropZone`, потому что этот сценарий не является real mouse-driven component
 drag.
@@ -316,4 +426,5 @@ drag.
 для браузерного DnD сейчас только `src/dnd2`.
 
 Следующие этапы:
-- semantic command/replay слой поверх итогового drop
+- generic transfer command только после второго-третьего component-level transfer
+  сценария, где станет понятно, что общее действительно общее

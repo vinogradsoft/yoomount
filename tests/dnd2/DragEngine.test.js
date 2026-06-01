@@ -528,6 +528,138 @@ describe("DragEngine", () => {
         expect(engine.currentDragged).toBeUndefined();
     });
 
+    it("requires an own drag handle when a draggable root declares handles", () => {
+        let engine = new DragEngine();
+        let program = new DataOnlySnippetDraggableProgram();
+        let dragCondition = vi.spyOn(program, "dragCondition");
+        let root = document.createElement("article");
+        let handle = document.createElement("header");
+        let body = document.createElement("section");
+        let dataTransfer = {
+            setData: vi.fn(),
+            setDragImage: vi.fn()
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        handle.setAttribute("data-dnd-draghandle", "slot");
+        root.appendChild(handle);
+        root.appendChild(body);
+
+        engine.detectAndInstall(component);
+
+        body.dispatchEvent(new MouseEvent("mousedown", {
+            bubbles: true
+        }));
+        let event = new Event("dragstart", {
+            bubbles: true,
+            cancelable: true
+        });
+        Object.defineProperty(event, "dataTransfer", {
+            value: dataTransfer
+        });
+        body.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(dragCondition).not.toHaveBeenCalled();
+        expect(dataTransfer.setData).not.toHaveBeenCalled();
+        expect(engine.currentDataDragged).toBeUndefined();
+    });
+
+    it("allows dragging from decoration inside any own drag handle", () => {
+        let engine = new DragEngine();
+        let program = new DataOnlySnippetDraggableProgram();
+        let root = document.createElement("article");
+        let iconHandle = document.createElement("div");
+        let titleHandle = document.createElement("header");
+        let title = document.createElement("span");
+        let dataTransfer = {
+            setData: vi.fn(),
+            setDragImage: vi.fn()
+        };
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDraggableProgram() {
+                return program;
+            }
+        };
+
+        root.setAttribute("data-dnd-draggable", "");
+        iconHandle.setAttribute("data-dnd-draghandle", "slot");
+        titleHandle.setAttribute("data-dnd-draghandle", "slot");
+        titleHandle.appendChild(title);
+        root.appendChild(iconHandle);
+        root.appendChild(titleHandle);
+
+        engine.detectAndInstall(component);
+
+        expect(component.draghandleElements).toEqual([iconHandle, titleHandle]);
+
+        title.dispatchEvent(new MouseEvent("mousedown", {
+            bubbles: true
+        }));
+        let event = new Event("dragstart", {
+            bubbles: true,
+            cancelable: true
+        });
+        Object.defineProperty(event, "dataTransfer", {
+            value: dataTransfer
+        });
+        title.dispatchEvent(event);
+
+        expect(event.defaultPrevented).toBe(false);
+        expect(dataTransfer.setData).toHaveBeenCalledWith("text/html", "<strong>Snippet</strong>");
+        expect(dataTransfer.setData).toHaveBeenCalledWith("text/plain", "Snippet");
+        expect(engine.currentDataDragged).toBe(component);
+    });
+
+    it("does not treat nested component drag handles as parent handles", () => {
+        let engine = new DragEngine();
+        let parentRoot = document.createElement("article");
+        let parentHandle = document.createElement("header");
+        let childRoot = document.createElement("section");
+        let childHandle = document.createElement("div");
+        let parent = {
+            getHtml() {
+                return $(parentRoot);
+            },
+            getDraggableProgram() {
+                return new DataOnlySnippetDraggableProgram();
+            },
+            getChildComponents() {
+                return [child];
+            }
+        };
+        let child = {
+            getHtml() {
+                return $(childRoot);
+            },
+            getDraggableProgram() {
+                return new DataOnlySnippetDraggableProgram();
+            }
+        };
+
+        parentRoot.setAttribute("data-dnd-draggable", "");
+        parentHandle.setAttribute("data-dnd-draghandle", "parent");
+        childHandle.setAttribute("data-dnd-draghandle", "child");
+        childRoot.appendChild(childHandle);
+        parentRoot.appendChild(parentHandle);
+        parentRoot.appendChild(childRoot);
+
+        engine.detectAndInstall(parent);
+
+        expect(parent.draghandleElements).toEqual([parentHandle]);
+    });
+
     it("requires a non-empty draggable program name when a template marks a draggable root", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");

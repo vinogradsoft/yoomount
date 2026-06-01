@@ -18,10 +18,13 @@ import {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "./PalettesIntentNames";
 import {normalizeSlotHeightPx} from "./SlotModel";
 import {normalizePalettesPanelWidthPx} from "./PalettesModel";
+import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import FramePanelDraggableProgram from "../dnd2/FramePanelDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -203,6 +206,14 @@ function buildSlotChildrenFromState(slot, childConfigs = [], environment = null)
     return true;
 }
 
+function resolveRuntimeTargetOrNull(target = null) {
+    try {
+        return normalizePluginRuntimeTarget(target);
+    } catch (error) {
+        return null;
+    }
+}
+
 export default class Palettes extends Panel {
 
     constructor(data = {position: 'right', sizeMode: 'normal'}) {
@@ -213,6 +224,10 @@ export default class Palettes extends Panel {
         this.name = 'Palettes';
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SingleSelectedModel());
+        this.setDraggableProgram(new FramePanelDraggableProgram());
+        if (Object.prototype.hasOwnProperty.call(data, "framePanelMovable")) {
+            this.setFramePanelMovable(data.framePanelMovable);
+        }
         this.setUI(PalettesUI.createUi(this));
         this.setSizeMode(data.sizeMode);
         this.setPosition(data.position);
@@ -345,6 +360,10 @@ export default class Palettes extends Panel {
 
         if (Object.prototype.hasOwnProperty.call(state, "widthPx")) {
             this.setPanelWidthPx(state.widthPx);
+        }
+
+        if (Object.prototype.hasOwnProperty.call(state, "framePanelMovable")) {
+            this.setFramePanelMovable(state.framePanelMovable);
         }
 
         if (Array.isArray(state.slots)) {
@@ -710,6 +729,25 @@ export default class Palettes extends Panel {
         return index >= 0 && index < slots.length;
     }
 
+    canTransferSlotToIndex(slot, index) {
+        if (!(slot instanceof Slot) || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let source = typeof slot.getParent === "function" ? slot.getParent() : null;
+        if (!(source instanceof Palettes) || source === this) {
+            return false;
+        }
+
+        let slotId = typeof slot.getId === "function" ? resolveString(slot.getId()) : null;
+        if (slotId == null || source.getSlotIndexById(slotId) === -1 || this.getSlotIndexById(slotId) !== -1) {
+            return false;
+        }
+
+        let slots = this.getSlots();
+        return index >= 0 && index <= slots.length;
+    }
+
     requestMoveSlotToIndex(slotId, index) {
         if (!this.canMoveSlotToIndex(slotId, index)) {
             return false;
@@ -719,6 +757,112 @@ export default class Palettes extends Panel {
             slotId: slotId,
             toIndex: index
         }, () => this.moveSlotToIndex(slotId, index));
+    }
+
+    requestTransferSlotToIndex(slot, index) {
+        if (!this.canTransferSlotToIndex(slot, index)) {
+            return false;
+        }
+
+        let source = slot.getParent();
+        let sourceTarget = source != null && typeof source.createRuntimeTarget === "function"
+            ? source.createRuntimeTarget()
+            : null;
+        if (sourceTarget == null || sourceTarget.instanceId == null) {
+            return this.transferSlotToIndex(slot, index);
+        }
+
+        return this.requestIntent(PALETTES_TRANSFER_SLOT, {
+            source: sourceTarget,
+            slotId: slot.getId(),
+            toIndex: index
+        }, () => this.transferSlotToIndex(slot, index));
+    }
+
+    restoreSelectionBySlotId(slotId) {
+        if (slotId != null && this.getSlotById(slotId) != null) {
+            return this.selectSlotById(slotId);
+        }
+
+        return this.clearSelection();
+    }
+
+    transferSlotToIndex(slot, index) {
+        if (!this.canTransferSlotToIndex(slot, index)) {
+            return false;
+        }
+
+        let source = slot.getParent();
+        let sourceSelectedSlotId = source.getSelectedSlotId();
+        let targetSelectedSlotId = this.getSelectedSlotId();
+
+        if (!source.moveChildToContainerRoleIndex(slot, this, "default", index)) {
+            return false;
+        }
+
+        source.restoreSelectionBySlotId(sourceSelectedSlotId);
+        this.restoreSelectionBySlotId(targetSelectedSlotId);
+        source.transform(source);
+        this.transform(this);
+        return true;
+    }
+
+    transferSlotFromTargetToIndex(sourceTarget, slotId, index) {
+        if (typeof slotId !== "string" || slotId.length < 1 || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let source = this.resolveTransferSourcePalettes(sourceTarget);
+        if (source == null) {
+            return false;
+        }
+
+        let slot = source.getSlotById(slotId);
+        return slot != null
+            ? this.transferSlotToIndex(slot, index)
+            : false;
+    }
+
+    resolveTransferSourcePalettes(sourceTarget = null) {
+        let normalizedTarget = resolveRuntimeTargetOrNull(sourceTarget);
+        if (normalizedTarget == null) {
+            return null;
+        }
+
+        let root = this.getComponentTreeRoot();
+        let matches = [];
+        this.collectMatchingPalettes(root, normalizedTarget, matches);
+        let peers = matches.filter((component) => component !== this);
+        return peers.length === 1 ? peers[0] : null;
+    }
+
+    getComponentTreeRoot() {
+        let root = this;
+        while (root != null && typeof root.getParent === "function" && root.getParent() != null) {
+            root = root.getParent();
+        }
+        return root;
+    }
+
+    collectMatchingPalettes(component, target, result) {
+        if (component == null || !Array.isArray(result)) {
+            return;
+        }
+
+        if (component instanceof Palettes
+            && typeof component.matchesRuntimeTarget === "function"
+            && component.matchesRuntimeTarget(target)) {
+            result.push(component);
+        }
+
+        if (typeof component.getChildComponents !== "function") {
+            return;
+        }
+
+        let children = component.getChildComponents();
+        for (let i = 0; i < children.length; i++) {
+            this.collectMatchingPalettes(children[i], target, result);
+        }
     }
 
     getSlotComponents(slotId, role = null) {
@@ -840,6 +984,10 @@ export default class Palettes extends Panel {
         let widthPx = this.getPanelWidthPx();
         if (Number.isFinite(widthPx)) {
             state.widthPx = widthPx;
+        }
+
+        if (typeof this.isFramePanelMovable === "function" && !this.isFramePanelMovable()) {
+            state.framePanelMovable = false;
         }
 
         let slots = this.getSlots()

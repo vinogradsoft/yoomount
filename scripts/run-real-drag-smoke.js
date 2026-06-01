@@ -408,6 +408,22 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 3,
         expectForbiddenPreviewRecovery: true
     },
+    't10-real-dnd2-palettes-transfer-fixture': {
+        expectedLabels: [
+            'source:Palette 1',
+            'source:Palette 2',
+            'source:Palette 3',
+            'source:Palette 4',
+            'target:Palette 5',
+            'target:Target Palette 1',
+            'target:Target Palette 2'
+        ],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-frame-panel-transfer-fixture': {
+        expectedLabels: ['left:Instruments', 'left:Palettes'],
+        expectedPreviewIndex: 1
+    },
     't10-real-dnd2-horizontal-strip-reorder-fixture': {
         expectedLabels: ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'],
         expectedPreviewIndex: 0
@@ -647,16 +663,31 @@ async function runRealDrag(client, scenario, geometry) {
         clickCount: 1
     });
 
-    let finalReport = await waitFor(async function () {
+    let finalReport;
+    try {
+        finalReport = await waitFor(async function () {
+            let report = await evaluateValue(
+                client,
+                'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+            );
+            return isFinalReportReady(scenario, report) ? report : null;
+        }, {
+            timeoutMs: 5000,
+            label: 'real drag drop result'
+        });
+    } catch (error) {
         let report = await evaluateValue(
             client,
             'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
         );
-        return isFinalReportReady(scenario, report) ? report : null;
-    }, {
-        timeoutMs: 5000,
-        label: 'real drag drop result'
-    });
+        logStep('drag:final-timeout', {
+            labels: report != null ? report.labels : null,
+            body: report != null ? report.body : null,
+            overlay: report != null ? report.overlay : null,
+            previewIndex: report != null ? report.previewIndex : null
+        });
+        throw error;
+    }
 
     logStep('drag:complete', {
         tabCount: finalReport.tabCount,

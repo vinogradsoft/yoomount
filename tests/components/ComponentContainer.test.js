@@ -109,6 +109,7 @@ describe("Component and Container", () => {
             "getCapabilityApi",
             "getDraggableProgram",
             "setDraggableProgram",
+            "getDndCapabilityDeclarations",
             "addPropertyChangeListener",
             "removePropertyChangeListener",
             "addComponentChangeListener",
@@ -165,6 +166,7 @@ describe("Component and Container", () => {
             "insertChild",
             "removeComponent",
             "moveChildToRoleIndex",
+            "transferChildToRoleIndex",
             "getChildComponents",
             "getChildrenInRole",
             "getChildInRole",
@@ -179,6 +181,7 @@ describe("Component and Container", () => {
             "getRoleOverride",
             "setDropZoneProgram",
             "getDropZoneProgram",
+            "getDropZoneProgramNames",
             "applyRoleOverrides",
             "getRoleOverridesEnvironment",
             "setHierarchyManager"
@@ -652,6 +655,75 @@ describe("Component and Container", () => {
         expect(component.getDraggableProgram()).toBe(null);
     });
 
+    it("describes component-level DnD draggable capabilities separately from runtime capabilities", () => {
+        let component = new TestComponent();
+        component.setName("CounterItem");
+        component.setDraggableProgram({
+            getName() {
+                return "counter-item";
+            },
+            getDataTransferFormats() {
+                return ["counter-item", "text/plain", "text/plain"];
+            },
+            usesPlatformGhost() {
+                return false;
+            }
+        });
+
+        expect(component.getCapabilityDeclarations()).toEqual([]);
+        expect(component.getDndCapabilityDeclarations()).toEqual([{
+            type: "draggable",
+            componentName: "CounterItem",
+            programName: "counter-item",
+            formats: ["counter-item", "text/plain"],
+            platformGhost: false
+        }]);
+    });
+
+    it("describes container-level DnD dropzone capabilities by program name", () => {
+        let container = new TestContainer();
+        let firstProgram = {
+            getAcceptable() {
+                return ["CounterItem", "CounterItem", "native:files"];
+            },
+            getDirection() {
+                return "vertical";
+            },
+            getThreshold() {
+                return 0.4;
+            }
+        };
+        let secondProgram = {
+            getAcceptable() {
+                return ["Tab"];
+            },
+            getDirection() {
+                return "horizontal";
+            },
+            getThreshold() {
+                return 0.2;
+            }
+        };
+
+        container.setDropZoneProgram("tabs", secondProgram);
+        container.setDropZoneProgram("counter", firstProgram);
+
+        expect(container.getDropZoneProgramNames()).toEqual(["counter", "tabs"]);
+        expect(container.getDndCapabilityDeclarations()).toEqual([{
+            type: "dropzone",
+            programName: "counter",
+            accepts: ["CounterItem", "native:files"],
+            direction: "vertical",
+            threshold: 0.4
+        }, {
+            type: "dropzone",
+            programName: "tabs",
+            accepts: ["Tab"],
+            direction: "horizontal",
+            threshold: 0.2
+        }]);
+    });
+
     it("sends runtime intents through canonical target metadata", () => {
         let component = new TestComponent();
         let sentMessages = [];
@@ -939,6 +1011,45 @@ describe("Component and Container", () => {
         expect(parent.moveChildToRoleIndex(mainA, "secondary", 0)).toBe(false);
         expect(parent.moveChildToRoleIndex(mainA, "main", -1)).toBe(false);
         expect(parent.moveChildToRoleIndex(mainA, "main", 1)).toBe(false);
+        expect(parent.getChildrenInRole("main")).toEqual([mainA]);
+        expect(parent.getChildrenInRole("secondary")).toEqual([secondary]);
+    });
+
+    it("transfers a child to another role by role-relative insertion index", () => {
+        let parent = new SlottedTestContainer();
+        let mainA = new TestContainer();
+        let mainB = new TestContainer();
+        let secondaryA = new TestContainer();
+        let secondaryB = new TestContainer();
+
+        parent.addTo("main", mainA);
+        parent.addTo("secondary", secondaryA);
+        parent.addTo("main", mainB);
+        parent.addTo("secondary", secondaryB);
+
+        expect(parent.transferChildToRoleIndex(mainB, "secondary", 1)).toBe(true);
+
+        expect(mainB.getRole()).toBe("secondary");
+        expect(parent.getChildrenInRole("main")).toEqual([mainA]);
+        expect(parent.getChildrenInRole("secondary")).toEqual([secondaryA, mainB, secondaryB]);
+        expect(parent.getChildComponents()).toEqual([mainA, secondaryA, mainB, secondaryB]);
+    });
+
+    it("rejects invalid same-container role transfers", () => {
+        let parent = new SlottedTestContainer();
+        let otherParent = new SlottedTestContainer();
+        let mainA = new TestContainer();
+        let secondary = new TestContainer();
+        let detached = new TestContainer();
+
+        parent.addTo("main", mainA);
+        parent.addTo("secondary", secondary);
+
+        expect(parent.transferChildToRoleIndex(detached, "secondary", 0)).toBe(false);
+        expect(otherParent.transferChildToRoleIndex(mainA, "secondary", 0)).toBe(false);
+        expect(parent.transferChildToRoleIndex(mainA, "secondary", -1)).toBe(false);
+        expect(parent.transferChildToRoleIndex(mainA, "secondary", 2)).toBe(false);
+        expect(parent.transferChildToRoleIndex(mainA, "", 0)).toBe(true);
         expect(parent.getChildrenInRole("main")).toEqual([mainA]);
         expect(parent.getChildrenInRole("secondary")).toEqual([secondary]);
     });

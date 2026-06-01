@@ -14,6 +14,7 @@ class DebugComponent {
         instanceId = null,
         room = null,
         visible = true,
+        dnd = [],
         children = []
     } = {}) {
         this.name = name;
@@ -23,6 +24,7 @@ class DebugComponent {
         this.instanceId = instanceId;
         this.room = room;
         this.visible = visible;
+        this.dnd = dnd;
         this.children = children;
     }
 
@@ -56,6 +58,10 @@ class DebugComponent {
 
     getChildComponents() {
         return this.children.slice();
+    }
+
+    getDndCapabilityDeclarations() {
+        return this.dnd.slice();
     }
 
     getChildIndexInRole(child, role) {
@@ -755,7 +761,14 @@ describe("RuntimeDebugApi", () => {
             role: "main",
             pluginId: "GenericTabs",
             instanceId: "leftTabs",
-            room: "workspace.left.tabs"
+            room: "workspace.left.tabs",
+            dnd: [{
+                type: "dropzone",
+                programName: "tabs",
+                accepts: ["Tab"],
+                direction: "horizontal",
+                threshold: 0.3
+            }]
         });
         let externalHost = new DebugComponent({
             name: "ReactHost",
@@ -947,7 +960,14 @@ describe("RuntimeDebugApi", () => {
                 pluginId: "GenericTabs",
                 instanceId: "leftTabs",
                 room: "workspace.left.tabs",
-                visible: true
+                visible: true,
+                dnd: [{
+                    type: "dropzone",
+                    programName: "tabs",
+                    accepts: ["Tab"],
+                    direction: "horizontal",
+                    threshold: 0.3
+                }]
             }, {
                 path: "frame/side[0]",
                 parentPath: "frame",
@@ -985,7 +1005,14 @@ describe("RuntimeDebugApi", () => {
             pluginId: "GenericTabs",
             instanceId: "leftTabs",
             room: "workspace.left.tabs",
-            visible: true
+            visible: true,
+            dnd: [{
+                type: "dropzone",
+                programName: "tabs",
+                accepts: ["Tab"],
+                direction: "horizontal",
+                threshold: 0.3
+            }]
         }, {
             path: "frame/side[0]",
             parentPath: "frame",

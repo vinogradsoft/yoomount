@@ -1,6 +1,7 @@
 import {createJobMessage} from "../bus/BusJobMessage";
 
 export const PALETTES_MOVE_SLOT = "PALETTES_MOVE_SLOT";
+export const PALETTES_TRANSFER_SLOT = "PALETTES_TRANSFER_SLOT";
 export const PALETTES_SELECT_SLOT = "PALETTES_SELECT_SLOT";
 export const PALETTES_TOGGLE_SLOT_SELECTION = "PALETTES_TOGGLE_SLOT_SELECTION";
 export const PALETTES_SET_SIZE_MODE = "PALETTES_SET_SIZE_MODE";
@@ -39,6 +40,7 @@ function cloneValue(value) {
 
 export const PALETTES_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
     [PALETTES_MOVE_SLOT]: createPalettesIntentDescriptor(),
+    [PALETTES_TRANSFER_SLOT]: createPalettesIntentDescriptor(),
     [PALETTES_SELECT_SLOT]: createPalettesIntentDescriptor(),
     [PALETTES_TOGGLE_SLOT_SELECTION]: createPalettesIntentDescriptor(),
     [PALETTES_SET_SIZE_MODE]: createPalettesIntentDescriptor(),
@@ -48,6 +50,7 @@ export const PALETTES_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
 
 export const PALETTES_INTENTS = Object.freeze({
     MOVE_SLOT: PALETTES_MOVE_SLOT,
+    TRANSFER_SLOT: PALETTES_TRANSFER_SLOT,
     SELECT_SLOT: PALETTES_SELECT_SLOT,
     TOGGLE_SLOT_SELECTION: PALETTES_TOGGLE_SLOT_SELECTION,
     SET_SIZE_MODE: PALETTES_SET_SIZE_MODE,

@@ -98,6 +98,7 @@ describe("public runtime command API", () => {
         expect(api.components.TASK_RUNTIME_RUN_TASK).toBe("TASK_RUNTIME_RUN_TASK");
         expect(api.components.EDITOR_UNDO_UNDO).toBe("EDITOR_UNDO_UNDO");
         expect(api.components.PALETTES_MOVE_SLOT).toBe("PALETTES_MOVE_SLOT");
+        expect(api.components.PALETTES_TRANSFER_SLOT).toBe("PALETTES_TRANSFER_SLOT");
         expect(api.components.PALETTES_SELECT_SLOT).toBe("PALETTES_SELECT_SLOT");
         expect(api.components.PALETTES_TOGGLE_SLOT_SELECTION).toBe("PALETTES_TOGGLE_SLOT_SELECTION");
         expect(api.components.PALETTES_SET_SIZE_MODE).toBe("PALETTES_SET_SIZE_MODE");
@@ -105,6 +106,12 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
         expect(api.components.PALETTES_INTENTS.RESIZE_SLOT).toBe("PALETTES_RESIZE_SLOT");
         expect(api.components.PALETTES_INTENTS.RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
+        expect(api.components.PALETTES_INTENTS.TRANSFER_SLOT).toBe("PALETTES_TRANSFER_SLOT");
+        expect(api.components.DND_CAPABILITY_TYPES.DRAGGABLE).toBe("draggable");
+        expect(typeof api.components.createDndDraggableCapability).toBe("function");
+        expect(api.components.DND_TEMPLATE_DIAGNOSTIC_CODES.DROPZONE_PROGRAM_NOT_FOUND)
+            .toBe("DND_DROPZONE_PROGRAM_NOT_FOUND");
+        expect(typeof api.components.createDndTemplateDiagnostics).toBe("function");
         expect(api.components.SPLIT_PANE_RESIZE).toBe("SPLIT_PANE_RESIZE");
         expect(api.components.SPLIT_PANE_SET_ORIENTATION).toBe("SPLIT_PANE_SET_ORIENTATION");
         expect(api.components.SPLIT_PANE_INSERT_PANE).toBe("SPLIT_PANE_INSERT_PANE");

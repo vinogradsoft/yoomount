@@ -20,6 +20,10 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("drag engine считает drop отмененным");
         expect(contract).toContain("Не нужно решать это обходом DOM");
         expect(contract).toContain("дублированием логики `DragEngine`");
+        expect(contract).toContain("## DnD capability declarations");
+        expect(contract).toContain("component.getDndCapabilityDeclarations()");
+        expect(contract).toContain("Container.getDropZoneProgramNames()");
+        expect(contract).toContain("createDndTemplateDiagnostics(component)");
     });
 
     it("keeps DnD separated from bus/replay pointer noise", () => {
@@ -38,6 +42,9 @@ describe("DnD contract docs", () => {
 
         expect(contract).toContain("`data-dnd-dropzone=\"items\"` выбирает program");
         expect(contract).toContain("`data-dnd-role=\"items\"` задает component child role");
+        expect(contract).toContain("drag стартует только из этих");
+        expect(contract).toContain("декор внутри handle тоже считается частью handle");
+        expect(contract).toContain("drop-zone marker должен объявлять `data-dnd-role`");
         expect(contract).toContain("`createGhost(draggableComponent)` возвращает объект");
         expect(contract).toContain("Движок делает ghost pointer-inert");
         expect(contract).toContain("удаляет все `Element` values текущего");

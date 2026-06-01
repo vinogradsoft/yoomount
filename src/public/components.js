@@ -96,6 +96,18 @@ export {
 } from "../components/HtmlSurfaceIntentNames";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
+export {
+    cloneDndCapabilities,
+    createDndDraggableCapability,
+    createDndDropZoneCapability,
+    DND_CAPABILITY_TYPES
+} from "../dnd2/DnDCapabilityDescriptor";
+export {
+    createDndTemplateDiagnostics,
+    DND_TEMPLATE_DIAGNOSTIC_CODES
+} from "../dnd2/DnDTemplateDiagnostics";
+export {default as FramePanelDraggableProgram} from "../dnd2/FramePanelDraggableProgram";
+export {default as FrameSideDropZone} from "../dnd2/FrameSideDropZone";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {
     createTaskRuntimeJobMessage,
@@ -279,6 +291,7 @@ export {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../components/PalettesIntentNames";

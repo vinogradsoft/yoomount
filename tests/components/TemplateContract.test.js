@@ -264,7 +264,11 @@ describe("Template contract", () => {
             let slot = new Slot();
             let slotRoot = getRoot(slot);
             expect(slotRoot.hasAttribute("data-dnd-draggable")).toBe(true);
-            expect(slotRoot.querySelector("[data-dnd-draghandle]")).toBeInstanceOf(Element);
+            expect(Array.from(slotRoot.querySelectorAll("[data-dnd-draghandle]"))
+                .map((element) => element.getAttribute("data-ym-role"))).toEqual([
+                "slot-icon",
+                "slot-head"
+            ]);
             expect(slot.getDraggableProgram()).toBeTruthy();
 
             let tab = new Tab();
@@ -273,11 +277,33 @@ describe("Template contract", () => {
             expect(tabRoot.querySelector("[data-dnd-draghandle]")).toBeInstanceOf(Element);
             expect(tab.getDraggableProgram()).toBeTruthy();
 
+            let frame = new Frame();
+            let frameLeft = getRoleElement(getRoot(frame), "frame-left");
+            let frameRight = getRoleElement(getRoot(frame), "frame-right");
+            expect(frameLeft.getAttribute("data-dnd-dropzone")).toBe("left");
+            expect(frameLeft.getAttribute("data-dnd-role")).toBe("left");
+            expect(frameRight.getAttribute("data-dnd-dropzone")).toBe("right");
+            expect(frameRight.getAttribute("data-dnd-role")).toBe("right");
+            expect(frame.getDropZoneProgram("left")).toBeTruthy();
+            expect(frame.getDropZoneProgram("right")).toBeTruthy();
+
             let palettes = new Palettes();
+            let palettesRoot = getRoot(palettes);
+            expect(palettesRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(getRoleElement(palettesRoot, "panel-drag-handle")
+                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+            expect(palettes.getDraggableProgram()).toBeTruthy();
             let panelSlots = getRoleElement(getRoot(palettes), "panel-slots");
             expect(panelSlots.getAttribute("data-dnd-dropzone")).toBe("slots");
             expect(panelSlots.getAttribute("data-dnd-role")).toBe("default");
             expect(palettes.getDropZoneProgram("slots")).toBeTruthy();
+
+            let instruments = new Instruments();
+            let instrumentsRoot = getRoot(instruments);
+            expect(instrumentsRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(getRoleElement(instrumentsRoot, "panel-drag-handle")
+                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+            expect(instruments.getDraggableProgram()).toBeTruthy();
 
             let tabContainer = new TabContainer();
             let tabsList = getRoleElement(getRoot(tabContainer), "tabs-list");

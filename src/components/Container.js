@@ -2,6 +2,10 @@ import Component from "./Component";
 import PropertyEvent from "./event/PropertyEvent";
 import ComponentEvent from "./event/ComponentEvent";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
+import {
+    cloneDndCapabilities,
+    createDndDropZoneCapability
+} from "../dnd2/DnDCapabilityDescriptor";
 
 function resolveComponentInsertIndex(container, role, index = null) {
     if (!Number.isInteger(index)) {
@@ -81,6 +85,10 @@ export default class Container extends Component {
         return this.dropZonePrograms.get(name) || null;
     }
 
+    getDropZoneProgramNames() {
+        return Array.from(this.dropZonePrograms.keys()).sort();
+    }
+
     setDropZoneProgram(name, dropZoneProgram) {
         if (typeof name !== "string" || name.length < 1) {
             return false;
@@ -107,6 +115,15 @@ export default class Container extends Component {
             : new PropertyEvent(this, 'COMPONENT_DROPZONE_PROGRAM_CHANGED', oldValue, newValue);
         this.contextSupport.getSupport(this).executeEvent(event);
         return true;
+    }
+
+    getDndCapabilityDeclarations() {
+        let capabilities = super.getDndCapabilityDeclarations();
+        let names = this.getDropZoneProgramNames();
+        for (let i = 0; i < names.length; i++) {
+            capabilities.push(createDndDropZoneCapability(names[i], this.getDropZoneProgram(names[i])));
+        }
+        return cloneDndCapabilities(capabilities);
     }
 
     getRoleOverride(role) {
@@ -357,6 +374,125 @@ export default class Container extends Component {
             index: index
         });
         this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    transferChildToRoleIndex(component, role = null, index = null) {
+        if (component == null
+            || typeof component.getParent !== "function"
+            || component.getParent() !== this
+            || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let requestedRole = typeof role === "string" && role.length > 0
+            ? role
+            : typeof component.getRole === "function" ? component.getRole() : null;
+        let resolvedRole = this.ui.resolveRole(this, requestedRole);
+        if (typeof resolvedRole !== "string" || resolvedRole.length < 1) {
+            resolvedRole = null;
+        }
+        if (requestedRole != null && resolvedRole == null) {
+            return false;
+        }
+
+        let currentRole = typeof component.getRole === "function" ? component.getRole() : null;
+        if (currentRole === resolvedRole) {
+            return this.moveChildToRoleIndex(component, resolvedRole, index);
+        }
+
+        let sourceComponentIndex = this.components.indexOf(component);
+        if (sourceComponentIndex === -1) {
+            return false;
+        }
+
+        let oldRoleChildren = this.getChildrenInRole(currentRole);
+        let oldRoleIndex = oldRoleChildren.indexOf(component);
+        let targetRoleChildren = this.getChildrenInRole(resolvedRole);
+        if (index < 0 || index > targetRoleChildren.length) {
+            return false;
+        }
+
+        let oldRole = currentRole;
+        let moved = this.components.splice(sourceComponentIndex, 1)[0];
+        moved.setRole(resolvedRole);
+
+        let targetInsertIndex = resolveComponentInsertIndex(this, resolvedRole, index);
+        if (targetInsertIndex < 0 || targetInsertIndex > this.components.length) {
+            moved.setRole(oldRole);
+            this.components.splice(sourceComponentIndex, 0, moved);
+            return false;
+        }
+
+        this.components.splice(targetInsertIndex, 0, moved);
+        let event = new PropertyEvent(this, this.contextSupport.COMPONENT_INDEX_CHANGED, {
+            child: component,
+            role: oldRole,
+            index: oldRoleIndex
+        }, {
+            child: component,
+            role: resolvedRole,
+            index: index
+        });
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    moveChildToContainerRoleIndex(component, targetContainer, role = null, index = null) {
+        if (!(targetContainer instanceof Container)
+            || targetContainer === this
+            || component == null
+            || typeof component.getParent !== "function"
+            || component.getParent() !== this
+            || !Number.isInteger(index)) {
+            return false;
+        }
+
+        let sourceComponentIndex = this.components.indexOf(component);
+        if (sourceComponentIndex === -1) {
+            return false;
+        }
+
+        let requestedRole = typeof role === "string" && role.length > 0
+            ? role
+            : component.getRole();
+        let resolvedRole = targetContainer.ui.resolveRole(targetContainer, requestedRole);
+        if (typeof resolvedRole !== "string" || resolvedRole.length < 1) {
+            resolvedRole = null;
+        }
+        if (requestedRole != null && resolvedRole == null) {
+            return false;
+        }
+
+        let targetRoleChildren = targetContainer.getChildrenInRole(resolvedRole);
+        if (index < 0 || index > targetRoleChildren.length) {
+            return false;
+        }
+
+        let oldRole = component.getRole();
+        let oldBus = component.getBus();
+        let currentHtml = typeof component.getHtml === "function" ? component.getHtml() : null;
+        let moved = this.components.splice(sourceComponentIndex, 1)[0];
+        if (currentHtml != null) {
+            moved.html = currentHtml;
+        }
+        moved.setParent(null);
+        moved.setRole(null);
+        moved.setBus(null);
+
+        let targetInsertIndex = resolveComponentInsertIndex(targetContainer, resolvedRole, index);
+        if (targetInsertIndex < 0 || targetInsertIndex > targetContainer.components.length) {
+            this.components.splice(sourceComponentIndex, 0, moved);
+            moved.setRole(oldRole);
+            moved.setBus(oldBus);
+            moved.setParent(this);
+            return false;
+        }
+
+        moved.setRole(resolvedRole);
+        moved.setBus(targetContainer.getBus());
+        targetContainer.components.splice(targetInsertIndex, 0, moved);
+        moved.setParent(targetContainer);
         return true;
     }
 

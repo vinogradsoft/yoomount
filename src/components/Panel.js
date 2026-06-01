@@ -7,6 +7,7 @@ export default class Panel extends Container {
         super();
         this.position;
         this.selectedModel;
+        this.framePanelMovable = true;
         this.handler = new Handler(this);
         this.init(data);
     }
@@ -44,6 +45,22 @@ export default class Panel extends Container {
 
     getPosition() {
         return this.position;
+    }
+
+    setFramePanelMovable(value) {
+        let oldValue = this.framePanelMovable;
+        let normalized = value !== false;
+        if (oldValue === normalized) {
+            return false;
+        }
+        this.framePanelMovable = normalized;
+        let event = new PropertyEvent(this, 'FRAME_PANEL_MOVABLE_CHANGED', oldValue, normalized);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    isFramePanelMovable() {
+        return this.framePanelMovable !== false;
     }
 
     clearSelection() {

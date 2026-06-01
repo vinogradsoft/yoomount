@@ -282,6 +282,22 @@ drop(draggable, fromOwner, oldIndex, oldRole, toOwner, newIndex, newRole) {
 Pointer hover, ghost placement, native drag image и threshold не являются
 bus/replay messages. Итоговая доменная операция может быть command/request.
 
+Для диагностики и проверки template wiring компонент может показать свои DnD
+возможности через `component.getDndCapabilityDeclarations()` и
+`container.getDropZoneProgramNames()`:
+
+```js
+component.getDndCapabilityDeclarations()
+container.getDropZoneProgramNames()
+createDndTemplateDiagnostics(component)
+```
+
+Это отдельный component-level API, не runtime `getCapabilityDeclarations()`.
+Runtime capability resolver не должен отвечать за pointer/hover DnD.
+Если после смены шаблона `findContext`/dropzone ведет себя странно, сначала
+проверь `createDndTemplateDiagnostics(component)`: она ловит рассинхрон
+`data-dnd-dropzone`, `data-dnd-role` и program names.
+
 Для external/native payload-ов, например файлов из `DataTransfer.files`, не
 создавай fake component. Drop zone принимает payload name (`native:files`) через
 `getAcceptable()` и реализует `dropPayloadCondition()` / `dropPayload()`.

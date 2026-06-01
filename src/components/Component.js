@@ -11,6 +11,10 @@ import {
 } from "../bus/RuntimePluginContract";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
 import {createJobMessage} from "../bus/BusJobMessage";
+import {
+    cloneDndCapabilities,
+    createDndDraggableCapability
+} from "../dnd2/DnDCapabilityDescriptor";
 
 function resolveRuntimeMessageOptions(options = {}) {
     return options != null && typeof options === "object"
@@ -449,6 +453,12 @@ export default class Component {
 
     getCapabilityApi() {
         return null;
+    }
+
+    getDndCapabilityDeclarations() {
+        return cloneDndCapabilities([
+            createDndDraggableCapability(this)
+        ]);
     }
 
     setBus(bus) {

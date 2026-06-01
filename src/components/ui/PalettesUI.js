@@ -19,6 +19,7 @@ const PALETTES_ROLE_TEMPLATE = createRoleTemplate({
     defaultRole: 'default',
     requiredRoles: [
         'panel-root',
+        'panel-drag-handle',
         'panel-slots',
         'panel-resize-handle',
         'panel-expand-trigger',

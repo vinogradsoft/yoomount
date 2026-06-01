@@ -687,6 +687,21 @@ describe("Instruments", () => {
         expect(restored.getDisabledIds()).toEqual(["tool-b"]);
     });
 
+    it("roundtrips fixed frame-panel DnD mode", () => {
+        let instruments = new Instruments();
+        instruments.setFramePanelMovable(false);
+
+        let config = instruments.toConfig();
+
+        expect(config.state.framePanelMovable).toBe(false);
+
+        let restored = new Instruments();
+        restored.buildFromEnvironment(createComponentTestEnvironment(config));
+
+        expect(restored.isFramePanelMovable()).toBe(false);
+        expect(restored.getDraggableProgram().dragCondition(restored.getHtml().get(), restored)).toBe(false);
+    });
+
     it("rejects noncanonical top-level item target state", () => {
         let instruments = new Instruments();
 

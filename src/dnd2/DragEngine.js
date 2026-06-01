@@ -115,8 +115,7 @@ export default class DragEngine {
             return false;
         }
 
-        let handle = component != null ? component.draghandleElement : null;
-        if (this.isInsideElement(handle, target)) {
+        if (this.isInsideAnyDraghandleElement(component, target)) {
             return false;
         }
 
@@ -125,6 +124,50 @@ export default class DragEngine {
 
     isNoDragStartBlocked(event, component) {
         return this.noDragComponent === component || this.isNoDragEventTarget(event, component);
+    }
+
+    getDraghandleElements(component = null) {
+        if (component != null && Array.isArray(component.draghandleElements)) {
+            return component.draghandleElements.filter((element) => isDomElement(element));
+        }
+        return component != null && isDomElement(component.draghandleElement)
+            ? [component.draghandleElement]
+            : [];
+    }
+
+    hasDraghandleElements(component = null) {
+        return this.getDraghandleElements(component).length > 0;
+    }
+
+    findOwnDraghandleElement(component = null, target = null) {
+        if (!isDomElement(target)) {
+            return null;
+        }
+
+        let handles = this.getDraghandleElements(component);
+        for (let i = 0; i < handles.length; i++) {
+            if (this.isInsideElement(handles[i], target)) {
+                return handles[i];
+            }
+        }
+        return null;
+    }
+
+    isInsideAnyDraghandleElement(component = null, target = null) {
+        return this.findOwnDraghandleElement(component, target) != null;
+    }
+
+    isDragStartFromHandle(event, component = null) {
+        if (!this.hasDraghandleElements(component)) {
+            return true;
+        }
+        if (this.dragHandleComponent === component) {
+            return true;
+        }
+        let target = event != null && isDomElement(event.target)
+            ? event.target
+            : null;
+        return this.findOwnDraghandleElement(component, target) != null;
     }
 
     getOrCreateComponentRuntime(component) {
@@ -179,6 +222,7 @@ export default class DragEngine {
         this.removeComponentDropzoneContexts(component);
         delete component[DND_RUNTIME];
         delete component.draghandleElement;
+        delete component.draghandleElements;
         delete component.draggableElement;
         delete component.draggableFormat;
         delete component.draggableFormats;
@@ -224,7 +268,7 @@ export default class DragEngine {
 
         let draggableFormat = this.resolveDraggableFormat(draggableProgram);
         let draggableFormats = this.resolveDraggableDataTransferFormats(draggableProgram, component, draggableFormat);
-        let handle = fragment.querySelector('[data-dnd-draghandle]');
+        let handles = this.resolveDraghandleElements(component, fragment);
         fragment.setAttribute("draggable", true);
 
         let addActiveDraggableSelectors = this.emptyAddActiveDraggableSelectors;
@@ -284,30 +328,59 @@ export default class DragEngine {
             {type: 'mouseup', listener: rootMouseupListener, options: rootMouseEventOptions}
         );
 
-        if (handle) {
-            let mousedownListener = {
-                handleEvent: this.mousedown,
-                component: component,
-                manager: this
-            };
-            let mouseupListener = {
-                handleEvent: this.mouseup,
-                component: component,
-                manager: this
-            };
-            handle.addEventListener('mousedown', mousedownListener);
-            handle.addEventListener('mouseup', mouseupListener);
-            runtime.draghandleListeners.push(
-                {element: handle, type: 'mousedown', listener: mousedownListener},
-                {element: handle, type: 'mouseup', listener: mouseupListener}
-            );
-            component.draghandleElement = handle;
+        if (handles.length > 0) {
+            for (let i = 0; i < handles.length; i++) {
+                let handle = handles[i];
+                let mousedownListener = {
+                    handleEvent: this.mousedown,
+                    component: component,
+                    handleElement: handle,
+                    manager: this
+                };
+                let mouseupListener = {
+                    handleEvent: this.mouseup,
+                    component: component,
+                    handleElement: handle,
+                    manager: this
+                };
+                handle.addEventListener('mousedown', mousedownListener);
+                handle.addEventListener('mouseup', mouseupListener);
+                runtime.draghandleListeners.push(
+                    {element: handle, type: 'mousedown', listener: mousedownListener},
+                    {element: handle, type: 'mouseup', listener: mouseupListener}
+                );
+            }
+            component.draghandleElement = handles[0];
+            component.draghandleElements = handles;
         }
 
         component.draggableFormat = draggableFormat;
         component.draggableFormats = draggableFormats;
         component.draggableElement = fragment;
         return true;
+    }
+
+    resolveDraghandleElements(component, root) {
+        if (!isDomElement(root)) {
+            return [];
+        }
+
+        let candidates = root.matches('[data-dnd-draghandle]')
+            ? [root]
+            : [];
+        candidates = candidates.concat(Array.from(root.querySelectorAll('[data-dnd-draghandle]')));
+
+        let result = [];
+        for (let i = 0; i < candidates.length; i++) {
+            let handle = candidates[i];
+            if (this.isInsideChildComponent(component, handle)) {
+                continue;
+            }
+            if (result.indexOf(handle) === -1) {
+                result.push(handle);
+            }
+        }
+        return result;
     }
 
     resolveDraggableDataTransferFormats(draggableProgram, component, fallbackFormat) {
@@ -1061,6 +1134,8 @@ export default class DragEngine {
     }
 
     insertDropGhost(context, index, targetIndexHtml = index) {
+        this.currentContext = context;
+        this.demoFragmentContext = context;
         context.addSelectorsActive(context);
         context.dropzoneSettings.insertGhost(
             this.currentDragged,
@@ -1386,6 +1461,7 @@ export default class DragEngine {
             this.removeDropGhost();
             context.removeSelectorsActive(context);
             delete this.demoFragmentIndex;
+            delete this.demoFragmentContext;
         }
     }
 
@@ -1422,8 +1498,13 @@ export default class DragEngine {
         ) {
             return;
         }
-        let el = document.elementFromPoint(e.clientX, e.clientY);
-        let context = this.manager.findContext(el);
+        let context = this.manager.resolveEventContext(e);
+        if (context == null) {
+            context = this.manager.demoFragmentContext || this.manager.currentContext;
+            if (context != null && !this.manager.containsElementPoint(context.dropzoneElement, e.clientX, e.clientY)) {
+                context = null;
+            }
+        }
         if (context) {
             let dropIndex = this.manager.resolveDropIndex(context, this.manager.demoFragmentIndex);
             if (dropIndex === null) {
@@ -1434,11 +1515,19 @@ export default class DragEngine {
     }
 
     mousedown(e) {
-        this.manager.handleUuid = this.component.uuid;
+        this.manager.dragHandleComponent = this.component;
+        this.manager.dragHandleElement = isDomElement(this.handleElement)
+            ? this.handleElement
+            : e != null && isDomElement(e.currentTarget)
+                ? e.currentTarget
+                : null;
     }
 
     mouseup(e) {
-        delete this.manager.handleUuid;
+        if (this.manager.dragHandleComponent === this.component) {
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
+        }
     }
 
     rootMousedown(e) {
@@ -1455,6 +1544,10 @@ export default class DragEngine {
         if (this.manager.noDragComponent === this.component) {
             delete this.manager.noDragComponent;
         }
+        if (this.manager.dragHandleComponent === this.component) {
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
+        }
     }
 
     dragstart(e) {
@@ -1463,17 +1556,20 @@ export default class DragEngine {
         }
         if (this.manager.isNoDragStartBlocked(e, this.component)) {
             e.preventDefault();
-            delete this.manager.handleUuid;
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             return;
         }
-        if (this.component.draghandleElement && this.manager.handleUuid !== this.component.uuid) {
+        if (!this.manager.isDragStartFromHandle(e, this.component)) {
             e.preventDefault();
-            delete this.manager.handleUuid;
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             return;
         }
-        delete this.manager.handleUuid;
+        delete this.manager.dragHandleComponent;
+        delete this.manager.dragHandleElement;
         delete this.manager.noDragComponent;
         let draggable = this.component.getDraggableProgram();
 
@@ -1529,12 +1625,14 @@ export default class DragEngine {
 
     dragend(e) {
         if (!this.manager.currentDragged && !this.manager.currentDataDragged) {
-            delete this.manager.handleUuid;
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             return;
         }
         if (this.component === this.manager.currentDataDragged && this.manager.currentDragged == null) {
-            delete this.manager.handleUuid;
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             let draggableProgram = this.component.getDraggableProgram();
             this.userDragEnd(draggableProgram, this.component);
@@ -1547,7 +1645,8 @@ export default class DragEngine {
             return;
         }
         if (this.component !== this.manager.currentDragged) {
-            delete this.manager.handleUuid;
+            delete this.manager.dragHandleComponent;
+            delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             delete this.manager.demoFragment;
             delete this.manager.demoGhost;
@@ -1558,12 +1657,14 @@ export default class DragEngine {
             delete this.manager.oldRoleName;
             delete this.manager.oldIndexCurrentDragged;
             delete this.manager.demoFragmentIndex;
+            delete this.manager.demoFragmentContext;
             delete this.manager.currentDragged;
             delete this.manager.aborted;
             e.preventDefault();
             return;
         }
-        delete this.manager.handleUuid;
+        delete this.manager.dragHandleComponent;
+        delete this.manager.dragHandleElement;
         delete this.manager.noDragComponent;
         this.manager.removeDropGhost();
         let draggableProgram = this.component.getDraggableProgram();
@@ -1584,6 +1685,7 @@ export default class DragEngine {
         delete this.manager.oldRoleName;
         delete this.manager.oldIndexCurrentDragged;
         delete this.manager.demoFragmentIndex;
+        delete this.manager.demoFragmentContext;
         delete this.manager.currentDragged;
         delete this.manager.aborted;
     }

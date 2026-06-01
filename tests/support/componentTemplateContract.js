@@ -24,6 +24,7 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.Palettes(),
         roles: [
             "panel-root",
+            "panel-drag-handle",
             "panel-slots",
             "panel-resize-handle",
             "panel-expand-trigger",
@@ -33,7 +34,7 @@ export function createComponentTemplateCases(components = {}) {
     }, {
         typeName: "Instruments",
         create: () => new components.Instruments(),
-        roles: ["panel-root", "panel-slots"]
+        roles: ["panel-root", "panel-drag-handle", "panel-slots"]
     }, {
         typeName: "List",
         create: () => new components.List(),

@@ -181,8 +181,8 @@ export default class ComponentUI {
     }
 
     insertGhost(component, node, role, index) {
-        let defaultRole = this.getDefaultRole(component) || role;
-        let selector = this.getRoleSelector(component, defaultRole);
+        let targetRole = role || this.getDefaultRole(component);
+        let selector = this.getRoleSelector(component, targetRole);
         let html = component.getHtml().get();
         let element = selector ? html.querySelector(selector) : html;
         let children = Array.from(element.children).filter((child) => child !== node);

@@ -2,6 +2,7 @@
 
 import {describe, expect, it} from "vitest";
 import BusRouter from "../../../src/bus/BusRouter.js";
+import Frame from "../../../src/components/Frame.js";
 import Palettes from "../../../src/components/Palettes.js";
 import {
     PALETTES_INTENT_FAMILY,
@@ -11,6 +12,7 @@ import {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../../../src/components/PalettesIntentNames.js";
@@ -56,6 +58,7 @@ describe("PalettesTransportAdapter", () => {
         expect(PALETTES_INTENT_ROOM).toBe(null);
         [
             PALETTES_MOVE_SLOT,
+            PALETTES_TRANSFER_SLOT,
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
             PALETTES_SET_SIZE_MODE,
@@ -74,6 +77,7 @@ describe("PalettesTransportAdapter", () => {
         let adapter = new PalettesTransportAdapter(new Palettes());
         [
             PALETTES_MOVE_SLOT,
+            PALETTES_TRANSFER_SLOT,
             PALETTES_SELECT_SLOT,
             PALETTES_TOGGLE_SLOT_SELECTION,
             PALETTES_SET_SIZE_MODE,
@@ -119,6 +123,40 @@ describe("PalettesTransportAdapter", () => {
 
         expect(handled).toBe(true);
         expect(slotIds(palettes)).toEqual(["slot-b", "slot-c", "slot-a"]);
+    });
+
+    it("transfers slots through root api source palette target identity", () => {
+        let frame = new Frame();
+        let left = createPalettes(["left-a", "left-b"]);
+        let right = createPalettes(["right-a"]);
+        left.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "leftPalettes",
+            room: "workspace.panels"
+        });
+        right.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels"
+        });
+        frame.add(left);
+        frame.add(right);
+        let adapter = new PalettesTransportAdapter(right);
+
+        let handled = adapter.getTransportHandlers().accept[PALETTES_TRANSFER_SLOT]({
+            meta: {
+                source: {
+                    pluginId: "Palettes",
+                    instanceId: "leftPalettes"
+                },
+                slotId: "left-b",
+                toIndex: 1
+            }
+        });
+
+        expect(handled).toBe(true);
+        expect(slotIds(left)).toEqual(["left-a"]);
+        expect(slotIds(right)).toEqual(["right-a", "left-b"]);
     });
 
     it("rejects legacy move slot aliases", () => {
@@ -325,6 +363,62 @@ describe("PalettesTransportAdapter", () => {
 
         expect(slotIds(left)).toEqual(["left-a", "left-b"]);
         expect(slotIds(right)).toEqual(["right-b", "right-a"]);
+    });
+
+    it("routes palette-to-palette transfer to the target owner while resolving source by identity", () => {
+        let frame = new Frame();
+        let left = createPalettes(["left-a", "left-b"]);
+        let right = createPalettes(["right-a"]);
+        left.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "leftPalettes",
+            room: "workspace.panels",
+            transport: {
+                accept: {
+                    [PALETTES_TRANSFER_SLOT]: {
+                        family: PALETTES_INTENT_FAMILY
+                    }
+                }
+            }
+        });
+        right.setRuntimeContract({
+            pluginId: "Palettes",
+            instanceId: "rightPalettes",
+            room: "workspace.panels",
+            transport: {
+                accept: {
+                    [PALETTES_TRANSFER_SLOT]: {
+                        family: PALETTES_INTENT_FAMILY
+                    }
+                }
+            }
+        });
+        frame.add(left);
+        frame.add(right);
+        let router = new BusRouter();
+
+        router.registerPlugin(new PalettesTransportAdapter(left));
+        router.registerPlugin(new PalettesTransportAdapter(right));
+        router.dispatch({
+            name: PALETTES_TRANSFER_SLOT,
+            family: PALETTES_INTENT_FAMILY,
+            room: "workspace.panels",
+            meta: {
+                target: {
+                    pluginId: "Palettes",
+                    instanceId: "rightPalettes"
+                },
+                source: {
+                    pluginId: "Palettes",
+                    instanceId: "leftPalettes"
+                },
+                slotId: "left-b",
+                toIndex: 1
+            }
+        });
+
+        expect(slotIds(left)).toEqual(["left-a"]);
+        expect(slotIds(right)).toEqual(["right-a", "left-b"]);
     });
 
 });

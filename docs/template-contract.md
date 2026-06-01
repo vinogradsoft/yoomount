@@ -50,6 +50,8 @@ The drag format and permission logic still come from the component's
 
 If it exists, `DragEngine` uses it to gate drag start behavior. If it is omitted,
 the draggable root itself remains the drag surface.
+Decoration inside the handle is also part of the handle. Handles inside child
+component roots do not become handles of the parent component.
 
 ### `data-dnd-no-drag`
 
@@ -66,6 +68,9 @@ explicit `data-dnd-draghandle`.
 
 The value must be a non-empty program name. Changing this value is a component
 contract change, not a visual refactor.
+Template authors can compare these names with
+`component.getDndCapabilityDeclarations()` / `container.getDropZoneProgramNames()`
+or run `createDndTemplateDiagnostics(component)` in runtime diagnostics.
 
 ### `data-dnd-role`
 
@@ -115,6 +120,19 @@ Child projection roles:
 
 `frame-middle-row` is currently present in HTML, but is not a component
 projection role.
+
+DnD markers:
+- `frame-left` carries `data-dnd-dropzone="left"`
+- `frame-left` carries `data-dnd-role="left"`
+- `frame-right` carries `data-dnd-dropzone="right"`
+- `frame-right` carries `data-dnd-role="right"`
+
+These side drop zones accept movable frame panels such as `Palettes` and
+`Instruments`. They reorder children inside the same side role and can transfer a
+panel between `left` and `right`.
+
+Panel movability is component policy, not template policy. A panel instance can
+disable this through its state/API, for example `state.framePanelMovable: false`.
 
 Frame root may expose operation-notice rendering hooks:
 - class `blue-rotate` starts the current studio gradient animation
@@ -175,6 +193,7 @@ detection.
 
 Required roles:
 - `panel-root`
+- `panel-drag-handle`
 - `panel-slots`
 - `panel-resize-handle`
 - `panel-expand-trigger`
@@ -185,6 +204,8 @@ Child projection role:
 - `default -> [data-ym-role="panel-slots"]`
 
 DnD markers:
+- `panel-root` carries `data-dnd-draggable`
+- `panel-drag-handle` carries `data-dnd-draghandle="frame-panel"`
 - `panel-slots` carries `data-dnd-dropzone="slots"`
 - `panel-slots` carries `data-dnd-role="default"`
 
@@ -200,10 +221,19 @@ Selection event delegation expects hosted slots to expose:
 
 Required roles:
 - `panel-root`
+- `panel-drag-handle`
 - `panel-slots`
 
 Child projection role:
 - `default -> [data-ym-role="panel-slots"]`
+
+DnD markers:
+- `panel-root` carries `data-dnd-draggable`
+- `panel-drag-handle` carries `data-dnd-draghandle="frame-panel"`
+
+Like `Palettes`, `Instruments` can be a movable frame panel or a fixed panel
+depending on instance policy (`state.framePanelMovable: false` or equivalent
+component API).
 
 Tool click delegation expects tools to expose:
 - `tool-root`

@@ -202,9 +202,26 @@ describe("Studio theme contract", () => {
 
     it("keeps DnD markers on studio templates", () => {
         withStudioTheme(() => {
-            let palettesSlots = getRoleElement(getRoot(new Palettes()), "panel-slots");
+            let frameRoot = getRoot(new Frame());
+            let frameLeft = getRoleElement(frameRoot, "frame-left");
+            let frameRight = getRoleElement(frameRoot, "frame-right");
+            expect(frameLeft.getAttribute("data-dnd-dropzone")).toBe("left");
+            expect(frameLeft.getAttribute("data-dnd-role")).toBe("left");
+            expect(frameRight.getAttribute("data-dnd-dropzone")).toBe("right");
+            expect(frameRight.getAttribute("data-dnd-role")).toBe("right");
+
+            let palettesRoot = getRoot(new Palettes());
+            expect(palettesRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(getRoleElement(palettesRoot, "panel-drag-handle")
+                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+            let palettesSlots = getRoleElement(palettesRoot, "panel-slots");
             expect(palettesSlots.getAttribute("data-dnd-dropzone")).toBe("slots");
             expect(palettesSlots.getAttribute("data-dnd-role")).toBe("default");
+
+            let instrumentsRoot = getRoot(new Instruments());
+            expect(instrumentsRoot.hasAttribute("data-dnd-draggable")).toBe(true);
+            expect(getRoleElement(instrumentsRoot, "panel-drag-handle")
+                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
 
             let tabContainerList = getRoleElement(getRoot(new TabContainer()), "tabs-list");
             expect(tabContainerList.getAttribute("data-dnd-dropzone")).toBe("tabs");

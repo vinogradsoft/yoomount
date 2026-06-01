@@ -301,6 +301,12 @@ body {
   background: var(--transparent);
 }
 
+.studio-panel__drag-handle {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 12px;
+}
+
 .studio-panel__top-action {
   border: 0;
   padding: 0;
@@ -2427,4 +2433,12 @@ body {
 [data-dnd-no-drag] {
   -webkit-user-select: none;
   user-select: none;
+}
+
+[data-dnd-draghandle] {
+  cursor: grab;
+}
+
+[data-dnd-draghandle]:active {
+  cursor: grabbing;
 }

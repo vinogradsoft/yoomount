@@ -9,6 +9,7 @@ import {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION,
     resolvePalettesIntentDescriptor
 } from "../PalettesIntentNames";
@@ -39,6 +40,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
         return this.resolveRuntimeTransportMessageDescriptors({
             accept: {
                 [PALETTES_MOVE_SLOT]: resolvePalettesIntentDescriptor(PALETTES_MOVE_SLOT),
+                [PALETTES_TRANSFER_SLOT]: resolvePalettesIntentDescriptor(PALETTES_TRANSFER_SLOT),
                 [PALETTES_SELECT_SLOT]: resolvePalettesIntentDescriptor(PALETTES_SELECT_SLOT),
                 [PALETTES_TOGGLE_SLOT_SELECTION]: resolvePalettesIntentDescriptor(PALETTES_TOGGLE_SLOT_SELECTION),
                 [PALETTES_SET_SIZE_MODE]: resolvePalettesIntentDescriptor(PALETTES_SET_SIZE_MODE),
@@ -57,6 +59,7 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
         return {
             accept: {
                 [PALETTES_MOVE_SLOT]: this.acceptMoveSlot.bind(this),
+                [PALETTES_TRANSFER_SLOT]: this.acceptTransferSlot.bind(this),
                 [PALETTES_SELECT_SLOT]: this.acceptSelectSlot.bind(this),
                 [PALETTES_TOGGLE_SLOT_SELECTION]: this.acceptToggleSlotSelection.bind(this),
                 [PALETTES_SET_SIZE_MODE]: this.acceptSetSizeMode.bind(this),
@@ -95,6 +98,29 @@ export default class PalettesTransportAdapter extends ComponentTransportAdapter 
         }
 
         return false;
+    }
+
+    acceptTransferSlot(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let source = payload != null && payload.source != null && typeof payload.source === "object"
+            ? payload.source
+            : null;
+        let slotId = payload != null && typeof payload.slotId === "string"
+            ? payload.slotId
+            : null;
+        let toIndex = payload != null && Number.isInteger(payload.toIndex)
+            ? payload.toIndex
+            : null;
+        if (source == null
+            || slotId == null
+            || toIndex == null
+            || component == null
+            || typeof component.transferSlotFromTargetToIndex !== "function") {
+            return false;
+        }
+
+        return component.transferSlotFromTargetToIndex(source, slotId, toIndex);
     }
 
     acceptSelectSlot(event) {

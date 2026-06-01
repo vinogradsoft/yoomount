@@ -82,6 +82,7 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         defaultRole: "default",
         requiredRoles: [
             "panel-root",
+            "panel-drag-handle",
             "panel-slots",
             "panel-resize-handle",
             "panel-expand-trigger",
@@ -95,7 +96,7 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
             default: '[data-ym-role="panel-slots"]'
         },
         defaultRole: "default",
-        requiredRoles: ["panel-root", "panel-slots"]
+        requiredRoles: ["panel-root", "panel-drag-handle", "panel-slots"]
     },
     List: {
         html: listContainer,

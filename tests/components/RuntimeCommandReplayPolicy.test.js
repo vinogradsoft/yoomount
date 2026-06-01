@@ -90,6 +90,7 @@ import {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "../../src/components/PalettesIntentNames.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
@@ -368,6 +369,10 @@ describe("runtime command replay policy", () => {
             .toContain(PALETTES_MOVE_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
             .toContain(PALETTES_MOVE_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
+            .toContain(PALETTES_TRANSFER_SLOT);
+        expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))
+            .toContain(PALETTES_TRANSFER_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroRecordAllowlist({bus}))
             .toContain(PALETTES_SELECT_SLOT);
         expect(PLUGIN_DEFINITION_REPLAY_POLICY_PACK.getDefaultMacroReplayAllowlist({bus}))

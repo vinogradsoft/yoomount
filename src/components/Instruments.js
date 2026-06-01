@@ -17,6 +17,7 @@ import {
     INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM
 } from "./InstrumentsIntentNames";
+import FramePanelDraggableProgram from "../dnd2/FramePanelDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -179,6 +180,10 @@ export default class Instruments extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.commandExecutor = null;
         this.setSelectedModel(new SelectedInstrumentsModel());
+        this.setDraggableProgram(new FramePanelDraggableProgram());
+        if (Object.prototype.hasOwnProperty.call(data, "framePanelMovable")) {
+            this.setFramePanelMovable(data.framePanelMovable);
+        }
         this.setUI(InstrumentsUI.createUi(this));
         this.setPosition(data.position);
         this.modelHandler = new ModelHandler(this);
@@ -714,6 +719,10 @@ export default class Instruments extends Panel {
             this.setPosition(position);
         }
 
+        if (Object.prototype.hasOwnProperty.call(state, "framePanelMovable")) {
+            this.setFramePanelMovable(state.framePanelMovable);
+        }
+
         if (Array.isArray(state.items)) {
             this.replaceItemsFromState(state.items);
         }
@@ -765,6 +774,10 @@ export default class Instruments extends Panel {
         let position = resolveString(this.getPosition());
         if (position != null) {
             state.position = position;
+        }
+
+        if (typeof this.isFramePanelMovable === "function" && !this.isFramePanelMovable()) {
+            state.framePanelMovable = false;
         }
 
         let model = this.getModel();

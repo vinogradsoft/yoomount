@@ -50,6 +50,7 @@ import {
     PALETTES_RESIZE_SLOT,
     PALETTES_SELECT_SLOT,
     PALETTES_SET_SIZE_MODE,
+    PALETTES_TRANSFER_SLOT,
     PALETTES_TOGGLE_SLOT_SELECTION
 } from "../components/PalettesIntentNames";
 import {
@@ -234,6 +235,26 @@ function validatePalettesMoveSlotCommand(item = null) {
     return idMove || indexMove
         ? null
         : `${PALETTES_MOVE_SLOT} replay metadata must use sourceSlotId+targetSlotId or slotId+toIndex`;
+}
+
+function validatePalettesTransferSlotCommand(item = null) {
+    let metaError = validateMetaOnlyCommand(item, PALETTES_TRANSFER_SLOT);
+    if (metaError != null) {
+        return metaError;
+    }
+
+    let meta = resolveReplayItemMeta(item);
+    if (hasOwn(meta, "sourceTarget") || hasOwn(meta, "index") || hasOwn(meta, "fromIndex")) {
+        return `${PALETTES_TRANSFER_SLOT} replay metadata must use source(pluginId+instanceId)+slotId+toIndex`;
+    }
+
+    return isPlainObject(meta.source)
+        && typeof meta.source.pluginId === "string"
+        && typeof meta.source.instanceId === "string"
+        && typeof meta.slotId === "string"
+        && Number.isInteger(meta.toIndex)
+        ? null
+        : `${PALETTES_TRANSFER_SLOT} replay metadata must use source(pluginId+instanceId)+slotId+toIndex`;
 }
 
 function validatePalettesSlotIdCommand(item = null, commandName = "Palettes slot command") {
@@ -583,6 +604,7 @@ const REPLAY_COMMAND_VALIDATORS = Object.freeze({
     [MODAL_DIALOG_SELECT_CONTENT]: validateModalDialogSelectContentCommand,
     [MODAL_DIALOG_TRIGGER_ACTION]: validateModalDialogTriggerActionCommand,
     [PALETTES_MOVE_SLOT]: validatePalettesMoveSlotCommand,
+    [PALETTES_TRANSFER_SLOT]: validatePalettesTransferSlotCommand,
     [PALETTES_SELECT_SLOT]: (item) => validatePalettesSlotIdCommand(item, PALETTES_SELECT_SLOT),
     [PALETTES_TOGGLE_SLOT_SELECTION]: (item) => validatePalettesSlotIdCommand(item, PALETTES_TOGGLE_SLOT_SELECTION),
     [PALETTES_SET_SIZE_MODE]: validatePalettesSetSizeModeCommand,

@@ -10,7 +10,7 @@ const INSTRUMENTS_ROLE_TEMPLATE = createRoleTemplate({
         default: '[data-ym-role="panel-slots"]'
     },
     defaultRole: 'default',
-    requiredRoles: ['panel-root', 'panel-slots']
+    requiredRoles: ['panel-root', 'panel-drag-handle', 'panel-slots']
 });
 
 var ui = null;

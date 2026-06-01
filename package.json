@@ -18,6 +18,7 @@
         "smoke:drag:dnd2:palettes": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-palettes-reorder-fixture",
         "smoke:drag:dnd2:palettes-reject": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-palettes-reject-then-reorder-fixture",
         "smoke:drag:dnd2:palettes-reject-end": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-palettes-reject-end-then-reorder-fixture",
+        "smoke:drag:dnd2:palettes-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-palettes-transfer-fixture",
         "smoke:drag:dnd2:strip": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-reorder-fixture",
         "smoke:drag:dnd2:strip-reject": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-reject-then-reorder-fixture",
         "smoke:drag:dnd2:strip-reject-end": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture",
