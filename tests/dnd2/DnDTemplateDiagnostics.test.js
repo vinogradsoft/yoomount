@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
+import DockArea from "../../src/components/DockArea.js";
 import Frame from "../../src/components/Frame.js";
 import Palettes from "../../src/components/Palettes.js";
 import Slot from "../../src/components/Slot.js";
@@ -48,7 +49,7 @@ describe("DnDTemplateDiagnostics", () => {
         expect(palettesDiagnostics.summary.ok).toBe(true);
         expect(palettesDiagnostics.draggable).toMatchObject({
             markerCount: 1,
-            programName: "frame-panel",
+            programName: "dock-item",
             ok: true
         });
         expect(palettesDiagnostics.dropzones).toEqual([{
@@ -67,25 +68,21 @@ describe("DnDTemplateDiagnostics", () => {
         let frameDiagnostics = createDndTemplateDiagnostics(frame);
 
         expect(frameDiagnostics.summary.ok).toBe(true);
-        expect(frameDiagnostics.dropzones).toEqual([{
-            name: "left",
-            role: "left",
+        expect(frameDiagnostics.dropzones).toEqual([]);
+
+        let dockArea = new DockArea();
+        let dockAreaDiagnostics = createDndTemplateDiagnostics(dockArea);
+
+        expect(dockAreaDiagnostics.summary.ok).toBe(true);
+        expect(dockAreaDiagnostics.dropzones).toEqual([{
+            name: "items",
+            role: "items",
             registered: true,
             element: {
                 tagName: "div",
-                role: "frame-left",
-                dndRole: "left",
-                dropzone: "left"
-            }
-        }, {
-            name: "right",
-            role: "right",
-            registered: true,
-            element: {
-                tagName: "div",
-                role: "frame-right",
-                dndRole: "right",
-                dropzone: "right"
+                role: "dock-area-items",
+                dndRole: "items",
+                dropzone: "items"
             }
         }]);
     }));

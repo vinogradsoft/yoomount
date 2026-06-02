@@ -17,7 +17,7 @@ import {
     INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM
 } from "./InstrumentsIntentNames";
-import FramePanelDraggableProgram from "../dnd2/FramePanelDraggableProgram";
+import DockItemDraggableProgram from "../dnd2/DockItemDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -180,7 +180,7 @@ export default class Instruments extends Panel {
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.commandExecutor = null;
         this.setSelectedModel(new SelectedInstrumentsModel());
-        this.setDraggableProgram(new FramePanelDraggableProgram());
+        this.setDraggableProgram(new DockItemDraggableProgram());
         if (Object.prototype.hasOwnProperty.call(data, "framePanelMovable")) {
             this.setFramePanelMovable(data.framePanelMovable);
         }

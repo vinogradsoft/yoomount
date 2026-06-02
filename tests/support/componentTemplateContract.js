@@ -4,6 +4,10 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.Frame(),
         roles: ["frame-root", "frame-top", "frame-left", "frame-center", "frame-right", "frame-bottom"]
     }, {
+        typeName: "DockArea",
+        create: () => new components.DockArea(),
+        roles: ["dock-area-root", "dock-area-items"]
+    }, {
         typeName: "MenuBar",
         create: () => new components.MenuBar(),
         roles: ["menu-bar-root"]

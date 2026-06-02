@@ -6,6 +6,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 let ExternalPluginHost;
 let FileDropZone;
 let Frame;
+let DockArea;
 let HtmlSnippet;
 let HtmlSelectionInspector;
 let HtmlSurface;
@@ -38,6 +39,7 @@ beforeAll(async () => {
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
+    ({default: DockArea} = await import("../../src/components/DockArea.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
     ({default: HtmlSelectionInspector} = await import("../../src/components/HtmlSelectionInspector.js"));
@@ -121,6 +123,7 @@ function createTemplateCases() {
         ExternalPluginHost,
         FileDropZone,
         Frame,
+        DockArea,
         HtmlSnippet,
         HtmlSelectionInspector,
         HtmlSurface,
@@ -202,6 +205,9 @@ describe("Template contract", () => {
             let instruments = new Instruments();
             expectRoleTarget(instruments, "default", "panel-slots");
 
+            let dockArea = new DockArea();
+            expectRoleTarget(dockArea, "items", "dock-area-items");
+
             let list = new List();
             expectRoleTarget(list, "items", "list-items");
 
@@ -280,18 +286,22 @@ describe("Template contract", () => {
             let frame = new Frame();
             let frameLeft = getRoleElement(getRoot(frame), "frame-left");
             let frameRight = getRoleElement(getRoot(frame), "frame-right");
-            expect(frameLeft.getAttribute("data-dnd-dropzone")).toBe("left");
-            expect(frameLeft.getAttribute("data-dnd-role")).toBe("left");
-            expect(frameRight.getAttribute("data-dnd-dropzone")).toBe("right");
-            expect(frameRight.getAttribute("data-dnd-role")).toBe("right");
-            expect(frame.getDropZoneProgram("left")).toBeTruthy();
-            expect(frame.getDropZoneProgram("right")).toBeTruthy();
+            expect(frameLeft.hasAttribute("data-dnd-dropzone")).toBe(false);
+            expect(frameRight.hasAttribute("data-dnd-dropzone")).toBe(false);
+            expect(frame.getDropZoneProgram("left")).toBeNull();
+            expect(frame.getDropZoneProgram("right")).toBeNull();
+
+            let dockArea = new DockArea();
+            let dockItems = getRoleElement(getRoot(dockArea), "dock-area-items");
+            expect(dockItems.getAttribute("data-dnd-dropzone")).toBe("items");
+            expect(dockItems.getAttribute("data-dnd-role")).toBe("items");
+            expect(dockArea.getDropZoneProgram("items")).toBeTruthy();
 
             let palettes = new Palettes();
             let palettesRoot = getRoot(palettes);
             expect(palettesRoot.hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoleElement(palettesRoot, "panel-drag-handle")
-                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+                .getAttribute("data-dnd-draghandle")).toBe("dock-item");
             expect(palettes.getDraggableProgram()).toBeTruthy();
             let panelSlots = getRoleElement(getRoot(palettes), "panel-slots");
             expect(panelSlots.getAttribute("data-dnd-dropzone")).toBe("slots");
@@ -302,7 +312,7 @@ describe("Template contract", () => {
             let instrumentsRoot = getRoot(instruments);
             expect(instrumentsRoot.hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoleElement(instrumentsRoot, "panel-drag-handle")
-                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+                .getAttribute("data-dnd-draghandle")).toBe("dock-item");
             expect(instruments.getDraggableProgram()).toBeTruthy();
 
             let tabContainer = new TabContainer();

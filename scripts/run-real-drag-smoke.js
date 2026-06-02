@@ -420,9 +420,17 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-frame-panel-transfer-fixture': {
+    't10-real-dnd2-dock-area-transfer-fixture': {
         expectedLabels: ['left:Instruments', 'left:Palettes'],
         expectedPreviewIndex: 1
+    },
+    't10-real-dnd2-dock-area-empty-transfer-fixture': {
+        expectedLabels: ['left:Palettes'],
+        expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-dock-area-empty-right-transfer-fixture': {
+        expectedLabels: ['right:Palettes'],
+        expectedPreviewIndex: 0
     },
     't10-real-dnd2-horizontal-strip-reorder-fixture': {
         expectedLabels: ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'],

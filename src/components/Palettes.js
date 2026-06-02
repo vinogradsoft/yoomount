@@ -24,7 +24,7 @@ import {
 import {normalizeSlotHeightPx} from "./SlotModel";
 import {normalizePalettesPanelWidthPx} from "./PalettesModel";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
-import FramePanelDraggableProgram from "../dnd2/FramePanelDraggableProgram";
+import DockItemDraggableProgram from "../dnd2/DockItemDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {
@@ -224,7 +224,7 @@ export default class Palettes extends Panel {
         this.name = 'Palettes';
         this.pluginEmbedding = new PluginEmbeddingSupport(this);
         this.setSelectedModel(new SingleSelectedModel());
-        this.setDraggableProgram(new FramePanelDraggableProgram());
+        this.setDraggableProgram(new DockItemDraggableProgram());
         if (Object.prototype.hasOwnProperty.call(data, "framePanelMovable")) {
             this.setFramePanelMovable(data.framePanelMovable);
         }

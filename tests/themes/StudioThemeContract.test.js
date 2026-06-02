@@ -7,6 +7,7 @@ import {STUDIO_THEME_TEMPLATE_DESCRIPTORS} from "../../src/themes/studio/templat
 import {createComponentTemplateCases} from "../support/componentTemplateContract.js";
 
 let Frame;
+let DockArea;
 let ExternalPluginHost;
 let FileDropZone;
 let HtmlSnippet;
@@ -40,6 +41,7 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
+    ({default: DockArea} = await import("../../src/components/DockArea.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
     ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
@@ -97,6 +99,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         FileDropZone,
+        DockArea,
         HtmlSnippet,
         Frame,
         HtmlSelectionInspector,
@@ -205,15 +208,17 @@ describe("Studio theme contract", () => {
             let frameRoot = getRoot(new Frame());
             let frameLeft = getRoleElement(frameRoot, "frame-left");
             let frameRight = getRoleElement(frameRoot, "frame-right");
-            expect(frameLeft.getAttribute("data-dnd-dropzone")).toBe("left");
-            expect(frameLeft.getAttribute("data-dnd-role")).toBe("left");
-            expect(frameRight.getAttribute("data-dnd-dropzone")).toBe("right");
-            expect(frameRight.getAttribute("data-dnd-role")).toBe("right");
+            expect(frameLeft.hasAttribute("data-dnd-dropzone")).toBe(false);
+            expect(frameRight.hasAttribute("data-dnd-dropzone")).toBe(false);
+
+            let dockItems = getRoleElement(getRoot(new DockArea()), "dock-area-items");
+            expect(dockItems.getAttribute("data-dnd-dropzone")).toBe("items");
+            expect(dockItems.getAttribute("data-dnd-role")).toBe("items");
 
             let palettesRoot = getRoot(new Palettes());
             expect(palettesRoot.hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoleElement(palettesRoot, "panel-drag-handle")
-                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+                .getAttribute("data-dnd-draghandle")).toBe("dock-item");
             let palettesSlots = getRoleElement(palettesRoot, "panel-slots");
             expect(palettesSlots.getAttribute("data-dnd-dropzone")).toBe("slots");
             expect(palettesSlots.getAttribute("data-dnd-role")).toBe("default");
@@ -221,7 +226,7 @@ describe("Studio theme contract", () => {
             let instrumentsRoot = getRoot(new Instruments());
             expect(instrumentsRoot.hasAttribute("data-dnd-draggable")).toBe(true);
             expect(getRoleElement(instrumentsRoot, "panel-drag-handle")
-                .getAttribute("data-dnd-draghandle")).toBe("frame-panel");
+                .getAttribute("data-dnd-draghandle")).toBe("dock-item");
 
             let tabContainerList = getRoleElement(getRoot(new TabContainer()), "tabs-list");
             expect(tabContainerList.getAttribute("data-dnd-dropzone")).toBe("tabs");
@@ -268,6 +273,57 @@ describe("Studio theme contract", () => {
         expect(externalHostRule[0]).toContain("overflow: hidden;");
         expect(style).not.toContain("data-ym-size-height");
         expect(style).not.toContain(".studio-slot__body .cmln-cont");
+    });
+
+    it("lets dock side spaces grow to multiple dock items", () => {
+        let style = getStudioThemeStyle();
+        let rootRule = style.match(/:root\s*\{[^}]*\}/);
+        let documentRule = style.match(/html,\s*body\s*\{[^}]*\}/);
+        let pageRule = style.match(/\.studio-page\s*\{[^}]*\}/);
+        let middleRowRule = style.match(/\.studio-page__middle-row\s*\{[^}]*\}/);
+        let leftSideRule = style.match(/\.studio-page__side-space--left\s*\{[^}]*\}/);
+        let leftExpandedPanelRule = style.match(/\.studio-page__side-space--left \.studio-page__right-space\[data-ym-size-mode="max"\]\s*\{[^}]*\}/);
+        let leftPanelActionsRule = style.match(/\.studio-page__side-space--left \.studio-page__right-space \.studio-panel__top-actions,[\s\S]*?\.studio-page__right-space\[data-ym-position="left"\] \.studio-panel__top-actions\s*\{[^}]*\}/);
+        let leftPanelToggleRule = style.match(/\.studio-page__side-space--left \.studio-page__right-space \.studio-panel__top-action--toggle,[\s\S]*?\.studio-page__right-space\[data-ym-position="left"\] \.studio-panel__top-action--toggle\s*\{[^}]*\}/);
+        let leftPanelRule = style.match(/\.studio-panel--left\s*\{[^}]*\}/);
+        let dockItemsRule = style.match(/\.studio-dock-area__items\s*\{[^}]*\}/);
+        let emptyDockItemsRule = style.match(/\.studio-dock-area__items:empty\s*\{[^}]*\}/);
+
+        expect(rootRule).not.toBeNull();
+        expect(rootRule[0]).toContain("--frame-side-gap: 6px;");
+        expect(documentRule).not.toBeNull();
+        expect(documentRule[0]).toContain("overflow: hidden;");
+        expect(pageRule).not.toBeNull();
+        expect(pageRule[0]).toContain("min-width: 0;");
+        expect(pageRule[0]).toContain("min-height: 0;");
+        expect(middleRowRule).not.toBeNull();
+        expect(middleRowRule[0]).not.toContain("padding-inline:");
+        expect(leftExpandedPanelRule).not.toBeNull();
+        expect(leftExpandedPanelRule[0]).toContain("margin-left: var(--frame-side-gap);");
+        expect(leftExpandedPanelRule[0]).not.toContain("margin-right:");
+        expect(style).not.toContain(".studio-page__side-space--right .studio-page__right-space[data-ym-size-mode=\"max\"]");
+        expect(leftPanelActionsRule).not.toBeNull();
+        expect(leftPanelActionsRule[0]).toContain("flex-direction: row-reverse;");
+        expect(leftPanelToggleRule).not.toBeNull();
+        expect(leftPanelToggleRule[0]).toContain("margin-left: 0;");
+        expect(leftPanelToggleRule[0]).toContain("margin-right: 0;");
+        expect(leftPanelToggleRule[0]).not.toContain("margin-right: auto;");
+        expect(leftSideRule).not.toBeNull();
+        expect(leftSideRule[0]).toContain("flex: 0 0 auto;");
+        expect(leftSideRule[0]).toContain("width: auto;");
+        expect(leftSideRule[0]).toContain("min-width: 0;");
+        expect(leftSideRule[0]).not.toContain("flex: 0 0 var(--left-panel-width);");
+        expect(leftPanelRule).not.toBeNull();
+        expect(leftPanelRule[0]).toContain("flex: 0 0 var(--left-panel-width);");
+        expect(leftPanelRule[0]).toContain("width: var(--left-panel-width);");
+        expect(leftPanelRule[0]).toContain("min-width: var(--left-panel-width);");
+        expect(dockItemsRule).not.toBeNull();
+        expect(dockItemsRule[0]).toContain("flex-direction: row;");
+        expect(emptyDockItemsRule).not.toBeNull();
+        expect(emptyDockItemsRule[0]).toContain("flex-basis: var(--frame-side-gap);");
+        expect(emptyDockItemsRule[0]).toContain("width: var(--frame-side-gap);");
+        expect(style).toContain(".studio-page__side-space--left .studio-page__right-space .studio-panel__top-action--toggle svg");
+        expect(style).toContain(".studio-page__side-space--left .studio-page__right-space[data-ym-size-mode=\"max\"] .studio-panel__top-action--toggle svg");
     });
 
 });

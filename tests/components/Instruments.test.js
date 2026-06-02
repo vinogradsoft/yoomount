@@ -687,7 +687,7 @@ describe("Instruments", () => {
         expect(restored.getDisabledIds()).toEqual(["tool-b"]);
     });
 
-    it("roundtrips fixed frame-panel DnD mode", () => {
+    it("roundtrips fixed dock item DnD mode", () => {
         let instruments = new Instruments();
         instruments.setFramePanelMovable(false);
 

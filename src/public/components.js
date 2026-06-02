@@ -1,6 +1,7 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
 export {default as DataManager} from "../components/DataManager";
+export {default as DockArea} from "../components/DockArea";
 export {default as EditorShell} from "../components/EditorShell";
 export {default as EditorUndoRuntime, EDITOR_UNDO_ENTRY_TYPES} from "../components/EditorUndoRuntime";
 export {
@@ -106,8 +107,8 @@ export {
     createDndTemplateDiagnostics,
     DND_TEMPLATE_DIAGNOSTIC_CODES
 } from "../dnd2/DnDTemplateDiagnostics";
-export {default as FramePanelDraggableProgram} from "../dnd2/FramePanelDraggableProgram";
-export {default as FrameSideDropZone} from "../dnd2/FrameSideDropZone";
+export {default as DockAreaDropZone} from "../dnd2/DockAreaDropZone";
+export {default as DockItemDraggableProgram} from "../dnd2/DockItemDraggableProgram";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {
     createTaskRuntimeJobMessage,

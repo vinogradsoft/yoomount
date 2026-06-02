@@ -1,4 +1,5 @@
 import frameContainer from "./html/frame-container.html";
+import dockAreaContainer from "./html/dock-area-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
 import fileDropZoneContainer from "./html/file-drop-zone-container.html";
 import htmlSnippetContainer from "./html/html-snippet-container.html";
@@ -45,6 +46,14 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         roles: {},
         defaultRole: null,
         requiredRoles: ["top-bar-root"]
+    },
+    DockArea: {
+        html: dockAreaContainer,
+        roles: {
+            items: '[data-ym-role="dock-area-items"]'
+        },
+        defaultRole: "items",
+        requiredRoles: ["dock-area-root", "dock-area-items"]
     },
     MenuBar: {
         html: menuBarContainer,

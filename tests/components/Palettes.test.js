@@ -1275,7 +1275,7 @@ describe("Palettes", () => {
         })).not.toBe(null);
     });
 
-    it("roundtrips fixed frame-panel DnD mode", () => {
+    it("roundtrips fixed dock item DnD mode", () => {
         let palettes = new Palettes();
         palettes.setFramePanelMovable(false);
 

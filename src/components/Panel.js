@@ -63,6 +63,14 @@ export default class Panel extends Container {
         return this.framePanelMovable !== false;
     }
 
+    setDockItemMovable(value) {
+        return this.setFramePanelMovable(value);
+    }
+
+    isDockItemMovable() {
+        return this.isFramePanelMovable();
+    }
+
     clearSelection() {
         let selectedModel = this.getSelectedModel();
         if (selectedModel == null || typeof selectedModel.clearSelection !== "function") {

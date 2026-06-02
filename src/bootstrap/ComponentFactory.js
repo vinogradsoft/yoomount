@@ -1,4 +1,5 @@
 import TopBar from "../components/TopBar";
+import DockArea from "../components/DockArea";
 import MenuBar from "../components/MenuBar";
 import Instruments from "../components/Instruments";
 import List from "../components/List";
@@ -27,6 +28,7 @@ export default class ComponentFactory {
 
     registerDefaults() {
         this.register('TopBar', TopBar);
+        this.register('DockArea', DockArea);
         this.register('MenuBar', MenuBar);
         this.register('Instruments', Instruments);
         this.register('List', List);

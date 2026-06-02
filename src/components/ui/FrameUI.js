@@ -2,7 +2,6 @@ import ComponentUI from "./ComponentUI";
 import container from '../../themes/studio/html/frame-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
-import FrameSideDropZone from "../../dnd2/FrameSideDropZone";
 
 const FRAME_OPERATION_NOTICE_CHANGED = "FRAME_OPERATION_NOTICE_CHANGED";
 
@@ -37,8 +36,6 @@ export default class FrameUI extends ComponentUI {
 
     createHtml(component) {
         super.createHtml(component);
-        component.setDropZoneProgram("left", new FrameSideDropZone());
-        component.setDropZoneProgram("right", new FrameSideDropZone());
         this.applyOperationNoticeState(component);
     }
 

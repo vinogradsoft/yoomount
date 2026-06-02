@@ -22,6 +22,7 @@ import {
 } from "../../src/bus/PlatformUiReplayPolicyPack.js";
 import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
+import DockArea from "../../src/components/DockArea.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import Frame from "../../src/components/Frame.js";
 import HtmlSurface from "../../src/components/HtmlSurface.js";
@@ -4194,11 +4195,16 @@ describe("PlatformBootstrap", () => {
         });
 
         expect(rightComponents.map((component) => component.getName())).toEqual([
-            "Palettes",
-            "Palettes",
+            "DockArea",
             "ExternalPluginHost"
         ]);
-        expect(rightComponents[1].getSlotDescriptors()).toEqual([]);
+        expect(rightComponents[0]).toBeInstanceOf(DockArea);
+        let rightDockItems = rightComponents[0].getItems();
+        expect(rightDockItems.map((component) => component.getName())).toEqual([
+            "Palettes",
+            "Palettes"
+        ]);
+        expect(rightDockItems[1].getSlotDescriptors()).toEqual([]);
         expect(workspaceTabs).toBeTruthy();
         expect(workspaceSplit).toBeTruthy();
         expect(previewTabs).toBeTruthy();
@@ -4236,7 +4242,7 @@ describe("PlatformBootstrap", () => {
         let inspectorTabsComponent = typeof inspectorTabs.getComponent === "function"
             ? inspectorTabs.getComponent()
             : inspectorTabs;
-        let bravoSlot = rightComponents[0].getSlotById("palette-bravo");
+        let bravoSlot = rightDockItems[0].getSlotById("palette-bravo");
         expect(bravoSlot.getChildrenInRole("control")).toContain(inspectorTabsComponent);
         expect(inspectorTabsComponent.getCloseMode()).toBe("locked");
         expect(inspectorTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
