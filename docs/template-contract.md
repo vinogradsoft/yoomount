@@ -122,17 +122,34 @@ Child projection roles:
 projection role.
 
 DnD markers:
-- `frame-left` carries `data-dnd-dropzone="left"`
-- `frame-left` carries `data-dnd-role="left"`
-- `frame-right` carries `data-dnd-dropzone="right"`
-- `frame-right` carries `data-dnd-role="right"`
+- none
 
-These side drop zones accept movable frame panels such as `Palettes` and
-`Instruments`. They reorder children inside the same side role and can transfer a
-panel between `left` and `right`.
+Side component ordering is owned by `DockArea`, not by `Frame`. `Frame.left` and
+`Frame.right` are projection areas where a `DockArea` can be mounted.
+
+### DockArea
+
+Required roles:
+- `dock-area-root`
+- `dock-area-items`
+
+Child projection role:
+- `items -> [data-ym-role="dock-area-items"]`
+
+DnD markers:
+- `dock-area-items` carries `data-dnd-dropzone="items"`
+- `dock-area-items` carries `data-dnd-role="items"`
+
+`DockArea` accepts movable dock items such as `Palettes` and `Instruments`. It
+reorders items inside one side strip and transfers them between left/right dock
+areas. Empty `dock-area-items` remains a small drop lane so a dock item can be
+returned to an empty side without restoring the old fixed Frame-side width.
 
 Panel movability is component policy, not template policy. A panel instance can
-disable this through its state/API, for example `state.framePanelMovable: false`.
+disable this through its state/API, for example `setDockItemMovable(false)` or
+`state.dockItemMovable: false` in a component-specific config. Legacy
+`state.framePanelMovable: false` may be read by existing built-ins, but new
+templates and components should not model dock movement as Frame ownership.
 
 Frame root may expose operation-notice rendering hooks:
 - class `blue-rotate` starts the current studio gradient animation
@@ -205,7 +222,7 @@ Child projection role:
 
 DnD markers:
 - `panel-root` carries `data-dnd-draggable`
-- `panel-drag-handle` carries `data-dnd-draghandle="frame-panel"`
+- `panel-drag-handle` carries `data-dnd-draghandle="dock-item"`
 - `panel-slots` carries `data-dnd-dropzone="slots"`
 - `panel-slots` carries `data-dnd-role="default"`
 
@@ -229,9 +246,9 @@ Child projection role:
 
 DnD markers:
 - `panel-root` carries `data-dnd-draggable`
-- `panel-drag-handle` carries `data-dnd-draghandle="frame-panel"`
+- `panel-drag-handle` carries `data-dnd-draghandle="dock-item"`
 
-Like `Palettes`, `Instruments` can be a movable frame panel or a fixed panel
+Like `Palettes`, `Instruments` can be a movable dock item or a fixed panel
 depending on instance policy (`state.framePanelMovable: false` or equivalent
 component API).
 

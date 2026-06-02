@@ -64,4 +64,15 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("`npm run smoke:dnd:file`");
     });
 
+    it("documents DockArea as the side item DnD owner", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("## DockArea side item DnD");
+        expect(contract).toContain("`Frame.left` и `Frame.right` не являются DnD-зонами");
+        expect(contract).toContain("first insert в пустой `DockArea` идет в индекс `0`");
+        expect(contract).toContain("setDockItemMovable(false)");
+        expect(contract).toContain("horizontal first insert в пустые left/right `DockArea` drop-lanes");
+        expect(contract).not.toContain("vertical reorder/transfer side panels");
+    });
+
 });

@@ -60,4 +60,15 @@ describe("Template contract docs", () => {
         expect(contract).toContain("slot-resize-handle");
     });
 
+    it("documents DockArea side projection and empty drop lane", () => {
+        let contract = readTemplateContract();
+
+        expect(contract).toContain("Side component ordering is owned by `DockArea`, not by `Frame`.");
+        expect(contract).toContain("Empty `dock-area-items` remains a small drop lane");
+        expect(contract).toContain("setDockItemMovable(false)");
+        expect(contract).toContain("state.dockItemMovable: false");
+        expect(contract).toContain("new\n");
+        expect(contract).toContain("templates and components should not model dock movement as Frame ownership");
+    });
+
 });

@@ -175,11 +175,12 @@ format. Значение `null`/`undefined` не записывается. Дл�
 Built-in `HtmlSnippet` использует этот путь как маленький palette item: он
 остается обычным component/plugin, но наружу отдает `text/html` и `text/plain`.
 
-Built-in `FramePanelDraggableProgram` используется панелями, которые можно
-двигать внутри `Frame` side areas. Он не хранит политику в DOM: перед стартом
-drag он спрашивает component API `isFramePanelMovable()`. Поэтому один экземпляр
-`Instruments` может быть закрепленным (`state.framePanelMovable: false`), а
-другой - переносимым, без смены шаблона.
+Built-in `DockItemDraggableProgram` используется панелями, которые можно двигать
+внутри `DockArea`. Он не хранит политику в DOM: перед стартом drag он спрашивает
+component API `isDockItemMovable()` с совместимым fallback на
+`isFramePanelMovable()`. Поэтому один экземпляр `Instruments` может быть
+закрепленным (`state.framePanelMovable: false`), а другой - переносимым, без
+смены шаблона.
 
 `usesPlatformGhost(draggableComponent)` решает, должен ли движок временно
 вынимать source component из дерева и заменять его platform ghost-ом. По
@@ -354,34 +355,48 @@ dropPayload(payload, owner, role) {
 Built-in `FileDropZone` использует этот путь: он хранит raw `File` objects
 локально в компоненте, наружу отдает descriptors и не делает upload сам.
 
-## Frame side panel DnD
+## DockArea side item DnD
 
-`Frame` регистрирует side drop zones:
+`Frame.left` и `Frame.right` не являются DnD-зонами. Боковые полоски
+перемещаются через отдельный компонент `DockArea`, который монтируется в side
+role фрейма и владеет одной drop zone `items`:
 
 ```html
-<div data-ym-role="frame-left" data-dnd-dropzone="left" data-dnd-role="left"></div>
-<div data-ym-role="frame-right" data-dnd-dropzone="right" data-dnd-role="right"></div>
+<section data-ym-role="dock-area-root" data-ym-position="left">
+    <div data-ym-role="dock-area-items"
+         data-dnd-dropzone="items"
+         data-dnd-role="items"></div>
+</section>
 ```
 
-Built-in `FrameSideDropZone` принимает `Palettes` и `Instruments`. Она работает
-только с roles `left`/`right` одного `Frame`:
-- same-role drop вызывает `frame.moveChildToRoleIndex(...)`
-- cross-role drop вызывает `frame.transferChildToRoleIndex(...)`
-- при переносе между сторонами panel `position` синхронизируется с новой ролью
-- после успешного drop вызывается `frame.transform(frame)`, а DOM не правится
+Built-in `DockAreaDropZone` принимает `Palettes` и `Instruments`. Она работает
+только с role `items` на `DockArea`:
+- same-area drop вызывает `dockArea.moveItemToIndex(...)`
+- cross-area drop вызывает `sourceDockArea.transferItemToDockArea(...)`
+- first insert в пустой `DockArea` идет в индекс `0`; пустой `dock-area-items`
+  должен оставаться небольшой hit target/drop-lane, но не возвращать старую
+  фиксированную ширину side panel
+- при переносе между left/right dock area panel `position` синхронизируется с
+  новой стороной
+- после успешного drop вызываются `transform(...)` владельцев, а DOM не правится
   вручную из program
 
 Шаблоны панелей должны иметь root marker и собственную handle-зону:
 
 ```html
 <aside data-ym-role="panel-root" data-dnd-draggable draggable="true">
-    <div data-ym-role="panel-drag-handle" data-dnd-draghandle="frame-panel"></div>
+    <div data-ym-role="panel-drag-handle" data-dnd-draghandle="dock-item"></div>
 </aside>
 ```
 
 Кнопки, resize handles и вложенные компоненты не должны становиться скрытой
 ручкой всей панели. Если нужно другое поведение, компонент меняет
-`DraggableProgram` или свою policy, а не смысл `FrameSideDropZone`.
+`DraggableProgram` или свою policy, а не смысл `DockAreaDropZone`.
+
+Movability - policy компонента. Для built-in panels preferred API:
+`setDockItemMovable(false)` / `isDockItemMovable()`. Старый
+`framePanelMovable` state пока читается как legacy alias, но новые компоненты
+должны называть эту возможность как dock item policy, а не как владение `Frame`.
 
 ## Текущий scope
 
@@ -393,8 +408,8 @@ Built-in `FrameSideDropZone` принимает `Palettes` и `Instruments`. О�
 - horizontal same-container reorder на `HorizontalDndStrip`
 - forbidden horizontal preview на `HorizontalDndStrip` в начале и конце списка
 - horizontal transfer между двумя `HorizontalDndStrip`
-- vertical reorder/transfer side panels (`Palettes`, `Instruments`) inside
-  `Frame` left/right roles
+- horizontal dock item reorder/transfer между двумя `DockArea`
+- horizontal first insert в пустые left/right `DockArea` drop-lanes
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
 - `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
