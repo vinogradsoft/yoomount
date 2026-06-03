@@ -470,6 +470,60 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneSizePx("workspace")).toBe(null);
     });
 
+    it("releases the inner pane size when an edge reveal pane collapses after resize", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0,
+                maxSizePx: 420
+            }, {
+                id: "workspace",
+                minSizePx: 320
+            }, {
+                id: "right-reveal",
+                sizePx: 320,
+                minSizePx: 0,
+                maxSizePx: 520
+            }]
+        });
+
+        expect(splitPane.applyPaneSizes([{
+            paneId: "workspace",
+            sizePx: 900
+        }, {
+            paneId: "right-reveal",
+            sizePx: 260
+        }])).toBe(true);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(900);
+
+        expect(splitPane.setPaneVisibility("right-reveal", false)).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(0);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(null);
+
+        expect(splitPane.setPaneVisibility("right-reveal", true)).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(260);
+
+        expect(splitPane.setPaneVisibility("left-reveal", true, {
+            sizePx: 180
+        })).toBe(true);
+        expect(splitPane.applyPaneSizes([{
+            paneId: "left-reveal",
+            sizePx: 200
+        }, {
+            paneId: "workspace",
+            sizePx: 760
+        }])).toBe(true);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(760);
+
+        expect(splitPane.setPaneVisibility("left-reveal", false)).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(0);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(null);
+
+        expect(splitPane.setPaneVisibility("left-reveal", true)).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(200);
+    });
+
     it("marks collapsed panes in the DOM state contract", () => {
         let splitPane = new SplitPane({
             panes: [{

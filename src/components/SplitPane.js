@@ -418,6 +418,30 @@ export default class SplitPane extends Container {
         return changed;
     }
 
+    releaseAdjacentPaneSizeForEdgeCollapse(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined") {
+            return false;
+        }
+
+        let index = this.paneDescriptors.findIndex((descriptor) => descriptor.id === normalizedPaneId);
+        if (index === -1 || this.paneDescriptors.length < 2) {
+            return false;
+        }
+
+        let adjacentPane = null;
+        if (index === 0) {
+            adjacentPane = this.paneDescriptors[1];
+        } else if (index === this.paneDescriptors.length - 1) {
+            adjacentPane = this.paneDescriptors[this.paneDescriptors.length - 2];
+        }
+
+        if (adjacentPane == null || !Number.isFinite(adjacentPane.sizePx)) {
+            return false;
+        }
+        return this.setPaneSizePx(adjacentPane.id, null);
+    }
+
     resolvePaneVisibleSizePx(paneId, sizePx = null) {
         let normalizedPaneId = normalizeSplitPanePaneId(paneId);
         if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
@@ -467,9 +491,13 @@ export default class SplitPane extends Container {
             if (Number.isFinite(currentSizePx) && currentSizePx > 0) {
                 this.collapsedPaneSizes.set(normalizedPaneId, currentSizePx);
             }
-            return currentSizePx === 0
-                ? false
-                : this.setPaneSizePx(normalizedPaneId, 0);
+            if (currentSizePx === 0) {
+                return false;
+            }
+            let collapsed = this.setPaneSizePx(normalizedPaneId, 0);
+            let releasedAdjacentSize = collapsed
+                && this.releaseAdjacentPaneSizeForEdgeCollapse(normalizedPaneId);
+            return collapsed || releasedAdjacentSize;
         }
 
         if (!hasExplicitSize && currentSizePx !== 0) {
