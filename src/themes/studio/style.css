@@ -1313,6 +1313,10 @@ body {
   height: var(--studio-split-pane-pane-size);
 }
 
+.studio-split-pane > .studio-split-pane__pane[data-ym-state-sized="true"]:last-child:not([data-ym-state-collapsed]):not([data-ym-pane-id$="-reveal"]) {
+  flex-grow: 1;
+}
+
 .studio-split-pane__pane > * {
   flex: 1 1 auto;
   min-width: 0;

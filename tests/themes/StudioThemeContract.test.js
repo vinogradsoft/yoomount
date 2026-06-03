@@ -275,6 +275,14 @@ describe("Studio theme contract", () => {
         expect(style).not.toContain(".studio-slot__body .cmln-cont");
     });
 
+    it("lets trailing sized split panes fill parent layout growth", () => {
+        let style = getStudioThemeStyle();
+        let trailingPaneRule = style.match(/\.studio-split-pane > \.studio-split-pane__pane\[data-ym-state-sized="true"\]:last-child:not\(\[data-ym-state-collapsed\]\):not\(\[data-ym-pane-id\$="-reveal"\]\)\s*\{[^}]*\}/);
+
+        expect(trailingPaneRule).not.toBeNull();
+        expect(trailingPaneRule[0]).toContain("flex-grow: 1;");
+    });
+
     it("lets dock side spaces grow to multiple dock items", () => {
         let style = getStudioThemeStyle();
         let rootRule = style.match(/:root\s*\{[^}]*\}/);
