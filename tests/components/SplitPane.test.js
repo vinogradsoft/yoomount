@@ -301,6 +301,125 @@ describe("SplitPane", () => {
         expect(extra.getParent()).toBe(splitPane);
     });
 
+    it("moves a tabbed pane context into a new adjacent tab group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let hosted = new SplitPane();
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            dirty: true,
+            tooltip: "Alpha tab",
+            contextData: {
+                resourceUri: "dev://alpha.md"
+            },
+            content: hosted
+        });
+        workspace.openContext({
+            contextId: "ctx-b",
+            title: "Beta",
+            select: false
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.transform(splitPane);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            paneId: "alpha",
+            position: "after",
+            pane: {
+                minSizePx: 120,
+                sizePx: 240
+            }
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            paneId: "alpha"
+        });
+        expect(moved.group).toBeInstanceOf(TabbedPane);
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "alpha", "preview"]);
+        expect(splitPane.getPaneDescriptor("alpha")).toMatchObject({
+            id: "alpha",
+            minSizePx: 120,
+            sizePx: 240
+        });
+        expect(splitPane.getPaneComponents("alpha")).toEqual([moved.group]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+        expect(moved.group.getContextDescriptors({effectiveClosable: false})).toMatchObject([{
+            contextId: "ctx-a",
+            label: "Alpha",
+            dirty: true,
+            tooltip: "Alpha tab",
+            contextData: {
+                resourceUri: "dev://alpha.md"
+            }
+        }]);
+        expect(workspace.getContextComponent("ctx-a")).toBe(null);
+        expect(moved.group.getContextComponent("ctx-a")).toBe(hosted);
+        expect(hosted.getParent()).toBe(moved.group);
+        expect(preview.getParent()).toBe(splitPane);
+    });
+
+    it("removes the source group when moving its last context into a new tab group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-a", title: "Alpha"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            paneId: "alpha",
+            position: "after"
+        });
+
+        expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
+        expect(workspace.getParent()).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["alpha", "preview"]);
+        expect(splitPane.getPaneComponents("alpha")).toEqual([moved.group]);
+    });
+
+    it("does not create tab groups for tabbed panes outside the split pane", () => {
+        let splitPane = new SplitPane();
+        let foreign = new TabbedPane();
+
+        foreign.openContext({contextId: "ctx-a", title: "Alpha"});
+
+        expect(splitPane.createTabbedPaneGroupAdjacentTo(foreign, {
+            paneId: "foreign"
+        })).toBe(null);
+        expect(splitPane.moveTabbedPaneContextToNewGroup(foreign, "ctx-a", {
+            paneId: "foreign"
+        })).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
+    });
+
     it("roundtrips orientation, size constraints and nested panes through config", () => {
         let splitPane = new SplitPane();
         let nested = new SplitPane({

@@ -1,5 +1,9 @@
 import TabbedPane, {TABBED_PANE_CONTEXTS_CHANGED} from "./TabbedPane";
-import {resolveSplitPanePaneIdFromRole} from "./SplitPaneModel";
+import {
+    normalizeSplitPanePaneId,
+    resolveSplitPanePaneIdFromRole,
+    toSplitPanePaneRole
+} from "./SplitPaneModel";
 
 function resolveContextCount(tabbedPane = null) {
     if (tabbedPane == null || typeof tabbedPane.getContextDescriptors !== "function") {
@@ -7,6 +11,41 @@ function resolveContextCount(tabbedPane = null) {
     }
     let descriptors = tabbedPane.getContextDescriptors();
     return Array.isArray(descriptors) ? descriptors.length : 0;
+}
+
+function normalizePosition(position = null) {
+    return position === "before" ? "before" : "after";
+}
+
+function resolveContextDescriptor(tabbedPane = null, contextId = null) {
+    if (tabbedPane == null || typeof tabbedPane.getContextDescriptorById !== "function") {
+        return null;
+    }
+    return tabbedPane.getContextDescriptorById(contextId, {
+        effectiveClosable: false
+    });
+}
+
+function createOpenContextInput(descriptor = null, content = null, options = {}) {
+    if (descriptor == null || typeof descriptor.contextId !== "string" || descriptor.contextId.length < 1) {
+        return null;
+    }
+
+    let input = {
+        contextId: descriptor.contextId,
+        title: descriptor.label,
+        icon: descriptor.icon,
+        closable: descriptor.closable,
+        dirty: descriptor.dirty,
+        enabled: descriptor.disabled !== true,
+        tooltip: descriptor.tooltip,
+        contextData: descriptor.contextData,
+        select: options.select !== false
+    };
+    if (content != null) {
+        input.content = content;
+    }
+    return input;
 }
 
 export default class SplitPaneTabGroupController {
@@ -126,6 +165,127 @@ export default class SplitPaneTabGroupController {
         return component != null && typeof component.getRole === "function"
             ? resolveSplitPanePaneIdFromRole(component.getRole())
             : null;
+    }
+
+    createGroupAdjacentTo(tabbedPane, options = {}) {
+        if (!(tabbedPane instanceof TabbedPane) || tabbedPane.getParent() !== this.splitPane) {
+            return null;
+        }
+
+        let sourcePaneId = this.resolvePaneId(tabbedPane);
+        let sourcePaneIndex = this.splitPane.getPaneIds().indexOf(sourcePaneId);
+        if (sourcePaneId == null || sourcePaneIndex === -1) {
+            return null;
+        }
+
+        let paneId = this.resolveNewPaneId(options.paneId, sourcePaneId);
+        let insertIndex = normalizePosition(options.position) === "before"
+            ? sourcePaneIndex
+            : sourcePaneIndex + 1;
+        let paneOptions = options.pane != null && typeof options.pane === "object"
+            ? options.pane
+            : {};
+        if (!this.splitPane.insertPane(paneId, insertIndex, paneOptions)) {
+            return null;
+        }
+
+        let group = options.tabbedPane instanceof TabbedPane
+            ? options.tabbedPane
+            : new TabbedPane();
+        if (typeof group.setContentSwitchStrategy === "function"
+            && typeof tabbedPane.getContentSwitchStrategy === "function") {
+            group.setContentSwitchStrategy(tabbedPane.getContentSwitchStrategy());
+        }
+        if (typeof group.setCloseMode === "function" && typeof tabbedPane.getCloseMode === "function") {
+            group.setCloseMode(tabbedPane.getCloseMode());
+        }
+        if (options.runtime != null && typeof group.setRuntimeContract === "function") {
+            group.setRuntimeContract(options.runtime);
+        }
+
+        this.splitPane.addTo(toSplitPanePaneRole(paneId), group);
+        return group;
+    }
+
+    moveContextToNewGroup(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        if (descriptor == null) {
+            return null;
+        }
+
+        let group = this.createGroupAdjacentTo(tabbedPane, options);
+        if (group == null) {
+            return null;
+        }
+
+        let detached = typeof tabbedPane.detachContext === "function"
+            ? tabbedPane.detachContext(contextId, {force: true})
+            : null;
+        if (detached == null) {
+            this.rollbackEmptyGroup(group);
+            return null;
+        }
+
+        let openInput = createOpenContextInput(descriptor, detached.content, options);
+        let opened = openInput != null ? group.openContext(openInput) : null;
+        if (opened == null || opened.contextId == null) {
+            this.restoreDetachedContext(tabbedPane, detached);
+            this.rollbackEmptyGroup(group);
+            return null;
+        }
+
+        return {
+            group: group,
+            contextId: opened.contextId,
+            paneId: this.resolvePaneId(group)
+        };
+    }
+
+    rollbackEmptyGroup(group) {
+        let paneId = this.resolvePaneId(group);
+        if (paneId == null) {
+            return false;
+        }
+        if (group.getParent() === this.splitPane) {
+            this.splitPane.removeComponent(group);
+        }
+        return this.splitPane.removePane(paneId);
+    }
+
+    restoreDetachedContext(tabbedPane, detached) {
+        if (!(tabbedPane instanceof TabbedPane)
+            || detached == null
+            || detached.descriptor == null
+            || typeof tabbedPane.openContext !== "function") {
+            return null;
+        }
+
+        let input = createOpenContextInput(detached.descriptor, detached.content, {
+            select: detached.descriptor.active === true
+        });
+        if (Number.isInteger(detached.index) && detached.index >= 0) {
+            input.index = detached.index;
+        }
+        return tabbedPane.openContext(input);
+    }
+
+    resolveNewPaneId(requestedPaneId = null, sourcePaneId = "tab-group") {
+        let normalizedRequested = normalizeSplitPanePaneId(requestedPaneId);
+        if (typeof normalizedRequested !== "undefined" && !this.splitPane.hasPane(normalizedRequested)) {
+            return normalizedRequested;
+        }
+
+        let base = normalizeSplitPanePaneId(sourcePaneId + "-split") || "tab-group";
+        let index = 1;
+        let paneId = base;
+        while (this.splitPane.hasPane(paneId)) {
+            paneId = base + "-" + index;
+            index++;
+        }
+        return paneId;
     }
 
 }

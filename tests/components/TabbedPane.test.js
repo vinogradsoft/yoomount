@@ -325,6 +325,34 @@ describe("TabbedPane", () => {
         })).toBe(null);
     });
 
+    it("detaches a context without unmounting hosted content", () => {
+        let tabbedPane = new TabbedPane();
+        let content = new TopBar();
+
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            tooltip: "Alpha tab",
+            content: content
+        });
+
+        let detached = tabbedPane.detachContext("ctx-a", {force: true});
+
+        expect(detached).toMatchObject({
+            contextId: "ctx-a",
+            index: 0,
+            descriptor: {
+                contextId: "ctx-a",
+                label: "Alpha",
+                tooltip: "Alpha tab"
+            }
+        });
+        expect(detached.content).toBe(content);
+        expect(tabbedPane.hasContext("ctx-a")).toBe(false);
+        expect(tabbedPane.getContextComponent("ctx-a")).toBe(null);
+        expect(content.getParent()).toBe(tabbedPane);
+    });
+
     it("keeps tab DOM identity separate from repeated context ids across tabbed panes", () => {
         let firstPane = new TabbedPane();
         let secondPane = new TabbedPane();

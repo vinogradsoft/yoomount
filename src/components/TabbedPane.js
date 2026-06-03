@@ -835,6 +835,49 @@ export default class TabbedPane extends Container {
         return true;
     }
 
+    detachContext(contextId, options = {}) {
+        let force = options != null && typeof options === "object" && options.force === true;
+        if (!force && !this.isContextClosable(contextId)) {
+            return null;
+        }
+
+        let tabContainer = this.getTabContainer();
+        if (tabContainer == null || typeof tabContainer.removeTabById !== "function") {
+            return null;
+        }
+
+        let index = typeof tabContainer.getTabIndexById === "function"
+            ? tabContainer.getTabIndexById(contextId)
+            : -1;
+        if (index === -1) {
+            return null;
+        }
+
+        let descriptor = this.getContextDescriptorById(contextId, {
+            effectiveClosable: false
+        });
+        let previousDescriptors = this.getContextDescriptors();
+        let removed = tabContainer.removeTabById(contextId);
+        if (removed == null) {
+            return null;
+        }
+
+        let content = this.contentHost != null && typeof this.contentHost.unregister === "function"
+            ? this.contentHost.unregister(contextId)
+            : null;
+
+        this.syncContentHost();
+        this.fireContextDescriptorsChanged(previousDescriptors, "detach", {
+            contextId: contextId
+        });
+        return {
+            contextId: contextId,
+            descriptor: descriptor,
+            content: content,
+            index: index
+        };
+    }
+
     selectContext(contextId) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.selectTabById !== "function") {
@@ -943,12 +986,12 @@ export default class TabbedPane extends Container {
         return tabContainer.getTabDescriptors(options);
     }
 
-    getContextDescriptorById(contextId) {
+    getContextDescriptorById(contextId, options = {}) {
         if (typeof contextId !== "string" || contextId.length < 1) {
             return null;
         }
 
-        let descriptors = this.getContextDescriptors();
+        let descriptors = this.getContextDescriptors(options);
         for (let i = 0; i < descriptors.length; i++) {
             if (descriptors[i] != null && descriptors[i].contextId === contextId) {
                 return descriptors[i];
