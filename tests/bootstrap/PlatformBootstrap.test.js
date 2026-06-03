@@ -39,7 +39,10 @@ import {
     FRAME_BEGIN_OPERATION_NOTICE,
     FRAME_INTENT_FAMILY
 } from "../../src/components/FrameIntentNames.js";
-import {TABBED_PANE_SELECT_TAB} from "../../src/components/TabbedPaneIntentNames.js";
+import {
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_SELECT_TAB
+} from "../../src/components/TabbedPaneIntentNames.js";
 import {createRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import ThemeManager from "../../src/components/ui/ThemeManager.js";
 import {STUDIO_THEME_STYLE_HREF} from "../../src/themes/studio/templateDescriptors.js";
@@ -4383,6 +4386,80 @@ describe("PlatformBootstrap", () => {
                 paneId: "missing"
             }
         })).not.toThrow();
+    });
+
+    it("removes the studio preview tab group after closing its last tab through runtime commands", () => {
+        let bootstrap = new PlatformBootstrap({
+            assetLoader: {
+                appendAll() {
+                    return [];
+                }
+            }
+        });
+        let bus = new Bus();
+        let runtimeConfig = new RuntimeConfig({
+            jsonObject: loadDistEnv("studio")
+        });
+        let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
+        let root = new TestRoot();
+
+        bootstrap.bindEnvironmentToRuntime(environment, bus);
+        root.buildFromEnvironment(environment);
+
+        let workspaceSplit = bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceSplit",
+            instanceId: "workspaceSplit"
+        });
+        let previewTabs = bus.getPluginInstanceResolver().resolve({
+            pluginId: "PreviewTabs",
+            instanceId: "previewTabs"
+        });
+        let workspaceSplitComponent = typeof workspaceSplit.getComponent === "function"
+            ? workspaceSplit.getComponent()
+            : workspaceSplit;
+        let previewTabsComponent = typeof previewTabs.getComponent === "function"
+            ? previewTabs.getComponent()
+            : previewTabs;
+
+        expect(workspaceSplitComponent.getPaneIds()).toEqual(["start", "end"]);
+        expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
+        expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "preview",
+            "notes"
+        ]);
+
+        expect(bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_CLOSE_TAB,
+            family: "command",
+            room: "workspace.preview.tabs",
+            meta: {
+                contextId: "preview"
+            }
+        })).toBe(true);
+        bus.getQueueTransport().flush();
+
+        expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "notes"
+        ]);
+        expect(workspaceSplitComponent.getPaneIds()).toEqual(["start", "end"]);
+        expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
+        expect(bus.getDispatchErrorLog()).toEqual([]);
+
+        expect(bus.getMessageRouter().dispatch({
+            name: TABBED_PANE_CLOSE_TAB,
+            family: "command",
+            room: "workspace.preview.tabs",
+            meta: {
+                contextId: "notes"
+            }
+        })).toBe(true);
+        bus.getQueueTransport().flush();
+
+        expect(previewTabsComponent.getContextDescriptors()).toEqual([]);
+        expect(previewTabsComponent.getParent()).toBe(null);
+        expect(workspaceSplitComponent.getPaneIds()).toEqual(["start"]);
+        expect(workspaceSplitComponent.getEndComponents()).toEqual([]);
+        expect(bus.getDispatchErrorLog()).toEqual([]);
     });
 
     it("registers TabbedPane state content components as runtime plugins", () => {
