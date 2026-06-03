@@ -6984,6 +6984,196 @@
         return report;
     }
 
+    async function t6SplitPaneTabGroupContextMenuFlow() {
+        let yoomount = await getYoomount();
+        removePopupMenus();
+        let rootId = 't6-split-pane-tab-group-context-menu-flow-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let root = host.root;
+        let frame = host.frame;
+        let splitPane = new yoomount.components.SplitPane();
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+
+        workspaceTabs.openContext({contextId: 'ctx-a', title: 'Alpha'});
+        workspaceTabs.openContext({contextId: 'ctx-b', title: 'Beta', select: false});
+        previewTabs.openContext({contextId: 'ctx-preview', title: 'Preview'});
+        splitPane.addTo('start', workspaceTabs);
+        splitPane.addTo('end', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {
+            width: '760px',
+            height: '260px'
+        });
+
+        let splitRoot = splitPane.getHtml().get();
+
+        function getPane(paneId) {
+            return splitRoot.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]');
+        }
+
+        function getPaneIds() {
+            return Array.from(splitRoot.querySelectorAll('[data-ym-role="split-pane-pane"]'))
+                .map(function (pane) {
+                    return pane.getAttribute('data-ym-pane-id');
+                });
+        }
+
+        function getDividerIndexes() {
+            return Array.from(splitRoot.querySelectorAll('[data-ym-role="split-pane-divider"]'))
+                .map(function (divider) {
+                    return divider.getAttribute('data-ym-divider-index');
+                });
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tabContainer = getSmokeTabContainer(tabbedPane);
+            let rootElement = tabContainer != null && typeof tabContainer.getHtml === 'function'
+                ? tabContainer.getHtml().get()
+                : null;
+            return rootElement instanceof Element
+                ? rootElement.querySelector('[data-ym-role="tab-root"][data-ym-context-id="' + contextId + '"]')
+                : null;
+        }
+
+        function getContextMenuItem(command) {
+            return document.querySelector('[data-ym-tab-context-menu-command="' + command + '"]');
+        }
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,end' &&
+                getTabElement(workspaceTabs, 'ctx-a') instanceof Element &&
+                getPane('start').contains(workspaceTabs.getHtml().get()) &&
+                getPane('end').contains(previewTabs.getHtml().get());
+        }, {
+            timeoutMs: 4000,
+            label: 'split pane tab group context menu fixture'
+        });
+
+        let initialPaneIds = getPaneIds();
+        let initialDividerIndexes = getDividerIndexes();
+        let initialWorkspaceContexts = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+            return descriptor.contextId;
+        });
+
+        let tabElement = getTabElement(workspaceTabs, 'ctx-a');
+        let tabRect = getRectSnapshot(tabElement);
+        dispatchMouseAt(tabElement, 'contextmenu', {
+            clientX: tabRect.centerX,
+            clientY: tabRect.centerY,
+            button: 2
+        });
+
+        let splitRightItem = await waitFor(function () {
+            return getContextMenuItem('split-right');
+        }, {
+            timeoutMs: 4000,
+            label: 'tab group split context menu'
+        });
+        let splitRightDisabled = splitRightItem.getAttribute('data-ym-state-disabled');
+        dispatchMouse(splitRightItem, 'click');
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,start-split,end' &&
+                splitPane.getPaneComponents('start-split').length === 1;
+        }, {
+            timeoutMs: 4000,
+            label: 'tab group split from context menu'
+        });
+
+        let splitPaneIds = getPaneIds();
+        let splitDividerIndexes = getDividerIndexes();
+        let splitGroup = splitPane.getPaneComponents('start-split')[0] || null;
+        let splitGroupContexts = getSmokeTabDescriptors(splitGroup).map(function (descriptor) {
+            return descriptor.contextId;
+        });
+        let workspaceContextsAfterSplit = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+            return descriptor.contextId;
+        });
+        let splitGroupParentOk = splitGroup != null && splitGroup.getParent() === splitPane;
+        let previewParentAfterSplitOk = previewTabs.getParent() === splitPane;
+
+        let splitGroupTabElement = splitGroup instanceof yoomount.components.TabbedPane
+            ? getTabElement(splitGroup, 'ctx-a')
+            : null;
+        let closeTrigger = splitGroupTabElement instanceof Element
+            ? splitGroupTabElement.querySelector('[data-ym-role="tab-close-trigger"]')
+            : null;
+        if (!(closeTrigger instanceof Element)) {
+            throw new Error('Split group tab close trigger not found');
+        }
+        dispatchMouse(closeTrigger, 'click');
+
+        await waitFor(function () {
+            return getPaneIds().join(',') === 'start,end' &&
+                splitPane.hasPane('start-split') === false &&
+                splitGroup.getParent() == null &&
+                getPane('start').contains(workspaceTabs.getHtml().get()) &&
+                getPane('end').contains(previewTabs.getHtml().get());
+        }, {
+            timeoutMs: 4000,
+            label: 'empty split tab group removed'
+        });
+
+        let finalPaneIds = getPaneIds();
+        let finalDividerIndexes = getDividerIndexes();
+        let finalWorkspaceContexts = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+            return descriptor.contextId;
+        });
+        let finalPreviewContexts = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+            return descriptor.contextId;
+        });
+        let report = {
+            initialPaneIds: initialPaneIds,
+            initialDividerIndexes: initialDividerIndexes,
+            initialWorkspaceContexts: initialWorkspaceContexts,
+            splitRightDisabled: splitRightDisabled,
+            splitPaneIds: splitPaneIds,
+            splitDividerIndexes: splitDividerIndexes,
+            splitGroupContexts: splitGroupContexts,
+            workspaceContextsAfterSplit: workspaceContextsAfterSplit,
+            splitGroupParentOk: splitGroupParentOk,
+            previewParentAfterSplitOk: previewParentAfterSplitOk,
+            finalPaneIds: finalPaneIds,
+            finalDividerIndexes: finalDividerIndexes,
+            finalWorkspaceContexts: finalWorkspaceContexts,
+            finalPreviewContexts: finalPreviewContexts,
+            splitGroupRemoved: splitGroup != null && splitGroup.getParent() == null,
+            startStillMounted: getPane('start').contains(workspaceTabs.getHtml().get()),
+            endStillMounted: getPane('end').contains(previewTabs.getHtml().get()),
+            popupClosed: getVisiblePopupCount() === 0,
+            ok: false
+        };
+
+        report.ok =
+            report.initialPaneIds.join(',') === 'start,end' &&
+            report.initialDividerIndexes.join(',') === '0' &&
+            report.initialWorkspaceContexts.join(',') === 'ctx-a,ctx-b' &&
+            report.splitRightDisabled == null &&
+            report.splitPaneIds.join(',') === 'start,start-split,end' &&
+            report.splitDividerIndexes.join(',') === '0,1' &&
+            report.splitGroupContexts.join(',') === 'ctx-a' &&
+            report.workspaceContextsAfterSplit.join(',') === 'ctx-b' &&
+            report.splitGroupParentOk === true &&
+            report.previewParentAfterSplitOk === true &&
+            report.finalPaneIds.join(',') === 'start,end' &&
+            report.finalDividerIndexes.join(',') === '0' &&
+            report.finalWorkspaceContexts.join(',') === 'ctx-b' &&
+            report.finalPreviewContexts.join(',') === 'ctx-preview' &&
+            report.splitGroupRemoved === true &&
+            report.startStillMounted === true &&
+            report.endStillMounted === true &&
+            report.popupClosed === true;
+
+        clearTabbedPane(workspaceTabs);
+        clearTabbedPane(previewTabs);
+        frame.setVisible(false);
+        removePopupMenus();
+        root.remove();
+        return report;
+    }
+
     async function t6MenuBarHoverBlur() {
         let yoomount = await getYoomount();
         removePopupMenus();
@@ -9351,6 +9541,7 @@
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
         't6-split-pane-dynamic-topology': t6SplitPaneDynamicTopology,
+        't6-split-pane-tab-group-context-menu-flow': t6SplitPaneTabGroupContextMenuFlow,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
         't6-menu-nested-popup-chain': t6MenuNestedPopupChain,
         't6-menu-runtime-mutations': t6MenuRuntimeMutations,
@@ -9395,6 +9586,7 @@
             't6-split-pane-tab-overflow-resize',
             't6-split-pane-visible-resize-start',
             't6-split-pane-dynamic-topology',
+            't6-split-pane-tab-group-context-menu-flow',
             't6-menu-bar-hover-blur',
             't6-menu-nested-popup-chain',
             't6-menu-runtime-mutations'
