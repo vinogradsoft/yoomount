@@ -513,6 +513,68 @@ describe("Instruments", () => {
         expect(sender.sendMessage).not.toHaveBeenCalled();
     });
 
+    it("executes split pane toggle command items through the targeted runtime component", () => {
+        let instruments = new Instruments();
+        let splitPane = {
+            requestTogglePaneVisibility: vi.fn(() => true)
+        };
+        let adapter = new InstrumentsTransportAdapter(instruments);
+        adapter.setSender({
+            getBus() {
+                return {
+                    getPluginInstanceResolver() {
+                        return {
+                            resolve(target) {
+                                return target.pluginId === "WorkspaceLayoutSplit"
+                                && target.instanceId === "workspaceLayoutSplit"
+                                    ? {
+                                        getComponent() {
+                                            return splitPane;
+                                        }
+                                    }
+                                    : null;
+                            }
+                        };
+                    }
+                };
+            }
+        });
+
+        instruments.replaceItemsFromState([{
+            id: "tool-right-reveal",
+            name: "Right reveal",
+            label: "Right reveal",
+            target: {
+                pluginId: "WorkspaceLayoutSplit",
+                instanceId: "workspaceLayoutSplit"
+            },
+            command: {
+                kind: "split-pane-toggle",
+                data: {
+                    paneId: "right-reveal",
+                    sizePx: 320
+                }
+            }
+        }]);
+
+        let toolElement = document.createElement("div");
+        toolElement.id = "tool-right-reveal";
+        let requestSelectItem = vi.spyOn(instruments, "requestSelectItem");
+
+        instruments.getUI().executeHandle({
+            currentTarget: toolElement,
+            data: {
+                component: instruments
+            }
+        });
+
+        expect(requestSelectItem).not.toHaveBeenCalled();
+        expect(instruments.getSelectedItemId()).toBe(null);
+        expect(splitPane.requestTogglePaneVisibility).toHaveBeenCalledWith("right-reveal", {
+            sizePx: 320
+        });
+    });
+
     it("requests item movement through semantic command when a sender is available", () => {
         let instruments = new Instruments();
 

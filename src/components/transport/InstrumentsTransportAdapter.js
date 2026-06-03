@@ -1,5 +1,6 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import FreeCommandExecutor from "../FreeCommandExecutor";
+import {normalizeHostedPluginRef} from "../HostedPluginReference";
 import {
     INSTRUMENTS_TOGGLE_PLUGIN,
     resolvePlatformUiMessageDescriptor
@@ -130,7 +131,59 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
     }
 
     executeInstrumentCommand(commandSpec = null) {
+        if (this.isSplitPaneToggleCommand(commandSpec)) {
+            return this.executeSplitPaneToggleCommand(commandSpec);
+        }
         return this.freeCommandExecutor.execute(commandSpec);
+    }
+
+    isSplitPaneToggleCommand(commandSpec = null) {
+        let command = commandSpec != null ? commandSpec.command : null;
+        return command != null
+            && typeof command === "object"
+            && !Array.isArray(command)
+            && command.kind === "split-pane-toggle";
+    }
+
+    executeSplitPaneToggleCommand(commandSpec = null) {
+        let target = normalizeHostedPluginRef(commandSpec != null ? commandSpec.target : null);
+        let command = commandSpec != null ? commandSpec.command : null;
+        let data = command != null && command.data != null && typeof command.data === "object" && !Array.isArray(command.data)
+            ? command.data
+            : {};
+        let paneId = typeof data.paneId === "string" && data.paneId.length > 0
+            ? data.paneId
+            : null;
+        if (target == null || paneId == null) {
+            return false;
+        }
+
+        let component = this.resolveCommandTargetComponent(target);
+        if (component == null || typeof component.requestTogglePaneVisibility !== "function") {
+            return false;
+        }
+
+        let options = {};
+        if (Object.prototype.hasOwnProperty.call(data, "sizePx")) {
+            options.sizePx = data.sizePx;
+        }
+        return component.requestTogglePaneVisibility(paneId, options);
+    }
+
+    resolveCommandTargetComponent(target = null) {
+        let sender = this.getSender();
+        let bus = sender != null && typeof sender.getBus === "function"
+            ? sender.getBus()
+            : null;
+        let resolver = bus != null && typeof bus.getPluginInstanceResolver === "function"
+            ? bus.getPluginInstanceResolver()
+            : null;
+        let participant = resolver != null && typeof resolver.resolve === "function"
+            ? resolver.resolve(target)
+            : null;
+        return participant != null && typeof participant.getComponent === "function"
+            ? participant.getComponent()
+            : participant;
     }
 
     resolveIntentMeta(event) {

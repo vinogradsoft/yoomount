@@ -1319,6 +1319,11 @@ body {
   min-height: 0;
 }
 
+.studio-split-pane__pane[data-ym-pane-id$="-reveal"]:not([data-ym-state-collapsed]) {
+  padding: 10px;
+  box-sizing: border-box;
+}
+
 .studio-split-pane__divider {
   flex: 0 0 var(--studio-split-pane-divider-size);
   background: rgb(255 255 255 / 8%);

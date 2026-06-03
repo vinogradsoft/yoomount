@@ -24,6 +24,7 @@ import Component from "../../src/components/Component.js";
 import Container from "../../src/components/Container.js";
 import DockArea from "../../src/components/DockArea.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
+import FileDropZone from "../../src/components/FileDropZone.js";
 import Frame from "../../src/components/Frame.js";
 import HtmlSurface from "../../src/components/HtmlSurface.js";
 import Palettes from "../../src/components/Palettes.js";
@@ -4170,6 +4171,7 @@ describe("PlatformBootstrap", () => {
         root.buildFromEnvironment(environment);
 
         let rightComponents = root.getChildrenInRole("right");
+        let leftComponents = root.getChildrenInRole("left");
         let workspaceTabs = bus.getPluginInstanceResolver().resolve({
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"
@@ -4198,7 +4200,44 @@ describe("PlatformBootstrap", () => {
             pluginId: "PlugVisHost",
             instanceId: "plugVisHost"
         });
+        let revealFileDropZone = bus.getPluginInstanceResolver().resolve({
+            pluginId: "RevealFileDropZone",
+            instanceId: "revealFileDropZone"
+        });
 
+        expect(leftComponents.map((component) => component.getName())).toEqual([
+            "DockArea"
+        ]);
+        let leftDockItems = leftComponents[0].getItems();
+        expect(leftDockItems.map((component) => component.getName())).toEqual([
+            "Instruments"
+        ]);
+        expect(leftDockItems[0].getItemCommandSpecById("tool-left-reveal")).toMatchObject({
+            target: {
+                pluginId: "WorkspaceLayoutSplit",
+                instanceId: "workspaceLayoutSplit"
+            },
+            command: {
+                kind: "split-pane-toggle",
+                data: {
+                    paneId: "left-reveal",
+                    sizePx: 320
+                }
+            }
+        });
+        expect(leftDockItems[0].getItemCommandSpecById("tool-right-reveal")).toMatchObject({
+            target: {
+                pluginId: "WorkspaceLayoutSplit",
+                instanceId: "workspaceLayoutSplit"
+            },
+            command: {
+                kind: "split-pane-toggle",
+                data: {
+                    paneId: "right-reveal",
+                    sizePx: 320
+                }
+            }
+        });
         expect(rightComponents.map((component) => component.getName())).toEqual([
             "DockArea",
             "ExternalPluginHost"
@@ -4237,8 +4276,10 @@ describe("PlatformBootstrap", () => {
         ]);
         expect(workspaceLayoutSplitComponent.getChildrenInRole("workspace")).toContain(workspaceSplitComponent);
         expect(workspaceLayoutSplitComponent.getChildrenInRole("right-reveal").map((component) => component.getName())).toEqual([
-            "Palettes"
+            "FileDropZone"
         ]);
+        expect(workspaceLayoutSplitComponent.getChildrenInRole("right-reveal")[0]).toBeInstanceOf(FileDropZone);
+        expect(revealFileDropZone).toBeTruthy();
         expect(bus.getMessageRouter().getRouteDiagnostics({
             name: SPLIT_PANE_SET_PANE_VISIBILITY,
             family: "command",
