@@ -213,6 +213,94 @@ describe("SplitPane", () => {
         expect(getSplitPanePane(root, "end").contains(end.getHtml().get())).toBe(true);
     });
 
+    it("removes an empty tabbed pane group after its last context closes", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }, {
+                id: "inspector",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let inspector = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        inspector.openContext({contextId: "ctx-inspector", title: "Inspector"});
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.addTo("inspector", inspector);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        expect(getSplitPanePaneIds(root)).toEqual(["workspace", "preview", "inspector"]);
+
+        expect(preview.closeContext("ctx-preview")).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "inspector"]);
+        expect(preview.getParent()).toBe(null);
+        expect(getSplitPanePane(root, "preview")).toBe(null);
+        expect(getSplitPanePane(root, "workspace").contains(workspace.getHtml().get())).toBe(true);
+        expect(getSplitPanePane(root, "inspector").contains(inspector.getHtml().get())).toBe(true);
+    });
+
+    it("keeps the last empty tabbed pane group instead of removing the final pane", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.transform(splitPane);
+
+        expect(workspace.closeContext("ctx-workspace")).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace"]);
+        expect(workspace.getParent()).toBe(splitPane);
+        expect(workspace.getContextDescriptors()).toHaveLength(0);
+    });
+
+    it("does not remove a pane when the empty tabbed pane shares it with another component", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let extra = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        extra.openContext({contextId: "ctx-extra", title: "Extra"});
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.addTo("preview", extra);
+        splitPane.transform(splitPane);
+
+        expect(preview.closeContext("ctx-preview")).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+        expect(preview.getParent()).toBe(splitPane);
+        expect(extra.getParent()).toBe(splitPane);
+    });
+
     it("roundtrips orientation, size constraints and nested panes through config", () => {
         let splitPane = new SplitPane();
         let nested = new SplitPane({

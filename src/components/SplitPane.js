@@ -1,5 +1,6 @@
 import Container from "./Container";
 import PropertyEvent from "./event/PropertyEvent";
+import SplitPaneTabGroupController from "./SplitPaneTabGroupController";
 import SplitPaneUI from "./ui/SplitPaneUI";
 import {
     createDefaultSplitPaneDescriptors,
@@ -185,6 +186,7 @@ export default class SplitPane extends Container {
         this.orientation = SPLIT_PANE_DEFAULT_ORIENTATION;
         this.paneDescriptors = createDefaultSplitPaneDescriptors();
         this.collapsedPaneSizes = new Map();
+        this.tabGroupController = new SplitPaneTabGroupController(this);
         this.setUI(SplitPaneUI.createUi(this));
         this.applyStateConfig(data);
     }

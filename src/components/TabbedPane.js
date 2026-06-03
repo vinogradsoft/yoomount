@@ -21,6 +21,8 @@ import {
     TABBED_PANE_UPDATE_TAB
 } from "./TabbedPaneIntentNames";
 
+export const TABBED_PANE_CONTEXTS_CHANGED = "TABBED_PANE_CONTEXTS_CHANGED";
+
 export const TABBED_PANE_CONTENT_SWITCH_STRATEGIES = Object.freeze({
     RETAIN_MOUNTED: "retain-mounted",
     ACTIVE_MOUNTED: "active-mounted",
@@ -743,6 +745,7 @@ export default class TabbedPane extends Container {
 
     openContext(input = {}) {
         let source = input != null && typeof input === "object" ? input : {};
+        let previousDescriptors = this.getContextDescriptors();
         let content = Object.prototype.hasOwnProperty.call(source, "content")
             ? source.content
             : Object.prototype.hasOwnProperty.call(source, "component")
@@ -792,6 +795,9 @@ export default class TabbedPane extends Container {
         }
 
         this.syncContentHost();
+        this.fireContextDescriptorsChanged(previousDescriptors, "open", {
+            contextId: result != null ? result.tabId : null
+        });
         return {
             index: result != null ? result.index : -1,
             contextId: result != null ? result.tabId : null
@@ -809,6 +815,7 @@ export default class TabbedPane extends Container {
             return false;
         }
 
+        let previousDescriptors = this.getContextDescriptors();
         let removed = tabContainer.removeTabById(contextId);
         if (removed == null) {
             return false;
@@ -822,6 +829,9 @@ export default class TabbedPane extends Container {
         }
 
         this.syncContentHost();
+        this.fireContextDescriptorsChanged(previousDescriptors, "close", {
+            contextId: contextId
+        });
         return true;
     }
 
@@ -856,9 +866,15 @@ export default class TabbedPane extends Container {
             return false;
         }
 
+        let previousDescriptors = this.getContextDescriptors();
         let moved = tabContainer.moveTabById(sourceContextId, targetContextId, position);
         if (moved) {
             this.syncContentHost();
+            this.fireContextDescriptorsChanged(previousDescriptors, "move", {
+                sourceContextId: sourceContextId,
+                targetContextId: targetContextId,
+                position: position
+            });
         }
         return moved;
     }
@@ -869,9 +885,14 @@ export default class TabbedPane extends Container {
             return false;
         }
 
+        let previousDescriptors = this.getContextDescriptors();
         let moved = tabContainer.moveTabToIndex(contextId, index);
         if (moved) {
             this.syncContentHost();
+            this.fireContextDescriptorsChanged(previousDescriptors, "move", {
+                contextId: contextId,
+                index: index
+            });
         }
         return moved;
     }
@@ -885,11 +906,33 @@ export default class TabbedPane extends Container {
             return false;
         }
 
+        let previousDescriptors = this.getContextDescriptors();
         let updated = tabContainer.updateTabById(contextId, patch);
         if (updated) {
             this.syncContentHost();
+            this.fireContextDescriptorsChanged(previousDescriptors, "update", {
+                contextId: contextId,
+                patch: cloneConfigValue(patch)
+            });
         }
         return updated;
+    }
+
+    fireContextDescriptorsChanged(previousDescriptors = [], reason = null, meta = {}) {
+        let nextDescriptors = this.getContextDescriptors();
+        let event = new PropertyEvent(
+            this,
+            TABBED_PANE_CONTEXTS_CHANGED,
+            Array.isArray(previousDescriptors) ? previousDescriptors : [],
+            {
+                reason: reason,
+                descriptors: nextDescriptors,
+                contextCount: nextDescriptors.length,
+                ...(meta != null && typeof meta === "object" ? meta : {})
+            }
+        );
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
     }
 
     getContextDescriptors(options = {}) {
