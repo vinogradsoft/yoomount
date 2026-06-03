@@ -278,9 +278,13 @@ describe("Studio theme contract", () => {
     it("lets trailing sized split panes fill parent layout growth", () => {
         let style = getStudioThemeStyle();
         let trailingPaneRule = style.match(/\.studio-split-pane > \.studio-split-pane__pane\[data-ym-state-sized="true"\]:last-child:not\(\[data-ym-state-collapsed\]\):not\(\[data-ym-pane-id\$="-reveal"\]\)\s*\{[^}]*\}/);
+        let hiddenEdgeDividerRule = style.match(/\.studio-split-pane__divider\[data-ym-state-collapsed-edge="true"\]\s*\{[^}]*\}/);
 
         expect(trailingPaneRule).not.toBeNull();
         expect(trailingPaneRule[0]).toContain("flex-grow: 1;");
+        expect(hiddenEdgeDividerRule).not.toBeNull();
+        expect(hiddenEdgeDividerRule[0]).toContain("display: none;");
+        expect(hiddenEdgeDividerRule[0]).toContain("pointer-events: none;");
     });
 
     it("lets dock side spaces grow to multiple dock items", () => {

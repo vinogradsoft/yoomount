@@ -1335,6 +1335,11 @@ body {
   user-select: none;
 }
 
+.studio-split-pane__divider[data-ym-state-collapsed-edge="true"] {
+  display: none;
+  pointer-events: none;
+}
+
 .studio-split-pane[data-ym-orientation="horizontal"] > .studio-split-pane__divider {
   width: var(--studio-split-pane-divider-size);
   cursor: ew-resize;

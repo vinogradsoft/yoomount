@@ -619,14 +619,153 @@ describe("SplitPane", () => {
         });
         let root = splitPane.getHtml().get();
         let leftPane = getSplitPanePane(root, "left-reveal");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="0"]');
 
         expect(leftPane.getAttribute("data-ym-state-collapsed")).toBe("true");
+        expect(divider.getAttribute("data-ym-state-collapsed-edge")).toBe("true");
 
         expect(splitPane.setPaneVisibility("left-reveal", true, {
             sizePx: 180
         })).toBe(true);
         expect(leftPane.hasAttribute("data-ym-state-collapsed")).toBe(false);
         expect(leftPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("180px");
+        expect(divider.hasAttribute("data-ym-state-collapsed-edge")).toBe(false);
+        expect(divider.hasAttribute("data-ym-state-disabled")).toBe(false);
+    });
+
+    it("hides collapsed edge dividers and blocks manual reveal resize", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                sizePx: 320,
+                minSizePx: 120
+            }, {
+                id: "preview",
+                sizePx: 260,
+                minSizePx: 120
+            }, {
+                id: "right-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }]
+        });
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let leftDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="0"]');
+        let middleDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="1"]');
+        let rightDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="2"]');
+
+        expect(leftDivider.getAttribute("data-ym-state-collapsed-edge")).toBe("true");
+        expect(leftDivider.getAttribute("data-ym-state-disabled")).toBe("true");
+        expect(middleDivider.hasAttribute("data-ym-state-collapsed-edge")).toBe(false);
+        expect(middleDivider.hasAttribute("data-ym-state-disabled")).toBe(false);
+        expect(rightDivider.getAttribute("data-ym-state-collapsed-edge")).toBe("true");
+        expect(rightDivider.getAttribute("data-ym-state-disabled")).toBe("true");
+
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        leftDivider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 180,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 180,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(0);
+        expect(requestResizeDivider).not.toHaveBeenCalled();
+        expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
+    it("excludes hidden edge dividers from middle resize geometry", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                sizePx: 320,
+                minSizePx: 120
+            }, {
+                id: "preview",
+                sizePx: 260,
+                minSizePx: 120
+            }, {
+                id: "right-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }]
+        });
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let workspacePane = getSplitPanePane(root, "workspace");
+        let previewPane = getSplitPanePane(root, "preview");
+        let leftDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="0"]');
+        let middleDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="1"]');
+        let rightDivider = root.querySelector('[data-ym-role="split-pane-divider"][data-ym-divider-index="2"]');
+
+        root.getBoundingClientRect = () => ({width: 1000, height: 240});
+        workspacePane.getBoundingClientRect = () => ({width: 320, height: 180});
+        previewPane.getBoundingClientRect = () => ({width: 260, height: 180});
+        leftDivider.getBoundingClientRect = () => ({width: 0, height: 6});
+        middleDivider.getBoundingClientRect = () => ({width: 6, height: 6});
+        rightDivider.getBoundingClientRect = () => ({width: 0, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        middleDivider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 320,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 330,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPaneSizePx("workspace")).toBe(330);
+        expect(splitPane.getPaneSizePx("preview")).toBe(664);
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 330,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(requestResizeDivider).toHaveBeenCalledWith(1, [{
+            paneId: "workspace",
+            sizePx: 330
+        }, {
+            paneId: "preview",
+            sizePx: 664
+        }]);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
     });
 
     it("requests explicit pane visibility commands when sender is available", () => {

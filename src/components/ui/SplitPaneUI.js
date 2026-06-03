@@ -79,6 +79,25 @@ function resolvePaneElementSize(component, paneElement, paneId, orientation, fal
         : fallbackSize;
 }
 
+function resolvePaneSizePx(component, paneDescriptor) {
+    if (paneDescriptor == null) {
+        return null;
+    }
+    let sizePx = typeof component.getPaneSizePx === "function"
+        ? component.getPaneSizePx(paneDescriptor.id)
+        : paneDescriptor.sizePx;
+    return Number.isFinite(sizePx) ? sizePx : null;
+}
+
+function isPaneCollapsed(component, paneDescriptor) {
+    return resolvePaneSizePx(component, paneDescriptor) === 0;
+}
+
+function isCollapsedEdgeDividerElement(divider) {
+    return divider instanceof Element
+        && divider.getAttribute("data-ym-state-collapsed-edge") === "true";
+}
+
 function resolveSplitPaneRootElement(component) {
     let ownHtml = component != null ? component.html : null;
     let ownElement = ownHtml != null && typeof ownHtml.get === "function"
@@ -221,7 +240,7 @@ export default class SplitPaneUI extends ComponentUI {
             return null;
         }
         let divider = target.closest('[data-ym-role="split-pane-divider"]');
-        return divider instanceof Element && root.contains(divider)
+        return divider instanceof Element && root.contains(divider) && !isCollapsedEdgeDividerElement(divider)
             ? divider
             : null;
     }
@@ -248,13 +267,28 @@ export default class SplitPaneUI extends ComponentUI {
         });
     }
 
-    resolveDividerSize(component, orientation) {
+    resolveDividerTotalSize(component, orientation) {
         let dividers = this.resolveDividerElements(component);
-        if (dividers.length < 1) {
-            return SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+        let totalSize = 0;
+        for (let i = 0; i < dividers.length; i++) {
+            if (isCollapsedEdgeDividerElement(dividers[i])) {
+                continue;
+            }
+            let measured = resolveRectPrimarySize(dividers[i], orientation);
+            totalSize += Number.isFinite(measured) ? measured : SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
         }
-        let measured = resolveRectPrimarySize(dividers[0], orientation);
-        return Number.isFinite(measured) ? measured : SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX;
+        return totalSize;
+    }
+
+    isCollapsedEdgeDivider(component, panes, dividerIndex) {
+        if (!Array.isArray(panes)
+            || !Number.isInteger(dividerIndex)
+            || dividerIndex < 0
+            || dividerIndex >= panes.length - 1) {
+            return false;
+        }
+        return dividerIndex === 0 && isPaneCollapsed(component, panes[0])
+            || dividerIndex === panes.length - 2 && isPaneCollapsed(component, panes[panes.length - 1]);
     }
 
     resolveResizePairSize(component, paneElements, leftIndex, rightIndex, orientation, startLeftSize, startRightSize) {
@@ -267,8 +301,7 @@ export default class SplitPaneUI extends ComponentUI {
         let panes = typeof component.getPaneDescriptors === "function"
             ? component.getPaneDescriptors()
             : [];
-        let dividerSize = this.resolveDividerSize(component, orientation);
-        let dividerTotal = Math.max(0, panes.length - 1) * dividerSize;
+        let dividerTotal = this.resolveDividerTotalSize(component, orientation);
         let otherPaneSize = 0;
         for (let i = 0; i < panes.length; i++) {
             if (i === leftIndex || i === rightIndex) {
@@ -322,6 +355,9 @@ export default class SplitPaneUI extends ComponentUI {
         if (dividerIndex >= panes.length - 1
             || !(paneElements[dividerIndex] instanceof Element)
             || !(paneElements[dividerIndex + 1] instanceof Element)) {
+            return false;
+        }
+        if (this.isCollapsedEdgeDivider(component, panes, dividerIndex)) {
             return false;
         }
 
@@ -647,7 +683,22 @@ export default class SplitPaneUI extends ComponentUI {
             }
         }
 
+        this.applyDividerStates(root, component, panes);
         setStateFlag(root, "resized", hasSizedPane);
+        return true;
+    }
+
+    applyDividerStates(root, component, panes) {
+        let dividers = Array.from(root.children).filter((element) => {
+            return element instanceof Element
+                && element.getAttribute("data-ym-role") === "split-pane-divider";
+        });
+        for (let i = 0; i < dividers.length; i++) {
+            let dividerIndex = Number.parseInt(dividers[i].getAttribute("data-ym-divider-index"), 10);
+            let collapsedEdge = this.isCollapsedEdgeDivider(component, panes, dividerIndex);
+            setStateFlag(dividers[i], "collapsed-edge", collapsedEdge);
+            setStateFlag(dividers[i], "disabled", collapsedEdge);
+        }
         return true;
     }
 
