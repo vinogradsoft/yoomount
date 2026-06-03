@@ -4301,14 +4301,14 @@ describe("PlatformBootstrap", () => {
         expect(workspaceSplitComponent).toBeInstanceOf(SplitPane);
         expect(workspaceSplitComponent.getStartComponents()).toContain(workspaceTabsComponent);
         expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
-        expect(previewTabsComponent.getCloseMode()).toBe("locked");
+        expect(previewTabsComponent.getCloseMode()).toBe("closable");
         expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.label)).toEqual([
             "Preview",
             "Notes"
         ]);
         expect(previewTabsComponent.getContextDescriptors().map((descriptor) => descriptor.closable)).toEqual([
-            false,
-            false
+            true,
+            true
         ]);
         let pagePreviewSurfaceComponent = typeof pagePreviewSurface.getComponent === "function"
             ? pagePreviewSurface.getComponent()
