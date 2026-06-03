@@ -165,7 +165,7 @@ export default class InstrumentsTransportAdapter extends ComponentTransportAdapt
 
         let options = {};
         if (Object.prototype.hasOwnProperty.call(data, "sizePx")) {
-            options.sizePx = data.sizePx;
+            options.fallbackSizePx = data.sizePx;
         }
         return component.requestTogglePaneVisibility(paneId, options);
     }

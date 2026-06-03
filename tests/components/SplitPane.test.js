@@ -524,6 +524,39 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneSizePx("left-reveal")).toBe(200);
     });
 
+    it("uses pane visibility fallback size only when no remembered size exists", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0,
+                maxSizePx: 420
+            }, {
+                id: "workspace",
+                minSizePx: 320
+            }]
+        });
+
+        expect(splitPane.setPaneVisibility("left-reveal", true, {
+            fallbackSizePx: 320
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(320);
+
+        expect(splitPane.setPaneSizePx("left-reveal", 180)).toBe(true);
+        expect(splitPane.setPaneVisibility("left-reveal", false)).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(0);
+
+        expect(splitPane.setPaneVisibility("left-reveal", true, {
+            fallbackSizePx: 320
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(180);
+
+        expect(splitPane.setPaneVisibility("left-reveal", true, {
+            sizePx: 320
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(320);
+    });
+
     it("marks collapsed panes in the DOM state contract", () => {
         let splitPane = new SplitPane({
             panes: [{
@@ -609,6 +642,22 @@ describe("SplitPane", () => {
                     paneId: "left-reveal",
                     visible: true,
                     sizePx: 240
+                }
+            }
+        });
+
+        sent.length = 0;
+        expect(splitPane.requestTogglePaneVisibility("left-reveal", {
+            fallbackSizePx: 320
+        })).toBe(true);
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_SET_PANE_VISIBILITY,
+                meta: {
+                    paneId: "left-reveal",
+                    visible: true,
+                    fallbackSizePx: 320
                 }
             }
         });

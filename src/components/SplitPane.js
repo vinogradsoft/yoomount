@@ -442,17 +442,10 @@ export default class SplitPane extends Container {
         return this.setPaneSizePx(adjacentPane.id, null);
     }
 
-    resolvePaneVisibleSizePx(paneId, sizePx = null) {
+    resolveRememberedPaneSizePx(paneId) {
         let normalizedPaneId = normalizeSplitPanePaneId(paneId);
         if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
             return undefined;
-        }
-
-        if (sizePx != null) {
-            let explicitSizePx = this.normalizePaneSizePx(normalizedPaneId, sizePx);
-            return Number.isFinite(explicitSizePx) && explicitSizePx > 0
-                ? explicitSizePx
-                : undefined;
         }
 
         let rememberedSizePx = this.collapsedPaneSizes.get(normalizedPaneId);
@@ -461,6 +454,41 @@ export default class SplitPane extends Container {
             if (Number.isFinite(normalizedRememberedSizePx) && normalizedRememberedSizePx > 0) {
                 return normalizedRememberedSizePx;
             }
+        }
+        return undefined;
+    }
+
+    resolvePaneVisibleSizePx(paneId, sizePx = null, options = {}) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
+            return undefined;
+        }
+
+        let sourceOptions = options != null && typeof options === "object" && !Array.isArray(options)
+            ? options
+            : {};
+        let normalizedSizePx = null;
+        if (sizePx != null) {
+            normalizedSizePx = this.normalizePaneSizePx(normalizedPaneId, sizePx);
+            if (!Number.isFinite(normalizedSizePx) || normalizedSizePx <= 0) {
+                return undefined;
+            }
+        }
+
+        if (sourceOptions.preferRememberedSize === true) {
+            let rememberedSizePx = this.resolveRememberedPaneSizePx(normalizedPaneId);
+            if (typeof rememberedSizePx !== "undefined") {
+                return rememberedSizePx;
+            }
+        }
+
+        if (Number.isFinite(normalizedSizePx)) {
+            return normalizedSizePx;
+        }
+
+        let rememberedSizePx = this.resolveRememberedPaneSizePx(normalizedPaneId);
+        if (typeof rememberedSizePx !== "undefined") {
+            return rememberedSizePx;
         }
 
         let fallbackSizePx = this.normalizePaneSizePx(normalizedPaneId, SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX);
@@ -482,6 +510,8 @@ export default class SplitPane extends Container {
             : {};
         let hasExplicitSize = Object.prototype.hasOwnProperty.call(sourceOptions, "sizePx")
             && sourceOptions.sizePx != null;
+        let hasFallbackSize = Object.prototype.hasOwnProperty.call(sourceOptions, "fallbackSizePx")
+            && sourceOptions.fallbackSizePx != null;
         let currentSizePx = this.getPaneSizePx(normalizedPaneId);
 
         if (visible !== true) {
@@ -506,7 +536,14 @@ export default class SplitPane extends Container {
 
         let visibleSizePx = this.resolvePaneVisibleSizePx(
             normalizedPaneId,
-            hasExplicitSize ? sourceOptions.sizePx : null
+            hasExplicitSize
+                ? sourceOptions.sizePx
+                : hasFallbackSize
+                    ? sourceOptions.fallbackSizePx
+                    : null,
+            {
+                preferRememberedSize: !hasExplicitSize && hasFallbackSize
+            }
         );
         if (typeof visibleSizePx === "undefined") {
             return false;
@@ -761,19 +798,32 @@ export default class SplitPane extends Container {
             : {};
         let hasExplicitSize = Object.prototype.hasOwnProperty.call(sourceOptions, "sizePx")
             && sourceOptions.sizePx != null;
+        let hasFallbackSize = Object.prototype.hasOwnProperty.call(sourceOptions, "fallbackSizePx")
+            && sourceOptions.fallbackSizePx != null;
         let meta = {
             paneId: normalizedPaneId,
             visible: visible === true
         };
-        if (visible === true && (hasExplicitSize || this.isPaneCollapsed(normalizedPaneId))) {
+        if (visible === true && (hasExplicitSize || hasFallbackSize || this.isPaneCollapsed(normalizedPaneId))) {
             let visibleSizePx = this.resolvePaneVisibleSizePx(
                 normalizedPaneId,
-                hasExplicitSize ? sourceOptions.sizePx : null
+                hasExplicitSize
+                    ? sourceOptions.sizePx
+                    : hasFallbackSize
+                        ? sourceOptions.fallbackSizePx
+                        : null,
+                {
+                    preferRememberedSize: !hasExplicitSize && hasFallbackSize
+                }
             );
             if (typeof visibleSizePx === "undefined") {
                 return false;
             }
-            meta.sizePx = visibleSizePx;
+            if (hasFallbackSize && !hasExplicitSize) {
+                meta.fallbackSizePx = visibleSizePx;
+            } else {
+                meta.sizePx = visibleSizePx;
+            }
         }
 
         return this.requestIntent(SPLIT_PANE_SET_PANE_VISIBILITY, meta, () => {
@@ -781,9 +831,9 @@ export default class SplitPane extends Container {
                 return true;
             }
             if (visible === true
-                && hasExplicitSize
-                && Number.isFinite(meta.sizePx)
-                && this.getPaneSizePx(normalizedPaneId) === meta.sizePx) {
+                && (hasExplicitSize || hasFallbackSize)
+                && Number.isFinite(hasExplicitSize ? meta.sizePx : meta.fallbackSizePx)
+                && this.getPaneSizePx(normalizedPaneId) === (hasExplicitSize ? meta.sizePx : meta.fallbackSizePx)) {
                 return true;
             }
             if (visible !== true && !this.isPaneVisible(normalizedPaneId)) {

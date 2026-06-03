@@ -187,6 +187,38 @@ describe("SplitPaneTransportAdapter", () => {
             }
         })).toBe(true);
 
+        expect(splitPane.setPaneSizePx("left-reveal", 140)).toBe(true);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: false
+            }
+        })).toBe(true);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                fallbackSizePx: 320
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(140);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                fallbackSizePx: 320
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(140);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                sizePx: 320
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(320);
+
         expect(setVisibility({
             meta: {
                 paneId: "workspace",
@@ -198,6 +230,13 @@ describe("SplitPaneTransportAdapter", () => {
                 paneId: "left-reveal",
                 visible: true,
                 sizePx: "wide"
+            }
+        })).toBe(false);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                fallbackSizePx: "wide"
             }
         })).toBe(false);
     });

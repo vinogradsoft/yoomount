@@ -571,7 +571,7 @@ describe("Instruments", () => {
         expect(requestSelectItem).not.toHaveBeenCalled();
         expect(instruments.getSelectedItemId()).toBe(null);
         expect(splitPane.requestTogglePaneVisibility).toHaveBeenCalledWith("right-reveal", {
-            sizePx: 320
+            fallbackSizePx: 320
         });
     });
 

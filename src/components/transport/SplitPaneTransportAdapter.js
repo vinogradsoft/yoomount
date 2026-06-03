@@ -194,11 +194,19 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
 
         let hasExplicitSize = Object.prototype.hasOwnProperty.call(payload, "sizePx")
             && payload.sizePx != null;
-        if (visible === true && hasExplicitSize) {
+        let hasFallbackSize = Object.prototype.hasOwnProperty.call(payload, "fallbackSizePx")
+            && payload.fallbackSizePx != null;
+        if (visible === true && (hasExplicitSize || hasFallbackSize)) {
             if (typeof component.resolvePaneVisibleSizePx !== "function") {
                 return false;
             }
-            let normalizedSizePx = component.resolvePaneVisibleSizePx(paneId, payload.sizePx);
+            let normalizedSizePx = component.resolvePaneVisibleSizePx(
+                paneId,
+                hasExplicitSize ? payload.sizePx : payload.fallbackSizePx,
+                {
+                    preferRememberedSize: !hasExplicitSize && hasFallbackSize
+                }
+            );
             if (typeof normalizedSizePx === "undefined") {
                 return false;
             }
@@ -216,7 +224,11 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
         return component.setPaneVisibility(
             paneId,
             visible,
-            hasExplicitSize ? {sizePx: payload.sizePx} : {}
+            hasExplicitSize
+                ? {sizePx: payload.sizePx}
+                : hasFallbackSize
+                    ? {fallbackSizePx: payload.fallbackSizePx}
+                    : {}
         );
     }
 
