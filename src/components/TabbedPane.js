@@ -265,6 +265,8 @@ export default class TabbedPane extends Container {
         this.name = 'TabbedPane';
         this.tabSelectionRequestHandler = this.handleTabSelectionRequest.bind(this);
         this.tabCloseRequestHandler = this.handleTabCloseRequest.bind(this);
+        this.tabMoveToNewGroupRequestHandler = this.handleTabMoveToNewGroupRequest.bind(this);
+        this.tabMoveToNewGroupAvailabilityHandler = this.handleCanMoveTabToNewGroupRequest.bind(this);
         this.selectedModelListener = {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
@@ -356,6 +358,20 @@ export default class TabbedPane extends Container {
             && typeof oldValue.setCloseRequestHandler === "function") {
             oldValue.setCloseRequestHandler(null);
         }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getMoveToNewGroupRequestHandler === "function"
+            && oldValue.getMoveToNewGroupRequestHandler() === this.tabMoveToNewGroupRequestHandler
+            && typeof oldValue.setMoveToNewGroupRequestHandler === "function") {
+            oldValue.setMoveToNewGroupRequestHandler(null);
+        }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getMoveToNewGroupAvailabilityHandler === "function"
+            && oldValue.getMoveToNewGroupAvailabilityHandler() === this.tabMoveToNewGroupAvailabilityHandler
+            && typeof oldValue.setMoveToNewGroupAvailabilityHandler === "function") {
+            oldValue.setMoveToNewGroupAvailabilityHandler(null);
+        }
 
         this.tabContainer = normalized;
         if (this.tabContainer != null && this.tabContainer.getParent() !== this) {
@@ -366,6 +382,12 @@ export default class TabbedPane extends Container {
         }
         if (this.tabContainer != null && typeof this.tabContainer.setCloseRequestHandler === "function") {
             this.tabContainer.setCloseRequestHandler(this.tabCloseRequestHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setMoveToNewGroupRequestHandler === "function") {
+            this.tabContainer.setMoveToNewGroupRequestHandler(this.tabMoveToNewGroupRequestHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setMoveToNewGroupAvailabilityHandler === "function") {
+            this.tabContainer.setMoveToNewGroupAvailabilityHandler(this.tabMoveToNewGroupAvailabilityHandler);
         }
         if (this.tabContainer != null && typeof this.tabContainer.setCloseMode === "function") {
             this.tabContainer.setCloseMode(this.getCloseMode());
@@ -399,6 +421,14 @@ export default class TabbedPane extends Container {
 
     handleTabCloseRequest(tabId) {
         return this.requestCloseContext(tabId);
+    }
+
+    handleTabMoveToNewGroupRequest(tabId, options = {}) {
+        return this.requestMoveContextToNewGroup(tabId, options);
+    }
+
+    handleCanMoveTabToNewGroupRequest(tabId, options = {}) {
+        return this.canMoveContextToNewGroup(tabId, options);
     }
 
     getContentSwitchStrategy() {
@@ -650,6 +680,33 @@ export default class TabbedPane extends Container {
             contextId: contextId,
             toIndex: index
         }, () => this.moveContextToIndex(contextId, index));
+    }
+
+    canMoveContextToNewGroup(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        let descriptor = this.getContextDescriptorById(contextId);
+        let parent = this.getParent();
+        return descriptor != null
+            && descriptor.disabled !== true
+            && parent != null
+            && typeof parent.moveTabbedPaneContextToNewGroup === "function";
+    }
+
+    requestMoveContextToNewGroup(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        if (!this.canMoveContextToNewGroup(contextId, options)) {
+            return false;
+        }
+
+        let parent = this.getParent();
+        let source = options != null && typeof options === "object" ? options : {};
+        let moved = parent.moveTabbedPaneContextToNewGroup(this, contextId, {
+            paneId: source.paneId,
+            pane: source.pane,
+            position: source.position === "before" ? "before" : "after",
+            select: source.select
+        });
+        return moved != null;
     }
 
     requestUpdateContext(reference, patch) {

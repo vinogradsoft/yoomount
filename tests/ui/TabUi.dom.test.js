@@ -4,6 +4,8 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest";
 
 let Tab;
 let TabContainer;
+let TabbedPane;
+let SplitPane;
 
 beforeAll(async () => {
     vi.resetModules();
@@ -11,6 +13,8 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabContainerUI.js");
     ({default: Tab} = await import("../../src/components/Tab.js"));
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
+    ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));
+    ({default: SplitPane} = await import("../../src/components/SplitPane.js"));
 });
 
 afterEach(() => {
@@ -253,6 +257,8 @@ describe("TabContainer UI", () => {
         expect(Array.from(
             popupRoot.querySelectorAll("[data-ym-role=\"menu-item-title\"]")
         ).map((node) => node.textContent)).toEqual([
+            "Переместить в новую группу слева",
+            "Переместить в новую группу справа",
             "Закрыть",
             "Закрыть все вкладки, кроме активной",
             "Закрыть все вкладки",
@@ -262,6 +268,8 @@ describe("TabContainer UI", () => {
             "Закрыть все редакторы только для чтения"
         ]);
 
+        expect(findContextMenuItem("split-left").getAttribute("data-ym-state-disabled")).toBe("true");
+        expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("close-left").getAttribute("data-ym-state-disabled")).toBe(null);
         expect(findContextMenuItem("close-readonly").getAttribute("data-ym-state-disabled")).toBe(null);
 
@@ -272,6 +280,51 @@ describe("TabContainer UI", () => {
         expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
 
         tabContainer.removeFromDocument();
+    });
+
+    it("moves a tab into a new split pane group from the tab context menu", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-a", title: "Alpha"});
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-a").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("split-right").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+
+        let newGroup = splitPane.getPaneComponents("workspace-split")[0];
+        expect(newGroup).toBeInstanceOf(TabbedPane);
+        expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
+        expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
+
+        splitPane.removeFromDocument();
     });
 
     it("disables tab context menu close commands when the container close mode is locked", () => {

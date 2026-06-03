@@ -87,6 +87,8 @@ export default class TabContainer extends Container {
         this.tabHeaderControls = null;
         this.selectionRequestHandler = null;
         this.closeRequestHandler = null;
+        this.moveToNewGroupRequestHandler = null;
+        this.moveToNewGroupAvailabilityHandler = null;
         this.closeMode = TABBED_PANE_DEFAULT_CLOSE_MODE;
         this.init();
     }
@@ -185,6 +187,34 @@ export default class TabContainer extends Container {
 
     getCloseRequestHandler() {
         return this.closeRequestHandler;
+    }
+
+    setMoveToNewGroupRequestHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.moveToNewGroupRequestHandler === normalized) {
+            return false;
+        }
+
+        this.moveToNewGroupRequestHandler = normalized;
+        return true;
+    }
+
+    getMoveToNewGroupRequestHandler() {
+        return this.moveToNewGroupRequestHandler;
+    }
+
+    setMoveToNewGroupAvailabilityHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.moveToNewGroupAvailabilityHandler === normalized) {
+            return false;
+        }
+
+        this.moveToNewGroupAvailabilityHandler = normalized;
+        return true;
+    }
+
+    getMoveToNewGroupAvailabilityHandler() {
+        return this.moveToNewGroupAvailabilityHandler;
     }
 
     getCloseMode() {
@@ -504,6 +534,23 @@ export default class TabContainer extends Container {
                 .filter(isClosableTabDescriptor)
                 .map(getDescriptorTabId)
         );
+    }
+
+    canMoveTabToNewGroup(tabId, options = {}) {
+        if (this.getTabIndexById(tabId) === -1 || this.isTabDisabled(tabId)) {
+            return false;
+        }
+        if (this.moveToNewGroupAvailabilityHandler != null) {
+            return this.moveToNewGroupAvailabilityHandler(tabId, options) === true;
+        }
+        return this.moveToNewGroupRequestHandler != null;
+    }
+
+    requestMoveTabToNewGroup(tabId, options = {}) {
+        if (!this.canMoveTabToNewGroup(tabId, options) || this.moveToNewGroupRequestHandler == null) {
+            return false;
+        }
+        return this.moveToNewGroupRequestHandler(tabId, options) === true;
     }
 
     selectTabById(tabId) {

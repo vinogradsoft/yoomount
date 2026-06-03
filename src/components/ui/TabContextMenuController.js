@@ -1,6 +1,23 @@
 import MenuItem from "../MenuItem";
 import PopUpMenu from "../PopUpMenu";
 
+const GROUP_ACTIONS = Object.freeze([
+    {
+        command: "split-left",
+        label: "Переместить в новую группу слева",
+        options: {
+            position: "before"
+        }
+    },
+    {
+        command: "split-right",
+        label: "Переместить в новую группу справа",
+        options: {
+            position: "after"
+        }
+    }
+]);
+
 const CLOSE_ACTIONS = Object.freeze([
     {
         command: "close",
@@ -32,10 +49,24 @@ const CLOSE_ACTIONS = Object.freeze([
     }
 ]);
 
+const MENU_ACTIONS = Object.freeze([
+    ...GROUP_ACTIONS,
+    ...CLOSE_ACTIONS
+]);
+
 function getDescriptorTabId(descriptor = null) {
     return descriptor != null && typeof descriptor.contextId === "string" && descriptor.contextId.length > 0
         ? descriptor.contextId
         : null;
+}
+
+function getGroupAction(command) {
+    for (let i = 0; i < GROUP_ACTIONS.length; i++) {
+        if (GROUP_ACTIONS[i].command === command) {
+            return GROUP_ACTIONS[i];
+        }
+    }
+    return null;
 }
 
 function isDescriptorClosable(descriptor = null) {
@@ -85,8 +116,8 @@ export default class TabContextMenuController {
     }
 
     createMenuItems() {
-        for (let i = 0; i < CLOSE_ACTIONS.length; i++) {
-            let action = CLOSE_ACTIONS[i];
+        for (let i = 0; i < MENU_ACTIONS.length; i++) {
+            let action = MENU_ACTIONS[i];
             let item = new MenuItem();
             item.setLabel(action.label);
             item.setActionCommand(action.command);
@@ -285,13 +316,18 @@ export default class TabContextMenuController {
                 ? this.tabContainer.requestCloseReadOnlyTabs()
                 : 0;
         }
+        let groupAction = getGroupAction(command);
+        if (groupAction != null) {
+            return typeof this.tabContainer.requestMoveTabToNewGroup === "function"
+                && this.tabContainer.requestMoveTabToNewGroup(tabId, groupAction.options) ? 1 : 0;
+        }
         return 0;
     }
 
     syncMenuItems(tabId) {
         let state = this.resolveCommandState(tabId);
-        for (let i = 0; i < CLOSE_ACTIONS.length; i++) {
-            let command = CLOSE_ACTIONS[i].command;
+        for (let i = 0; i < MENU_ACTIONS.length; i++) {
+            let command = MENU_ACTIONS[i].command;
             let item = this.items.get(command);
             if (item != null) {
                 item.setEnable(state[command] === true);
@@ -312,6 +348,10 @@ export default class TabContextMenuController {
             : [];
 
         return {
+            "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "before"}),
+            "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
             "close": isDescriptorClosable(current),
             "close-others": closable.some((descriptor) => getDescriptorTabId(descriptor) !== tabId),
             "close-all": closable.length > 0,
