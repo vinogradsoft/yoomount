@@ -314,7 +314,8 @@ Current useful root components expose these public API groups:
   `setCloseMode()`, `getCloseMode()`, `isContextClosable()`,
   `getContextDescriptors()`, `getContextDescriptorById()`,
   `requestSelectContext()`, `requestCloseContext()`,
-  `requestMoveContext()`, `requestUpdateContext()`
+  `requestMoveContext()`, `requestMoveContextToNewGroup()`,
+  `requestMoveContextToAdjacentGroup()`, `requestUpdateContext()`
 - `Palettes`: `getSlotDescriptors()`, `getSlotDescriptorById()`,
   `getSelectedSlotDescriptor()`, `getActivePluginBindingDescriptor()`,
   `requestSelectSlotById()`, `requestToggleSlotSelectionById()`,
@@ -327,7 +328,9 @@ Current useful root components expose these public API groups:
 - `SplitPane`: `getPaneDescriptors()`, `getPaneDescriptor()`,
   `insertPane()`, `removePane()`, `requestSetOrientation()`,
   `requestResizeDivider()`, `requestSetPrimarySizePx()`,
-  `requestInsertPane()`, `requestRemovePane()`
+  `requestInsertPane()`, `requestRemovePane()`,
+  `moveTabbedPaneContextToNewGroup()`,
+  `moveTabbedPaneContextToAdjacentGroup()`
 - `ModalDialog`: `getActionDescriptors()`, `getContentDescriptors()`,
   `getActiveContentComponent()`, `requestOpen()`, `requestClose()`,
   `requestSetContent()`, `requestSelectContent()`,

@@ -405,6 +405,94 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneComponents("alpha")).toEqual([moved.group]);
     });
 
+    it("moves a tabbed pane context into an adjacent existing tab group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left",
+                minSizePx: 120
+            }, {
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let left = new TabbedPane();
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let hosted = new SplitPane();
+
+        left.openContext({contextId: "ctx-left", title: "Left"});
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            dirty: true,
+            content: hosted
+        });
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("left", left);
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        expect(splitPane.canMoveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "before"
+        })).toBe(true);
+
+        let moved = splitPane.moveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "before"
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            sourcePaneId: "workspace",
+            paneId: "left"
+        });
+        expect(moved.group).toBe(left);
+        expect(splitPane.getPaneIds()).toEqual(["left", "workspace", "preview"]);
+        expect(left.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-left", "ctx-a"]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+        expect(left.getContextDescriptorById("ctx-a", {effectiveClosable: false})).toMatchObject({
+            contextId: "ctx-a",
+            label: "Alpha",
+            dirty: true
+        });
+        expect(workspace.getContextComponent("ctx-a")).toBe(null);
+        expect(left.getContextComponent("ctx-a")).toBe(hosted);
+        expect(hosted.getParent()).toBe(left);
+        expect(preview.getParent()).toBe(splitPane);
+    });
+
+    it("removes the source group when moving its last context into an adjacent existing group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-a", title: "Alpha"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let moved = splitPane.moveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved.group).toBe(preview);
+        expect(workspace.getParent()).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["preview"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-preview", "ctx-a"]);
+        expect(splitPane.getPaneComponents("preview")).toEqual([preview]);
+    });
+
     it("does not create tab groups for tabbed panes outside the split pane", () => {
         let splitPane = new SplitPane();
         let foreign = new TabbedPane();
@@ -416,6 +504,9 @@ describe("SplitPane", () => {
         })).toBe(null);
         expect(splitPane.moveTabbedPaneContextToNewGroup(foreign, "ctx-a", {
             paneId: "foreign"
+        })).toBe(null);
+        expect(splitPane.moveTabbedPaneContextToAdjacentGroup(foreign, "ctx-a", {
+            position: "after"
         })).toBe(null);
         expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
     });

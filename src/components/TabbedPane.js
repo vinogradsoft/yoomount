@@ -267,6 +267,8 @@ export default class TabbedPane extends Container {
         this.tabCloseRequestHandler = this.handleTabCloseRequest.bind(this);
         this.tabMoveToNewGroupRequestHandler = this.handleTabMoveToNewGroupRequest.bind(this);
         this.tabMoveToNewGroupAvailabilityHandler = this.handleCanMoveTabToNewGroupRequest.bind(this);
+        this.tabMoveToAdjacentGroupRequestHandler = this.handleTabMoveToAdjacentGroupRequest.bind(this);
+        this.tabMoveToAdjacentGroupAvailabilityHandler = this.handleCanMoveTabToAdjacentGroupRequest.bind(this);
         this.selectedModelListener = {
             stateChanged: this.handleSelectedModelStateChanged.bind(this)
         };
@@ -372,6 +374,20 @@ export default class TabbedPane extends Container {
             && typeof oldValue.setMoveToNewGroupAvailabilityHandler === "function") {
             oldValue.setMoveToNewGroupAvailabilityHandler(null);
         }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getMoveToAdjacentGroupRequestHandler === "function"
+            && oldValue.getMoveToAdjacentGroupRequestHandler() === this.tabMoveToAdjacentGroupRequestHandler
+            && typeof oldValue.setMoveToAdjacentGroupRequestHandler === "function") {
+            oldValue.setMoveToAdjacentGroupRequestHandler(null);
+        }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getMoveToAdjacentGroupAvailabilityHandler === "function"
+            && oldValue.getMoveToAdjacentGroupAvailabilityHandler() === this.tabMoveToAdjacentGroupAvailabilityHandler
+            && typeof oldValue.setMoveToAdjacentGroupAvailabilityHandler === "function") {
+            oldValue.setMoveToAdjacentGroupAvailabilityHandler(null);
+        }
 
         this.tabContainer = normalized;
         if (this.tabContainer != null && this.tabContainer.getParent() !== this) {
@@ -388,6 +404,12 @@ export default class TabbedPane extends Container {
         }
         if (this.tabContainer != null && typeof this.tabContainer.setMoveToNewGroupAvailabilityHandler === "function") {
             this.tabContainer.setMoveToNewGroupAvailabilityHandler(this.tabMoveToNewGroupAvailabilityHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setMoveToAdjacentGroupRequestHandler === "function") {
+            this.tabContainer.setMoveToAdjacentGroupRequestHandler(this.tabMoveToAdjacentGroupRequestHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setMoveToAdjacentGroupAvailabilityHandler === "function") {
+            this.tabContainer.setMoveToAdjacentGroupAvailabilityHandler(this.tabMoveToAdjacentGroupAvailabilityHandler);
         }
         if (this.tabContainer != null && typeof this.tabContainer.setCloseMode === "function") {
             this.tabContainer.setCloseMode(this.getCloseMode());
@@ -429,6 +451,14 @@ export default class TabbedPane extends Container {
 
     handleCanMoveTabToNewGroupRequest(tabId, options = {}) {
         return this.canMoveContextToNewGroup(tabId, options);
+    }
+
+    handleTabMoveToAdjacentGroupRequest(tabId, options = {}) {
+        return this.requestMoveContextToAdjacentGroup(tabId, options);
+    }
+
+    handleCanMoveTabToAdjacentGroupRequest(tabId, options = {}) {
+        return this.canMoveContextToAdjacentGroup(tabId, options);
     }
 
     getContentSwitchStrategy() {
@@ -703,6 +733,32 @@ export default class TabbedPane extends Container {
         let moved = parent.moveTabbedPaneContextToNewGroup(this, contextId, {
             paneId: source.paneId,
             pane: source.pane,
+            position: source.position === "before" ? "before" : "after",
+            select: source.select
+        });
+        return moved != null;
+    }
+
+    canMoveContextToAdjacentGroup(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        let descriptor = this.getContextDescriptorById(contextId);
+        let parent = this.getParent();
+        return descriptor != null
+            && descriptor.disabled !== true
+            && parent != null
+            && typeof parent.canMoveTabbedPaneContextToAdjacentGroup === "function"
+            && parent.canMoveTabbedPaneContextToAdjacentGroup(this, contextId, options);
+    }
+
+    requestMoveContextToAdjacentGroup(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        if (!this.canMoveContextToAdjacentGroup(contextId, options)) {
+            return false;
+        }
+
+        let parent = this.getParent();
+        let source = options != null && typeof options === "object" ? options : {};
+        let moved = parent.moveTabbedPaneContextToAdjacentGroup(this, contextId, {
             position: source.position === "before" ? "before" : "after",
             select: source.select
         });

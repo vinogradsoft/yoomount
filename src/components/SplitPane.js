@@ -199,6 +199,14 @@ export default class SplitPane extends Container {
         return this.tabGroupController.moveContextToNewGroup(tabbedPane, contextReference, options);
     }
 
+    canMoveTabbedPaneContextToAdjacentGroup(tabbedPane, contextReference, options = {}) {
+        return this.tabGroupController.canMoveContextToAdjacentGroup(tabbedPane, contextReference, options);
+    }
+
+    moveTabbedPaneContextToAdjacentGroup(tabbedPane, contextReference, options = {}) {
+        return this.tabGroupController.moveContextToAdjacentGroup(tabbedPane, contextReference, options);
+    }
+
     getName() {
         return this.name;
     }

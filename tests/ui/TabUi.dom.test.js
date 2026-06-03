@@ -257,6 +257,8 @@ describe("TabContainer UI", () => {
         expect(Array.from(
             popupRoot.querySelectorAll("[data-ym-role=\"menu-item-title\"]")
         ).map((node) => node.textContent)).toEqual([
+            "Переместить в группу слева",
+            "Переместить в группу справа",
             "Переместить в новую группу слева",
             "Переместить в новую группу справа",
             "Закрыть",
@@ -268,6 +270,8 @@ describe("TabContainer UI", () => {
             "Закрыть все редакторы только для чтения"
         ]);
 
+        expect(findContextMenuItem("move-to-left-group").getAttribute("data-ym-state-disabled")).toBe("true");
+        expect(findContextMenuItem("move-to-right-group").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("split-left").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("close-left").getAttribute("data-ym-state-disabled")).toBe(null);
@@ -322,6 +326,49 @@ describe("TabContainer UI", () => {
         let newGroup = splitPane.getPaneComponents("workspace-split")[0];
         expect(newGroup).toBeInstanceOf(TabbedPane);
         expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
+        expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
+
+        splitPane.removeFromDocument();
+    });
+
+    it("moves a tab into an existing adjacent split pane group from the tab context menu", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-a", title: "Alpha"});
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-a").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        expect(findContextMenuItem("move-to-left-group").getAttribute("data-ym-state-disabled")).toBe("true");
+        expect(findContextMenuItem("move-to-right-group").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("move-to-right-group").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-preview", "ctx-a"]);
         expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
 
         splitPane.removeFromDocument();

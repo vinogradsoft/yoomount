@@ -1672,6 +1672,10 @@ sender они отправляют `TABBED_PANE_SELECT_TAB`, `TABBED_PANE_CLOSE_
 `setCloseMode("locked")` блокирует user-facing close path для одного экземпляра
 `TabbedPane`; `isContextClosable(contextId)` возвращает effective state с учетом
 этой policy.
+Для IDE-like tab groups `TabbedPane` также делегирует владельцу
+`requestMoveContextToNewGroup()` и `requestMoveContextToAdjacentGroup()`.
+Создание pane-а, выбор соседней группы и удаление пустой группы остаются
+ответственностью root layout component (`SplitPane`), а не `TabContainer` UI.
 
 `Instruments` объявляет `INSTRUMENTS_SELECT_ITEM` и `INSTRUMENTS_MOVE_ITEM` как
 semantic component commands для выбора и перестановки tool items по стабильным
@@ -1763,6 +1767,12 @@ editor задается через `setCellEditor()` и получает context
 `meta.paneId`. При живом drag divider стартует от фактически видимого размера
 pane-а, чтобы изменения соседних layout/panel компонентов не создавали
 невидимый "пустой ход".
+Если pane содержит ровно один `TabbedPane`, `SplitPane` может работать как
+владелец tab group: `moveTabbedPaneContextToNewGroup()` создает соседнюю pane с
+новым `TabbedPane`, а `moveTabbedPaneContextToAdjacentGroup()` переносит
+context в уже существующую соседнюю группу. Если исходная группа после
+переноса стала пустой, `SplitPane` удаляет ее pane; последняя pane layout-а не
+удаляется.
 
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют

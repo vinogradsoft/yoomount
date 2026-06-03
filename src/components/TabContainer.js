@@ -89,6 +89,8 @@ export default class TabContainer extends Container {
         this.closeRequestHandler = null;
         this.moveToNewGroupRequestHandler = null;
         this.moveToNewGroupAvailabilityHandler = null;
+        this.moveToAdjacentGroupRequestHandler = null;
+        this.moveToAdjacentGroupAvailabilityHandler = null;
         this.closeMode = TABBED_PANE_DEFAULT_CLOSE_MODE;
         this.init();
     }
@@ -215,6 +217,34 @@ export default class TabContainer extends Container {
 
     getMoveToNewGroupAvailabilityHandler() {
         return this.moveToNewGroupAvailabilityHandler;
+    }
+
+    setMoveToAdjacentGroupRequestHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.moveToAdjacentGroupRequestHandler === normalized) {
+            return false;
+        }
+
+        this.moveToAdjacentGroupRequestHandler = normalized;
+        return true;
+    }
+
+    getMoveToAdjacentGroupRequestHandler() {
+        return this.moveToAdjacentGroupRequestHandler;
+    }
+
+    setMoveToAdjacentGroupAvailabilityHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.moveToAdjacentGroupAvailabilityHandler === normalized) {
+            return false;
+        }
+
+        this.moveToAdjacentGroupAvailabilityHandler = normalized;
+        return true;
+    }
+
+    getMoveToAdjacentGroupAvailabilityHandler() {
+        return this.moveToAdjacentGroupAvailabilityHandler;
     }
 
     getCloseMode() {
@@ -551,6 +581,23 @@ export default class TabContainer extends Container {
             return false;
         }
         return this.moveToNewGroupRequestHandler(tabId, options) === true;
+    }
+
+    canMoveTabToAdjacentGroup(tabId, options = {}) {
+        if (this.getTabIndexById(tabId) === -1 || this.isTabDisabled(tabId)) {
+            return false;
+        }
+        if (this.moveToAdjacentGroupAvailabilityHandler != null) {
+            return this.moveToAdjacentGroupAvailabilityHandler(tabId, options) === true;
+        }
+        return this.moveToAdjacentGroupRequestHandler != null;
+    }
+
+    requestMoveTabToAdjacentGroup(tabId, options = {}) {
+        if (!this.canMoveTabToAdjacentGroup(tabId, options) || this.moveToAdjacentGroupRequestHandler == null) {
+            return false;
+        }
+        return this.moveToAdjacentGroupRequestHandler(tabId, options) === true;
     }
 
     selectTabById(tabId) {

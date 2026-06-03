@@ -244,6 +244,112 @@ export default class SplitPaneTabGroupController {
         };
     }
 
+    canMoveContextToAdjacentGroup(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        let targetGroup = this.resolveAdjacentGroup(tabbedPane, options);
+        return descriptor != null
+            && descriptor.disabled !== true
+            && targetGroup != null
+            && targetGroup !== tabbedPane
+            && typeof targetGroup.getContextDescriptorById === "function"
+            && targetGroup.getContextDescriptorById(contextId) == null;
+    }
+
+    moveContextToAdjacentGroup(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        let targetGroup = this.resolveAdjacentGroup(tabbedPane, options);
+        if (descriptor == null
+            || targetGroup == null
+            || targetGroup === tabbedPane
+            || typeof targetGroup.getContextDescriptorById !== "function"
+            || targetGroup.getContextDescriptorById(contextId) != null) {
+            return null;
+        }
+
+        let sourcePaneId = this.resolvePaneId(tabbedPane);
+        let sourcePaneIndex = this.splitPane.getPaneIds().indexOf(sourcePaneId);
+        let sourcePaneDescriptor = this.splitPane.getPaneDescriptor(sourcePaneId);
+        let targetPaneId = this.resolvePaneId(targetGroup);
+        let detached = typeof tabbedPane.detachContext === "function"
+            ? tabbedPane.detachContext(contextId, {force: true})
+            : null;
+        if (detached == null) {
+            return null;
+        }
+
+        let openInput = createOpenContextInput(descriptor, detached.content, options);
+        let opened = openInput != null ? targetGroup.openContext(openInput) : null;
+        if (opened == null || opened.contextId == null) {
+            this.restoreDetachedGroup(tabbedPane, sourcePaneId, sourcePaneIndex, sourcePaneDescriptor);
+            this.restoreDetachedContext(tabbedPane, detached);
+            return null;
+        }
+
+        return {
+            group: targetGroup,
+            sourceGroup: tabbedPane,
+            contextId: opened.contextId,
+            sourcePaneId: sourcePaneId,
+            paneId: targetPaneId
+        };
+    }
+
+    resolveAdjacentGroup(tabbedPane, options = {}) {
+        if (!(tabbedPane instanceof TabbedPane) || tabbedPane.getParent() !== this.splitPane) {
+            return null;
+        }
+
+        let sourcePaneId = this.resolvePaneId(tabbedPane);
+        let paneIds = this.splitPane.getPaneIds();
+        let sourcePaneIndex = paneIds.indexOf(sourcePaneId);
+        if (sourcePaneId == null || sourcePaneIndex === -1) {
+            return null;
+        }
+
+        let targetPaneId = normalizeSplitPanePaneId(options != null ? options.paneId : null);
+        if (typeof targetPaneId === "undefined") {
+            let offset = normalizePosition(options != null ? options.position : null) === "before" ? -1 : 1;
+            targetPaneId = paneIds[sourcePaneIndex + offset];
+        }
+        if (typeof targetPaneId !== "string" || targetPaneId === sourcePaneId || !this.splitPane.hasPane(targetPaneId)) {
+            return null;
+        }
+
+        let paneComponents = this.splitPane.getPaneComponents(targetPaneId);
+        let groups = paneComponents.filter((component) => component instanceof TabbedPane);
+        return groups.length === 1 && groups[0].getParent() === this.splitPane
+            ? groups[0]
+            : null;
+    }
+
+    restoreDetachedGroup(tabbedPane, paneId, paneIndex, paneDescriptor = null) {
+        if (!(tabbedPane instanceof TabbedPane) || typeof paneId !== "string") {
+            return false;
+        }
+        if (!this.splitPane.hasPane(paneId)) {
+            let options = paneDescriptor != null && typeof paneDescriptor === "object"
+                ? {
+                    sizePx: paneDescriptor.sizePx,
+                    minSizePx: paneDescriptor.minSizePx,
+                    maxSizePx: paneDescriptor.maxSizePx
+                }
+                : {};
+            if (!this.splitPane.insertPane(paneId, paneIndex, options)) {
+                return false;
+            }
+        }
+        if (tabbedPane.getParent() !== this.splitPane) {
+            this.splitPane.addTo(toSplitPanePaneRole(paneId), tabbedPane);
+        }
+        return true;
+    }
+
     rollbackEmptyGroup(group) {
         let paneId = this.resolvePaneId(group);
         if (paneId == null) {

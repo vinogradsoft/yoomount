@@ -1,7 +1,24 @@
 import MenuItem from "../MenuItem";
 import PopUpMenu from "../PopUpMenu";
 
-const GROUP_ACTIONS = Object.freeze([
+const ADJACENT_GROUP_ACTIONS = Object.freeze([
+    {
+        command: "move-to-left-group",
+        label: "Переместить в группу слева",
+        options: {
+            position: "before"
+        }
+    },
+    {
+        command: "move-to-right-group",
+        label: "Переместить в группу справа",
+        options: {
+            position: "after"
+        }
+    }
+]);
+
+const NEW_GROUP_ACTIONS = Object.freeze([
     {
         command: "split-left",
         label: "Переместить в новую группу слева",
@@ -50,7 +67,8 @@ const CLOSE_ACTIONS = Object.freeze([
 ]);
 
 const MENU_ACTIONS = Object.freeze([
-    ...GROUP_ACTIONS,
+    ...ADJACENT_GROUP_ACTIONS,
+    ...NEW_GROUP_ACTIONS,
     ...CLOSE_ACTIONS
 ]);
 
@@ -61,9 +79,18 @@ function getDescriptorTabId(descriptor = null) {
 }
 
 function getGroupAction(command) {
-    for (let i = 0; i < GROUP_ACTIONS.length; i++) {
-        if (GROUP_ACTIONS[i].command === command) {
-            return GROUP_ACTIONS[i];
+    for (let i = 0; i < NEW_GROUP_ACTIONS.length; i++) {
+        if (NEW_GROUP_ACTIONS[i].command === command) {
+            return NEW_GROUP_ACTIONS[i];
+        }
+    }
+    return null;
+}
+
+function getAdjacentGroupAction(command) {
+    for (let i = 0; i < ADJACENT_GROUP_ACTIONS.length; i++) {
+        if (ADJACENT_GROUP_ACTIONS[i].command === command) {
+            return ADJACENT_GROUP_ACTIONS[i];
         }
     }
     return null;
@@ -316,6 +343,11 @@ export default class TabContextMenuController {
                 ? this.tabContainer.requestCloseReadOnlyTabs()
                 : 0;
         }
+        let adjacentGroupAction = getAdjacentGroupAction(command);
+        if (adjacentGroupAction != null) {
+            return typeof this.tabContainer.requestMoveTabToAdjacentGroup === "function"
+                && this.tabContainer.requestMoveTabToAdjacentGroup(tabId, adjacentGroupAction.options) ? 1 : 0;
+        }
         let groupAction = getGroupAction(command);
         if (groupAction != null) {
             return typeof this.tabContainer.requestMoveTabToNewGroup === "function"
@@ -348,6 +380,10 @@ export default class TabContextMenuController {
             : [];
 
         return {
+            "move-to-left-group": typeof this.tabContainer.canMoveTabToAdjacentGroup === "function"
+                && this.tabContainer.canMoveTabToAdjacentGroup(tabId, {position: "before"}),
+            "move-to-right-group": typeof this.tabContainer.canMoveTabToAdjacentGroup === "function"
+                && this.tabContainer.canMoveTabToAdjacentGroup(tabId, {position: "after"}),
             "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "before"}),
             "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
