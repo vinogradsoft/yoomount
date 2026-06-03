@@ -14,6 +14,7 @@ const REQUEST_SAVE = "DEV_MONACO_REQUEST_SAVE";
 const SAVE_REQUESTED = "DEV_MARKDOWN_SAVE_REQUESTED";
 const READY = "DEV_MONACO_READY";
 const CONTENT_CHANGED = "DEV_MONACO_CONTENT_CHANGED";
+const TRANSPARENT_THEME = "yoomount-transparent-dark";
 
 const INITIAL_MARKDOWN = [
     "# Monaco smoke",
@@ -29,6 +30,7 @@ const INITIAL_MARKDOWN = [
 ].join("\n");
 
 let workerEnvironmentInstalled = false;
+let transparentThemeInstalled = false;
 
 function installWorkerEnvironment() {
     if (workerEnvironmentInstalled || typeof self === "undefined") {
@@ -44,6 +46,27 @@ function installWorkerEnvironment() {
             );
         }
     };
+}
+
+function installTransparentTheme() {
+    if (transparentThemeInstalled) {
+        return;
+    }
+
+    monaco.editor.defineTheme(TRANSPARENT_THEME, {
+        base: "vs-dark",
+        inherit: true,
+        rules: [],
+        colors: {
+            "editor.background": "#00000000",
+            "editorGutter.background": "#00000000",
+            "editorLineHighlightBackground": "#00000000",
+            "editorLineHighlightBorder": "#00000000",
+            "editorStickyScroll.background": "#00000000",
+            "minimap.background": "#00000000"
+        }
+    });
+    transparentThemeInstalled = true;
 }
 
 function resolveEditorElement(context = null) {
@@ -199,13 +222,14 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
 
     onMount(element, context) {
         installWorkerEnvironment();
+        installTransparentTheme();
         this.applyOwnerContext(context);
         this.installNativeTextDropHandler(element);
 
         this.model = this.createEditorModel(this.value);
         this.editor = monaco.editor.create(element, {
             model: this.model,
-            theme: "vs-dark",
+            theme: TRANSPARENT_THEME,
             minimap: {
                 enabled: false
             },
