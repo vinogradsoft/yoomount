@@ -4375,6 +4375,14 @@ describe("PlatformBootstrap", () => {
                 tabId: "missing"
             }
         })).not.toThrow();
+        expect(() => bus.getMessageRouter().dispatch({
+            name: SPLIT_PANE_REMOVE_PANE,
+            family: "command",
+            room: "workspace.layout.split",
+            payload: {
+                paneId: "missing"
+            }
+        })).not.toThrow();
     });
 
     it("registers TabbedPane state content components as runtime plugins", () => {

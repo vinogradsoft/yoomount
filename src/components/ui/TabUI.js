@@ -135,6 +135,9 @@ export default class TabUI extends ToolUI {
     }
 
     actionPerformed(event) {
+        event.preventDefault();
+        event.stopPropagation();
+
         let component = event.data.component;
         if (!component.isEnable()) {
             return;
