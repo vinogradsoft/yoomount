@@ -555,6 +555,69 @@ describe("TabbedPane", () => {
         expect(tabbedPane.isContextClosable("ctx-b")).toBe(false);
     });
 
+    it("closes context groups through the public closable policy", () => {
+        let createTabbedPane = () => {
+            let tabbedPane = new TabbedPane();
+            tabbedPane.openContext({
+                contextId: "ctx-a",
+                title: "Alpha",
+                select: false
+            });
+            tabbedPane.openContext({
+                contextId: "ctx-b",
+                title: "Beta",
+                dirty: true,
+                select: false
+            });
+            tabbedPane.openContext({
+                contextId: "ctx-c",
+                title: "Charlie",
+                closable: false,
+                select: false
+            });
+            tabbedPane.openContext({
+                contextId: "ctx-d",
+                title: "Delta",
+                contextData: {
+                    readOnly: true
+                },
+                select: false
+            });
+            return tabbedPane;
+        };
+
+        let tabbedPane = createTabbedPane();
+        expect(tabbedPane.requestCloseOtherContexts("ctx-b")).toBe(2);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-b",
+            "ctx-c"
+        ]);
+
+        tabbedPane = createTabbedPane();
+        expect(tabbedPane.requestCloseUnmodifiedContexts()).toBe(2);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-b",
+            "ctx-c"
+        ]);
+
+        tabbedPane = createTabbedPane();
+        expect(tabbedPane.requestCloseContextsLeftOf("ctx-d")).toBe(2);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-c",
+            "ctx-d"
+        ]);
+
+        tabbedPane = createTabbedPane();
+        expect(tabbedPane.requestCloseReadOnlyContexts()).toBe(1);
+        expect(tabbedPane.hasContext("ctx-d")).toBe(false);
+        expect(tabbedPane.hasContext("ctx-c")).toBe(true);
+
+        tabbedPane = createTabbedPane();
+        tabbedPane.setCloseMode(TABBED_PANE_CLOSE_MODE_LOCKED);
+        expect(tabbedPane.requestCloseAllContexts()).toBe(0);
+        expect(tabbedPane.getContextDescriptors()).toHaveLength(4);
+    });
+
     it("publishes an active context changed fact after successful selection", () => {
         let tabbedPane = new TabbedPane();
         let sent = [];

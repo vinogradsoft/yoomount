@@ -2384,6 +2384,10 @@ body {
   outline: none;
 }
 
+.studio-popup[data-ym-tab-context-menu="true"] {
+  min-width: 286px;
+}
+
 .studio-popup__item {
   display: flex;
   align-items: center;
@@ -2393,10 +2397,20 @@ body {
   cursor: pointer;
 }
 
+.studio-popup__item[data-ym-state-disabled] {
+  color: var(--text-grey);
+  cursor: default;
+  opacity: 0.54;
+}
+
 .studio-popup__item:hover,
 .studio-popup__item--selected,
 .studio-popup__item[data-ym-state-selected] {
   background: var(--bg-hover)
+}
+
+.studio-popup__item[data-ym-state-disabled]:hover {
+  background: transparent;
 }
 
 .studio-popup__item:focus {

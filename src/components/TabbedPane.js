@@ -189,6 +189,28 @@ function createOpenContextInputFromState(contextState = null, content = null) {
     return input;
 }
 
+function getDescriptorContextId(descriptor = null) {
+    return descriptor != null && typeof descriptor.contextId === "string" && descriptor.contextId.length > 0
+        ? descriptor.contextId
+        : null;
+}
+
+function isClosableContextDescriptor(descriptor = null) {
+    return descriptor != null && descriptor.closable !== false && descriptor.disabled !== true;
+}
+
+function isReadOnlyContextDescriptor(descriptor = null) {
+    if (descriptor == null) {
+        return false;
+    }
+    if (descriptor.readOnly === true) {
+        return true;
+    }
+    return descriptor.contextData != null
+        && typeof descriptor.contextData === "object"
+        && descriptor.contextData.readOnly === true;
+}
+
 function assertContentHostContract(contentHost) {
     let methods = [
         "sync",
@@ -509,6 +531,97 @@ export default class TabbedPane extends Container {
         return this.requestIntent(TABBED_PANE_CLOSE_TAB, {
             contextId: contextId
         }, () => this.closeContext(contextId));
+    }
+
+    requestCloseContexts(references = []) {
+        let input = Array.isArray(references) ? references : [references];
+        let closedCount = 0;
+        let visited = new Set();
+
+        for (let i = 0; i < input.length; i++) {
+            let contextId = this.resolveContextId(input[i]);
+            if (contextId == null || visited.has(contextId)) {
+                continue;
+            }
+            visited.add(contextId);
+
+            if (this.requestCloseContext(contextId)) {
+                closedCount++;
+            }
+        }
+
+        return closedCount;
+    }
+
+    requestCloseOtherContexts(reference) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null) {
+            return 0;
+        }
+
+        return this.requestCloseContexts(
+            this.getContextDescriptors()
+                .filter((descriptor) => getDescriptorContextId(descriptor) !== contextId)
+                .filter(isClosableContextDescriptor)
+                .map(getDescriptorContextId)
+        );
+    }
+
+    requestCloseAllContexts() {
+        return this.requestCloseContexts(
+            this.getContextDescriptors()
+                .filter(isClosableContextDescriptor)
+                .map(getDescriptorContextId)
+        );
+    }
+
+    requestCloseUnmodifiedContexts() {
+        return this.requestCloseContexts(
+            this.getContextDescriptors()
+                .filter(isClosableContextDescriptor)
+                .filter((descriptor) => descriptor.dirty !== true)
+                .map(getDescriptorContextId)
+        );
+    }
+
+    requestCloseContextsLeftOf(reference) {
+        return this.requestCloseContextsAround(reference, "left");
+    }
+
+    requestCloseContextsRightOf(reference) {
+        return this.requestCloseContextsAround(reference, "right");
+    }
+
+    requestCloseReadOnlyContexts() {
+        return this.requestCloseContexts(
+            this.getContextDescriptors()
+                .filter(isClosableContextDescriptor)
+                .filter(isReadOnlyContextDescriptor)
+                .map(getDescriptorContextId)
+        );
+    }
+
+    requestCloseContextsAround(reference, direction) {
+        let contextId = this.resolveContextId(reference);
+        if (contextId == null) {
+            return 0;
+        }
+
+        let descriptors = this.getContextDescriptors();
+        let index = descriptors.findIndex((descriptor) => getDescriptorContextId(descriptor) === contextId);
+        if (index === -1) {
+            return 0;
+        }
+
+        let slice = direction === "right"
+            ? descriptors.slice(index + 1)
+            : descriptors.slice(0, index);
+
+        return this.requestCloseContexts(
+            slice
+                .filter(isClosableContextDescriptor)
+                .map(getDescriptorContextId)
+        );
     }
 
     requestMoveContext(sourceReference, targetReference, position = "before") {

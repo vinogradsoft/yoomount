@@ -30,6 +30,10 @@ function findTabElement(root, contextId) {
         .find((element) => element.getAttribute("data-ym-context-id") === contextId) || null;
 }
 
+function findContextMenuItem(command) {
+    return document.querySelector("[data-ym-tab-context-menu-command=\"" + command + "\"]");
+}
+
 describe("Tab UI", () => {
 
     it("renders label, icon and state flags into the actual tab template", () => {
@@ -201,6 +205,102 @@ describe("TabContainer UI", () => {
         expect(firstTab.id).not.toBe(secondTab.id);
         expect(firstTab.getAttribute("data-ym-context-id")).toBe("notes");
         expect(secondTab.getAttribute("data-ym-context-id")).toBe("notes");
+    });
+
+    it("opens a tab context menu and routes close commands through the container request API", () => {
+        let tabContainer = new TabContainer();
+        let closeRequests = [];
+
+        appendRoot(tabContainer);
+
+        tabContainer.addTab({id: "ctx-a", title: "Alpha", select: false});
+        tabContainer.addTab({id: "ctx-b", title: "Beta", dirty: true});
+        tabContainer.addTab({id: "ctx-c", title: "Charlie", closable: false, select: false});
+        tabContainer.addTab({
+            id: "ctx-d",
+            title: "Delta",
+            contextData: {
+                readOnly: true
+            },
+            select: false
+        });
+        tabContainer.setCloseRequestHandler((tabId) => {
+            closeRequests.push(tabId);
+            return tabContainer.removeTabById(tabId) != null;
+        });
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = tabContainer.getHtml().get();
+        let event = new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        });
+        findTabElement(root, "ctx-b").dispatchEvent(event);
+
+        let popupRoot = document.querySelector("[data-ym-tab-context-menu=\"true\"]");
+        expect(event.defaultPrevented).toBe(true);
+        expect(popupRoot).not.toBe(null);
+        expect(Array.from(
+            popupRoot.querySelectorAll("[data-ym-role=\"menu-item-title\"]")
+        ).map((node) => node.textContent)).toEqual([
+            "Закрыть",
+            "Закрыть все вкладки, кроме активной",
+            "Закрыть все вкладки",
+            "Закрыть все неизмененные вкладки",
+            "Закрыть вкладки слева",
+            "Закрыть вкладки справа",
+            "Закрыть все редакторы только для чтения"
+        ]);
+
+        expect(findContextMenuItem("close-left").getAttribute("data-ym-state-disabled")).toBe(null);
+        expect(findContextMenuItem("close-readonly").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("close-left").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(closeRequests).toEqual(["ctx-a"]);
+        expect(tabContainer.hasTab("ctx-a")).toBe(false);
+        expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
+
+        tabContainer.removeFromDocument();
+    });
+
+    it("disables tab context menu close commands when the container close mode is locked", () => {
+        let tabContainer = new TabContainer();
+        let closeRequests = [];
+
+        appendRoot(tabContainer);
+
+        tabContainer.addTab({id: "ctx-a", title: "Alpha"});
+        tabContainer.addTab({id: "ctx-b", title: "Beta", select: false});
+        tabContainer.setCloseRequestHandler((tabId) => {
+            closeRequests.push(tabId);
+            return true;
+        });
+        tabContainer.setCloseMode("locked");
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = tabContainer.getHtml().get();
+        findTabElement(root, "ctx-a").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        let popupRoot = document.querySelector("[data-ym-tab-context-menu=\"true\"]");
+        expect(popupRoot).not.toBe(null);
+        expect(Array.from(
+            popupRoot.querySelectorAll("[data-ym-tab-context-menu-item=\"true\"]")
+        ).every((element) => element.getAttribute("data-ym-state-disabled") === "true")).toBe(true);
+
+        findContextMenuItem("close").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        expect(closeRequests).toEqual([]);
+
+        tabContainer.removeFromDocument();
     });
 
 });

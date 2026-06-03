@@ -55,6 +55,28 @@ function resolveTabContextId(tab = null) {
         : null;
 }
 
+function getDescriptorTabId(descriptor = null) {
+    return descriptor != null && typeof descriptor.contextId === "string" && descriptor.contextId.length > 0
+        ? descriptor.contextId
+        : null;
+}
+
+function isClosableTabDescriptor(descriptor = null) {
+    return descriptor != null && descriptor.closable !== false && descriptor.disabled !== true;
+}
+
+function isReadOnlyTabDescriptor(descriptor = null) {
+    if (descriptor == null) {
+        return false;
+    }
+    if (descriptor.readOnly === true) {
+        return true;
+    }
+    return descriptor.contextData != null
+        && typeof descriptor.contextData === "object"
+        && descriptor.contextData.readOnly === true;
+}
+
 export default class TabContainer extends Container {
 
     constructor() {
@@ -397,6 +419,93 @@ export default class TabContainer extends Container {
         return this.removeTabById(tabId) != null;
     }
 
+    requestCloseTabsByIds(tabIds = []) {
+        let ids = Array.isArray(tabIds) ? tabIds : [tabIds];
+        let closedCount = 0;
+        let visited = new Set();
+
+        for (let i = 0; i < ids.length; i++) {
+            let tabId = typeof ids[i] === "string" && ids[i].length > 0
+                ? ids[i]
+                : getDescriptorTabId(ids[i]);
+            if (tabId == null || visited.has(tabId)) {
+                continue;
+            }
+            visited.add(tabId);
+
+            if (this.requestCloseTabById(tabId)) {
+                closedCount++;
+            }
+        }
+
+        return closedCount;
+    }
+
+    requestCloseOtherTabs(tabId) {
+        if (this.getTabIndexById(tabId) === -1) {
+            return 0;
+        }
+
+        return this.requestCloseTabsByIds(
+            this.getTabDescriptors()
+                .filter((descriptor) => getDescriptorTabId(descriptor) !== tabId)
+                .filter(isClosableTabDescriptor)
+                .map(getDescriptorTabId)
+        );
+    }
+
+    requestCloseAllTabs() {
+        return this.requestCloseTabsByIds(
+            this.getTabDescriptors()
+                .filter(isClosableTabDescriptor)
+                .map(getDescriptorTabId)
+        );
+    }
+
+    requestCloseUnmodifiedTabs() {
+        return this.requestCloseTabsByIds(
+            this.getTabDescriptors()
+                .filter(isClosableTabDescriptor)
+                .filter((descriptor) => descriptor.dirty !== true)
+                .map(getDescriptorTabId)
+        );
+    }
+
+    requestCloseTabsLeftOf(tabId) {
+        return this.requestCloseTabsAround(tabId, "left");
+    }
+
+    requestCloseTabsRightOf(tabId) {
+        return this.requestCloseTabsAround(tabId, "right");
+    }
+
+    requestCloseReadOnlyTabs() {
+        return this.requestCloseTabsByIds(
+            this.getTabDescriptors()
+                .filter(isClosableTabDescriptor)
+                .filter(isReadOnlyTabDescriptor)
+                .map(getDescriptorTabId)
+        );
+    }
+
+    requestCloseTabsAround(tabId, direction) {
+        let index = this.getTabIndexById(tabId);
+        if (index === -1) {
+            return 0;
+        }
+
+        let descriptors = this.getTabDescriptors();
+        let slice = direction === "right"
+            ? descriptors.slice(index + 1)
+            : descriptors.slice(0, index);
+
+        return this.requestCloseTabsByIds(
+            slice
+                .filter(isClosableTabDescriptor)
+                .map(getDescriptorTabId)
+        );
+    }
+
     selectTabById(tabId) {
         let index = this.getTabIndexById(tabId);
         if (index === -1) {
@@ -465,7 +574,7 @@ export default class TabContainer extends Container {
         return tabs.map((tab) => {
             let contextId = this.getTabContextId(tab);
             let tabClosable = typeof tab.isClosable === "function" ? tab.isClosable() : true;
-            return {
+            let descriptor = {
                 contextId: contextId,
                 label: tab.getLabel(),
                 icon: tab.getIcon(),
@@ -476,6 +585,10 @@ export default class TabContainer extends Container {
                 tooltip: typeof tab.getTooltipText === "function" ? tab.getTooltipText() : null,
                 contextData: typeof tab.getContextData === "function" ? tab.getContextData() : {}
             };
+            if (descriptor.contextData.readOnly === true) {
+                descriptor.readOnly = true;
+            }
+            return descriptor;
         });
     }
 

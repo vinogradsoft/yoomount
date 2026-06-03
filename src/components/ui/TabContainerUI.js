@@ -1,5 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/tab-container-container.html";
+import TabContextMenuController from "./TabContextMenuController";
 import TabOverflowController from "./TabOverflowController";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
@@ -23,6 +24,7 @@ export default class TabContainerUI extends ComponentUI {
     constructor() {
         super();
         this.overflowControllers = new WeakMap();
+        this.contextMenuControllers = new WeakMap();
     }
 
     static createUi(component) {
@@ -62,9 +64,11 @@ export default class TabContainerUI extends ComponentUI {
     htmlInserted(component) {
         super.htmlInserted(component);
         this.installOverflowController(component);
+        this.installContextMenuController(component);
     }
 
     htmlRemoved(component) {
+        this.uninstallContextMenuController(component);
         this.uninstallOverflowController(component);
         super.htmlRemoved(component);
     }
@@ -137,6 +141,7 @@ export default class TabContainerUI extends ComponentUI {
 
         this.syncHeaderControls(component);
         this.refreshOverflowController(component);
+        this.refreshContextMenuController(component);
     }
 
     syncHeaderControls(component) {
@@ -185,6 +190,36 @@ export default class TabContainerUI extends ComponentUI {
 
         controller.destroy();
         this.overflowControllers.delete(component);
+    }
+
+    installContextMenuController(component) {
+        this.uninstallContextMenuController(component);
+
+        let rootElement = document.getElementById(component.getId());
+        if (!(rootElement instanceof Element)) {
+            return;
+        }
+
+        let controller = new TabContextMenuController(component);
+        controller.attach(rootElement);
+        this.contextMenuControllers.set(component, controller);
+    }
+
+    refreshContextMenuController(component) {
+        let controller = this.contextMenuControllers.get(component);
+        if (controller != null) {
+            controller.refresh();
+        }
+    }
+
+    uninstallContextMenuController(component) {
+        let controller = this.contextMenuControllers.get(component);
+        if (controller == null) {
+            return;
+        }
+
+        controller.destroy();
+        this.contextMenuControllers.delete(component);
     }
 
 }

@@ -1,0 +1,365 @@
+import MenuItem from "../MenuItem";
+import PopUpMenu from "../PopUpMenu";
+
+const CLOSE_ACTIONS = Object.freeze([
+    {
+        command: "close",
+        label: "Закрыть"
+    },
+    {
+        command: "close-others",
+        label: "Закрыть все вкладки, кроме активной"
+    },
+    {
+        command: "close-all",
+        label: "Закрыть все вкладки"
+    },
+    {
+        command: "close-unmodified",
+        label: "Закрыть все неизмененные вкладки"
+    },
+    {
+        command: "close-left",
+        label: "Закрыть вкладки слева"
+    },
+    {
+        command: "close-right",
+        label: "Закрыть вкладки справа"
+    },
+    {
+        command: "close-readonly",
+        label: "Закрыть все редакторы только для чтения"
+    }
+]);
+
+function getDescriptorTabId(descriptor = null) {
+    return descriptor != null && typeof descriptor.contextId === "string" && descriptor.contextId.length > 0
+        ? descriptor.contextId
+        : null;
+}
+
+function isDescriptorClosable(descriptor = null) {
+    return descriptor != null && descriptor.closable !== false && descriptor.disabled !== true;
+}
+
+function isDescriptorReadOnly(descriptor = null) {
+    if (descriptor == null) {
+        return false;
+    }
+    if (descriptor.readOnly === true) {
+        return true;
+    }
+    return descriptor.contextData != null
+        && typeof descriptor.contextData === "object"
+        && descriptor.contextData.readOnly === true;
+}
+
+export default class TabContextMenuController {
+
+    constructor(tabContainer) {
+        this.tabContainer = tabContainer;
+        this.rootElement = null;
+        this.tabsListElement = null;
+        this.activeTabId = null;
+        this.popupMenu = this.createPopupMenu();
+        this.items = new Map();
+        this.itemActionHandler = {
+            actionPerformed: this.handleItemAction.bind(this)
+        };
+        this.handleContextMenu = this.handleContextMenu.bind(this);
+        this.handleDocumentPointerDown = this.handleDocumentPointerDown.bind(this);
+        this.handleDocumentKeyDown = this.handleDocumentKeyDown.bind(this);
+        this.handleWindowBlur = this.handleWindowBlur.bind(this);
+
+        this.createMenuItems();
+    }
+
+    createPopupMenu() {
+        let popupMenu = new PopUpMenu();
+        let element = this.resolvePopupElement(popupMenu);
+        if (element instanceof Element) {
+            element.setAttribute("tabindex", "-1");
+            element.setAttribute("data-ym-tab-context-menu", "true");
+        }
+        return popupMenu;
+    }
+
+    createMenuItems() {
+        for (let i = 0; i < CLOSE_ACTIONS.length; i++) {
+            let action = CLOSE_ACTIONS[i];
+            let item = new MenuItem();
+            item.setLabel(action.label);
+            item.setActionCommand(action.command);
+            item.addActionListener(this.itemActionHandler);
+            this.markMenuItem(item, action.command);
+            this.popupMenu.add(item);
+            this.items.set(action.command, item);
+        }
+    }
+
+    markMenuItem(item, command) {
+        let html = item != null && typeof item.getHtml === "function"
+            ? item.getHtml()
+            : null;
+        let element = html != null && typeof html.get === "function"
+            ? html.get()
+            : null;
+        if (!(element instanceof Element)) {
+            return false;
+        }
+
+        element.setAttribute("data-ym-tab-context-menu-item", "true");
+        element.setAttribute("data-ym-tab-context-menu-command", command);
+        return true;
+    }
+
+    attach(rootElement) {
+        if (!(rootElement instanceof Element)) {
+            return false;
+        }
+
+        this.rootElement = rootElement;
+        this.tabsListElement = rootElement.querySelector('[data-ym-role="tabs-list"]');
+        if (!(this.tabsListElement instanceof Element)) {
+            this.rootElement = null;
+            return false;
+        }
+
+        this.tabsListElement.addEventListener("contextmenu", this.handleContextMenu);
+        return true;
+    }
+
+    destroy() {
+        this.hide();
+        if (this.tabsListElement instanceof Element) {
+            this.tabsListElement.removeEventListener("contextmenu", this.handleContextMenu);
+        }
+
+        for (let item of this.items.values()) {
+            item.removeActionListener(this.itemActionHandler);
+            this.popupMenu.removeComponent(item);
+        }
+
+        this.items.clear();
+        this.rootElement = null;
+        this.tabsListElement = null;
+        this.activeTabId = null;
+    }
+
+    refresh() {
+        if (this.popupMenu.isVisible()) {
+            this.syncMenuItems(this.activeTabId);
+        }
+    }
+
+    handleContextMenu(event) {
+        let tabElement = event.target instanceof Element
+            ? event.target.closest('[data-ym-role="tab-root"]')
+            : null;
+        if (!(tabElement instanceof Element) || !(this.tabsListElement instanceof Element)) {
+            return;
+        }
+        if (!this.tabsListElement.contains(tabElement)) {
+            return;
+        }
+
+        let tabId = tabElement.getAttribute("data-ym-context-id");
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (typeof this.tabContainer.isTabDisabled !== "function" || !this.tabContainer.isTabDisabled(tabId)) {
+            if (typeof this.tabContainer.requestSelectTabById === "function") {
+                this.tabContainer.requestSelectTabById(tabId);
+            }
+        }
+
+        this.activeTabId = tabId;
+        this.syncMenuItems(tabId);
+        this.show(event.clientX, event.clientY);
+    }
+
+    show(clientX, clientY) {
+        this.popupMenu.setLocation(clientX, clientY);
+        this.popupMenu.setVisible(true);
+        this.bindCloseListeners();
+        this.clampToViewport(clientX, clientY);
+
+        let popupElement = this.resolvePopupElement();
+        if (popupElement instanceof Element && typeof popupElement.focus === "function") {
+            popupElement.focus();
+        }
+    }
+
+    hide() {
+        this.unbindCloseListeners();
+        this.popupMenu.setVisible(false);
+        this.activeTabId = null;
+    }
+
+    bindCloseListeners() {
+        document.addEventListener("pointerdown", this.handleDocumentPointerDown, true);
+        document.addEventListener("mousedown", this.handleDocumentPointerDown, true);
+        document.addEventListener("keydown", this.handleDocumentKeyDown, true);
+        window.addEventListener("blur", this.handleWindowBlur);
+    }
+
+    unbindCloseListeners() {
+        document.removeEventListener("pointerdown", this.handleDocumentPointerDown, true);
+        document.removeEventListener("mousedown", this.handleDocumentPointerDown, true);
+        document.removeEventListener("keydown", this.handleDocumentKeyDown, true);
+        window.removeEventListener("blur", this.handleWindowBlur);
+    }
+
+    handleDocumentPointerDown(event) {
+        let target = event.target instanceof Element ? event.target : null;
+        let popupElement = this.resolvePopupElement();
+        if (popupElement instanceof Element && target instanceof Element && popupElement.contains(target)) {
+            return;
+        }
+
+        this.hide();
+    }
+
+    handleDocumentKeyDown(event) {
+        if (event.key === "Escape") {
+            event.preventDefault();
+            this.hide();
+        }
+    }
+
+    handleWindowBlur() {
+        this.hide();
+    }
+
+    handleItemAction(actionEvent) {
+        if (actionEvent == null || typeof actionEvent.getActionCommand !== "function") {
+            return;
+        }
+
+        let command = actionEvent.getActionCommand();
+        let tabId = this.activeTabId;
+        this.hide();
+        this.executeCommand(command, tabId);
+    }
+
+    executeCommand(command, tabId) {
+        if (typeof tabId !== "string" || tabId.length < 1) {
+            return 0;
+        }
+
+        if (command === "close") {
+            return typeof this.tabContainer.requestCloseTabById === "function"
+                && this.tabContainer.requestCloseTabById(tabId) ? 1 : 0;
+        }
+        if (command === "close-others") {
+            return typeof this.tabContainer.requestCloseOtherTabs === "function"
+                ? this.tabContainer.requestCloseOtherTabs(tabId)
+                : 0;
+        }
+        if (command === "close-all") {
+            return typeof this.tabContainer.requestCloseAllTabs === "function"
+                ? this.tabContainer.requestCloseAllTabs()
+                : 0;
+        }
+        if (command === "close-unmodified") {
+            return typeof this.tabContainer.requestCloseUnmodifiedTabs === "function"
+                ? this.tabContainer.requestCloseUnmodifiedTabs()
+                : 0;
+        }
+        if (command === "close-left") {
+            return typeof this.tabContainer.requestCloseTabsLeftOf === "function"
+                ? this.tabContainer.requestCloseTabsLeftOf(tabId)
+                : 0;
+        }
+        if (command === "close-right") {
+            return typeof this.tabContainer.requestCloseTabsRightOf === "function"
+                ? this.tabContainer.requestCloseTabsRightOf(tabId)
+                : 0;
+        }
+        if (command === "close-readonly") {
+            return typeof this.tabContainer.requestCloseReadOnlyTabs === "function"
+                ? this.tabContainer.requestCloseReadOnlyTabs()
+                : 0;
+        }
+        return 0;
+    }
+
+    syncMenuItems(tabId) {
+        let state = this.resolveCommandState(tabId);
+        for (let i = 0; i < CLOSE_ACTIONS.length; i++) {
+            let command = CLOSE_ACTIONS[i].command;
+            let item = this.items.get(command);
+            if (item != null) {
+                item.setEnable(state[command] === true);
+            }
+        }
+    }
+
+    resolveCommandState(tabId) {
+        let descriptors = typeof this.tabContainer.getTabDescriptors === "function"
+            ? this.tabContainer.getTabDescriptors()
+            : [];
+        let index = Array.isArray(descriptors)
+            ? descriptors.findIndex((descriptor) => getDescriptorTabId(descriptor) === tabId)
+            : -1;
+        let current = index === -1 ? null : descriptors[index];
+        let closable = Array.isArray(descriptors)
+            ? descriptors.filter(isDescriptorClosable)
+            : [];
+
+        return {
+            "close": isDescriptorClosable(current),
+            "close-others": closable.some((descriptor) => getDescriptorTabId(descriptor) !== tabId),
+            "close-all": closable.length > 0,
+            "close-unmodified": closable.some((descriptor) => descriptor.dirty !== true),
+            "close-left": index > 0 && descriptors.slice(0, index).some(isDescriptorClosable),
+            "close-right": index !== -1 && descriptors.slice(index + 1).some(isDescriptorClosable),
+            "close-readonly": closable.some(isDescriptorReadOnly)
+        };
+    }
+
+    clampToViewport(preferredX, preferredY) {
+        let popupElement = this.resolvePopupElement();
+        if (!(popupElement instanceof Element)) {
+            return false;
+        }
+
+        let rect = popupElement.getBoundingClientRect();
+        let viewportWidth = typeof window.innerWidth === "number" ? window.innerWidth : 0;
+        let viewportHeight = typeof window.innerHeight === "number" ? window.innerHeight : 0;
+        let x = preferredX;
+        let y = preferredY;
+
+        if (viewportWidth > 0 && rect.width > 0) {
+            x = Math.max(0, Math.min(preferredX, viewportWidth - rect.width - 4));
+        }
+        if (viewportHeight > 0 && rect.height > 0) {
+            y = Math.max(0, Math.min(preferredY, viewportHeight - rect.height - 4));
+        }
+
+        if (x !== preferredX || y !== preferredY) {
+            this.popupMenu.setLocation(x, y);
+        }
+        return true;
+    }
+
+    resolvePopupElement(popupMenu = this.popupMenu) {
+        let popupHtml = popupMenu != null && typeof popupMenu.getHtml === "function"
+            ? popupMenu.getHtml()
+            : null;
+        let popupElement = popupHtml != null && typeof popupHtml.get === "function"
+            ? popupHtml.get()
+            : null;
+        if (popupElement instanceof Element) {
+            return popupElement;
+        }
+        return popupMenu != null && typeof popupMenu.getId === "function"
+            ? document.getElementById(popupMenu.getId())
+            : null;
+    }
+
+}
