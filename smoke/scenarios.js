@@ -9477,6 +9477,101 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabGroupTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-group-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '760px', height: '260px'});
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo'
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getGroupLabels() {
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return workspaceLabels.concat(previewLabels);
+        }
+
+        await waitFor(function () {
+            let source = getTabElement(workspaceTabs, 'ctx-alpha');
+            let target = getTabElement(previewTabs, 'ctx-preview');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab group transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-group-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-group-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: getTabElement(workspaceTabs, 'ctx-alpha'),
+                    target: getTabElement(previewTabs, 'ctx-preview'),
+                    dragendTarget: getTabElement(previewTabs, 'ctx-alpha')
+                };
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            cleanup() {
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(previewTabs);
+            }
+        });
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10Dnd2FileDropZoneNativePayload() {
         let yoomount = await getYoomount();
         let rootId = 't10-dnd2-file-drop-zone-native-payload-root';
@@ -9691,6 +9786,7 @@
         't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
+        't10-real-dnd2-tab-group-transfer-fixture': t10RealDnd2TabGroupTransferFixture,
         't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
         't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,
         't6-tab-list-popup': t6TabListPopup,

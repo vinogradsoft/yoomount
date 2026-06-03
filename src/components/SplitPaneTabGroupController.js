@@ -45,6 +45,9 @@ function createOpenContextInput(descriptor = null, content = null, options = {})
     if (content != null) {
         input.content = content;
     }
+    if (Number.isInteger(options.index)) {
+        input.index = options.index;
+    }
     return input;
 }
 

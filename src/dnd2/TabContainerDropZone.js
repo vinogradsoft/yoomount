@@ -1,4 +1,5 @@
 import DropZoneProgram from "./DropZoneProgram";
+import {resolveSplitPanePaneIdFromRole} from "../components/SplitPaneModel";
 
 export default class TabContainerDropZone extends DropZoneProgram {
 
@@ -23,18 +24,128 @@ export default class TabContainerDropZone extends DropZoneProgram {
         return index;
     }
 
+    normalizeTransferIndex(component, index) {
+        let tabs = component != null && typeof component.getTabs === "function"
+            ? component.getTabs()
+            : [];
+        if (!Number.isInteger(index)) {
+            return -1;
+        }
+        if (index < 0) {
+            return 0;
+        }
+        if (index > tabs.length) {
+            return tabs.length;
+        }
+        return index;
+    }
+
+    resolveContextId(tabContainer, draggableComponent) {
+        if (tabContainer != null && typeof tabContainer.getTabContextId === "function") {
+            let contextId = tabContainer.getTabContextId(draggableComponent);
+            if (typeof contextId === "string" && contextId.length > 0) {
+                return contextId;
+            }
+        }
+        return draggableComponent != null && typeof draggableComponent.getId === "function"
+            ? draggableComponent.getId()
+            : null;
+    }
+
+    resolveTabbedPane(tabContainer) {
+        let parent = tabContainer != null && typeof tabContainer.getParent === "function"
+            ? tabContainer.getParent()
+            : null;
+        return parent != null
+            && typeof parent.requestMoveContextToAdjacentGroup === "function"
+            && typeof parent.canMoveContextToAdjacentGroup === "function"
+            ? parent
+            : null;
+    }
+
+    resolveTabbedPanePaneId(tabbedPane, splitPane = null) {
+        let role = tabbedPane != null && typeof tabbedPane.getRole === "function"
+            ? tabbedPane.getRole()
+            : null;
+        let paneId = resolveSplitPanePaneIdFromRole(role);
+        if (paneId != null) {
+            return paneId;
+        }
+
+        if (splitPane == null
+            || typeof splitPane.getPaneIds !== "function"
+            || typeof splitPane.getPaneComponents !== "function") {
+            return null;
+        }
+
+        let paneIds = splitPane.getPaneIds();
+        for (let i = 0; i < paneIds.length; i++) {
+            let components = splitPane.getPaneComponents(paneIds[i]);
+            if (components.indexOf(tabbedPane) !== -1) {
+                return paneIds[i];
+            }
+        }
+        return null;
+    }
+
+    resolveTransferOptions(sourceTabbedPane, targetTabbedPane, index) {
+        let targetIndex = this.normalizeTransferIndex(
+            targetTabbedPane != null && typeof targetTabbedPane.getTabContainer === "function"
+                ? targetTabbedPane.getTabContainer()
+                : null,
+            index
+        );
+        if (targetIndex === -1) {
+            return null;
+        }
+
+        let splitPane = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
+            ? sourceTabbedPane.getParent()
+            : null;
+        let targetPaneId = this.resolveTabbedPanePaneId(targetTabbedPane, splitPane);
+        if (targetPaneId == null) {
+            return null;
+        }
+
+        return {
+            index: targetIndex,
+            paneId: targetPaneId,
+            select: true
+        };
+    }
+
     isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent) {
-        let contextId = toDropzoneComponent != null && typeof toDropzoneComponent.getTabContextId === "function"
-            ? toDropzoneComponent.getTabContextId(draggableComponent)
-            : draggableComponent != null && typeof draggableComponent.getId === "function"
-                ? draggableComponent.getId()
-                : null;
+        let contextId = this.resolveContextId(toDropzoneComponent, draggableComponent);
         return draggableComponent != null
             && fromDropzoneComponent === toDropzoneComponent
             && toDropzoneComponent != null
             && typeof toDropzoneComponent.getTabIndexById === "function"
             && typeof toDropzoneComponent.moveTabToIndex === "function"
             && toDropzoneComponent.getTabIndexById(contextId) !== -1;
+    }
+
+    isAdjacentGroupTransfer(draggableComponent, fromDropzoneComponent, toDropzoneComponent, newIndex = 0) {
+        if (draggableComponent == null
+            || fromDropzoneComponent == null
+            || toDropzoneComponent == null
+            || fromDropzoneComponent === toDropzoneComponent) {
+            return false;
+        }
+
+        let sourceTabbedPane = this.resolveTabbedPane(fromDropzoneComponent);
+        let targetTabbedPane = this.resolveTabbedPane(toDropzoneComponent);
+        let contextId = this.resolveContextId(fromDropzoneComponent, draggableComponent);
+        let transferOptions = this.resolveTransferOptions(sourceTabbedPane, targetTabbedPane, newIndex);
+        return sourceTabbedPane != null
+            && targetTabbedPane != null
+            && sourceTabbedPane !== targetTabbedPane
+            && targetTabbedPane.getParent() === sourceTabbedPane.getParent()
+            && typeof sourceTabbedPane.getContextDescriptorById === "function"
+            && sourceTabbedPane.getContextDescriptorById(contextId) != null
+            && typeof targetTabbedPane.getContextDescriptorById === "function"
+            && targetTabbedPane.getContextDescriptorById(contextId) == null
+            && transferOptions != null
+            && sourceTabbedPane.canMoveContextToAdjacentGroup(contextId, transferOptions);
     }
 
     dropCondition(
@@ -46,34 +157,49 @@ export default class TabContainerDropZone extends DropZoneProgram {
         newIndex,
         newRole
     ) {
-        if (!this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
-            return false;
+        if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
+            let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
+            if (targetIndex === -1) {
+                return false;
+            }
+
+            let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
+            return toDropzoneComponent.getTabIndexById(contextId) !== targetIndex;
         }
 
-        let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
-        if (targetIndex === -1) {
-            return false;
-        }
-
-        let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
-        return toDropzoneComponent.getTabIndexById(contextId) !== targetIndex;
+        return this.isAdjacentGroupTransfer(
+            draggableComponent,
+            fromDropzoneComponent,
+            toDropzoneComponent,
+            newIndex
+        );
     }
 
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
-        if (!this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
+        if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
+            let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
+            let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
+            let parent = toDropzoneComponent.getParent();
+            if (parent != null && typeof parent.requestMoveContextToIndex === "function") {
+                return targetIndex !== -1
+                    ? parent.requestMoveContextToIndex(contextId, targetIndex)
+                    : false;
+            }
+            return targetIndex !== -1
+                ? toDropzoneComponent.moveTabToIndex(contextId, targetIndex)
+                : false;
+        }
+
+        if (!this.isAdjacentGroupTransfer(draggableComponent, fromDropzoneComponent, toDropzoneComponent, newIndex)) {
             return false;
         }
 
-        let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
-        let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
-        let parent = toDropzoneComponent.getParent();
-        if (parent != null && typeof parent.requestMoveContextToIndex === "function") {
-            return targetIndex !== -1
-                ? parent.requestMoveContextToIndex(contextId, targetIndex)
-                : false;
-        }
-        return targetIndex !== -1
-            ? toDropzoneComponent.moveTabToIndex(contextId, targetIndex)
+        let sourceTabbedPane = this.resolveTabbedPane(fromDropzoneComponent);
+        let targetTabbedPane = this.resolveTabbedPane(toDropzoneComponent);
+        let contextId = this.resolveContextId(fromDropzoneComponent, draggableComponent);
+        let transferOptions = this.resolveTransferOptions(sourceTabbedPane, targetTabbedPane, newIndex);
+        return transferOptions != null
+            ? sourceTabbedPane.requestMoveContextToAdjacentGroup(contextId, transferOptions)
             : false;
     }
 

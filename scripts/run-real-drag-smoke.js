@@ -471,6 +471,14 @@ const DND2_SCENARIO_CONTRACTS = {
     't10-real-dnd2-tab-reorder-fixture': {
         expectedLabels: ['Tab 3', 'Tab 1', 'Tab 2'],
         expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-tab-group-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Bravo',
+            'preview:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0
     }
 };
 

@@ -3,6 +3,7 @@
 import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabContainer from "../../src/components/TabContainer.js";
+import SplitPane from "../../src/components/SplitPane.js";
 import TabContainerDropZone from "../../src/dnd2/TabContainerDropZone.js";
 import {TABBED_PANE_MOVE_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
@@ -215,6 +216,125 @@ describe("TabContainer DnD", () => {
                 toIndex: 2
             }
         });
+    });
+
+    it("moves tabs between adjacent tabbed pane groups through the root split pane api", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let hosted = new SplitPane();
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            content: hosted
+        });
+        workspace.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo",
+            select: false
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let program = new TabContainerDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let targetContainer = preview.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha");
+        let requestSpy = vi.spyOn(workspace, "requestMoveContextToAdjacentGroup");
+
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            0,
+            "tabs"
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            0,
+            "tabs"
+        )).toBe(true);
+
+        expect(requestSpy).toHaveBeenCalledWith("ctx-alpha", {
+            index: 0,
+            paneId: "preview",
+            select: true
+        });
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-bravo"
+        ]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha",
+            "ctx-preview"
+        ]);
+        expect(workspace.getContextComponent("ctx-alpha")).toBe(null);
+        expect(preview.getContextComponent("ctx-alpha")).toBe(hosted);
+        expect(hosted.getParent()).toBe(preview);
+    });
+
+    it("removes the source tab group when DnD moves its last tab into another group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha"
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let program = new TabContainerDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let targetContainer = preview.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha");
+
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+
+        expect(workspace.getParent()).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["preview"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview",
+            "ctx-alpha"
+        ]);
     });
 
     it("exposes root TabbedPane context reorder by index", () => {
