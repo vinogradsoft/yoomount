@@ -12,6 +12,7 @@ import {
     SPLIT_PANE_DEFAULT_END_PANE_ID,
     SPLIT_PANE_DEFAULT_MIN_PANE_SIZE_PX,
     SPLIT_PANE_DEFAULT_ORIENTATION,
+    SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
     SPLIT_PANE_DEFAULT_START_PANE_ID,
     toSplitPanePaneRole
 } from "./SplitPaneModel";
@@ -20,6 +21,7 @@ import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_PANE_VISIBILITY,
     SPLIT_PANE_SET_ORIENTATION
 } from "./SplitPaneIntentNames";
 
@@ -169,6 +171,7 @@ export default class SplitPane extends Container {
         this.name = "SplitPane";
         this.orientation = SPLIT_PANE_DEFAULT_ORIENTATION;
         this.paneDescriptors = createDefaultSplitPaneDescriptors();
+        this.collapsedPaneSizes = new Map();
         this.setUI(SplitPaneUI.createUi(this));
         this.applyStateConfig(data);
     }
@@ -229,6 +232,27 @@ export default class SplitPane extends Container {
         return this.getPaneDescriptor(paneId) != null;
     }
 
+    isPaneCollapsed(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        return typeof normalizedPaneId !== "undefined"
+            && this.hasPane(normalizedPaneId)
+            && this.getPaneSizePx(normalizedPaneId) === 0;
+    }
+
+    isPaneVisible(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        return typeof normalizedPaneId !== "undefined"
+            && this.hasPane(normalizedPaneId)
+            && !this.isPaneCollapsed(normalizedPaneId);
+    }
+
+    canCollapsePane(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        return typeof normalizedPaneId !== "undefined"
+            && this.hasPane(normalizedPaneId)
+            && this.getPaneMinSizePx(normalizedPaneId) === 0;
+    }
+
     setPaneDescriptors(panes) {
         let normalizedPanes = normalizePaneDescriptors(panes);
         if (normalizedPanes == null) {
@@ -241,6 +265,12 @@ export default class SplitPane extends Container {
         }
 
         this.paneDescriptors = normalizedPanes;
+        let nextPaneIds = new Set(normalizedPanes.map((descriptor) => descriptor.id));
+        for (let paneId of this.collapsedPaneSizes.keys()) {
+            if (!nextPaneIds.has(paneId)) {
+                this.collapsedPaneSizes.delete(paneId);
+            }
+        }
         let event = new PropertyEvent(this, "SPLIT_PANE_PANES_CHANGED", oldValue, this.getPaneDescriptors());
         this.contextSupport.getSupport(this).executeEvent(event);
         return true;
@@ -275,7 +305,11 @@ export default class SplitPane extends Container {
         }
 
         let panes = this.getPaneDescriptors().filter((descriptor) => descriptor.id !== normalizedPaneId);
-        return panes.length !== this.paneDescriptors.length && this.setPaneDescriptors(panes);
+        let changed = panes.length !== this.paneDescriptors.length && this.setPaneDescriptors(panes);
+        if (changed) {
+            this.collapsedPaneSizes.delete(normalizedPaneId);
+        }
+        return changed;
     }
 
     canRemovePane(paneId) {
@@ -382,6 +416,85 @@ export default class SplitPane extends Container {
             this.contextSupport.getSupport(this).executeEvent(event);
         }
         return changed;
+    }
+
+    resolvePaneVisibleSizePx(paneId, sizePx = null) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
+            return undefined;
+        }
+
+        if (sizePx != null) {
+            let explicitSizePx = this.normalizePaneSizePx(normalizedPaneId, sizePx);
+            return Number.isFinite(explicitSizePx) && explicitSizePx > 0
+                ? explicitSizePx
+                : undefined;
+        }
+
+        let rememberedSizePx = this.collapsedPaneSizes.get(normalizedPaneId);
+        if (Number.isFinite(rememberedSizePx) && rememberedSizePx > 0) {
+            let normalizedRememberedSizePx = this.normalizePaneSizePx(normalizedPaneId, rememberedSizePx);
+            if (Number.isFinite(normalizedRememberedSizePx) && normalizedRememberedSizePx > 0) {
+                return normalizedRememberedSizePx;
+            }
+        }
+
+        let fallbackSizePx = this.normalizePaneSizePx(normalizedPaneId, SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX);
+        return Number.isFinite(fallbackSizePx) && fallbackSizePx > 0
+            ? fallbackSizePx
+            : undefined;
+    }
+
+    setPaneVisibility(paneId, visible, options = {}) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined"
+            || !this.hasPane(normalizedPaneId)
+            || typeof visible !== "boolean") {
+            return false;
+        }
+
+        let sourceOptions = options != null && typeof options === "object" && !Array.isArray(options)
+            ? options
+            : {};
+        let hasExplicitSize = Object.prototype.hasOwnProperty.call(sourceOptions, "sizePx")
+            && sourceOptions.sizePx != null;
+        let currentSizePx = this.getPaneSizePx(normalizedPaneId);
+
+        if (visible !== true) {
+            if (!this.canCollapsePane(normalizedPaneId)) {
+                return false;
+            }
+            if (Number.isFinite(currentSizePx) && currentSizePx > 0) {
+                this.collapsedPaneSizes.set(normalizedPaneId, currentSizePx);
+            }
+            return currentSizePx === 0
+                ? false
+                : this.setPaneSizePx(normalizedPaneId, 0);
+        }
+
+        if (!hasExplicitSize && currentSizePx !== 0) {
+            return false;
+        }
+
+        let visibleSizePx = this.resolvePaneVisibleSizePx(
+            normalizedPaneId,
+            hasExplicitSize ? sourceOptions.sizePx : null
+        );
+        if (typeof visibleSizePx === "undefined") {
+            return false;
+        }
+        if (currentSizePx === visibleSizePx) {
+            return false;
+        }
+        return this.setPaneSizePx(normalizedPaneId, visibleSizePx);
+    }
+
+    togglePaneVisibility(paneId, options = {}) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
+            return false;
+        }
+        return this.setPaneVisibility(normalizedPaneId, !this.isPaneVisible(normalizedPaneId), options);
     }
 
     setPaneMinSizePx(paneId, sizePx) {
@@ -602,6 +715,66 @@ export default class SplitPane extends Container {
         return this.requestIntent(SPLIT_PANE_REMOVE_PANE, {
             paneId: normalizedPaneId
         }, () => this.removePane(normalizedPaneId));
+    }
+
+    requestSetPaneVisibility(paneId, visible, options = {}) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined"
+            || !this.hasPane(normalizedPaneId)
+            || typeof visible !== "boolean") {
+            return false;
+        }
+        if (visible !== true && !this.canCollapsePane(normalizedPaneId)) {
+            return false;
+        }
+
+        let sourceOptions = options != null && typeof options === "object" && !Array.isArray(options)
+            ? options
+            : {};
+        let hasExplicitSize = Object.prototype.hasOwnProperty.call(sourceOptions, "sizePx")
+            && sourceOptions.sizePx != null;
+        let meta = {
+            paneId: normalizedPaneId,
+            visible: visible === true
+        };
+        if (visible === true && (hasExplicitSize || this.isPaneCollapsed(normalizedPaneId))) {
+            let visibleSizePx = this.resolvePaneVisibleSizePx(
+                normalizedPaneId,
+                hasExplicitSize ? sourceOptions.sizePx : null
+            );
+            if (typeof visibleSizePx === "undefined") {
+                return false;
+            }
+            meta.sizePx = visibleSizePx;
+        }
+
+        return this.requestIntent(SPLIT_PANE_SET_PANE_VISIBILITY, meta, () => {
+            if (visible === true && this.isPaneVisible(normalizedPaneId) && !hasExplicitSize) {
+                return true;
+            }
+            if (visible === true
+                && hasExplicitSize
+                && Number.isFinite(meta.sizePx)
+                && this.getPaneSizePx(normalizedPaneId) === meta.sizePx) {
+                return true;
+            }
+            if (visible !== true && !this.isPaneVisible(normalizedPaneId)) {
+                return true;
+            }
+            return this.setPaneVisibility(normalizedPaneId, visible, sourceOptions);
+        });
+    }
+
+    requestTogglePaneVisibility(paneId, options = {}) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || !this.hasPane(normalizedPaneId)) {
+            return false;
+        }
+        return this.requestSetPaneVisibility(
+            normalizedPaneId,
+            !this.isPaneVisible(normalizedPaneId),
+            options
+        );
     }
 
     resolveChildPaneRole(role = null) {

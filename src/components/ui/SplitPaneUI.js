@@ -618,10 +618,12 @@ export default class SplitPaneUI extends ComponentUI {
             if (Number.isFinite(sizePx)) {
                 pane.style.setProperty("--studio-split-pane-pane-size", sizePx + "px");
                 pane.setAttribute("data-ym-state-sized", "true");
+                setStateFlag(pane, "collapsed", sizePx === 0);
                 hasSizedPane = true;
             } else {
                 pane.style.removeProperty("--studio-split-pane-pane-size");
                 pane.removeAttribute("data-ym-state-sized");
+                setStateFlag(pane, "collapsed", false);
             }
         }
 

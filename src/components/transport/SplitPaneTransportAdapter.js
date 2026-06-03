@@ -4,6 +4,7 @@ import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_PANE_VISIBILITY,
     SPLIT_PANE_SET_ORIENTATION
 } from "../SplitPaneIntentNames";
 import {
@@ -82,7 +83,8 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
                 [SPLIT_PANE_RESIZE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_RESIZE),
                 [SPLIT_PANE_SET_ORIENTATION]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_SET_ORIENTATION),
                 [SPLIT_PANE_INSERT_PANE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_INSERT_PANE),
-                [SPLIT_PANE_REMOVE_PANE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_REMOVE_PANE)
+                [SPLIT_PANE_REMOVE_PANE]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_REMOVE_PANE),
+                [SPLIT_PANE_SET_PANE_VISIBILITY]: resolveSplitPaneIntentDescriptor(SPLIT_PANE_SET_PANE_VISIBILITY)
             },
             publish: {},
             subscribe: {}
@@ -95,7 +97,8 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
                 [SPLIT_PANE_RESIZE]: this.acceptResize.bind(this),
                 [SPLIT_PANE_SET_ORIENTATION]: this.acceptSetOrientation.bind(this),
                 [SPLIT_PANE_INSERT_PANE]: this.acceptInsertPane.bind(this),
-                [SPLIT_PANE_REMOVE_PANE]: this.acceptRemovePane.bind(this)
+                [SPLIT_PANE_REMOVE_PANE]: this.acceptRemovePane.bind(this),
+                [SPLIT_PANE_SET_PANE_VISIBILITY]: this.acceptSetPaneVisibility.bind(this)
             }
         };
     }
@@ -173,6 +176,48 @@ export default class SplitPaneTransportAdapter extends ComponentTransportAdapter
         }
 
         return component.removePane(paneId);
+    }
+
+    acceptSetPaneVisibility(event) {
+        let component = this.getComponent();
+        let payload = this.resolveIntentMeta(event);
+        let paneId = normalizeSplitPanePaneId(payload != null ? payload.paneId : null);
+        let visible = payload != null ? payload.visible : null;
+        if (typeof paneId === "undefined"
+            || typeof visible !== "boolean"
+            || component == null
+            || typeof component.setPaneVisibility !== "function"
+            || typeof component.isPaneVisible !== "function"
+            || typeof component.getPaneSizePx !== "function") {
+            return false;
+        }
+
+        let hasExplicitSize = Object.prototype.hasOwnProperty.call(payload, "sizePx")
+            && payload.sizePx != null;
+        if (visible === true && hasExplicitSize) {
+            if (typeof component.resolvePaneVisibleSizePx !== "function") {
+                return false;
+            }
+            let normalizedSizePx = component.resolvePaneVisibleSizePx(paneId, payload.sizePx);
+            if (typeof normalizedSizePx === "undefined") {
+                return false;
+            }
+            if (component.getPaneSizePx(paneId) === normalizedSizePx) {
+                return true;
+            }
+        }
+        if (visible === true && component.isPaneVisible(paneId) && !hasExplicitSize) {
+            return true;
+        }
+        if (visible !== true && !component.isPaneVisible(paneId)) {
+            return true;
+        }
+
+        return component.setPaneVisibility(
+            paneId,
+            visible,
+            hasExplicitSize ? {sizePx: payload.sizePx} : {}
+        );
     }
 
     resolveIntentMeta(event) {

@@ -7,6 +7,7 @@ import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_PANE_VISIBILITY,
     SPLIT_PANE_SET_ORIENTATION
 } from "../../src/components/SplitPaneIntentNames.js";
 import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
@@ -429,6 +430,134 @@ describe("SplitPane", () => {
 
         expect(splitPane.requestRemovePane("preview")).toBe(true);
         expect(splitPane.getPaneIds()).toEqual(["start", "end"]);
+    });
+
+    it("collapses and restores min-zero panes through the root api", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0,
+                maxSizePx: 420
+            }, {
+                id: "workspace",
+                minSizePx: 320
+            }, {
+                id: "right-reveal",
+                sizePx: 320,
+                minSizePx: 0,
+                maxSizePx: 520
+            }]
+        });
+
+        expect(splitPane.isPaneVisible("left-reveal")).toBe(false);
+        expect(splitPane.isPaneCollapsed("left-reveal")).toBe(true);
+        expect(splitPane.isPaneVisible("workspace")).toBe(true);
+        expect(splitPane.canCollapsePane("workspace")).toBe(false);
+
+        expect(splitPane.setPaneVisibility("right-reveal", false)).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(0);
+        expect(splitPane.isPaneVisible("right-reveal")).toBe(false);
+
+        expect(splitPane.setPaneVisibility("right-reveal", true)).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(320);
+        expect(splitPane.isPaneVisible("right-reveal")).toBe(true);
+
+        expect(splitPane.setPaneVisibility("left-reveal", true)).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(240);
+
+        expect(splitPane.setPaneVisibility("workspace", false)).toBe(false);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(null);
+    });
+
+    it("marks collapsed panes in the DOM state contract", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                minSizePx: 120
+            }]
+        });
+        let root = splitPane.getHtml().get();
+        let leftPane = getSplitPanePane(root, "left-reveal");
+
+        expect(leftPane.getAttribute("data-ym-state-collapsed")).toBe("true");
+
+        expect(splitPane.setPaneVisibility("left-reveal", true, {
+            sizePx: 180
+        })).toBe(true);
+        expect(leftPane.hasAttribute("data-ym-state-collapsed")).toBe(false);
+        expect(leftPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("180px");
+    });
+
+    it("requests explicit pane visibility commands when sender is available", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                minSizePx: 320
+            }, {
+                id: "right-reveal",
+                sizePx: 320,
+                minSizePx: 0
+            }]
+        });
+        let sent = [];
+
+        splitPane.setRuntimeContract({
+            pluginId: "WorkspaceLayoutSplit",
+            instanceId: "workspaceLayoutSplit",
+            room: "workspace.layout.outer"
+        });
+        splitPane.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                return true;
+            }
+        });
+
+        expect(splitPane.requestTogglePaneVisibility("right-reveal")).toBe(true);
+        expect(splitPane.requestTogglePaneVisibility("left-reveal")).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(320);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(0);
+        expect(sent).toHaveLength(2);
+        expect(sent[0]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_SET_PANE_VISIBILITY,
+                family: "command",
+                room: "workspace.layout.outer",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceLayoutSplit",
+                        instanceId: "workspaceLayoutSplit"
+                    },
+                    paneId: "right-reveal",
+                    visible: false
+                }
+            }
+        });
+        expect(sent[1]).toMatchObject({
+            body: {
+                name: SPLIT_PANE_SET_PANE_VISIBILITY,
+                family: "command",
+                room: "workspace.layout.outer",
+                meta: {
+                    target: {
+                        pluginId: "WorkspaceLayoutSplit",
+                        instanceId: "workspaceLayoutSplit"
+                    },
+                    paneId: "left-reveal",
+                    visible: true,
+                    sizePx: 240
+                }
+            }
+        });
     });
 
     it("resizes through the divider without recording pointer movement as commands", () => {

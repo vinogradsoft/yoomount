@@ -8,6 +8,7 @@ import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
+    SPLIT_PANE_SET_PANE_VISIBILITY,
     SPLIT_PANE_SET_ORIENTATION
 } from "../../../src/components/SplitPaneIntentNames.js";
 import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
@@ -19,7 +20,8 @@ describe("SplitPaneTransportAdapter", () => {
             SPLIT_PANE_RESIZE,
             SPLIT_PANE_SET_ORIENTATION,
             SPLIT_PANE_INSERT_PANE,
-            SPLIT_PANE_REMOVE_PANE
+            SPLIT_PANE_REMOVE_PANE,
+            SPLIT_PANE_SET_PANE_VISIBILITY
         ].forEach((name) => {
             expect(resolveSplitPaneIntentDescriptor(name)).toEqual({
                 family: SPLIT_PANE_INTENT_FAMILY,
@@ -35,7 +37,8 @@ describe("SplitPaneTransportAdapter", () => {
             SPLIT_PANE_RESIZE,
             SPLIT_PANE_SET_ORIENTATION,
             SPLIT_PANE_INSERT_PANE,
-            SPLIT_PANE_REMOVE_PANE
+            SPLIT_PANE_REMOVE_PANE,
+            SPLIT_PANE_SET_PANE_VISIBILITY
         ].forEach((name) => {
             expect(adapter.getTransportMessageDescriptors().accept[name]).toMatchObject({
                 family: "command",
@@ -130,6 +133,75 @@ describe("SplitPaneTransportAdapter", () => {
         expect(splitPane.getOrientation()).toBe("vertical");
     });
 
+    it("sets pane visibility through the root api", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                minSizePx: 320
+            }, {
+                id: "right-reveal",
+                sizePx: 320,
+                minSizePx: 0
+            }]
+        });
+        let adapter = new SplitPaneTransportAdapter(splitPane);
+        let setVisibility = adapter.getTransportHandlers().accept[SPLIT_PANE_SET_PANE_VISIBILITY];
+
+        expect(setVisibility({
+            meta: {
+                paneId: "right-reveal",
+                visible: false
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(0);
+        expect(setVisibility({
+            meta: {
+                paneId: "right-reveal",
+                visible: false
+            }
+        })).toBe(true);
+        expect(setVisibility({
+            meta: {
+                paneId: "right-reveal",
+                visible: true
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("right-reveal")).toBe(320);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                sizePx: 180
+            }
+        })).toBe(true);
+        expect(splitPane.getPaneSizePx("left-reveal")).toBe(180);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                sizePx: 180
+            }
+        })).toBe(true);
+
+        expect(setVisibility({
+            meta: {
+                paneId: "workspace",
+                visible: false
+            }
+        })).toBe(false);
+        expect(setVisibility({
+            meta: {
+                paneId: "left-reveal",
+                visible: true,
+                sizePx: "wide"
+            }
+        })).toBe(false);
+    });
+
     it("normalizes resize commands through component size constraints", () => {
         let splitPane = new SplitPane({
             minStartSizePx: 160,
@@ -193,6 +265,12 @@ describe("SplitPaneTransportAdapter", () => {
         })).toBe(false);
         expect(adapter.getTransportHandlers().accept[SPLIT_PANE_REMOVE_PANE]({
             paneId: "start"
+        })).toBe(false);
+        expect(adapter.getTransportHandlers().accept[SPLIT_PANE_SET_PANE_VISIBILITY]({
+            payload: {
+                paneId: "start",
+                visible: false
+            }
         })).toBe(false);
         expect(splitPane.getPrimarySizePx()).toBe(null);
         expect(splitPane.getOrientation()).toBe("horizontal");

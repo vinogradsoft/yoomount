@@ -31,7 +31,8 @@ import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {
     SPLIT_PANE_INSERT_PANE,
-    SPLIT_PANE_REMOVE_PANE
+    SPLIT_PANE_REMOVE_PANE,
+    SPLIT_PANE_SET_PANE_VISIBILITY
 } from "../../src/components/SplitPaneIntentNames.js";
 import {
     FRAME_BEGIN_OPERATION_NOTICE,
@@ -4238,6 +4239,24 @@ describe("PlatformBootstrap", () => {
         expect(workspaceLayoutSplitComponent.getChildrenInRole("right-reveal").map((component) => component.getName())).toEqual([
             "Palettes"
         ]);
+        expect(bus.getMessageRouter().getRouteDiagnostics({
+            name: SPLIT_PANE_SET_PANE_VISIBILITY,
+            family: "command",
+            room: "workspace.layout.outer",
+            meta: {
+                target: {
+                    pluginId: "WorkspaceLayoutSplit",
+                    instanceId: "workspaceLayoutSplit"
+                }
+            }
+        })).toMatchObject({
+            routeFound: true,
+            routeType: "owner",
+            owner: {
+                pluginId: "WorkspaceLayoutSplit",
+                instanceId: "workspaceLayoutSplit"
+            }
+        });
         expect(workspaceSplitComponent).toBeInstanceOf(SplitPane);
         expect(workspaceSplitComponent.getStartComponents()).toContain(workspaceTabsComponent);
         expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);
