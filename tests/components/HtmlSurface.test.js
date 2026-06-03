@@ -51,6 +51,20 @@ describe("HtmlSurface", () => {
         });
     });
 
+    it("refreshes iframe selection overlay on layout notifications", () => {
+        let surface = new HtmlSurface({
+            documentHtml: '<main><section data-ym-node-id="hero">Hero</section></main>'
+        });
+        let syncSelectionOverlay = vi.spyOn(surface.getUI(), "syncSelectionOverlay").mockReturnValue(true);
+
+        try {
+            expect(surface.notifyLayoutChanged()).toBe(true);
+            expect(syncSelectionOverlay).toHaveBeenCalledWith(surface);
+        } finally {
+            syncSelectionOverlay.mockRestore();
+        }
+    });
+
     it("builds from config state without requiring product-specific page-builder code", () => {
         let surface = new HtmlSurface();
 

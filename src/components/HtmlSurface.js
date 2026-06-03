@@ -285,6 +285,13 @@ export default class HtmlSurface extends Container {
         }
     }
 
+    notifyLayoutChanged() {
+        if (this.ui != null && typeof this.ui.syncSelectionOverlay === "function") {
+            return this.ui.syncSelectionOverlay(this);
+        }
+        return false;
+    }
+
     buildFromEnvironment(environment) {
         super.buildFromEnvironment(environment);
         let object = environment != null && typeof environment.getDefinition === "function"

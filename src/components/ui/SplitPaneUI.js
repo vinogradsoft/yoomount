@@ -11,6 +11,7 @@ import {
 
 const SPLIT_PANE_RESIZE_INTERACTION = Symbol("split-pane-resize-interaction");
 const SPLIT_PANE_DEFAULT_DIVIDER_SIZE_PX = 6;
+const SPLIT_PANE_LAYOUT_NOTIFICATION = new WeakMap();
 
 const SPLIT_PANE_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -94,6 +95,25 @@ function resolveSplitPaneRootElement(component) {
         ? html.get()
         : html;
     return element instanceof Element ? element : null;
+}
+
+function scheduleLayoutNotification(component) {
+    if (component == null
+        || typeof component.notifyLayoutChanged !== "function"
+        || SPLIT_PANE_LAYOUT_NOTIFICATION.has(component)) {
+        return false;
+    }
+
+    let callback = () => {
+        SPLIT_PANE_LAYOUT_NOTIFICATION.delete(component);
+        component.notifyLayoutChanged();
+    };
+    if (typeof requestAnimationFrame === "function") {
+        SPLIT_PANE_LAYOUT_NOTIFICATION.set(component, requestAnimationFrame(callback));
+    } else {
+        SPLIT_PANE_LAYOUT_NOTIFICATION.set(component, setTimeout(callback, 0));
+    }
+    return true;
 }
 
 export default class SplitPaneUI extends ComponentUI {
@@ -645,6 +665,7 @@ export default class SplitPaneUI extends ComponentUI {
             || name === "SPLIT_PANE_MIN_END_SIZE_CHANGED"
             || name === "SPLIT_PANE_MAX_START_SIZE_CHANGED") {
             this.applyPaneStates(propertyEvent.getSource());
+            scheduleLayoutNotification(propertyEvent.getSource());
         }
     }
 

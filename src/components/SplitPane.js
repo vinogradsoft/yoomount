@@ -164,6 +164,19 @@ function isDefaultPaneDescriptor(descriptor) {
         && !Number.isFinite(descriptor.maxSizePx);
 }
 
+function notifyComponentLayoutChanged(component) {
+    if (component == null) {
+        return false;
+    }
+    if (typeof component.notifyLayoutChanged === "function") {
+        return component.notifyLayoutChanged() === true;
+    }
+    if (typeof component.onLayoutChanged === "function") {
+        return component.onLayoutChanged() === true;
+    }
+    return false;
+}
+
 export default class SplitPane extends Container {
 
     constructor(data = {}) {
@@ -890,6 +903,15 @@ export default class SplitPane extends Container {
 
     getChildrenInRole(role) {
         return super.getChildrenInRole(this.resolveChildPaneRole(role));
+    }
+
+    notifyLayoutChanged() {
+        let children = this.getChildComponents();
+        let handled = false;
+        for (let i = 0; i < children.length; i++) {
+            handled = notifyComponentLayoutChanged(children[i]) || handled;
+        }
+        return handled;
     }
 
     getStartComponents() {

@@ -821,6 +821,33 @@ describe("TabbedPane", () => {
         expect(content.notifyLayoutChanged).toHaveBeenCalledTimes(1);
     });
 
+    it("forwards layout notifications to the active hosted content", () => {
+        let tabbedPane = new TabbedPane();
+        let activeContent = new TopBar();
+        let inactiveContent = new TopBar();
+
+        activeContent.notifyLayoutChanged = vi.fn(() => true);
+        inactiveContent.notifyLayoutChanged = vi.fn(() => true);
+        tabbedPane.openContext({
+            contextId: "ctx-a",
+            title: "Editor",
+            content: activeContent
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-b",
+            title: "Preview",
+            content: inactiveContent,
+            select: false
+        });
+
+        activeContent.notifyLayoutChanged.mockClear();
+        inactiveContent.notifyLayoutChanged.mockClear();
+
+        expect(tabbedPane.notifyLayoutChanged()).toBe(true);
+        expect(activeContent.notifyLayoutChanged).toHaveBeenCalledTimes(1);
+        expect(inactiveContent.notifyLayoutChanged).not.toHaveBeenCalled();
+    });
+
     it("remounts dom-bound hosted content when active-mounted context is restored", () => {
         let plugin = {
             getName() {

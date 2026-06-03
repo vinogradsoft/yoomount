@@ -557,6 +557,55 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneSizePx("left-reveal")).toBe(320);
     });
 
+    it("notifies nested pane children about layout after programmatic pane size changes", () => {
+        let previousRequestAnimationFrame = globalThis.requestAnimationFrame;
+        let frameCallbacks = [];
+        globalThis.requestAnimationFrame = (callback) => {
+            frameCallbacks.push(callback);
+            return frameCallbacks.length;
+        };
+
+        try {
+            let splitPane = new SplitPane({
+                panes: [{
+                    id: "left-reveal",
+                    sizePx: 0,
+                    minSizePx: 0
+                }, {
+                    id: "workspace",
+                    minSizePx: 320
+                }, {
+                    id: "right-reveal",
+                    sizePx: 280,
+                    minSizePx: 0
+                }]
+            });
+            let nested = new SplitPane();
+            let tabbedPane = new TabbedPane();
+            let hosted = new SplitPane();
+
+            hosted.notifyLayoutChanged = vi.fn(() => true);
+            tabbedPane.openContext({
+                contextId: "surface",
+                title: "Surface",
+                content: hosted
+            });
+            nested.addTo("start", tabbedPane);
+            splitPane.addTo("workspace", nested);
+            hosted.notifyLayoutChanged.mockClear();
+
+            expect(splitPane.setPaneVisibility("right-reveal", false)).toBe(true);
+            expect(frameCallbacks).toHaveLength(1);
+            expect(hosted.notifyLayoutChanged).not.toHaveBeenCalled();
+
+            frameCallbacks[0]();
+
+            expect(hosted.notifyLayoutChanged).toHaveBeenCalledTimes(1);
+        } finally {
+            globalThis.requestAnimationFrame = previousRequestAnimationFrame;
+        }
+    });
+
     it("marks collapsed panes in the DOM state contract", () => {
         let splitPane = new SplitPane({
             panes: [{

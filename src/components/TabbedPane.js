@@ -851,6 +851,27 @@ export default class TabbedPane extends Container {
         return contentHost.get(contextId);
     }
 
+    notifyLayoutChanged() {
+        let activeContextId = this.getActiveContextId();
+        let activeComponent = activeContextId != null
+            ? this.getContextComponent(activeContextId)
+            : null;
+        let sharedEditor = this.getSharedEditorComponent();
+        let handled = false;
+
+        if (activeComponent != null
+            && (typeof activeComponent.isVisible !== "function" || activeComponent.isVisible())) {
+            handled = notifyHostedContentLayoutChanged(activeComponent) || handled;
+        }
+        if (sharedEditor != null
+            && sharedEditor !== activeComponent
+            && (typeof sharedEditor.isVisible !== "function" || sharedEditor.isVisible())) {
+            handled = notifyHostedContentLayoutChanged(sharedEditor) || handled;
+        }
+
+        return handled;
+    }
+
     setContextHeaderControls(contextId, components = []) {
         let tabContainer = this.getTabContainer();
         if (tabContainer == null || typeof tabContainer.setTabHeaderControls !== "function") {
