@@ -4173,6 +4173,10 @@ describe("PlatformBootstrap", () => {
             pluginId: "WorkspaceTabs",
             instanceId: "workspaceTabs"
         });
+        let workspaceLayoutSplit = bus.getPluginInstanceResolver().resolve({
+            pluginId: "WorkspaceLayoutSplit",
+            instanceId: "workspaceLayoutSplit"
+        });
         let workspaceSplit = bus.getPluginInstanceResolver().resolve({
             pluginId: "WorkspaceSplit",
             instanceId: "workspaceSplit"
@@ -4206,6 +4210,7 @@ describe("PlatformBootstrap", () => {
         ]);
         expect(rightDockItems[1].getSlotDescriptors()).toEqual([]);
         expect(workspaceTabs).toBeTruthy();
+        expect(workspaceLayoutSplit).toBeTruthy();
         expect(workspaceSplit).toBeTruthy();
         expect(previewTabs).toBeTruthy();
         expect(pagePreviewSurface).toBeTruthy();
@@ -4214,12 +4219,25 @@ describe("PlatformBootstrap", () => {
         let workspaceSplitComponent = typeof workspaceSplit.getComponent === "function"
             ? workspaceSplit.getComponent()
             : workspaceSplit;
+        let workspaceLayoutSplitComponent = typeof workspaceLayoutSplit.getComponent === "function"
+            ? workspaceLayoutSplit.getComponent()
+            : workspaceLayoutSplit;
         let workspaceTabsComponent = typeof workspaceTabs.getComponent === "function"
             ? workspaceTabs.getComponent()
             : workspaceTabs;
         let previewTabsComponent = typeof previewTabs.getComponent === "function"
             ? previewTabs.getComponent()
             : previewTabs;
+        expect(workspaceLayoutSplitComponent).toBeInstanceOf(SplitPane);
+        expect(workspaceLayoutSplitComponent.getPaneIds()).toEqual([
+            "left-reveal",
+            "workspace",
+            "right-reveal"
+        ]);
+        expect(workspaceLayoutSplitComponent.getChildrenInRole("workspace")).toContain(workspaceSplitComponent);
+        expect(workspaceLayoutSplitComponent.getChildrenInRole("right-reveal").map((component) => component.getName())).toEqual([
+            "Palettes"
+        ]);
         expect(workspaceSplitComponent).toBeInstanceOf(SplitPane);
         expect(workspaceSplitComponent.getStartComponents()).toContain(workspaceTabsComponent);
         expect(workspaceSplitComponent.getEndComponents()).toContain(previewTabsComponent);

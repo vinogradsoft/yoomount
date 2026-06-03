@@ -102,6 +102,77 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneComponents("inspector")).toEqual([inspector]);
     });
 
+    it("keeps configured nested split panes mounted in arbitrary pane roles", () => {
+        let splitPane = new SplitPane();
+        splitPane.buildFromEnvironment(createEnvironment({
+            state: {
+                panes: [{
+                    id: "left-reveal",
+                    sizePx: 0,
+                    minSizePx: 0
+                }, {
+                    id: "workspace",
+                    minSizePx: 320
+                }, {
+                    id: "right-reveal",
+                    sizePx: 240,
+                    minSizePx: 0
+                }]
+            },
+            children: [{
+                component: "SplitPane",
+                role: "pane:workspace",
+                state: {
+                    panes: [{
+                        id: "start"
+                    }, {
+                        id: "end"
+                    }]
+                },
+                children: [{
+                    component: "TabbedPane",
+                    role: "pane:start"
+                }, {
+                    component: "TabbedPane",
+                    role: "pane:end"
+                }]
+            }]
+        }));
+
+        let nested = splitPane.getChildrenInRole("workspace")[0];
+        let nestedStart = nested.getStartComponents()[0];
+        let nestedEnd = nested.getEndComponents()[0];
+        let root = splitPane.getHtml().get();
+
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+        splitPane.transform(splitPane);
+
+        let rootElement = document.getElementById(splitPane.getId());
+        let nestedElement = document.getElementById(nested.getId());
+        let nestedStartElement = document.getElementById(nestedStart.getId());
+        let nestedEndElement = document.getElementById(nestedEnd.getId());
+
+        expect(rootElement).toBeInstanceOf(Element);
+        expect(nestedElement).toBeInstanceOf(Element);
+        expect(nestedStartElement).toBeInstanceOf(Element);
+        expect(nestedEndElement).toBeInstanceOf(Element);
+        expect(getSplitPanePane(rootElement, "workspace").contains(nestedElement)).toBe(true);
+        expect(getSplitPanePane(nestedElement, "start").contains(nestedStartElement)).toBe(true);
+        expect(getSplitPanePane(nestedElement, "end").contains(nestedEndElement)).toBe(true);
+        expect(Array.from(rootElement.children)
+            .filter((element) => element.getAttribute("data-ym-role") === "split-pane-divider"))
+            .toHaveLength(2);
+        expect(Array.from(nestedElement.children)
+            .filter((element) => element.getAttribute("data-ym-role") === "split-pane-divider"))
+            .toHaveLength(1);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("updates DOM pane structure for dynamic topology changes without losing pane children", () => {
         let splitPane = new SplitPane();
         let start = new TabbedPane();

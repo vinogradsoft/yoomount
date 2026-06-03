@@ -678,11 +678,11 @@ export default class SplitPane extends Container {
     }
 
     buildFromEnvironment(environment) {
-        super.buildFromEnvironment(environment);
         let object = environment != null && typeof environment.getDefinition === "function"
             ? environment.getDefinition()
             : null;
         this.applyStateConfig(resolveStateConfig(object));
+        super.buildFromEnvironment(environment);
     }
 
     getPaneStateEnvironment() {

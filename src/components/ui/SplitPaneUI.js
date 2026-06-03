@@ -78,6 +78,24 @@ function resolvePaneElementSize(component, paneElement, paneId, orientation, fal
         : fallbackSize;
 }
 
+function resolveSplitPaneRootElement(component) {
+    let ownHtml = component != null ? component.html : null;
+    let ownElement = ownHtml != null && typeof ownHtml.get === "function"
+        ? ownHtml.get()
+        : ownHtml;
+    if (ownElement instanceof Element) {
+        return ownElement;
+    }
+
+    let html = component != null && typeof component.getHtml === "function"
+        ? component.getHtml()
+        : null;
+    let element = html != null && typeof html.get === "function"
+        ? html.get()
+        : html;
+    return element instanceof Element ? element : null;
+}
+
 export default class SplitPaneUI extends ComponentUI {
 
     static createUi(component) {
@@ -133,9 +151,7 @@ export default class SplitPaneUI extends ComponentUI {
     installResizeInteraction(component) {
         this.uninstallResizeInteraction(component);
 
-        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
-            ? component.getHtml().get()
-            : null;
+        let root = resolveSplitPaneRootElement(component);
         if (!(root instanceof Element)) {
             return false;
         }
@@ -191,9 +207,7 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     resolvePaneElements(component) {
-        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
-            ? component.getHtml().get()
-            : null;
+        let root = resolveSplitPaneRootElement(component);
         if (!(root instanceof Element)) {
             return [];
         }
@@ -204,9 +218,7 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     resolveDividerElements(component) {
-        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
-            ? component.getHtml().get()
-            : null;
+        let root = resolveSplitPaneRootElement(component);
         if (!(root instanceof Element)) {
             return [];
         }
@@ -226,9 +238,7 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     resolveResizePairSize(component, paneElements, leftIndex, rightIndex, orientation, startLeftSize, startRightSize) {
-        let root = component.getHtml() != null && typeof component.getHtml().get === "function"
-            ? component.getHtml().get()
-            : null;
+        let root = resolveSplitPaneRootElement(component);
         let rootSize = resolveRectPrimarySize(root, orientation);
         if (!Number.isFinite(rootSize)) {
             return startLeftSize + startRightSize;
@@ -482,8 +492,7 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     renderPaneStructure(component) {
-        let html = component.getHtml();
-        let root = html != null && typeof html.get === "function" ? html.get() : null;
+        let root = resolveSplitPaneRootElement(component);
         if (!(root instanceof Element)) {
             return false;
         }
@@ -491,13 +500,17 @@ export default class SplitPaneUI extends ComponentUI {
         let panes = typeof component.getPaneDescriptors === "function"
             ? component.getPaneDescriptors()
             : [];
+        let existingChildren = Array.from(root.children).filter((element) => element instanceof Element);
         let existingPanes = new Map();
-        Array.from(root.querySelectorAll('[data-ym-role="split-pane-pane"]')).forEach((pane) => {
-            if (pane instanceof Element) {
-                existingPanes.set(pane.getAttribute("data-ym-pane-id"), pane);
-            }
-        });
-        let existingDividers = Array.from(root.querySelectorAll('[data-ym-role="split-pane-divider"]'));
+        existingChildren
+            .filter((pane) => pane.getAttribute("data-ym-role") === "split-pane-pane")
+            .forEach((pane) => {
+                if (pane instanceof Element) {
+                    existingPanes.set(pane.getAttribute("data-ym-pane-id"), pane);
+                }
+            });
+        let existingDividers = existingChildren
+            .filter((divider) => divider.getAttribute("data-ym-role") === "split-pane-divider");
 
         let fragment = root.ownerDocument.createDocumentFragment();
         for (let i = 0; i < panes.length; i++) {
@@ -534,8 +547,7 @@ export default class SplitPaneUI extends ComponentUI {
     }
 
     renderRoleChildren(component, role) {
-        let html = component.getHtml();
-        let rootElement = html != null && typeof html.get === "function" ? html.get() : null;
+        let rootElement = resolveSplitPaneRootElement(component);
         if (!(rootElement instanceof Element) || typeof component.getChildrenInRole !== "function") {
             return false;
         }
@@ -552,10 +564,11 @@ export default class SplitPaneUI extends ComponentUI {
 
         let children = component.getChildrenInRole(role);
         for (let i = 0; i < children.length; i++) {
-            let childHtml = children[i] != null && children[i].html != null
-                ? children[i].html
-                : children[i] != null && typeof children[i].getHtml === "function"
-                    ? children[i].getHtml()
+            let child = children[i];
+            let childHtml = child != null && child.html != null
+                ? child.html
+                : child != null && typeof child.getHtml === "function"
+                    ? child.getHtml()
                     : null;
             let childElement = childHtml != null && typeof childHtml.get === "function" ? childHtml.get() : null;
             if (childElement instanceof Element) {
@@ -569,14 +582,11 @@ export default class SplitPaneUI extends ComponentUI {
         let orientation = typeof component.getOrientation === "function"
             ? component.getOrientation()
             : "horizontal";
-        return setUiValue(component.getHtml(), "orientation", orientation);
+        return setUiValue(resolveSplitPaneRootElement(component), "orientation", orientation);
     }
 
     applyPaneStates(component) {
-        let html = component.getHtml();
-        let root = html != null && typeof html.get === "function"
-            ? html.get()
-            : null;
+        let root = resolveSplitPaneRootElement(component);
         if (!(root instanceof Element)) {
             return false;
         }
@@ -615,7 +625,7 @@ export default class SplitPaneUI extends ComponentUI {
             }
         }
 
-        setStateFlag(html, "resized", hasSizedPane);
+        setStateFlag(root, "resized", hasSizedPane);
         return true;
     }
 
