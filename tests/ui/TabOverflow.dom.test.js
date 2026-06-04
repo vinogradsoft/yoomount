@@ -411,6 +411,64 @@ describe("Tab overflow UI", () => {
         expect(root.getAttribute("data-ym-scroll-right")).toBe("true");
     });
 
+    it("preserves the tab strip scroll for one refresh when an interaction requests it", () => {
+        let tabContainer = new TabContainer();
+        let first = tabContainer.addTab(null, {title: "One", select: false});
+        let second = tabContainer.addTab(null, {title: "Two"});
+        tabContainer.addTab(null, {title: "Three", select: false});
+        let fourth = tabContainer.addTab(null, {title: "Four", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 160);
+        defineLayoutMetric(tabsList, "scrollWidth", 320);
+        tabsList.scrollLeft = 80;
+
+        tabsList.getBoundingClientRect = () => ({
+            left: 0,
+            right: 160,
+            top: 0,
+            bottom: 24,
+            width: 160,
+            height: 24
+        });
+
+        Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]")).forEach((element) => {
+            element.getBoundingClientRect = () => {
+                let contextId = element.getAttribute("data-ym-context-id");
+                let index = tabContainer.getTabIndexById(contextId);
+                let left = (index * 80) - tabsList.scrollLeft;
+                return {
+                    left: left,
+                    right: left + 80,
+                    top: 0,
+                    bottom: 24,
+                    width: 80,
+                    height: 24
+                };
+            };
+        });
+
+        tabContainer.transform(tabContainer);
+        expect(tabContainer.getSelectedTabId()).toBe(second.tabId);
+        expect(tabsList.scrollLeft).toBe(80);
+
+        expect(tabContainer.getUI().preserveOverflowScrollOnNextRefresh(tabContainer)).toBe(true);
+        expect(tabContainer.selectTabById(fourth.tabId)).toBe(true);
+
+        expect(tabContainer.getSelectedTabId()).toBe(fourth.tabId);
+        expect(tabsList.scrollLeft).toBe(80);
+
+        expect(tabContainer.selectTabById(first.tabId)).toBe(true);
+        expect(tabContainer.getSelectedTabId()).toBe(first.tabId);
+        expect(tabsList.scrollLeft).toBe(0);
+    });
+
     it("does not oscillate when the selected tab is wider than the visible strip", () => {
         let tabContainer = new TabContainer();
         tabContainer.addTab(null, {title: "One", select: false});

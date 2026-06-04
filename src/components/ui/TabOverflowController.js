@@ -26,6 +26,7 @@ export default class TabOverflowController {
         this.popupSignature = "";
         this.lastSelectedTabId = null;
         this.lastLayoutSignature = null;
+        this.pendingScrollPreservation = null;
         this.rootElement = null;
         this.headerElement = null;
         this.tabsListElement = null;
@@ -144,7 +145,47 @@ export default class TabOverflowController {
         this.hostElement = null;
         this.lastSelectedTabId = null;
         this.lastLayoutSignature = null;
+        this.pendingScrollPreservation = null;
         this.popupSignature = "";
+    }
+
+    preserveScrollOnNextRefresh() {
+        if (!(this.tabsListElement instanceof Element)) {
+            return false;
+        }
+
+        this.pendingScrollPreservation = {
+            scrollLeft: this.tabsListElement.scrollLeft
+        };
+        return true;
+    }
+
+    consumeScrollPreservation() {
+        let preservation = this.pendingScrollPreservation;
+        this.pendingScrollPreservation = null;
+        return preservation;
+    }
+
+    clearScrollPreservation() {
+        let hadPreservation = this.pendingScrollPreservation != null;
+        this.pendingScrollPreservation = null;
+        return hadPreservation;
+    }
+
+    restorePreservedScroll(preservation) {
+        if (!(this.tabsListElement instanceof Element)
+            || preservation == null
+            || !Number.isFinite(preservation.scrollLeft)) {
+            return false;
+        }
+
+        let normalizedScrollLeft = this.clampScrollLeft(preservation.scrollLeft);
+        if (Math.abs(normalizedScrollLeft - this.tabsListElement.scrollLeft) <= VISIBILITY_EPSILON) {
+            return false;
+        }
+
+        this.tabsListElement.scrollLeft = normalizedScrollLeft;
+        return true;
     }
 
     refresh() {
@@ -196,8 +237,12 @@ export default class TabOverflowController {
         let layoutChanged = this.lastLayoutSignature != null
             && layoutSignature !== this.lastLayoutSignature;
         let selectedChanged = selectedTabId != null && selectedTabId !== this.lastSelectedTabId;
+        let scrollPreservation = this.consumeScrollPreservation();
+        let preserveScroll = scrollPreservation != null;
 
-        if (selectedChanged || (selectedTabId != null && layoutChanged)) {
+        if (preserveScroll) {
+            this.restorePreservedScroll(scrollPreservation);
+        } else if (selectedChanged || (selectedTabId != null && layoutChanged)) {
             this.revealTab(selectedTabId);
         }
 
@@ -211,8 +256,11 @@ export default class TabOverflowController {
 
         if (visibilityChanged) {
             this.button.setVisible(shouldShowButton);
-            if (shouldShowButton && selectedTabId != null) {
+            if (!preserveScroll && shouldShowButton && selectedTabId != null) {
                 this.revealTab(selectedTabId);
+            }
+            if (preserveScroll) {
+                this.restorePreservedScroll(scrollPreservation);
             }
             hiddenDescriptors = shouldShowButton ? this.resolveHiddenTabDescriptors() : [];
         }

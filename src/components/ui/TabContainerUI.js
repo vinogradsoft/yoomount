@@ -182,6 +182,20 @@ export default class TabContainerUI extends ComponentUI {
         }
     }
 
+    preserveOverflowScrollOnNextRefresh(component) {
+        let controller = this.overflowControllers.get(component);
+        return controller != null && typeof controller.preserveScrollOnNextRefresh === "function"
+            ? controller.preserveScrollOnNextRefresh()
+            : false;
+    }
+
+    clearOverflowScrollPreservation(component) {
+        let controller = this.overflowControllers.get(component);
+        return controller != null && typeof controller.clearScrollPreservation === "function"
+            ? controller.clearScrollPreservation()
+            : false;
+    }
+
     uninstallOverflowController(component) {
         let controller = this.overflowControllers.get(component);
         if (controller == null) {

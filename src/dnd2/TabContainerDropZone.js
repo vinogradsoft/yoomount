@@ -63,6 +63,24 @@ export default class TabContainerDropZone extends DropZoneProgram {
             : null;
     }
 
+    preserveTabStripScroll(tabContainer) {
+        let ui = tabContainer != null && typeof tabContainer.getUI === "function"
+            ? tabContainer.getUI()
+            : null;
+        return ui != null && typeof ui.preserveOverflowScrollOnNextRefresh === "function"
+            ? ui.preserveOverflowScrollOnNextRefresh(tabContainer)
+            : false;
+    }
+
+    clearTabStripScrollPreservation(tabContainer) {
+        let ui = tabContainer != null && typeof tabContainer.getUI === "function"
+            ? tabContainer.getUI()
+            : null;
+        return ui != null && typeof ui.clearOverflowScrollPreservation === "function"
+            ? ui.clearOverflowScrollPreservation(tabContainer)
+            : false;
+    }
+
     resolveTabbedPanePaneId(tabbedPane, splitPane = null) {
         let role = tabbedPane != null && typeof tabbedPane.getRole === "function"
             ? tabbedPane.getRole()
@@ -178,16 +196,19 @@ export default class TabContainerDropZone extends DropZoneProgram {
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
         if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
             let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
+            if (targetIndex === -1) {
+                return false;
+            }
             let contextId = toDropzoneComponent.getTabContextId(draggableComponent);
             let parent = toDropzoneComponent.getParent();
-            if (parent != null && typeof parent.requestMoveContextToIndex === "function") {
-                return targetIndex !== -1
-                    ? parent.requestMoveContextToIndex(contextId, targetIndex)
-                    : false;
+            let preserved = this.preserveTabStripScroll(toDropzoneComponent);
+            let moved = parent != null && typeof parent.requestMoveContextToIndex === "function"
+                ? parent.requestMoveContextToIndex(contextId, targetIndex)
+                : toDropzoneComponent.moveTabToIndex(contextId, targetIndex);
+            if (!moved && preserved) {
+                this.clearTabStripScrollPreservation(toDropzoneComponent);
             }
-            return targetIndex !== -1
-                ? toDropzoneComponent.moveTabToIndex(contextId, targetIndex)
-                : false;
+            return moved;
         }
 
         if (!this.isAdjacentGroupTransfer(draggableComponent, fromDropzoneComponent, toDropzoneComponent, newIndex)) {
@@ -198,9 +219,22 @@ export default class TabContainerDropZone extends DropZoneProgram {
         let targetTabbedPane = this.resolveTabbedPane(toDropzoneComponent);
         let contextId = this.resolveContextId(fromDropzoneComponent, draggableComponent);
         let transferOptions = this.resolveTransferOptions(sourceTabbedPane, targetTabbedPane, newIndex);
-        return transferOptions != null
-            ? sourceTabbedPane.requestMoveContextToAdjacentGroup(contextId, transferOptions)
-            : false;
+        if (transferOptions == null) {
+            return false;
+        }
+
+        let sourcePreserved = this.preserveTabStripScroll(fromDropzoneComponent);
+        let targetPreserved = this.preserveTabStripScroll(toDropzoneComponent);
+        let moved = sourceTabbedPane.requestMoveContextToAdjacentGroup(contextId, transferOptions);
+        if (!moved) {
+            if (sourcePreserved) {
+                this.clearTabStripScrollPreservation(fromDropzoneComponent);
+            }
+            if (targetPreserved) {
+                this.clearTabStripScrollPreservation(toDropzoneComponent);
+            }
+        }
+        return moved;
     }
 
 }

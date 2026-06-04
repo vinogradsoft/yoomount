@@ -253,6 +253,7 @@ describe("TabContainer DnD", () => {
         let targetContainer = preview.getTabContainer();
         let dragged = sourceContainer.getTabById("ctx-alpha");
         let requestSpy = vi.spyOn(workspace, "requestMoveContextToAdjacentGroup");
+        let preserveScrollSpy = vi.spyOn(sourceContainer.getUI(), "preserveOverflowScrollOnNextRefresh");
 
         expect(program.dropCondition(
             dragged,
@@ -278,6 +279,8 @@ describe("TabContainer DnD", () => {
             paneId: "preview",
             select: true
         });
+        expect(preserveScrollSpy).toHaveBeenCalledWith(sourceContainer);
+        expect(preserveScrollSpy).toHaveBeenCalledWith(targetContainer);
         expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
         expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
             "ctx-bravo"
