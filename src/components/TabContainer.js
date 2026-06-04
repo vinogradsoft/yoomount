@@ -89,6 +89,8 @@ export default class TabContainer extends Container {
         this.closeRequestHandler = null;
         this.moveToNewGroupRequestHandler = null;
         this.moveToNewGroupAvailabilityHandler = null;
+        this.splitViewRequestHandler = null;
+        this.splitViewAvailabilityHandler = null;
         this.moveToAdjacentGroupRequestHandler = null;
         this.moveToAdjacentGroupAvailabilityHandler = null;
         this.closeMode = TABBED_PANE_DEFAULT_CLOSE_MODE;
@@ -217,6 +219,34 @@ export default class TabContainer extends Container {
 
     getMoveToNewGroupAvailabilityHandler() {
         return this.moveToNewGroupAvailabilityHandler;
+    }
+
+    setSplitViewRequestHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.splitViewRequestHandler === normalized) {
+            return false;
+        }
+
+        this.splitViewRequestHandler = normalized;
+        return true;
+    }
+
+    getSplitViewRequestHandler() {
+        return this.splitViewRequestHandler;
+    }
+
+    setSplitViewAvailabilityHandler(handler = null) {
+        let normalized = typeof handler === "function" ? handler : null;
+        if (this.splitViewAvailabilityHandler === normalized) {
+            return false;
+        }
+
+        this.splitViewAvailabilityHandler = normalized;
+        return true;
+    }
+
+    getSplitViewAvailabilityHandler() {
+        return this.splitViewAvailabilityHandler;
     }
 
     setMoveToAdjacentGroupRequestHandler(handler = null) {
@@ -585,6 +615,23 @@ export default class TabContainer extends Container {
             return false;
         }
         return this.moveToNewGroupRequestHandler(tabId, options) === true;
+    }
+
+    canSplitTabView(tabId, options = {}) {
+        if (this.getTabIndexById(tabId) === -1 || this.isTabDisabled(tabId)) {
+            return false;
+        }
+        if (this.splitViewAvailabilityHandler != null) {
+            return this.splitViewAvailabilityHandler(tabId, options) === true;
+        }
+        return this.splitViewRequestHandler != null;
+    }
+
+    requestSplitTabView(tabId, options = {}) {
+        if (!this.canSplitTabView(tabId, options) || this.splitViewRequestHandler == null) {
+            return false;
+        }
+        return this.splitViewRequestHandler(tabId, options) === true;
     }
 
     canMoveTabToAdjacentGroup(tabId, options = {}) {

@@ -320,10 +320,10 @@ describe("TabContainer UI", () => {
             clientY: 18
         }));
 
-        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe(null);
+        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe(null);
 
-        findContextMenuItem("split").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        findContextMenuItem("split-right").dispatchEvent(new MouseEvent("click", {bubbles: true}));
 
         expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
         expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
@@ -331,6 +331,67 @@ describe("TabContainer UI", () => {
         let newGroup = splitPane.getPaneComponents("workspace-split")[0];
         expect(newGroup).toBeInstanceOf(TabbedPane);
         expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
+        expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
+
+        splitPane.removeFromDocument();
+    });
+
+    it("splits a tab into a duplicate view without moving the source context", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let sourceContent = new TabbedPane();
+        let splitContent = new TabbedPane();
+        sourceContent.createSplitView = vi.fn(() => splitContent);
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            content: sourceContent
+        });
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-a").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("split").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a", "ctx-b"]);
+
+        let newGroup = splitPane.getPaneComponents("workspace-split")[0];
+        expect(newGroup).toBeInstanceOf(TabbedPane);
+        expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a-split"]);
+        expect(workspace.getContextComponent("ctx-a")).toBe(sourceContent);
+        expect(newGroup.getContextComponent("ctx-a-split")).toBe(splitContent);
+        expect(sourceContent.createSplitView).toHaveBeenCalledWith(expect.objectContaining({
+            sourceContextId: "ctx-a",
+            targetContextId: "ctx-a-split",
+            sourceTabbedPane: workspace,
+            targetTabbedPane: newGroup,
+            splitPane: splitPane
+        }));
         expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
 
         splitPane.removeFromDocument();

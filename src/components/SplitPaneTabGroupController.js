@@ -51,6 +51,65 @@ function createOpenContextInput(descriptor = null, content = null, options = {})
     return input;
 }
 
+function isHostedComponent(component) {
+    return component != null
+        && typeof component === "object"
+        && typeof component.getParent === "function";
+}
+
+function createOpenContextInputFromSplitView(descriptor = null, splitView = null, options = {}) {
+    if (descriptor == null || typeof descriptor.contextId !== "string" || descriptor.contextId.length < 1) {
+        return null;
+    }
+
+    let source = splitView != null
+        && typeof splitView === "object"
+        && !isHostedComponent(splitView)
+        ? splitView
+        : {};
+    let content = Object.prototype.hasOwnProperty.call(source, "content")
+        ? source.content
+        : Object.prototype.hasOwnProperty.call(source, "component")
+            ? source.component
+            : splitView;
+    if (!isHostedComponent(content)) {
+        return null;
+    }
+
+    let input = createOpenContextInput({
+        ...descriptor,
+        contextId: typeof source.contextId === "string" && source.contextId.length > 0
+            ? source.contextId
+            : options.contextId
+    }, content, {
+        ...options,
+        select: options.select !== false
+    });
+    if (input == null) {
+        return null;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(source, "title")) {
+        input.title = source.title;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, "icon")) {
+        input.icon = source.icon;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, "closable")) {
+        input.closable = source.closable;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, "dirty")) {
+        input.dirty = source.dirty;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, "tooltip")) {
+        input.tooltip = source.tooltip;
+    }
+    if (Object.prototype.hasOwnProperty.call(source, "contextData")) {
+        input.contextData = source.contextData;
+    }
+    return input;
+}
+
 export default class SplitPaneTabGroupController {
 
     constructor(splitPane) {
@@ -247,6 +306,69 @@ export default class SplitPaneTabGroupController {
         };
     }
 
+    canSplitContextView(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        let content = tabbedPane instanceof TabbedPane && typeof tabbedPane.getContextComponent === "function"
+            ? tabbedPane.getContextComponent(contextId)
+            : null;
+        return descriptor != null
+            && descriptor.disabled !== true
+            && isHostedComponent(content)
+            && typeof content.createSplitView === "function";
+    }
+
+    splitContextView(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        let sourceContent = tabbedPane instanceof TabbedPane && typeof tabbedPane.getContextComponent === "function"
+            ? tabbedPane.getContextComponent(contextId)
+            : null;
+        if (descriptor == null
+            || descriptor.disabled === true
+            || !isHostedComponent(sourceContent)
+            || typeof sourceContent.createSplitView !== "function") {
+            return null;
+        }
+
+        let group = this.createGroupAdjacentTo(tabbedPane, options);
+        if (group == null) {
+            return null;
+        }
+
+        let targetContextId = this.resolveSplitContextId(group, contextId, options.contextId);
+        let splitView = sourceContent.createSplitView({
+            sourceTabbedPane: tabbedPane,
+            sourceDescriptor: descriptor,
+            sourceContextId: contextId,
+            targetTabbedPane: group,
+            targetContextId: targetContextId,
+            splitPane: this.splitPane,
+            options: options
+        });
+        let openInput = createOpenContextInputFromSplitView(descriptor, splitView, {
+            contextId: targetContextId,
+            select: options.select !== false
+        });
+        let opened = openInput != null ? group.openContext(openInput) : null;
+        if (opened == null || opened.contextId == null) {
+            this.rollbackEmptyGroup(group);
+            return null;
+        }
+
+        return {
+            group: group,
+            sourceGroup: tabbedPane,
+            sourceContextId: contextId,
+            contextId: opened.contextId,
+            paneId: this.resolvePaneId(group)
+        };
+    }
+
     canMoveContextToAdjacentGroup(tabbedPane, contextReference, options = {}) {
         let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
             ? tabbedPane.resolveContextId(contextReference)
@@ -395,6 +517,27 @@ export default class SplitPaneTabGroupController {
             index++;
         }
         return paneId;
+    }
+
+    resolveSplitContextId(group, sourceContextId, requestedContextId = null) {
+        let requested = typeof requestedContextId === "string" && requestedContextId.length > 0
+            ? requestedContextId
+            : null;
+        if (requested != null
+            && (typeof group.hasContext !== "function" || !group.hasContext(requested))) {
+            return requested;
+        }
+
+        let base = typeof sourceContextId === "string" && sourceContextId.length > 0
+            ? sourceContextId + "-split"
+            : "split";
+        let index = 1;
+        let contextId = base;
+        while (typeof group.hasContext === "function" && group.hasContext(contextId)) {
+            contextId = base + "-" + index;
+            index++;
+        }
+        return contextId;
     }
 
 }

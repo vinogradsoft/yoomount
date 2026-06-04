@@ -364,6 +364,10 @@ export default class TabContextMenuController {
             return typeof this.tabContainer.requestMoveTabToAdjacentGroup === "function"
                 && this.tabContainer.requestMoveTabToAdjacentGroup(tabId, adjacentGroupAction.options) ? 1 : 0;
         }
+        if (command === "split") {
+            return typeof this.tabContainer.requestSplitTabView === "function"
+                && this.tabContainer.requestSplitTabView(tabId, {position: "after"}) ? 1 : 0;
+        }
         let groupAction = getGroupAction(command);
         if (groupAction != null) {
             return typeof this.tabContainer.requestMoveTabToNewGroup === "function"
@@ -402,8 +406,8 @@ export default class TabContextMenuController {
                 && this.tabContainer.canMoveTabToAdjacentGroup(tabId, {position: "after"}),
             "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "before"}),
-            "split": typeof this.tabContainer.canMoveTabToNewGroup === "function"
-                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
+            "split": typeof this.tabContainer.canSplitTabView === "function"
+                && this.tabContainer.canSplitTabView(tabId, {position: "after"}),
             "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
             "close": isDescriptorClosable(current),

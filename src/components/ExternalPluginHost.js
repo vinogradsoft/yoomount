@@ -9,6 +9,7 @@ import {
 } from "./HostedPluginReference";
 import {normalizeContextSnapshot} from "./ContextSnapshot";
 import {normalizeVisualRuntimeProfile, VISUAL_RUNTIME_PROFILES} from "../bus/VisualRuntimeProfile";
+import {createExternalPluginInstance} from "../bus/ExternalPluginEntryRuntime";
 import {
     createPlatformUiJobMessage,
     EXTERNAL_PLUGIN_HOST_HIDE,
@@ -99,6 +100,80 @@ function resolveSender(candidate = null) {
     return candidate.sender != null && typeof candidate.sender.sendMessage === "function"
         ? candidate.sender
         : null;
+}
+
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function createSplitInstanceId(base = null, suffix = "split") {
+    let resolvedBase = resolveString(base) || "externalPluginHost";
+    let resolvedSuffix = resolveString(suffix) || "split";
+    return resolvedBase + "-" + resolvedSuffix;
+}
+
+function cloneRuntimeContractWithInstance(component, suffix = "split") {
+    let runtime = component != null && typeof component.getRuntimeContractEnvironment === "function"
+        ? component.getRuntimeContractEnvironment()
+        : null;
+    if (runtime == null) {
+        return null;
+    }
+    let cloned = cloneConfigValue(runtime);
+    cloned.instanceId = createSplitInstanceId(cloned.instanceId || cloned.pluginId, suffix);
+    return cloned;
+}
+
+function createDefinitionForTarget(definition = null, target = null) {
+    let pluginId = resolveString(target != null ? target.pluginId : null);
+    let instanceId = resolveString(target != null ? target.instanceId : null);
+    if (definition == null || typeof definition !== "object" || pluginId == null) {
+        return null;
+    }
+
+    let cloned = cloneConfigValue(definition);
+    cloned.pluginId = pluginId;
+    cloned.runtime = cloned.runtime != null && typeof cloned.runtime === "object" ? cloned.runtime : {};
+    cloned.runtime.instanceId = instanceId;
+    cloned.registerMeta = cloned.registerMeta != null && typeof cloned.registerMeta === "object" ? cloned.registerMeta : {};
+    cloned.registerMeta.target = cloned.registerMeta.target != null && typeof cloned.registerMeta.target === "object"
+        ? cloned.registerMeta.target
+        : {};
+    cloned.registerMeta.target.pluginId = pluginId;
+    cloned.registerMeta.target.instanceId = instanceId;
+    return cloned;
+}
+
+function resolveGlobalPluginEntryPoint(pluginId = null) {
+    let resolvedPluginId = resolveString(pluginId);
+    let root = typeof globalThis !== "undefined" ? globalThis : null;
+    return root != null && resolvedPluginId != null
+        ? root[resolvedPluginId] || null
+        : null;
+}
+
+function hasRuntimePluginInstance(bus = null, target = null) {
+    let resolver = bus != null && typeof bus.getPluginInstanceResolver === "function"
+        ? bus.getPluginInstanceResolver()
+        : null;
+    if (resolver == null || typeof resolver.resolve !== "function") {
+        return false;
+    }
+    return resolver.resolve(target) != null;
+}
+
+function hasExactPluginDefinition(registry = null, target = null) {
+    if (registry == null || target == null) {
+        return false;
+    }
+    if (typeof registry.resolveDefinitionIndex === "function") {
+        return registry.resolveDefinitionIndex(target) !== -1;
+    }
+    return typeof registry.getDefinition === "function"
+        ? registry.getDefinition(target) != null
+        : false;
 }
 
 export default class ExternalPluginHost extends Container {
@@ -416,6 +491,94 @@ export default class ExternalPluginHost extends Container {
             ownerContextAvailable: this.getOwnerContext() != null,
             elementAvailable: this.getHostedPluginElement(container) != null
         };
+    }
+
+    createSplitTarget({
+        suffix = "split"
+    } = {}) {
+        let target = this.getTarget();
+        if (target == null || resolveString(target.pluginId) == null) {
+            return null;
+        }
+
+        let bus = this.getBus();
+        let definitionRegistry = this.getPluginEmbedding().getPluginDefinitionRegistry();
+        let base = resolveString(target.instanceId) || target.pluginId;
+        let index = 0;
+        while (index < 1000) {
+            let candidateSuffix = index === 0 ? suffix : suffix + "-" + index;
+            let candidate = {
+                pluginId: target.pluginId,
+                instanceId: createSplitInstanceId(base, candidateSuffix)
+            };
+            let registered = hasExactPluginDefinition(definitionRegistry, candidate);
+            if (!registered && !hasRuntimePluginInstance(bus, candidate)) {
+                return candidate;
+            }
+            index++;
+        }
+
+        return null;
+    }
+
+    registerSplitPluginTarget(target = null) {
+        let normalizedTarget = normalizeHostedPluginRef(target);
+        if (normalizedTarget == null) {
+            return null;
+        }
+
+        let bus = this.getBus();
+        let pluginEmbedding = this.getPluginEmbedding();
+        let definitionRegistry = pluginEmbedding.getPluginDefinitionRegistry();
+        let sourceDefinition = pluginEmbedding.getPluginDefinition(this.getTarget());
+        let splitDefinition = createDefinitionForTarget(sourceDefinition, normalizedTarget);
+        if (definitionRegistry == null
+            || typeof definitionRegistry.upsert !== "function"
+            || splitDefinition == null) {
+            return null;
+        }
+
+        definitionRegistry.upsert(splitDefinition);
+        if (hasRuntimePluginInstance(bus, normalizedTarget)) {
+            return splitDefinition;
+        }
+
+        let entryPoint = resolveGlobalPluginEntryPoint(normalizedTarget.pluginId);
+        if (bus == null || typeof bus.registerPlugin !== "function" || entryPoint == null) {
+            return null;
+        }
+
+        let plugin = createExternalPluginInstance(entryPoint, {
+            pluginId: normalizedTarget.pluginId,
+            definition: splitDefinition
+        });
+        bus.registerPlugin(plugin);
+        return splitDefinition;
+    }
+
+    createSplitView({
+        targetContextId = null
+    } = {}) {
+        let suffix = resolveString(targetContextId) || "split";
+        let splitTarget = this.createSplitTarget({suffix: suffix});
+        if (splitTarget == null || this.registerSplitPluginTarget(splitTarget) == null) {
+            return null;
+        }
+
+        let host = new ExternalPluginHost();
+        if (typeof this.getComponentConfigName === "function" && typeof host.setComponentConfigName === "function") {
+            host.setComponentConfigName(this.getComponentConfigName());
+        }
+        let runtime = cloneRuntimeContractWithInstance(this, suffix);
+        if (runtime != null && typeof host.setRuntimeContract === "function") {
+            host.setRuntimeContract(runtime);
+        }
+        host.setHiddenBindingMode(this.getHiddenBindingMode());
+        host.setActivateDeferred(this.getActivateDeferred());
+        host.setHostedRuntimeProfile(this.getHostedRuntimeProfile());
+        host.setVisible(this.isVisible());
+        host.setTarget(splitTarget);
+        return host;
     }
 
     notifyHostedPluginOwnerContextChanged() {

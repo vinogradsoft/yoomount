@@ -11,6 +11,7 @@ import {
 import BusRouter from "../../src/bus/BusRouter.js";
 import PluginTransportSender from "../../src/bus/PluginTransportSender.js";
 import DomBoundExternalPlugin from "../../src/bus/DomBoundExternalPlugin.js";
+import PluginDefinitionRegistry from "../../src/bus/PluginDefinitionRegistry.js";
 
 function createLivePlugin(name = "ReactWidget") {
     return {
@@ -152,6 +153,127 @@ describe("ExternalPluginHost", () => {
                 }
             }
         });
+    });
+
+    it("creates a split host with a cloned plugin definition and a new runtime instance", () => {
+        let definition = {
+            pluginId: "ReactWidget",
+            runtime: {
+                visual: true,
+                lazyLoad: true,
+                room: "workspace.react",
+                instanceId: "reactWidgetMain",
+                supportedProfiles: ["dom-bound"],
+                defaultProfile: "dom-bound"
+            },
+            transport: {
+                accept: {},
+                publish: {},
+                subscribe: {}
+            },
+            registerMeta: {
+                target: {
+                    pluginId: "ReactWidget",
+                    instanceId: "reactWidgetMain"
+                }
+            }
+        };
+        let registry = new PluginDefinitionRegistry([definition]);
+        let registeredPlugins = [];
+        let resolver = {
+            resolve: vi.fn(() => null),
+            getPresentation: vi.fn(() => null)
+        };
+        let instanceResolver = {
+            resolve: vi.fn(() => null)
+        };
+        let previousEntry = globalThis.ReactWidget;
+        globalThis.ReactWidget = {
+            createPlugin(factoryContext) {
+                return new DomBoundExternalPlugin({
+                    pluginId: factoryContext.pluginId,
+                    instanceId: factoryContext.instanceId,
+                    room: "workspace.react",
+                    html: "<section></section>"
+                });
+            }
+        };
+        let bus = {
+            getPluginReferenceResolver() {
+                return resolver;
+            },
+            getPluginDefinitionRegistry() {
+                return registry;
+            },
+            getPluginInstanceResolver() {
+                return instanceResolver;
+            },
+            registerPlugin(plugin) {
+                registeredPlugins.push(plugin);
+                return plugin;
+            },
+            getSender() {
+                return {
+                    sendMessage() {
+                        return true;
+                    }
+                };
+            }
+        };
+
+        try {
+            let host = new ExternalPluginHost();
+            host.setRuntimeContract({
+                pluginId: "ReactWidgetHost",
+                instanceId: "reactWidgetHost",
+                room: "workspace.react.host"
+            });
+            host.setTarget({
+                pluginId: "ReactWidget",
+                instanceId: "reactWidgetMain"
+            });
+            host.setBus(bus);
+
+            let splitHost = host.createSplitView({
+                targetContextId: "readme-split"
+            });
+
+            expect(splitHost).toBeInstanceOf(ExternalPluginHost);
+            expect(splitHost).not.toBe(host);
+            expect(splitHost.getTarget()).toEqual({
+                pluginId: "ReactWidget",
+                instanceId: "reactWidgetMain-readme-split"
+            });
+            expect(splitHost.getRuntimeIdentity()).toMatchObject({
+                pluginId: "ReactWidgetHost",
+                instanceId: "reactWidgetHost-readme-split",
+                room: "workspace.react.host"
+            });
+            expect(registry.getDefinition({
+                pluginId: "ReactWidget",
+                instanceId: "reactWidgetMain-readme-split"
+            })).toMatchObject({
+                pluginId: "ReactWidget",
+                runtime: {
+                    instanceId: "reactWidgetMain-readme-split"
+                },
+                registerMeta: {
+                    target: {
+                        pluginId: "ReactWidget",
+                        instanceId: "reactWidgetMain-readme-split"
+                    }
+                }
+            });
+            expect(registeredPlugins).toHaveLength(1);
+            expect(registeredPlugins[0].getName()).toBe("ReactWidget");
+            expect(registeredPlugins[0].getInstanceId()).toBe("reactWidgetMain-readme-split");
+        } finally {
+            if (previousEntry === undefined) {
+                delete globalThis.ReactWidget;
+            } else {
+                globalThis.ReactWidget = previousEntry;
+            }
+        }
     });
 
     it("passes a stable host context to external plugin lifecycle hooks", () => {

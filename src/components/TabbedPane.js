@@ -267,6 +267,8 @@ export default class TabbedPane extends Container {
         this.tabCloseRequestHandler = this.handleTabCloseRequest.bind(this);
         this.tabMoveToNewGroupRequestHandler = this.handleTabMoveToNewGroupRequest.bind(this);
         this.tabMoveToNewGroupAvailabilityHandler = this.handleCanMoveTabToNewGroupRequest.bind(this);
+        this.tabSplitViewRequestHandler = this.handleTabSplitViewRequest.bind(this);
+        this.tabSplitViewAvailabilityHandler = this.handleCanSplitTabViewRequest.bind(this);
         this.tabMoveToAdjacentGroupRequestHandler = this.handleTabMoveToAdjacentGroupRequest.bind(this);
         this.tabMoveToAdjacentGroupAvailabilityHandler = this.handleCanMoveTabToAdjacentGroupRequest.bind(this);
         this.selectedModelListener = {
@@ -376,6 +378,20 @@ export default class TabbedPane extends Container {
         }
         if (oldValue != null
             && oldValue !== normalized
+            && typeof oldValue.getSplitViewRequestHandler === "function"
+            && oldValue.getSplitViewRequestHandler() === this.tabSplitViewRequestHandler
+            && typeof oldValue.setSplitViewRequestHandler === "function") {
+            oldValue.setSplitViewRequestHandler(null);
+        }
+        if (oldValue != null
+            && oldValue !== normalized
+            && typeof oldValue.getSplitViewAvailabilityHandler === "function"
+            && oldValue.getSplitViewAvailabilityHandler() === this.tabSplitViewAvailabilityHandler
+            && typeof oldValue.setSplitViewAvailabilityHandler === "function") {
+            oldValue.setSplitViewAvailabilityHandler(null);
+        }
+        if (oldValue != null
+            && oldValue !== normalized
             && typeof oldValue.getMoveToAdjacentGroupRequestHandler === "function"
             && oldValue.getMoveToAdjacentGroupRequestHandler() === this.tabMoveToAdjacentGroupRequestHandler
             && typeof oldValue.setMoveToAdjacentGroupRequestHandler === "function") {
@@ -404,6 +420,12 @@ export default class TabbedPane extends Container {
         }
         if (this.tabContainer != null && typeof this.tabContainer.setMoveToNewGroupAvailabilityHandler === "function") {
             this.tabContainer.setMoveToNewGroupAvailabilityHandler(this.tabMoveToNewGroupAvailabilityHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setSplitViewRequestHandler === "function") {
+            this.tabContainer.setSplitViewRequestHandler(this.tabSplitViewRequestHandler);
+        }
+        if (this.tabContainer != null && typeof this.tabContainer.setSplitViewAvailabilityHandler === "function") {
+            this.tabContainer.setSplitViewAvailabilityHandler(this.tabSplitViewAvailabilityHandler);
         }
         if (this.tabContainer != null && typeof this.tabContainer.setMoveToAdjacentGroupRequestHandler === "function") {
             this.tabContainer.setMoveToAdjacentGroupRequestHandler(this.tabMoveToAdjacentGroupRequestHandler);
@@ -451,6 +473,14 @@ export default class TabbedPane extends Container {
 
     handleCanMoveTabToNewGroupRequest(tabId, options = {}) {
         return this.canMoveContextToNewGroup(tabId, options);
+    }
+
+    handleTabSplitViewRequest(tabId, options = {}) {
+        return this.requestSplitContextView(tabId, options);
+    }
+
+    handleCanSplitTabViewRequest(tabId, options = {}) {
+        return this.canSplitContextView(tabId, options);
     }
 
     handleTabMoveToAdjacentGroupRequest(tabId, options = {}) {
@@ -741,6 +771,35 @@ export default class TabbedPane extends Container {
             select: source.select
         });
         return moved != null;
+    }
+
+    canSplitContextView(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        let descriptor = this.getContextDescriptorById(contextId);
+        let parent = this.getParent();
+        return descriptor != null
+            && descriptor.disabled !== true
+            && parent != null
+            && typeof parent.canSplitTabbedPaneContextView === "function"
+            && parent.canSplitTabbedPaneContextView(this, contextId, options);
+    }
+
+    requestSplitContextView(reference, options = {}) {
+        let contextId = this.resolveContextId(reference);
+        if (!this.canSplitContextView(contextId, options)) {
+            return false;
+        }
+
+        let parent = this.getParent();
+        let source = options != null && typeof options === "object" ? options : {};
+        let split = parent.splitTabbedPaneContextView(this, contextId, {
+            paneId: source.paneId,
+            pane: source.pane,
+            position: source.position === "before" ? "before" : "after",
+            contextId: source.contextId,
+            select: source.select
+        });
+        return split != null;
     }
 
     canMoveContextToAdjacentGroup(reference, options = {}) {

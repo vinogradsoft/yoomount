@@ -80,6 +80,59 @@ describe("EditorShell", () => {
         });
     });
 
+    it("creates a split peer shell through editor children that support split views", () => {
+        let shell = new EditorShell();
+        let splitChild = new ExternalPluginHost();
+        let child = new ExternalPluginHost();
+
+        shell.setRuntimeContract({
+            pluginId: "MarkdownEditorShell",
+            instanceId: "markdownEditorShell",
+            room: "workspace.editor"
+        });
+        child.createSplitView = vi.fn(() => splitChild);
+        shell.addTo("editor", child);
+
+        let sourceDescriptor = {
+            contextId: "readme",
+            label: "README.md",
+            contextData: {
+                resourceUri: "dev://markdown/readme.md",
+                language: "markdown"
+            }
+        };
+        let peer = shell.createSplitView({
+            targetContextId: "readme-split",
+            sourceDescriptor: sourceDescriptor
+        });
+
+        expect(peer).toBeInstanceOf(EditorShell);
+        expect(peer).not.toBe(shell);
+        expect(peer.getRuntimeIdentity()).toMatchObject({
+            pluginId: "MarkdownEditorShell",
+            instanceId: "markdownEditorShell-readme-split",
+            room: "workspace.editor"
+        });
+        expect(peer.getChildrenInRole("editor")).toEqual([splitChild]);
+        expect(peer.getActiveContext()).toMatchObject({
+            tabId: "readme-split",
+            descriptor: {
+                contextId: "readme-split",
+                label: "README.md"
+            },
+            contextData: {
+                resourceUri: "dev://markdown/readme.md",
+                language: "markdown"
+            }
+        });
+        expect(child.createSplitView).toHaveBeenCalledWith(expect.objectContaining({
+            targetContextId: "readme-split",
+            sourceDescriptor: sourceDescriptor,
+            sourceShell: shell,
+            ownerShell: peer
+        }));
+    });
+
     it("keeps live context handles while snapshotting context data", () => {
         let shell = new EditorShell();
         let tabApi = {

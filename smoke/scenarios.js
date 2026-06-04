@@ -2587,6 +2587,12 @@
             pluginId: 'DevMonacoMarkdownEditor',
             instanceId: 'devMonacoMarkdownEditorSplit'
         };
+        const DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown-dynamic-split';
+        const DYNAMIC_SPLIT_MARKDOWN_PANE_ID = 'markdown-dynamic-split';
+        const DYNAMIC_SPLIT_MONACO_TARGET = {
+            pluginId: 'DevMonacoMarkdownEditor',
+            instanceId: 'devMonacoMarkdownEditor-' + DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
+        };
         const MONITOR_PLUGIN_ID = 'DevMonacoSmokeMonitor';
         const MONITOR_INSTANCE_ID = 'devMonacoSmokeMonitor';
         const MONITOR_TARGET = {
@@ -3567,6 +3573,119 @@
                     primarySplitCommandContentFactCount === 0;
             }
 
+            let dynamicSplitRequested = false;
+            let dynamicSplitContextOpened = false;
+            let dynamicSplitHostDescriptor = null;
+            let dynamicSplitPluginDescription = null;
+            let dynamicSplitPlugin = null;
+            let dynamicSplitPluginMounted = false;
+            let dynamicSplitReadyFactDelivered = false;
+            let dynamicSplitSharedModelWithPrimary = false;
+            let dynamicSplitEditorShellContext = null;
+            let dynamicSplitPluginLifecycleContext = null;
+            let dynamicSplitPluginResourceDescriptor = null;
+            let dynamicSplitGroup = null;
+            let dynamicSplitEditorShell = null;
+            let dynamicSplitHost = null;
+            let dynamicSplitHostTarget = null;
+
+            if (workspaceTabs != null && typeof workspaceTabs.requestSplitContextView === 'function') {
+                dynamicSplitRequested = workspaceTabs.requestSplitContextView(MARKDOWN_CONTEXT_ID, {
+                    paneId: DYNAMIC_SPLIT_MARKDOWN_PANE_ID,
+                    contextId: DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID,
+                    position: 'after',
+                    select: true,
+                    pane: {
+                        sizePx: 420,
+                        minSizePx: 180
+                    }
+                });
+            }
+            if (dynamicSplitRequested === true &&
+                splitPane != null &&
+                typeof splitPane.getPaneComponents === 'function') {
+                dynamicSplitGroup = splitPane.getPaneComponents(DYNAMIC_SPLIT_MARKDOWN_PANE_ID)[0] || null;
+                dynamicSplitContextOpened = dynamicSplitGroup != null &&
+                    typeof dynamicSplitGroup.hasContext === 'function' &&
+                    dynamicSplitGroup.hasContext(DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID);
+                dynamicSplitEditorShell = dynamicSplitContextOpened === true &&
+                    typeof dynamicSplitGroup.getContextComponent === 'function'
+                    ? dynamicSplitGroup.getContextComponent(DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID)
+                    : null;
+                dynamicSplitHost = dynamicSplitEditorShell != null &&
+                    typeof dynamicSplitEditorShell.getChildInRole === 'function'
+                    ? dynamicSplitEditorShell.getChildInRole('editor')
+                    : null;
+            }
+            if (dynamicSplitContextOpened === true && dynamicSplitHost != null) {
+                dynamicSplitHostDescriptor = await waitFor(function () {
+                    let descriptor = typeof dynamicSplitHost.getHostedPluginDescriptor === 'function'
+                        ? dynamicSplitHost.getHostedPluginDescriptor()
+                        : null;
+                    return descriptor != null &&
+                        descriptor.pluginBound === true &&
+                        descriptor.elementAvailable === true
+                        ? descriptor
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown dynamic split external host binding'
+                });
+                dynamicSplitHostTarget = typeof dynamicSplitHost.getTarget === 'function'
+                    ? dynamicSplitHost.getTarget()
+                    : null;
+                dynamicSplitPluginDescription = resolver != null && typeof resolver.describe === 'function'
+                    ? resolver.describe(dynamicSplitHostTarget || DYNAMIC_SPLIT_MONACO_TARGET)
+                    : null;
+                await waitFor(function () {
+                    let candidate = resolveHostedPlugin(dynamicSplitHost);
+                    return candidate != null &&
+                        candidate.mounted === true &&
+                        candidate.mountedElement instanceof Element
+                        ? candidate
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown dynamic split monaco mount'
+                });
+                dynamicSplitPlugin = resolveHostedPlugin(dynamicSplitHost);
+                dynamicSplitPluginMounted = dynamicSplitPlugin != null &&
+                    dynamicSplitPlugin.mounted === true;
+                await waitFor(function () {
+                    return findDeliveredMonacoFact(
+                        READY_MESSAGE,
+                        MARKDOWN_RESOURCE_URI,
+                        dynamicSplitHostTarget || DYNAMIC_SPLIT_MONACO_TARGET,
+                        DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
+                    ) != null
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown dynamic split ready fact delivery'
+                });
+                dynamicSplitReadyFactDelivered = findDeliveredMonacoFact(
+                    READY_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    dynamicSplitHostTarget || DYNAMIC_SPLIT_MONACO_TARGET,
+                    DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
+                ) != null;
+                dynamicSplitSharedModelWithPrimary = dynamicSplitPlugin != null &&
+                    plugin != null &&
+                    dynamicSplitPlugin.model != null &&
+                    dynamicSplitPlugin.model === plugin.model;
+                dynamicSplitEditorShellContext = typeof dynamicSplitEditorShell.getActiveContext === 'function'
+                    ? dynamicSplitEditorShell.getActiveContext()
+                    : null;
+                dynamicSplitPluginLifecycleContext = dynamicSplitPlugin != null
+                    ? dynamicSplitPlugin.context
+                    : null;
+                dynamicSplitPluginResourceDescriptor = dynamicSplitPlugin != null &&
+                    typeof dynamicSplitPlugin.getResourceDescriptor === 'function'
+                    ? dynamicSplitPlugin.getResourceDescriptor()
+                    : null;
+            }
+
             let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
                 ? plugin.getResourceDescriptor()
                 : null;
@@ -3804,6 +3923,44 @@
                 splitContentFactCount: splitContentFactCount,
                 primarySplitCommandContentFactCount: primarySplitCommandContentFactCount,
                 splitContentFactSinglePublisher: splitContentFactSinglePublisher,
+                dynamicSplitRequested: dynamicSplitRequested,
+                dynamicSplitContextOpened: dynamicSplitContextOpened,
+                dynamicSplitHostTargetOk: dynamicSplitHostTarget != null &&
+                    dynamicSplitHostTarget.pluginId === DYNAMIC_SPLIT_MONACO_TARGET.pluginId &&
+                    dynamicSplitHostTarget.instanceId === DYNAMIC_SPLIT_MONACO_TARGET.instanceId,
+                dynamicSplitHostHiddenBindingMode: dynamicSplitHostDescriptor != null
+                    ? dynamicSplitHostDescriptor.hiddenBindingMode
+                    : null,
+                dynamicSplitHostRuntimeProfile: dynamicSplitHostDescriptor != null
+                    ? dynamicSplitHostDescriptor.runtimeProfile || dynamicSplitHostDescriptor.requiredRuntimeProfile
+                    : null,
+                dynamicSplitHostElementAvailable: dynamicSplitHostDescriptor != null &&
+                    dynamicSplitHostDescriptor.elementAvailable === true,
+                dynamicSplitPluginReady: dynamicSplitPluginDescription != null &&
+                    dynamicSplitPluginDescription.ready === true,
+                dynamicSplitPluginInstanceId: dynamicSplitPluginDescription != null
+                    ? dynamicSplitPluginDescription.instanceId
+                    : null,
+                dynamicSplitPluginMounted: dynamicSplitPluginMounted,
+                dynamicSplitReadyFactDelivered: dynamicSplitReadyFactDelivered,
+                dynamicSplitSharedModelWithPrimary: dynamicSplitSharedModelWithPrimary,
+                dynamicSplitEditorShellContextOk: isExpectedEditorContext(
+                    dynamicSplitEditorShellContext,
+                    MARKDOWN_RESOURCE_URI,
+                    DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID,
+                    dynamicSplitEditorShell
+                ),
+                dynamicSplitPluginOwnerContextOk: isExpectedOwnerContext(
+                    dynamicSplitPluginLifecycleContext,
+                    MARKDOWN_RESOURCE_URI,
+                    DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
+                ),
+                dynamicSplitPluginResourceDescriptorOk: isExpectedPluginResourceDescriptor(
+                    dynamicSplitPluginResourceDescriptor,
+                    MARKDOWN_RESOURCE_URI,
+                    DYNAMIC_SPLIT_MONACO_TARGET,
+                    DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
+                ),
                 splitModelSurvivedOriginalResourceChange: splitModelSurvivedOriginalResourceChange,
                 splitIsolatedAfterOriginalResourceChange: splitIsolatedAfterOriginalResourceChange,
                 initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
@@ -3923,6 +4080,20 @@
                 report.primaryObservedSplitMarkdown === true &&
                 report.splitContentFactDelivered === true &&
                 report.splitContentFactSinglePublisher === true &&
+                report.dynamicSplitRequested === true &&
+                report.dynamicSplitContextOpened === true &&
+                report.dynamicSplitHostTargetOk === true &&
+                report.dynamicSplitHostHiddenBindingMode === 'keep-bound' &&
+                report.dynamicSplitHostRuntimeProfile === 'dom-bound' &&
+                report.dynamicSplitHostElementAvailable === true &&
+                report.dynamicSplitPluginReady === true &&
+                report.dynamicSplitPluginInstanceId === DYNAMIC_SPLIT_MONACO_TARGET.instanceId &&
+                report.dynamicSplitPluginMounted === true &&
+                report.dynamicSplitReadyFactDelivered === true &&
+                report.dynamicSplitSharedModelWithPrimary === true &&
+                report.dynamicSplitEditorShellContextOk === true &&
+                report.dynamicSplitPluginOwnerContextOk === true &&
+                report.dynamicSplitPluginResourceDescriptorOk === true &&
                 report.splitModelSurvivedOriginalResourceChange === true &&
                 report.splitIsolatedAfterOriginalResourceChange === true &&
                 report.initialPluginResourceDescriptorOk === true &&
