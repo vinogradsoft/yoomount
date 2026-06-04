@@ -8418,6 +8418,7 @@
         getLabels,
         targetName,
         direction,
+        augmentReport,
         cleanup
     }) {
         let fixture = {
@@ -8439,10 +8440,16 @@
                 return getDnd2BeforePoint(targetRect, direction);
             },
             getReport() {
-                return createDnd2Report(engine, getLabels(), targetName, {
+                let report = createDnd2Report(engine, getLabels(), targetName, {
                     source: getRectSnapshot(getElements().source),
                     target: getRectSnapshot(getElements().target)
                 });
+                let extra = typeof augmentReport === 'function'
+                    ? augmentReport(report)
+                    : null;
+                return extra != null && typeof extra === 'object'
+                    ? Object.assign(report, extra)
+                    : report;
             },
             completeDrop() {
                 return completeDnd2Drop(this);
@@ -9585,6 +9592,172 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabGroupOverflowTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-group-overflow-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let previewOffsetLeft = null;
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '820px', height: '280px'});
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo'
+        });
+
+        for (let i = 1; i <= 10; i++) {
+            addSmokeTab(previewTabs, null, {
+                contextId: 'ctx-target-' + i,
+                title: 'Target ' + i,
+                select: i === 1
+            });
+        }
+
+        function getTabContainer(tabbedPane) {
+            return tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
+                ? tabbedPane.getTabContainer()
+                : null;
+        }
+
+        function getTabStripElement(tabbedPane) {
+            let tabContainer = getTabContainer(tabbedPane);
+            return tabContainer != null && typeof tabContainer.getRoleTarget === 'function'
+                ? tabContainer.getRoleTarget('tabs')
+                : null;
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getInlineOffset(tabbedPane, element) {
+            let strip = getTabStripElement(tabbedPane);
+            if (!(strip instanceof Element) || !(element instanceof Element) || !strip.contains(element)) {
+                return null;
+            }
+            let stripRect = strip.getBoundingClientRect();
+            let rect = element.getBoundingClientRect();
+            return rect.left - stripRect.left;
+        }
+
+        function scrollTargetTabIntoMiddle() {
+            let strip = getTabStripElement(previewTabs);
+            let target = getTabElement(previewTabs, 'ctx-target-6');
+            if (!(strip instanceof Element) || !(target instanceof Element)) {
+                return false;
+            }
+            strip.scrollLeft = Math.max(0, target.offsetLeft - 120);
+            return true;
+        }
+
+        function isTargetVisible() {
+            let strip = getTabStripElement(previewTabs);
+            let target = getTabElement(previewTabs, 'ctx-target-6');
+            if (!(strip instanceof Element) || !(target instanceof Element)) {
+                return false;
+            }
+            let stripRect = strip.getBoundingClientRect();
+            let targetRect = target.getBoundingClientRect();
+            return targetRect.left >= stripRect.left &&
+                targetRect.right <= stripRect.right;
+        }
+
+        function getGroupLabels() {
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return workspaceLabels.concat(previewLabels);
+        }
+
+        await waitFor(function () {
+            let source = getTabElement(workspaceTabs, 'ctx-alpha');
+            let target = getTabElement(previewTabs, 'ctx-target-6');
+            return source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true' &&
+                scrollTargetTabIntoMiddle() &&
+                isTargetVisible();
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab group overflow transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-group-overflow-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-group-overflow-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: getTabElement(workspaceTabs, 'ctx-alpha'),
+                    target: getTabElement(previewTabs, 'ctx-target-6'),
+                    dragendTarget: getTabElement(previewTabs, 'ctx-alpha')
+                };
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let ghost = engine != null && engine.demoFragment instanceof Element
+                    ? engine.demoFragment
+                    : null;
+                if (ghost instanceof Element) {
+                    previewOffsetLeft = getInlineOffset(previewTabs, ghost);
+                }
+
+                let moved = getTabElement(previewTabs, 'ctx-alpha');
+                let movedOffsetLeft = getInlineOffset(previewTabs, moved);
+                let anchorDelta = Number.isFinite(previewOffsetLeft) && Number.isFinite(movedOffsetLeft)
+                    ? Math.abs(movedOffsetLeft - previewOffsetLeft)
+                    : null;
+                return {
+                    previewOffsetLeft: previewOffsetLeft,
+                    movedOffsetLeft: movedOffsetLeft,
+                    tabGroupOverflowAnchorOk: anchorDelta == null ? null : anchorDelta <= 1
+                };
+            },
+            cleanup() {
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(previewTabs);
+            }
+        });
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabNewGroupTransferFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-new-group-transfer-root');
@@ -9914,6 +10087,7 @@
         't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
         't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
         't10-real-dnd2-tab-group-transfer-fixture': t10RealDnd2TabGroupTransferFixture,
+        't10-real-dnd2-tab-group-overflow-transfer-fixture': t10RealDnd2TabGroupOverflowTransferFixture,
         't10-real-dnd2-tab-new-group-transfer-fixture': t10RealDnd2TabNewGroupTransferFixture,
         't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
         't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,

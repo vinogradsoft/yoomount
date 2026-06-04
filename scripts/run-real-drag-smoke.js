@@ -480,6 +480,24 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
+    't10-real-dnd2-tab-group-overflow-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Bravo',
+            'preview:Target 1',
+            'preview:Target 2',
+            'preview:Target 3',
+            'preview:Target 4',
+            'preview:Target 5',
+            'preview:Alpha',
+            'preview:Target 6',
+            'preview:Target 7',
+            'preview:Target 8',
+            'preview:Target 9',
+            'preview:Target 10'
+        ],
+        expectedPreviewIndex: 5,
+        expectTabGroupOverflowAnchor: true
+    },
     't10-real-dnd2-tab-new-group-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
@@ -524,6 +542,11 @@ function getDnd2ExpectedPreviewIndex(scenario) {
 function expectsDnd2ForbiddenPreviewRecovery(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectForbiddenPreviewRecovery === true;
+}
+
+function expectsDnd2TabGroupOverflowAnchor(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectTabGroupOverflowAnchor === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -599,8 +622,11 @@ function isSuccessfulResult(scenario, result) {
                 forbidden.body != null &&
                 forbidden.body.accept === false &&
                 forbidden.previewIndex === null);
+        let tabGroupOverflowAnchorOk = !expectsDnd2TabGroupOverflowAnchor(scenario) ||
+            report.afterDrop.tabGroupOverflowAnchorOk === true;
 
         return forbiddenOk &&
+            tabGroupOverflowAnchorOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -814,7 +840,10 @@ async function runScenario(args, serverRef, scenario) {
                     targetReject: finalReport.targetReject,
                     targetAccept: finalReport.targetAccept,
                     dropCalls: finalReport.dropCalls,
-                    lastCompletedSession: finalReport.lastCompletedSession
+                    lastCompletedSession: finalReport.lastCompletedSession,
+                    previewOffsetLeft: finalReport.previewOffsetLeft,
+                    movedOffsetLeft: finalReport.movedOffsetLeft,
+                    tabGroupOverflowAnchorOk: finalReport.tabGroupOverflowAnchorOk
                 },
                 extraReports: run.extraReports
             }
