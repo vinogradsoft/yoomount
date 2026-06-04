@@ -306,19 +306,76 @@ export default class Palettes extends Panel {
             return false;
         }
 
-        let slot = this.getSlotByPluginRef(target);
-        if (slot != null) {
-            this.removeComponent(slot);
-            let pluginEmbedding = this.getPluginEmbedding();
-            pluginEmbedding.clearPluginContainer(slot.getPlugin());
-            slot.setPlugin(null);
-            this.transform(this);
-            return true;
+        let activePlacements = this.getSlotPlacementsByPluginRef(target);
+        if (activePlacements.length > 0) {
+            let removed = false;
+            for (let i = 0; i < activePlacements.length; i++) {
+                let placement = activePlacements[i];
+                if (placement.owner instanceof Palettes) {
+                    removed = placement.owner.removeSlot(placement.slot) || removed;
+                }
+            }
+            return removed;
         }
-        slot = new Slot();
+
+        let slot = new Slot();
         this.bindSlotPlugin(slot, target, {activateDeferred: true});
         this.add(slot);
         return true;
+    }
+
+    removeSlot(slot) {
+        if (!(slot instanceof Slot) || slot.getParent() !== this) {
+            return false;
+        }
+
+        let selectedSlotId = this.getSelectedSlotId();
+        let pluginEmbedding = this.getPluginEmbedding();
+        if (pluginEmbedding != null && typeof pluginEmbedding.clearPluginContainer === "function") {
+            pluginEmbedding.clearPluginContainer(slot.getPlugin());
+        }
+        slot.setPlugin(null);
+        this.removeComponent(slot);
+        this.restoreSelectionBySlotId(selectedSlotId);
+        this.transform(this);
+        return true;
+    }
+
+    getSlotPlacementsByPluginRef(pluginRef) {
+        let target = normalizeHostedPluginRef(pluginRef);
+        if (target == null) {
+            return [];
+        }
+
+        let root = this.getComponentTreeRoot();
+        let result = [];
+        this.collectSlotPlacementsByPluginRef(root, target, result);
+        return result;
+    }
+
+    collectSlotPlacementsByPluginRef(component, target, result) {
+        if (component == null || !Array.isArray(result)) {
+            return;
+        }
+
+        if (component instanceof Palettes) {
+            let slot = component.getSlotByPluginRef(target);
+            if (slot instanceof Slot) {
+                result.push({
+                    owner: component,
+                    slot: slot
+                });
+            }
+        }
+
+        if (typeof component.getChildComponents !== "function") {
+            return;
+        }
+
+        let children = component.getChildComponents();
+        for (let i = 0; i < children.length; i++) {
+            this.collectSlotPlacementsByPluginRef(children[i], target, result);
+        }
     }
 
     handlePluginRegistered(pluginRef) {

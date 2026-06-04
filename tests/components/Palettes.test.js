@@ -400,6 +400,73 @@ describe("Palettes", () => {
         })).not.toBe(null);
     });
 
+    it("toggles a transferred plugin slot without creating a duplicate binding", () => {
+        let frame = new Frame();
+        let source = new Palettes();
+        let target = new Palettes();
+        let livePlugin = {
+            terminate: vi.fn(),
+            getName() {
+                return "TestExternalPlugin";
+            },
+            getTitle() {
+                return "Test external plugin";
+            },
+            getHtml() {
+                return "<section>Test external plugin</section>";
+            }
+        };
+        let resolver = {
+            resolve: vi.fn(() => livePlugin),
+            getPresentation: vi.fn(() => ({
+                title: "Test external plugin"
+            }))
+        };
+        let bus = {
+            getPluginReferenceResolver() {
+                return resolver;
+            },
+            getPluginDefinitionRegistry() {
+                return {
+                    getDefinition() {
+                        return null;
+                    }
+                };
+            },
+            getSender() {
+                return {
+                    sendMessage() {
+                        return true;
+                    }
+                };
+            }
+        };
+        let pluginRef = {
+            pluginId: "TestExternalPlugin",
+            instanceId: "testExternalPlugin"
+        };
+
+        frame.setBus(bus);
+        frame.addTo("left", source);
+        frame.addTo("right", target);
+
+        expect(source.togglePlugin(pluginRef)).toBe(true);
+        let moved = source.getSlotByPluginRef(pluginRef);
+        expect(moved).toBeInstanceOf(Slot);
+        expect(target.transferSlotToIndex(moved, 0)).toBe(true);
+
+        expect(source.getSlotByPluginRef(pluginRef)).toBe(null);
+        expect(target.getSlotByPluginRef(pluginRef)).toBe(moved);
+        expect(source.togglePlugin(pluginRef)).toBe(true);
+
+        expect(source.getSlotByPluginRef(pluginRef)).toBe(null);
+        expect(target.getSlotByPluginRef(pluginRef)).toBe(null);
+        expect(source.getSlotDescriptors()).toHaveLength(0);
+        expect(target.getSlotDescriptors()).toHaveLength(0);
+        expect(resolver.resolve).toHaveBeenCalledTimes(1);
+        expect(livePlugin.terminate).toHaveBeenCalledTimes(1);
+    });
+
     it("returns cloned slot descriptors without exposing slot target mutation", () => {
         let palettes = new Palettes();
         let slot = new Slot();
