@@ -371,6 +371,112 @@ describe("DragEngine", () => {
         expect(event.dataTransfer.setData).not.toHaveBeenCalledWith("snippet-root", expect.anything());
     });
 
+    it("previews platform drops before deferred source ghost mounting", () => {
+        vi.useFakeTimers();
+        let engine = new DragEngine();
+        let draggableProgram = new FormatDraggableProgram();
+        let dropProgram = new AcceptingDropZoneProgram(["Slot"]);
+        let sourceRoot = document.createElement("div");
+        let targetRoot = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let sourceListeners = {};
+        let preventDefault = vi.fn();
+
+        sourceRoot.setAttribute("data-dnd-draggable", "");
+        sourceRoot.addEventListener = function(type, listener) {
+            sourceListeners[type] = listener;
+        };
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "items";
+        targetRoot.appendChild(dropzone);
+
+        let parent = {
+            getHtml() {
+                return $(targetRoot);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? dropProgram : null;
+            },
+            getChildrenInRole(role) {
+                return role === "items" ? [] : [];
+            },
+            getChildIndexInRole(component, role) {
+                return component === source && role === "items" ? 0 : -1;
+            },
+            getRoleTarget(role) {
+                return role === "items" ? dropzone : null;
+            },
+            ui: {
+                insertElement: vi.fn()
+            }
+        };
+        let source = new Container();
+        source.setName("Slot");
+        source.setDraggableProgram(draggableProgram);
+        source.getHtml = function() {
+            return $(sourceRoot);
+        };
+        source.getParent = function() {
+            return parent;
+        };
+        source.getRole = function() {
+            return "items";
+        };
+        source.unmountFromDom = vi.fn();
+
+        dropProgram.dropCondition = vi.fn((
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole
+        ) => draggableComponent === source
+            && fromDropzoneComponent === parent
+            && oldIndex === 0
+            && oldRole === "items");
+        dropProgram.insertGhost = vi.fn();
+
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => dropzone);
+
+        try {
+            engine.detectAndInstall(parent);
+            engine.detectAndInstall(source);
+            sourceListeners.dragstart.handleEvent.call(sourceListeners.dragstart, {
+                preventDefault: vi.fn(),
+                dataTransfer: {
+                    setData: vi.fn(),
+                    setDragImage: vi.fn()
+                }
+            });
+
+            engine.dragover.call({manager: engine}, {
+                clientX: 1,
+                clientY: 1,
+                preventDefault
+            });
+
+            expect(preventDefault).toHaveBeenCalled();
+            expect(dropProgram.dropCondition).toHaveBeenCalledWith(
+                source,
+                parent,
+                0,
+                "items",
+                parent,
+                0,
+                "items"
+            );
+            expect(dropProgram.insertGhost).toHaveBeenCalled();
+            expect(source.unmountFromDom).not.toHaveBeenCalled();
+
+            vi.runOnlyPendingTimers();
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+            vi.useRealTimers();
+        }
+
+        expect(source.unmountFromDom).toHaveBeenCalled();
+    });
+
     it("allows data-only drags without replacing the source component with a platform ghost", () => {
         let engine = new DragEngine();
         let program = new DataOnlySnippetDraggableProgram();

@@ -856,6 +856,58 @@ export default class DragEngine {
         return false;
     }
 
+    initializePlatformDragPosition(component) {
+        if (!(component instanceof Container)) {
+            return false;
+        }
+
+        let parent = typeof component.getParent === "function"
+            ? component.getParent()
+            : null;
+        if (parent == null || typeof parent.getChildIndexInRole !== "function") {
+            return false;
+        }
+
+        let roleName = typeof component.getRole === "function"
+            ? component.getRole()
+            : null;
+        let index = parent.getChildIndexInRole(component, roleName);
+        if (!Number.isInteger(index) || index < 0) {
+            return false;
+        }
+
+        this.oldParentCurrentDragged = parent;
+        this.oldRoleName = roleName;
+        this.oldIndexCurrentDragged = index;
+        return true;
+    }
+
+    mountInitialPlatformGhost() {
+        if (!(this.currentDragged instanceof Container)
+            || this.oldParentCurrentDragged == null
+            || typeof this.oldParentCurrentDragged.getRoleTarget !== "function"
+            || this.oldParentCurrentDragged.ui == null
+            || typeof this.oldParentCurrentDragged.ui.insertElement !== "function") {
+            return false;
+        }
+
+        let roleElement = this.oldParentCurrentDragged.getRoleTarget(this.oldRoleName);
+        let roleGhostElement = this.resolveGhostElement(this.demoGhost, this.oldRoleName);
+        if (isDomElement(roleGhostElement)) {
+            this.demoFragment = roleGhostElement;
+        }
+        this.currentDragged.unmountFromDom();
+        if (this.hasMountedDropGhost()) {
+            return true;
+        }
+        this.oldParentCurrentDragged.ui.insertElement(
+            roleElement,
+            this.demoFragment,
+            this.oldIndexCurrentDragged
+        );
+        return true;
+    }
+
     createDropGhostPayload(context) {
         let ghost = this.normalizeGhost(this.demoGhost || this.demoFragment, context != null ? context.role : "default");
         let payload = Object.assign({}, ghost);
@@ -1602,24 +1654,20 @@ export default class DragEngine {
         this.addActiveDraggableSelectors(draggable, this.component);
         this.addDemoDraggableSelectors(draggable, this.manager.demoFragment);
 
+        if (!this.manager.initializePlatformDragPosition(this.component)) {
+            e.preventDefault();
+            delete this.manager.currentDragged;
+            delete this.manager.demoGhost;
+            delete this.manager.demoFragment;
+            return;
+        }
+
         this.manager.aborted = true;
 
         setTimeout(function () {
-            this.manager.oldParentCurrentDragged = this.manager.currentDragged.getParent();
-
-            let roleName = typeof this.component.getRole === "function"
-                ? this.component.getRole()
-                : null;
-            this.manager.oldRoleName = roleName;
-            this.manager.oldIndexCurrentDragged = this.manager.oldParentCurrentDragged.getChildIndexInRole(this.component, roleName);
-            let roleElement = this.manager.oldParentCurrentDragged.getRoleTarget(roleName);
-            let roleGhostElement = this.manager.resolveGhostElement(this.manager.demoGhost, roleName);
-            if (isDomElement(roleGhostElement)) {
-                this.manager.demoFragment = roleGhostElement;
+            if (this.manager.currentDragged === this.component) {
+                this.manager.mountInitialPlatformGhost();
             }
-            this.manager.currentDragged.unmountFromDom();
-            this.manager.oldParentCurrentDragged.ui.insertElement(
-                roleElement, this.manager.demoFragment, this.manager.oldIndexCurrentDragged);
         }.bind(this), 0);
     }
 
