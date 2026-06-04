@@ -2633,6 +2633,11 @@
         let splitEditorShell = null;
         let splitHost = null;
         let splitPlugin = null;
+        let menuSplitPaneId = null;
+        let menuSplitContextId = null;
+        let menuSplitGroup = null;
+        let menuSplitHostTarget = null;
+        let menuSplitPlugin = null;
         let monitorPlugin = null;
         let monitorEvents = [];
         let originalActiveContextId = null;
@@ -2939,6 +2944,34 @@
                     Number.isInteger(event.meta.valueLength) &&
                     event.meta.valueLength === expectedMarkdown.length;
             }) || null;
+        }
+
+        function getRuntimeTabElement(tabbedPane, contextId) {
+            let tabContainer = getSmokeTabContainer(tabbedPane);
+            let rootElement = tabContainer != null && typeof tabContainer.getHtml === 'function'
+                ? tabContainer.getHtml().get()
+                : null;
+            return rootElement instanceof Element
+                ? rootElement.querySelector('[data-ym-role="tab-root"][data-ym-context-id="' + contextId + '"]')
+                : null;
+        }
+
+        function getRuntimeTabContextMenuItem(command) {
+            return document.querySelector('[data-ym-tab-context-menu-command="' + command + '"]');
+        }
+
+        function openRuntimeTabContextMenu(tabbedPane, contextId) {
+            let tabElement = getRuntimeTabElement(tabbedPane, contextId);
+            if (!(tabElement instanceof Element)) {
+                throw new Error('Runtime tab element not found: ' + contextId);
+            }
+            let rect = getRectSnapshot(tabElement);
+            dispatchMouseAt(tabElement, 'contextmenu', {
+                clientX: rect.centerX,
+                clientY: rect.centerY,
+                button: 2
+            });
+            return tabElement;
         }
 
         try {
@@ -3588,6 +3621,16 @@
             let dynamicSplitEditorShell = null;
             let dynamicSplitHost = null;
             let dynamicSplitHostTarget = null;
+            let menuSplitItemDisabled = null;
+            let menuSplitClicked = false;
+            let menuSplitContextOpened = false;
+            let menuSplitEditorShell = null;
+            let menuSplitHost = null;
+            let menuSplitHostDescriptor = null;
+            let menuSplitPluginDescription = null;
+            let menuSplitPluginMounted = false;
+            let menuSplitReadyFactDelivered = false;
+            let menuSplitSharedModelWithPrimary = false;
 
             if (workspaceTabs != null && typeof workspaceTabs.requestSplitContextView === 'function') {
                 dynamicSplitRequested = workspaceTabs.requestSplitContextView(MARKDOWN_CONTEXT_ID, {
@@ -3684,6 +3727,136 @@
                     typeof dynamicSplitPlugin.getResourceDescriptor === 'function'
                     ? dynamicSplitPlugin.getResourceDescriptor()
                     : null;
+            }
+
+            if (workspaceTabs != null &&
+                splitPane != null &&
+                typeof splitPane.getPaneIds === 'function' &&
+                typeof splitPane.getPaneComponents === 'function') {
+                let paneIdsBeforeMenuSplit = splitPane.getPaneIds();
+                openRuntimeTabContextMenu(workspaceTabs, MARKDOWN_CONTEXT_ID);
+                let splitItem = await waitFor(function () {
+                    return getRuntimeTabContextMenuItem('split');
+                }, {
+                    timeoutMs: 4000,
+                    label: 'desktop markdown split view context menu item'
+                });
+                menuSplitItemDisabled = splitItem.getAttribute('data-ym-state-disabled');
+                if (menuSplitItemDisabled == null) {
+                    dispatchMouse(splitItem, 'click');
+                    menuSplitClicked = true;
+
+                    let menuSplitResult = await waitFor(function () {
+                        let paneIds = splitPane.getPaneIds();
+                        for (let i = 0; i < paneIds.length; i++) {
+                            let paneId = paneIds[i];
+                            if (paneIdsBeforeMenuSplit.indexOf(paneId) !== -1) {
+                                continue;
+                            }
+                            let components = splitPane.getPaneComponents(paneId);
+                            for (let j = 0; j < components.length; j++) {
+                                let candidate = components[j];
+                                if (candidate == null ||
+                                    candidate === workspaceTabs ||
+                                    candidate === splitTabs ||
+                                    candidate === dynamicSplitGroup ||
+                                    typeof candidate.getContextDescriptors !== 'function' ||
+                                    typeof candidate.getContextComponent !== 'function') {
+                                    continue;
+                                }
+                                let descriptor = candidate.getContextDescriptors().find(function (item) {
+                                    return item != null &&
+                                        typeof item.contextId === 'string' &&
+                                        item.contextId.indexOf(MARKDOWN_CONTEXT_ID + '-split') === 0;
+                                }) || null;
+                                if (descriptor != null) {
+                                    return {
+                                        paneId: paneId,
+                                        group: candidate,
+                                        contextId: descriptor.contextId
+                                    };
+                                }
+                            }
+                        }
+                        return null;
+                    }, {
+                        timeoutMs: 8000,
+                        label: 'desktop markdown context menu split opened'
+                    });
+
+                    menuSplitPaneId = menuSplitResult.paneId;
+                    menuSplitGroup = menuSplitResult.group;
+                    menuSplitContextId = menuSplitResult.contextId;
+                    menuSplitContextOpened = menuSplitGroup != null &&
+                        typeof menuSplitGroup.hasContext === 'function' &&
+                        menuSplitGroup.hasContext(menuSplitContextId);
+                    menuSplitEditorShell = menuSplitContextOpened === true &&
+                        typeof menuSplitGroup.getContextComponent === 'function'
+                        ? menuSplitGroup.getContextComponent(menuSplitContextId)
+                        : null;
+                    menuSplitHost = menuSplitEditorShell != null &&
+                        typeof menuSplitEditorShell.getChildInRole === 'function'
+                        ? menuSplitEditorShell.getChildInRole('editor')
+                        : null;
+                }
+            }
+            if (menuSplitContextOpened === true && menuSplitHost != null) {
+                menuSplitHostDescriptor = await waitFor(function () {
+                    let descriptor = typeof menuSplitHost.getHostedPluginDescriptor === 'function'
+                        ? menuSplitHost.getHostedPluginDescriptor()
+                        : null;
+                    return descriptor != null &&
+                        descriptor.pluginBound === true &&
+                        descriptor.elementAvailable === true
+                        ? descriptor
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown menu split external host binding'
+                });
+                menuSplitHostTarget = typeof menuSplitHost.getTarget === 'function'
+                    ? menuSplitHost.getTarget()
+                    : null;
+                menuSplitPluginDescription = resolver != null && typeof resolver.describe === 'function'
+                    ? resolver.describe(menuSplitHostTarget)
+                    : null;
+                await waitFor(function () {
+                    let candidate = resolveHostedPlugin(menuSplitHost);
+                    return candidate != null &&
+                        candidate.mounted === true &&
+                        candidate.mountedElement instanceof Element
+                        ? candidate
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown menu split monaco mount'
+                });
+                menuSplitPlugin = resolveHostedPlugin(menuSplitHost);
+                menuSplitPluginMounted = menuSplitPlugin != null &&
+                    menuSplitPlugin.mounted === true;
+                await waitFor(function () {
+                    return findDeliveredMonacoFact(
+                        READY_MESSAGE,
+                        MARKDOWN_RESOURCE_URI,
+                        menuSplitHostTarget,
+                        menuSplitContextId
+                    ) != null
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown menu split ready fact delivery'
+                });
+                menuSplitReadyFactDelivered = findDeliveredMonacoFact(
+                    READY_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    menuSplitHostTarget,
+                    menuSplitContextId
+                ) != null;
+                menuSplitSharedModelWithPrimary = menuSplitPlugin != null &&
+                    plugin != null &&
+                    menuSplitPlugin.model != null &&
+                    menuSplitPlugin.model === plugin.model;
             }
 
             let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
@@ -3961,6 +4134,28 @@
                     DYNAMIC_SPLIT_MONACO_TARGET,
                     DYNAMIC_SPLIT_MARKDOWN_CONTEXT_ID
                 ),
+                menuSplitItemEnabled: menuSplitItemDisabled == null,
+                menuSplitClicked: menuSplitClicked,
+                menuSplitContextOpened: menuSplitContextOpened,
+                menuSplitContextId: menuSplitContextId,
+                menuSplitPaneId: menuSplitPaneId,
+                menuSplitHostTargetOk: menuSplitHostTarget != null &&
+                    menuSplitHostTarget.pluginId === MONACO_TARGET.pluginId &&
+                    typeof menuSplitHostTarget.instanceId === 'string' &&
+                    menuSplitHostTarget.instanceId.indexOf(MONACO_TARGET.instanceId + '-') === 0,
+                menuSplitHostHiddenBindingMode: menuSplitHostDescriptor != null
+                    ? menuSplitHostDescriptor.hiddenBindingMode
+                    : null,
+                menuSplitHostRuntimeProfile: menuSplitHostDescriptor != null
+                    ? menuSplitHostDescriptor.runtimeProfile || menuSplitHostDescriptor.requiredRuntimeProfile
+                    : null,
+                menuSplitHostElementAvailable: menuSplitHostDescriptor != null &&
+                    menuSplitHostDescriptor.elementAvailable === true,
+                menuSplitPluginReady: menuSplitPluginDescription != null &&
+                    menuSplitPluginDescription.ready === true,
+                menuSplitPluginMounted: menuSplitPluginMounted,
+                menuSplitReadyFactDelivered: menuSplitReadyFactDelivered,
+                menuSplitSharedModelWithPrimary: menuSplitSharedModelWithPrimary,
                 splitModelSurvivedOriginalResourceChange: splitModelSurvivedOriginalResourceChange,
                 splitIsolatedAfterOriginalResourceChange: splitIsolatedAfterOriginalResourceChange,
                 initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
@@ -4094,6 +4289,20 @@
                 report.dynamicSplitEditorShellContextOk === true &&
                 report.dynamicSplitPluginOwnerContextOk === true &&
                 report.dynamicSplitPluginResourceDescriptorOk === true &&
+                report.menuSplitItemEnabled === true &&
+                report.menuSplitClicked === true &&
+                report.menuSplitContextOpened === true &&
+                typeof report.menuSplitContextId === 'string' &&
+                report.menuSplitContextId.indexOf(MARKDOWN_CONTEXT_ID + '-split') === 0 &&
+                typeof report.menuSplitPaneId === 'string' &&
+                report.menuSplitHostTargetOk === true &&
+                report.menuSplitHostHiddenBindingMode === 'keep-bound' &&
+                report.menuSplitHostRuntimeProfile === 'dom-bound' &&
+                report.menuSplitHostElementAvailable === true &&
+                report.menuSplitPluginReady === true &&
+                report.menuSplitPluginMounted === true &&
+                report.menuSplitReadyFactDelivered === true &&
+                report.menuSplitSharedModelWithPrimary === true &&
                 report.splitModelSurvivedOriginalResourceChange === true &&
                 report.splitIsolatedAfterOriginalResourceChange === true &&
                 report.initialPluginResourceDescriptorOk === true &&
@@ -4157,6 +4366,24 @@
                     workspaceTabs.selectContext(originalActiveContextId);
                 }
             }
+            if (menuSplitGroup != null) {
+                if (menuSplitContextId != null &&
+                    typeof menuSplitGroup.hasContext === 'function' &&
+                    menuSplitGroup.hasContext(menuSplitContextId) &&
+                    typeof menuSplitGroup.closeContext === 'function') {
+                    menuSplitGroup.closeContext(menuSplitContextId, {force: true});
+                }
+                if (splitPane != null && typeof splitPane.removeComponent === 'function') {
+                    splitPane.removeComponent(menuSplitGroup);
+                }
+            }
+            if (splitPane != null &&
+                typeof splitPane.hasPane === 'function' &&
+                menuSplitPaneId != null &&
+                splitPane.hasPane(menuSplitPaneId) &&
+                typeof splitPane.removePane === 'function') {
+                splitPane.removePane(menuSplitPaneId);
+            }
             if (splitTabs != null) {
                 if (typeof splitTabs.hasContext === 'function'
                     && splitTabs.hasContext(SPLIT_MARKDOWN_CONTEXT_ID)
@@ -4179,12 +4406,18 @@
             if (bus != null && secondPlugin != null && typeof bus.unregisterPlugin === 'function') {
                 bus.unregisterPlugin(secondPlugin);
             }
+            if (bus != null && menuSplitPlugin != null && typeof bus.unregisterPlugin === 'function') {
+                bus.unregisterPlugin(menuSplitPlugin);
+            }
             let cleanupDefinitionRegistry = bus != null && typeof bus.getPluginDefinitionRegistry === 'function'
                 ? bus.getPluginDefinitionRegistry()
                 : null;
             if (cleanupDefinitionRegistry != null && typeof cleanupDefinitionRegistry.remove === 'function') {
                 cleanupDefinitionRegistry.remove(SECOND_MONACO_TARGET);
                 cleanupDefinitionRegistry.remove(SPLIT_MONACO_TARGET);
+                if (menuSplitHostTarget != null) {
+                    cleanupDefinitionRegistry.remove(menuSplitHostTarget);
+                }
             }
         }
 
