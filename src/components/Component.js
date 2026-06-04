@@ -71,6 +71,7 @@ export default class Component {
         this.runtimeCapabilityDeclarations = null;
         this.componentConfigName = null;
         this.parent = null;
+        this.domReparenting = false;
     }
 
     getDraggableProgram() {
@@ -92,6 +93,15 @@ export default class Component {
 
     getName() {
         return this.name;
+    }
+
+    setDomReparenting(active) {
+        this.domReparenting = active === true;
+        return this.domReparenting;
+    }
+
+    isDomReparenting() {
+        return this.domReparenting === true;
     }
 
     setComponentConfigName(componentName) {

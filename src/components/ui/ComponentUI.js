@@ -23,6 +23,59 @@ function cloneHtmlForStorage(html) {
         : null;
 }
 
+function resolveHtmlElement(html) {
+    if (html == null) {
+        return null;
+    }
+    if (typeof html.get === "function") {
+        let element = html.get();
+        return element instanceof Element ? element : null;
+    }
+    return html instanceof Element ? html : null;
+}
+
+function componentRequestsDomPreservation(component, visited = new Set()) {
+    if (component == null || typeof component !== "object" || visited.has(component)) {
+        return false;
+    }
+    visited.add(component);
+
+    if (typeof component.shouldPreserveDomOnReparent === "function" &&
+        component.shouldPreserveDomOnReparent() === true) {
+        return true;
+    }
+
+    let children = typeof component.getChildComponents === "function"
+        ? component.getChildComponents()
+        : [];
+    for (let i = 0; i < children.length; i++) {
+        if (componentRequestsDomPreservation(children[i], visited)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function shouldPreserveDomForReparent(component) {
+    return component != null &&
+        typeof component.isDomReparenting === "function" &&
+        component.isDomReparenting() === true &&
+        componentRequestsDomPreservation(component);
+}
+
+function detachHtmlForReparent(component, html) {
+    let element = resolveHtmlElement(html);
+    if (!(element instanceof Element)) {
+        return false;
+    }
+
+    component.html = $(element);
+    if (element.parentNode != null) {
+        element.parentNode.removeChild(element);
+    }
+    return true;
+}
+
 export default class ComponentUI {
 
     constructor() {
@@ -235,8 +288,12 @@ export default class ComponentUI {
     removeChild(component, child) {
         let childHtml = child.getHtml();
         this.unregisterDndSubtree(child);
+        let preserveDom = shouldPreserveDomForReparent(child);
 
         if (component.isDocumentInserted()) {
+            if (preserveDom && detachHtmlForReparent(child, childHtml)) {
+                return;
+            }
             let hChild = cloneHtmlForStorage(childHtml);
             let el = $("#" + child.getId());
             if (el) {
@@ -248,6 +305,9 @@ export default class ComponentUI {
         }
 
         if (component.getTopAncestor() === component) {
+            if (preserveDom && detachHtmlForReparent(child, childHtml)) {
+                return;
+            }
             let hChild = cloneHtmlForStorage(childHtml);
             if (component.html) {
                 let el = $(component.html).find('#' + child.getId());
@@ -259,6 +319,9 @@ export default class ComponentUI {
             return;
         }
 
+        if (preserveDom && detachHtmlForReparent(child, childHtml)) {
+            return;
+        }
         let hChild = cloneHtmlForStorage(childHtml);
         let ancestor = component.getTopAncestor();
         if (ancestor.html) {

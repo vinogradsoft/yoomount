@@ -6,6 +6,8 @@ let Tab;
 let TabContainer;
 let TabbedPane;
 let SplitPane;
+let EditorShell;
+let ExternalPluginHost;
 
 beforeAll(async () => {
     vi.resetModules();
@@ -15,6 +17,8 @@ beforeAll(async () => {
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
     ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));
     ({default: SplitPane} = await import("../../src/components/SplitPane.js"));
+    ({default: EditorShell} = await import("../../src/components/EditorShell.js"));
+    ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
 });
 
 afterEach(() => {
@@ -332,6 +336,144 @@ describe("TabContainer UI", () => {
         expect(newGroup).toBeInstanceOf(TabbedPane);
         expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
         expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
+
+        splitPane.removeFromDocument();
+    });
+
+    it("preserves dom-bound editor host nodes when moving a tab into a new split pane group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let editorShell = new EditorShell();
+        let externalHost = new ExternalPluginHost();
+
+        editorShell.addTo("editor", externalHost);
+        workspace.openContext({
+            contextId: "ctx-editor",
+            title: "Editor",
+            content: editorShell
+        });
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let editorShellElement = editorShell.getHtml().get();
+        let externalHostElement = externalHost.getHtml().get();
+        let editorShellLifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        let externalHostLifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        editorShell.addDocumentChangedListener(editorShellLifecycle);
+        externalHost.addDocumentChangedListener(externalHostLifecycle);
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-editor").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("split-right").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        let newGroup = splitPane.getPaneComponents("workspace-split")[0];
+        expect(newGroup).toBeInstanceOf(TabbedPane);
+        expect(workspace.getContextComponent("ctx-editor")).toBe(null);
+        expect(newGroup.getContextComponent("ctx-editor")).toBe(editorShell);
+        expect(editorShell.getHtml().get()).toBe(editorShellElement);
+        expect(externalHost.getHtml().get()).toBe(externalHostElement);
+        expect(editorShellElement.contains(externalHostElement)).toBe(true);
+        expect(editorShellElement.isConnected).toBe(true);
+        expect(externalHostElement.isConnected).toBe(true);
+        expect(editorShellLifecycle.remove).not.toHaveBeenCalled();
+        expect(editorShellLifecycle.insert).not.toHaveBeenCalled();
+        expect(externalHostLifecycle.remove).not.toHaveBeenCalled();
+        expect(externalHostLifecycle.insert).not.toHaveBeenCalled();
+
+        splitPane.removeFromDocument();
+    });
+
+    it("preserves dom-bound editor host nodes when moving a tab into an adjacent split pane group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let editorShell = new EditorShell();
+        let externalHost = new ExternalPluginHost();
+
+        editorShell.addTo("editor", externalHost);
+        workspace.openContext({
+            contextId: "ctx-editor",
+            title: "Editor",
+            content: editorShell
+        });
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let editorShellElement = editorShell.getHtml().get();
+        let externalHostElement = externalHost.getHtml().get();
+        let editorShellLifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        let externalHostLifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        editorShell.addDocumentChangedListener(editorShellLifecycle);
+        externalHost.addDocumentChangedListener(externalHostLifecycle);
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-editor").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+
+        expect(findContextMenuItem("move-to-right-group").getAttribute("data-ym-state-disabled")).toBe(null);
+
+        findContextMenuItem("move-to-right-group").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        expect(workspace.getContextComponent("ctx-editor")).toBe(null);
+        expect(preview.getContextComponent("ctx-editor")).toBe(editorShell);
+        expect(editorShell.getHtml().get()).toBe(editorShellElement);
+        expect(externalHost.getHtml().get()).toBe(externalHostElement);
+        expect(editorShellElement.contains(externalHostElement)).toBe(true);
+        expect(editorShellElement.isConnected).toBe(true);
+        expect(externalHostElement.isConnected).toBe(true);
+        expect(editorShellLifecycle.remove).not.toHaveBeenCalled();
+        expect(editorShellLifecycle.insert).not.toHaveBeenCalled();
+        expect(externalHostLifecycle.remove).not.toHaveBeenCalled();
+        expect(externalHostLifecycle.insert).not.toHaveBeenCalled();
 
         splitPane.removeFromDocument();
     });

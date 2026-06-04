@@ -35,7 +35,16 @@ function attachComponent(container, component, role = null, index = null) {
     }
     let parent = component.getParent();
     if (parent != null) {
-        parent.removeComponent(component);
+        if (typeof component.setDomReparenting === "function") {
+            component.setDomReparenting(true);
+        }
+        try {
+            parent.removeComponent(component);
+        } finally {
+            if (typeof component.setDomReparenting === "function") {
+                component.setDomReparenting(false);
+            }
+        }
     }
 
     component.setRole(role);

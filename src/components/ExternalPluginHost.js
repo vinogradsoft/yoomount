@@ -261,6 +261,11 @@ export default class ExternalPluginHost extends Container {
         return this.getHiddenBindingMode() === EXTERNAL_PLUGIN_HOST_HIDDEN_BINDING_MODES.KEEP_BOUND;
     }
 
+    shouldPreserveDomOnReparent() {
+        return this.getHostedPluginRuntimeProfile() === VISUAL_RUNTIME_PROFILES.DOM_BOUND ||
+            this.shouldKeepHostedPluginBoundWhenHidden();
+    }
+
     setActivateDeferred(activateDeferred = true) {
         let oldValue = this.activateDeferred;
         this.activateDeferred = activateDeferred !== false;
