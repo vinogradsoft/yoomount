@@ -204,6 +204,30 @@ export default class DomBoundExternalPlugin {
         };
     }
 
+    isTargetMetaSelf(target = null) {
+        let normalized = normalizePluginRuntimeTarget(target);
+        if (normalized == null) {
+            return false;
+        }
+
+        let ownTarget = this.getTargetMeta();
+        let pluginId = resolveString(normalized.pluginId);
+        let instanceId = resolveString(normalized.instanceId);
+        let ownPluginId = resolveString(ownTarget.pluginId);
+        let ownInstanceId = resolveString(ownTarget.instanceId);
+        return pluginId != null &&
+            instanceId != null &&
+            ownPluginId != null &&
+            ownInstanceId != null &&
+            pluginId === ownPluginId &&
+            instanceId === ownInstanceId;
+    }
+
+    isMessageTargetedToSelf(event = null) {
+        let meta = this.getMessageMeta(event);
+        return this.isTargetMetaSelf(meta.target);
+    }
+
     updateLifecycleContext(component = null, context = null) {
         if (component != null) {
             this.component = component;

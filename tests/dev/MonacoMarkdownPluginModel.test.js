@@ -41,18 +41,35 @@ function createFakeMonaco() {
         }
         return model;
     });
-    let createEditor = vi.fn((element, options) => ({
-        element,
-        model: options.model,
-        disposed: false,
-        setModel(model) {
-            this.model = model;
-        },
-        layout: vi.fn(),
-        dispose() {
-            this.disposed = true;
-        }
-    }));
+    let createEditor = vi.fn((element, options) => {
+        let focusListeners = [];
+        return {
+            element,
+            model: options.model,
+            disposed: false,
+            setModel(model) {
+                this.model = model;
+            },
+            onDidFocusEditorText(listener) {
+                focusListeners.push(listener);
+                return {
+                    dispose() {
+                        let index = focusListeners.indexOf(listener);
+                        if (index !== -1) {
+                            focusListeners.splice(index, 1);
+                        }
+                    }
+                };
+            },
+            focusText() {
+                focusListeners.slice().forEach((listener) => listener());
+            },
+            layout: vi.fn(),
+            dispose() {
+                this.disposed = true;
+            }
+        };
+    });
 
     return {
         monaco: {
@@ -121,6 +138,16 @@ function createMountContext(resourceUri, {
     };
 }
 
+function getSentRuntimeMessages(sendMessage, name) {
+    return sendMessage.mock.calls
+        .map((call) => call[0])
+        .filter((message) => {
+            return message != null &&
+                message.body != null &&
+                message.body.name === name;
+        });
+}
+
 describe("MonacoMarkdownPlugin shared model lifecycle", () => {
 
     beforeEach(() => {
@@ -166,6 +193,67 @@ describe("MonacoMarkdownPlugin shared model lifecycle", () => {
         second.offEventListeners();
 
         expect(sharedModel.isDisposed()).toBe(true);
+    });
+
+    it("publishes shared model changes from the command target or focused editor only", async () => {
+        let {createPlugin} = await loadPluginWithFakeMonaco();
+        let first = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let second = createPlugin({
+            instanceId: "markdown-b"
+        });
+        let firstContext = createMountContext("dev://markdown/shared.md", {
+            contextId: "markdown-a"
+        });
+        let secondContext = createMountContext("dev://markdown/shared.md", {
+            contextId: "markdown-b"
+        });
+
+        first.onEventListeners({}, firstContext);
+        second.onEventListeners({}, secondContext);
+        firstContext.sendMessage.mockClear();
+        secondContext.sendMessage.mockClear();
+
+        second.acceptSetMarkdown({
+            meta: {
+                target: {
+                    pluginId: "DevMonacoMarkdownEditor",
+                    instanceId: "markdown-b"
+                },
+                markdown: "# Split command edit"
+            }
+        });
+
+        expect(first.value).toBe("# Split command edit");
+        expect(second.value).toBe("# Split command edit");
+        expect(getSentRuntimeMessages(firstContext.sendMessage, "DEV_MONACO_CONTENT_CHANGED")).toHaveLength(0);
+        let splitFacts = getSentRuntimeMessages(secondContext.sendMessage, "DEV_MONACO_CONTENT_CHANGED");
+        expect(splitFacts).toHaveLength(1);
+        expect(splitFacts[0].body.meta.target.instanceId).toBe("markdown-b");
+        expect(splitFacts[0].body.meta.modelPublisher).toBe(true);
+
+        firstContext.sendMessage.mockClear();
+        secondContext.sendMessage.mockClear();
+        first.editor.focusText();
+        first.model.setValue("# Focused edit");
+
+        expect(first.value).toBe("# Focused edit");
+        expect(second.value).toBe("# Focused edit");
+        let focusedFacts = getSentRuntimeMessages(firstContext.sendMessage, "DEV_MONACO_CONTENT_CHANGED");
+        expect(focusedFacts).toHaveLength(1);
+        expect(focusedFacts[0].body.meta.target.instanceId).toBe("markdown-a");
+        expect(getSentRuntimeMessages(secondContext.sendMessage, "DEV_MONACO_CONTENT_CHANGED")).toHaveLength(0);
+
+        first.offEventListeners();
+        secondContext.sendMessage.mockClear();
+        second.model.setValue("# Remaining editor edit");
+
+        let remainingFacts = getSentRuntimeMessages(secondContext.sendMessage, "DEV_MONACO_CONTENT_CHANGED");
+        expect(remainingFacts).toHaveLength(1);
+        expect(remainingFacts[0].body.meta.target.instanceId).toBe("markdown-b");
+
+        second.offEventListeners();
     });
 
     it("switches one editor to a new resource without disposing the shared old model", async () => {

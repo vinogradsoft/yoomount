@@ -586,6 +586,44 @@ describe("DomBoundExternalPlugin", () => {
         }, "markdown", "fallback")).toBe("fallback");
     });
 
+    it("matches command target metadata against the plugin runtime identity", () => {
+        let plugin = new ProbeDomPlugin();
+
+        expect(plugin.isTargetMetaSelf({
+            pluginId: "ProbeDomPlugin",
+            instanceId: "probe-dom-plugin"
+        })).toBe(true);
+        expect(plugin.isMessageTargetedToSelf({
+            meta: {
+                target: {
+                    pluginId: "ProbeDomPlugin",
+                    instanceId: "probe-dom-plugin"
+                }
+            }
+        })).toBe(true);
+        expect(plugin.isMessageTargetedToSelf(createExternalRuntimeMessage("PROBE_SET_VALUE", {
+            target: {
+                pluginId: "ProbeDomPlugin",
+                instanceId: "probe-dom-plugin"
+            }
+        }))).toBe(true);
+        expect(plugin.isTargetMetaSelf({
+            pluginId: "ProbeDomPlugin",
+            instanceId: "other-instance"
+        })).toBe(false);
+        expect(plugin.isTargetMetaSelf({
+            pluginId: "ProbeDomPlugin"
+        })).toBe(false);
+        expect(new ProbeDomPlugin({
+            instanceId: null
+        }).isTargetMetaSelf({
+            pluginId: "ProbeDomPlugin"
+        })).toBe(false);
+        expect(plugin.isMessageTargetedToSelf({
+            meta: {}
+        })).toBe(false);
+    });
+
     it("updates lifecycle context when owner context changes", () => {
         let plugin = new ProbeDomPlugin();
 

@@ -2887,6 +2887,32 @@
             }) || null;
         }
 
+        function countDeliveredMonacoFacts(
+            name,
+            expectedResourceUri,
+            target = MONACO_TARGET,
+            expectedContextId = MARKDOWN_CONTEXT_ID
+        ) {
+            return monitorEvents.filter(function (event) {
+                return event.name === name &&
+                    event.family === 'fact' &&
+                    event.room === MONACO_ROOM &&
+                    event.meta != null &&
+                    event.meta.target != null &&
+                    event.meta.target.pluginId === target.pluginId &&
+                    event.meta.target.instanceId === target.instanceId &&
+                    event.meta.source != null &&
+                    event.meta.source.pluginId === target.pluginId &&
+                    event.meta.source.instanceId === target.instanceId &&
+                    event.meta.contextId === expectedContextId &&
+                    event.meta.resourceUri === expectedResourceUri &&
+                    event.meta.modelUri === expectedResourceUri &&
+                    event.meta.language === 'markdown' &&
+                    Number.isInteger(event.meta.valueLength) &&
+                    event.meta.valueLength > 0;
+            }).length;
+        }
+
         function findDeliveredSaveRequest(expectedResourceUri, expectedMarkdown) {
             return monitorEvents.find(function (event) {
                 return event.name === SAVE_REQUESTED_MESSAGE &&
@@ -3309,6 +3335,9 @@
             let splitCommandApplied = false;
             let primaryObservedSplitMarkdown = false;
             let splitContentFactDelivered = false;
+            let splitContentFactCount = 0;
+            let primarySplitCommandContentFactCount = 0;
+            let splitContentFactSinglePublisher = false;
             let splitDefinition = createDefinitionForInstance(firstDefinition, SPLIT_MONACO_TARGET);
 
             if (definitionRegistry != null &&
@@ -3473,6 +3502,18 @@
                     typeof splitPlugin.getModelRefCount === 'function'
                     ? splitPlugin.getModelRefCount()
                     : 0;
+                let splitContentFactCountBefore = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    SPLIT_MONACO_TARGET,
+                    SPLIT_MARKDOWN_CONTEXT_ID
+                );
+                let primaryContentFactCountBeforeSplitCommand = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    MONACO_TARGET,
+                    MARKDOWN_CONTEXT_ID
+                );
                 sentSplitSharedMarkdown = sendMarkdown(SPLIT_SHARED_MARKDOWN, SPLIT_MONACO_TARGET);
                 await waitFor(function () {
                     let primaryCandidate = resolveHostedPlugin(host);
@@ -3510,6 +3551,20 @@
                     SPLIT_MONACO_TARGET,
                     SPLIT_MARKDOWN_CONTEXT_ID
                 ) != null;
+                splitContentFactCount = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    SPLIT_MONACO_TARGET,
+                    SPLIT_MARKDOWN_CONTEXT_ID
+                ) - splitContentFactCountBefore;
+                primarySplitCommandContentFactCount = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    MONACO_TARGET,
+                    MARKDOWN_CONTEXT_ID
+                ) - primaryContentFactCountBeforeSplitCommand;
+                splitContentFactSinglePublisher = splitContentFactCount === 1 &&
+                    primarySplitCommandContentFactCount === 0;
             }
 
             let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
@@ -3746,6 +3801,9 @@
                 splitCommandApplied: splitCommandApplied,
                 primaryObservedSplitMarkdown: primaryObservedSplitMarkdown,
                 splitContentFactDelivered: splitContentFactDelivered,
+                splitContentFactCount: splitContentFactCount,
+                primarySplitCommandContentFactCount: primarySplitCommandContentFactCount,
+                splitContentFactSinglePublisher: splitContentFactSinglePublisher,
                 splitModelSurvivedOriginalResourceChange: splitModelSurvivedOriginalResourceChange,
                 splitIsolatedAfterOriginalResourceChange: splitIsolatedAfterOriginalResourceChange,
                 initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
@@ -3864,6 +3922,7 @@
                 report.splitCommandApplied === true &&
                 report.primaryObservedSplitMarkdown === true &&
                 report.splitContentFactDelivered === true &&
+                report.splitContentFactSinglePublisher === true &&
                 report.splitModelSurvivedOriginalResourceChange === true &&
                 report.splitIsolatedAfterOriginalResourceChange === true &&
                 report.initialPluginResourceDescriptorOk === true &&

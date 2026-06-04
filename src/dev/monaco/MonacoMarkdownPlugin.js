@@ -32,6 +32,7 @@ const INITIAL_MARKDOWN = [
 let workerEnvironmentInstalled = false;
 let transparentThemeInstalled = false;
 let sharedModelRegistry = new Map();
+let sharedModelHolderSequence = 0;
 
 function installWorkerEnvironment() {
     if (workerEnvironmentInstalled || typeof self === "undefined") {
@@ -107,24 +108,163 @@ function isDisposedModel(model = null) {
         model.isDisposed();
 }
 
-function createEditorModelRef(resourceUri, language, value) {
+function resolveString(value) {
+    return typeof value === "string" && value.length > 0
+        ? value
+        : null;
+}
+
+function createGeneratedModelHolderId() {
+    sharedModelHolderSequence += 1;
+    return "monaco-holder-" + sharedModelHolderSequence;
+}
+
+function normalizeModelHolderId(holderId = null) {
+    return resolveString(holderId) || createGeneratedModelHolderId();
+}
+
+function createSharedModelEntry(model) {
+    return {
+        model,
+        holders: [],
+        activePublisherId: null,
+        pendingPublisherId: null
+    };
+}
+
+function normalizeSharedModelEntry(entry) {
+    if (entry == null || typeof entry !== "object") {
+        return null;
+    }
+    if (!Array.isArray(entry.holders)) {
+        entry.holders = [];
+    }
+    entry.refCount = entry.holders.length;
+    if (entry.holders.indexOf(entry.activePublisherId) === -1) {
+        entry.activePublisherId = entry.holders.length > 0 ? entry.holders[0] : null;
+    }
+    if (entry.holders.indexOf(entry.pendingPublisherId) === -1) {
+        entry.pendingPublisherId = null;
+    }
+    return entry;
+}
+
+function addSharedModelHolder(entry, holderId) {
+    let normalized = normalizeSharedModelEntry(entry);
+    if (normalized == null) {
+        return false;
+    }
+    if (normalized.holders.indexOf(holderId) === -1) {
+        normalized.holders.push(holderId);
+    }
+    if (normalized.activePublisherId == null) {
+        normalized.activePublisherId = normalized.holders[0];
+    }
+    normalized.refCount = normalized.holders.length;
+    return true;
+}
+
+function removeSharedModelHolder(entry, holderId) {
+    let normalized = normalizeSharedModelEntry(entry);
+    if (normalized == null) {
+        return false;
+    }
+    let index = normalized.holders.indexOf(holderId);
+    if (index === -1) {
+        return false;
+    }
+    normalized.holders.splice(index, 1);
+    if (normalized.activePublisherId === holderId) {
+        normalized.activePublisherId = normalized.holders.length > 0 ? normalized.holders[0] : null;
+    }
+    if (normalized.pendingPublisherId === holderId) {
+        normalized.pendingPublisherId = null;
+    }
+    normalized.refCount = normalized.holders.length;
+    return true;
+}
+
+function getEditorModelEntry(modelRef = null) {
+    if (modelRef == null || modelRef.key == null || modelRef.model == null) {
+        return null;
+    }
+    let entry = sharedModelRegistry.get(modelRef.key);
+    if (entry == null || entry.model !== modelRef.model) {
+        return null;
+    }
+    return normalizeSharedModelEntry(entry);
+}
+
+function getEditorModelPublisherId(modelRef = null) {
+    let entry = getEditorModelEntry(modelRef);
+    if (entry == null) {
+        return null;
+    }
+    if (entry.pendingPublisherId != null) {
+        return entry.pendingPublisherId;
+    }
+    if (entry.activePublisherId != null) {
+        return entry.activePublisherId;
+    }
+    return entry.holders.length > 0 ? entry.holders[0] : null;
+}
+
+function setEditorModelActivePublisher(modelRef = null, holderId = null) {
+    let entry = getEditorModelEntry(modelRef);
+    let resolvedHolderId = resolveString(holderId);
+    if (entry == null || resolvedHolderId == null || entry.holders.indexOf(resolvedHolderId) === -1) {
+        return false;
+    }
+    entry.activePublisherId = resolvedHolderId;
+    return true;
+}
+
+function beginEditorModelChangePublisher(modelRef = null, holderId = null) {
+    let entry = getEditorModelEntry(modelRef);
+    let resolvedHolderId = resolveString(holderId);
+    if (entry == null || resolvedHolderId == null || entry.holders.indexOf(resolvedHolderId) === -1) {
+        return null;
+    }
+    let previousPendingPublisherId = entry.pendingPublisherId;
+    entry.pendingPublisherId = resolvedHolderId;
+    entry.activePublisherId = resolvedHolderId;
+    return () => {
+        let currentEntry = getEditorModelEntry(modelRef);
+        if (currentEntry == null) {
+            return false;
+        }
+        currentEntry.pendingPublisherId = previousPendingPublisherId;
+        return true;
+    };
+}
+
+function isEditorModelPublisher(modelRef = null, holderId = null) {
+    if (modelRef == null || modelRef.key == null) {
+        return true;
+    }
+    return getEditorModelPublisherId(modelRef) === resolveString(holderId);
+}
+
+function createEditorModelRef(resourceUri, language, value, holderId = null) {
     let uri = createMonacoUri(resourceUri);
     let key = uri != null && typeof uri.toString === "function"
         ? uri.toString()
         : null;
     let normalizedValue = typeof value === "string" ? value : "";
+    let normalizedHolderId = normalizeModelHolderId(holderId);
 
     if (key != null) {
         let entry = sharedModelRegistry.get(key);
         if (entry != null && entry.model != null && !isDisposedModel(entry.model)) {
-            entry.refCount += 1;
+            addSharedModelHolder(entry, normalizedHolderId);
             if (typeof monaco.editor.setModelLanguage === "function") {
                 monaco.editor.setModelLanguage(entry.model, language);
             }
             return {
                 key,
                 model: entry.model,
-                shared: true
+                shared: true,
+                holderId: normalizedHolderId
             };
         }
         if (entry != null) {
@@ -135,33 +275,33 @@ function createEditorModelRef(resourceUri, language, value) {
             ? monaco.editor.getModel(uri)
             : null;
         if (existingModel != null && !isDisposedModel(existingModel)) {
-            sharedModelRegistry.set(key, {
-                model: existingModel,
-                refCount: 1
-            });
+            let existingEntry = createSharedModelEntry(existingModel);
+            addSharedModelHolder(existingEntry, normalizedHolderId);
+            sharedModelRegistry.set(key, existingEntry);
             if (typeof monaco.editor.setModelLanguage === "function") {
                 monaco.editor.setModelLanguage(existingModel, language);
             }
             return {
                 key,
                 model: existingModel,
-                shared: true
+                shared: true,
+                holderId: normalizedHolderId
             };
         }
     }
 
     let model = monaco.editor.createModel(normalizedValue, language, uri);
     if (key != null) {
-        sharedModelRegistry.set(key, {
-            model,
-            refCount: 1
-        });
+        let entry = createSharedModelEntry(model);
+        addSharedModelHolder(entry, normalizedHolderId);
+        sharedModelRegistry.set(key, entry);
     }
 
     return {
         key,
         model,
-        shared: key != null
+        shared: key != null,
+        holderId: normalizedHolderId
     };
 }
 
@@ -172,9 +312,9 @@ function getEditorModelRefCount(modelRef = null) {
     if (modelRef.key == null) {
         return isDisposedModel(modelRef.model) ? 0 : 1;
     }
-    let entry = sharedModelRegistry.get(modelRef.key);
-    return entry != null && entry.model === modelRef.model
-        ? entry.refCount
+    let entry = getEditorModelEntry(modelRef);
+    return entry != null
+        ? entry.holders.length
         : 0;
 }
 
@@ -186,8 +326,8 @@ function releaseEditorModelRef(modelRef = null) {
     if (modelRef.key != null) {
         let entry = sharedModelRegistry.get(modelRef.key);
         if (entry != null && entry.model === modelRef.model) {
-            entry.refCount = Math.max(0, entry.refCount - 1);
-            if (entry.refCount > 0) {
+            removeSharedModelHolder(entry, modelRef.holderId);
+            if (entry.holders.length > 0) {
                 return true;
             }
             sharedModelRegistry.delete(modelRef.key);
@@ -242,6 +382,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.language = "markdown";
         this.modelResourceUri = null;
         this.nativeTextDropDisposables = [];
+        this.editorFocusSubscription = null;
     }
 
     getTransportMessageDescriptors() {
@@ -284,6 +425,10 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     acceptSetMarkdown(event) {
+        if (!this.isMessageTargetedToSelf(event)) {
+            return false;
+        }
+
         let value = this.getMessageMetaValue(event, "markdown", null);
         if (typeof value !== "string") {
             value = this.getMessageMetaValue(event, "value", null);
@@ -294,12 +439,18 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
 
         this.value = value;
         if (this.model != null) {
-            this.model.setValue(value);
+            this.runModelChangeAsPublisher(() => {
+                this.model.setValue(value);
+            });
         }
         return true;
     }
 
     acceptRequestSave(event) {
+        if (!this.isMessageTargetedToSelf(event)) {
+            return false;
+        }
+
         let saveTarget = this.getMessageMetaValue(event, "saveTarget", null);
         return this.requestSave(saveTarget);
     }
@@ -347,6 +498,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
                 bottom: 12
             }
         });
+        this.installEditorFocusPublisher();
         this.installResizeObserver(element);
         this.installContentPublisher();
         this.layoutEditor();
@@ -360,6 +512,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         }
         this.disposeNativeTextDropHandler();
         this.disposeContentSubscription();
+        this.disposeEditorFocusPublisher();
         if (this.resizeObserver != null) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
@@ -405,7 +558,9 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             } else {
                 event.stopPropagation();
             }
-            insertMonacoDroppedText(this.editor, monaco, text, event);
+            this.runModelChangeAsPublisher(() => {
+                insertMonacoDroppedText(this.editor, monaco, text, event);
+            });
         };
 
         element.addEventListener("dragover", dragoverHandler, true);
@@ -436,6 +591,27 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return disposables.length > 0;
     }
 
+    installEditorFocusPublisher() {
+        this.disposeEditorFocusPublisher();
+        if (this.editor == null || typeof this.editor.onDidFocusEditorText !== "function") {
+            return false;
+        }
+
+        this.editorFocusSubscription = this.editor.onDidFocusEditorText(() => {
+            this.markAsActiveModelPublisher();
+        });
+        return true;
+    }
+
+    disposeEditorFocusPublisher() {
+        if (this.editorFocusSubscription == null) {
+            return false;
+        }
+        this.editorFocusSubscription.dispose();
+        this.editorFocusSubscription = null;
+        return true;
+    }
+
     installResizeObserver(element) {
         if (typeof ResizeObserver === "undefined" || !(element instanceof Element)) {
             return false;
@@ -455,7 +631,9 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
 
         this.contentSubscription = this.model.onDidChangeContent(() => {
             this.value = this.model.getValue();
-            this.publishContentChanged();
+            if (this.isModelContentPublisher()) {
+                this.publishContentChanged();
+            }
         });
         return true;
     }
@@ -502,7 +680,12 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     createEditorModel(value = this.value) {
-        this.modelRef = createEditorModelRef(this.resourceUri, this.language, value);
+        this.modelRef = createEditorModelRef(
+            this.resourceUri,
+            this.language,
+            value,
+            this.getModelHolderId()
+        );
         this.modelResourceUri = resolveModelUri(this.modelRef.model);
         this.value = this.modelRef.model.getValue();
         return this.modelRef.model;
@@ -514,7 +697,12 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         let nextValue = previousModel != null && typeof previousModel.getValue === "function"
             ? previousModel.getValue()
             : this.value;
-        let nextRef = createEditorModelRef(this.resourceUri, this.language, nextValue);
+        let nextRef = createEditorModelRef(
+            this.resourceUri,
+            this.language,
+            nextValue,
+            this.getModelHolderId()
+        );
 
         this.disposeContentSubscription();
         this.modelRef = nextRef;
@@ -527,6 +715,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         if (previousRef != null && previousRef.model !== this.model) {
             releaseEditorModelRef(previousRef);
         }
+        this.markAsActiveModelPublisher();
         this.installContentPublisher();
         this.layoutEditor();
         return true;
@@ -561,6 +750,36 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         return getEditorModelRefCount(this.modelRef);
     }
 
+    getModelHolderId() {
+        let target = this.getTargetMeta();
+        let pluginId = resolveString(target != null ? target.pluginId : null) || this.getName();
+        let instanceId = resolveString(target != null ? target.instanceId : null);
+        return instanceId != null ? pluginId + ":" + instanceId : pluginId;
+    }
+
+    markAsActiveModelPublisher() {
+        return setEditorModelActivePublisher(this.modelRef, this.getModelHolderId());
+    }
+
+    runModelChangeAsPublisher(callback) {
+        if (typeof callback !== "function") {
+            return false;
+        }
+
+        let endPublisher = beginEditorModelChangePublisher(this.modelRef, this.getModelHolderId());
+        try {
+            return callback();
+        } finally {
+            if (typeof endPublisher === "function") {
+                endPublisher();
+            }
+        }
+    }
+
+    isModelContentPublisher() {
+        return isEditorModelPublisher(this.modelRef, this.getModelHolderId());
+    }
+
     getResourceMeta() {
         return {
             resourceUri: this.resourceUri,
@@ -568,7 +787,8 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             language: this.language,
             valueLength: this.value.length,
             modelShared: this.modelRef != null && this.modelRef.shared === true,
-            modelRefCount: this.getModelRefCount()
+            modelRefCount: this.getModelRefCount(),
+            modelPublisher: this.isModelContentPublisher()
         };
     }
 
