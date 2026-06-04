@@ -20,6 +20,13 @@ const ADJACENT_GROUP_ACTIONS = Object.freeze([
 
 const NEW_GROUP_ACTIONS = Object.freeze([
     {
+        command: "split",
+        label: "Разделить",
+        options: {
+            position: "after"
+        }
+    },
+    {
         command: "split-left",
         label: "Переместить в новую группу слева",
         options: {
@@ -395,6 +402,8 @@ export default class TabContextMenuController {
                 && this.tabContainer.canMoveTabToAdjacentGroup(tabId, {position: "after"}),
             "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "before"}),
+            "split": typeof this.tabContainer.canMoveTabToNewGroup === "function"
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
             "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
             "close": isDescriptorClosable(current),

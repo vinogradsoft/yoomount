@@ -259,6 +259,7 @@ describe("TabContainer UI", () => {
         ).map((node) => node.textContent)).toEqual([
             "Переместить в группу слева",
             "Переместить в группу справа",
+            "Разделить",
             "Переместить в новую группу слева",
             "Переместить в новую группу справа",
             "Закрыть",
@@ -274,6 +275,7 @@ describe("TabContainer UI", () => {
         expect(findContextMenuItem("move-to-left-group").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("move-to-right-group").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("split-left").getAttribute("data-ym-state-disabled")).toBe("true");
+        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe("true");
         expect(findContextMenuItem("close-group").getAttribute("data-ym-state-disabled")).toBe(null);
         expect(findContextMenuItem("close-left").getAttribute("data-ym-state-disabled")).toBe(null);
@@ -318,9 +320,10 @@ describe("TabContainer UI", () => {
             clientY: 18
         }));
 
+        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe(null);
         expect(findContextMenuItem("split-right").getAttribute("data-ym-state-disabled")).toBe(null);
 
-        findContextMenuItem("split-right").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+        findContextMenuItem("split").dispatchEvent(new MouseEvent("click", {bubbles: true}));
 
         expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
         expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
