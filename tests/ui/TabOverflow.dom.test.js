@@ -600,6 +600,80 @@ describe("Tab overflow UI", () => {
         expect(fourthRect.left - listRect.left).toBe(80);
     });
 
+    it("defers explicit tab position preservation until the tab reaches the expected index", () => {
+        let tabContainer = new TabContainer();
+        tabContainer.addTab(null, {title: "One", select: false});
+        let second = tabContainer.addTab(null, {title: "Two"});
+        tabContainer.addTab(null, {title: "Three", select: false});
+        let fourth = tabContainer.addTab(null, {title: "Four", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let tabsList = root.querySelector("[data-ym-role=\"tabs-list\"]");
+
+        defineLayoutMetric(tabsList, "clientWidth", 160);
+        defineLayoutMetric(tabsList, "scrollWidth", 320);
+        tabsList.scrollLeft = 80;
+
+        tabsList.getBoundingClientRect = () => ({
+            left: 0,
+            right: 160,
+            top: 0,
+            bottom: 24,
+            width: 160,
+            height: 24
+        });
+
+        Array.from(root.querySelectorAll("[data-ym-role=\"tab-root\"]")).forEach((element) => {
+            element.getBoundingClientRect = () => {
+                let contextId = element.getAttribute("data-ym-context-id");
+                let index = tabContainer.getTabIndexById(contextId);
+                let left = (index * 80) - tabsList.scrollLeft;
+                return {
+                    left: left,
+                    right: left + 80,
+                    top: 0,
+                    bottom: 24,
+                    width: 80,
+                    height: 24
+                };
+            };
+        });
+
+        tabContainer.transform(tabContainer);
+        expect(tabContainer.getSelectedTabId()).toBe(second.tabId);
+        expect(tabsList.scrollLeft).toBe(80);
+
+        expect(tabContainer.getUI().preserveOverflowTabPositionOnNextRefresh(
+            tabContainer,
+            fourth.tabId,
+            80,
+            1
+        )).toBe(true);
+        expect(tabContainer.selectTabById(fourth.tabId)).toBe(true);
+
+        expect(tabContainer.getSelectedTabId()).toBe(fourth.tabId);
+        expect(tabContainer.getTabIndexById(fourth.tabId)).toBe(3);
+        expect(tabsList.scrollLeft).toBe(80);
+
+        expect(tabContainer.moveTabToIndex(fourth.tabId, 1)).toBe(true);
+
+        expect(tabContainer.getTabDescriptors().map((descriptor) => descriptor.label)).toEqual([
+            "One",
+            "Four",
+            "Two",
+            "Three"
+        ]);
+        expect(tabsList.scrollLeft).toBe(0);
+
+        let fourthRect = findTabElement(root, fourth.tabId).getBoundingClientRect();
+        let listRect = tabsList.getBoundingClientRect();
+        expect(fourthRect.left - listRect.left).toBe(80);
+    });
+
     it("does not oscillate when the selected tab is wider than the visible strip", () => {
         let tabContainer = new TabContainer();
         tabContainer.addTab(null, {title: "One", select: false});

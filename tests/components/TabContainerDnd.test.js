@@ -159,7 +159,7 @@ describe("TabContainer DnD", () => {
             }
         )).toBe(true);
 
-        expect(preserveSpy).toHaveBeenCalledWith(tabContainer, first.tabId, 48);
+        expect(preserveSpy).toHaveBeenCalledWith(tabContainer, first.tabId, 48, 1);
     });
 
     it("routes tab DnD reorder through the root TabbedPane api when available", () => {

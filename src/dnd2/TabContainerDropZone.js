@@ -101,7 +101,7 @@ export default class TabContainerDropZone extends DropZoneProgram {
         return null;
     }
 
-    preserveGhostTabPosition(tabContainer, contextId, ghost, role = "tabs") {
+    preserveGhostTabPosition(tabContainer, contextId, ghost, role = "tabs", targetIndex = null) {
         if (typeof contextId !== "string" || contextId.length < 1) {
             return false;
         }
@@ -126,7 +126,8 @@ export default class TabContainerDropZone extends DropZoneProgram {
         return ui.preserveOverflowTabPositionOnNextRefresh(
             tabContainer,
             contextId,
-            ghostRect.left - stripRect.left
+            ghostRect.left - stripRect.left,
+            targetIndex
         );
     }
 
@@ -254,12 +255,12 @@ export default class TabContainerDropZone extends DropZoneProgram {
     ) {
         if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
             let contextId = this.resolveContextId(toDropzoneComponent, draggableComponent);
-            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole);
+            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole, newIndex);
         }
 
         if (this.isAdjacentGroupTransfer(draggableComponent, fromDropzoneComponent, toDropzoneComponent, newIndex)) {
             let contextId = this.resolveContextId(fromDropzoneComponent, draggableComponent);
-            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole);
+            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole, newIndex);
         }
 
         return false;

@@ -189,10 +189,10 @@ export default class TabContainerUI extends ComponentUI {
             : false;
     }
 
-    preserveOverflowTabPositionOnNextRefresh(component, tabId, offsetLeft) {
+    preserveOverflowTabPositionOnNextRefresh(component, tabId, offsetLeft, targetIndex = null) {
         let controller = this.overflowControllers.get(component);
         return controller != null && typeof controller.preserveTabPositionOnNextRefresh === "function"
-            ? controller.preserveTabPositionOnNextRefresh(tabId, offsetLeft)
+            ? controller.preserveTabPositionOnNextRefresh(tabId, offsetLeft, targetIndex)
             : false;
     }
 
