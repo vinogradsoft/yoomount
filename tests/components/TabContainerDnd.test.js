@@ -337,6 +337,60 @@ describe("TabContainer DnD", () => {
         ]);
     });
 
+    it("registers a newly split tab group dropzone before the next drag starts", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-alpha", title: "Alpha"});
+        workspace.openContext({contextId: "ctx-bravo", title: "Bravo"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        document.body.appendChild(splitPane.getHtml().get());
+        splitPane.insertToDocument();
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            paneId: "left",
+            position: "before"
+        });
+        let targetContainer = moved.group.getTabContainer();
+        let engine = splitPane.getUI().getDragEngine();
+        let targetDropzone = targetContainer.getRoleTarget("tabs");
+        let program = new TabContainerDropZone();
+        let dragged = workspace.getTabContainer().getTabById("ctx-bravo");
+
+        expect(targetContainer.getParent()).toBe(moved.group);
+        expect(moved.group.getParent()).toBe(splitPane);
+        expect(engine.contexts.get(targetDropzone)).toBeTruthy();
+        expect(program.dropCondition(
+            dragged,
+            workspace.getTabContainer(),
+            0,
+            "tabs",
+            targetContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+
+        engine.unregisterFrame(splitPane);
+        engine.unregister(splitPane);
+        engine.unregister(workspace.getTabContainer());
+        engine.unregister(targetContainer);
+        workspace.getTabContainer().getTabs().forEach((tab) => engine.unregister(tab));
+        targetContainer.getTabs().forEach((tab) => engine.unregister(tab));
+        splitPane.removeFromDocument();
+        document.body.innerHTML = "";
+    });
+
     it("exposes root TabbedPane context reorder by index", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.openContext({

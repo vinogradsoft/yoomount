@@ -1461,6 +1461,86 @@ describe("DragEngine", () => {
         expect(program.insertGhost).toHaveBeenCalled();
     });
 
+    it("falls back to the dragover event target when elementFromPoint misses the dropzone", () => {
+        let engine = new DragEngine();
+        let root = document.createElement("div");
+        let dropzone = document.createElement("div");
+        let unrelated = document.createElement("div");
+        let demoFragment = document.createElement("div");
+        let program = new AcceptingDropZoneProgram(["Slot"]);
+        let dragged = new Container();
+        let preventDefault = vi.fn();
+
+        dropzone.dataset.dndDropzone = "slots";
+        dropzone.dataset.ymRole = "panel-slots";
+        root.appendChild(dropzone);
+        document.body.appendChild(root);
+        document.body.appendChild(unrelated);
+        program.dropCondition = vi.fn(() => true);
+        program.insertGhost = vi.fn((
+            draggableComponent,
+            fromDropzoneComponent,
+            oldIndex,
+            oldRole,
+            toDropzoneComponent,
+            newIndex,
+            newRole,
+            ghost
+        ) => {
+            dropzone.appendChild(ghost.draggable);
+        });
+        dragged.name = "Slot";
+
+        let component = {
+            getHtml() {
+                return $(root);
+            },
+            getDropZoneProgram(name) {
+                return name === "slots" ? program : null;
+            },
+            getChildrenInRole(role) {
+                return role === "panel-slots" ? [] : [];
+            }
+        };
+        let oldElementFromPoint = document.elementFromPoint;
+        document.elementFromPoint = vi.fn(() => unrelated);
+        engine.currentDragged = dragged;
+        engine.oldParentCurrentDragged = component;
+        engine.oldIndexCurrentDragged = 0;
+        engine.oldRoleName = "panel-slots";
+        engine.demoFragment = demoFragment;
+        engine.demoGhost = {
+            default: demoFragment,
+            draggable: demoFragment
+        };
+
+        try {
+            engine.detectAndInstall(component);
+            engine.dragover.call({manager: engine}, {
+                clientX: 10,
+                clientY: 10,
+                target: dropzone,
+                preventDefault
+            });
+        } finally {
+            document.elementFromPoint = oldElementFromPoint;
+            document.body.innerHTML = "";
+        }
+
+        expect(preventDefault).toHaveBeenCalled();
+        expect(program.dropCondition).toHaveBeenCalledWith(
+            dragged,
+            component,
+            0,
+            "panel-slots",
+            component,
+            0,
+            "panel-slots"
+        );
+        expect(program.insertGhost).toHaveBeenCalled();
+        expect(demoFragment.parentElement).toBe(dropzone);
+    });
+
     it("passes the component drop index as the default ghost target index", () => {
         let engine = new DragEngine();
         let root = document.createElement("div");

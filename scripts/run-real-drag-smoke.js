@@ -479,6 +479,15 @@ const DND2_SCENARIO_CONTRACTS = {
             'preview:Preview'
         ],
         expectedPreviewIndex: 0
+    },
+    't10-real-dnd2-tab-new-group-transfer-fixture': {
+        expectedLabels: [
+            'left:Alpha',
+            'left:Bravo',
+            'workspace:Charlie',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1
     }
 };
 

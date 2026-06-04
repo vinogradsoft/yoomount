@@ -1411,8 +1411,7 @@ export default class DragEngine {
         if (!(this.manager.currentDragged instanceof Container)) {
             return;
         }
-        let el = document.elementFromPoint(e.clientX, e.clientY);
-        let context = this.manager.findContext(el);
+        let context = this.manager.resolveEventContext(e);
         if (context) {
             let childs = this.manager.resolveDropzoneChildren(context);
             let insertionLimit = this.manager.resolveDropzoneInsertionLimit(context, childs);
