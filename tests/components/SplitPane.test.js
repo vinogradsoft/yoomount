@@ -931,6 +931,42 @@ describe("SplitPane", () => {
         expect(divider.hasAttribute("data-ym-state-disabled")).toBe(false);
     });
 
+    it("marks the last visible non-reveal pane as fill-available", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                sizePx: 320,
+                minSizePx: 120
+            }, {
+                id: "preview",
+                sizePx: 260,
+                minSizePx: 120
+            }, {
+                id: "right-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }]
+        });
+        let root = splitPane.getHtml().get();
+        let workspacePane = getSplitPanePane(root, "workspace");
+        let previewPane = getSplitPanePane(root, "preview");
+        let rightRevealPane = getSplitPanePane(root, "right-reveal");
+
+        expect(workspacePane.hasAttribute("data-ym-state-fill-available")).toBe(false);
+        expect(previewPane.getAttribute("data-ym-state-fill-available")).toBe("true");
+        expect(rightRevealPane.hasAttribute("data-ym-state-fill-available")).toBe(false);
+
+        expect(splitPane.setPaneVisibility("right-reveal", true, {
+            sizePx: 220
+        })).toBe(true);
+        expect(previewPane.getAttribute("data-ym-state-fill-available")).toBe("true");
+        expect(rightRevealPane.hasAttribute("data-ym-state-fill-available")).toBe(false);
+    });
+
     it("hides collapsed edge dividers and blocks manual reveal resize", () => {
         let splitPane = new SplitPane({
             panes: [{

@@ -93,9 +93,29 @@ function isPaneCollapsed(component, paneDescriptor) {
     return resolvePaneSizePx(component, paneDescriptor) === 0;
 }
 
+function isRevealPane(paneDescriptor) {
+    return paneDescriptor != null &&
+        typeof paneDescriptor.id === "string" &&
+        paneDescriptor.id.endsWith("-reveal");
+}
+
 function isCollapsedEdgeDividerElement(divider) {
     return divider instanceof Element
         && divider.getAttribute("data-ym-state-collapsed-edge") === "true";
+}
+
+function resolveFillAvailablePaneId(component, panes) {
+    if (!Array.isArray(panes)) {
+        return null;
+    }
+
+    let paneId = null;
+    for (let i = 0; i < panes.length; i++) {
+        if (!isRevealPane(panes[i]) && !isPaneCollapsed(component, panes[i])) {
+            paneId = panes[i].id;
+        }
+    }
+    return paneId;
 }
 
 function resolveSplitPaneRootElement(component) {
@@ -651,6 +671,7 @@ export default class SplitPaneUI extends ComponentUI {
             ? component.getPaneDescriptors()
             : [];
         let hasSizedPane = false;
+        let fillAvailablePaneId = resolveFillAvailablePaneId(component, panes);
         for (let i = 0; i < panes.length; i++) {
             let pane = root.querySelector(createPaneSelector(panes[i].id));
             if (!(pane instanceof Element)) {
@@ -681,6 +702,7 @@ export default class SplitPaneUI extends ComponentUI {
                 pane.removeAttribute("data-ym-state-sized");
                 setStateFlag(pane, "collapsed", false);
             }
+            setStateFlag(pane, "fill-available", panes[i].id === fillAvailablePaneId);
         }
 
         this.applyDividerStates(root, component, panes);

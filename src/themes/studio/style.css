@@ -1317,6 +1317,10 @@ body {
   flex-grow: 1;
 }
 
+.studio-split-pane > .studio-split-pane__pane[data-ym-state-sized="true"][data-ym-state-fill-available="true"]:not([data-ym-state-collapsed]) {
+  flex-grow: 1;
+}
+
 .studio-split-pane__pane > * {
   flex: 1 1 auto;
   min-width: 0;
