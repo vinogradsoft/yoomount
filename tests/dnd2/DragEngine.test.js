@@ -2198,6 +2198,7 @@ describe("DragEngine", () => {
         program.dropCondition = vi.fn(() => true);
         program.drop = vi.fn(() => true);
         dragged.name = "Slot";
+        let sourceComponent = {name: "source"};
 
         let firstComponent = {
             getHtml() {
@@ -2223,7 +2224,7 @@ describe("DragEngine", () => {
         let oldElementFromPoint = document.elementFromPoint;
         document.elementFromPoint = vi.fn(() => dropzone);
         engine.currentDragged = dragged;
-        engine.oldParentCurrentDragged = {name: "source"};
+        engine.oldParentCurrentDragged = sourceComponent;
         engine.oldIndexCurrentDragged = 1;
         engine.oldRoleName = "source-role";
         engine.demoFragment = demoFragment;
@@ -2242,7 +2243,7 @@ describe("DragEngine", () => {
 
         expect(program.dropCondition).toHaveBeenCalledWith(
             dragged,
-            engine.oldParentCurrentDragged,
+            sourceComponent,
             1,
             "source-role",
             component,
@@ -2251,13 +2252,17 @@ describe("DragEngine", () => {
         );
         expect(program.drop).toHaveBeenCalledWith(
             dragged,
-            engine.oldParentCurrentDragged,
+            sourceComponent,
             1,
             "source-role",
             component,
             2,
             "panel-slots"
         );
+        expect(engine.currentDragged).toBeUndefined();
+        expect(engine.oldParentCurrentDragged).toBeUndefined();
+        expect(engine.demoFragmentIndex).toBeUndefined();
+        expect(engine.aborted).toBeUndefined();
     });
 
     it("keeps final drop aborted when dropCondition rejects the index", () => {

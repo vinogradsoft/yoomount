@@ -1293,6 +1293,68 @@ export default class DragEngine {
         return true;
     }
 
+    clearPlatformDragState() {
+        delete this.dragHandleComponent;
+        delete this.dragHandleElement;
+        delete this.noDragComponent;
+        delete this.demoFragment;
+        delete this.demoGhost;
+        delete this.currentContext;
+        delete this.currentNativePayload;
+        delete this.currentDataDragged;
+        delete this.oldParentCurrentDragged;
+        delete this.oldRoleName;
+        delete this.oldIndexCurrentDragged;
+        delete this.demoFragmentIndex;
+        delete this.demoFragmentContext;
+        delete this.currentDragged;
+        delete this.aborted;
+    }
+
+    removeActiveDraggableState(component) {
+        let draggableProgram = component != null && typeof component.getDraggableProgram === "function"
+            ? component.getDraggableProgram()
+            : null;
+        let activeSelector = draggableProgram != null
+            && draggableProgram.selectors != null
+            && typeof draggableProgram.selectors.active === "string"
+            ? draggableProgram.selectors.active
+            : null;
+        if (activeSelector == null || activeSelector.length < 1) {
+            return false;
+        }
+        let element = this.resolveComponentElement(component);
+        if (isDomElement(element)) {
+            element.classList.remove(activeSelector);
+            return true;
+        }
+        return false;
+    }
+
+    notifyDraggableDragEnd(component) {
+        let draggableProgram = component != null && typeof component.getDraggableProgram === "function"
+            ? component.getDraggableProgram()
+            : null;
+        if (draggableProgram != null && typeof draggableProgram.dragend === "function") {
+            draggableProgram.dragend(component);
+            return true;
+        }
+        return false;
+    }
+
+    completeSuccessfulPlatformDrop() {
+        let component = this.currentDragged;
+        if (!(component instanceof Container)) {
+            return false;
+        }
+
+        this.removeDropGhost();
+        this.removeActiveDraggableState(component);
+        this.notifyDraggableDragEnd(component);
+        this.clearPlatformDragState();
+        return true;
+    }
+
     callDropPayloadCondition(context, payload) {
         return context.dropzoneSettings.dropPayloadCondition(
             payload,
@@ -1561,7 +1623,9 @@ export default class DragEngine {
             if (dropIndex === null) {
                 return;
             }
-            this.manager.executeDropAtIndex(context, dropIndex);
+            if (this.manager.executeDropAtIndex(context, dropIndex)) {
+                this.manager.completeSuccessfulPlatformDrop();
+            }
         }
     }
 
