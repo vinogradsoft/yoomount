@@ -155,7 +155,8 @@ export default class TabOverflowController {
         }
 
         this.pendingScrollPreservation = {
-            scrollLeft: this.tabsListElement.scrollLeft
+            scrollLeft: this.tabsListElement.scrollLeft,
+            anchors: this.resolveScrollPreservationAnchors()
         };
         return true;
     }
@@ -179,13 +180,67 @@ export default class TabOverflowController {
             return false;
         }
 
-        let normalizedScrollLeft = this.clampScrollLeft(preservation.scrollLeft);
+        let normalizedScrollLeft = this.resolvePreservedAnchorScrollLeft(preservation);
         if (Math.abs(normalizedScrollLeft - this.tabsListElement.scrollLeft) <= VISIBILITY_EPSILON) {
             return false;
         }
 
         this.tabsListElement.scrollLeft = normalizedScrollLeft;
         return true;
+    }
+
+    resolveScrollPreservationAnchors() {
+        if (!(this.tabsListElement instanceof Element)) {
+            return [];
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        let elements = this.tabsListElement.querySelectorAll('[data-ym-role="tab-root"]');
+        let anchors = [];
+        for (let i = 0; i < elements.length; i++) {
+            let tabId = elements[i].getAttribute("data-ym-context-id");
+            if (typeof tabId !== "string" || tabId.length < 1) {
+                continue;
+            }
+
+            let rect = elements[i].getBoundingClientRect();
+            let intersectsViewport = rect.right > listRect.left + VISIBILITY_EPSILON
+                && rect.left < listRect.right - VISIBILITY_EPSILON;
+            if (!intersectsViewport) {
+                continue;
+            }
+
+            anchors.push({
+                tabId: tabId,
+                offsetLeft: rect.left - listRect.left
+            });
+        }
+        return anchors;
+    }
+
+    resolvePreservedAnchorScrollLeft(preservation) {
+        let fallbackScrollLeft = this.clampScrollLeft(preservation.scrollLeft);
+        let anchors = Array.isArray(preservation.anchors) ? preservation.anchors : [];
+        if (anchors.length === 0) {
+            return fallbackScrollLeft;
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        for (let i = 0; i < anchors.length; i++) {
+            let anchor = anchors[i];
+            let tabElement = anchor != null ? this.findTabElement(anchor.tabId) : null;
+            if (!(tabElement instanceof Element) || !Number.isFinite(anchor.offsetLeft)) {
+                continue;
+            }
+
+            let rect = tabElement.getBoundingClientRect();
+            let currentOffsetLeft = rect.left - listRect.left;
+            return this.clampScrollLeft(
+                this.tabsListElement.scrollLeft + currentOffsetLeft - anchor.offsetLeft
+            );
+        }
+
+        return fallbackScrollLeft;
     }
 
     refresh() {
