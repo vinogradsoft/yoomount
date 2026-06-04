@@ -41,6 +41,10 @@ const CLOSE_ACTIONS = Object.freeze([
         label: "Закрыть"
     },
     {
+        command: "close-group",
+        label: "Закрыть группу"
+    },
+    {
         command: "close-others",
         label: "Закрыть все вкладки, кроме активной"
     },
@@ -313,6 +317,11 @@ export default class TabContextMenuController {
             return typeof this.tabContainer.requestCloseTabById === "function"
                 && this.tabContainer.requestCloseTabById(tabId) ? 1 : 0;
         }
+        if (command === "close-group") {
+            return typeof this.tabContainer.requestCloseGroupTabs === "function"
+                ? this.tabContainer.requestCloseGroupTabs()
+                : 0;
+        }
         if (command === "close-others") {
             return typeof this.tabContainer.requestCloseOtherTabs === "function"
                 ? this.tabContainer.requestCloseOtherTabs(tabId)
@@ -389,6 +398,7 @@ export default class TabContextMenuController {
             "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
             "close": isDescriptorClosable(current),
+            "close-group": closable.length > 0,
             "close-others": closable.some((descriptor) => getDescriptorTabId(descriptor) !== tabId),
             "close-all": closable.length > 0,
             "close-unmodified": closable.some((descriptor) => descriptor.dirty !== true),

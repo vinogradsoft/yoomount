@@ -7097,13 +7097,24 @@
         let splitGroupTabElement = splitGroup instanceof yoomount.components.TabbedPane
             ? getTabElement(splitGroup, 'ctx-a')
             : null;
-        let closeTrigger = splitGroupTabElement instanceof Element
-            ? splitGroupTabElement.querySelector('[data-ym-role="tab-close-trigger"]')
-            : null;
-        if (!(closeTrigger instanceof Element)) {
-            throw new Error('Split group tab close trigger not found');
+        if (!(splitGroupTabElement instanceof Element)) {
+            throw new Error('Split group tab element not found');
         }
-        dispatchMouse(closeTrigger, 'click');
+        let splitGroupTabRect = getRectSnapshot(splitGroupTabElement);
+        dispatchMouseAt(splitGroupTabElement, 'contextmenu', {
+            clientX: splitGroupTabRect.centerX,
+            clientY: splitGroupTabRect.centerY,
+            button: 2
+        });
+
+        let closeGroupItem = await waitFor(function () {
+            return getContextMenuItem('close-group');
+        }, {
+            timeoutMs: 4000,
+            label: 'tab group close context menu'
+        });
+        let closeGroupDisabled = closeGroupItem.getAttribute('data-ym-state-disabled');
+        dispatchMouse(closeGroupItem, 'click');
 
         await waitFor(function () {
             return getPaneIds().join(',') === 'start,end' &&
@@ -7135,6 +7146,7 @@
             workspaceContextsAfterSplit: workspaceContextsAfterSplit,
             splitGroupParentOk: splitGroupParentOk,
             previewParentAfterSplitOk: previewParentAfterSplitOk,
+            closeGroupDisabled: closeGroupDisabled,
             finalPaneIds: finalPaneIds,
             finalDividerIndexes: finalDividerIndexes,
             finalWorkspaceContexts: finalWorkspaceContexts,
@@ -7157,6 +7169,7 @@
             report.workspaceContextsAfterSplit.join(',') === 'ctx-b' &&
             report.splitGroupParentOk === true &&
             report.previewParentAfterSplitOk === true &&
+            report.closeGroupDisabled == null &&
             report.finalPaneIds.join(',') === 'start,end' &&
             report.finalDividerIndexes.join(',') === '0' &&
             report.finalWorkspaceContexts.join(',') === 'ctx-b' &&

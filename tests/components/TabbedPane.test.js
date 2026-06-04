@@ -641,7 +641,14 @@ describe("TabbedPane", () => {
         expect(tabbedPane.hasContext("ctx-c")).toBe(true);
 
         tabbedPane = createTabbedPane();
+        expect(tabbedPane.requestCloseGroupContexts()).toBe(3);
+        expect(tabbedPane.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-c"
+        ]);
+
+        tabbedPane = createTabbedPane();
         tabbedPane.setCloseMode(TABBED_PANE_CLOSE_MODE_LOCKED);
+        expect(tabbedPane.requestCloseGroupContexts()).toBe(0);
         expect(tabbedPane.requestCloseAllContexts()).toBe(0);
         expect(tabbedPane.getContextDescriptors()).toHaveLength(4);
     });

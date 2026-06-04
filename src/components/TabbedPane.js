@@ -637,6 +637,10 @@ export default class TabbedPane extends Container {
         );
     }
 
+    requestCloseGroupContexts() {
+        return this.requestCloseAllContexts();
+    }
+
     requestCloseUnmodifiedContexts() {
         return this.requestCloseContexts(
             this.getContextDescriptors()

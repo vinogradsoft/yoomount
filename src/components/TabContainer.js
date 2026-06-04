@@ -522,6 +522,10 @@ export default class TabContainer extends Container {
         );
     }
 
+    requestCloseGroupTabs() {
+        return this.requestCloseAllTabs();
+    }
+
     requestCloseUnmodifiedTabs() {
         return this.requestCloseTabsByIds(
             this.getTabDescriptors()
