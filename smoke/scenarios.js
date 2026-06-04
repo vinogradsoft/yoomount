@@ -2583,6 +2583,10 @@
             pluginId: 'DevMonacoMarkdownEditor',
             instanceId: 'devMonacoMarkdownEditorSecond'
         };
+        const SPLIT_MONACO_TARGET = {
+            pluginId: 'DevMonacoMarkdownEditor',
+            instanceId: 'devMonacoMarkdownEditorSplit'
+        };
         const MONITOR_PLUGIN_ID = 'DevMonacoSmokeMonitor';
         const MONITOR_INSTANCE_ID = 'devMonacoSmokeMonitor';
         const MONITOR_TARGET = {
@@ -2596,6 +2600,8 @@
         const CONTENT_CHANGED_MESSAGE = 'DEV_MONACO_CONTENT_CHANGED';
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
         const SECOND_MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown-second';
+        const SPLIT_MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown-split';
+        const SPLIT_MARKDOWN_PANE_ID = 'markdown-split';
         const MARKDOWN_RESOURCE_URI = 'dev://markdown/reference.md';
         const UPDATED_MARKDOWN_RESOURCE_URI = 'dev://markdown/renamed.md';
         const SECOND_MARKDOWN_RESOURCE_URI = 'dev://markdown/second.md';
@@ -2604,17 +2610,23 @@
         const SECOND_MARKDOWN = '# Desktop markdown reference\n\nEditor survived tab switch and layout notify.';
         const THIRD_MARKDOWN = '# Desktop markdown reference\n\nEditor accepted command after resource context update.';
         const SECOND_INSTANCE_MARKDOWN = '# Second markdown reference\n\nA second Monaco wrapper keeps its own instance state.';
+        const SPLIT_SHARED_MARKDOWN = '# Desktop markdown reference\n\nTwo split editors share one Monaco model.';
 
         let debug = await getDebugApi();
         let runtime = debug != null && typeof debug === 'object' ? debug.runtime : null;
         let bus = runtime != null && typeof runtime.getBus === 'function'
             ? runtime.getBus()
             : await getDebugBus();
+        let splitPane = null;
         let workspaceTabs = null;
         let editorShell = null;
         let secondEditorShell = null;
         let secondHost = null;
         let secondPlugin = null;
+        let splitTabs = null;
+        let splitEditorShell = null;
+        let splitHost = null;
+        let splitPlugin = null;
         let monitorPlugin = null;
         let monitorEvents = [];
         let originalActiveContextId = null;
@@ -2903,7 +2915,7 @@
             let previewTabsRef = await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'preview tabs');
             let editorShellRef = await getSmokeRuntimeComponent(EDITOR_SHELL_TARGET, 'markdown editor shell');
             let hostRef = await getSmokeRuntimeComponent(HOST_TARGET, 'dev monaco host');
-            let splitPane = splitRef.component;
+            splitPane = splitRef.component;
             workspaceTabs = workspaceTabsRef.component;
             let previewTabs = previewTabsRef.component;
             editorShell = editorShellRef.component;
@@ -3065,6 +3077,19 @@
             let secondCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === SECOND_MARKDOWN;
 
+            let definitionRegistry = bus != null && typeof bus.getPluginDefinitionRegistry === 'function'
+                ? bus.getPluginDefinitionRegistry()
+                : null;
+            let resolver = bus != null && typeof bus.getPluginReferenceResolver === 'function'
+                ? bus.getPluginReferenceResolver()
+                : null;
+            let firstDefinition = definitionRegistry != null && typeof definitionRegistry.getDefinition === 'function'
+                ? definitionRegistry.getDefinition(MONACO_TARGET)
+                : null;
+            let monacoEntryPoint = typeof window !== 'undefined'
+                ? window[MONACO_TARGET.pluginId]
+                : null;
+
             let secondDefinitionRegistered = false;
             let secondPluginRegistered = false;
             let secondContextOpened = false;
@@ -3082,19 +3107,7 @@
             let secondEditorShellContext = null;
             let secondPluginLifecycleContext = null;
             let secondPluginResourceDescriptor = null;
-            let definitionRegistry = bus != null && typeof bus.getPluginDefinitionRegistry === 'function'
-                ? bus.getPluginDefinitionRegistry()
-                : null;
-            let resolver = bus != null && typeof bus.getPluginReferenceResolver === 'function'
-                ? bus.getPluginReferenceResolver()
-                : null;
-            let firstDefinition = definitionRegistry != null && typeof definitionRegistry.getDefinition === 'function'
-                ? definitionRegistry.getDefinition(MONACO_TARGET)
-                : null;
             let secondDefinition = createDefinitionForInstance(firstDefinition, SECOND_MONACO_TARGET);
-            let monacoEntryPoint = typeof window !== 'undefined'
-                ? window[SECOND_MONACO_TARGET.pluginId]
-                : null;
 
             if (definitionRegistry != null &&
                 secondDefinition != null &&
@@ -3280,6 +3293,225 @@
                     : null;
             }
 
+            let splitDefinitionRegistered = false;
+            let splitPluginRegistered = false;
+            let splitPaneInserted = false;
+            let splitContextOpened = false;
+            let splitContextSelected = false;
+            let splitHostDescriptor = null;
+            let splitPluginDescription = null;
+            let splitPluginMounted = false;
+            let splitReadyFactDelivered = false;
+            let splitPluginResourceDescriptor = null;
+            let splitSharedModelWithPrimary = false;
+            let splitModelRefCountAtShare = 0;
+            let sentSplitSharedMarkdown = false;
+            let splitCommandApplied = false;
+            let primaryObservedSplitMarkdown = false;
+            let splitContentFactDelivered = false;
+            let splitDefinition = createDefinitionForInstance(firstDefinition, SPLIT_MONACO_TARGET);
+
+            if (definitionRegistry != null &&
+                splitDefinition != null &&
+                typeof definitionRegistry.upsert === 'function') {
+                definitionRegistry.upsert(splitDefinition);
+                splitDefinitionRegistered = true;
+            }
+            if (splitDefinitionRegistered === true &&
+                monacoEntryPoint != null &&
+                typeof monacoEntryPoint.createPlugin === 'function' &&
+                bus != null &&
+                typeof bus.registerPlugin === 'function') {
+                splitPlugin = monacoEntryPoint.createPlugin({
+                    instanceId: SPLIT_MONACO_TARGET.instanceId,
+                    definition: splitDefinition
+                });
+                bus.registerPlugin(splitPlugin);
+                splitPluginRegistered = true;
+            }
+            if (splitPluginRegistered === true &&
+                splitPane != null &&
+                yoomount.components != null &&
+                typeof yoomount.components.TabbedPane === 'function' &&
+                typeof yoomount.components.EditorShell === 'function' &&
+                typeof yoomount.components.ExternalPluginHost === 'function') {
+                splitTabs = new yoomount.components.TabbedPane();
+                splitEditorShell = new yoomount.components.EditorShell();
+                splitHost = new yoomount.components.ExternalPluginHost();
+                if (typeof splitTabs.setComponentConfigName === 'function') {
+                    splitTabs.setComponentConfigName('DesktopMarkdownSplitTabs');
+                }
+                if (typeof splitEditorShell.setComponentConfigName === 'function') {
+                    splitEditorShell.setComponentConfigName('DesktopMarkdownSplitEditorShell');
+                }
+                if (typeof splitHost.setComponentConfigName === 'function') {
+                    splitHost.setComponentConfigName('DesktopMarkdownSplitMonacoHost');
+                }
+                if (typeof splitEditorShell.setRuntimeContract === 'function') {
+                    splitEditorShell.setRuntimeContract({
+                        pluginId: 'DevMarkdownEditorShellSplit',
+                        instanceId: 'devMarkdownEditorShellSplit',
+                        room: 'workspace.dev.editor.split'
+                    });
+                }
+                if (typeof splitHost.setRuntimeContract === 'function') {
+                    splitHost.setRuntimeContract({
+                        pluginId: 'DevMonacoHostSplit',
+                        instanceId: 'devMonacoHostSplit',
+                        room: 'workspace.dev.monaco.host.split'
+                    });
+                }
+                if (typeof splitHost.setHiddenBindingMode === 'function') {
+                    splitHost.setHiddenBindingMode('keep-bound');
+                }
+                if (typeof splitHost.setHostedRuntimeProfile === 'function') {
+                    splitHost.setHostedRuntimeProfile('dom-bound');
+                }
+                if (typeof splitEditorShell.addTo === 'function') {
+                    splitEditorShell.addTo('editor', splitHost);
+                }
+                let paneIds = typeof splitPane.getPaneIds === 'function'
+                    ? splitPane.getPaneIds()
+                    : [];
+                let workspacePaneIndex = Array.isArray(paneIds)
+                    ? paneIds.indexOf('workspace')
+                    : -1;
+                let splitPaneIndex = workspacePaneIndex === -1
+                    ? Math.min(1, Array.isArray(paneIds) ? paneIds.length : 1)
+                    : workspacePaneIndex + 1;
+                splitPaneInserted = typeof splitPane.hasPane === 'function' &&
+                    splitPane.hasPane(SPLIT_MARKDOWN_PANE_ID)
+                    ? true
+                    : typeof splitPane.insertPane === 'function' &&
+                        splitPane.insertPane(SPLIT_MARKDOWN_PANE_ID, splitPaneIndex, {
+                            sizePx: 420,
+                            minSizePx: 180
+                        });
+                if (splitPaneInserted === true && typeof splitPane.addTo === 'function') {
+                    splitPane.addTo(SPLIT_MARKDOWN_PANE_ID, splitTabs);
+                }
+                if (typeof splitTabs.openContext === 'function') {
+                    let openedSplit = splitTabs.openContext({
+                        contextId: SPLIT_MARKDOWN_CONTEXT_ID,
+                        title: 'Markdown Split',
+                        contextData: {
+                            resourceUri: MARKDOWN_RESOURCE_URI,
+                            language: 'markdown'
+                        },
+                        content: splitEditorShell,
+                        select: true
+                    });
+                    splitContextOpened = openedSplit != null &&
+                        openedSplit.contextId === SPLIT_MARKDOWN_CONTEXT_ID;
+                }
+                if (typeof splitHost.setTarget === 'function') {
+                    splitHost.setTarget(SPLIT_MONACO_TARGET);
+                }
+                splitContextSelected = typeof splitTabs.getActiveContextId === 'function' &&
+                    splitTabs.getActiveContextId() === SPLIT_MARKDOWN_CONTEXT_ID;
+            }
+            if (splitContextOpened === true) {
+                splitHostDescriptor = await waitFor(function () {
+                    let descriptor = splitHost != null &&
+                        typeof splitHost.getHostedPluginDescriptor === 'function'
+                        ? splitHost.getHostedPluginDescriptor()
+                        : null;
+                    return descriptor != null &&
+                        descriptor.pluginBound === true &&
+                        descriptor.elementAvailable === true
+                        ? descriptor
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown split external host binding'
+                });
+                splitPluginDescription = resolver != null && typeof resolver.describe === 'function'
+                    ? resolver.describe(SPLIT_MONACO_TARGET)
+                    : null;
+                await waitFor(function () {
+                    let candidate = resolveHostedPlugin(splitHost);
+                    return candidate != null &&
+                        candidate === splitPlugin &&
+                        candidate.mounted === true &&
+                        candidate.mountedElement instanceof Element
+                        ? candidate
+                        : null;
+                }, {
+                    timeoutMs: 16000,
+                    label: 'desktop markdown split monaco mount'
+                });
+                splitPluginMounted = resolveHostedPlugin(splitHost) === splitPlugin &&
+                    splitPlugin.mounted === true;
+                await waitFor(function () {
+                    return findDeliveredMonacoFact(
+                        READY_MESSAGE,
+                        MARKDOWN_RESOURCE_URI,
+                        SPLIT_MONACO_TARGET,
+                        SPLIT_MARKDOWN_CONTEXT_ID
+                    ) != null
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown split ready fact delivery'
+                });
+                splitReadyFactDelivered = findDeliveredMonacoFact(
+                    READY_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    SPLIT_MONACO_TARGET,
+                    SPLIT_MARKDOWN_CONTEXT_ID
+                ) != null;
+                splitPluginResourceDescriptor = splitPlugin != null &&
+                    typeof splitPlugin.getResourceDescriptor === 'function'
+                    ? splitPlugin.getResourceDescriptor()
+                    : null;
+                splitSharedModelWithPrimary = splitPlugin != null &&
+                    plugin != null &&
+                    splitPlugin.model != null &&
+                    splitPlugin.model === plugin.model;
+                splitModelRefCountAtShare = splitPlugin != null &&
+                    typeof splitPlugin.getModelRefCount === 'function'
+                    ? splitPlugin.getModelRefCount()
+                    : 0;
+                sentSplitSharedMarkdown = sendMarkdown(SPLIT_SHARED_MARKDOWN, SPLIT_MONACO_TARGET);
+                await waitFor(function () {
+                    let primaryCandidate = resolveHostedPlugin(host);
+                    let splitCandidate = resolveHostedPlugin(splitHost);
+                    return primaryCandidate != null &&
+                        splitCandidate != null &&
+                        primaryCandidate.value === SPLIT_SHARED_MARKDOWN &&
+                        splitCandidate.value === SPLIT_SHARED_MARKDOWN
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown split shared model command'
+                });
+                splitCommandApplied = resolveHostedPlugin(splitHost) != null &&
+                    resolveHostedPlugin(splitHost).value === SPLIT_SHARED_MARKDOWN;
+                primaryObservedSplitMarkdown = resolveHostedPlugin(host) != null &&
+                    resolveHostedPlugin(host).value === SPLIT_SHARED_MARKDOWN;
+                await waitFor(function () {
+                    return findDeliveredMonacoFact(
+                        CONTENT_CHANGED_MESSAGE,
+                        MARKDOWN_RESOURCE_URI,
+                        SPLIT_MONACO_TARGET,
+                        SPLIT_MARKDOWN_CONTEXT_ID
+                    ) != null
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown split content fact delivery'
+                });
+                splitContentFactDelivered = findDeliveredMonacoFact(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    SPLIT_MONACO_TARGET,
+                    SPLIT_MARKDOWN_CONTEXT_ID
+                ) != null;
+            }
+
             let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
                 ? plugin.getResourceDescriptor()
                 : null;
@@ -3314,6 +3546,11 @@
                 updatedPluginResourceDescriptor,
                 UPDATED_MARKDOWN_RESOURCE_URI
             );
+            let splitModelSurvivedOriginalResourceChange = splitPlugin != null &&
+                splitPlugin.model != null &&
+                (typeof splitPlugin.model.isDisposed !== 'function' || splitPlugin.model.isDisposed() === false) &&
+                splitPlugin.value === SPLIT_SHARED_MARKDOWN &&
+                splitPlugin.resourceUri === MARKDOWN_RESOURCE_URI;
             let sentThirdMarkdown = sendMarkdown(THIRD_MARKDOWN);
             await waitFor(function () {
                 let candidate = resolveHostedPlugin(host);
@@ -3326,6 +3563,8 @@
             });
             let thirdCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === THIRD_MARKDOWN;
+            let splitIsolatedAfterOriginalResourceChange = splitPlugin != null &&
+                splitPlugin.value === SPLIT_SHARED_MARKDOWN;
             await waitFor(function () {
                 return findDeliveredMonacoFact(CONTENT_CHANGED_MESSAGE, UPDATED_MARKDOWN_RESOURCE_URI) != null
                     ? true
@@ -3382,6 +3621,9 @@
             let secondHostTarget = secondHost != null && typeof secondHost.getTarget === 'function'
                 ? secondHost.getTarget()
                 : null;
+            let splitHostTarget = splitHost != null && typeof splitHost.getTarget === 'function'
+                ? splitHost.getTarget()
+                : null;
             let deliveredSecondContentEvent = findDeliveredMonacoFact(
                 CONTENT_CHANGED_MESSAGE,
                 SECOND_MARKDOWN_RESOURCE_URI,
@@ -3389,8 +3631,8 @@
                 SECOND_MARKDOWN_CONTEXT_ID
             );
             let previewContexts = typeof previewTabs.getContextDescriptors === 'function'
-                ? previewTabs.getContextDescriptors()
-                : [];
+                    ? previewTabs.getContextDescriptors()
+                    : [];
 
             report = {
                 hasRuntime: runtime != null,
@@ -3470,6 +3712,42 @@
                     SECOND_MONACO_TARGET,
                     SECOND_MARKDOWN_CONTEXT_ID
                 ),
+                splitDefinitionRegistered: splitDefinitionRegistered,
+                splitPluginRegistered: splitPluginRegistered,
+                splitPaneInserted: splitPaneInserted,
+                splitContextOpened: splitContextOpened,
+                splitContextSelected: splitContextSelected,
+                splitHostTargetOk: splitHostTarget != null &&
+                    splitHostTarget.pluginId === SPLIT_MONACO_TARGET.pluginId &&
+                    splitHostTarget.instanceId === SPLIT_MONACO_TARGET.instanceId,
+                splitHostHiddenBindingMode: splitHostDescriptor != null
+                    ? splitHostDescriptor.hiddenBindingMode
+                    : null,
+                splitHostRuntimeProfile: splitHostDescriptor != null
+                    ? splitHostDescriptor.runtimeProfile || splitHostDescriptor.requiredRuntimeProfile
+                    : null,
+                splitHostElementAvailable: splitHostDescriptor != null &&
+                    splitHostDescriptor.elementAvailable === true,
+                splitPluginReady: splitPluginDescription != null && splitPluginDescription.ready === true,
+                splitPluginInstanceId: splitPluginDescription != null
+                    ? splitPluginDescription.instanceId
+                    : null,
+                splitPluginMounted: splitPluginMounted,
+                splitReadyFactDelivered: splitReadyFactDelivered,
+                splitPluginResourceDescriptorOk: isExpectedPluginResourceDescriptor(
+                    splitPluginResourceDescriptor,
+                    MARKDOWN_RESOURCE_URI,
+                    SPLIT_MONACO_TARGET,
+                    SPLIT_MARKDOWN_CONTEXT_ID
+                ),
+                splitSharedModelWithPrimary: splitSharedModelWithPrimary,
+                splitModelRefCountAtShare: splitModelRefCountAtShare,
+                sentSplitSharedMarkdown: sentSplitSharedMarkdown,
+                splitCommandApplied: splitCommandApplied,
+                primaryObservedSplitMarkdown: primaryObservedSplitMarkdown,
+                splitContentFactDelivered: splitContentFactDelivered,
+                splitModelSurvivedOriginalResourceChange: splitModelSurvivedOriginalResourceChange,
+                splitIsolatedAfterOriginalResourceChange: splitIsolatedAfterOriginalResourceChange,
                 initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
                 contextUpdateResult: contextUpdateResult,
                 resourceContextUpdated: resourceContextUpdated,
@@ -3566,6 +3844,28 @@
                 report.secondEditorShellContextOk === true &&
                 report.secondPluginOwnerContextOk === true &&
                 report.secondPluginResourceDescriptorOk === true &&
+                report.splitDefinitionRegistered === true &&
+                report.splitPluginRegistered === true &&
+                report.splitPaneInserted === true &&
+                report.splitContextOpened === true &&
+                report.splitContextSelected === true &&
+                report.splitHostTargetOk === true &&
+                report.splitHostHiddenBindingMode === 'keep-bound' &&
+                report.splitHostRuntimeProfile === 'dom-bound' &&
+                report.splitHostElementAvailable === true &&
+                report.splitPluginReady === true &&
+                report.splitPluginInstanceId === SPLIT_MONACO_TARGET.instanceId &&
+                report.splitPluginMounted === true &&
+                report.splitReadyFactDelivered === true &&
+                report.splitPluginResourceDescriptorOk === true &&
+                report.splitSharedModelWithPrimary === true &&
+                report.splitModelRefCountAtShare >= 2 &&
+                report.sentSplitSharedMarkdown === true &&
+                report.splitCommandApplied === true &&
+                report.primaryObservedSplitMarkdown === true &&
+                report.splitContentFactDelivered === true &&
+                report.splitModelSurvivedOriginalResourceChange === true &&
+                report.splitIsolatedAfterOriginalResourceChange === true &&
                 report.initialPluginResourceDescriptorOk === true &&
                 report.contextUpdateResult === true &&
                 report.resourceContextUpdated === true &&
@@ -3627,6 +3927,25 @@
                     workspaceTabs.selectContext(originalActiveContextId);
                 }
             }
+            if (splitTabs != null) {
+                if (typeof splitTabs.hasContext === 'function'
+                    && splitTabs.hasContext(SPLIT_MARKDOWN_CONTEXT_ID)
+                    && typeof splitTabs.closeContext === 'function') {
+                    splitTabs.closeContext(SPLIT_MARKDOWN_CONTEXT_ID);
+                }
+            }
+            if (splitPane != null && splitTabs != null && typeof splitPane.removeComponent === 'function') {
+                splitPane.removeComponent(splitTabs);
+            }
+            if (splitPane != null &&
+                typeof splitPane.hasPane === 'function' &&
+                splitPane.hasPane(SPLIT_MARKDOWN_PANE_ID) &&
+                typeof splitPane.removePane === 'function') {
+                splitPane.removePane(SPLIT_MARKDOWN_PANE_ID);
+            }
+            if (bus != null && splitPlugin != null && typeof bus.unregisterPlugin === 'function') {
+                bus.unregisterPlugin(splitPlugin);
+            }
             if (bus != null && secondPlugin != null && typeof bus.unregisterPlugin === 'function') {
                 bus.unregisterPlugin(secondPlugin);
             }
@@ -3635,6 +3954,7 @@
                 : null;
             if (cleanupDefinitionRegistry != null && typeof cleanupDefinitionRegistry.remove === 'function') {
                 cleanupDefinitionRegistry.remove(SECOND_MONACO_TARGET);
+                cleanupDefinitionRegistry.remove(SPLIT_MONACO_TARGET);
             }
         }
 
