@@ -81,6 +81,55 @@ export default class TabContainerDropZone extends DropZoneProgram {
             : false;
     }
 
+    resolveTabStripElement(tabContainer) {
+        let element = tabContainer != null && typeof tabContainer.getRoleTarget === "function"
+            ? tabContainer.getRoleTarget("tabs")
+            : null;
+        return element instanceof Element ? element : null;
+    }
+
+    resolveGhostElement(ghost, role = "tabs") {
+        if (ghost == null || typeof ghost !== "object") {
+            return null;
+        }
+        let candidates = [ghost[role], ghost.draggable, ghost.default];
+        for (let i = 0; i < candidates.length; i++) {
+            if (candidates[i] instanceof Element) {
+                return candidates[i];
+            }
+        }
+        return null;
+    }
+
+    preserveGhostTabPosition(tabContainer, contextId, ghost, role = "tabs") {
+        if (typeof contextId !== "string" || contextId.length < 1) {
+            return false;
+        }
+
+        let tabStripElement = this.resolveTabStripElement(tabContainer);
+        let ghostElement = this.resolveGhostElement(ghost, role);
+        if (!(tabStripElement instanceof Element)
+            || !(ghostElement instanceof Element)
+            || !tabStripElement.contains(ghostElement)) {
+            return false;
+        }
+
+        let ui = tabContainer != null && typeof tabContainer.getUI === "function"
+            ? tabContainer.getUI()
+            : null;
+        if (ui == null || typeof ui.preserveOverflowTabPositionOnNextRefresh !== "function") {
+            return false;
+        }
+
+        let stripRect = tabStripElement.getBoundingClientRect();
+        let ghostRect = ghostElement.getBoundingClientRect();
+        return ui.preserveOverflowTabPositionOnNextRefresh(
+            tabContainer,
+            contextId,
+            ghostRect.left - stripRect.left
+        );
+    }
+
     resolveTabbedPanePaneId(tabbedPane, splitPane = null) {
         let role = tabbedPane != null && typeof tabbedPane.getRole === "function"
             ? tabbedPane.getRole()
@@ -191,6 +240,29 @@ export default class TabContainerDropZone extends DropZoneProgram {
             toDropzoneComponent,
             newIndex
         );
+    }
+
+    prepareDrop(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole,
+        ghost
+    ) {
+        if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
+            let contextId = this.resolveContextId(toDropzoneComponent, draggableComponent);
+            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole);
+        }
+
+        if (this.isAdjacentGroupTransfer(draggableComponent, fromDropzoneComponent, toDropzoneComponent, newIndex)) {
+            let contextId = this.resolveContextId(fromDropzoneComponent, draggableComponent);
+            return this.preserveGhostTabPosition(toDropzoneComponent, contextId, ghost, newRole);
+        }
+
+        return false;
     }
 
     drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {

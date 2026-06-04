@@ -116,6 +116,35 @@ export default class DropZoneProgram {
     }
 
     /**
+     * Hook перед финальным drop, пока visual ghost еще находится в DOM.
+     *
+     * Не должен менять component tree, model или DOM. Основное назначение:
+     * снять визуальные параметры preview, которые нужны UI после перестройки.
+     *
+     * @param draggableComponent компонент который перетаскивается
+     * @param fromDropzoneComponent компонент из которого перетаскивается
+     * @param oldIndex индекс компонента в oldRole на момент dragstart
+     * @param oldRole роль компонента из которого перетаскивается
+     * @param toDropzoneComponent компонент в которой перетаскивается
+     * @param newIndex валидный индекс вставки в компонентной модели
+     * @param newRole роль в которую будет положен компонент в новом местоположении
+     * @param ghost объект с role-keyed Element values из DraggableProgram.createGhost()
+     * @returns {boolean}
+     */
+    prepareDrop(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole,
+        ghost
+    ) {
+        return false;
+    }
+
+    /**
      * Visual feedback для разрешенного external/native payload hover.
      * Не должен менять component tree.
      * @param payload нормализованный DnD payload

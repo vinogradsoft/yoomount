@@ -38,6 +38,17 @@ function getTabDomOrder(tabContainer) {
         .map((element) => element.getAttribute("data-ym-context-id"));
 }
 
+function setElementRect(element, rect) {
+    element.getBoundingClientRect = () => ({
+        left: rect.left,
+        right: rect.right,
+        top: rect.top,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height
+    });
+}
+
 describe("TabContainer DnD", () => {
 
     it("reorders tabs by public index API and mirrors the DOM order", () => {
@@ -105,6 +116,50 @@ describe("TabContainer DnD", () => {
             third.tabId,
             first.tabId
         ]);
+    });
+
+    it("preserves the target tab strip position from the mounted ghost before drop", () => {
+        let {tabContainer, first} = createTabContainerWithTabs();
+        let program = new TabContainerDropZone();
+        let dragged = tabContainer.getTabById(first.tabId);
+        let tabStrip = tabContainer.getRoleTarget("tabs");
+        let ghost = document.createElement("div");
+        let preserveSpy = vi.spyOn(tabContainer.getUI(), "preserveOverflowTabPositionOnNextRefresh")
+            .mockReturnValue(true);
+
+        tabStrip.appendChild(ghost);
+        setElementRect(tabStrip, {
+            left: 10,
+            right: 250,
+            top: 0,
+            bottom: 24,
+            width: 240,
+            height: 24
+        });
+        setElementRect(ghost, {
+            left: 58,
+            right: 138,
+            top: 0,
+            bottom: 24,
+            width: 80,
+            height: 24
+        });
+
+        expect(program.prepareDrop(
+            dragged,
+            tabContainer,
+            0,
+            "tabs",
+            tabContainer,
+            1,
+            "tabs",
+            {
+                tabs: ghost,
+                draggable: ghost
+            }
+        )).toBe(true);
+
+        expect(preserveSpy).toHaveBeenCalledWith(tabContainer, first.tabId, 48);
     });
 
     it("routes tab DnD reorder through the root TabbedPane api when available", () => {

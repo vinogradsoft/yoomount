@@ -154,8 +154,29 @@ export default class TabOverflowController {
             return false;
         }
 
+        if (this.pendingScrollPreservation != null) {
+            return true;
+        }
+
         this.pendingScrollPreservation = {
             scrollLeft: this.tabsListElement.scrollLeft,
+            anchors: this.resolveScrollPreservationAnchors()
+        };
+        return true;
+    }
+
+    preserveTabPositionOnNextRefresh(tabId, offsetLeft) {
+        if (!(this.tabsListElement instanceof Element)
+            || typeof tabId !== "string"
+            || tabId.length < 1
+            || !Number.isFinite(offsetLeft)) {
+            return false;
+        }
+
+        this.pendingScrollPreservation = {
+            scrollLeft: this.tabsListElement.scrollLeft,
+            targetTabId: tabId,
+            targetOffsetLeft: offsetLeft,
             anchors: this.resolveScrollPreservationAnchors()
         };
         return true;
@@ -220,6 +241,11 @@ export default class TabOverflowController {
 
     resolvePreservedAnchorScrollLeft(preservation) {
         let fallbackScrollLeft = this.clampScrollLeft(preservation.scrollLeft);
+        let targetScrollLeft = this.resolveTargetTabScrollLeft(preservation);
+        if (targetScrollLeft != null) {
+            return targetScrollLeft;
+        }
+
         let anchors = Array.isArray(preservation.anchors) ? preservation.anchors : [];
         if (anchors.length === 0) {
             return fallbackScrollLeft;
@@ -241,6 +267,27 @@ export default class TabOverflowController {
         }
 
         return fallbackScrollLeft;
+    }
+
+    resolveTargetTabScrollLeft(preservation) {
+        if (preservation == null
+            || typeof preservation.targetTabId !== "string"
+            || preservation.targetTabId.length < 1
+            || !Number.isFinite(preservation.targetOffsetLeft)) {
+            return null;
+        }
+
+        let tabElement = this.findTabElement(preservation.targetTabId);
+        if (!(tabElement instanceof Element)) {
+            return null;
+        }
+
+        let listRect = this.tabsListElement.getBoundingClientRect();
+        let tabRect = tabElement.getBoundingClientRect();
+        let currentOffsetLeft = tabRect.left - listRect.left;
+        return this.clampScrollLeft(
+            this.tabsListElement.scrollLeft + currentOffsetLeft - preservation.targetOffsetLeft
+        );
     }
 
     refresh() {

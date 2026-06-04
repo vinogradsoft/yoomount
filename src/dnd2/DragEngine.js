@@ -1185,6 +1185,23 @@ export default class DragEngine {
             || (allowOriginalPosition && this.isOriginalDropPosition(context, index));
     }
 
+    prepareDrop(context, index) {
+        let dropzoneSettings = context != null ? context.dropzoneSettings : null;
+        if (dropzoneSettings == null || typeof dropzoneSettings.prepareDrop !== "function") {
+            return false;
+        }
+        return dropzoneSettings.prepareDrop(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            context.component,
+            index,
+            context.role,
+            this.createDropGhostPayload(context)
+        );
+    }
+
     insertDropGhost(context, index, targetIndexHtml = index) {
         this.currentContext = context;
         this.demoFragmentContext = context;
@@ -1270,11 +1287,13 @@ export default class DragEngine {
     }
 
     executeDropAtIndex(context, index) {
-        this.removeDropGhost();
         if (!this.callDropCondition(context, index)) {
+            this.removeDropGhost();
             return false;
         }
 
+        this.prepareDrop(context, index);
+        this.removeDropGhost();
         context.removeSelectorsActive(context);
         let dropped = context.drop(
             this.currentDragged,
