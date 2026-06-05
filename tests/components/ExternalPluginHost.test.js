@@ -185,7 +185,10 @@ describe("ExternalPluginHost", () => {
             getPresentation: vi.fn(() => null)
         };
         let instanceResolver = {
-            resolve: vi.fn(() => null)
+            resolve: vi.fn((target) => target != null && target.pluginId === "ReactWidget"
+                ? createLivePlugin("ReactWidget")
+                : null),
+            resolveByInstanceId: vi.fn(() => null)
         };
         let previousEntry = globalThis.ReactWidget;
         globalThis.ReactWidget = {

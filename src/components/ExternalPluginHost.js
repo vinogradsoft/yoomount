@@ -161,6 +161,10 @@ function hasRuntimePluginInstance(bus = null, target = null) {
     if (resolver == null || typeof resolver.resolve !== "function") {
         return false;
     }
+    let instanceId = resolveString(target != null ? target.instanceId : null);
+    if (instanceId != null && typeof resolver.resolveByInstanceId === "function") {
+        return resolver.resolveByInstanceId(instanceId) != null;
+    }
     return resolver.resolve(target) != null;
 }
 
