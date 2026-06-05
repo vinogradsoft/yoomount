@@ -6,6 +6,7 @@ let Tab;
 let TabContainer;
 let TabbedPane;
 let SplitPane;
+let Frame;
 let EditorShell;
 let ExternalPluginHost;
 
@@ -17,6 +18,7 @@ beforeAll(async () => {
     ({default: TabContainer} = await import("../../src/components/TabContainer.js"));
     ({default: TabbedPane} = await import("../../src/components/TabbedPane.js"));
     ({default: SplitPane} = await import("../../src/components/SplitPane.js"));
+    ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: EditorShell} = await import("../../src/components/EditorShell.js"));
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
 });
@@ -537,6 +539,60 @@ describe("TabContainer UI", () => {
         expect(document.querySelector("[data-ym-tab-context-menu=\"true\"]")).toBe(null);
 
         splitPane.removeFromDocument();
+    });
+
+    it("keeps split context ids unique across sibling tab groups", () => {
+        let frame = new Frame();
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let detachedGroup = new TabbedPane();
+        let sourceContent = new TabbedPane();
+        let firstSplitContent = new TabbedPane();
+        let secondSplitContent = new TabbedPane();
+        sourceContent.createSplitView = vi.fn()
+            .mockReturnValueOnce(firstSplitContent)
+            .mockReturnValueOnce(secondSplitContent);
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            content: sourceContent
+        });
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        detachedGroup.openContext({contextId: "ctx-a-split", title: "Existing Split"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        frame.addTo("center", splitPane);
+        frame.addTo("side", detachedGroup);
+        appendRoot(frame);
+        frame.transform(frame);
+        frame.insertToDocument();
+
+        expect(workspace.requestSplitContextView("ctx-a", {position: "after"})).toBe(true);
+        expect(workspace.requestSplitContextView("ctx-a", {position: "after"})).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split-1", "workspace-split", "preview"]);
+        let firstGroup = splitPane.getPaneComponents("workspace-split")[0];
+        let secondGroup = splitPane.getPaneComponents("workspace-split-1")[0];
+        expect(firstGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a-split-1"]);
+        expect(secondGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a-split-2"]);
+        expect(firstGroup.getContextComponent("ctx-a-split-1")).toBe(firstSplitContent);
+        expect(secondGroup.getContextComponent("ctx-a-split-2")).toBe(secondSplitContent);
+        expect(sourceContent.createSplitView.mock.calls[1][0]).toMatchObject({
+            sourceContextId: "ctx-a",
+            targetContextId: "ctx-a-split-2"
+        });
+
+        frame.removeFromDocument();
     });
 
     it("moves a tab into an existing adjacent split pane group from the tab context menu", () => {

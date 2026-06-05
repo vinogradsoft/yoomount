@@ -2638,6 +2638,8 @@
         let menuSplitGroup = null;
         let menuSplitHostTarget = null;
         let menuSplitPlugin = null;
+        let menuSplitDomTabCount = 0;
+        let menuSplitDomTabVisible = false;
         let monitorPlugin = null;
         let monitorEvents = [];
         let originalActiveContextId = null;
@@ -2972,6 +2974,10 @@
                 button: 2
             });
             return tabElement;
+        }
+
+        function countRuntimeTabElements(contextId) {
+            return Array.from(document.querySelectorAll('[data-ym-role="tab-root"][data-ym-context-id="' + contextId + '"]')).length;
         }
 
         try {
@@ -3798,6 +3804,8 @@
                         typeof menuSplitEditorShell.getChildInRole === 'function'
                         ? menuSplitEditorShell.getChildInRole('editor')
                         : null;
+                    menuSplitDomTabCount = countRuntimeTabElements(menuSplitContextId);
+                    menuSplitDomTabVisible = getRuntimeTabElement(menuSplitGroup, menuSplitContextId) instanceof Element;
                 }
             }
             if (menuSplitContextOpened === true && menuSplitHost != null) {
@@ -4139,6 +4147,8 @@
                 menuSplitContextOpened: menuSplitContextOpened,
                 menuSplitContextId: menuSplitContextId,
                 menuSplitPaneId: menuSplitPaneId,
+                menuSplitDomTabCount: menuSplitDomTabCount,
+                menuSplitDomTabVisible: menuSplitDomTabVisible,
                 menuSplitHostTargetOk: menuSplitHostTarget != null &&
                     menuSplitHostTarget.pluginId === MONACO_TARGET.pluginId &&
                     typeof menuSplitHostTarget.instanceId === 'string' &&
@@ -4295,6 +4305,8 @@
                 typeof report.menuSplitContextId === 'string' &&
                 report.menuSplitContextId.indexOf(MARKDOWN_CONTEXT_ID + '-split') === 0 &&
                 typeof report.menuSplitPaneId === 'string' &&
+                report.menuSplitDomTabCount === 1 &&
+                report.menuSplitDomTabVisible === true &&
                 report.menuSplitHostTargetOk === true &&
                 report.menuSplitHostHiddenBindingMode === 'keep-bound' &&
                 report.menuSplitHostRuntimeProfile === 'dom-bound' &&

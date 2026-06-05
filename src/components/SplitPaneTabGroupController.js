@@ -523,8 +523,7 @@ export default class SplitPaneTabGroupController {
         let requested = typeof requestedContextId === "string" && requestedContextId.length > 0
             ? requestedContextId
             : null;
-        if (requested != null
-            && (typeof group.hasContext !== "function" || !group.hasContext(requested))) {
+        if (requested != null && !this.hasContextInAnyGroup(requested)) {
             return requested;
         }
 
@@ -533,11 +532,39 @@ export default class SplitPaneTabGroupController {
             : "split";
         let index = 1;
         let contextId = base;
-        while (typeof group.hasContext === "function" && group.hasContext(contextId)) {
+        while (this.hasContextInAnyGroup(contextId)) {
             contextId = base + "-" + index;
             index++;
         }
         return contextId;
+    }
+
+    hasContextInAnyGroup(contextId) {
+        if (typeof contextId !== "string" || contextId.length < 1) {
+            return false;
+        }
+
+        let root = this.splitPane != null && typeof this.splitPane.getTopAncestor === "function"
+            ? this.splitPane.getTopAncestor()
+            : this.splitPane;
+        let stack = root != null ? [root] : [];
+        while (stack.length > 0) {
+            let component = stack.pop();
+            if (component instanceof TabbedPane &&
+                typeof component.hasContext === "function" &&
+                component.hasContext(contextId)) {
+                return true;
+            }
+
+            let children = component != null && typeof component.getChildComponents === "function"
+                ? component.getChildComponents()
+                : [];
+            for (let i = children.length - 1; i >= 0; i--) {
+                stack.push(children[i]);
+            }
+        }
+
+        return false;
     }
 
 }
