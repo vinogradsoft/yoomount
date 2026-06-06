@@ -15,6 +15,7 @@ const SAVE_REQUESTED = "DEV_MARKDOWN_SAVE_REQUESTED";
 const READY = "DEV_MONACO_READY";
 const CONTENT_CHANGED = "DEV_MONACO_CONTENT_CHANGED";
 const TRANSPARENT_THEME = "yoomount-transparent-dark";
+const MONACO_CANCELLATION_GUARD_KEY = "__yoomountDevMonacoCancellationGuard";
 
 const INITIAL_MARKDOWN = [
     "# Monaco smoke",
@@ -33,6 +34,10 @@ let workerEnvironmentInstalled = false;
 let transparentThemeInstalled = false;
 let sharedModelRegistry = new Map();
 let sharedModelHolderSequence = 0;
+
+function isObject(value) {
+    return value != null && typeof value === "object";
+}
 
 function installWorkerEnvironment() {
     if (workerEnvironmentInstalled || typeof self === "undefined") {
@@ -108,14 +113,79 @@ function isDisposedModel(model = null) {
         model.isDisposed();
 }
 
-function isMonacoCancellationError(error = null) {
-    if (error == null || typeof error !== "object") {
+function isCancellationError(error = null) {
+    if (!isObject(error)) {
         return false;
     }
 
     return error.name === "Canceled" ||
         error.name === "CancellationError" ||
         error.message === "Canceled";
+}
+
+function isLikelyMonacoCancellationSource(error = null) {
+    if (!isCancellationError(error)) {
+        return false;
+    }
+    let stack = typeof error.stack === "string" ? error.stack : "";
+    return stack.indexOf("monaco-editor") !== -1 ||
+        stack.indexOf("/vs/base/common/async") !== -1 ||
+        stack.indexOf("Delayer.cancel") !== -1 ||
+        stack.indexOf("wordHighlighter") !== -1;
+}
+
+function isMonacoCancellationError(error = null) {
+    return isCancellationError(error);
+}
+
+function preventMonacoCancellationEvent(event) {
+    if (event == null || typeof event !== "object") {
+        return false;
+    }
+
+    let error = Object.prototype.hasOwnProperty.call(event, "error")
+        ? event.error
+        : Object.prototype.hasOwnProperty.call(event, "reason")
+            ? event.reason
+            : null;
+    let message = typeof event.message === "string" ? event.message : "";
+    let filename = typeof event.filename === "string" ? event.filename : "";
+    let sourceLooksLikeMonaco = filename.indexOf("monaco-editor") !== -1 ||
+        filename.indexOf("/vs/") !== -1;
+    if (!isLikelyMonacoCancellationSource(error) && !(message === "Canceled" && sourceLooksLikeMonaco)) {
+        return false;
+    }
+
+    if (typeof event.preventDefault === "function") {
+        event.preventDefault();
+    }
+    if (typeof event.stopImmediatePropagation === "function") {
+        event.stopImmediatePropagation();
+    } else if (typeof event.stopPropagation === "function") {
+        event.stopPropagation();
+    }
+    return true;
+}
+
+function installMonacoCancellationGuard() {
+    if (typeof window === "undefined" || isObject(window[MONACO_CANCELLATION_GUARD_KEY])) {
+        return false;
+    }
+
+    let errorListener = (event) => {
+        preventMonacoCancellationEvent(event);
+    };
+    let rejectionListener = (event) => {
+        preventMonacoCancellationEvent(event);
+    };
+
+    window.addEventListener("error", errorListener, true);
+    window.addEventListener("unhandledrejection", rejectionListener, true);
+    window[MONACO_CANCELLATION_GUARD_KEY] = {
+        errorListener,
+        rejectionListener
+    };
+    return true;
 }
 
 function resolveString(value) {
@@ -488,6 +558,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     onMount(element, context) {
         installWorkerEnvironment();
         installTransparentTheme();
+        installMonacoCancellationGuard();
         this.applyOwnerContext(context);
         this.installNativeTextDropHandler(element);
 

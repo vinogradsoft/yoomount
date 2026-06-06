@@ -2,6 +2,8 @@
 
 import {beforeEach, describe, expect, it, vi} from "vitest";
 
+const MONACO_CANCELLATION_GUARD_KEY = "__yoomountDevMonacoCancellationGuard";
+
 function createFakeMonaco({
     editorDisposeError = null
 } = {}) {
@@ -153,11 +155,49 @@ function getSentRuntimeMessages(sendMessage, name) {
         });
 }
 
+function resetMonacoCancellationGuard() {
+    let guard = window[MONACO_CANCELLATION_GUARD_KEY];
+    if (guard != null && typeof guard === "object") {
+        if (typeof guard.errorListener === "function") {
+            window.removeEventListener("error", guard.errorListener, true);
+        }
+        if (typeof guard.rejectionListener === "function") {
+            window.removeEventListener("unhandledrejection", guard.rejectionListener, true);
+        }
+    }
+    delete window[MONACO_CANCELLATION_GUARD_KEY];
+}
+
+function createCancelableWindowEvent(type, properties = {}) {
+    let event = new Event(type, {
+        cancelable: true
+    });
+    for (let name of Object.keys(properties)) {
+        Object.defineProperty(event, name, {
+            configurable: true,
+            value: properties[name]
+        });
+    }
+    return event;
+}
+
+function createMonacoCanceledError() {
+    let error = new Error("Canceled");
+    error.name = "Canceled";
+    error.stack = [
+        "Canceled: Canceled",
+        "    at Delayer.cancel (webpack-internal:///./node_modules/monaco-editor/esm/vs/base/common/async.js:282:29)",
+        "    at WordHighlighter.dispose (webpack-internal:///./node_modules/monaco-editor/esm/vs/editor/contrib/wordHighlighter/browser/wordHighlighter.js:682:23)"
+    ].join("\n");
+    return error;
+}
+
 describe("MonacoMarkdownPlugin shared model lifecycle", () => {
 
     beforeEach(() => {
         document.body.innerHTML = "";
         delete globalThis.MonacoEnvironment;
+        resetMonacoCancellationGuard();
     });
 
     it("shares one Monaco model for editors with the same resource URI", async () => {
@@ -358,6 +398,57 @@ describe("MonacoMarkdownPlugin shared model lifecycle", () => {
         expect(plugin.editor).toBe(null);
         expect(plugin.model).toBe(null);
         expect(model.isDisposed()).toBe(true);
+    });
+
+    it("prevents Monaco cancellation browser error events without hiding generic cancellation errors", async () => {
+        let {createPlugin} = await loadPluginWithFakeMonaco();
+        let plugin = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let context = createMountContext("dev://markdown/browser-error.md", {
+            contextId: "markdown-a"
+        });
+
+        plugin.onEventListeners({}, context);
+
+        let monacoErrorEvent = createCancelableWindowEvent("error", {
+            error: createMonacoCanceledError(),
+            message: "Canceled",
+            filename: "webpack-internal:///./node_modules/monaco-editor/esm/vs/base/common/async.js"
+        });
+        let genericCanceledError = new Error("Canceled");
+        genericCanceledError.name = "Canceled";
+        genericCanceledError.stack = "Canceled: Canceled\n    at app.js:1:1";
+        let genericErrorEvent = createCancelableWindowEvent("error", {
+            error: genericCanceledError,
+            message: "Canceled",
+            filename: "app.js"
+        });
+
+        expect(window.dispatchEvent(monacoErrorEvent)).toBe(false);
+        expect(window.dispatchEvent(genericErrorEvent)).toBe(true);
+
+        plugin.offEventListeners();
+    });
+
+    it("prevents Monaco cancellation unhandled rejection events", async () => {
+        let {createPlugin} = await loadPluginWithFakeMonaco();
+        let plugin = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let context = createMountContext("dev://markdown/rejection.md", {
+            contextId: "markdown-a"
+        });
+
+        plugin.onEventListeners({}, context);
+
+        let event = createCancelableWindowEvent("unhandledrejection", {
+            reason: createMonacoCanceledError()
+        });
+
+        expect(window.dispatchEvent(event)).toBe(false);
+
+        plugin.offEventListeners();
     });
 
 });
