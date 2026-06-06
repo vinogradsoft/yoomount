@@ -592,6 +592,16 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 1,
         expectedPaneIds: ['left', 'workspace', 'preview'],
         expectNonEmptySourceTransferIntegrity: true
+    },
+    't10-real-dnd2-tab-empty-target-group-transfer-fixture': {
+        expectedLabels: [
+            'left:Alpha',
+            'workspace:Bravo',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['left', 'workspace', 'preview'],
+        expectNonEmptySourceTransferIntegrity: true
     }
 };
 
