@@ -549,6 +549,16 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectOriginalToSplitCloneCloseIntegrity: true
     },
+    't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': {
+        expectedLabels: [
+            'preview:ctx-alpha-split:Alpha',
+            'preview:ctx-preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['preview'],
+        expectWorkspaceParentRemoved: true,
+        expectOriginalToSplitCloneRemoveSourceIntegrity: true
+    },
     't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
@@ -637,6 +647,11 @@ function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
 function expectsDnd2OriginalToSplitCloneCloseIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectOriginalToSplitCloneCloseIntegrity === true;
+}
+
+function expectsDnd2OriginalToSplitCloneRemoveSourceIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectOriginalToSplitCloneRemoveSourceIntegrity === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -790,6 +805,25 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.sourceContentDetached === true &&
                 report.afterDrop.sourceContentDisconnected === true &&
                 report.afterDrop.sourceHostDisconnected === true);
+        let originalToSplitCloneRemoveSourceIntegrityOk = !expectsDnd2OriginalToSplitCloneRemoveSourceIntegrity(scenario) ||
+            (report.afterDrop.workspaceParentRemoved === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.sourceContextClosed === true &&
+                report.afterDrop.workspaceAlphaContextCount === 0 &&
+                report.afterDrop.previewAlphaContextCount === 1 &&
+                report.afterDrop.existingSplitStillInPreview === true &&
+                report.afterDrop.existingContentElementPreserved === true &&
+                report.afterDrop.existingHostElementPreserved === true &&
+                report.afterDrop.existingHostStillNested === true &&
+                report.afterDrop.existingContentConnected === true &&
+                report.afterDrop.existingHostConnected === true &&
+                report.afterDrop.existingContentInsertCount === 0 &&
+                report.afterDrop.existingContentRemoveCount === 0 &&
+                report.afterDrop.existingHostInsertCount === 0 &&
+                report.afterDrop.existingHostRemoveCount === 0 &&
+                report.afterDrop.sourceContentDetached === true &&
+                report.afterDrop.sourceContentDisconnected === true &&
+                report.afterDrop.sourceHostDisconnected === true);
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
@@ -800,6 +834,7 @@ function isSuccessfulResult(scenario, result) {
             duplicateSplitCloneHostIntegrityOk &&
             returnSplitCloneCloseIntegrityOk &&
             originalToSplitCloneCloseIntegrityOk &&
+            originalToSplitCloneRemoveSourceIntegrityOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
