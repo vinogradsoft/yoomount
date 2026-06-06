@@ -4,6 +4,8 @@ import {describe, expect, it, vi} from "vitest";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TabContainer from "../../src/components/TabContainer.js";
 import SplitPane from "../../src/components/SplitPane.js";
+import EditorShell from "../../src/components/EditorShell.js";
+import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
 import TabContainerDropZone from "../../src/dnd2/TabContainerDropZone.js";
 import {TABBED_PANE_MOVE_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
@@ -511,6 +513,108 @@ describe("TabContainer DnD", () => {
         engine.unregister(targetContainer);
         workspace.getTabContainer().getTabs().forEach((tab) => engine.unregister(tab));
         targetContainer.getTabs().forEach((tab) => engine.unregister(tab));
+        splitPane.removeFromDocument();
+        document.body.innerHTML = "";
+    });
+
+    it("preserves a dom-bound split clone when DnD moves it into an adjacent tab group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let sourceContent = new EditorShell();
+        let sourceHost = new ExternalPluginHost();
+        let splitContent = new EditorShell();
+        let splitHost = new ExternalPluginHost();
+
+        sourceContent.addTo("editor", sourceHost);
+        splitContent.addTo("editor", splitHost);
+        sourceContent.createSplitView = vi.fn(() => splitContent);
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            content: sourceContent
+        });
+        workspace.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo",
+            select: false
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        document.body.appendChild(splitPane.getHtml().get());
+        splitPane.insertToDocument();
+
+        expect(workspace.requestSplitContextView("ctx-alpha", {
+            paneId: "workspace-split",
+            position: "after",
+            contextId: "ctx-alpha-split"
+        })).toBe(true);
+
+        let splitGroup = splitPane.getPaneComponents("workspace-split")[0];
+        let splitContentElement = splitContent.getHtml().get();
+        let splitHostElement = splitHost.getHtml().get();
+        let lifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        let hostLifecycle = {
+            insert: vi.fn(),
+            remove: vi.fn()
+        };
+        splitContent.addDocumentChangedListener(lifecycle);
+        splitHost.addDocumentChangedListener(hostLifecycle);
+
+        expect(splitGroup).toBeInstanceOf(TabbedPane);
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
+        expect(splitGroup.getContextComponent("ctx-alpha-split")).toBe(splitContent);
+        expect(splitContentElement.contains(splitHostElement)).toBe(true);
+        expect(splitContentElement.isConnected).toBe(true);
+        expect(splitHostElement.isConnected).toBe(true);
+
+        let program = new TabContainerDropZone();
+        let sourceContainer = splitGroup.getTabContainer();
+        let targetContainer = preview.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha-split");
+
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+        expect(splitGroup.getParent()).toBe(null);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview",
+            "ctx-alpha-split"
+        ]);
+        expect(preview.getContextComponent("ctx-alpha-split")).toBe(splitContent);
+        expect(splitContent.getHtml().get()).toBe(splitContentElement);
+        expect(splitHost.getHtml().get()).toBe(splitHostElement);
+        expect(splitContentElement.contains(splitHostElement)).toBe(true);
+        expect(splitContentElement.isConnected).toBe(true);
+        expect(splitHostElement.isConnected).toBe(true);
+        expect(lifecycle.remove).not.toHaveBeenCalled();
+        expect(lifecycle.insert).not.toHaveBeenCalled();
+        expect(hostLifecycle.remove).not.toHaveBeenCalled();
+        expect(hostLifecycle.insert).not.toHaveBeenCalled();
+
         splitPane.removeFromDocument();
         document.body.innerHTML = "";
     });
