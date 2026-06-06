@@ -108,6 +108,16 @@ function isDisposedModel(model = null) {
         model.isDisposed();
 }
 
+function isMonacoCancellationError(error = null) {
+    if (error == null || typeof error !== "object") {
+        return false;
+    }
+
+    return error.name === "Canceled" ||
+        error.name === "CancellationError" ||
+        error.message === "Canceled";
+}
+
 function resolveString(value) {
     return typeof value === "string" && value.length > 0
         ? value
@@ -510,6 +520,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         if (this.model != null) {
             this.value = this.model.getValue();
         }
+        let disposeError = null;
         this.disposeNativeTextDropHandler();
         this.disposeContentSubscription();
         this.disposeEditorFocusPublisher();
@@ -518,11 +529,20 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             this.resizeObserver = null;
         }
         if (this.editor != null) {
-            this.editor.dispose();
+            try {
+                this.editor.dispose();
+            } catch (error) {
+                if (!isMonacoCancellationError(error)) {
+                    disposeError = error;
+                }
+            }
             this.editor = null;
         }
         this.disposeEditorModel();
         this.readyPublished = false;
+        if (disposeError != null) {
+            throw disposeError;
+        }
         return true;
     }
 

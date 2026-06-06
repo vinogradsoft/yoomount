@@ -2,7 +2,9 @@
 
 import {beforeEach, describe, expect, it, vi} from "vitest";
 
-function createFakeMonaco() {
+function createFakeMonaco({
+    editorDisposeError = null
+} = {}) {
     let models = new Map();
     let createModel = vi.fn((value, language, uri) => {
         let listeners = [];
@@ -67,6 +69,9 @@ function createFakeMonaco() {
             layout: vi.fn(),
             dispose() {
                 this.disposed = true;
+                if (editorDisposeError != null) {
+                    throw editorDisposeError;
+                }
             }
         };
     });
@@ -103,9 +108,9 @@ function createFakeMonaco() {
     };
 }
 
-async function loadPluginWithFakeMonaco() {
+async function loadPluginWithFakeMonaco(options = {}) {
     vi.resetModules();
-    let fake = createFakeMonaco();
+    let fake = createFakeMonaco(options);
     vi.doMock("monaco-editor/esm/vs/editor/editor.api", () => fake.monaco);
     vi.doMock("monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution", () => ({}));
     let module = await import("../../src/dev/monaco/MonacoMarkdownPlugin.js");
@@ -310,6 +315,49 @@ describe("MonacoMarkdownPlugin shared model lifecycle", () => {
 
         second.offEventListeners();
         expect(oldModel.isDisposed()).toBe(true);
+    });
+
+    it("treats Monaco cancellation during editor dispose as a completed unmount", async () => {
+        let cancellation = new Error("Canceled");
+        cancellation.name = "Canceled";
+        let {createPlugin} = await loadPluginWithFakeMonaco({
+            editorDisposeError: cancellation
+        });
+        let plugin = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let context = createMountContext("dev://markdown/cancel.md", {
+            contextId: "markdown-a"
+        });
+
+        plugin.onEventListeners({}, context);
+        let model = plugin.model;
+
+        expect(() => plugin.offEventListeners()).not.toThrow();
+        expect(plugin.editor).toBe(null);
+        expect(plugin.model).toBe(null);
+        expect(model.isDisposed()).toBe(true);
+    });
+
+    it("keeps non-cancellation Monaco dispose errors visible after cleanup", async () => {
+        let failure = new Error("dispose failed");
+        let {createPlugin} = await loadPluginWithFakeMonaco({
+            editorDisposeError: failure
+        });
+        let plugin = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let context = createMountContext("dev://markdown/fail.md", {
+            contextId: "markdown-a"
+        });
+
+        plugin.onEventListeners({}, context);
+        let model = plugin.model;
+
+        expect(() => plugin.offEventListeners()).toThrow("dispose failed");
+        expect(plugin.editor).toBe(null);
+        expect(plugin.model).toBe(null);
+        expect(model.isDisposed()).toBe(true);
     });
 
 });
