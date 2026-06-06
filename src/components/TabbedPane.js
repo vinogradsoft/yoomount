@@ -767,10 +767,16 @@ export default class TabbedPane extends Container {
         let contextId = this.resolveContextId(reference);
         let descriptor = this.getContextDescriptorById(contextId);
         let parent = this.getParent();
-        return descriptor != null
-            && descriptor.disabled !== true
-            && parent != null
-            && typeof parent.moveTabbedPaneContextToNewGroup === "function";
+        if (descriptor == null
+            || descriptor.disabled === true
+            || parent == null
+            || typeof parent.moveTabbedPaneContextToNewGroup !== "function") {
+            return false;
+        }
+        if (typeof parent.canMoveTabbedPaneContextToNewGroup === "function") {
+            return parent.canMoveTabbedPaneContextToNewGroup(this, contextId, options);
+        }
+        return true;
     }
 
     requestMoveContextToNewGroup(reference, options = {}) {
@@ -782,6 +788,7 @@ export default class TabbedPane extends Container {
         let parent = this.getParent();
         let source = options != null && typeof options === "object" ? options : {};
         let moved = parent.moveTabbedPaneContextToNewGroup(this, contextId, {
+            anchorTabbedPane: source.anchorTabbedPane,
             paneId: source.paneId,
             pane: source.pane,
             position: source.position === "before" ? "before" : "after",

@@ -424,6 +424,61 @@ describe("SplitPane", () => {
         expect(preview.getParent()).toBe(splitPane);
     });
 
+    it("moves a tabbed pane context into a new group adjacent to another tab group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }, {
+                id: "inspector",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let inspector = new TabbedPane();
+        let hosted = new SplitPane();
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            content: hosted
+        });
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        inspector.openContext({contextId: "ctx-inspector", title: "Inspector"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.addTo("inspector", inspector);
+
+        expect(splitPane.canMoveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            anchorTabbedPane: preview,
+            position: "after"
+        })).toBe(true);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            anchorTabbedPane: preview,
+            paneId: "preview-split",
+            position: "after"
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            paneId: "preview-split"
+        });
+        expect(moved.group).toBeInstanceOf(TabbedPane);
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview", "preview-split", "inspector"]);
+        expect(splitPane.getPaneComponents("preview-split")).toEqual([moved.group]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-preview"]);
+        expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
+        expect(moved.group.getContextComponent("ctx-a")).toBe(hosted);
+        expect(hosted.getParent()).toBe(moved.group);
+    });
+
     it("removes the source group when moving its last context into a new tab group", () => {
         let splitPane = new SplitPane({
             panes: [{

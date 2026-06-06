@@ -96,13 +96,22 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
         let sourceTabbedPane = resolveSourceTabbedPane(fromDropzoneComponent);
         let contextId = resolveContextId(fromDropzoneComponent, draggableComponent);
         let position = this.resolveSplitPosition(context, event);
+        let sourceParent = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
+            ? sourceTabbedPane.getParent()
+            : null;
+        let targetParent = toDropzoneComponent != null && typeof toDropzoneComponent.getParent === "function"
+            ? toDropzoneComponent.getParent()
+            : null;
         return sourceTabbedPane != null
-            && sourceTabbedPane === toDropzoneComponent
+            && sourceParent != null
+            && sourceParent === targetParent
             && contextId != null
             && position != null
-            && toDropzoneComponent != null
-            && typeof toDropzoneComponent.canMoveContextToNewGroup === "function"
-            && toDropzoneComponent.canMoveContextToNewGroup(contextId, {position: position});
+            && typeof sourceTabbedPane.canMoveContextToNewGroup === "function"
+            && sourceTabbedPane.canMoveContextToNewGroup(contextId, {
+                anchorTabbedPane: toDropzoneComponent,
+                position: position
+            });
     }
 
     dropCondition(
@@ -193,7 +202,13 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
 
         let contextId = resolveContextId(fromDropzoneComponent, draggableComponent);
         let position = this.resolveSplitPosition(context, event);
-        return toDropzoneComponent.requestMoveContextToNewGroup(contextId, {
+        let sourceTabbedPane = resolveSourceTabbedPane(fromDropzoneComponent);
+        if (sourceTabbedPane == null || typeof sourceTabbedPane.requestMoveContextToNewGroup !== "function") {
+            return false;
+        }
+
+        return sourceTabbedPane.requestMoveContextToNewGroup(contextId, {
+            anchorTabbedPane: toDropzoneComponent,
             position: position,
             select: true
         });

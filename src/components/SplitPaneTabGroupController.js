@@ -333,6 +333,26 @@ export default class SplitPaneTabGroupController {
         return group;
     }
 
+    resolveNewGroupAnchor(tabbedPane, options = {}) {
+        let anchor = options != null && options.anchorTabbedPane instanceof TabbedPane
+            ? options.anchorTabbedPane
+            : tabbedPane;
+        return anchor instanceof TabbedPane && anchor.getParent() === this.splitPane
+            ? anchor
+            : null;
+    }
+
+    canMoveContextToNewGroup(tabbedPane, contextReference, options = {}) {
+        let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
+            ? tabbedPane.resolveContextId(contextReference)
+            : null;
+        let descriptor = resolveContextDescriptor(tabbedPane, contextId);
+        let anchor = this.resolveNewGroupAnchor(tabbedPane, options);
+        return descriptor != null
+            && descriptor.disabled !== true
+            && anchor != null;
+    }
+
     moveContextToNewGroup(tabbedPane, contextReference, options = {}) {
         let contextId = tabbedPane instanceof TabbedPane && typeof tabbedPane.resolveContextId === "function"
             ? tabbedPane.resolveContextId(contextReference)
@@ -342,7 +362,12 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
-        let group = this.createGroupAdjacentTo(tabbedPane, options);
+        let anchor = this.resolveNewGroupAnchor(tabbedPane, options);
+        if (anchor == null) {
+            return null;
+        }
+
+        let group = this.createGroupAdjacentTo(anchor, options);
         if (group == null) {
             return null;
         }

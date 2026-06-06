@@ -726,6 +726,75 @@ describe("TabContainer DnD", () => {
         expect(splitGroup.getActiveContextId()).toBe("ctx-alpha");
     });
 
+    it("splits a tab group adjacent to the workspace edge target group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-alpha", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-bravo", title: "Bravo"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let program = new TabbedPaneSplitDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha");
+        let previewElement = preview.getRoleTarget("editor");
+        let context = {dropzoneElement: previewElement};
+        setElementRect(previewElement, {
+            left: 500,
+            right: 900,
+            top: 0,
+            bottom: 300,
+            width: 400,
+            height: 300
+        });
+
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            preview,
+            0,
+            "workspace",
+            context,
+            {clientX: 890, clientY: 150}
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            preview,
+            0,
+            "workspace",
+            context,
+            {clientX: 890, clientY: 150}
+        )).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview", "preview-split"]);
+        let splitGroup = splitPane.getPaneComponents("preview-split")[0];
+        expect(splitGroup).toBeInstanceOf(TabbedPane);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-bravo"
+        ]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview"
+        ]);
+        expect(splitGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha"
+        ]);
+    });
+
     it("keeps workspace split edge detection orientation-aware", () => {
         let program = new TabbedPaneSplitDropZone({orientation: "vertical"});
         let element = document.createElement("div");
