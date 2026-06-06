@@ -12223,6 +12223,187 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabNonEmptyMiddleGroupTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-non-empty-middle-group-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'left',
+                    minSizePx: 160
+                },
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let leftTabs = new yoomount.components.TabbedPane();
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let movedEditorShell = new yoomount.components.EditorShell();
+        let movedHost = new yoomount.components.ExternalPluginHost();
+        let movedContentElement = null;
+        let movedHostElement = null;
+        let movedContentInsertCount = 0;
+        let movedContentRemoveCount = 0;
+        let movedHostInsertCount = 0;
+        let movedHostRemoveCount = 0;
+
+        movedEditorShell.addTo('editor', movedHost);
+        splitPane.addTo('left', leftTabs);
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+
+        addSmokeTab(leftTabs, null, {
+            contextId: 'ctx-left',
+            title: 'Left'
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            content: movedEditorShell
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo',
+            select: false
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        movedContentElement = movedEditorShell.getHtml().get();
+        movedHostElement = movedHost.getHtml().get();
+        movedEditorShell.addDocumentChangedListener({
+            insert() {
+                movedContentInsertCount++;
+            },
+            remove() {
+                movedContentRemoveCount++;
+            }
+        });
+        movedHost.addDocumentChangedListener({
+            insert() {
+                movedHostInsertCount++;
+            },
+            remove() {
+                movedHostRemoveCount++;
+            }
+        });
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getGroupLabels() {
+            let leftLabels = getSmokeTabDescriptors(leftTabs).map(function (descriptor) {
+                return 'left:' + descriptor.label;
+            });
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return leftLabels.concat(workspaceLabels, previewLabels);
+        }
+
+        await waitFor(function () {
+            let source = getTabElement(workspaceTabs, 'ctx-alpha');
+            let sibling = getTabElement(workspaceTabs, 'ctx-bravo');
+            let target = getTabElement(leftTabs, 'ctx-left');
+            return source instanceof Element &&
+                sibling instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true' &&
+                movedContentElement instanceof Element &&
+                movedHostElement instanceof Element &&
+                movedContentElement.contains(movedHostElement) &&
+                movedHostElement.isConnected === true &&
+                getPaneIds().join(',') === 'left,workspace,preview';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab non-empty middle group transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-non-empty-middle-group-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-non-empty-middle-group-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: getTabElement(workspaceTabs, 'ctx-alpha'),
+                    target: getTabElement(leftTabs, 'ctx-left'),
+                    dragendTarget: getTabElement(leftTabs, 'ctx-alpha')
+                };
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let movedContent = typeof leftTabs.getContextComponent === 'function'
+                    ? leftTabs.getContextComponent('ctx-alpha')
+                    : null;
+                let sourceSibling = getSmokeTabById(workspaceTabs, 'ctx-bravo');
+                return {
+                    paneIds: getPaneIds(),
+                    leftParentOk: leftTabs.getParent() === splitPane,
+                    workspaceParentOk: workspaceTabs.getParent() === splitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    sourceSiblingStillInWorkspace: sourceSibling != null,
+                    movedContentInLeft: movedContent === movedEditorShell,
+                    movedContentElementPreserved: movedEditorShell.getHtml().get() === movedContentElement,
+                    movedHostElementPreserved: movedHost.getHtml().get() === movedHostElement,
+                    movedHostStillNested: movedContentElement instanceof Element &&
+                        movedHostElement instanceof Element &&
+                        movedContentElement.contains(movedHostElement),
+                    movedContentConnected: movedContentElement instanceof Element &&
+                        movedContentElement.isConnected === true,
+                    movedHostConnected: movedHostElement instanceof Element &&
+                        movedHostElement.isConnected === true,
+                    movedContentInsertCount: movedContentInsertCount,
+                    movedContentRemoveCount: movedContentRemoveCount,
+                    movedHostInsertCount: movedHostInsertCount,
+                    movedHostRemoveCount: movedHostRemoveCount
+                };
+            },
+            cleanup() {
+                clearTabbedPane(leftTabs);
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(previewTabs);
+            }
+        });
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10Dnd2FileDropZoneNativePayload() {
         let yoomount = await getYoomount();
         let rootId = 't10-dnd2-file-drop-zone-native-payload-root';
@@ -12447,6 +12628,7 @@
         't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalToSplitCloneDuplicateFixture,
         't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture,
         't10-real-dnd2-tab-empty-middle-group-transfer-fixture': t10RealDnd2TabEmptyMiddleGroupTransferFixture,
+        't10-real-dnd2-tab-non-empty-middle-group-transfer-fixture': t10RealDnd2TabNonEmptyMiddleGroupTransferFixture,
         't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
         't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,
         't6-tab-list-popup': t6TabListPopup,

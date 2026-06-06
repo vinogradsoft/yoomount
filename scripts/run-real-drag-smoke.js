@@ -581,6 +581,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'preview'],
         expectWorkspaceParentRemoved: true,
         expectPaneParentIntegrity: true
+    },
+    't10-real-dnd2-tab-non-empty-middle-group-transfer-fixture': {
+        expectedLabels: [
+            'left:Left',
+            'left:Alpha',
+            'workspace:Bravo',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['left', 'workspace', 'preview'],
+        expectNonEmptySourceTransferIntegrity: true
     }
 };
 
@@ -639,6 +650,11 @@ function expectsDnd2WorkspaceParentRemoved(scenario) {
 function expectsDnd2PaneParentIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectPaneParentIntegrity === true;
+}
+
+function expectsDnd2NonEmptySourceTransferIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNonEmptySourceTransferIntegrity === true;
 }
 
 function expectsDnd2SplitCloneHostIntegrity(scenario) {
@@ -754,6 +770,21 @@ function isSuccessfulResult(scenario, result) {
         let paneParentIntegrityOk = !expectsDnd2PaneParentIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
                 report.afterDrop.previewParentOk === true);
+        let nonEmptySourceTransferIntegrityOk = !expectsDnd2NonEmptySourceTransferIntegrity(scenario) ||
+            (report.afterDrop.leftParentOk === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.sourceSiblingStillInWorkspace === true &&
+                report.afterDrop.movedContentInLeft === true &&
+                report.afterDrop.movedContentElementPreserved === true &&
+                report.afterDrop.movedHostElementPreserved === true &&
+                report.afterDrop.movedHostStillNested === true &&
+                report.afterDrop.movedContentConnected === true &&
+                report.afterDrop.movedHostConnected === true &&
+                report.afterDrop.movedContentInsertCount === 0 &&
+                report.afterDrop.movedContentRemoveCount === 0 &&
+                report.afterDrop.movedHostInsertCount === 0 &&
+                report.afterDrop.movedHostRemoveCount === 0);
         let splitCloneHostIntegrityOk = !expectsDnd2SplitCloneHostIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -862,6 +893,7 @@ function isSuccessfulResult(scenario, result) {
             paneIdsOk &&
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
+            nonEmptySourceTransferIntegrityOk &&
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
             splitCloneNonEmptySourceIntegrityOk &&
@@ -1132,7 +1164,18 @@ async function runScenario(args, serverRef, scenario) {
                     sourceContextClosed: finalReport.sourceContextClosed,
                     sourceContentDetached: finalReport.sourceContentDetached,
                     sourceContentDisconnected: finalReport.sourceContentDisconnected,
-                    sourceHostDisconnected: finalReport.sourceHostDisconnected
+                    sourceHostDisconnected: finalReport.sourceHostDisconnected,
+                    sourceSiblingStillInWorkspace: finalReport.sourceSiblingStillInWorkspace,
+                    movedContentInLeft: finalReport.movedContentInLeft,
+                    movedContentElementPreserved: finalReport.movedContentElementPreserved,
+                    movedHostElementPreserved: finalReport.movedHostElementPreserved,
+                    movedHostStillNested: finalReport.movedHostStillNested,
+                    movedContentConnected: finalReport.movedContentConnected,
+                    movedHostConnected: finalReport.movedHostConnected,
+                    movedContentInsertCount: finalReport.movedContentInsertCount,
+                    movedContentRemoveCount: finalReport.movedContentRemoveCount,
+                    movedHostInsertCount: finalReport.movedHostInsertCount,
+                    movedHostRemoveCount: finalReport.movedHostRemoveCount
                 },
                 extraReports: run.extraReports
             }
