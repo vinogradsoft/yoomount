@@ -349,6 +349,72 @@ describe("TabContainer DnD", () => {
         expect(hosted.getParent()).toBe(preview);
     });
 
+    it("drops a duplicate split sibling by closing the incoming context", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let sourceContent = new SplitPane();
+        let existingContent = new SplitPane();
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            contextData: {
+                resourceUri: "dev://shared.md"
+            },
+            content: sourceContent
+        });
+        preview.openContext({
+            contextId: "ctx-alpha-split",
+            title: "Alpha",
+            contextData: {
+                resourceUri: "dev://shared.md"
+            },
+            content: existingContent
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let program = new TabContainerDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let targetContainer = preview.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha");
+
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            0,
+            "tabs"
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            targetContainer,
+            0,
+            "tabs"
+        )).toBe(true);
+
+        expect(workspace.getParent()).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["preview"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha-split"
+        ]);
+        expect(preview.getContextComponent("ctx-alpha-split")).toBe(existingContent);
+        expect(sourceContent.getParent()).toBe(null);
+    });
+
     it("removes the source tab group when DnD moves its last tab into another group", () => {
         let splitPane = new SplitPane({
             panes: [{

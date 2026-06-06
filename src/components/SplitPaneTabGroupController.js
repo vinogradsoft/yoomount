@@ -26,6 +26,70 @@ function resolveContextDescriptor(tabbedPane = null, contextId = null) {
     });
 }
 
+function normalizeNonEmptyString(value) {
+    return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function resolveContextGroupIdentityKey(descriptor = null, content = null) {
+    if (content != null && typeof content.getTabGroupIdentityKey === "function") {
+        let key = normalizeNonEmptyString(content.getTabGroupIdentityKey(descriptor));
+        if (key != null) {
+            return key;
+        }
+    }
+    if (content != null && typeof content.getContextIdentityKey === "function") {
+        let key = normalizeNonEmptyString(content.getContextIdentityKey(descriptor));
+        if (key != null) {
+            return key;
+        }
+    }
+
+    let contextData = descriptor != null && descriptor.contextData != null && typeof descriptor.contextData === "object"
+        ? descriptor.contextData
+        : null;
+    let explicit = contextData != null
+        ? normalizeNonEmptyString(contextData.tabGroupIdentityKey)
+            || normalizeNonEmptyString(contextData.groupIdentityKey)
+        : null;
+    if (explicit != null) {
+        return explicit;
+    }
+
+    let resourceUri = contextData != null ? normalizeNonEmptyString(contextData.resourceUri) : null;
+    return resourceUri != null ? "resource-uri:" + resourceUri : null;
+}
+
+function findEquivalentContextDescriptor(tabbedPane = null, descriptor = null, content = null) {
+    if (!(tabbedPane instanceof TabbedPane)
+        || descriptor == null
+        || typeof descriptor.contextId !== "string"
+        || typeof tabbedPane.getContextDescriptors !== "function") {
+        return null;
+    }
+
+    let sourceKey = resolveContextGroupIdentityKey(descriptor, content);
+    if (sourceKey == null) {
+        return null;
+    }
+
+    let descriptors = tabbedPane.getContextDescriptors({
+        effectiveClosable: false
+    });
+    for (let i = 0; i < descriptors.length; i++) {
+        let candidate = descriptors[i];
+        if (candidate == null || candidate.contextId === descriptor.contextId) {
+            continue;
+        }
+        let candidateContent = typeof tabbedPane.getContextComponent === "function"
+            ? tabbedPane.getContextComponent(candidate.contextId)
+            : null;
+        if (resolveContextGroupIdentityKey(candidate, candidateContent) === sourceKey) {
+            return candidate;
+        }
+    }
+    return null;
+}
+
 function createOpenContextInput(descriptor = null, content = null, options = {}) {
     if (descriptor == null || typeof descriptor.contextId !== "string" || descriptor.contextId.length < 1) {
         return null;
@@ -284,7 +348,10 @@ export default class SplitPaneTabGroupController {
         }
 
         let detached = typeof tabbedPane.detachContext === "function"
-            ? tabbedPane.detachContext(contextId, {force: true})
+            ? tabbedPane.detachContext(contextId, {
+                force: true,
+                preserveContent: true
+            })
             : null;
         if (detached == null) {
             this.rollbackEmptyGroup(group);
@@ -397,12 +464,34 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
+        let sourceContent = typeof tabbedPane.getContextComponent === "function"
+            ? tabbedPane.getContextComponent(contextId)
+            : null;
         let sourcePaneId = this.resolvePaneId(tabbedPane);
         let sourcePaneIndex = this.splitPane.getPaneIds().indexOf(sourcePaneId);
         let sourcePaneDescriptor = this.splitPane.getPaneDescriptor(sourcePaneId);
         let targetPaneId = this.resolvePaneId(targetGroup);
+        let equivalent = findEquivalentContextDescriptor(targetGroup, descriptor, sourceContent);
+        if (equivalent != null) {
+            let closed = typeof tabbedPane.closeContext === "function"
+                ? tabbedPane.closeContext(contextId, {force: true})
+                : false;
+            return closed ? {
+                group: targetGroup,
+                sourceGroup: tabbedPane,
+                contextId: contextId,
+                sourcePaneId: sourcePaneId,
+                paneId: targetPaneId,
+                closed: true,
+                duplicateContextId: equivalent.contextId
+            } : null;
+        }
+
         let detached = typeof tabbedPane.detachContext === "function"
-            ? tabbedPane.detachContext(contextId, {force: true})
+            ? tabbedPane.detachContext(contextId, {
+                force: true,
+                preserveContent: true
+            })
             : null;
         if (detached == null) {
             return null;

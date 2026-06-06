@@ -541,6 +541,110 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneComponents("preview")).toEqual([preview]);
     });
 
+    it("preserves transfer content before removing an emptied source group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let hosted = new SplitPane();
+        hosted.shouldPreserveDomOnReparent = () => true;
+        let removeSpy = vi.spyOn(hosted, "removeFromDocument");
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            content: hosted
+        });
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let root = splitPane.getHtml().get();
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        expect(hosted.isDocumentInserted()).toBe(true);
+
+        let moved = splitPane.moveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved.group).toBe(preview);
+        expect(workspace.getParent()).toBe(null);
+        expect(preview.getContextComponent("ctx-a")).toBe(hosted);
+        expect(hosted.getParent()).toBe(preview);
+        expect(hosted.isDocumentInserted()).toBe(true);
+        expect(removeSpy).not.toHaveBeenCalled();
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
+    it("closes an incoming split sibling instead of adding duplicate resource views to one group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let sourceContent = new SplitPane();
+        let existingContent = new SplitPane();
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            contextData: {
+                resourceUri: "dev://shared.md"
+            },
+            content: sourceContent
+        });
+        preview.openContext({
+            contextId: "ctx-a-split",
+            title: "Alpha",
+            contextData: {
+                resourceUri: "dev://shared.md"
+            },
+            content: existingContent
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        expect(splitPane.canMoveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "after"
+        })).toBe(true);
+
+        let moved = splitPane.moveTabbedPaneContextToAdjacentGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved).toMatchObject({
+            closed: true,
+            contextId: "ctx-a",
+            duplicateContextId: "ctx-a-split",
+            sourcePaneId: "workspace",
+            paneId: "preview"
+        });
+        expect(workspace.getParent()).toBe(null);
+        expect(splitPane.getPaneIds()).toEqual(["preview"]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a-split"]);
+        expect(preview.getContextComponent("ctx-a-split")).toBe(existingContent);
+        expect(sourceContent.getParent()).toBe(null);
+    });
+
     it("does not create tab groups for tabbed panes outside the split pane", () => {
         let splitPane = new SplitPane();
         let foreign = new TabbedPane();

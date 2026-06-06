@@ -35,6 +35,23 @@ function isHostedComponent(component) {
         && typeof component.getParent === "function";
 }
 
+function detachHostedComponentForTransfer(owner, component) {
+    if (!isHostedComponent(component) || component.getParent() !== owner) {
+        return false;
+    }
+
+    if (typeof component.setDomReparenting === "function") {
+        component.setDomReparenting(true);
+    }
+    try {
+        return owner.removeComponent(component) === component;
+    } finally {
+        if (typeof component.setDomReparenting === "function") {
+            component.setDomReparenting(false);
+        }
+    }
+}
+
 function normalizeNonEmptyString(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -1015,6 +1032,7 @@ export default class TabbedPane extends Container {
 
     detachContext(contextId, options = {}) {
         let force = options != null && typeof options === "object" && options.force === true;
+        let preserveContent = options != null && typeof options === "object" && options.preserveContent === true;
         if (!force && !this.isContextClosable(contextId)) {
             return null;
         }
@@ -1043,6 +1061,9 @@ export default class TabbedPane extends Container {
         let content = this.contentHost != null && typeof this.contentHost.unregister === "function"
             ? this.contentHost.unregister(contextId)
             : null;
+        if (preserveContent) {
+            detachHostedComponentForTransfer(this, content);
+        }
 
         this.syncContentHost();
         this.fireContextDescriptorsChanged(previousDescriptors, "detach", {
