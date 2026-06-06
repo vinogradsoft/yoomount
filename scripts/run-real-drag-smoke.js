@@ -529,6 +529,18 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectDuplicateSplitCloneHostIntegrity: true
     },
+    't10-real-dnd2-tab-split-clone-non-empty-source-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Alpha',
+            'workspace:Bravo',
+            'split:Delta',
+            'preview:Preview',
+            'preview:Alpha'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'workspace-split', 'preview'],
+        expectSplitCloneNonEmptySourceIntegrity: true
+    },
     't10-real-dnd2-tab-return-split-clone-to-source-fixture': {
         expectedLabels: [
             'workspace:ctx-alpha:Alpha',
@@ -637,6 +649,11 @@ function expectsDnd2SplitCloneHostIntegrity(scenario) {
 function expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectDuplicateSplitCloneHostIntegrity === true;
+}
+
+function expectsDnd2SplitCloneNonEmptySourceIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectSplitCloneNonEmptySourceIntegrity === true;
 }
 
 function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
@@ -767,6 +784,21 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.existingContentRemoveCount === 0 &&
                 report.afterDrop.existingHostInsertCount === 0 &&
                 report.afterDrop.existingHostRemoveCount === 0);
+        let splitCloneNonEmptySourceIntegrityOk = !expectsDnd2SplitCloneNonEmptySourceIntegrity(scenario) ||
+            (report.afterDrop.splitGroupParentOk === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.splitSiblingStillInSource === true &&
+                report.afterDrop.splitContentMovedToPreview === true &&
+                report.afterDrop.splitContentElementPreserved === true &&
+                report.afterDrop.splitHostElementPreserved === true &&
+                report.afterDrop.splitHostStillNested === true &&
+                report.afterDrop.splitContentConnected === true &&
+                report.afterDrop.splitHostConnected === true &&
+                report.afterDrop.splitContentInsertCount === 0 &&
+                report.afterDrop.splitContentRemoveCount === 0 &&
+                report.afterDrop.splitHostInsertCount === 0 &&
+                report.afterDrop.splitHostRemoveCount === 0);
         let returnSplitCloneCloseIntegrityOk = !expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -832,6 +864,7 @@ function isSuccessfulResult(scenario, result) {
             paneParentIntegrityOk &&
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
+            splitCloneNonEmptySourceIntegrityOk &&
             returnSplitCloneCloseIntegrityOk &&
             originalToSplitCloneCloseIntegrityOk &&
             originalToSplitCloneRemoveSourceIntegrityOk &&
@@ -1057,6 +1090,8 @@ async function runScenario(args, serverRef, scenario) {
                     leftParentOk: finalReport.leftParentOk,
                     previewParentOk: finalReport.previewParentOk,
                     workspaceParentOk: finalReport.workspaceParentOk,
+                    splitGroupParentOk: finalReport.splitGroupParentOk,
+                    splitSiblingStillInSource: finalReport.splitSiblingStillInSource,
                     splitGroupRemoved: finalReport.splitGroupRemoved,
                     splitContentMovedToPreview: finalReport.splitContentMovedToPreview,
                     splitContentElementPreserved: finalReport.splitContentElementPreserved,
