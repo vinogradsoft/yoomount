@@ -506,6 +506,17 @@ const DND2_SCENARIO_CONTRACTS = {
             'preview:Preview'
         ],
         expectedPreviewIndex: 1
+    },
+    't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
+        expectedLabels: [
+            'left:Left',
+            'left:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['left', 'preview'],
+        expectWorkspaceParentRemoved: true,
+        expectPaneParentIntegrity: true
     }
 };
 
@@ -547,6 +558,23 @@ function expectsDnd2ForbiddenPreviewRecovery(scenario) {
 function expectsDnd2TabGroupOverflowAnchor(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectTabGroupOverflowAnchor === true;
+}
+
+function getDnd2ExpectedPaneIds(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && Array.isArray(contract.expectedPaneIds)
+        ? contract.expectedPaneIds
+        : null;
+}
+
+function expectsDnd2WorkspaceParentRemoved(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectWorkspaceParentRemoved === true;
+}
+
+function expectsDnd2PaneParentIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectPaneParentIntegrity === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -624,9 +652,20 @@ function isSuccessfulResult(scenario, result) {
                 forbidden.previewIndex === null);
         let tabGroupOverflowAnchorOk = !expectsDnd2TabGroupOverflowAnchor(scenario) ||
             report.afterDrop.tabGroupOverflowAnchorOk === true;
+        let expectedPaneIds = getDnd2ExpectedPaneIds(scenario);
+        let paneIdsOk = expectedPaneIds == null ||
+            labelsEqual(report.afterDrop.paneIds, expectedPaneIds);
+        let workspaceRemovedOk = !expectsDnd2WorkspaceParentRemoved(scenario) ||
+            report.afterDrop.workspaceParentRemoved === true;
+        let paneParentIntegrityOk = !expectsDnd2PaneParentIntegrity(scenario) ||
+            (report.afterDrop.leftParentOk === true &&
+                report.afterDrop.previewParentOk === true);
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
+            paneIdsOk &&
+            workspaceRemovedOk &&
+            paneParentIntegrityOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -843,7 +882,11 @@ async function runScenario(args, serverRef, scenario) {
                     lastCompletedSession: finalReport.lastCompletedSession,
                     previewOffsetLeft: finalReport.previewOffsetLeft,
                     movedOffsetLeft: finalReport.movedOffsetLeft,
-                    tabGroupOverflowAnchorOk: finalReport.tabGroupOverflowAnchorOk
+                    tabGroupOverflowAnchorOk: finalReport.tabGroupOverflowAnchorOk,
+                    paneIds: finalReport.paneIds,
+                    workspaceParentRemoved: finalReport.workspaceParentRemoved,
+                    leftParentOk: finalReport.leftParentOk,
+                    previewParentOk: finalReport.previewParentOk
                 },
                 extraReports: run.extraReports
             }
