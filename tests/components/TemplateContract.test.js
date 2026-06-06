@@ -321,6 +321,12 @@ describe("Template contract", () => {
             expect(tabsList.getAttribute("data-dnd-role")).toBe("tabs");
             expect(tabContainer.getDropZoneProgram("tabs")).toBeTruthy();
 
+            let tabbedPane = new TabbedPane();
+            let workspace = getRoleElement(getRoot(tabbedPane), "workspace-container");
+            expect(workspace.getAttribute("data-dnd-dropzone")).toBe("workspace-split");
+            expect(workspace.getAttribute("data-dnd-role")).toBe("workspace");
+            expect(tabbedPane.getDropZoneProgram("workspace-split")).toBeTruthy();
+
             let strip = new HorizontalDndStrip();
             let stripItems = getRoleElement(getRoot(strip), "horizontal-dnd-strip-items");
             expect(stripItems.getAttribute("data-dnd-dropzone")).toBe("items");

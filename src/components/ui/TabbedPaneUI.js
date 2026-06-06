@@ -2,6 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/tabbed-pane-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+import TabbedPaneSplitDropZone from "../../dnd2/TabbedPaneSplitDropZone";
 
 const TABBED_PANE_ROLE_TEMPLATE = createRoleTemplate({
     html: container,
@@ -25,6 +26,11 @@ export default class TabbedPaneUI extends ComponentUI {
 
     getBuiltinRoleTemplate() {
         return TABBED_PANE_ROLE_TEMPLATE;
+    }
+
+    createHtml(component) {
+        super.createHtml(component);
+        component.setDropZoneProgram("workspace-split", new TabbedPaneSplitDropZone());
     }
 
     installUI(component) {

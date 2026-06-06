@@ -55,6 +55,8 @@ export default class DropZoneProgram {
      * @param newIndex валидный индекс вставки в компонентной модели; движок нормализует его до вызова.
      * Для same-container reorder это индекс после исключения текущего dragged из hit-test списка.
      * @param newRole роль в которую будет положен компонент в новом местоположении
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если preview/drop вызван из DOM-события
      * @returns {boolean}
      */
     dropCondition(
@@ -64,7 +66,9 @@ export default class DropZoneProgram {
         oldRole,
         toDropzoneComponent,
         newIndex,
-        newRole
+        newRole,
+        context,
+        event
     ) {
         return false;
     }
@@ -83,9 +87,21 @@ export default class DropZoneProgram {
      * @param toDropzoneComponent компонент в которой перетаскивается (новое место положение)
      * @param newIndex валидный индекс вставки в компонентной модели
      * @param newRole роль в которую будет положен компонент в новом местоположении
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если drop вызван из DOM-события
      * @returns {boolean}
      */
-    drop(draggableComponent, fromDropzoneComponent, oldIndex, oldRole, toDropzoneComponent, newIndex, newRole) {
+    drop(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole,
+        context,
+        event
+    ) {
         return false;
     }
 
@@ -129,6 +145,8 @@ export default class DropZoneProgram {
      * @param newIndex валидный индекс вставки в компонентной модели
      * @param newRole роль в которую будет положен компонент в новом местоположении
      * @param ghost объект с role-keyed Element values из DraggableProgram.createGhost()
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если drop вызван из DOM-события
      * @returns {boolean}
      */
     prepareDrop(
@@ -139,7 +157,9 @@ export default class DropZoneProgram {
         toDropzoneComponent,
         newIndex,
         newRole,
-        ghost
+        ghost,
+        context,
+        event
     ) {
         return false;
     }
@@ -190,6 +210,8 @@ export default class DropZoneProgram {
      * @param ghost объект с role-keyed Element values из DraggableProgram.createGhost()
      * @param targetIndexHtml это index для DOM preview. Он может отличаться от newIndex,
      * когда DOM содержит ghost/decorations или не повторяет component order один к одному.
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если preview вызван из DOM-события
      */
     insertGhost(
         draggableComponent,
@@ -200,9 +222,28 @@ export default class DropZoneProgram {
         newIndex,
         newRole,
         ghost,
-        targetIndexHtml
+        targetIndexHtml,
+        context,
+        event
     ) {
         toDropzoneComponent.getUI().insertGhost(toDropzoneComponent, ghost.draggable, newRole, targetIndexHtml);
+    }
+
+    /**
+     * Cleanup для визуального component ghost/preview.
+     * Нужен drop zone-ам, которые показывают overlay/edge indicator вместо DOM ghost.
+     */
+    removeGhostFeedback(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole,
+        ghost,
+        context
+    ) {
     }
 
     /**

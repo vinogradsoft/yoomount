@@ -1168,8 +1168,8 @@ export default class DragEngine {
             : {side: afterSide};
     }
 
-    callDropCondition(context, index) {
-        return context.dropCondition(
+    callDropCondition(context, index, event = null) {
+        let args = [
             this.currentDragged,
             this.oldParentCurrentDragged,
             this.oldIndexCurrentDragged,
@@ -1177,20 +1177,26 @@ export default class DragEngine {
             context.component,
             index,
             context.role
-        );
+        ];
+        if (context.dropzoneSettings != null
+            && typeof context.dropzoneSettings.dropCondition === "function"
+            && context.dropzoneSettings.dropCondition.length > 7) {
+            args.push(context, event);
+        }
+        return context.dropCondition.apply(null, args);
     }
 
-    canPreviewDrop(context, index, {allowOriginalPosition = true} = {}) {
-        return this.callDropCondition(context, index)
+    canPreviewDrop(context, index, {allowOriginalPosition = true, event = null} = {}) {
+        return this.callDropCondition(context, index, event)
             || (allowOriginalPosition && this.isOriginalDropPosition(context, index));
     }
 
-    prepareDrop(context, index) {
+    prepareDrop(context, index, event = null) {
         let dropzoneSettings = context != null ? context.dropzoneSettings : null;
         if (dropzoneSettings == null || typeof dropzoneSettings.prepareDrop !== "function") {
             return false;
         }
-        return dropzoneSettings.prepareDrop(
+        let args = [
             this.currentDragged,
             this.oldParentCurrentDragged,
             this.oldIndexCurrentDragged,
@@ -1199,14 +1205,18 @@ export default class DragEngine {
             index,
             context.role,
             this.createDropGhostPayload(context)
-        );
+        ];
+        if (dropzoneSettings.prepareDrop.length > 8) {
+            args.push(context, event);
+        }
+        return dropzoneSettings.prepareDrop.apply(dropzoneSettings, args);
     }
 
-    insertDropGhost(context, index, targetIndexHtml = index) {
+    insertDropGhost(context, index, targetIndexHtml = index, event = null) {
         this.currentContext = context;
         this.demoFragmentContext = context;
         context.addSelectorsActive(context);
-        context.dropzoneSettings.insertGhost(
+        let args = [
             this.currentDragged,
             this.oldParentCurrentDragged,
             this.oldIndexCurrentDragged,
@@ -1216,7 +1226,11 @@ export default class DragEngine {
             context.role,
             this.createDropGhostPayload(context),
             targetIndexHtml
-        );
+        ];
+        if (context.dropzoneSettings.insertGhost.length > 9) {
+            args.push(context, event);
+        }
+        context.dropzoneSettings.insertGhost.apply(context.dropzoneSettings, args);
         this.demoFragmentIndex = index;
     }
 
@@ -1224,13 +1238,13 @@ export default class DragEngine {
         allowOriginalPosition = true,
         skipIndex = null
     } = {}) {
-        if (!this.canPreviewDrop(context, index, {allowOriginalPosition})) {
+        if (!this.canPreviewDrop(context, index, {allowOriginalPosition, event: e})) {
             return false;
         }
 
         e.preventDefault();
         if (index !== skipIndex) {
-            this.insertDropGhost(context, index, targetIndexHtml);
+            this.insertDropGhost(context, index, targetIndexHtml, e);
         }
         return true;
     }
@@ -1239,7 +1253,7 @@ export default class DragEngine {
         if (typeof this.demoFragmentIndex === "undefined" || index === null) {
             return false;
         }
-        if (!this.canPreviewDrop(context, index)) {
+        if (!this.canPreviewDrop(context, index, {event: e})) {
             return false;
         }
 
@@ -1260,7 +1274,13 @@ export default class DragEngine {
     }
 
     previewEmptyDropzone(context, e) {
-        if (!this.canPreviewDrop(context, 0, {allowOriginalPosition: false})) {
+        if (!this.canPreviewDrop(context, 0, {allowOriginalPosition: false, event: e})) {
+            if (this.demoFragmentContext === context) {
+                this.removeDropGhost();
+                context.removeSelectorsActive(context);
+                delete this.demoFragmentIndex;
+                delete this.demoFragmentContext;
+            }
             return false;
         }
 
@@ -1268,12 +1288,28 @@ export default class DragEngine {
         let childrenElements = context.dropzoneElement.children;
         let demoIndex = Array.from(childrenElements).indexOf(this.demoFragment);
         if (demoIndex === -1) {
-            this.insertDropGhost(context, 0, 0);
+            this.insertDropGhost(context, 0, 0, e);
         }
         return true;
     }
 
     removeDropGhost() {
+        let context = this.demoFragmentContext || this.currentContext;
+        if (context != null
+            && context.dropzoneSettings != null
+            && typeof context.dropzoneSettings.removeGhostFeedback === "function") {
+            context.dropzoneSettings.removeGhostFeedback(
+                this.currentDragged,
+                this.oldParentCurrentDragged,
+                this.oldIndexCurrentDragged,
+                this.oldRoleName,
+                context.component,
+                this.demoFragmentIndex,
+                context.role,
+                this.createDropGhostPayload(context),
+                context
+            );
+        }
         let elements = this.resolveCurrentGhostElements();
         let removed = false;
         for (let i = 0; i < elements.length; i++) {
@@ -1286,16 +1322,16 @@ export default class DragEngine {
         return removed;
     }
 
-    executeDropAtIndex(context, index) {
-        if (!this.callDropCondition(context, index)) {
+    executeDropAtIndex(context, index, event = null) {
+        if (!this.callDropCondition(context, index, event)) {
             this.removeDropGhost();
             return false;
         }
 
-        this.prepareDrop(context, index);
+        this.prepareDrop(context, index, event);
         this.removeDropGhost();
         context.removeSelectorsActive(context);
-        let dropped = context.drop(
+        let args = [
             this.currentDragged,
             this.oldParentCurrentDragged,
             this.oldIndexCurrentDragged,
@@ -1303,7 +1339,13 @@ export default class DragEngine {
             context.component,
             index,
             context.role
-        );
+        ];
+        if (context.dropzoneSettings != null
+            && typeof context.dropzoneSettings.drop === "function"
+            && context.dropzoneSettings.drop.length > 7) {
+            args.push(context, event);
+        }
+        let dropped = context.drop.apply(null, args);
         if (dropped !== true) {
             return false;
         }
@@ -1582,7 +1624,9 @@ export default class DragEngine {
         if (typeof context === "undefined") {
             return;
         }
-        if (!this.hasMountedDropGhost()) {
+        let hasPreview = this.hasMountedDropGhost()
+            || (this.demoFragmentContext === context && typeof this.demoFragmentIndex !== "undefined");
+        if (!hasPreview) {
             return;
         }
         let rect = context.dropzoneElement.getBoundingClientRect();
@@ -1642,7 +1686,7 @@ export default class DragEngine {
             if (dropIndex === null) {
                 return;
             }
-            if (this.manager.executeDropAtIndex(context, dropIndex)) {
+            if (this.manager.executeDropAtIndex(context, dropIndex, e)) {
                 this.manager.completeSuccessfulPlatformDrop();
             }
         }
