@@ -4461,6 +4461,7 @@
                 report.menuSplitDirectSinglePublisher === true &&
                 report.menuSplitCloseRequested === true &&
                 report.menuSplitClosed === true &&
+                report.menuSplitPaneRemoved === true &&
                 report.menuSplitPrimaryModelAliveAfterClose === true &&
                 report.menuSplitModelRefCountBeforeClose >= 4 &&
                 report.menuSplitModelRefCountAfterClose === report.menuSplitModelRefCountBeforeClose - 1 &&

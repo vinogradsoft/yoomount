@@ -4,6 +4,10 @@ import {describe, expect, it, vi} from "vitest";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import {
+    TABBED_PANE_CLOSE_TAB,
+    TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS
+} from "../../src/components/TabbedPaneIntentNames.js";
+import {
     SPLIT_PANE_INSERT_PANE,
     SPLIT_PANE_REMOVE_PANE,
     SPLIT_PANE_RESIZE,
@@ -249,6 +253,50 @@ describe("SplitPane", () => {
         expect(getSplitPanePane(root, "preview")).toBe(null);
         expect(getSplitPanePane(root, "workspace").contains(workspace.getHtml().get())).toBe(true);
         expect(getSplitPanePane(root, "inspector").contains(inspector.getHtml().get())).toBe(true);
+    });
+
+    it("removes an empty tabbed pane group locally when runtime close command is accepted", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let sent = [];
+
+        workspace.setRuntimeContract({
+            pluginId: "WorkspaceTabs",
+            instanceId: "workspaceTabs",
+            room: "workspace.host",
+            transport: {
+                accept: TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS
+            }
+        });
+        workspace.setSender({
+            sendMessage(message) {
+                sent.push(message);
+                if (message.body.name === TABBED_PANE_CLOSE_TAB) {
+                    workspace.closeContext(message.body.meta.contextId);
+                }
+                return true;
+            }
+        });
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        expect(workspace.requestCloseContext("ctx-workspace")).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["preview"]);
+        expect(workspace.getParent()).toBe(null);
+        expect(sent.map((message) => message.body.name)).toEqual([TABBED_PANE_CLOSE_TAB]);
     });
 
     it("keeps the last empty tabbed pane group instead of removing the final pane", () => {

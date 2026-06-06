@@ -220,7 +220,7 @@ export default class SplitPaneTabGroupController {
         }
 
         this.splitPane.removeComponent(tabbedPane);
-        return this.splitPane.requestRemovePane(paneId);
+        return this.splitPane.removePane(paneId);
     }
 
     resolvePaneId(component) {
