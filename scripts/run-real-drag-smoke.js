@@ -507,6 +507,17 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 1
     },
+    't10-real-dnd2-tab-split-clone-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Alpha',
+            'workspace:Bravo',
+            'preview:Preview',
+            'preview:Alpha'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectSplitCloneHostIntegrity: true
+    },
     't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
@@ -575,6 +586,11 @@ function expectsDnd2WorkspaceParentRemoved(scenario) {
 function expectsDnd2PaneParentIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectPaneParentIntegrity === true;
+}
+
+function expectsDnd2SplitCloneHostIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectSplitCloneHostIntegrity === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -660,12 +676,27 @@ function isSuccessfulResult(scenario, result) {
         let paneParentIntegrityOk = !expectsDnd2PaneParentIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
                 report.afterDrop.previewParentOk === true);
+        let splitCloneHostIntegrityOk = !expectsDnd2SplitCloneHostIntegrity(scenario) ||
+            (report.afterDrop.splitGroupRemoved === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.splitContentMovedToPreview === true &&
+                report.afterDrop.splitContentElementPreserved === true &&
+                report.afterDrop.splitHostElementPreserved === true &&
+                report.afterDrop.splitHostStillNested === true &&
+                report.afterDrop.splitContentConnected === true &&
+                report.afterDrop.splitHostConnected === true &&
+                report.afterDrop.splitContentInsertCount === 0 &&
+                report.afterDrop.splitContentRemoveCount === 0 &&
+                report.afterDrop.splitHostInsertCount === 0 &&
+                report.afterDrop.splitHostRemoveCount === 0);
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
             paneIdsOk &&
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
+            splitCloneHostIntegrityOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -886,7 +917,19 @@ async function runScenario(args, serverRef, scenario) {
                     paneIds: finalReport.paneIds,
                     workspaceParentRemoved: finalReport.workspaceParentRemoved,
                     leftParentOk: finalReport.leftParentOk,
-                    previewParentOk: finalReport.previewParentOk
+                    previewParentOk: finalReport.previewParentOk,
+                    workspaceParentOk: finalReport.workspaceParentOk,
+                    splitGroupRemoved: finalReport.splitGroupRemoved,
+                    splitContentMovedToPreview: finalReport.splitContentMovedToPreview,
+                    splitContentElementPreserved: finalReport.splitContentElementPreserved,
+                    splitHostElementPreserved: finalReport.splitHostElementPreserved,
+                    splitHostStillNested: finalReport.splitHostStillNested,
+                    splitContentConnected: finalReport.splitContentConnected,
+                    splitHostConnected: finalReport.splitHostConnected,
+                    splitContentInsertCount: finalReport.splitContentInsertCount,
+                    splitContentRemoveCount: finalReport.splitContentRemoveCount,
+                    splitHostInsertCount: finalReport.splitHostInsertCount,
+                    splitHostRemoveCount: finalReport.splitHostRemoveCount
                 },
                 extraReports: run.extraReports
             }

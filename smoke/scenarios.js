@@ -10817,6 +10817,208 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabSplitCloneTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-split-clone-transfer-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let sourceEditorShell = new yoomount.components.EditorShell();
+        let sourceHost = new yoomount.components.ExternalPluginHost();
+        let splitEditorShell = new yoomount.components.EditorShell();
+        let splitHost = new yoomount.components.ExternalPluginHost();
+        let splitContentElement = null;
+        let splitHostElement = null;
+        let splitContentInsertCount = 0;
+        let splitContentRemoveCount = 0;
+        let splitHostInsertCount = 0;
+        let splitHostRemoveCount = 0;
+
+        sourceEditorShell.addTo('editor', sourceHost);
+        splitEditorShell.addTo('editor', splitHost);
+        sourceEditorShell.createSplitView = function (options = {}) {
+            return {
+                content: splitEditorShell,
+                contextId: typeof options.targetContextId === 'string'
+                    ? options.targetContextId
+                    : 'ctx-alpha-split',
+                title: 'Alpha',
+                contextData: {
+                    resourceUri: 'dev://smoke/split-alpha.md',
+                    language: 'markdown'
+                }
+            };
+        };
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            contextData: {
+                resourceUri: 'dev://smoke/split-alpha.md',
+                language: 'markdown'
+            },
+            content: sourceEditorShell
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo',
+            select: false
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+
+        let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
+            paneId: 'workspace-split',
+            position: 'after',
+            contextId: 'ctx-alpha-split'
+        });
+        let splitGroup = splitRequested === true
+            ? splitPane.getPaneComponents('workspace-split')[0] || null
+            : null;
+        if (splitGroup != null) {
+            splitContentElement = splitEditorShell.getHtml().get();
+            splitHostElement = splitHost.getHtml().get();
+            splitEditorShell.addDocumentChangedListener({
+                insert() {
+                    splitContentInsertCount++;
+                },
+                remove() {
+                    splitContentRemoveCount++;
+                }
+            });
+            splitHost.addDocumentChangedListener({
+                insert() {
+                    splitHostInsertCount++;
+                },
+                remove() {
+                    splitHostRemoveCount++;
+                }
+            });
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getGroupLabels() {
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let splitLabels = splitGroup != null && splitGroup.getParent() === splitPane
+                ? getSmokeTabDescriptors(splitGroup).map(function (descriptor) {
+                    return 'split:' + descriptor.label;
+                })
+                : [];
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return workspaceLabels.concat(splitLabels, previewLabels);
+        }
+
+        await waitFor(function () {
+            let source = getTabElement(splitGroup, 'ctx-alpha-split');
+            let target = getTabElement(previewTabs, 'ctx-preview');
+            return splitRequested === true &&
+                splitGroup instanceof yoomount.components.TabbedPane &&
+                source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true' &&
+                splitContentElement instanceof Element &&
+                splitHostElement instanceof Element &&
+                splitContentElement.contains(splitHostElement) &&
+                splitHostElement.isConnected === true &&
+                getPaneIds().join(',') === 'workspace,workspace-split,preview';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab split clone transfer fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-split-clone-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-split-clone-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return {
+                    source: getTabElement(splitGroup, 'ctx-alpha-split'),
+                    target: getTabElement(previewTabs, 'ctx-preview'),
+                    dragendTarget: getTabElement(previewTabs, 'ctx-alpha-split')
+                };
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let movedContent = typeof previewTabs.getContextComponent === 'function'
+                    ? previewTabs.getContextComponent('ctx-alpha-split')
+                    : null;
+                return {
+                    paneIds: getPaneIds(),
+                    splitGroupRemoved: splitGroup != null && splitGroup.getParent() == null,
+                    workspaceParentOk: workspaceTabs.getParent() === splitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    splitContentMovedToPreview: movedContent === splitEditorShell,
+                    splitContentElementPreserved: splitEditorShell.getHtml().get() === splitContentElement,
+                    splitHostElementPreserved: splitHost.getHtml().get() === splitHostElement,
+                    splitHostStillNested: splitContentElement instanceof Element &&
+                        splitHostElement instanceof Element &&
+                        splitContentElement.contains(splitHostElement),
+                    splitContentConnected: splitContentElement instanceof Element &&
+                        splitContentElement.isConnected === true,
+                    splitHostConnected: splitHostElement instanceof Element &&
+                        splitHostElement.isConnected === true,
+                    splitContentInsertCount: splitContentInsertCount,
+                    splitContentRemoveCount: splitContentRemoveCount,
+                    splitHostInsertCount: splitHostInsertCount,
+                    splitHostRemoveCount: splitHostRemoveCount
+                };
+            },
+            cleanup() {
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(previewTabs);
+                clearTabbedPane(splitGroup);
+            }
+        });
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabEmptyMiddleGroupTransferFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-empty-middle-group-transfer-root');
@@ -11156,6 +11358,7 @@
         't10-real-dnd2-tab-group-transfer-fixture': t10RealDnd2TabGroupTransferFixture,
         't10-real-dnd2-tab-group-overflow-transfer-fixture': t10RealDnd2TabGroupOverflowTransferFixture,
         't10-real-dnd2-tab-new-group-transfer-fixture': t10RealDnd2TabNewGroupTransferFixture,
+        't10-real-dnd2-tab-split-clone-transfer-fixture': t10RealDnd2TabSplitCloneTransferFixture,
         't10-real-dnd2-tab-empty-middle-group-transfer-fixture': t10RealDnd2TabEmptyMiddleGroupTransferFixture,
         't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
         't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,
