@@ -613,6 +613,15 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'workspace', 'preview'],
         expectNonEmptySourceTransferIntegrity: true,
         expectEmptiedTargetTransferIntegrity: true
+    },
+    't10-real-dnd2-tab-last-source-to-emptied-target-group-transfer-fixture': {
+        expectedLabels: [
+            'left:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['left', 'preview'],
+        expectLastSourceEmptiedTargetTransferIntegrity: true
     }
 };
 
@@ -681,6 +690,11 @@ function expectsDnd2NonEmptySourceTransferIntegrity(scenario) {
 function expectsDnd2EmptiedTargetTransferIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectEmptiedTargetTransferIntegrity === true;
+}
+
+function expectsDnd2LastSourceEmptiedTargetTransferIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectLastSourceEmptiedTargetTransferIntegrity === true;
 }
 
 function expectsDnd2SplitCloneHostIntegrity(scenario) {
@@ -817,6 +831,25 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.targetParentAfterClose === true &&
                 report.afterDrop.leftAnchorParentAfterClose === true &&
                 report.afterDrop.leftAnchorStillInPane === true);
+        let lastSourceEmptiedTargetTransferIntegrityOk = !expectsDnd2LastSourceEmptiedTargetTransferIntegrity(scenario) ||
+            (report.afterDrop.workspaceParentRemoved === true &&
+                report.afterDrop.leftParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.targetClosedBeforeDrag === true &&
+                report.afterDrop.targetEmptyBeforeDrag === true &&
+                report.afterDrop.targetParentAfterClose === true &&
+                report.afterDrop.leftAnchorParentAfterClose === true &&
+                report.afterDrop.leftAnchorStillInPane === true &&
+                report.afterDrop.movedContentInLeft === true &&
+                report.afterDrop.movedContentElementPreserved === true &&
+                report.afterDrop.movedHostElementPreserved === true &&
+                report.afterDrop.movedHostStillNested === true &&
+                report.afterDrop.movedContentConnected === true &&
+                report.afterDrop.movedHostConnected === true &&
+                report.afterDrop.movedContentInsertCount === 0 &&
+                report.afterDrop.movedContentRemoveCount === 0 &&
+                report.afterDrop.movedHostInsertCount === 0 &&
+                report.afterDrop.movedHostRemoveCount === 0);
         let splitCloneHostIntegrityOk = !expectsDnd2SplitCloneHostIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -927,6 +960,7 @@ function isSuccessfulResult(scenario, result) {
             paneParentIntegrityOk &&
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
+            lastSourceEmptiedTargetTransferIntegrityOk &&
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
             splitCloneNonEmptySourceIntegrityOk &&
