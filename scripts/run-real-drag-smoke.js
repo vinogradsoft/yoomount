@@ -539,6 +539,16 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectReturnSplitCloneCloseIntegrity: true
     },
+    't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': {
+        expectedLabels: [
+            'workspace:ctx-bravo:Bravo',
+            'preview:ctx-alpha-split:Alpha',
+            'preview:ctx-preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectOriginalToSplitCloneCloseIntegrity: true
+    },
     't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
@@ -622,6 +632,11 @@ function expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) {
 function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectReturnSplitCloneCloseIntegrity === true;
+}
+
+function expectsDnd2OriginalToSplitCloneCloseIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectOriginalToSplitCloneCloseIntegrity === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -756,6 +771,25 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.incomingContentDetached === true &&
                 report.afterDrop.incomingContentDisconnected === true &&
                 report.afterDrop.incomingHostDisconnected === true);
+        let originalToSplitCloneCloseIntegrityOk = !expectsDnd2OriginalToSplitCloneCloseIntegrity(scenario) ||
+            (report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.sourceContextClosed === true &&
+                report.afterDrop.workspaceAlphaContextCount === 0 &&
+                report.afterDrop.previewAlphaContextCount === 1 &&
+                report.afterDrop.existingSplitStillInPreview === true &&
+                report.afterDrop.existingContentElementPreserved === true &&
+                report.afterDrop.existingHostElementPreserved === true &&
+                report.afterDrop.existingHostStillNested === true &&
+                report.afterDrop.existingContentConnected === true &&
+                report.afterDrop.existingHostConnected === true &&
+                report.afterDrop.existingContentInsertCount === 0 &&
+                report.afterDrop.existingContentRemoveCount === 0 &&
+                report.afterDrop.existingHostInsertCount === 0 &&
+                report.afterDrop.existingHostRemoveCount === 0 &&
+                report.afterDrop.sourceContentDetached === true &&
+                report.afterDrop.sourceContentDisconnected === true &&
+                report.afterDrop.sourceHostDisconnected === true);
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
@@ -765,6 +799,7 @@ function isSuccessfulResult(scenario, result) {
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
             returnSplitCloneCloseIntegrityOk &&
+            originalToSplitCloneCloseIntegrityOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -1023,7 +1058,11 @@ async function runScenario(args, serverRef, scenario) {
                     originalHostRemoveCount: finalReport.originalHostRemoveCount,
                     incomingContentDetached: finalReport.incomingContentDetached,
                     incomingContentDisconnected: finalReport.incomingContentDisconnected,
-                    incomingHostDisconnected: finalReport.incomingHostDisconnected
+                    incomingHostDisconnected: finalReport.incomingHostDisconnected,
+                    sourceContextClosed: finalReport.sourceContextClosed,
+                    sourceContentDetached: finalReport.sourceContentDetached,
+                    sourceContentDisconnected: finalReport.sourceContentDisconnected,
+                    sourceHostDisconnected: finalReport.sourceHostDisconnected
                 },
                 extraReports: run.extraReports
             }
