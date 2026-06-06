@@ -2617,6 +2617,7 @@
         const THIRD_MARKDOWN = '# Desktop markdown reference\n\nEditor accepted command after resource context update.';
         const SECOND_INSTANCE_MARKDOWN = '# Second markdown reference\n\nA second Monaco wrapper keeps its own instance state.';
         const SPLIT_SHARED_MARKDOWN = '# Desktop markdown reference\n\nTwo split editors share one Monaco model.';
+        const MENU_SPLIT_DIRECT_MARKDOWN = '# Desktop markdown reference\n\nDirect edit from menu split view reaches every shared editor.';
 
         let debug = await getDebugApi();
         let runtime = debug != null && typeof debug === 'object' ? debug.runtime : null;
@@ -2978,6 +2979,12 @@
 
         function countRuntimeTabElements(contextId) {
             return Array.from(document.querySelectorAll('[data-ym-role="tab-root"][data-ym-context-id="' + contextId + '"]')).length;
+        }
+
+        function isModelDisposed(model) {
+            return model != null &&
+                typeof model.isDisposed === 'function' &&
+                model.isDisposed() === true;
         }
 
         try {
@@ -3627,6 +3634,7 @@
             let dynamicSplitEditorShell = null;
             let dynamicSplitHost = null;
             let dynamicSplitHostTarget = null;
+            let sharedMarkdownBeforeResourceUpdate = SPLIT_SHARED_MARKDOWN;
             let menuSplitItemDisabled = null;
             let menuSplitClicked = false;
             let menuSplitContextOpened = false;
@@ -3637,6 +3645,17 @@
             let menuSplitPluginMounted = false;
             let menuSplitReadyFactDelivered = false;
             let menuSplitSharedModelWithPrimary = false;
+            let menuSplitDirectEditAttempted = false;
+            let menuSplitDirectEditShared = false;
+            let menuSplitDirectContentFactCount = 0;
+            let menuSplitPrimaryDirectContentFactCount = 0;
+            let menuSplitDirectSinglePublisher = false;
+            let menuSplitCloseRequested = false;
+            let menuSplitClosed = false;
+            let menuSplitPaneRemoved = false;
+            let menuSplitPrimaryModelAliveAfterClose = false;
+            let menuSplitModelRefCountBeforeClose = 0;
+            let menuSplitModelRefCountAfterClose = 0;
 
             if (workspaceTabs != null && typeof workspaceTabs.requestSplitContextView === 'function') {
                 dynamicSplitRequested = workspaceTabs.requestSplitContextView(MARKDOWN_CONTEXT_ID, {
@@ -3865,6 +3884,117 @@
                     plugin != null &&
                     menuSplitPlugin.model != null &&
                     menuSplitPlugin.model === plugin.model;
+
+                let menuSplitContentFactCountBeforeDirectEdit = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    menuSplitHostTarget,
+                    menuSplitContextId
+                );
+                let primaryContentFactCountBeforeMenuDirectEdit = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    MONACO_TARGET,
+                    MARKDOWN_CONTEXT_ID
+                );
+                menuSplitDirectEditAttempted = menuSplitPlugin != null &&
+                    menuSplitPlugin.model != null &&
+                    typeof menuSplitPlugin.model.setValue === 'function';
+                if (menuSplitDirectEditAttempted === true) {
+                    if (typeof menuSplitPlugin.markAsActiveModelPublisher === 'function') {
+                        menuSplitPlugin.markAsActiveModelPublisher();
+                    }
+                    menuSplitPlugin.model.setValue(MENU_SPLIT_DIRECT_MARKDOWN);
+                    sharedMarkdownBeforeResourceUpdate = MENU_SPLIT_DIRECT_MARKDOWN;
+                }
+                await waitFor(function () {
+                    return plugin != null &&
+                        splitPlugin != null &&
+                        dynamicSplitPlugin != null &&
+                        menuSplitPlugin != null &&
+                        plugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                        splitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                        dynamicSplitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                        menuSplitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown menu split direct shared edit'
+                });
+                menuSplitDirectEditShared = plugin != null &&
+                    splitPlugin != null &&
+                    dynamicSplitPlugin != null &&
+                    menuSplitPlugin != null &&
+                    plugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                    splitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                    dynamicSplitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN &&
+                    menuSplitPlugin.value === MENU_SPLIT_DIRECT_MARKDOWN;
+                await waitFor(function () {
+                    return countDeliveredMonacoFacts(
+                        CONTENT_CHANGED_MESSAGE,
+                        MARKDOWN_RESOURCE_URI,
+                        menuSplitHostTarget,
+                        menuSplitContextId
+                    ) > menuSplitContentFactCountBeforeDirectEdit
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown menu split direct content fact delivery'
+                });
+                menuSplitDirectContentFactCount = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    menuSplitHostTarget,
+                    menuSplitContextId
+                ) - menuSplitContentFactCountBeforeDirectEdit;
+                menuSplitPrimaryDirectContentFactCount = countDeliveredMonacoFacts(
+                    CONTENT_CHANGED_MESSAGE,
+                    MARKDOWN_RESOURCE_URI,
+                    MONACO_TARGET,
+                    MARKDOWN_CONTEXT_ID
+                ) - primaryContentFactCountBeforeMenuDirectEdit;
+                menuSplitDirectSinglePublisher = menuSplitDirectContentFactCount === 1 &&
+                    menuSplitPrimaryDirectContentFactCount === 0;
+
+                let primaryModelBeforeMenuClose = plugin != null ? plugin.model : null;
+                menuSplitModelRefCountBeforeClose = plugin != null &&
+                    typeof plugin.getModelRefCount === 'function'
+                    ? plugin.getModelRefCount()
+                    : 0;
+                menuSplitCloseRequested = typeof menuSplitGroup.requestCloseContext === 'function'
+                    ? menuSplitGroup.requestCloseContext(menuSplitContextId)
+                    : typeof menuSplitGroup.closeContext === 'function' &&
+                        menuSplitGroup.closeContext(menuSplitContextId);
+                await waitFor(function () {
+                    let contextClosed = menuSplitGroup != null &&
+                        typeof menuSplitGroup.hasContext === 'function' &&
+                        menuSplitGroup.hasContext(menuSplitContextId) === false;
+                    let modelAlive = plugin != null &&
+                        plugin.model === primaryModelBeforeMenuClose &&
+                        isModelDisposed(primaryModelBeforeMenuClose) === false;
+                    return contextClosed === true && modelAlive === true
+                        ? true
+                        : null;
+                }, {
+                    timeoutMs: 8000,
+                    label: 'desktop markdown menu split close keeps shared model alive'
+                });
+                menuSplitClosed = menuSplitGroup != null &&
+                    typeof menuSplitGroup.hasContext === 'function' &&
+                    menuSplitGroup.hasContext(menuSplitContextId) === false;
+                menuSplitPaneRemoved = splitPane != null &&
+                    typeof splitPane.hasPane === 'function' &&
+                    splitPane.hasPane(menuSplitPaneId) === false;
+                menuSplitPrimaryModelAliveAfterClose = plugin != null &&
+                    plugin.model === primaryModelBeforeMenuClose &&
+                    isModelDisposed(primaryModelBeforeMenuClose) === false &&
+                    plugin.value === MENU_SPLIT_DIRECT_MARKDOWN;
+                menuSplitModelRefCountAfterClose = plugin != null &&
+                    typeof plugin.getModelRefCount === 'function'
+                    ? plugin.getModelRefCount()
+                    : 0;
             }
 
             let initialPluginResourceDescriptor = plugin != null && typeof plugin.getResourceDescriptor === 'function'
@@ -3904,7 +4034,7 @@
             let splitModelSurvivedOriginalResourceChange = splitPlugin != null &&
                 splitPlugin.model != null &&
                 (typeof splitPlugin.model.isDisposed !== 'function' || splitPlugin.model.isDisposed() === false) &&
-                splitPlugin.value === SPLIT_SHARED_MARKDOWN &&
+                splitPlugin.value === sharedMarkdownBeforeResourceUpdate &&
                 splitPlugin.resourceUri === MARKDOWN_RESOURCE_URI;
             let sentThirdMarkdown = sendMarkdown(THIRD_MARKDOWN);
             await waitFor(function () {
@@ -3919,7 +4049,7 @@
             let thirdCommandApplied = resolveHostedPlugin(host) != null &&
                 resolveHostedPlugin(host).value === THIRD_MARKDOWN;
             let splitIsolatedAfterOriginalResourceChange = splitPlugin != null &&
-                splitPlugin.value === SPLIT_SHARED_MARKDOWN;
+                splitPlugin.value === sharedMarkdownBeforeResourceUpdate;
             await waitFor(function () {
                 return findDeliveredMonacoFact(CONTENT_CHANGED_MESSAGE, UPDATED_MARKDOWN_RESOURCE_URI) != null
                     ? true
@@ -4166,6 +4296,17 @@
                 menuSplitPluginMounted: menuSplitPluginMounted,
                 menuSplitReadyFactDelivered: menuSplitReadyFactDelivered,
                 menuSplitSharedModelWithPrimary: menuSplitSharedModelWithPrimary,
+                menuSplitDirectEditAttempted: menuSplitDirectEditAttempted,
+                menuSplitDirectEditShared: menuSplitDirectEditShared,
+                menuSplitDirectContentFactCount: menuSplitDirectContentFactCount,
+                menuSplitPrimaryDirectContentFactCount: menuSplitPrimaryDirectContentFactCount,
+                menuSplitDirectSinglePublisher: menuSplitDirectSinglePublisher,
+                menuSplitCloseRequested: menuSplitCloseRequested,
+                menuSplitClosed: menuSplitClosed,
+                menuSplitPaneRemoved: menuSplitPaneRemoved,
+                menuSplitPrimaryModelAliveAfterClose: menuSplitPrimaryModelAliveAfterClose,
+                menuSplitModelRefCountBeforeClose: menuSplitModelRefCountBeforeClose,
+                menuSplitModelRefCountAfterClose: menuSplitModelRefCountAfterClose,
                 splitModelSurvivedOriginalResourceChange: splitModelSurvivedOriginalResourceChange,
                 splitIsolatedAfterOriginalResourceChange: splitIsolatedAfterOriginalResourceChange,
                 initialPluginResourceDescriptorOk: initialPluginResourceDescriptorOk,
@@ -4315,6 +4456,14 @@
                 report.menuSplitPluginMounted === true &&
                 report.menuSplitReadyFactDelivered === true &&
                 report.menuSplitSharedModelWithPrimary === true &&
+                report.menuSplitDirectEditAttempted === true &&
+                report.menuSplitDirectEditShared === true &&
+                report.menuSplitDirectSinglePublisher === true &&
+                report.menuSplitCloseRequested === true &&
+                report.menuSplitClosed === true &&
+                report.menuSplitPrimaryModelAliveAfterClose === true &&
+                report.menuSplitModelRefCountBeforeClose >= 4 &&
+                report.menuSplitModelRefCountAfterClose === report.menuSplitModelRefCountBeforeClose - 1 &&
                 report.splitModelSurvivedOriginalResourceChange === true &&
                 report.splitIsolatedAfterOriginalResourceChange === true &&
                 report.initialPluginResourceDescriptorOk === true &&
