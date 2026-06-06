@@ -507,6 +507,17 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 1
     },
+    't10-real-dnd2-tab-new-group-sequential-transfer-fixture': {
+        expectedLabels: [
+            'left:Alpha',
+            'left:Bravo',
+            'left:Charlie',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 2,
+        expectedPaneIds: ['left', 'preview'],
+        expectSequentialNewGroupTransferIntegrity: true
+    },
     't10-real-dnd2-tab-split-clone-transfer-fixture': {
         expectedLabels: [
             'workspace:Alpha',
@@ -697,6 +708,11 @@ function expectsDnd2LastSourceEmptiedTargetTransferIntegrity(scenario) {
     return contract != null && contract.expectLastSourceEmptiedTargetTransferIntegrity === true;
 }
 
+function expectsDnd2SequentialNewGroupTransferIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectSequentialNewGroupTransferIntegrity === true;
+}
+
 function expectsDnd2SplitCloneHostIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneHostIntegrity === true;
@@ -778,6 +794,21 @@ function isFinalReportReady(scenario, report) {
     return false;
 }
 
+function isStepFinalReportReady(scenario, report, isFinalStep) {
+    if (isFinalStep) {
+        return isFinalReportReady(scenario, report);
+    }
+
+    if (report == null || !isDnd2Scenario(scenario)) {
+        return false;
+    }
+
+    return report.body != null &&
+        report.body.active === false &&
+        report.overlay != null &&
+        report.overlay.visible === false;
+}
+
 function isSuccessfulResult(scenario, result) {
     let report = result.report;
     let commonStartOk =
@@ -850,6 +881,27 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.movedContentRemoveCount === 0 &&
                 report.afterDrop.movedHostInsertCount === 0 &&
                 report.afterDrop.movedHostRemoveCount === 0);
+        let sequentialNewGroupTransferIntegrityOk = !expectsDnd2SequentialNewGroupTransferIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.workspaceParentRemoved === true &&
+                report.afterDrop.leftParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.sequentialCompletedSteps === 2);
         let splitCloneHostIntegrityOk = !expectsDnd2SplitCloneHostIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -961,6 +1013,7 @@ function isSuccessfulResult(scenario, result) {
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
             lastSourceEmptiedTargetTransferIntegrityOk &&
+            sequentialNewGroupTransferIntegrityOk &&
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
             splitCloneNonEmptySourceIntegrityOk &&
@@ -981,10 +1034,85 @@ function isSuccessfulResult(scenario, result) {
     return false;
 }
 
-async function runRealDrag(client, scenario, geometry) {
+async function getRealDragStepCount(client) {
+    let value = await evaluateValue(
+        client,
+        '(typeof window.__CH_REAL_DRAG_FIXTURE__.getStepCount === "function" ? window.__CH_REAL_DRAG_FIXTURE__.getStepCount() : 1)'
+    );
+    return Number.isInteger(value) && value > 0 ? value : 1;
+}
+
+async function usesCdpDropSequence(client) {
+    return await evaluateValue(
+        client,
+        'window.__CH_REAL_DRAG_FIXTURE__.useCdpDropSequence === true'
+    ) === true;
+}
+
+async function completeCdpDrop(client, geometry, dragData) {
+    let point = geometry.targetPoint;
+    if (dragData == null) {
+        throw new Error('CDP drop sequence requires intercepted drag data');
+    }
+
+    await client.send('Input.dispatchDragEvent', {
+        type: 'dragEnter',
+        x: point.centerX,
+        y: point.centerY,
+        data: dragData
+    });
+    await client.send('Input.dispatchDragEvent', {
+        type: 'dragOver',
+        x: point.centerX,
+        y: point.centerY,
+        data: dragData
+    });
+
+    let hover = await waitFor(async function () {
+        let report = await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+        );
+        return report != null &&
+            report.body != null &&
+            report.body.accept === true &&
+            report.overlay != null &&
+            report.overlay.accept === true
+            ? report
+            : null;
+    }, {
+        timeoutMs: 2000,
+        label: 'real CDP drag over accept'
+    });
+
+    await client.send('Input.dispatchDragEvent', {
+        type: 'drop',
+        x: point.centerX,
+        y: point.centerY,
+        data: dragData
+    });
+
+    await evaluateValue(
+        client,
+        '(typeof window.__CH_REAL_DRAG_FIXTURE__.completeStep === "function" ? window.__CH_REAL_DRAG_FIXTURE__.completeStep() : true)'
+    );
+
+    return {
+        hover: hover,
+        extraReports: null
+    };
+}
+
+async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount) {
     let source = geometry.source;
+    let stepLabel = stepCount > 1 ? ' step ' + (stepIndex + 1) + '/' + stepCount : '';
+    let startMoveX = source.centerX + Math.max(18, Math.min(36, source.width / 2));
+    let startMoveY = source.centerY + 12;
+    let cdpDropSequence = await usesCdpDropSequence(client);
 
     logStep('drag:prepare', {
+        step: stepIndex + 1,
+        stepCount: stepCount,
         sourceId: geometry.sourceId,
         source: source,
         target: geometry.target
@@ -1007,12 +1135,12 @@ async function runRealDrag(client, scenario, geometry) {
         buttons: 1,
         clickCount: 1
     });
-    await dispatchMouse(client, 'mouseMoved', source.centerX + 12, source.centerY + 12, {
+    await dispatchMouse(client, 'mouseMoved', startMoveX, startMoveY, {
         button: 'left',
         buttons: 1
     });
 
-    logStep('drag:mouse-started');
+    logStep('drag:mouse-started' + stepLabel);
 
     let startReport = await waitFor(async function () {
         let report = await evaluateValue(
@@ -1022,33 +1150,45 @@ async function runRealDrag(client, scenario, geometry) {
         return isStartReportReady(scenario, report) ? report : null;
     }, {
         timeoutMs: 2000,
-        label: 'real mouse-driven drag start'
+        label: 'real mouse-driven drag start' + stepLabel
     });
 
     logStep('drag:started', {
+        step: stepIndex + 1,
+        stepCount: stepCount,
         body: startReport.body,
         overlay: startReport.overlay
     });
 
     let drag = await intercepted;
     logStep('drag:payload', {
+        step: stepIndex + 1,
+        stepCount: stepCount,
         intercepted: !!drag,
         items: drag && drag.data && Array.isArray(drag.data.items) ? drag.data.items.length : 0
     });
 
-    let completion = await evaluateValue(
-        client,
-        'window.__CH_REAL_DRAG_FIXTURE__.completeDrop()'
-    );
+    let completion = cdpDropSequence
+        ? await completeCdpDrop(client, geometry, drag != null ? drag.data : null)
+        : await evaluateValue(
+            client,
+            'window.__CH_REAL_DRAG_FIXTURE__.completeDrop()'
+        );
     let hoverReport = completion.hover;
     let extraReports = completion.extraReports || null;
 
     logStep('drag:hover', {
+        step: stepIndex + 1,
+        stepCount: stepCount,
         body: hoverReport.body,
         overlay: hoverReport.overlay
     });
 
-    await dispatchMouse(client, 'mouseReleased', source.centerX + 12, source.centerY + 12, {
+    await client.send('Input.cancelDragging').catch(function () {
+        return null;
+    });
+
+    await dispatchMouse(client, 'mouseReleased', startMoveX, startMoveY, {
         button: 'left',
         buttons: 0,
         clickCount: 1
@@ -1056,15 +1196,16 @@ async function runRealDrag(client, scenario, geometry) {
 
     let finalReport;
     try {
+        let isFinalStep = stepIndex === stepCount - 1;
         finalReport = await waitFor(async function () {
             let report = await evaluateValue(
                 client,
                 'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
             );
-            return isFinalReportReady(scenario, report) ? report : null;
+            return isStepFinalReportReady(scenario, report, isFinalStep) ? report : null;
         }, {
             timeoutMs: 5000,
-            label: 'real drag drop result'
+            label: 'real drag drop result' + stepLabel
         });
     } catch (error) {
         let report = await evaluateValue(
@@ -1081,16 +1222,91 @@ async function runRealDrag(client, scenario, geometry) {
     }
 
     logStep('drag:complete', {
+        step: stepIndex + 1,
+        stepCount: stepCount,
         tabCount: finalReport.tabCount,
         labels: finalReport.labels
     });
 
+    await client.send('Input.setInterceptDrags', {enabled: false});
+
     return {
+        stepIndex: stepIndex,
+        stepCount: stepCount,
+        geometry: geometry,
         drag: drag,
         startReport: startReport,
         hoverReport: hoverReport,
         finalReport: finalReport,
         extraReports: extraReports
+    };
+}
+
+async function runRealDrag(client, scenario, initialGeometry) {
+    let stepCount = await getRealDragStepCount(client);
+    let steps = [];
+    let geometry = initialGeometry;
+
+    for (let i = 0; i < stepCount; i++) {
+        if (i > 0) {
+            geometry = await evaluateValue(
+                client,
+                'window.__CH_REAL_DRAG_FIXTURE__.getGeometry()'
+            );
+            logStep('fixture:geometry', Object.assign({
+                step: i + 1,
+                stepCount: stepCount
+            }, geometry));
+        }
+
+        steps.push(await runRealDragStep(client, scenario, geometry, i, stepCount));
+    }
+
+    let last = steps[steps.length - 1];
+    return Object.assign({}, last, {
+        steps: steps,
+        stepCount: stepCount,
+        geometry: last.geometry
+    });
+}
+
+function compactStepReport(step) {
+    let dragData = step.drag && step.drag.data ? step.drag.data : {};
+    return {
+        step: step.stepIndex + 1,
+        stepCount: step.stepCount,
+        mouseStarted: !!(step.startReport && step.startReport.body && step.startReport.body.active === true),
+        intercepted: !!step.drag,
+        interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
+        source: step.geometry.source,
+        target: step.geometry.target,
+        targetPoint: step.geometry.targetPoint,
+        start: {
+            tabCount: step.startReport.tabCount,
+            labels: step.startReport.labels,
+            body: step.startReport.body,
+            overlay: step.startReport.overlay,
+            previewIndex: step.startReport.previewIndex
+        },
+        hover: {
+            tabCount: step.hoverReport.tabCount,
+            labels: step.hoverReport.labels,
+            body: step.hoverReport.body,
+            overlay: step.hoverReport.overlay,
+            previewIndex: step.hoverReport.previewIndex
+        },
+        afterDrop: {
+            tabCount: step.finalReport.tabCount,
+            labels: step.finalReport.labels,
+            body: step.finalReport.body,
+            overlay: step.finalReport.overlay,
+            previewIndex: step.finalReport.previewIndex,
+            paneIds: step.finalReport.paneIds,
+            workspaceParentRemoved: step.finalReport.workspaceParentRemoved,
+            leftParentOk: step.finalReport.leftParentOk,
+            previewParentOk: step.finalReport.previewParentOk,
+            sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps
+        }
     };
 }
 
@@ -1135,6 +1351,7 @@ async function runScenario(args, serverRef, scenario) {
         logStep('fixture:geometry', geometry);
 
         let run = await runRealDrag(client, scenario, geometry);
+        geometry = run.geometry || geometry;
         let startReport = run.startReport;
         let hoverReport = run.hoverReport;
         let finalReport = run.finalReport;
@@ -1247,9 +1464,11 @@ async function runScenario(args, serverRef, scenario) {
                     movedContentInsertCount: finalReport.movedContentInsertCount,
                     movedContentRemoveCount: finalReport.movedContentRemoveCount,
                     movedHostInsertCount: finalReport.movedHostInsertCount,
-                    movedHostRemoveCount: finalReport.movedHostRemoveCount
+                    movedHostRemoveCount: finalReport.movedHostRemoveCount,
+                    sequentialCompletedSteps: finalReport.sequentialCompletedSteps
                 },
-                extraReports: run.extraReports
+                extraReports: run.extraReports,
+                steps: Array.isArray(run.steps) ? run.steps.map(compactStepReport) : []
             }
         };
 
