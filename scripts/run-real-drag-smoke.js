@@ -518,6 +518,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectSplitCloneHostIntegrity: true
     },
+    't10-real-dnd2-tab-duplicate-split-clone-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Alpha',
+            'workspace:Bravo',
+            'preview:ctx-preview:Preview',
+            'preview:ctx-alpha-existing-split:Alpha'
+        ],
+        expectedPreviewIndex: 2,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectDuplicateSplitCloneHostIntegrity: true
+    },
     't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
@@ -591,6 +602,11 @@ function expectsDnd2PaneParentIntegrity(scenario) {
 function expectsDnd2SplitCloneHostIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneHostIntegrity === true;
+}
+
+function expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectDuplicateSplitCloneHostIntegrity === true;
 }
 
 function labelsEqual(actual, expected) {
@@ -690,6 +706,22 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.splitContentRemoveCount === 0 &&
                 report.afterDrop.splitHostInsertCount === 0 &&
                 report.afterDrop.splitHostRemoveCount === 0);
+        let duplicateSplitCloneHostIntegrityOk = !expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) ||
+            (report.afterDrop.splitGroupRemoved === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.incomingSplitContextClosed === true &&
+                report.afterDrop.previewAlphaContextCount === 1 &&
+                report.afterDrop.existingSplitStillInPreview === true &&
+                report.afterDrop.existingContentElementPreserved === true &&
+                report.afterDrop.existingHostElementPreserved === true &&
+                report.afterDrop.existingHostStillNested === true &&
+                report.afterDrop.existingContentConnected === true &&
+                report.afterDrop.existingHostConnected === true &&
+                report.afterDrop.existingContentInsertCount === 0 &&
+                report.afterDrop.existingContentRemoveCount === 0 &&
+                report.afterDrop.existingHostInsertCount === 0 &&
+                report.afterDrop.existingHostRemoveCount === 0);
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
@@ -697,6 +729,7 @@ function isSuccessfulResult(scenario, result) {
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
             splitCloneHostIntegrityOk &&
+            duplicateSplitCloneHostIntegrityOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -929,7 +962,19 @@ async function runScenario(args, serverRef, scenario) {
                     splitContentInsertCount: finalReport.splitContentInsertCount,
                     splitContentRemoveCount: finalReport.splitContentRemoveCount,
                     splitHostInsertCount: finalReport.splitHostInsertCount,
-                    splitHostRemoveCount: finalReport.splitHostRemoveCount
+                    splitHostRemoveCount: finalReport.splitHostRemoveCount,
+                    incomingSplitContextClosed: finalReport.incomingSplitContextClosed,
+                    previewAlphaContextCount: finalReport.previewAlphaContextCount,
+                    existingSplitStillInPreview: finalReport.existingSplitStillInPreview,
+                    existingContentElementPreserved: finalReport.existingContentElementPreserved,
+                    existingHostElementPreserved: finalReport.existingHostElementPreserved,
+                    existingHostStillNested: finalReport.existingHostStillNested,
+                    existingContentConnected: finalReport.existingContentConnected,
+                    existingHostConnected: finalReport.existingHostConnected,
+                    existingContentInsertCount: finalReport.existingContentInsertCount,
+                    existingContentRemoveCount: finalReport.existingContentRemoveCount,
+                    existingHostInsertCount: finalReport.existingHostInsertCount,
+                    existingHostRemoveCount: finalReport.existingHostRemoveCount
                 },
                 extraReports: run.extraReports
             }
