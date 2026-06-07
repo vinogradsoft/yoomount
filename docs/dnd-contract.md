@@ -398,6 +398,42 @@ Movability - policy компонента. Для built-in panels preferred API:
 `framePanelMovable` state пока читается как legacy alias, но новые компоненты
 должны называть эту возможность как dock item policy, а не как владение `Frame`.
 
+## TabbedPane workspace split DnD
+
+`TabbedPane` имеет отдельную drop zone `workspace-split` на workspace area. Она
+не сортирует tabs внутри header-а, а создает новую tab group рядом с текущей:
+
+```html
+<div data-ym-role="workspace-container"
+     data-dnd-dropzone="workspace-split"
+     data-dnd-role="workspace"></div>
+```
+
+Built-in `TabbedPaneSplitDropZone` по умолчанию работает в `orientation: "edge"`
+режиме:
+- левая/правая кромка workspace создает horizontal split before/after
+- верхняя/нижняя кромка workspace создает vertical split before/after
+- center area не является split target и не должна принимать drop
+
+Drop zone передает `{orientation, position}` в root API
+`TabbedPane.requestMoveContextToNewGroup(...)`. Если текущий parent `SplitPane`
+имеет другую orientation, owner создает nested `SplitPane`, а не пересобирает
+все дерево layout-а. Поэтому можно получить структуру вида:
+
+```text
+SplitPane(horizontal)
+  pane:workspace -> SplitPane(vertical)
+    pane:workspace -> SplitPane(horizontal)
+      pane:workspace -> TabbedPane
+      pane:workspace-split -> TabbedPane
+    pane:workspace-split -> TabbedPane
+  pane:preview -> TabbedPane
+```
+
+Для старого поведения можно явно создать program с `orientation: "auto"`: тогда
+drop использует orientation ближайшего parent `SplitPane`. Фиксированные
+`"horizontal"` / `"vertical"` режимы ограничивают workspace split одной осью.
+
 ## Текущий scope
 
 Стабилизированные сценарии:
@@ -412,6 +448,10 @@ Movability - policy компонента. Для built-in panels preferred API:
 - horizontal first insert в пустые left/right `DockArea` drop-lanes
 - horizontal first insert в пустой `HorizontalDndStrip`
 - horizontal same-container reorder tabs на `TabbedPane` / `TabContainer`
+- workspace edge split tabs на `TabbedPane`: left/right создает horizontal group,
+  top/bottom создает vertical group
+- nested workspace split tabs: если requested orientation отличается от parent
+  `SplitPane`, создается вложенный `SplitPane`
 - `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
   `moveContextToIndex()`, когда доступен root request API
 - native file drop через `FileDropZone` и payload `native:files`
@@ -439,6 +479,14 @@ drag.
 
 Старые real-drag проверки прежнего DnD runtime удалены. Acceptance-критерий
 для браузерного DnD сейчас только `src/dnd2`.
+
+Workspace split tabs проверяются отдельными real-drag scenarios:
+
+```sh
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-vertical-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-cross-group-split-drop-fixture
+```
 
 Следующие этапы:
 - generic transfer command только после второго-третьего component-level transfer
