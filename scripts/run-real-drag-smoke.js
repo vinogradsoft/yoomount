@@ -672,6 +672,18 @@ const DND2_SCENARIO_CONTRACTS = {
         expectMonacoSplitCloneRoundtripNewGroupIntegrity: true,
         expectNoUnexpectedRuntimeExceptions: true
     },
+    't10-real-dnd2-monaco-repeated-new-group-fixture': {
+        expectedLabels: [
+            'start:Bravo',
+            'start-split-split:Markdown',
+            'end:Preview',
+            'end:Notes'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['start', 'start-split-split', 'end'],
+        expectMonacoRepeatedNewGroupIntegrity: true,
+        expectNoUnexpectedRuntimeExceptions: true
+    },
     't10-real-dnd2-tab-return-split-clone-to-source-fixture': {
         expectedLabels: [
             'workspace:ctx-alpha:Alpha',
@@ -856,6 +868,11 @@ function expectsDnd2SplitCloneRoundtripNewGroupIntegrity(scenario) {
 function expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectMonacoSplitCloneRoundtripNewGroupIntegrity === true;
+}
+
+function expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectMonacoRepeatedNewGroupIntegrity === true;
 }
 
 function expectsNoUnexpectedRuntimeExceptions(scenario) {
@@ -1152,6 +1169,43 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.monacoSplitContentRemoveCount === 0 &&
                 report.afterDrop.monacoSplitHostInsertCount === 0 &&
                 report.afterDrop.monacoSplitHostRemoveCount === 0);
+        let monacoRepeatedNewGroupIntegrityOk = !expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.monacoRepeatedCompletedSteps === 2 &&
+                report.afterDrop.monacoRepeatedFirstGroupRemoved === true &&
+                report.afterDrop.monacoRepeatedMarkdownPaneId === 'start-split-split' &&
+                report.afterDrop.monacoRepeatedContentMovedToCurrentGroup === true &&
+                report.afterDrop.monacoRepeatedContentElementPreserved === true &&
+                report.afterDrop.monacoRepeatedHostElementPreserved === true &&
+                report.afterDrop.monacoRepeatedPluginMounted === true &&
+                report.afterDrop.monacoRepeatedPluginElementPreserved === true &&
+                report.afterDrop.monacoRepeatedPluginModelPreserved === true &&
+                report.afterDrop.monacoRepeatedPluginModelAlive === true &&
+                report.afterDrop.monacoRepeatedReplaceEditorModelCount === 0 &&
+                report.afterDrop.monacoRepeatedPluginUnmountCount === 0 &&
+                report.afterDrop.monacoRepeatedContentConnected === true &&
+                report.afterDrop.monacoRepeatedHostConnected === true &&
+                report.afterDrop.monacoRepeatedContentInsertCount === 0 &&
+                report.afterDrop.monacoRepeatedContentRemoveCount === 0 &&
+                report.afterDrop.monacoRepeatedHostInsertCount === 0 &&
+                report.afterDrop.monacoRepeatedHostRemoveCount === 0);
         let returnSplitCloneCloseIntegrityOk = !expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -1226,6 +1280,7 @@ function isSuccessfulResult(scenario, result) {
             splitCloneNonEmptySourceIntegrityOk &&
             splitCloneRoundtripNewGroupIntegrityOk &&
             monacoSplitCloneRoundtripNewGroupIntegrityOk &&
+            monacoRepeatedNewGroupIntegrityOk &&
             returnSplitCloneCloseIntegrityOk &&
             originalToSplitCloneCloseIntegrityOk &&
             originalToSplitCloneRemoveSourceIntegrityOk &&
@@ -1315,9 +1370,17 @@ async function completeCdpDrop(client, geometry, dragData) {
 
 async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount) {
     let source = geometry.source;
+    let sourcePoint = geometry.sourcePoint != null &&
+        Number.isFinite(geometry.sourcePoint.centerX) &&
+        Number.isFinite(geometry.sourcePoint.centerY)
+        ? geometry.sourcePoint
+        : {
+            centerX: source.centerX,
+            centerY: source.centerY
+        };
     let stepLabel = stepCount > 1 ? ' step ' + (stepIndex + 1) + '/' + stepCount : '';
-    let startMoveX = source.centerX + Math.max(18, Math.min(36, source.width / 2));
-    let startMoveY = source.centerY + 12;
+    let startMoveX = sourcePoint.centerX + Math.max(18, Math.min(36, source.width / 2));
+    let startMoveY = sourcePoint.centerY + 12;
     let cdpDropSequence = await usesCdpDropSequence(client);
 
     logStep('drag:prepare', {
@@ -1325,6 +1388,7 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
         stepCount: stepCount,
         sourceId: geometry.sourceId,
         source: source,
+        sourcePoint: sourcePoint,
         target: geometry.target
     });
 
@@ -1336,11 +1400,11 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
         return null;
     });
 
-    await dispatchMouse(client, 'mouseMoved', source.centerX, source.centerY, {
+    await dispatchMouse(client, 'mouseMoved', sourcePoint.centerX, sourcePoint.centerY, {
         button: 'none',
         buttons: 0
     });
-    await dispatchMouse(client, 'mousePressed', source.centerX, source.centerY, {
+    await dispatchMouse(client, 'mousePressed', sourcePoint.centerX, sourcePoint.centerY, {
         button: 'left',
         buttons: 1,
         clickCount: 1
@@ -1489,6 +1553,7 @@ function compactStepReport(step) {
         intercepted: !!step.drag,
         interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
         source: step.geometry.source,
+        sourcePoint: step.geometry.sourcePoint,
         target: step.geometry.target,
         targetPoint: step.geometry.targetPoint,
         start: {
@@ -1584,6 +1649,7 @@ async function runScenario(args, serverRef, scenario) {
                 intercepted: !!run.drag,
                 interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
                 source: geometry.source,
+                sourcePoint: geometry.sourcePoint,
                 target: geometry.target,
                 targetPoint: geometry.targetPoint,
                 start: {
@@ -1663,6 +1729,25 @@ async function runScenario(args, serverRef, scenario) {
                     monacoSplitContentRemoveCount: finalReport.monacoSplitContentRemoveCount,
                     monacoSplitHostInsertCount: finalReport.monacoSplitHostInsertCount,
                     monacoSplitHostRemoveCount: finalReport.monacoSplitHostRemoveCount,
+                    monacoRepeatedMarkdownPaneId: finalReport.monacoRepeatedMarkdownPaneId,
+                    monacoRepeatedCompletedSteps: finalReport.monacoRepeatedCompletedSteps,
+                    monacoRepeatedFirstGroupRemoved: finalReport.monacoRepeatedFirstGroupRemoved,
+                    monacoRepeatedContentMovedToCurrentGroup: finalReport.monacoRepeatedContentMovedToCurrentGroup,
+                    monacoRepeatedContentElementPreserved: finalReport.monacoRepeatedContentElementPreserved,
+                    monacoRepeatedHostElementPreserved: finalReport.monacoRepeatedHostElementPreserved,
+                    monacoRepeatedPluginMounted: finalReport.monacoRepeatedPluginMounted,
+                    monacoRepeatedPluginElementPreserved: finalReport.monacoRepeatedPluginElementPreserved,
+                    monacoRepeatedPluginModelPreserved: finalReport.monacoRepeatedPluginModelPreserved,
+                    monacoRepeatedPluginModelAlive: finalReport.monacoRepeatedPluginModelAlive,
+                    monacoRepeatedReplaceEditorModelCount: finalReport.monacoRepeatedReplaceEditorModelCount,
+                    monacoRepeatedOwnerContextChanges: finalReport.monacoRepeatedOwnerContextChanges,
+                    monacoRepeatedPluginUnmountCount: finalReport.monacoRepeatedPluginUnmountCount,
+                    monacoRepeatedContentConnected: finalReport.monacoRepeatedContentConnected,
+                    monacoRepeatedHostConnected: finalReport.monacoRepeatedHostConnected,
+                    monacoRepeatedContentInsertCount: finalReport.monacoRepeatedContentInsertCount,
+                    monacoRepeatedContentRemoveCount: finalReport.monacoRepeatedContentRemoveCount,
+                    monacoRepeatedHostInsertCount: finalReport.monacoRepeatedHostInsertCount,
+                    monacoRepeatedHostRemoveCount: finalReport.monacoRepeatedHostRemoveCount,
                     incomingSplitContextClosed: finalReport.incomingSplitContextClosed,
                     previewAlphaContextCount: finalReport.previewAlphaContextCount,
                     existingSplitStillInPreview: finalReport.existingSplitStillInPreview,

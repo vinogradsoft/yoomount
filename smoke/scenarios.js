@@ -9372,13 +9372,21 @@
             getElements: getElements,
             getGeometry() {
                 let elements = getElements();
+                let sourceRect = getRectSnapshot(elements.source);
                 let targetRect = getRectSnapshot(elements.target);
                 return {
                     sourceId: elements.source ? elements.source.id : null,
                     targetSelector: targetName,
-                    source: getRectSnapshot(elements.source),
+                    source: sourceRect,
+                    sourcePoint: this.resolveSourcePoint(sourceRect),
                     target: targetRect,
                     targetPoint: this.resolveTargetPoint(targetRect)
+                };
+            },
+            resolveSourcePoint(sourceRect) {
+                return {
+                    centerX: sourceRect.centerX,
+                    centerY: sourceRect.centerY
                 };
             },
             resolveTargetPoint(targetRect) {
@@ -11116,7 +11124,6 @@
         });
         let workspaceTabs = new yoomount.components.TabbedPane();
         let previewTabs = new yoomount.components.TabbedPane();
-        let currentStep = 0;
         let completedSteps = 0;
 
         splitPane.addTo('workspace', workspaceTabs);
@@ -12501,6 +12508,358 @@
         fixture.completeStep = function () {
             completedSteps++;
             currentStep = Math.min(currentStep + 1, 1);
+            return true;
+        };
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2MonacoRepeatedNewGroupFixture() {
+        let yoomount = await getYoomount();
+        await ensureSmokeBootstrap();
+
+        const SPLIT_TARGET = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        const WORKSPACE_TABS_TARGET = {
+            pluginId: 'WorkspaceTabs',
+            instanceId: 'workspaceTabs'
+        };
+        const PREVIEW_TABS_TARGET = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+        const HOST_TARGET = {
+            pluginId: 'DevMonacoHost',
+            instanceId: 'devMonacoHost'
+        };
+        const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
+        const BRAVO_CONTEXT_ID = 'dev-monaco-repeated-bravo';
+
+        let debug = await getDebugApi();
+        let frame = debug != null &&
+            debug.runtime != null &&
+            typeof debug.runtime.getFrame === 'function'
+            ? debug.runtime.getFrame()
+            : null;
+        let splitPane = (await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split')).component;
+        let workspaceTabs = (await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs')).component;
+        let previewTabs = (await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'preview tabs')).component;
+        let sourceHost = (await getSmokeRuntimeComponent(HOST_TARGET, 'dev monaco host')).component;
+        let monacoContent = null;
+        let monacoPlugin = null;
+        let monacoContentElement = null;
+        let monacoHostElement = null;
+        let monacoPluginElement = null;
+        let monacoPluginModel = null;
+        let monacoOwnerContextChanges = [];
+        let monacoReplaceEditorModelCount = 0;
+        let monacoContentInsertCount = 0;
+        let monacoContentRemoveCount = 0;
+        let monacoHostInsertCount = 0;
+        let monacoHostRemoveCount = 0;
+        let monacoPluginUnmountCount = 0;
+        let originalPluginOnUnmount = null;
+        let originalPluginOnOwnerContextChanged = null;
+        let originalPluginReplaceEditorModel = null;
+        let firstMoveGroup = null;
+        let currentStep = 0;
+        let completedSteps = 0;
+
+        function resolveHostedPlugin(host) {
+            let container = host != null && host.pluginContainer != null
+                ? host.pluginContainer
+                : null;
+            return container != null && typeof container.getPlugin === 'function'
+                ? container.getPlugin()
+                : null;
+        }
+
+        function isModelDisposed(model) {
+            return model != null &&
+                typeof model.isDisposed === 'function' &&
+                model.isDisposed() === true;
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getPaneIds() {
+            return splitPane != null && typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getPaneGroup(paneId) {
+            return splitPane != null && typeof splitPane.getPaneComponents === 'function'
+                ? splitPane.getPaneComponents(paneId)[0] || null
+                : null;
+        }
+
+        function getMarkdownGroup() {
+            let paneIds = getPaneIds();
+            for (let i = 0; i < paneIds.length; i++) {
+                let group = getPaneGroup(paneIds[i]);
+                if (group instanceof yoomount.components.TabbedPane &&
+                    typeof group.hasContext === 'function' &&
+                    group.hasContext(MARKDOWN_CONTEXT_ID)) {
+                    return group;
+                }
+            }
+            return null;
+        }
+
+        function getMarkdownPaneId() {
+            let paneIds = getPaneIds();
+            let group = getMarkdownGroup();
+            if (!(group instanceof yoomount.components.TabbedPane)) {
+                return null;
+            }
+            for (let i = 0; i < paneIds.length; i++) {
+                if (getPaneGroup(paneIds[i]) === group) {
+                    return paneIds[i];
+                }
+            }
+            return null;
+        }
+
+        function getGroupLabels() {
+            let labels = [];
+            let paneIds = getPaneIds();
+            for (let i = 0; i < paneIds.length; i++) {
+                let paneId = paneIds[i];
+                let group = getPaneGroup(paneId);
+                if (!(group instanceof yoomount.components.TabbedPane)) {
+                    continue;
+                }
+                let descriptors = getSmokeTabDescriptors(group);
+                for (let j = 0; j < descriptors.length; j++) {
+                    labels.push(paneId + ':' + descriptors[j].label);
+                }
+            }
+            return labels;
+        }
+
+        function getCurrentElements() {
+            let group = getMarkdownGroup();
+            return {
+                source: getTabDragHandleElement(group, MARKDOWN_CONTEXT_ID),
+                target: group != null && typeof group.getRoleTarget === 'function'
+                    ? group.getRoleTarget('editor')
+                    : null,
+                dragendTarget: getTabElement(getMarkdownGroup(), MARKDOWN_CONTEXT_ID)
+            };
+        }
+
+        function closeContextIfExists(group, contextId) {
+            if (group != null &&
+                typeof group.hasContext === 'function' &&
+                group.hasContext(contextId) &&
+                typeof group.closeContext === 'function') {
+                group.closeContext(contextId, {force: true});
+            }
+        }
+
+        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+
+        closeContextIfExists(workspaceTabs, BRAVO_CONTEXT_ID);
+        if (typeof workspaceTabs.openContext === 'function') {
+            workspaceTabs.openContext({
+                contextId: BRAVO_CONTEXT_ID,
+                title: 'Bravo',
+                content: new yoomount.components.TopBar(),
+                select: false
+            });
+        }
+        if (typeof workspaceTabs.selectContext === 'function') {
+            workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+        }
+
+        await waitFor(function () {
+            monacoContent = workspaceTabs != null &&
+                typeof workspaceTabs.getContextComponent === 'function'
+                ? workspaceTabs.getContextComponent(MARKDOWN_CONTEXT_ID)
+                : null;
+            monacoPlugin = resolveHostedPlugin(sourceHost);
+            return monacoContent != null &&
+                monacoPlugin != null &&
+                monacoPlugin.mounted === true &&
+                monacoPlugin.mountedElement instanceof Element &&
+                getTabElement(workspaceTabs, MARKDOWN_CONTEXT_ID) instanceof Element &&
+                getTabElement(workspaceTabs, BRAVO_CONTEXT_ID) instanceof Element
+                ? true
+                : null;
+        }, {
+            timeoutMs: 16000,
+            label: 'real dnd2 monaco repeated new group source ready'
+        });
+
+        monacoContentElement = monacoContent.getHtml().get();
+        monacoHostElement = sourceHost.getHtml().get();
+        monacoPluginElement = monacoPlugin.mountedElement;
+        monacoPluginModel = monacoPlugin.model || null;
+        originalPluginOnUnmount = typeof monacoPlugin.onUnmount === 'function'
+            ? monacoPlugin.onUnmount
+            : null;
+        originalPluginOnOwnerContextChanged = typeof monacoPlugin.onOwnerContextChanged === 'function'
+            ? monacoPlugin.onOwnerContextChanged
+            : null;
+        originalPluginReplaceEditorModel = typeof monacoPlugin.replaceEditorModel === 'function'
+            ? monacoPlugin.replaceEditorModel
+            : null;
+        if (originalPluginOnUnmount != null) {
+            monacoPlugin.onUnmount = function (...args) {
+                monacoPluginUnmountCount++;
+                return originalPluginOnUnmount.apply(this, args);
+            };
+        }
+        if (originalPluginOnOwnerContextChanged != null) {
+            monacoPlugin.onOwnerContextChanged = function (event, context) {
+                let beforeModel = this.model || null;
+                let beforeResourceUri = this.resourceUri;
+                let beforeContextId = this.contextId;
+                let ownerContext = context != null && context.ownerContext != null
+                    ? context.ownerContext
+                    : null;
+                let ownerContextData = ownerContext != null && ownerContext.contextData != null
+                    ? ownerContext.contextData
+                    : {};
+                let result = originalPluginOnOwnerContextChanged.call(this, event, context);
+                monacoOwnerContextChanges.push({
+                    beforeContextId: beforeContextId,
+                    afterContextId: this.contextId,
+                    beforeResourceUri: beforeResourceUri,
+                    afterResourceUri: this.resourceUri,
+                    incomingContextId: ownerContext != null
+                        ? ownerContext.tabId || ownerContext.contextId || null
+                        : null,
+                    incomingResourceUri: ownerContextData.resourceUri || null,
+                    modelChanged: beforeModel !== (this.model || null),
+                    beforeModelDisposed: isModelDisposed(beforeModel),
+                    afterModelDisposed: isModelDisposed(this.model || null)
+                });
+                return result;
+            };
+        }
+        if (originalPluginReplaceEditorModel != null) {
+            monacoPlugin.replaceEditorModel = function (...args) {
+                monacoReplaceEditorModelCount++;
+                return originalPluginReplaceEditorModel.apply(this, args);
+            };
+        }
+        monacoContent.addDocumentChangedListener({
+            insert() {
+                monacoContentInsertCount++;
+            },
+            remove() {
+                monacoContentRemoveCount++;
+            }
+        });
+        sourceHost.addDocumentChangedListener({
+            insert() {
+                monacoHostInsertCount++;
+            },
+            remove() {
+                monacoHostRemoveCount++;
+            }
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-monaco-repeated-new-group',
+            frame: null,
+            root: null,
+            engine: engine,
+            targetName: 'monaco-repeated-new-group/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let markdownGroup = getMarkdownGroup();
+                let movedContent = markdownGroup instanceof yoomount.components.TabbedPane &&
+                    typeof markdownGroup.getContextComponent === 'function'
+                    ? markdownGroup.getContextComponent(MARKDOWN_CONTEXT_ID)
+                    : null;
+                return {
+                    paneIds: getPaneIds(),
+                    monacoRepeatedMarkdownPaneId: getMarkdownPaneId(),
+                    monacoRepeatedCompletedSteps: completedSteps,
+                    monacoRepeatedFirstGroupRemoved: firstMoveGroup != null &&
+                        firstMoveGroup.getParent() == null,
+                    monacoRepeatedContentMovedToCurrentGroup: movedContent === monacoContent,
+                    monacoRepeatedContentElementPreserved: monacoContent.getHtml().get() === monacoContentElement,
+                    monacoRepeatedHostElementPreserved: sourceHost.getHtml().get() === monacoHostElement,
+                    monacoRepeatedPluginMounted: monacoPlugin != null && monacoPlugin.mounted === true,
+                    monacoRepeatedPluginElementPreserved: monacoPlugin != null &&
+                        monacoPlugin.mountedElement === monacoPluginElement,
+                    monacoRepeatedPluginModelPreserved: monacoPlugin != null &&
+                        monacoPlugin.model === monacoPluginModel,
+                    monacoRepeatedPluginModelAlive: monacoPluginModel != null &&
+                        isModelDisposed(monacoPluginModel) === false,
+                    monacoRepeatedReplaceEditorModelCount: monacoReplaceEditorModelCount,
+                    monacoRepeatedOwnerContextChanges: monacoOwnerContextChanges.slice(),
+                    monacoRepeatedPluginUnmountCount: monacoPluginUnmountCount,
+                    monacoRepeatedContentConnected: monacoContentElement instanceof Element &&
+                        monacoContentElement.isConnected === true,
+                    monacoRepeatedHostConnected: monacoHostElement instanceof Element &&
+                        monacoHostElement.isConnected === true,
+                    monacoRepeatedContentInsertCount: monacoContentInsertCount,
+                    monacoRepeatedContentRemoveCount: monacoContentRemoveCount,
+                    monacoRepeatedHostInsertCount: monacoHostInsertCount,
+                    monacoRepeatedHostRemoveCount: monacoHostRemoveCount,
+                    workspaceParentOk: workspaceTabs.getParent() === splitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane
+                };
+            },
+            cleanup() {
+                if (monacoPlugin != null && originalPluginOnUnmount != null) {
+                    monacoPlugin.onUnmount = originalPluginOnUnmount;
+                }
+                if (monacoPlugin != null && originalPluginOnOwnerContextChanged != null) {
+                    monacoPlugin.onOwnerContextChanged = originalPluginOnOwnerContextChanged;
+                }
+                if (monacoPlugin != null && originalPluginReplaceEditorModel != null) {
+                    monacoPlugin.replaceEditorModel = originalPluginReplaceEditorModel;
+                }
+                closeContextIfExists(workspaceTabs, BRAVO_CONTEXT_ID);
+            }
+        });
+        fixture.useCdpDropSequence = true;
+        fixture.getStepCount = function () {
+            return 2;
+        };
+        fixture.resolveSourcePoint = function (sourceRect) {
+            return {
+                centerX: sourceRect.left + Math.min(18, Math.max(8, sourceRect.width * 0.25)),
+                centerY: sourceRect.centerY
+            };
+        };
+        fixture.completeStep = function () {
+            completedSteps++;
+            if (completedSteps === 1) {
+                firstMoveGroup = getMarkdownGroup();
+            }
             return true;
         };
         fixture.resolveTargetPoint = function (targetRect) {
@@ -14309,6 +14668,7 @@
         't10-real-dnd2-tab-split-clone-non-empty-source-transfer-fixture': t10RealDnd2TabSplitCloneNonEmptySourceTransferFixture,
         't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': t10RealDnd2TabSplitCloneTransferThenNewGroupFixture,
         't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture,
+        't10-real-dnd2-monaco-repeated-new-group-fixture': t10RealDnd2MonacoRepeatedNewGroupFixture,
         't10-real-dnd2-tab-return-split-clone-to-source-fixture': t10RealDnd2TabReturnSplitCloneToSourceFixture,
         't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalToSplitCloneDuplicateFixture,
         't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture,

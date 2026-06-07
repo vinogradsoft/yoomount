@@ -1018,16 +1018,19 @@ export default class TabbedPane extends Container {
         }
 
         let previousDescriptors = this.getContextDescriptors();
+        let removedContent = this.contentHost != null && typeof this.contentHost.unregister === "function"
+            ? this.contentHost.unregister(contextId)
+            : null;
         let removed = tabContainer.removeTabById(contextId);
         if (removed == null) {
+            if (removedContent != null && typeof this.contentHost.register === "function") {
+                this.contentHost.register(contextId, removedContent);
+            }
             return false;
         }
 
-        if (this.contentHost != null) {
-            let removedContent = this.contentHost.unregister(contextId);
-            if (removedContent != null) {
-                this.syncHostedComponentMount(removedContent, false);
-            }
+        if (removedContent != null) {
+            this.syncHostedComponentMount(removedContent, false);
         }
 
         this.syncContentHost();
@@ -1060,14 +1063,17 @@ export default class TabbedPane extends Container {
             effectiveClosable: false
         });
         let previousDescriptors = this.getContextDescriptors();
-        let removed = tabContainer.removeTabById(contextId);
-        if (removed == null) {
-            return null;
-        }
-
         let content = this.contentHost != null && typeof this.contentHost.unregister === "function"
             ? this.contentHost.unregister(contextId)
             : null;
+        let removed = tabContainer.removeTabById(contextId);
+        if (removed == null) {
+            if (content != null && typeof this.contentHost.register === "function") {
+                this.contentHost.register(contextId, content);
+            }
+            return null;
+        }
+
         if (preserveContent) {
             detachHostedComponentForTransfer(this, content);
         }
