@@ -23,6 +23,7 @@ const SPLIT_VIEW_ACTIONS = Object.freeze([
         command: "split",
         label: "Разделить",
         options: {
+            orientation: "horizontal",
             position: "after"
         }
     },
@@ -455,7 +456,7 @@ export default class TabContextMenuController {
             "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
                 && this.tabContainer.canMoveTabToNewGroup(tabId, {orientation: "horizontal", position: "before"}),
             "split": typeof this.tabContainer.canSplitTabView === "function"
-                && this.tabContainer.canSplitTabView(tabId, {position: "after"}),
+                && this.tabContainer.canSplitTabView(tabId, {orientation: "horizontal", position: "after"}),
             "split-view-right": typeof this.tabContainer.canSplitTabView === "function"
                 && this.tabContainer.canSplitTabView(tabId, {orientation: "horizontal", position: "after"}),
             "split-view-down": typeof this.tabContainer.canSplitTabView === "function"

@@ -619,6 +619,86 @@ describe("TabContainer UI", () => {
         splitPane.removeFromDocument();
     });
 
+    it("keeps the legacy split command horizontal inside a vertical tab group split", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let firstContent = new TabbedPane();
+        let firstSplitContent = new TabbedPane();
+        let secondContent = new TabbedPane();
+        let secondSplitContent = new TabbedPane();
+        firstContent.createSplitView = vi.fn(() => firstSplitContent);
+        secondContent.createSplitView = vi.fn(() => secondSplitContent);
+
+        workspace.openContext({
+            contextId: "ctx-a",
+            title: "Alpha",
+            content: firstContent
+        });
+        workspace.openContext({
+            contextId: "ctx-b",
+            title: "Beta",
+            content: secondContent,
+            select: false
+        });
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        appendRoot(splitPane);
+        splitPane.transform(splitPane);
+        splitPane.insertToDocument();
+
+        let root = splitPane.getHtml().get();
+        findTabElement(root, "ctx-a").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+        findContextMenuItem("split-view-down").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        let verticalSplitPane = splitPane.getPaneComponents("workspace")[0];
+        expect(verticalSplitPane).toBeInstanceOf(SplitPane);
+        expect(verticalSplitPane.getOrientation()).toBe("vertical");
+        expect(verticalSplitPane.getPaneComponents("workspace")[0]).toBe(workspace);
+
+        findTabElement(root, "ctx-b").dispatchEvent(new MouseEvent("contextmenu", {
+            bubbles: true,
+            cancelable: true,
+            clientX: 24,
+            clientY: 18
+        }));
+        expect(findContextMenuItem("split").getAttribute("data-ym-state-disabled")).toBe(null);
+        findContextMenuItem("split").dispatchEvent(new MouseEvent("click", {bubbles: true}));
+
+        let horizontalSplitPane = verticalSplitPane.getPaneComponents("workspace")[0];
+        expect(horizontalSplitPane).toBeInstanceOf(SplitPane);
+        expect(horizontalSplitPane.getOrientation()).toBe("horizontal");
+        expect(horizontalSplitPane.getPaneComponents("workspace")[0]).toBe(workspace);
+        let newGroup = horizontalSplitPane.getPaneComponents("workspace-split")[0];
+        expect(newGroup).toBeInstanceOf(TabbedPane);
+        expect(newGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b-split"]);
+        expect(newGroup.getContextComponent("ctx-b-split")).toBe(secondSplitContent);
+
+        expect(secondContent.createSplitView).toHaveBeenCalledTimes(1);
+        let splitViewInput = secondContent.createSplitView.mock.calls[0][0];
+        expect(splitViewInput.splitPane).toBe(horizontalSplitPane);
+        expect(splitViewInput.options).toMatchObject({
+            orientation: "horizontal",
+            position: "after"
+        });
+
+        splitPane.removeFromDocument();
+    });
+
     it("keeps split context ids unique across sibling tab groups", () => {
         let frame = new Frame();
         let splitPane = new SplitPane({
