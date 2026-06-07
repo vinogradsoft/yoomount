@@ -791,6 +791,7 @@ export default class TabbedPane extends Container {
             anchorTabbedPane: source.anchorTabbedPane,
             paneId: source.paneId,
             pane: source.pane,
+            orientation: source.orientation,
             position: source.position === "before" ? "before" : "after",
             select: source.select
         });
@@ -819,6 +820,7 @@ export default class TabbedPane extends Container {
         let split = parent.splitTabbedPaneContextView(this, contextId, {
             paneId: source.paneId,
             pane: source.pane,
+            orientation: source.orientation,
             position: source.position === "before" ? "before" : "after",
             contextId: source.contextId,
             select: source.select

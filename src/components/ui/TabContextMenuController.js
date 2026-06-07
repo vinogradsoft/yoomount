@@ -18,7 +18,7 @@ const ADJACENT_GROUP_ACTIONS = Object.freeze([
     }
 ]);
 
-const NEW_GROUP_ACTIONS = Object.freeze([
+const SPLIT_VIEW_ACTIONS = Object.freeze([
     {
         command: "split",
         label: "Разделить",
@@ -27,9 +27,29 @@ const NEW_GROUP_ACTIONS = Object.freeze([
         }
     },
     {
+        command: "split-view-right",
+        label: "Разделить справа",
+        options: {
+            orientation: "horizontal",
+            position: "after"
+        }
+    },
+    {
+        command: "split-view-down",
+        label: "Разделить снизу",
+        options: {
+            orientation: "vertical",
+            position: "after"
+        }
+    }
+]);
+
+const NEW_GROUP_ACTIONS = Object.freeze([
+    {
         command: "split-left",
         label: "Переместить в новую группу слева",
         options: {
+            orientation: "horizontal",
             position: "before"
         }
     },
@@ -37,6 +57,23 @@ const NEW_GROUP_ACTIONS = Object.freeze([
         command: "split-right",
         label: "Переместить в новую группу справа",
         options: {
+            orientation: "horizontal",
+            position: "after"
+        }
+    },
+    {
+        command: "split-up",
+        label: "Переместить в новую группу сверху",
+        options: {
+            orientation: "vertical",
+            position: "before"
+        }
+    },
+    {
+        command: "split-down",
+        label: "Переместить в новую группу снизу",
+        options: {
+            orientation: "vertical",
             position: "after"
         }
     }
@@ -79,6 +116,7 @@ const CLOSE_ACTIONS = Object.freeze([
 
 const MENU_ACTIONS = Object.freeze([
     ...ADJACENT_GROUP_ACTIONS,
+    ...SPLIT_VIEW_ACTIONS,
     ...NEW_GROUP_ACTIONS,
     ...CLOSE_ACTIONS
 ]);
@@ -102,6 +140,15 @@ function getAdjacentGroupAction(command) {
     for (let i = 0; i < ADJACENT_GROUP_ACTIONS.length; i++) {
         if (ADJACENT_GROUP_ACTIONS[i].command === command) {
             return ADJACENT_GROUP_ACTIONS[i];
+        }
+    }
+    return null;
+}
+
+function getSplitViewAction(command) {
+    for (let i = 0; i < SPLIT_VIEW_ACTIONS.length; i++) {
+        if (SPLIT_VIEW_ACTIONS[i].command === command) {
+            return SPLIT_VIEW_ACTIONS[i];
         }
     }
     return null;
@@ -364,9 +411,10 @@ export default class TabContextMenuController {
             return typeof this.tabContainer.requestMoveTabToAdjacentGroup === "function"
                 && this.tabContainer.requestMoveTabToAdjacentGroup(tabId, adjacentGroupAction.options) ? 1 : 0;
         }
-        if (command === "split") {
+        let splitViewAction = getSplitViewAction(command);
+        if (splitViewAction != null) {
             return typeof this.tabContainer.requestSplitTabView === "function"
-                && this.tabContainer.requestSplitTabView(tabId, {position: "after"}) ? 1 : 0;
+                && this.tabContainer.requestSplitTabView(tabId, splitViewAction.options) ? 1 : 0;
         }
         let groupAction = getGroupAction(command);
         if (groupAction != null) {
@@ -405,11 +453,19 @@ export default class TabContextMenuController {
             "move-to-right-group": typeof this.tabContainer.canMoveTabToAdjacentGroup === "function"
                 && this.tabContainer.canMoveTabToAdjacentGroup(tabId, {position: "after"}),
             "split-left": typeof this.tabContainer.canMoveTabToNewGroup === "function"
-                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "before"}),
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {orientation: "horizontal", position: "before"}),
             "split": typeof this.tabContainer.canSplitTabView === "function"
                 && this.tabContainer.canSplitTabView(tabId, {position: "after"}),
+            "split-view-right": typeof this.tabContainer.canSplitTabView === "function"
+                && this.tabContainer.canSplitTabView(tabId, {orientation: "horizontal", position: "after"}),
+            "split-view-down": typeof this.tabContainer.canSplitTabView === "function"
+                && this.tabContainer.canSplitTabView(tabId, {orientation: "vertical", position: "after"}),
             "split-right": typeof this.tabContainer.canMoveTabToNewGroup === "function"
-                && this.tabContainer.canMoveTabToNewGroup(tabId, {position: "after"}),
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {orientation: "horizontal", position: "after"}),
+            "split-up": typeof this.tabContainer.canMoveTabToNewGroup === "function"
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {orientation: "vertical", position: "before"}),
+            "split-down": typeof this.tabContainer.canMoveTabToNewGroup === "function"
+                && this.tabContainer.canMoveTabToNewGroup(tabId, {orientation: "vertical", position: "after"}),
             "close": isDescriptorClosable(current),
             "close-group": closable.length > 0,
             "close-others": closable.some((descriptor) => getDescriptorTabId(descriptor) !== tabId),

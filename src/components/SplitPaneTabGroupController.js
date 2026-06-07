@@ -1,6 +1,7 @@
 import TabbedPane, {TABBED_PANE_CONTEXTS_CHANGED} from "./TabbedPane";
 import {
     normalizeSplitPanePaneId,
+    normalizeSplitPaneOrientation,
     resolveSplitPanePaneIdFromRole,
     toSplitPanePaneRole
 } from "./SplitPaneModel";
@@ -15,6 +16,12 @@ function resolveContextCount(tabbedPane = null) {
 
 function normalizePosition(position = null) {
     return position === "before" ? "before" : "after";
+}
+
+function resolveRequestedOrientation(options = {}) {
+    return options != null && typeof options === "object"
+        ? normalizeSplitPaneOrientation(options.orientation)
+        : undefined;
 }
 
 function resolveContextDescriptor(tabbedPane = null, contextId = null) {
@@ -304,6 +311,11 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
+        let requestedOrientation = resolveRequestedOrientation(options);
+        if (typeof requestedOrientation !== "undefined" && requestedOrientation !== this.splitPane.getOrientation()) {
+            return this.createGroupInNestedSplitPane(tabbedPane, sourcePaneId, requestedOrientation, options);
+        }
+
         let paneId = this.resolveNewPaneId(options.paneId, sourcePaneId);
         let insertIndex = normalizePosition(options.position) === "before"
             ? sourcePaneIndex
@@ -333,6 +345,72 @@ export default class SplitPaneTabGroupController {
         return group;
     }
 
+    canCreateGroupAdjacentTo(tabbedPane, options = {}) {
+        if (!(tabbedPane instanceof TabbedPane) || tabbedPane.getParent() !== this.splitPane) {
+            return false;
+        }
+
+        let sourcePaneId = this.resolvePaneId(tabbedPane);
+        let sourcePaneIndex = this.splitPane.getPaneIds().indexOf(sourcePaneId);
+        if (sourcePaneId == null || sourcePaneIndex === -1) {
+            return false;
+        }
+
+        let requestedOrientation = resolveRequestedOrientation(options);
+        if (typeof requestedOrientation !== "undefined" && requestedOrientation !== this.splitPane.getOrientation()) {
+            let paneComponents = this.splitPane.getPaneComponents(sourcePaneId);
+            return paneComponents.length === 1 && paneComponents[0] === tabbedPane;
+        }
+
+        let paneId = this.resolveNewPaneId(options.paneId, sourcePaneId);
+        return typeof paneId === "string" && paneId.length > 0 && !this.splitPane.hasPane(paneId);
+    }
+
+    createGroupInNestedSplitPane(tabbedPane, sourcePaneId, orientation, options = {}) {
+        let paneComponents = this.splitPane.getPaneComponents(sourcePaneId);
+        if (paneComponents.length !== 1 || paneComponents[0] !== tabbedPane) {
+            return null;
+        }
+
+        let SplitPaneClass = this.splitPane.constructor;
+        let nestedSplitPane = new SplitPaneClass({
+            orientation: orientation,
+            panes: [{
+                id: sourcePaneId
+            }]
+        });
+
+        this.splitPane.addTo(toSplitPanePaneRole(sourcePaneId), nestedSplitPane);
+        nestedSplitPane.addTo(toSplitPanePaneRole(sourcePaneId), tabbedPane);
+        if (nestedSplitPane.getParent() !== this.splitPane || tabbedPane.getParent() !== nestedSplitPane) {
+            this.rollbackNestedSplitPane(nestedSplitPane, tabbedPane, sourcePaneId);
+            return null;
+        }
+
+        let group = nestedSplitPane.createTabbedPaneGroupAdjacentTo(tabbedPane, {
+            ...options,
+            orientation: orientation
+        });
+        if (group == null) {
+            this.rollbackNestedSplitPane(nestedSplitPane, tabbedPane, sourcePaneId);
+        }
+        return group;
+    }
+
+    rollbackNestedSplitPane(nestedSplitPane, tabbedPane, sourcePaneId) {
+        if (nestedSplitPane == null || tabbedPane == null) {
+            return false;
+        }
+
+        if (tabbedPane.getParent() === nestedSplitPane) {
+            this.splitPane.addTo(toSplitPanePaneRole(sourcePaneId), tabbedPane);
+        }
+        if (nestedSplitPane.getParent() === this.splitPane) {
+            this.splitPane.removeComponent(nestedSplitPane);
+        }
+        return true;
+    }
+
     resolveNewGroupAnchor(tabbedPane, options = {}) {
         let anchor = options != null && options.anchorTabbedPane instanceof TabbedPane
             ? options.anchorTabbedPane
@@ -350,7 +428,8 @@ export default class SplitPaneTabGroupController {
         let anchor = this.resolveNewGroupAnchor(tabbedPane, options);
         return descriptor != null
             && descriptor.disabled !== true
-            && anchor != null;
+            && anchor != null
+            && this.canCreateGroupAdjacentTo(anchor, options);
     }
 
     moveContextToNewGroup(tabbedPane, contextReference, options = {}) {
@@ -409,7 +488,8 @@ export default class SplitPaneTabGroupController {
         return descriptor != null
             && descriptor.disabled !== true
             && isHostedComponent(content)
-            && typeof content.createSplitView === "function";
+            && typeof content.createSplitView === "function"
+            && this.canCreateGroupAdjacentTo(tabbedPane, options);
     }
 
     splitContextView(tabbedPane, contextReference, options = {}) {
@@ -431,6 +511,9 @@ export default class SplitPaneTabGroupController {
         if (group == null) {
             return null;
         }
+        let targetSplitPane = typeof group.getParent === "function" && group.getParent() != null
+            ? group.getParent()
+            : this.splitPane;
 
         let targetContextId = this.resolveSplitContextId(group, contextId, options.contextId);
         let splitView = sourceContent.createSplitView({
@@ -439,7 +522,7 @@ export default class SplitPaneTabGroupController {
             sourceContextId: contextId,
             targetTabbedPane: group,
             targetContextId: targetContextId,
-            splitPane: this.splitPane,
+            splitPane: targetSplitPane,
             options: options
         });
         let openInput = createOpenContextInputFromSplitView(descriptor, splitView, {
