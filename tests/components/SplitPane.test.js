@@ -3,6 +3,7 @@
 import {describe, expect, it, vi} from "vitest";
 import SplitPane from "../../src/components/SplitPane.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
+import TopBar from "../../src/components/TopBar.js";
 import {
     TABBED_PANE_CLOSE_TAB,
     TABBED_PANE_INTENT_MESSAGE_DESCRIPTORS
@@ -361,7 +362,11 @@ describe("SplitPane", () => {
         });
         let workspace = new TabbedPane();
         let preview = new TabbedPane();
-        let hosted = new SplitPane();
+        let hosted = new TopBar();
+        let hostedContexts = [];
+        hosted.setActiveContext = vi.fn((context) => {
+            hostedContexts.push(context);
+        });
 
         workspace.openContext({
             contextId: "ctx-a",
@@ -422,6 +427,10 @@ describe("SplitPane", () => {
         expect(moved.group.getContextComponent("ctx-a")).toBe(hosted);
         expect(hosted.getParent()).toBe(moved.group);
         expect(preview.getParent()).toBe(splitPane);
+        let ctxAContexts = hostedContexts.filter((context) => context != null && context.tabId === "ctx-a");
+        expect(ctxAContexts.length).toBeGreaterThan(0);
+        expect(ctxAContexts.every((context) => context.descriptor != null &&
+            context.contextData.resourceUri === "dev://alpha.md")).toBe(true);
     });
 
     it("moves a tabbed pane context into a new group adjacent to another tab group", () => {
