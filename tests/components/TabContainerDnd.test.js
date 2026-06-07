@@ -478,6 +478,94 @@ describe("TabContainer DnD", () => {
         expect(alphaContent.getParent()).toBe(preview);
     });
 
+    it("moves tabs by DnD from an upper nested group into its lower sibling", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let alphaContent = new SplitPane();
+        let bravoContent = new SplitPane();
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            content: alphaContent,
+            select: false
+        });
+        workspace.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo",
+            content: bravoContent
+        });
+        workspace.openContext({
+            contextId: "ctx-charlie",
+            title: "Charlie",
+            select: false
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            orientation: "vertical",
+            position: "after"
+        });
+        let verticalSplitPane = splitPane.getPaneComponents("workspace")[0];
+        let lowerGroup = moved.group;
+        expect(verticalSplitPane).toBeInstanceOf(SplitPane);
+        expect(workspace.getParent()).toBe(verticalSplitPane);
+        expect(lowerGroup.getParent()).toBe(verticalSplitPane);
+
+        let program = new TabContainerDropZone();
+        let upperContainer = workspace.getTabContainer();
+        let lowerContainer = lowerGroup.getTabContainer();
+        let bravoTab = upperContainer.getTabById("ctx-bravo");
+        let upperRequestSpy = vi.spyOn(workspace, "requestMoveContextToAdjacentGroup");
+
+        expect(program.dropCondition(
+            bravoTab,
+            upperContainer,
+            0,
+            "tabs",
+            lowerContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+        expect(program.drop(
+            bravoTab,
+            upperContainer,
+            0,
+            "tabs",
+            lowerContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+
+        expect(upperRequestSpy).toHaveBeenCalledWith("ctx-bravo", {
+            index: 1,
+            paneId: "workspace-split",
+            select: true
+        });
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-charlie"
+        ]);
+        expect(lowerGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha",
+            "ctx-bravo"
+        ]);
+        expect(lowerGroup.getContextComponent("ctx-bravo")).toBe(bravoContent);
+        expect(bravoContent.getParent()).toBe(lowerGroup);
+    });
+
     it("drops a duplicate split sibling by closing the incoming context", () => {
         let splitPane = new SplitPane({
             panes: [{
@@ -640,6 +728,62 @@ describe("TabContainer DnD", () => {
         engine.unregister(targetContainer);
         workspace.getTabContainer().getTabs().forEach((tab) => engine.unregister(tab));
         targetContainer.getTabs().forEach((tab) => engine.unregister(tab));
+        splitPane.removeFromDocument();
+        document.body.innerHTML = "";
+    });
+
+    it("re-registers tab drag handles after a dom-preserved split group reparent", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let preservedContent = new SplitPane();
+        preservedContent.shouldPreserveDomOnReparent = () => true;
+
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            content: preservedContent,
+            select: false
+        });
+        workspace.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo"
+        });
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        document.body.appendChild(splitPane.getHtml().get());
+        splitPane.insertToDocument();
+
+        let bravoTab = workspace.getTabContainer().getTabById("ctx-bravo");
+        expect(bravoTab.draggableElement).toBe(document.getElementById(bravoTab.getId()));
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            orientation: "vertical",
+            position: "after"
+        });
+        let currentBravoElement = document.getElementById(bravoTab.getId());
+
+        expect(moved.group).toBeInstanceOf(TabbedPane);
+        expect(currentBravoElement).toBeInstanceOf(Element);
+        expect(bravoTab.draggableElement).toBe(currentBravoElement);
+        expect(bravoTab.draghandleElements.length).toBeGreaterThan(0);
+        expect(bravoTab.draghandleElements[0].isConnected).toBe(true);
+
+        let engine = splitPane.getUI().getDragEngine();
+        engine.unregisterFrame(splitPane);
+        engine.unregister(splitPane);
+        engine.unregister(workspace.getTabContainer());
+        workspace.getTabContainer().getTabs().forEach((tab) => engine.unregister(tab));
+        moved.group.getTabContainer().getTabs().forEach((tab) => engine.unregister(tab));
         splitPane.removeFromDocument();
         document.body.innerHTML = "";
     });

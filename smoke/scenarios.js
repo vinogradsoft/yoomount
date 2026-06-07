@@ -10993,6 +10993,563 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabDndCreatedNestedGroupTransferFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(
+            yoomount,
+            't10-real-dnd2-tab-dnd-created-nested-group-transfer-root'
+        );
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let currentStep = 0;
+        let completedSteps = 0;
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '860px', height: '520px'});
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo'
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-charlie',
+            title: 'Charlie',
+            select: false
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getWorkspaceDropzone() {
+            return typeof workspaceTabs.getRoleTarget === 'function'
+                ? workspaceTabs.getRoleTarget('editor')
+                : null;
+        }
+
+        function getNestedSplitPane() {
+            let candidate = splitPane.getPaneComponents('workspace')[0] || null;
+            return candidate instanceof yoomount.components.SplitPane ? candidate : null;
+        }
+
+        function getLowerGroup() {
+            let nestedSplitPane = getNestedSplitPane();
+            if (!(nestedSplitPane instanceof yoomount.components.SplitPane)) {
+                return null;
+            }
+            let paneIds = typeof nestedSplitPane.getPaneIds === 'function'
+                ? nestedSplitPane.getPaneIds()
+                : [];
+            for (let i = 0; i < paneIds.length; i++) {
+                if (paneIds[i] === 'workspace') {
+                    continue;
+                }
+                let candidate = nestedSplitPane.getPaneComponents(paneIds[i])[0] || null;
+                if (candidate instanceof yoomount.components.TabbedPane) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        function getRootPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getNestedPaneIds() {
+            let nestedSplitPane = getNestedSplitPane();
+            return nestedSplitPane != null && typeof nestedSplitPane.getPaneIds === 'function'
+                ? nestedSplitPane.getPaneIds()
+                : [];
+        }
+
+        function getGroupLabels() {
+            let lowerTabs = getLowerGroup();
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let lowerLabels = lowerTabs instanceof yoomount.components.TabbedPane
+                ? getSmokeTabDescriptors(lowerTabs).map(function (descriptor) {
+                    return 'lower:' + descriptor.label;
+                })
+                : [];
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return workspaceLabels.concat(lowerLabels, previewLabels);
+        }
+
+        function getCurrentElements() {
+            if (currentStep === 0) {
+                return {
+                    source: getTabDragHandleElement(workspaceTabs, 'ctx-alpha'),
+                    target: getWorkspaceDropzone(),
+                    dragendTarget: getTabElement(getLowerGroup(), 'ctx-alpha')
+                };
+            }
+
+            let lowerTabs = getLowerGroup();
+            return {
+                source: getTabDragHandleElement(workspaceTabs, 'ctx-bravo'),
+                target: getTabElement(lowerTabs, 'ctx-alpha'),
+                dragendTarget: getTabElement(lowerTabs, 'ctx-bravo')
+            };
+        }
+
+        let engine = getDnd2Engine(frame);
+
+        await waitFor(function () {
+            let source = getTabDragHandleElement(workspaceTabs, 'ctx-alpha');
+            let target = getWorkspaceDropzone();
+            return source instanceof Element &&
+                target instanceof Element &&
+                target.getAttribute('data-dnd-dropzone') === 'workspace-split' &&
+                getTabElement(workspaceTabs, 'ctx-alpha') instanceof Element &&
+                getTabElement(workspaceTabs, 'ctx-bravo') instanceof Element &&
+                getTabElement(workspaceTabs, 'ctx-alpha').getAttribute('draggable') === 'true' &&
+                engine != null;
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 dnd-created nested group transfer fixture'
+        });
+
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-dnd-created-nested-group-transfer',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-dnd-created-nested-group-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let nestedSplitPane = getNestedSplitPane();
+                let lowerTabs = getLowerGroup();
+                return {
+                    paneIds: getRootPaneIds(),
+                    nestedPaneIds: getNestedPaneIds(),
+                    workspaceParentOk: nestedSplitPane instanceof yoomount.components.SplitPane &&
+                        workspaceTabs.getParent() === nestedSplitPane,
+                    lowerParentOk: nestedSplitPane instanceof yoomount.components.SplitPane &&
+                        lowerTabs instanceof yoomount.components.TabbedPane &&
+                        lowerTabs.getParent() === nestedSplitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    sequentialCompletedSteps: completedSteps
+                };
+            },
+            cleanup() {
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(getLowerGroup());
+                clearTabbedPane(previewTabs);
+            }
+        });
+        fixture.useCdpDropSequence = true;
+        fixture.getStepCount = function () {
+            return 2;
+        };
+        fixture.completeStep = function () {
+            completedSteps++;
+            currentStep = Math.min(currentStep + 1, 1);
+            return true;
+        };
+        fixture.resolveTargetPoint = function (targetRect) {
+            return currentStep === 0
+                ? getDnd2AfterPoint(targetRect, 'vertical')
+                : getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture() {
+        let yoomount = await getYoomount();
+        await ensureSmokeBootstrap();
+
+        const SPLIT_TARGET = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        const WORKSPACE_TABS_TARGET = {
+            pluginId: 'WorkspaceTabs',
+            instanceId: 'workspaceTabs'
+        };
+        const PREVIEW_TABS_TARGET = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+        const ALPHA_CONTEXT_ID = 'dnd-runtime-alpha';
+        const BRAVO_CONTEXT_ID = 'dnd-runtime-bravo';
+        const CHARLIE_CONTEXT_ID = 'dnd-runtime-charlie';
+
+        let debug = await getDebugApi();
+        let frame = debug != null &&
+            debug.runtime != null &&
+            typeof debug.runtime.getFrame === 'function'
+            ? debug.runtime.getFrame()
+            : null;
+        let splitPane = (await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split')).component;
+        let workspaceTabs = (await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs')).component;
+        let previewTabs = (await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'preview tabs')).component;
+        let currentStep = 0;
+        let completedSteps = 0;
+        let lowerTabs = null;
+
+        function closeContextIfExists(group, contextId) {
+            if (group != null &&
+                typeof group.hasContext === 'function' &&
+                group.hasContext(contextId) &&
+                typeof group.closeContext === 'function') {
+                group.closeContext(contextId, {force: true});
+            }
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getWorkspaceDropzone() {
+            return typeof workspaceTabs.getRoleTarget === 'function'
+                ? workspaceTabs.getRoleTarget('editor')
+                : null;
+        }
+
+        function getPaneGroup(paneId) {
+            return splitPane != null && typeof splitPane.getPaneComponents === 'function'
+                ? splitPane.getPaneComponents(paneId)[0] || null
+                : null;
+        }
+
+        function getNestedSplitPane() {
+            let paneIds = splitPane != null && typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+            for (let i = 0; i < paneIds.length; i++) {
+                let candidate = getPaneGroup(paneIds[i]);
+                if (candidate instanceof yoomount.components.SplitPane &&
+                    typeof candidate.getChildComponents === 'function' &&
+                    candidate.getChildComponents().indexOf(workspaceTabs) !== -1) {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        function getLowerGroup() {
+            let nestedSplitPane = getNestedSplitPane();
+            if (!(nestedSplitPane instanceof yoomount.components.SplitPane)) {
+                return null;
+            }
+            let paneIds = typeof nestedSplitPane.getPaneIds === 'function'
+                ? nestedSplitPane.getPaneIds()
+                : [];
+            for (let i = 0; i < paneIds.length; i++) {
+                let candidate = nestedSplitPane.getPaneComponents(paneIds[i])[0] || null;
+                if (candidate instanceof yoomount.components.TabbedPane &&
+                    candidate !== workspaceTabs &&
+                    typeof candidate.hasContext === 'function' &&
+                    (candidate.hasContext(ALPHA_CONTEXT_ID) || candidate.hasContext(BRAVO_CONTEXT_ID))) {
+                    return candidate;
+                }
+            }
+            return lowerTabs;
+        }
+
+        function getRootPaneIds() {
+            return splitPane != null && typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getNestedPaneIds() {
+            let nestedSplitPane = getNestedSplitPane();
+            return nestedSplitPane != null && typeof nestedSplitPane.getPaneIds === 'function'
+                ? nestedSplitPane.getPaneIds()
+                : [];
+        }
+
+        function getRelevantGroupLabels() {
+            let targetGroup = getLowerGroup();
+            let labels = [];
+            if (typeof workspaceTabs.hasContext === 'function') {
+                [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
+                    if (workspaceTabs.hasContext(contextId)) {
+                        let descriptor = workspaceTabs.getContextDescriptorById(contextId);
+                        labels.push('workspace:' + descriptor.label);
+                    }
+                });
+            }
+            if (targetGroup instanceof yoomount.components.TabbedPane &&
+                typeof targetGroup.hasContext === 'function') {
+                [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
+                    if (targetGroup.hasContext(contextId)) {
+                        let descriptor = targetGroup.getContextDescriptorById(contextId);
+                        labels.push('lower:' + descriptor.label);
+                    }
+                });
+            }
+            if (previewTabs != null) {
+                labels.push('preview:present');
+            }
+            return labels;
+        }
+
+        function getCurrentElements() {
+            if (currentStep === 0) {
+                return {
+                    source: getTabDragHandleElement(workspaceTabs, ALPHA_CONTEXT_ID),
+                    target: getWorkspaceDropzone(),
+                    dragendTarget: getTabElement(getLowerGroup(), ALPHA_CONTEXT_ID)
+                };
+            }
+
+            lowerTabs = getLowerGroup();
+            return {
+                source: getTabDragHandleElement(workspaceTabs, BRAVO_CONTEXT_ID),
+                target: getTabElement(lowerTabs, ALPHA_CONTEXT_ID),
+                dragendTarget: getTabElement(lowerTabs, BRAVO_CONTEXT_ID)
+            };
+        }
+
+        function describeTabDndState(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            let root = getTabElement(tabbedPane, contextId);
+            let handle = getTabDragHandleElement(tabbedPane, contextId);
+            let rootRect = root instanceof Element ? getRectSnapshot(root) : null;
+            let handleRect = handle instanceof Element ? getRectSnapshot(handle) : null;
+            let point = handleRect != null
+                ? {
+                    x: handleRect.centerX,
+                    y: handleRect.centerY
+                }
+                : rootRect != null
+                    ? {
+                        x: rootRect.centerX,
+                        y: rootRect.centerY
+                    }
+                    : null;
+            let elementAtPoint = point != null
+                ? document.elementFromPoint(point.x, point.y)
+                : null;
+            let draghandleElements = tab != null && Array.isArray(tab.draghandleElements)
+                ? tab.draghandleElements
+                : [];
+
+            return {
+                contextId: contextId,
+                componentFound: tab != null,
+                componentId: tab != null && typeof tab.getId === 'function' ? tab.getId() : null,
+                rootId: root instanceof Element ? root.id : null,
+                rootConnected: root instanceof Element ? root.isConnected : false,
+                rootDraggable: root instanceof Element ? root.getAttribute('draggable') : null,
+                runtimeRootMatchesDom: tab != null && root instanceof Element ? tab.draggableElement === root : false,
+                runtimeRootConnected: tab != null && tab.draggableElement instanceof Element
+                    ? tab.draggableElement.isConnected
+                    : false,
+                handleConnected: handle instanceof Element ? handle.isConnected : false,
+                handleMatchesRuntime: draghandleElements.indexOf(handle) !== -1,
+                runtimeHandleCount: draghandleElements.length,
+                elementAtPointId: elementAtPoint instanceof Element ? elementAtPoint.id : null,
+                elementAtPointRole: elementAtPoint instanceof Element &&
+                    elementAtPoint.dataset != null &&
+                    typeof elementAtPoint.dataset.ymRole === 'string'
+                    ? elementAtPoint.dataset.ymRole
+                    : null,
+                elementAtPointInsideRoot: root instanceof Element &&
+                    elementAtPoint instanceof Element &&
+                    (elementAtPoint === root || root.contains(elementAtPoint)),
+                elementAtPointInsideHandle: handle instanceof Element &&
+                    elementAtPoint instanceof Element &&
+                    (elementAtPoint === handle || handle.contains(elementAtPoint))
+            };
+        }
+
+        function getRuntimeDndDiagnostics() {
+            return {
+                currentStep: currentStep,
+                currentDragged: engine != null &&
+                    engine.currentDragged != null &&
+                    typeof engine.currentDragged.getId === 'function'
+                    ? engine.currentDragged.getId()
+                    : null,
+                currentDataDragged: engine != null &&
+                    engine.currentDataDragged != null &&
+                    typeof engine.currentDataDragged.getId === 'function'
+                    ? engine.currentDataDragged.getId()
+                    : null,
+                dragHandleComponent: engine != null &&
+                    engine.dragHandleComponent != null &&
+                    typeof engine.dragHandleComponent.getId === 'function'
+                    ? engine.dragHandleComponent.getId()
+                    : null,
+                noDragComponent: engine != null &&
+                    engine.noDragComponent != null &&
+                    typeof engine.noDragComponent.getId === 'function'
+                    ? engine.noDragComponent.getId()
+                    : null,
+                alpha: describeTabDndState(workspaceTabs, ALPHA_CONTEXT_ID),
+                bravo: describeTabDndState(workspaceTabs, BRAVO_CONTEXT_ID),
+                lowerAlpha: describeTabDndState(getLowerGroup(), ALPHA_CONTEXT_ID),
+                lowerBravo: describeTabDndState(getLowerGroup(), BRAVO_CONTEXT_ID)
+            };
+        }
+
+        styleDnd2Frame(frame, {width: '1180px', height: '620px'});
+
+        [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
+            closeContextIfExists(workspaceTabs, contextId);
+        });
+        if (typeof workspaceTabs.openContext === 'function') {
+            workspaceTabs.openContext({
+                contextId: ALPHA_CONTEXT_ID,
+                title: 'Runtime Alpha',
+                content: new yoomount.components.TopBar(),
+                select: false
+            });
+            workspaceTabs.openContext({
+                contextId: BRAVO_CONTEXT_ID,
+                title: 'Runtime Bravo',
+                content: new yoomount.components.TopBar(),
+                select: false
+            });
+            workspaceTabs.openContext({
+                contextId: CHARLIE_CONTEXT_ID,
+                title: 'Runtime Charlie',
+                content: new yoomount.components.TopBar(),
+                select: true
+            });
+        }
+
+        let engine = frame != null && typeof frame.getUI === 'function' && frame.getUI() != null
+            ? frame.getUI().getDragEngine()
+            : null;
+
+        await waitFor(function () {
+            let source = getTabDragHandleElement(workspaceTabs, ALPHA_CONTEXT_ID);
+            let target = getWorkspaceDropzone();
+            return source instanceof Element &&
+                target instanceof Element &&
+                target.getAttribute('data-dnd-dropzone') === 'workspace-split' &&
+                getTabElement(workspaceTabs, ALPHA_CONTEXT_ID) instanceof Element &&
+                getTabElement(workspaceTabs, BRAVO_CONTEXT_ID) instanceof Element &&
+                getTabElement(workspaceTabs, ALPHA_CONTEXT_ID).getAttribute('draggable') === 'true' &&
+                engine != null;
+        }, {
+            timeoutMs: 8000,
+            label: 'real dnd2 runtime dnd-created nested group transfer fixture'
+        });
+
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer',
+            frame: null,
+            root: null,
+            engine: engine,
+            targetName: 'tab-runtime-dnd-created-nested-group-transfer/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getRelevantGroupLabels();
+            },
+            augmentReport() {
+                let nestedSplitPane = getNestedSplitPane();
+                let targetGroup = getLowerGroup();
+                return {
+                    paneIds: getRootPaneIds(),
+                    nestedPaneIds: getNestedPaneIds(),
+                    workspaceParentOk: nestedSplitPane instanceof yoomount.components.SplitPane &&
+                        workspaceTabs.getParent() === nestedSplitPane,
+                    lowerParentOk: nestedSplitPane instanceof yoomount.components.SplitPane &&
+                        targetGroup instanceof yoomount.components.TabbedPane &&
+                        targetGroup.getParent() === nestedSplitPane,
+                    previewParentOk: previewTabs != null,
+                    sequentialCompletedSteps: completedSteps,
+                    dndDiagnostics: getRuntimeDndDiagnostics()
+                };
+            },
+            cleanup() {
+                let targetGroup = getLowerGroup();
+                [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
+                    closeContextIfExists(workspaceTabs, contextId);
+                    closeContextIfExists(targetGroup, contextId);
+                });
+            }
+        });
+        fixture.useCdpDropSequence = true;
+        fixture.getStepCount = function () {
+            return 2;
+        };
+        fixture.completeStep = function () {
+            completedSteps++;
+            currentStep = Math.min(currentStep + 1, 1);
+            lowerTabs = getLowerGroup();
+            return true;
+        };
+        fixture.resolveTargetPoint = function (targetRect) {
+            return currentStep === 0
+                ? getDnd2AfterPoint(targetRect, 'vertical')
+                : getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabNestedWorkspaceSplitDropFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-nested-workspace-split-drop-root');
@@ -15029,6 +15586,8 @@
         't10-real-dnd2-tab-group-overflow-transfer-fixture': t10RealDnd2TabGroupOverflowTransferFixture,
         't10-real-dnd2-tab-new-group-transfer-fixture': t10RealDnd2TabNewGroupTransferFixture,
         't10-real-dnd2-tab-nested-group-transfer-fixture': t10RealDnd2TabNestedGroupTransferFixture,
+        't10-real-dnd2-tab-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabDndCreatedNestedGroupTransferFixture,
+        't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture,
         't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,

@@ -258,6 +258,7 @@ export default class ComponentUI {
     insertChild(component, child) {
         let role = child.getRole();
         let childHtml = child.getHtml();
+        let childWasDocumentInserted = child.isDocumentInserted();
 
         let parentEl = this.resolveInsertTarget(component, {role});
         if (component.isDocumentInserted()) {
@@ -265,6 +266,9 @@ export default class ComponentUI {
                 parentEl.append(childHtml);
             }
             child.insertToDocument();
+            if (childWasDocumentInserted) {
+                this.registerDndSubtree(child);
+            }
             return;
         }
 

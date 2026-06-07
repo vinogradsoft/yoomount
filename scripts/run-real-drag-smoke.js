@@ -596,6 +596,27 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedGroupTransferIntegrity: true
     },
+    't10-real-dnd2-tab-dnd-created-nested-group-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Charlie',
+            'lower:Alpha',
+            'lower:Bravo',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectNestedGroupTransferIntegrity: true
+    },
+    't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Runtime Charlie',
+            'lower:Runtime Alpha',
+            'lower:Runtime Bravo',
+            'preview:present'
+        ],
+        expectedPreviewIndex: 1,
+        expectNestedGroupTransferIntegrity: true
+    },
     't10-real-dnd2-tab-nested-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
@@ -1457,16 +1478,32 @@ async function runRealDragStep(client, scenario, geometry, stepIndex, stepCount)
 
     logStep('drag:mouse-started' + stepLabel);
 
-    let startReport = await waitFor(async function () {
-        let report = await evaluateValue(
+    let startReport;
+    try {
+        startReport = await waitFor(async function () {
+            let report = await evaluateValue(
+                client,
+                'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
+            );
+            return isStartReportReady(scenario, report) ? report : null;
+        }, {
+            timeoutMs: 2000,
+            label: 'real mouse-driven drag start' + stepLabel
+        });
+    } catch (error) {
+        let failedStartReport = await evaluateValue(
             client,
             'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
-        );
-        return isStartReportReady(scenario, report) ? report : null;
-    }, {
-        timeoutMs: 2000,
-        label: 'real mouse-driven drag start' + stepLabel
-    });
+        ).catch(function () {
+            return null;
+        });
+        logStep('drag:start-timeout' + stepLabel, {
+            step: stepIndex + 1,
+            stepCount: stepCount,
+            report: failedStartReport
+        });
+        throw error;
+    }
 
     logStep('drag:started', {
         step: stepIndex + 1,
