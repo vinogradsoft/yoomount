@@ -658,6 +658,16 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0,
         expectedPaneIds: ['workspace', 'workspace-split', 'preview']
     },
+    't10-real-dnd2-tab-workspace-vertical-split-transfer-fixture': {
+        expectedLabels: [
+            'workspace-split:Alpha',
+            'workspace-split:Bravo',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace-split', 'preview'],
+        expectWorkspaceParentRemoved: true
+    },
     't10-real-dnd2-tab-workspace-cross-group-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
