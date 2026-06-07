@@ -10825,12 +10825,17 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabWorkspaceSplitDropFixture() {
+    async function t10RealDnd2TabWorkspaceSplitDropFixture(options = {}) {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-workspace-split-drop-root');
+        let orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
+        let host = await createStandaloneFrameRoot(
+            yoomount,
+            options.rootId || 't10-real-dnd2-tab-workspace-split-drop-root'
+        );
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
+            orientation: orientation,
             panes: [
                 {
                     id: 'workspace',
@@ -10849,7 +10854,9 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDnd2Frame(frame, orientation === 'vertical'
+            ? {width: '520px', height: '520px'}
+            : {width: '860px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -10919,12 +10926,12 @@
 
         let engine = getDnd2Engine(frame);
         let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-workspace-split-drop',
+            type: options.type || 't10-real-dnd2-tab-workspace-split-drop',
             frame: frame,
             root: root,
             engine: engine,
-            targetName: 'tab-workspace-split/workspace',
-            direction: 'horizontal',
+            targetName: options.targetName || 'tab-workspace-split/workspace',
+            direction: orientation,
             getElements() {
                 let splitGroup = splitPane.getPaneComponents('workspace-split')[0];
                 return {
@@ -10958,10 +10965,19 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDnd2AfterPoint(targetRect, orientation);
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2TabWorkspaceVerticalSplitDropFixture() {
+        return t10RealDnd2TabWorkspaceSplitDropFixture({
+            orientation: 'vertical',
+            rootId: 't10-real-dnd2-tab-workspace-vertical-split-drop-root',
+            type: 't10-real-dnd2-tab-workspace-vertical-split-drop',
+            targetName: 'tab-workspace-vertical-split/workspace'
+        });
     }
 
     async function t10RealDnd2TabWorkspaceCrossGroupSplitDropFixture() {
@@ -11125,6 +11141,7 @@
         let workspaceTabs = new yoomount.components.TabbedPane();
         let previewTabs = new yoomount.components.TabbedPane();
         let completedSteps = 0;
+        let currentStep = 0;
 
         splitPane.addTo('workspace', workspaceTabs);
         splitPane.addTo('preview', previewTabs);
@@ -14661,6 +14678,7 @@
         't10-real-dnd2-tab-group-overflow-transfer-fixture': t10RealDnd2TabGroupOverflowTransferFixture,
         't10-real-dnd2-tab-new-group-transfer-fixture': t10RealDnd2TabNewGroupTransferFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
+        't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,
         't10-real-dnd2-tab-workspace-cross-group-split-drop-fixture': t10RealDnd2TabWorkspaceCrossGroupSplitDropFixture,
         't10-real-dnd2-tab-new-group-sequential-transfer-fixture': t10RealDnd2TabNewGroupSequentialTransferFixture,
         't10-real-dnd2-tab-split-clone-transfer-fixture': t10RealDnd2TabSplitCloneTransferFixture,

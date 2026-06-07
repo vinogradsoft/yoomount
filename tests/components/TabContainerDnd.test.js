@@ -820,6 +820,101 @@ describe("TabContainer DnD", () => {
         expect(element.getAttribute("data-ym-dnd-split-orientation")).toBe("vertical");
     });
 
+    it("uses the parent split pane orientation for workspace split drops", () => {
+        let splitPane = new SplitPane({
+            orientation: "vertical",
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-alpha", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-bravo", title: "Bravo"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let program = new TabbedPaneSplitDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-alpha");
+        let workspaceElement = workspace.getRoleTarget("editor");
+        let context = {dropzoneElement: workspaceElement};
+        setElementRect(workspaceElement, {
+            left: 0,
+            right: 500,
+            top: 0,
+            bottom: 400,
+            width: 500,
+            height: 400
+        });
+
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            context,
+            {clientX: 490, clientY: 200}
+        )).toBe(false);
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            context,
+            {clientX: 250, clientY: 390}
+        )).toBe(true);
+
+        expect(program.insertGhost(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            {},
+            0,
+            context,
+            {clientX: 250, clientY: 390}
+        )).toBe(true);
+        expect(workspaceElement.getAttribute("data-ym-dnd-split-position")).toBe("after");
+        expect(workspaceElement.getAttribute("data-ym-dnd-split-orientation")).toBe("vertical");
+
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            context,
+            {clientX: 250, clientY: 390}
+        )).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
+        let splitGroup = splitPane.getPaneComponents("workspace-split")[0];
+        expect(splitGroup).toBeInstanceOf(TabbedPane);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-bravo"
+        ]);
+        expect(splitGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha"
+        ]);
+    });
+
     it("exposes root TabbedPane context reorder by index", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.openContext({

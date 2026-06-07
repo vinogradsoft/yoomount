@@ -6,14 +6,26 @@ const SPLIT_POSITIONS = Object.freeze({
 });
 
 const SPLIT_ORIENTATIONS = Object.freeze({
+    AUTO: "auto",
     HORIZONTAL: "horizontal",
     VERTICAL: "vertical"
 });
 
+function normalizeFixedOrientation(value) {
+    if (value === SPLIT_ORIENTATIONS.VERTICAL) {
+        return SPLIT_ORIENTATIONS.VERTICAL;
+    }
+    if (value === SPLIT_ORIENTATIONS.HORIZONTAL) {
+        return SPLIT_ORIENTATIONS.HORIZONTAL;
+    }
+    return null;
+}
+
 function normalizeOrientation(value) {
-    return value === SPLIT_ORIENTATIONS.VERTICAL
-        ? SPLIT_ORIENTATIONS.VERTICAL
-        : SPLIT_ORIENTATIONS.HORIZONTAL;
+    if (value === SPLIT_ORIENTATIONS.AUTO) {
+        return SPLIT_ORIENTATIONS.AUTO;
+    }
+    return normalizeFixedOrientation(value) || SPLIT_ORIENTATIONS.AUTO;
 }
 
 function resolveContextId(tabContainer, draggableComponent) {
@@ -42,8 +54,8 @@ function resolveSourceTabbedPane(tabContainer) {
 
 export default class TabbedPaneSplitDropZone extends DropZoneProgram {
 
-    constructor({edgeRatio = 0.28, orientation = SPLIT_ORIENTATIONS.HORIZONTAL} = {}) {
-        super(0.3, normalizeOrientation(orientation));
+    constructor({edgeRatio = 0.28, orientation = SPLIT_ORIENTATIONS.AUTO} = {}) {
+        super(0.3, normalizeFixedOrientation(orientation) || SPLIT_ORIENTATIONS.HORIZONTAL);
         this.edgeRatio = Math.max(0.05, Math.min(0.45, Number(edgeRatio) || 0.28));
         this.orientation = normalizeOrientation(orientation);
     }
@@ -52,7 +64,21 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
         return ["Tab"];
     }
 
-    resolveSplitPosition(context, event) {
+    resolveSplitOrientation(toDropzoneComponent = null) {
+        if (this.orientation !== SPLIT_ORIENTATIONS.AUTO) {
+            return this.orientation;
+        }
+
+        let parent = toDropzoneComponent != null && typeof toDropzoneComponent.getParent === "function"
+            ? toDropzoneComponent.getParent()
+            : null;
+        let parentOrientation = parent != null && typeof parent.getOrientation === "function"
+            ? normalizeFixedOrientation(parent.getOrientation())
+            : null;
+        return parentOrientation || SPLIT_ORIENTATIONS.HORIZONTAL;
+    }
+
+    resolveSplitPosition(context, event, toDropzoneComponent = null) {
         let element = context != null ? context.dropzoneElement : null;
         if (!(element instanceof Element) || event == null) {
             return null;
@@ -63,7 +89,8 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
             return null;
         }
 
-        if (this.orientation === SPLIT_ORIENTATIONS.VERTICAL) {
+        let orientation = this.resolveSplitOrientation(toDropzoneComponent);
+        if (orientation === SPLIT_ORIENTATIONS.VERTICAL) {
             let topLimit = rect.top + rect.height * this.edgeRatio;
             let bottomLimit = rect.bottom - rect.height * this.edgeRatio;
             if (event.clientY <= topLimit) {
@@ -95,7 +122,7 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
     ) {
         let sourceTabbedPane = resolveSourceTabbedPane(fromDropzoneComponent);
         let contextId = resolveContextId(fromDropzoneComponent, draggableComponent);
-        let position = this.resolveSplitPosition(context, event);
+        let position = this.resolveSplitPosition(context, event, toDropzoneComponent);
         let sourceParent = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
             ? sourceTabbedPane.getParent()
             : null;
@@ -147,14 +174,14 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
         context,
         event
     ) {
-        let position = this.resolveSplitPosition(context, event);
+        let position = this.resolveSplitPosition(context, event, toDropzoneComponent);
         let element = context != null ? context.dropzoneElement : null;
         if (!(element instanceof Element) || position == null) {
             return false;
         }
 
         element.setAttribute("data-ym-dnd-split-position", position);
-        element.setAttribute("data-ym-dnd-split-orientation", this.orientation);
+        element.setAttribute("data-ym-dnd-split-orientation", this.resolveSplitOrientation(toDropzoneComponent));
         return true;
     }
 
@@ -201,7 +228,7 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
         }
 
         let contextId = resolveContextId(fromDropzoneComponent, draggableComponent);
-        let position = this.resolveSplitPosition(context, event);
+        let position = this.resolveSplitPosition(context, event, toDropzoneComponent);
         let sourceTabbedPane = resolveSourceTabbedPane(fromDropzoneComponent);
         if (sourceTabbedPane == null || typeof sourceTabbedPane.requestMoveContextToNewGroup !== "function") {
             return false;
