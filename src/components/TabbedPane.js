@@ -849,6 +849,7 @@ export default class TabbedPane extends Container {
         let source = options != null && typeof options === "object" ? options : {};
         let moved = parent.moveTabbedPaneContextToAdjacentGroup(this, contextId, {
             paneId: source.paneId,
+            targetTabbedPane: source.targetTabbedPane,
             index: source.index,
             position: source.position === "before" ? "before" : "after",
             select: source.select

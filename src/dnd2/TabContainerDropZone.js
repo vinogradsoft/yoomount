@@ -167,19 +167,31 @@ export default class TabContainerDropZone extends DropZoneProgram {
             return null;
         }
 
-        let splitPane = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
+        let sourceSplitPane = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
             ? sourceTabbedPane.getParent()
             : null;
-        let targetPaneId = this.resolveTabbedPanePaneId(targetTabbedPane, splitPane);
-        if (targetPaneId == null) {
+        let targetSplitPane = targetTabbedPane != null && typeof targetTabbedPane.getParent === "function"
+            ? targetTabbedPane.getParent()
+            : null;
+        let targetPaneId = this.resolveTabbedPanePaneId(targetTabbedPane, targetSplitPane || sourceSplitPane);
+        let crossSplitTransfer = sourceSplitPane != null
+            && targetSplitPane != null
+            && sourceSplitPane !== targetSplitPane;
+        if (targetPaneId == null && !crossSplitTransfer) {
             return null;
         }
 
-        return {
+        let options = {
             index: targetIndex,
-            paneId: targetPaneId,
             select: true
         };
+        if (targetPaneId != null) {
+            options.paneId = targetPaneId;
+        }
+        if (crossSplitTransfer) {
+            options.targetTabbedPane = targetTabbedPane;
+        }
+        return options;
     }
 
     isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent) {
@@ -207,7 +219,6 @@ export default class TabContainerDropZone extends DropZoneProgram {
         return sourceTabbedPane != null
             && targetTabbedPane != null
             && sourceTabbedPane !== targetTabbedPane
-            && targetTabbedPane.getParent() === sourceTabbedPane.getParent()
             && typeof sourceTabbedPane.getContextDescriptorById === "function"
             && sourceTabbedPane.getContextDescriptorById(contextId) != null
             && typeof targetTabbedPane.getContextDescriptorById === "function"

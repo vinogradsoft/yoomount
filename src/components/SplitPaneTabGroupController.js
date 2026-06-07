@@ -627,6 +627,15 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
+        let explicitTarget = options != null && options.targetTabbedPane instanceof TabbedPane
+            ? options.targetTabbedPane
+            : null;
+        if (explicitTarget != null) {
+            return explicitTarget !== tabbedPane && this.isSameSplitTree(tabbedPane, explicitTarget)
+                ? explicitTarget
+                : null;
+        }
+
         let sourcePaneId = this.resolvePaneId(tabbedPane);
         let paneIds = this.splitPane.getPaneIds();
         let sourcePaneIndex = paneIds.indexOf(sourcePaneId);
@@ -648,6 +657,33 @@ export default class SplitPaneTabGroupController {
         return groups.length === 1 && groups[0].getParent() === this.splitPane
             ? groups[0]
             : null;
+    }
+
+    isSplitPaneComponent(component) {
+        return component != null
+            && typeof component.getPaneIds === "function"
+            && typeof component.getPaneComponents === "function"
+            && typeof component.moveTabbedPaneContextToAdjacentGroup === "function";
+    }
+
+    resolveTopSplitPane(component) {
+        let cursor = component;
+        let topSplitPane = null;
+        while (cursor != null) {
+            if (this.isSplitPaneComponent(cursor)) {
+                topSplitPane = cursor;
+            }
+            cursor = typeof cursor.getParent === "function"
+                ? cursor.getParent()
+                : null;
+        }
+        return topSplitPane;
+    }
+
+    isSameSplitTree(sourceTabbedPane, targetTabbedPane) {
+        let sourceRoot = this.resolveTopSplitPane(sourceTabbedPane);
+        let targetRoot = this.resolveTopSplitPane(targetTabbedPane);
+        return sourceRoot != null && sourceRoot === targetRoot;
     }
 
     restoreDetachedGroup(tabbedPane, paneId, paneIndex, paneDescriptor = null) {

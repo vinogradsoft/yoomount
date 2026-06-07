@@ -352,6 +352,132 @@ describe("TabContainer DnD", () => {
         expect(hosted.getParent()).toBe(preview);
     });
 
+    it("moves tabs by DnD between root and nested split pane tab groups", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        let alphaContent = new SplitPane();
+        let notesContent = new SplitPane();
+        workspace.openContext({
+            contextId: "ctx-alpha",
+            title: "Alpha",
+            content: alphaContent,
+            select: false
+        });
+        workspace.openContext({
+            contextId: "ctx-bravo",
+            title: "Bravo"
+        });
+        preview.openContext({
+            contextId: "ctx-preview",
+            title: "Preview"
+        });
+        preview.openContext({
+            contextId: "ctx-notes",
+            title: "Notes",
+            content: notesContent,
+            select: false
+        });
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            orientation: "vertical",
+            position: "after"
+        });
+        let verticalSplitPane = splitPane.getPaneComponents("workspace")[0];
+        let lowerGroup = moved.group;
+        expect(verticalSplitPane).toBeInstanceOf(SplitPane);
+        expect(lowerGroup).toBeInstanceOf(TabbedPane);
+        expect(workspace.getParent()).toBe(verticalSplitPane);
+        expect(lowerGroup.getParent()).toBe(verticalSplitPane);
+        expect(preview.getParent()).toBe(splitPane);
+
+        let program = new TabContainerDropZone();
+        let previewContainer = preview.getTabContainer();
+        let lowerContainer = lowerGroup.getTabContainer();
+        let notesTab = previewContainer.getTabById("ctx-notes");
+        let previewRequestSpy = vi.spyOn(preview, "requestMoveContextToAdjacentGroup");
+
+        expect(program.dropCondition(
+            notesTab,
+            previewContainer,
+            1,
+            "tabs",
+            lowerContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+        expect(program.drop(
+            notesTab,
+            previewContainer,
+            1,
+            "tabs",
+            lowerContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+        expect(previewRequestSpy).toHaveBeenCalledWith("ctx-notes", {
+            index: 1,
+            paneId: "workspace-split",
+            select: true,
+            targetTabbedPane: lowerGroup
+        });
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview"
+        ]);
+        expect(lowerGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha",
+            "ctx-notes"
+        ]);
+        expect(lowerGroup.getContextComponent("ctx-notes")).toBe(notesContent);
+        expect(notesContent.getParent()).toBe(lowerGroup);
+
+        let alphaTab = lowerContainer.getTabById("ctx-alpha");
+        let lowerRequestSpy = vi.spyOn(lowerGroup, "requestMoveContextToAdjacentGroup");
+        expect(program.dropCondition(
+            alphaTab,
+            lowerContainer,
+            0,
+            "tabs",
+            previewContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+        expect(program.drop(
+            alphaTab,
+            lowerContainer,
+            0,
+            "tabs",
+            previewContainer,
+            1,
+            "tabs"
+        )).toBe(true);
+        expect(lowerRequestSpy).toHaveBeenCalledWith("ctx-alpha", {
+            index: 1,
+            paneId: "preview",
+            select: true,
+            targetTabbedPane: preview
+        });
+        expect(lowerGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-notes"
+        ]);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview",
+            "ctx-alpha"
+        ]);
+        expect(preview.getContextComponent("ctx-alpha")).toBe(alphaContent);
+        expect(alphaContent.getParent()).toBe(preview);
+    });
+
     it("drops a duplicate split sibling by closing the incoming context", () => {
         let splitPane = new SplitPane({
             panes: [{

@@ -585,6 +585,17 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 1
     },
+    't10-real-dnd2-tab-nested-group-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Bravo',
+            'lower:Alpha',
+            'lower:Notes',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectNestedGroupTransferIntegrity: true
+    },
     't10-real-dnd2-tab-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
@@ -834,6 +845,11 @@ function expectsDnd2PaneParentIntegrity(scenario) {
     return contract != null && contract.expectPaneParentIntegrity === true;
 }
 
+function expectsDnd2NestedGroupTransferIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNestedGroupTransferIntegrity === true;
+}
+
 function expectsDnd2NonEmptySourceTransferIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectNonEmptySourceTransferIntegrity === true;
@@ -1001,6 +1017,10 @@ function isSuccessfulResult(scenario, result) {
             report.afterDrop.workspaceParentRemoved === true;
         let paneParentIntegrityOk = !expectsDnd2PaneParentIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
+                report.afterDrop.previewParentOk === true);
+        let nestedGroupTransferIntegrityOk = !expectsDnd2NestedGroupTransferIntegrity(scenario) ||
+            (report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.lowerParentOk === true &&
                 report.afterDrop.previewParentOk === true);
         let nonEmptySourceTransferIntegrityOk = !expectsDnd2NonEmptySourceTransferIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
@@ -1280,6 +1300,7 @@ function isSuccessfulResult(scenario, result) {
             paneIdsOk &&
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
+            nestedGroupTransferIntegrityOk &&
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
             lastSourceEmptiedTargetTransferIntegrityOk &&
@@ -1586,9 +1607,12 @@ function compactStepReport(step) {
             overlay: step.finalReport.overlay,
             previewIndex: step.finalReport.previewIndex,
             paneIds: step.finalReport.paneIds,
+            nestedPaneIds: step.finalReport.nestedPaneIds,
             workspaceParentRemoved: step.finalReport.workspaceParentRemoved,
             leftParentOk: step.finalReport.leftParentOk,
+            lowerParentOk: step.finalReport.lowerParentOk,
             previewParentOk: step.finalReport.previewParentOk,
+            workspaceParentOk: step.finalReport.workspaceParentOk,
             sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps
         }
     };
@@ -1697,8 +1721,10 @@ async function runScenario(args, serverRef, scenario) {
                     movedOffsetLeft: finalReport.movedOffsetLeft,
                     tabGroupOverflowAnchorOk: finalReport.tabGroupOverflowAnchorOk,
                     paneIds: finalReport.paneIds,
+                    nestedPaneIds: finalReport.nestedPaneIds,
                     workspaceParentRemoved: finalReport.workspaceParentRemoved,
                     leftParentOk: finalReport.leftParentOk,
+                    lowerParentOk: finalReport.lowerParentOk,
                     previewParentOk: finalReport.previewParentOk,
                     workspaceParentOk: finalReport.workspaceParentOk,
                     targetClosedBeforeDrag: finalReport.targetClosedBeforeDrag,
