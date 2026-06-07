@@ -618,6 +618,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectSingleOverflowTriggerPerGroup: true
     },
+    't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': {
+        expectedLabels: [
+            'workspace:Runtime Charlie',
+            'workspace:Runtime Alpha',
+            'lower:Runtime Bravo',
+            'preview:present'
+        ],
+        expectedPreviewIndex: 2,
+        expectNestedGroupTransferIntegrity: true,
+        expectSingleOverflowTriggerPerGroup: true
+    },
     't10-real-dnd2-tab-nested-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',

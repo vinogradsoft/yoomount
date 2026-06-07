@@ -11205,7 +11205,9 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture() {
+    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture(options) {
+        let fixtureOptions = options != null && typeof options === 'object' ? options : {};
+        let roundtrip = fixtureOptions.roundtrip === true;
         let yoomount = await getYoomount();
         await ensureSmokeBootstrap();
 
@@ -11326,27 +11328,28 @@
         function getRelevantGroupLabels() {
             let targetGroup = getLowerGroup();
             let labels = [];
-            if (typeof workspaceTabs.hasContext === 'function') {
-                [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
-                    if (workspaceTabs.hasContext(contextId)) {
-                        let descriptor = workspaceTabs.getContextDescriptorById(contextId);
-                        labels.push('workspace:' + descriptor.label);
-                    }
-                });
-            }
-            if (targetGroup instanceof yoomount.components.TabbedPane &&
-                typeof targetGroup.hasContext === 'function') {
-                [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
-                    if (targetGroup.hasContext(contextId)) {
-                        let descriptor = targetGroup.getContextDescriptorById(contextId);
-                        labels.push('lower:' + descriptor.label);
-                    }
-                });
-            }
+            let relevantContextIds = [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID];
+            collectRelevantGroupLabels(workspaceTabs, 'workspace', relevantContextIds, labels);
+            collectRelevantGroupLabels(targetGroup, 'lower', relevantContextIds, labels);
             if (previewTabs != null) {
                 labels.push('preview:present');
             }
             return labels;
+        }
+
+        function collectRelevantGroupLabels(tabbedPane, prefix, contextIds, labels) {
+            if (!(tabbedPane instanceof yoomount.components.TabbedPane)) {
+                return;
+            }
+
+            let descriptors = getSmokeTabDescriptors(tabbedPane);
+            for (let i = 0; i < descriptors.length; i++) {
+                let descriptor = descriptors[i];
+                if (descriptor == null || contextIds.indexOf(descriptor.contextId) === -1) {
+                    continue;
+                }
+                labels.push(prefix + ':' + descriptor.label);
+            }
         }
 
         function getCurrentElements() {
@@ -11355,6 +11358,15 @@
                     source: getTabDragHandleElement(workspaceTabs, ALPHA_CONTEXT_ID),
                     target: getWorkspaceDropzone(),
                     dragendTarget: getTabElement(getLowerGroup(), ALPHA_CONTEXT_ID)
+                };
+            }
+
+            if (roundtrip && currentStep === 2) {
+                lowerTabs = getLowerGroup();
+                return {
+                    source: getTabDragHandleElement(lowerTabs, ALPHA_CONTEXT_ID),
+                    target: getTabElement(workspaceTabs, CHARLIE_CONTEXT_ID),
+                    dragendTarget: getTabElement(workspaceTabs, ALPHA_CONTEXT_ID)
                 };
             }
 
@@ -11534,11 +11546,11 @@
         });
 
         let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer',
+            type: fixtureOptions.type || 't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer',
             frame: null,
             root: null,
             engine: engine,
-            targetName: 'tab-runtime-dnd-created-nested-group-transfer/tabs',
+            targetName: fixtureOptions.targetName || 'tab-runtime-dnd-created-nested-group-transfer/tabs',
             direction: 'horizontal',
             getElements() {
                 return getCurrentElements();
@@ -11575,11 +11587,11 @@
         });
         fixture.useCdpDropSequence = true;
         fixture.getStepCount = function () {
-            return 2;
+            return roundtrip ? 3 : 2;
         };
         fixture.completeStep = function () {
             completedSteps++;
-            currentStep = Math.min(currentStep + 1, 1);
+            currentStep = Math.min(currentStep + 1, roundtrip ? 2 : 1);
             lowerTabs = getLowerGroup();
             return true;
         };
@@ -11590,6 +11602,14 @@
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture() {
+        return t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture({
+            roundtrip: true,
+            type: 't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip',
+            targetName: 'tab-runtime-dnd-created-nested-group-roundtrip/tabs'
+        });
     }
 
     async function t10RealDnd2TabNestedWorkspaceSplitDropFixture() {
@@ -15630,6 +15650,7 @@
         't10-real-dnd2-tab-nested-group-transfer-fixture': t10RealDnd2TabNestedGroupTransferFixture,
         't10-real-dnd2-tab-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabDndCreatedNestedGroupTransferFixture,
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture,
+        't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture,
         't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,
