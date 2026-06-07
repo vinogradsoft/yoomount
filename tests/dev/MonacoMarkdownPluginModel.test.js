@@ -192,6 +192,18 @@ function createMonacoCanceledError() {
     return error;
 }
 
+function createBundledMonacoCanceledError() {
+    let error = new Error("Canceled");
+    error.name = "Canceled";
+    error.stack = [
+        "Canceled: Canceled",
+        "    at va.cancel (http://127.0.0.1:35943/dist/dev-monaco-plugin.js:2:527591)",
+        "    at va.dispose (http://127.0.0.1:35943/dist/dev-monaco-plugin.js:2:527702)",
+        "    at d_e.dispose (http://127.0.0.1:35943/dist/dev-monaco-plugin.js:2:3858886)"
+    ].join("\n");
+    return error;
+}
+
 describe("MonacoMarkdownPlugin shared model lifecycle", () => {
 
     beforeEach(() => {
@@ -445,8 +457,22 @@ describe("MonacoMarkdownPlugin shared model lifecycle", () => {
         let event = createCancelableWindowEvent("unhandledrejection", {
             reason: createMonacoCanceledError()
         });
+        let bundledEvent = createCancelableWindowEvent("unhandledrejection", {
+            reason: createBundledMonacoCanceledError()
+        });
+        let genericCanceledError = new Error("Canceled");
+        genericCanceledError.name = "Canceled";
+        genericCanceledError.stack = [
+            "Canceled: Canceled",
+            "    at userland (http://127.0.0.1:35943/dist/dev-monaco-plugin.js:2:10)"
+        ].join("\n");
+        let genericEvent = createCancelableWindowEvent("unhandledrejection", {
+            reason: genericCanceledError
+        });
 
         expect(window.dispatchEvent(event)).toBe(false);
+        expect(window.dispatchEvent(bundledEvent)).toBe(false);
+        expect(window.dispatchEvent(genericEvent)).toBe(true);
 
         plugin.offEventListeners();
     });

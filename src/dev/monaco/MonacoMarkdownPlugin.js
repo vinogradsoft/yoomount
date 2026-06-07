@@ -131,11 +131,18 @@ function isLikelyMonacoCancellationSource(error = null) {
     return stack.indexOf("monaco-editor") !== -1 ||
         stack.indexOf("/vs/base/common/async") !== -1 ||
         stack.indexOf("Delayer.cancel") !== -1 ||
-        stack.indexOf("wordHighlighter") !== -1;
+        stack.indexOf("wordHighlighter") !== -1 ||
+        isLikelyBundledMonacoCancellationSource(stack);
 }
 
 function isMonacoCancellationError(error = null) {
     return isCancellationError(error);
+}
+
+function isLikelyBundledMonacoCancellationSource(stack = "") {
+    return stack.indexOf("dev-monaco-plugin.js") !== -1 &&
+        stack.indexOf(".cancel") !== -1 &&
+        stack.indexOf(".dispose") !== -1;
 }
 
 function preventMonacoCancellationEvent(event) {

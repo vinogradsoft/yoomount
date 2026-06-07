@@ -244,6 +244,8 @@ class CdpClient {
         this.id = 0;
         this.pending = new Map();
         this.eventWaiters = new Map();
+        this.runtimeExceptions = [];
+        this.consoleErrors = [];
     }
 
     connect() {
@@ -297,6 +299,15 @@ class CdpClient {
             }
             pending.resolve(payload.result || {});
             return;
+        }
+
+        if (payload.method === 'Runtime.exceptionThrown') {
+            this.runtimeExceptions.push(payload.params || {});
+        }
+        if (payload.method === 'Runtime.consoleAPICalled' &&
+            payload.params != null &&
+            payload.params.type === 'error') {
+            this.consoleErrors.push(payload.params || {});
         }
 
         let waiters = this.eventWaiters.get(payload.method);
@@ -365,6 +376,73 @@ class CdpClient {
             }, timeoutMs);
         });
     }
+}
+
+function summarizeRuntimeException(params = {}) {
+    let details = params.exceptionDetails != null && typeof params.exceptionDetails === 'object'
+        ? params.exceptionDetails
+        : {};
+    let exception = details.exception != null && typeof details.exception === 'object'
+        ? details.exception
+        : {};
+    return {
+        text: typeof details.text === 'string' ? details.text : null,
+        description: typeof exception.description === 'string'
+            ? exception.description
+            : (typeof exception.value === 'string' ? exception.value : null),
+        url: typeof details.url === 'string' ? details.url : null,
+        lineNumber: Number.isInteger(details.lineNumber) ? details.lineNumber : null,
+        columnNumber: Number.isInteger(details.columnNumber) ? details.columnNumber : null
+    };
+}
+
+function summarizeConsoleError(params = {}) {
+    let args = Array.isArray(params.args) ? params.args : [];
+    return {
+        type: typeof params.type === 'string' ? params.type : null,
+        text: args.map(function (arg) {
+            if (arg == null || typeof arg !== 'object') {
+                return '';
+            }
+            if (typeof arg.value === 'string') {
+                return arg.value;
+            }
+            if (typeof arg.description === 'string') {
+                return arg.description;
+            }
+            return '';
+        }).filter(function (value) {
+            return value.length > 0;
+        }).join(' ')
+    };
+}
+
+function summarizeRuntimeExceptions(items) {
+    return Array.isArray(items) ? items.map(summarizeRuntimeException) : [];
+}
+
+function isSuppressedMonacoCancellationRuntimeException(item = {}) {
+    let text = typeof item.text === 'string' ? item.text : '';
+    let description = typeof item.description === 'string' ? item.description : '';
+    let url = typeof item.url === 'string' ? item.url : '';
+    return text === 'Uncaught (in promise)' &&
+        description.indexOf('Canceled: Canceled') !== -1 &&
+        description.indexOf('.cancel') !== -1 &&
+        description.indexOf('.dispose') !== -1 &&
+        (url.indexOf('/dist/dev-monaco-plugin.js') !== -1 ||
+            description.indexOf('/dist/dev-monaco-plugin.js') !== -1);
+}
+
+function filterUnexpectedRuntimeExceptions(items) {
+    return Array.isArray(items)
+        ? items.filter(function (item) {
+            return !isSuppressedMonacoCancellationRuntimeException(item);
+        })
+        : [];
+}
+
+function summarizeConsoleErrors(items) {
+    return Array.isArray(items) ? items.map(summarizeConsoleError) : [];
 }
 
 async function evaluateValue(client, expression) {
@@ -570,6 +648,30 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'workspace-split', 'preview'],
         expectSplitCloneNonEmptySourceIntegrity: true
     },
+    't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': {
+        expectedLabels: [
+            'left:Bravo',
+            'left-split:Alpha',
+            'workspace:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['left', 'left-split', 'workspace', 'preview'],
+        expectSplitCloneRoundtripNewGroupIntegrity: true
+    },
+    't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': {
+        expectedLabels: [
+            'left:Bravo',
+            'left-split:Markdown',
+            'start:Markdown',
+            'end:Preview',
+            'end:Notes'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['left', 'left-split', 'start', 'end'],
+        expectMonacoSplitCloneRoundtripNewGroupIntegrity: true,
+        expectNoUnexpectedRuntimeExceptions: true
+    },
     't10-real-dnd2-tab-return-split-clone-to-source-fixture': {
         expectedLabels: [
             'workspace:ctx-alpha:Alpha',
@@ -744,6 +846,21 @@ function expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) {
 function expectsDnd2SplitCloneNonEmptySourceIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneNonEmptySourceIntegrity === true;
+}
+
+function expectsDnd2SplitCloneRoundtripNewGroupIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectSplitCloneRoundtripNewGroupIntegrity === true;
+}
+
+function expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectMonacoSplitCloneRoundtripNewGroupIntegrity === true;
+}
+
+function expectsNoUnexpectedRuntimeExceptions(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNoUnexpectedRuntimeExceptions === true;
 }
 
 function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
@@ -965,6 +1082,76 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.splitContentRemoveCount === 0 &&
                 report.afterDrop.splitHostInsertCount === 0 &&
                 report.afterDrop.splitHostRemoveCount === 0);
+        let splitCloneRoundtripNewGroupIntegrityOk = !expectsDnd2SplitCloneRoundtripNewGroupIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.leftParentOk === true &&
+                report.afterDrop.leftSplitParentOk === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.splitGroupRemoved === true &&
+                report.afterDrop.splitCloneRoundtripCompletedSteps === 2 &&
+                report.afterDrop.splitContentMovedToNewGroup === true &&
+                report.afterDrop.splitContentElementPreserved === true &&
+                report.afterDrop.splitHostElementPreserved === true &&
+                report.afterDrop.splitHostStillNested === true &&
+                report.afterDrop.splitContentConnected === true &&
+                report.afterDrop.splitHostConnected === true &&
+                report.afterDrop.splitContentInsertCount === 0 &&
+                report.afterDrop.splitContentRemoveCount === 0 &&
+                report.afterDrop.splitHostInsertCount === 0 &&
+                report.afterDrop.splitHostRemoveCount === 0);
+        let monacoSplitCloneRoundtripNewGroupIntegrityOk = !expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.leftParentOk === true &&
+                report.afterDrop.leftSplitParentOk === true &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.monacoSplitCloneRoundtripCompletedSteps === 2 &&
+                report.afterDrop.monacoSplitGroupRemoved === true &&
+                report.afterDrop.monacoSplitContentMovedToNewGroup === true &&
+                report.afterDrop.monacoSplitContentElementPreserved === true &&
+                report.afterDrop.monacoSplitHostElementPreserved === true &&
+                report.afterDrop.monacoSplitPluginMounted === true &&
+                report.afterDrop.monacoSplitPluginElementPreserved === true &&
+                report.afterDrop.monacoSplitPluginModelPreserved === true &&
+                report.afterDrop.monacoSplitPluginModelAlive === true &&
+                report.afterDrop.monacoSplitPluginUnmountCount === 0 &&
+                report.afterDrop.monacoSplitContentConnected === true &&
+                report.afterDrop.monacoSplitHostConnected === true &&
+                report.afterDrop.monacoSplitContentInsertCount === 0 &&
+                report.afterDrop.monacoSplitContentRemoveCount === 0 &&
+                report.afterDrop.monacoSplitHostInsertCount === 0 &&
+                report.afterDrop.monacoSplitHostRemoveCount === 0);
         let returnSplitCloneCloseIntegrityOk = !expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -1022,6 +1209,8 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.sourceContentDetached === true &&
                 report.afterDrop.sourceContentDisconnected === true &&
                 report.afterDrop.sourceHostDisconnected === true);
+        let runtimeExceptionsOk = !expectsNoUnexpectedRuntimeExceptions(scenario) ||
+            report.unexpectedRuntimeExceptionCount === 0;
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
@@ -1035,9 +1224,12 @@ function isSuccessfulResult(scenario, result) {
             splitCloneHostIntegrityOk &&
             duplicateSplitCloneHostIntegrityOk &&
             splitCloneNonEmptySourceIntegrityOk &&
+            splitCloneRoundtripNewGroupIntegrityOk &&
+            monacoSplitCloneRoundtripNewGroupIntegrityOk &&
             returnSplitCloneCloseIntegrityOk &&
             originalToSplitCloneCloseIntegrityOk &&
             originalToSplitCloneRemoveSourceIntegrityOk &&
+            runtimeExceptionsOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -1374,10 +1566,20 @@ async function runScenario(args, serverRef, scenario) {
         let hoverReport = run.hoverReport;
         let finalReport = run.finalReport;
         let dragData = run.drag && run.drag.data ? run.drag.data : {};
+        let runtimeExceptions = summarizeRuntimeExceptions(client.runtimeExceptions);
+        let unexpectedRuntimeExceptions = filterUnexpectedRuntimeExceptions(runtimeExceptions);
+        let consoleErrors = summarizeConsoleErrors(client.consoleErrors);
         let result = {
             scenario: scenario,
             ok: false,
             report: {
+                runtimeExceptionCount: runtimeExceptions.length,
+                runtimeExceptions: runtimeExceptions,
+                unexpectedRuntimeExceptionCount: unexpectedRuntimeExceptions.length,
+                unexpectedRuntimeExceptions: unexpectedRuntimeExceptions,
+                suppressedRuntimeExceptionCount: runtimeExceptions.length - unexpectedRuntimeExceptions.length,
+                consoleErrorCount: consoleErrors.length,
+                consoleErrors: consoleErrors,
                 mouseStarted: !!(startReport && startReport.body && startReport.body.active === true),
                 intercepted: !!run.drag,
                 interceptedItems: Array.isArray(dragData.items) ? dragData.items.length : 0,
@@ -1430,9 +1632,12 @@ async function runScenario(args, serverRef, scenario) {
                     leftAnchorParentAfterClose: finalReport.leftAnchorParentAfterClose,
                     leftAnchorStillInPane: finalReport.leftAnchorStillInPane,
                     splitGroupParentOk: finalReport.splitGroupParentOk,
+                    leftSplitParentOk: finalReport.leftSplitParentOk,
                     splitSiblingStillInSource: finalReport.splitSiblingStillInSource,
                     splitGroupRemoved: finalReport.splitGroupRemoved,
+                    splitCloneRoundtripCompletedSteps: finalReport.splitCloneRoundtripCompletedSteps,
                     splitContentMovedToPreview: finalReport.splitContentMovedToPreview,
+                    splitContentMovedToNewGroup: finalReport.splitContentMovedToNewGroup,
                     splitContentElementPreserved: finalReport.splitContentElementPreserved,
                     splitHostElementPreserved: finalReport.splitHostElementPreserved,
                     splitHostStillNested: finalReport.splitHostStillNested,
@@ -1442,6 +1647,22 @@ async function runScenario(args, serverRef, scenario) {
                     splitContentRemoveCount: finalReport.splitContentRemoveCount,
                     splitHostInsertCount: finalReport.splitHostInsertCount,
                     splitHostRemoveCount: finalReport.splitHostRemoveCount,
+                    monacoSplitCloneRoundtripCompletedSteps: finalReport.monacoSplitCloneRoundtripCompletedSteps,
+                    monacoSplitGroupRemoved: finalReport.monacoSplitGroupRemoved,
+                    monacoSplitContentMovedToNewGroup: finalReport.monacoSplitContentMovedToNewGroup,
+                    monacoSplitContentElementPreserved: finalReport.monacoSplitContentElementPreserved,
+                    monacoSplitHostElementPreserved: finalReport.monacoSplitHostElementPreserved,
+                    monacoSplitPluginMounted: finalReport.monacoSplitPluginMounted,
+                    monacoSplitPluginElementPreserved: finalReport.monacoSplitPluginElementPreserved,
+                    monacoSplitPluginModelPreserved: finalReport.monacoSplitPluginModelPreserved,
+                    monacoSplitPluginModelAlive: finalReport.monacoSplitPluginModelAlive,
+                    monacoSplitPluginUnmountCount: finalReport.monacoSplitPluginUnmountCount,
+                    monacoSplitContentConnected: finalReport.monacoSplitContentConnected,
+                    monacoSplitHostConnected: finalReport.monacoSplitHostConnected,
+                    monacoSplitContentInsertCount: finalReport.monacoSplitContentInsertCount,
+                    monacoSplitContentRemoveCount: finalReport.monacoSplitContentRemoveCount,
+                    monacoSplitHostInsertCount: finalReport.monacoSplitHostInsertCount,
+                    monacoSplitHostRemoveCount: finalReport.monacoSplitHostRemoveCount,
                     incomingSplitContextClosed: finalReport.incomingSplitContextClosed,
                     previewAlphaContextCount: finalReport.previewAlphaContextCount,
                     existingSplitStillInPreview: finalReport.existingSplitStillInPreview,

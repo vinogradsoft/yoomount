@@ -11904,6 +11904,612 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabSplitCloneTransferThenNewGroupFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-split-clone-transfer-then-new-group-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+        let sourceEditorShell = new yoomount.components.EditorShell();
+        let sourceHost = new yoomount.components.ExternalPluginHost();
+        let splitEditorShell = new yoomount.components.EditorShell();
+        let splitHost = new yoomount.components.ExternalPluginHost();
+        let splitContentElement = null;
+        let splitHostElement = null;
+        let splitContentInsertCount = 0;
+        let splitContentRemoveCount = 0;
+        let splitHostInsertCount = 0;
+        let splitHostRemoveCount = 0;
+        let currentStep = 0;
+        let completedSteps = 0;
+
+        sourceEditorShell.addTo('editor', sourceHost);
+        splitEditorShell.addTo('editor', splitHost);
+        sourceEditorShell.createSplitView = function (options = {}) {
+            return {
+                content: splitEditorShell,
+                contextId: typeof options.targetContextId === 'string'
+                    ? options.targetContextId
+                    : 'ctx-alpha-split',
+                title: 'Alpha',
+                contextData: {
+                    resourceUri: 'dev://smoke/split-alpha-roundtrip.md',
+                    language: 'markdown'
+                }
+            };
+        };
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            contextData: {
+                resourceUri: 'dev://smoke/split-alpha-roundtrip.md',
+                language: 'markdown'
+            },
+            content: sourceEditorShell
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo',
+            select: false
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '940px', height: '280px'});
+
+        let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
+            paneId: 'workspace-split',
+            position: 'after',
+            contextId: 'ctx-alpha-split'
+        });
+        let splitGroup = splitRequested === true
+            ? splitPane.getPaneComponents('workspace-split')[0] || null
+            : null;
+        let movedToLeft = splitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, 'ctx-bravo', {
+            paneId: 'left',
+            position: 'before'
+        });
+        let leftTabs = movedToLeft != null ? movedToLeft.group : null;
+        if (splitGroup != null) {
+            splitContentElement = splitEditorShell.getHtml().get();
+            splitHostElement = splitHost.getHtml().get();
+            splitEditorShell.addDocumentChangedListener({
+                insert() {
+                    splitContentInsertCount++;
+                },
+                remove() {
+                    splitContentRemoveCount++;
+                }
+            });
+            splitHost.addDocumentChangedListener({
+                insert() {
+                    splitHostInsertCount++;
+                },
+                remove() {
+                    splitHostRemoveCount++;
+                }
+            });
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getLeftSplitGroup() {
+            return splitPane.getPaneComponents('left-split')[0] || null;
+        }
+
+        function getGroupLabels() {
+            let leftLabels = leftTabs != null && leftTabs.getParent() === splitPane
+                ? getSmokeTabDescriptors(leftTabs).map(function (descriptor) {
+                    return 'left:' + descriptor.label;
+                })
+                : [];
+            let leftSplitGroup = getLeftSplitGroup();
+            let leftSplitLabels = leftSplitGroup instanceof yoomount.components.TabbedPane
+                ? getSmokeTabDescriptors(leftSplitGroup).map(function (descriptor) {
+                    return 'left-split:' + descriptor.label;
+                })
+                : [];
+            let workspaceLabels = workspaceTabs.getParent() === splitPane
+                ? getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                    return 'workspace:' + descriptor.label;
+                })
+                : [];
+            let splitLabels = splitGroup != null && splitGroup.getParent() === splitPane
+                ? getSmokeTabDescriptors(splitGroup).map(function (descriptor) {
+                    return 'split:' + descriptor.label;
+                })
+                : [];
+            let previewLabels = previewTabs.getParent() === splitPane
+                ? getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                    return 'preview:' + descriptor.label;
+                })
+                : [];
+            return leftLabels.concat(leftSplitLabels, workspaceLabels, splitLabels, previewLabels);
+        }
+
+        function getCurrentElements() {
+            if (currentStep === 0) {
+                return {
+                    source: getTabElement(splitGroup, 'ctx-alpha-split'),
+                    target: getTabElement(leftTabs, 'ctx-bravo'),
+                    dragendTarget: getTabElement(leftTabs, 'ctx-alpha-split')
+                };
+            }
+
+            let leftSplitGroup = getLeftSplitGroup();
+            return {
+                source: getTabElement(leftTabs, 'ctx-alpha-split'),
+                target: leftTabs != null && typeof leftTabs.getRoleTarget === 'function'
+                    ? leftTabs.getRoleTarget('editor')
+                    : null,
+                dragendTarget: leftSplitGroup instanceof yoomount.components.TabbedPane
+                    ? getTabElement(leftSplitGroup, 'ctx-alpha-split')
+                    : getTabElement(leftTabs, 'ctx-alpha-split')
+            };
+        }
+
+        await waitFor(function () {
+            let source = getTabElement(splitGroup, 'ctx-alpha-split');
+            let target = getTabElement(leftTabs, 'ctx-bravo');
+            return splitRequested === true &&
+                splitGroup instanceof yoomount.components.TabbedPane &&
+                leftTabs instanceof yoomount.components.TabbedPane &&
+                source instanceof Element &&
+                target instanceof Element &&
+                source.getAttribute('draggable') === 'true' &&
+                splitContentElement instanceof Element &&
+                splitHostElement instanceof Element &&
+                splitContentElement.contains(splitHostElement) &&
+                splitHostElement.isConnected === true &&
+                getPaneIds().join(',') === 'left,workspace,workspace-split,preview';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab split clone transfer then new group fixture'
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-split-clone-transfer-then-new-group',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-split-clone-transfer-then-new-group/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let leftSplitGroup = getLeftSplitGroup();
+                let movedContent = leftSplitGroup instanceof yoomount.components.TabbedPane &&
+                    typeof leftSplitGroup.getContextComponent === 'function'
+                    ? leftSplitGroup.getContextComponent('ctx-alpha-split')
+                    : null;
+                return {
+                    paneIds: getPaneIds(),
+                    leftParentOk: leftTabs != null && leftTabs.getParent() === splitPane,
+                    leftSplitParentOk: leftSplitGroup instanceof yoomount.components.TabbedPane &&
+                        leftSplitGroup.getParent() === splitPane,
+                    workspaceParentOk: workspaceTabs.getParent() === splitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    splitGroupRemoved: splitGroup != null && splitGroup.getParent() == null,
+                    splitCloneRoundtripCompletedSteps: completedSteps,
+                    splitContentMovedToNewGroup: movedContent === splitEditorShell,
+                    splitContentElementPreserved: splitEditorShell.getHtml().get() === splitContentElement,
+                    splitHostElementPreserved: splitHost.getHtml().get() === splitHostElement,
+                    splitHostStillNested: splitContentElement instanceof Element &&
+                        splitHostElement instanceof Element &&
+                        splitContentElement.contains(splitHostElement),
+                    splitContentConnected: splitContentElement instanceof Element &&
+                        splitContentElement.isConnected === true,
+                    splitHostConnected: splitHostElement instanceof Element &&
+                        splitHostElement.isConnected === true,
+                    splitContentInsertCount: splitContentInsertCount,
+                    splitContentRemoveCount: splitContentRemoveCount,
+                    splitHostInsertCount: splitHostInsertCount,
+                    splitHostRemoveCount: splitHostRemoveCount
+                };
+            },
+            cleanup() {
+                clearTabbedPane(leftTabs);
+                clearTabbedPane(getLeftSplitGroup());
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(previewTabs);
+                clearTabbedPane(splitGroup);
+            }
+        });
+        fixture.useCdpDropSequence = true;
+        fixture.getStepCount = function () {
+            return 2;
+        };
+        fixture.completeStep = function () {
+            completedSteps++;
+            currentStep = Math.min(currentStep + 1, 1);
+            return true;
+        };
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture() {
+        let yoomount = await getYoomount();
+        await ensureSmokeBootstrap();
+
+        const SPLIT_TARGET = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        const WORKSPACE_TABS_TARGET = {
+            pluginId: 'WorkspaceTabs',
+            instanceId: 'workspaceTabs'
+        };
+        const PREVIEW_TABS_TARGET = {
+            pluginId: 'PreviewTabs',
+            instanceId: 'previewTabs'
+        };
+        const HOST_TARGET = {
+            pluginId: 'DevMonacoHost',
+            instanceId: 'devMonacoHost'
+        };
+        const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
+        const SPLIT_CONTEXT_ID = 'dev-monaco-markdown-cdp-split';
+        const SPLIT_PANE_ID = 'monaco-cdp-split';
+        const BRAVO_CONTEXT_ID = 'dev-monaco-cdp-bravo';
+
+        let debug = await getDebugApi();
+        let frame = debug != null &&
+            debug.runtime != null &&
+            typeof debug.runtime.getFrame === 'function'
+            ? debug.runtime.getFrame()
+            : null;
+        let splitPane = (await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split')).component;
+        let workspaceTabs = (await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs')).component;
+        let previewTabs = (await getSmokeRuntimeComponent(PREVIEW_TABS_TARGET, 'preview tabs')).component;
+        let sourceHost = (await getSmokeRuntimeComponent(HOST_TARGET, 'dev monaco host')).component;
+        let splitGroup = null;
+        let leftTabs = null;
+        let splitEditorShell = null;
+        let splitHost = null;
+        let splitPlugin = null;
+        let splitContentElement = null;
+        let splitHostElement = null;
+        let splitPluginElement = null;
+        let splitPluginModel = null;
+        let splitContentInsertCount = 0;
+        let splitContentRemoveCount = 0;
+        let splitHostInsertCount = 0;
+        let splitHostRemoveCount = 0;
+        let splitPluginUnmountCount = 0;
+        let originalSplitOnUnmount = null;
+        let currentStep = 0;
+        let completedSteps = 0;
+
+        function resolveHostedPlugin(host) {
+            let container = host != null && host.pluginContainer != null
+                ? host.pluginContainer
+                : null;
+            return container != null && typeof container.getPlugin === 'function'
+                ? container.getPlugin()
+                : null;
+        }
+
+        function isModelDisposed(model) {
+            return model != null &&
+                typeof model.isDisposed === 'function' &&
+                model.isDisposed() === true;
+        }
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getPaneIds() {
+            return splitPane != null && typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getLeftSplitGroup() {
+            return splitPane != null && typeof splitPane.getPaneComponents === 'function'
+                ? splitPane.getPaneComponents('left-split')[0] || null
+                : null;
+        }
+
+        function getPaneGroup(paneId) {
+            return splitPane != null && typeof splitPane.getPaneComponents === 'function'
+                ? splitPane.getPaneComponents(paneId)[0] || null
+                : null;
+        }
+
+        function getGroupLabels() {
+            let labels = [];
+            let paneIds = getPaneIds();
+            for (let i = 0; i < paneIds.length; i++) {
+                let paneId = paneIds[i];
+                let group = getPaneGroup(paneId);
+                if (!(group instanceof yoomount.components.TabbedPane)) {
+                    continue;
+                }
+                let descriptors = getSmokeTabDescriptors(group);
+                for (let j = 0; j < descriptors.length; j++) {
+                    labels.push(paneId + ':' + descriptors[j].label);
+                }
+            }
+            return labels;
+        }
+
+        function getCurrentElements() {
+            if (currentStep === 0) {
+                return {
+                    source: getTabDragHandleElement(splitGroup, SPLIT_CONTEXT_ID),
+                    target: getTabElement(leftTabs, BRAVO_CONTEXT_ID),
+                    dragendTarget: getTabElement(leftTabs, SPLIT_CONTEXT_ID)
+                };
+            }
+
+            let leftSplitGroup = getLeftSplitGroup();
+            return {
+                source: getTabDragHandleElement(leftTabs, SPLIT_CONTEXT_ID),
+                target: leftTabs != null && typeof leftTabs.getRoleTarget === 'function'
+                    ? leftTabs.getRoleTarget('editor')
+                    : null,
+                dragendTarget: leftSplitGroup instanceof yoomount.components.TabbedPane
+                    ? getTabElement(leftSplitGroup, SPLIT_CONTEXT_ID)
+                    : getTabElement(leftTabs, SPLIT_CONTEXT_ID)
+            };
+        }
+
+        function closeContextIfExists(group, contextId) {
+            if (group != null &&
+                typeof group.hasContext === 'function' &&
+                group.hasContext(contextId) &&
+                typeof group.closeContext === 'function') {
+                group.closeContext(contextId, {force: true});
+            }
+        }
+
+        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+
+        if (typeof workspaceTabs.hasContext === 'function' &&
+            workspaceTabs.hasContext(BRAVO_CONTEXT_ID)) {
+            workspaceTabs.closeContext(BRAVO_CONTEXT_ID, {force: true});
+        }
+        if (typeof workspaceTabs.openContext === 'function') {
+            workspaceTabs.openContext({
+                contextId: BRAVO_CONTEXT_ID,
+                title: 'Bravo',
+                content: new yoomount.components.TopBar(),
+                select: false
+            });
+        }
+        if (typeof workspaceTabs.selectContext === 'function') {
+            workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+        }
+
+        await waitFor(function () {
+            let sourcePlugin = resolveHostedPlugin(sourceHost);
+            return sourcePlugin != null &&
+                sourcePlugin.mounted === true &&
+                sourcePlugin.mountedElement instanceof Element &&
+                getTabElement(workspaceTabs, MARKDOWN_CONTEXT_ID) instanceof Element &&
+                getTabElement(workspaceTabs, BRAVO_CONTEXT_ID) instanceof Element
+                ? true
+                : null;
+        }, {
+            timeoutMs: 16000,
+            label: 'real dnd2 monaco source runtime ready'
+        });
+
+        let splitRequested = typeof workspaceTabs.requestSplitContextView === 'function' &&
+            workspaceTabs.requestSplitContextView(MARKDOWN_CONTEXT_ID, {
+                paneId: SPLIT_PANE_ID,
+                contextId: SPLIT_CONTEXT_ID,
+                position: 'after',
+                select: true,
+                pane: {
+                    sizePx: 360,
+                    minSizePx: 180
+                }
+            });
+        splitGroup = splitRequested === true ? getPaneGroup(SPLIT_PANE_ID) : null;
+        let movedToLeft = splitPane != null && typeof splitPane.moveTabbedPaneContextToNewGroup === 'function'
+            ? splitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, BRAVO_CONTEXT_ID, {
+                paneId: 'left',
+                position: 'before',
+                select: true,
+                pane: {
+                    sizePx: 280,
+                    minSizePx: 180
+                }
+            })
+            : null;
+        leftTabs = movedToLeft != null ? movedToLeft.group : null;
+
+        await waitFor(function () {
+            splitEditorShell = splitGroup != null &&
+                typeof splitGroup.getContextComponent === 'function'
+                ? splitGroup.getContextComponent(SPLIT_CONTEXT_ID)
+                : null;
+            splitHost = splitEditorShell != null &&
+                typeof splitEditorShell.getChildInRole === 'function'
+                ? splitEditorShell.getChildInRole('editor')
+                : null;
+            splitPlugin = resolveHostedPlugin(splitHost);
+            return splitRequested === true &&
+                splitGroup instanceof yoomount.components.TabbedPane &&
+                leftTabs instanceof yoomount.components.TabbedPane &&
+                splitPlugin != null &&
+                splitPlugin.mounted === true &&
+                splitPlugin.mountedElement instanceof Element &&
+                getTabElement(splitGroup, SPLIT_CONTEXT_ID) instanceof Element &&
+                getTabElement(leftTabs, BRAVO_CONTEXT_ID) instanceof Element
+                ? true
+                : null;
+        }, {
+            timeoutMs: 18000,
+            label: 'real dnd2 monaco split runtime ready'
+        });
+
+        splitContentElement = splitEditorShell.getHtml().get();
+        splitHostElement = splitHost.getHtml().get();
+        splitPluginElement = splitPlugin.mountedElement;
+        splitPluginModel = splitPlugin.model || null;
+        originalSplitOnUnmount = typeof splitPlugin.onUnmount === 'function'
+            ? splitPlugin.onUnmount
+            : null;
+        if (originalSplitOnUnmount != null) {
+            splitPlugin.onUnmount = function (...args) {
+                splitPluginUnmountCount++;
+                return originalSplitOnUnmount.apply(this, args);
+            };
+        }
+        splitEditorShell.addDocumentChangedListener({
+            insert() {
+                splitContentInsertCount++;
+            },
+            remove() {
+                splitContentRemoveCount++;
+            }
+        });
+        splitHost.addDocumentChangedListener({
+            insert() {
+                splitHostInsertCount++;
+            },
+            remove() {
+                splitHostRemoveCount++;
+            }
+        });
+
+        let engine = getDnd2Engine(frame);
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-monaco-split-clone-transfer-then-new-group',
+            frame: null,
+            root: null,
+            engine: engine,
+            targetName: 'monaco-split-clone-transfer-then-new-group/tabs',
+            direction: 'horizontal',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let leftSplitGroup = getLeftSplitGroup();
+                let movedContent = leftSplitGroup instanceof yoomount.components.TabbedPane &&
+                    typeof leftSplitGroup.getContextComponent === 'function'
+                    ? leftSplitGroup.getContextComponent(SPLIT_CONTEXT_ID)
+                    : null;
+                return {
+                    paneIds: getPaneIds(),
+                    leftParentOk: leftTabs != null && leftTabs.getParent() === splitPane,
+                    leftSplitParentOk: leftSplitGroup instanceof yoomount.components.TabbedPane &&
+                        leftSplitGroup.getParent() === splitPane,
+                    workspaceParentOk: workspaceTabs.getParent() === splitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    monacoSplitCloneRoundtripCompletedSteps: completedSteps,
+                    monacoSplitGroupRemoved: splitGroup != null && splitGroup.getParent() == null,
+                    monacoSplitContentMovedToNewGroup: movedContent === splitEditorShell,
+                    monacoSplitContentElementPreserved: splitEditorShell.getHtml().get() === splitContentElement,
+                    monacoSplitHostElementPreserved: splitHost.getHtml().get() === splitHostElement,
+                    monacoSplitPluginMounted: splitPlugin != null && splitPlugin.mounted === true,
+                    monacoSplitPluginElementPreserved: splitPlugin != null &&
+                        splitPlugin.mountedElement === splitPluginElement,
+                    monacoSplitPluginModelPreserved: splitPlugin != null &&
+                        splitPlugin.model === splitPluginModel,
+                    monacoSplitPluginModelAlive: splitPluginModel != null &&
+                        isModelDisposed(splitPluginModel) === false,
+                    monacoSplitPluginUnmountCount: splitPluginUnmountCount,
+                    monacoSplitContentConnected: splitContentElement instanceof Element &&
+                        splitContentElement.isConnected === true,
+                    monacoSplitHostConnected: splitHostElement instanceof Element &&
+                        splitHostElement.isConnected === true,
+                    monacoSplitContentInsertCount: splitContentInsertCount,
+                    monacoSplitContentRemoveCount: splitContentRemoveCount,
+                    monacoSplitHostInsertCount: splitHostInsertCount,
+                    monacoSplitHostRemoveCount: splitHostRemoveCount
+                };
+            },
+            cleanup() {
+                if (splitPlugin != null && originalSplitOnUnmount != null) {
+                    splitPlugin.onUnmount = originalSplitOnUnmount;
+                }
+                closeContextIfExists(getLeftSplitGroup(), SPLIT_CONTEXT_ID);
+                closeContextIfExists(leftTabs, SPLIT_CONTEXT_ID);
+                closeContextIfExists(leftTabs, BRAVO_CONTEXT_ID);
+                closeContextIfExists(splitGroup, SPLIT_CONTEXT_ID);
+                closeContextIfExists(workspaceTabs, BRAVO_CONTEXT_ID);
+                if (typeof workspaceTabs.hasContext === 'function' &&
+                    workspaceTabs.hasContext(MARKDOWN_CONTEXT_ID) &&
+                    typeof workspaceTabs.selectContext === 'function') {
+                    workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+                }
+            }
+        });
+        fixture.useCdpDropSequence = true;
+        fixture.getStepCount = function () {
+            return 2;
+        };
+        fixture.completeStep = function () {
+            completedSteps++;
+            currentStep = Math.min(currentStep + 1, 1);
+            return true;
+        };
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabReturnSplitCloneToSourceFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-return-split-clone-to-source-root');
@@ -13701,6 +14307,8 @@
         't10-real-dnd2-tab-split-clone-transfer-fixture': t10RealDnd2TabSplitCloneTransferFixture,
         't10-real-dnd2-tab-duplicate-split-clone-transfer-fixture': t10RealDnd2TabDuplicateSplitCloneTransferFixture,
         't10-real-dnd2-tab-split-clone-non-empty-source-transfer-fixture': t10RealDnd2TabSplitCloneNonEmptySourceTransferFixture,
+        't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': t10RealDnd2TabSplitCloneTransferThenNewGroupFixture,
+        't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture,
         't10-real-dnd2-tab-return-split-clone-to-source-fixture': t10RealDnd2TabReturnSplitCloneToSourceFixture,
         't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalToSplitCloneDuplicateFixture,
         't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture,
