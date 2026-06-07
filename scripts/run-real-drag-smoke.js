@@ -615,7 +615,8 @@ const DND2_SCENARIO_CONTRACTS = {
             'preview:present'
         ],
         expectedPreviewIndex: 1,
-        expectNestedGroupTransferIntegrity: true
+        expectNestedGroupTransferIntegrity: true,
+        expectSingleOverflowTriggerPerGroup: true
     },
     't10-real-dnd2-tab-nested-workspace-split-drop-fixture': {
         expectedLabels: [
@@ -882,6 +883,11 @@ function expectsDnd2NestedGroupTransferIntegrity(scenario) {
     return contract != null && contract.expectNestedGroupTransferIntegrity === true;
 }
 
+function expectsDnd2SingleOverflowTriggerPerGroup(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectSingleOverflowTriggerPerGroup === true;
+}
+
 function expectsDnd2NonEmptySourceTransferIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectNonEmptySourceTransferIntegrity === true;
@@ -1054,6 +1060,9 @@ function isSuccessfulResult(scenario, result) {
             (report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.lowerParentOk === true &&
                 report.afterDrop.previewParentOk === true);
+        let singleOverflowTriggerPerGroupOk = !expectsDnd2SingleOverflowTriggerPerGroup(scenario) ||
+            (Number.isInteger(report.afterDrop.maxOverflowTriggerCount) &&
+                report.afterDrop.maxOverflowTriggerCount <= 1);
         let nonEmptySourceTransferIntegrityOk = !expectsDnd2NonEmptySourceTransferIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
                 report.afterDrop.workspaceParentOk === true &&
@@ -1333,6 +1342,7 @@ function isSuccessfulResult(scenario, result) {
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
             nestedGroupTransferIntegrityOk &&
+            singleOverflowTriggerPerGroupOk &&
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
             lastSourceEmptiedTargetTransferIntegrityOk &&
@@ -1661,7 +1671,9 @@ function compactStepReport(step) {
             lowerParentOk: step.finalReport.lowerParentOk,
             previewParentOk: step.finalReport.previewParentOk,
             workspaceParentOk: step.finalReport.workspaceParentOk,
-            sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps
+            sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps,
+            maxOverflowTriggerCount: step.finalReport.maxOverflowTriggerCount,
+            overflowTriggerGroups: step.finalReport.overflowTriggerGroups
         }
     };
 }
@@ -1872,7 +1884,9 @@ async function runScenario(args, serverRef, scenario) {
                     movedContentRemoveCount: finalReport.movedContentRemoveCount,
                     movedHostInsertCount: finalReport.movedHostInsertCount,
                     movedHostRemoveCount: finalReport.movedHostRemoveCount,
-                    sequentialCompletedSteps: finalReport.sequentialCompletedSteps
+                    sequentialCompletedSteps: finalReport.sequentialCompletedSteps,
+                    maxOverflowTriggerCount: finalReport.maxOverflowTriggerCount,
+                    overflowTriggerGroups: finalReport.overflowTriggerGroups
                 },
                 extraReports: run.extraReports,
                 steps: Array.isArray(run.steps) ? run.steps.map(compactStepReport) : []

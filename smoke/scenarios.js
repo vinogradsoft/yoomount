@@ -11449,6 +11449,45 @@
             };
         }
 
+        function describeOverflowTriggerState(label, tabbedPane) {
+            let tabContainer = tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
+                ? tabbedPane.getTabContainer()
+                : null;
+            let root = tabContainer != null && typeof tabContainer.getId === 'function'
+                ? document.getElementById(tabContainer.getId())
+                : null;
+            let host = root instanceof Element
+                ? root.querySelector('[data-ym-role="tabs-overflow-space"]')
+                : null;
+            let triggers = host instanceof Element
+                ? host.querySelectorAll('[data-ym-role="tabs-overflow-trigger"]')
+                : [];
+            return {
+                label: label,
+                rootId: root instanceof Element ? root.id : null,
+                hostFound: host instanceof Element,
+                triggerCount: triggers.length
+            };
+        }
+
+        function getOverflowTriggerStats() {
+            let groups = [
+                describeOverflowTriggerState('workspace', workspaceTabs),
+                describeOverflowTriggerState('lower', getLowerGroup()),
+                describeOverflowTriggerState('preview', previewTabs)
+            ];
+            let maxTriggerCount = 0;
+            for (let i = 0; i < groups.length; i++) {
+                if (Number.isInteger(groups[i].triggerCount) && groups[i].triggerCount > maxTriggerCount) {
+                    maxTriggerCount = groups[i].triggerCount;
+                }
+            }
+            return {
+                maxOverflowTriggerCount: maxTriggerCount,
+                overflowTriggerGroups: groups
+            };
+        }
+
         styleDnd2Frame(frame, {width: '1180px', height: '620px'});
 
         [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
@@ -11510,6 +11549,7 @@
             augmentReport() {
                 let nestedSplitPane = getNestedSplitPane();
                 let targetGroup = getLowerGroup();
+                let overflowTriggerStats = getOverflowTriggerStats();
                 return {
                     paneIds: getRootPaneIds(),
                     nestedPaneIds: getNestedPaneIds(),
@@ -11520,6 +11560,8 @@
                         targetGroup.getParent() === nestedSplitPane,
                     previewParentOk: previewTabs != null,
                     sequentialCompletedSteps: completedSteps,
+                    maxOverflowTriggerCount: overflowTriggerStats.maxOverflowTriggerCount,
+                    overflowTriggerGroups: overflowTriggerStats.overflowTriggerGroups,
                     dndDiagnostics: getRuntimeDndDiagnostics()
                 };
             },

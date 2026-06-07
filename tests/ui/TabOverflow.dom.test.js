@@ -162,6 +162,29 @@ describe("Tab overflow UI", () => {
         expect(root.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]")).toBe(null);
     });
 
+    it("removes stale overflow triggers when the controller is reinstalled", () => {
+        let tabContainer = new TabContainer();
+        tabContainer.addTab(null, {title: "One"});
+        tabContainer.addTab(null, {title: "Two", select: false});
+
+        appendRoot(tabContainer);
+        tabContainer.transform(tabContainer);
+        tabContainer.insertToDocument();
+
+        let root = document.getElementById(tabContainer.getId());
+        let host = root.querySelector("[data-ym-role=\"tabs-overflow-space\"]");
+        let trigger = host.querySelector("[data-ym-role=\"tabs-overflow-trigger\"]");
+        let staleTrigger = trigger.cloneNode(true);
+        staleTrigger.removeAttribute("id");
+        host.appendChild(staleTrigger);
+
+        expect(host.querySelectorAll("[data-ym-role=\"tabs-overflow-trigger\"]").length).toBe(2);
+
+        tabContainer.getUI().installOverflowController(tabContainer);
+
+        expect(host.querySelectorAll("[data-ym-role=\"tabs-overflow-trigger\"]").length).toBe(1);
+    });
+
     it("closes hidden closable tabs from the overflow popup close trigger", async () => {
         let tabContainer = new TabContainer();
         let first = tabContainer.addTab(null, {title: "One"});

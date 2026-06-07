@@ -107,11 +107,32 @@ export default class TabOverflowController {
             return false;
         }
 
+        this.removeStaleOverflowTriggers(buttonElement);
         this.hostElement.appendChild(buttonElement);
         this.button.insertToDocument();
         this.bindLayoutEvents();
         this.refresh();
         return true;
+    }
+
+    removeStaleOverflowTriggers(buttonElement) {
+        if (!(this.hostElement instanceof Element)) {
+            return false;
+        }
+
+        let triggers = this.hostElement.querySelectorAll('[data-ym-role="tabs-overflow-trigger"]');
+        let removed = false;
+        for (let i = 0; i < triggers.length; i++) {
+            let trigger = triggers[i];
+            if (trigger === buttonElement) {
+                continue;
+            }
+            if (trigger.parentElement instanceof Element) {
+                trigger.parentElement.removeChild(trigger);
+                removed = true;
+            }
+        }
+        return removed;
     }
 
     destroy() {
