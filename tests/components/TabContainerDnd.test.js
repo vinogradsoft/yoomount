@@ -726,6 +726,49 @@ describe("TabContainer DnD", () => {
         expect(splitGroup.getActiveContextId()).toBe("ctx-alpha");
     });
 
+    it("resolves workspace split intent from the nearest edge by default", () => {
+        let program = new TabbedPaneSplitDropZone();
+        let element = document.createElement("div");
+        let context = {dropzoneElement: element};
+        setElementRect(element, {
+            left: 100,
+            right: 500,
+            top: 50,
+            bottom: 450,
+            width: 400,
+            height: 400
+        });
+
+        expect(program.resolveSplitIntent(context, {clientX: 105, clientY: 250})).toEqual({
+            orientation: "horizontal",
+            position: "before"
+        });
+        expect(program.resolveSplitIntent(context, {clientX: 495, clientY: 250})).toEqual({
+            orientation: "horizontal",
+            position: "after"
+        });
+        expect(program.resolveSplitIntent(context, {clientX: 300, clientY: 55})).toEqual({
+            orientation: "vertical",
+            position: "before"
+        });
+        expect(program.resolveSplitIntent(context, {clientX: 300, clientY: 445})).toEqual({
+            orientation: "vertical",
+            position: "after"
+        });
+        expect(program.resolveSplitIntent(context, {clientX: 300, clientY: 250})).toBe(null);
+
+        expect(program.resolveSplitIntent(context, {clientX: 105, clientY: 55})).toEqual({
+            orientation: "horizontal",
+            position: "before"
+        });
+        expect(program.insertGhost(null, null, 0, "tabs", null, 0, "workspace", {}, 0, context, {
+            clientX: 105,
+            clientY: 55
+        })).toBe(true);
+        expect(element.getAttribute("data-ym-dnd-split-position")).toBe("before");
+        expect(element.getAttribute("data-ym-dnd-split-orientation")).toBe("horizontal");
+    });
+
     it("splits a tab group adjacent to the workspace edge target group", () => {
         let splitPane = new SplitPane({
             panes: [{
