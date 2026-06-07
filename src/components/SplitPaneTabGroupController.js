@@ -429,6 +429,7 @@ export default class SplitPaneTabGroupController {
         return descriptor != null
             && descriptor.disabled !== true
             && anchor != null
+            && this.canUseGroupAnchor(tabbedPane, anchor)
             && this.canCreateGroupAdjacentTo(anchor, options);
     }
 
@@ -442,7 +443,7 @@ export default class SplitPaneTabGroupController {
         }
 
         let anchor = this.resolveNewGroupAnchor(tabbedPane, options);
-        if (anchor == null) {
+        if (anchor == null || !this.canUseGroupAnchor(tabbedPane, anchor)) {
             return null;
         }
 
@@ -623,7 +624,7 @@ export default class SplitPaneTabGroupController {
     }
 
     resolveAdjacentGroup(tabbedPane, options = {}) {
-        if (!(tabbedPane instanceof TabbedPane) || tabbedPane.getParent() !== this.splitPane) {
+        if (!(tabbedPane instanceof TabbedPane)) {
             return null;
         }
 
@@ -631,9 +632,15 @@ export default class SplitPaneTabGroupController {
             ? options.targetTabbedPane
             : null;
         if (explicitTarget != null) {
-            return explicitTarget !== tabbedPane && this.isSameSplitTree(tabbedPane, explicitTarget)
+            return explicitTarget !== tabbedPane
+                && explicitTarget.getParent() === this.splitPane
+                && this.isSameSplitTree(tabbedPane, explicitTarget)
                 ? explicitTarget
                 : null;
+        }
+
+        if (tabbedPane.getParent() !== this.splitPane) {
+            return null;
         }
 
         let sourcePaneId = this.resolvePaneId(tabbedPane);
@@ -684,6 +691,13 @@ export default class SplitPaneTabGroupController {
         let sourceRoot = this.resolveTopSplitPane(sourceTabbedPane);
         let targetRoot = this.resolveTopSplitPane(targetTabbedPane);
         return sourceRoot != null && sourceRoot === targetRoot;
+    }
+
+    canUseGroupAnchor(sourceTabbedPane, anchorTabbedPane) {
+        return sourceTabbedPane instanceof TabbedPane
+            && anchorTabbedPane instanceof TabbedPane
+            && anchorTabbedPane.getParent() === this.splitPane
+            && this.isSameSplitTree(sourceTabbedPane, anchorTabbedPane);
     }
 
     restoreDetachedGroup(tabbedPane, paneId, paneIndex, paneDescriptor = null) {

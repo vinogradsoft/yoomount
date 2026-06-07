@@ -1189,6 +1189,88 @@ describe("TabContainer DnD", () => {
         ]);
     });
 
+    it("splits adjacent to an existing nested tab group from another split branch", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-alpha", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-bravo", title: "Bravo"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview", select: false});
+        preview.openContext({contextId: "ctx-notes", title: "Notes"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            orientation: "vertical",
+            position: "after"
+        });
+        let verticalSplitPane = splitPane.getPaneComponents("workspace")[0];
+        let lowerGroup = moved.group;
+        expect(verticalSplitPane).toBeInstanceOf(SplitPane);
+        expect(lowerGroup).toBeInstanceOf(TabbedPane);
+        expect(preview.getParent()).toBe(splitPane);
+        expect(lowerGroup.getParent()).toBe(verticalSplitPane);
+
+        let program = new TabbedPaneSplitDropZone();
+        let sourceContainer = preview.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-notes");
+        let lowerWorkspaceElement = lowerGroup.getRoleTarget("editor");
+        let context = {dropzoneElement: lowerWorkspaceElement};
+        setElementRect(lowerWorkspaceElement, {
+            left: 0,
+            right: 500,
+            top: 0,
+            bottom: 300,
+            width: 500,
+            height: 300
+        });
+
+        expect(program.dropCondition(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            lowerGroup,
+            0,
+            "workspace",
+            context,
+            {clientX: 250, clientY: 290}
+        )).toBe(true);
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            0,
+            "tabs",
+            lowerGroup,
+            0,
+            "workspace",
+            context,
+            {clientX: 250, clientY: 290}
+        )).toBe(true);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+        expect(verticalSplitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "workspace-split-split"]);
+        let newLowerGroup = verticalSplitPane.getPaneComponents("workspace-split-split")[0];
+        expect(newLowerGroup).toBeInstanceOf(TabbedPane);
+        expect(preview.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-preview"
+        ]);
+        expect(lowerGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha"
+        ]);
+        expect(newLowerGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-notes"
+        ]);
+    });
+
     it("exposes root TabbedPane context reorder by index", () => {
         let tabbedPane = new TabbedPane();
         tabbedPane.openContext({

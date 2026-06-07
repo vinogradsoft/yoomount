@@ -766,7 +766,7 @@ export default class TabbedPane extends Container {
     canMoveContextToNewGroup(reference, options = {}) {
         let contextId = this.resolveContextId(reference);
         let descriptor = this.getContextDescriptorById(contextId);
-        let parent = this.getParent();
+        let parent = this.resolveContextGroupOperationParent(options, "canMoveTabbedPaneContextToNewGroup");
         if (descriptor == null
             || descriptor.disabled === true
             || parent == null
@@ -785,7 +785,7 @@ export default class TabbedPane extends Container {
             return false;
         }
 
-        let parent = this.getParent();
+        let parent = this.resolveContextGroupOperationParent(options, "moveTabbedPaneContextToNewGroup");
         let source = options != null && typeof options === "object" ? options : {};
         let moved = parent.moveTabbedPaneContextToNewGroup(this, contextId, {
             anchorTabbedPane: source.anchorTabbedPane,
@@ -831,7 +831,7 @@ export default class TabbedPane extends Container {
     canMoveContextToAdjacentGroup(reference, options = {}) {
         let contextId = this.resolveContextId(reference);
         let descriptor = this.getContextDescriptorById(contextId);
-        let parent = this.getParent();
+        let parent = this.resolveContextGroupOperationParent(options, "canMoveTabbedPaneContextToAdjacentGroup");
         return descriptor != null
             && descriptor.disabled !== true
             && parent != null
@@ -845,7 +845,7 @@ export default class TabbedPane extends Container {
             return false;
         }
 
-        let parent = this.getParent();
+        let parent = this.resolveContextGroupOperationParent(options, "moveTabbedPaneContextToAdjacentGroup");
         let source = options != null && typeof options === "object" ? options : {};
         let moved = parent.moveTabbedPaneContextToAdjacentGroup(this, contextId, {
             paneId: source.paneId,
@@ -855,6 +855,27 @@ export default class TabbedPane extends Container {
             select: source.select
         });
         return moved != null;
+    }
+
+    resolveContextGroupOperationParent(options = {}, methodName = null) {
+        let source = options != null && typeof options === "object" ? options : {};
+        let candidates = [];
+        if (source.anchorTabbedPane instanceof TabbedPane) {
+            candidates.push(source.anchorTabbedPane.getParent());
+        }
+        if (source.targetTabbedPane instanceof TabbedPane) {
+            candidates.push(source.targetTabbedPane.getParent());
+        }
+        candidates.push(this.getParent());
+
+        for (let i = 0; i < candidates.length; i++) {
+            let candidate = candidates[i];
+            if (candidate != null
+                && (methodName == null || typeof candidate[methodName] === "function")) {
+                return candidate;
+            }
+        }
+        return null;
     }
 
     requestUpdateContext(reference, patch) {

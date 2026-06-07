@@ -211,15 +211,8 @@ export default class TabbedPaneSplitDropZone extends DropZoneProgram {
         let sourceTabbedPane = resolveSourceTabbedPane(fromDropzoneComponent);
         let contextId = resolveContextId(fromDropzoneComponent, draggableComponent);
         let intent = this.resolveSplitIntent(context, event, toDropzoneComponent);
-        let sourceParent = sourceTabbedPane != null && typeof sourceTabbedPane.getParent === "function"
-            ? sourceTabbedPane.getParent()
-            : null;
-        let targetParent = toDropzoneComponent != null && typeof toDropzoneComponent.getParent === "function"
-            ? toDropzoneComponent.getParent()
-            : null;
         return sourceTabbedPane != null
-            && sourceParent != null
-            && sourceParent === targetParent
+            && toDropzoneComponent != null
             && contextId != null
             && intent != null
             && typeof sourceTabbedPane.canMoveContextToNewGroup === "function"
