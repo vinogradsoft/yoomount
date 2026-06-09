@@ -430,6 +430,11 @@ SplitPane(horizontal)
   pane:preview -> TabbedPane
 ```
 
+Если такой split является конфиговой границей workspace layout-а, а не
+временной DnD-группой, он должен объявлять `state.collapseSinglePane: false`.
+Тогда закрытие соседней tab group не схлопнет его в родительский `SplitPane`, и
+следующие workspace split drop-и останутся внутри этой границы.
+
 Для старого поведения можно явно создать program с `orientation: "auto"`: тогда
 drop использует orientation ближайшего parent `SplitPane`. Фиксированные
 `"horizontal"` / `"vertical"` режимы ограничивают workspace split одной осью.

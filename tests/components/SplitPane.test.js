@@ -369,6 +369,40 @@ describe("SplitPane", () => {
         expect(workspace.getContextDescriptors()).toHaveLength(0);
     });
 
+    it("keeps a configured tab group split mounted when its last sibling pane is removed", () => {
+        let outerSplit = new SplitPane({
+            panes: [{
+                id: "workspace"
+            }, {
+                id: "inspector"
+            }]
+        });
+        let workspaceSplit = new SplitPane({
+            collapseSinglePane: false,
+            panes: [{
+                id: "start"
+            }, {
+                id: "end"
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        outerSplit.addTo("workspace", workspaceSplit);
+        workspaceSplit.addTo("start", workspace);
+        workspaceSplit.addTo("end", preview);
+
+        expect(preview.closeContext("ctx-preview")).toBe(true);
+
+        expect(outerSplit.getPaneIds()).toEqual(["workspace", "inspector"]);
+        expect(outerSplit.getPaneComponents("workspace")).toEqual([workspaceSplit]);
+        expect(workspaceSplit.getPaneIds()).toEqual(["start"]);
+        expect(workspaceSplit.getPaneComponents("start")).toEqual([workspace]);
+        expect(workspace.getParent()).toBe(workspaceSplit);
+    });
+
     it("does not remove a pane when the empty tabbed pane shares it with another component", () => {
         let splitPane = new SplitPane({
             panes: [{
@@ -780,6 +814,7 @@ describe("SplitPane", () => {
         let splitPane = new SplitPane();
         let nested = new SplitPane({
             orientation: "vertical",
+            collapseSinglePane: false,
             primarySizePx: 180,
             minStartSizePx: 120,
             minEndSizePx: 140,
@@ -814,6 +849,7 @@ describe("SplitPane", () => {
                 role: "pane:start",
                 state: {
                     orientation: "vertical",
+                    collapseSinglePane: false,
                     panes: [{
                         id: "start",
                         sizePx: 180,
@@ -840,6 +876,7 @@ describe("SplitPane", () => {
         expect(restored.getMaxStartSizePx()).toBe(900);
         expect(restored.getStartComponents()[0]).toBeInstanceOf(SplitPane);
         expect(restored.getStartComponents()[0].getOrientation()).toBe("vertical");
+        expect(restored.getStartComponents()[0].shouldCollapseSinglePane()).toBe(false);
         expect(restored.getStartComponents()[0].getMinStartSizePx()).toBe(120);
         expect(restored.getStartComponents()[0].getMinEndSizePx()).toBe(140);
         expect(restored.getStartComponents()[0].getMaxStartSizePx()).toBe(620);

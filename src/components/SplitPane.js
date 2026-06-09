@@ -184,6 +184,7 @@ export default class SplitPane extends Container {
         super();
         this.name = "SplitPane";
         this.orientation = SPLIT_PANE_DEFAULT_ORIENTATION;
+        this.collapseSinglePane = true;
         this.paneDescriptors = createDefaultSplitPaneDescriptors();
         this.collapsedPaneSizes = new Map();
         this.tabGroupController = new SplitPaneTabGroupController(this);
@@ -239,6 +240,24 @@ export default class SplitPane extends Container {
 
         this.orientation = normalizedOrientation;
         let event = new PropertyEvent(this, "SPLIT_PANE_ORIENTATION_CHANGED", oldValue, normalizedOrientation);
+        this.contextSupport.getSupport(this).executeEvent(event);
+        return true;
+    }
+
+    shouldCollapseSinglePane() {
+        return this.collapseSinglePane !== false;
+    }
+
+    setCollapseSinglePane(collapseSinglePane) {
+        if (typeof collapseSinglePane !== "boolean") {
+            return false;
+        }
+        let oldValue = this.collapseSinglePane;
+        if (oldValue === collapseSinglePane) {
+            return false;
+        }
+        this.collapseSinglePane = collapseSinglePane;
+        let event = new PropertyEvent(this, "SPLIT_PANE_COLLAPSE_SINGLE_PANE_CHANGED", oldValue, collapseSinglePane);
         this.contextSupport.getSupport(this).executeEvent(event);
         return true;
     }
@@ -970,6 +989,9 @@ export default class SplitPane extends Container {
         if (Object.prototype.hasOwnProperty.call(stateConfig, "orientation")) {
             this.setOrientation(stateConfig.orientation);
         }
+        if (Object.prototype.hasOwnProperty.call(stateConfig, "collapseSinglePane")) {
+            this.setCollapseSinglePane(stateConfig.collapseSinglePane);
+        }
         if (Object.prototype.hasOwnProperty.call(stateConfig, "panes")) {
             this.setPaneDescriptors(stateConfig.panes);
         } else {
@@ -1024,6 +1046,9 @@ export default class SplitPane extends Container {
         let state = {};
         if (this.getOrientation() !== SPLIT_PANE_DEFAULT_ORIENTATION) {
             state.orientation = this.getOrientation();
+        }
+        if (!this.shouldCollapseSinglePane()) {
+            state.collapseSinglePane = false;
         }
         let panes = this.getPaneStateEnvironment();
         if (panes != null) {

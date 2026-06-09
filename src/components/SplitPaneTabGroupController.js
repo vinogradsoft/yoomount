@@ -343,6 +343,8 @@ export default class SplitPaneTabGroupController {
 
     collapseSinglePaneNestedSplit() {
         if (!this.isSplitPaneComponent(this.splitPane)
+            || (typeof this.splitPane.shouldCollapseSinglePane === "function"
+                && !this.splitPane.shouldCollapseSinglePane())
             || typeof this.splitPane.getPaneIds !== "function"
             || typeof this.splitPane.getPaneComponents !== "function") {
             return false;

@@ -1772,7 +1772,10 @@ pane-а, чтобы изменения соседних layout/panel компо�
 новым `TabbedPane`, а `moveTabbedPaneContextToAdjacentGroup()` переносит
 context в уже существующую соседнюю группу. Если исходная группа после
 переноса стала пустой, `SplitPane` удаляет ее pane; последняя pane layout-а не
-удаляется.
+удаляется. По умолчанию временный вложенный split с одной оставшейся pane
+схлопывается обратно в родительский split. Конфиговый layout-boundary, который
+должен оставаться владельцем следующих tab-group операций даже с одной pane,
+задает `state.collapseSinglePane: false`.
 
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют

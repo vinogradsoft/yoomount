@@ -1228,6 +1228,90 @@ describe("TabContainer DnD", () => {
         ]);
     });
 
+    it("keeps DnD workspace splits inside a configured tab group split after closing a sibling group", () => {
+        let outerSplitPane = new SplitPane({
+            orientation: "horizontal",
+            panes: [{
+                id: "left-reveal",
+                sizePx: 0,
+                minSizePx: 0
+            }, {
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "right-reveal",
+                sizePx: 320,
+                minSizePx: 0
+            }]
+        });
+        let workspaceSplitPane = new SplitPane({
+            orientation: "horizontal",
+            collapseSinglePane: false,
+            panes: [{
+                id: "start",
+                minSizePx: 160
+            }, {
+                id: "end",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-markdown", title: "Markdown", select: false});
+        workspace.openContext({contextId: "ctx-overview", title: "Overview"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        outerSplitPane.addTo("workspace", workspaceSplitPane);
+        workspaceSplitPane.addTo("start", workspace);
+        workspaceSplitPane.addTo("end", preview);
+
+        expect(preview.closeContext("ctx-preview")).toBe(true);
+        expect(outerSplitPane.getPaneIds()).toEqual(["left-reveal", "workspace", "right-reveal"]);
+        expect(outerSplitPane.getPaneComponents("workspace")).toEqual([workspaceSplitPane]);
+        expect(workspaceSplitPane.getPaneIds()).toEqual(["start"]);
+        expect(workspace.getParent()).toBe(workspaceSplitPane);
+
+        let program = new TabbedPaneSplitDropZone();
+        let sourceContainer = workspace.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-overview");
+        let workspaceElement = workspace.getRoleTarget("editor");
+        let context = {dropzoneElement: workspaceElement};
+        setElementRect(workspaceElement, {
+            left: 0,
+            right: 500,
+            top: 0,
+            bottom: 300,
+            width: 500,
+            height: 300
+        });
+
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            1,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            context,
+            {clientX: 490, clientY: 150}
+        )).toBe(true);
+
+        expect(outerSplitPane.getPaneIds()).toEqual(["left-reveal", "workspace", "right-reveal"]);
+        expect(outerSplitPane.hasPane("start-split")).toBe(false);
+        expect(outerSplitPane.getPaneComponents("workspace")).toEqual([workspaceSplitPane]);
+        expect(workspaceSplitPane.getPaneIds()).toEqual(["start", "start-split"]);
+        expect(workspaceSplitPane.getPaneComponents("start")[0]).toBe(workspace);
+        let splitGroup = workspaceSplitPane.getPaneComponents("start-split")[0];
+        expect(splitGroup).toBeInstanceOf(TabbedPane);
+        expect(splitGroup.getParent()).toBe(workspaceSplitPane);
+        expect(splitGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-overview"
+        ]);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-markdown"
+        ]);
+    });
+
     it("creates a horizontal nested split from the right edge inside a vertical tab group split", () => {
         let splitPane = new SplitPane({
             panes: [{
