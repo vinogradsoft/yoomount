@@ -561,6 +561,54 @@ describe("SplitPane", () => {
         expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
     });
 
+    it("uses the pre-insert visible pane size when splitting an existing tab group pane", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 80
+            }, {
+                id: "preview",
+                minSizePx: 80
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-a", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-b", title: "Beta"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.removeComponent(preview);
+        splitPane.removePane("preview");
+        splitPane.transform(splitPane);
+
+        let workspacePane = getSplitPanePane(splitPane.getHtml().get(), "workspace");
+        workspacePane.getBoundingClientRect = () => {
+            let width = splitPane.hasPane("workspace-split") ? 406 : 806;
+            return {
+                left: 0,
+                right: width,
+                top: 0,
+                bottom: 300,
+                width: width,
+                height: 300
+            };
+        };
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            paneId: "workspace-split"
+        });
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split"]);
+        expect(splitPane.getPaneSizePx("workspace")).toBe(400);
+        expect(splitPane.getPaneSizePx("workspace-split")).toBe(400);
+    });
+
     it("moves a tabbed pane context into a new group adjacent to another tab group", () => {
         let splitPane = new SplitPane({
             panes: [{

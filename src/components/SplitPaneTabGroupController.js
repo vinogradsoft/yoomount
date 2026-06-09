@@ -445,6 +445,7 @@ export default class SplitPaneTabGroupController {
             return this.createGroupInNestedSplitPane(tabbedPane, sourcePaneId, requestedOrientation, options);
         }
 
+        let sourceVisibleSizePx = this.resolveVisiblePaneSizePx(sourcePaneId);
         let paneId = this.resolveNewPaneId(options.paneId, sourcePaneId);
         let insertIndex = normalizePosition(options.position) === "before"
             ? sourcePaneIndex
@@ -472,7 +473,10 @@ export default class SplitPaneTabGroupController {
 
         this.splitPane.addTo(toSplitPanePaneRole(paneId), group);
         if (options.deferSplitSizing !== true) {
-            this.applyEvenSplitPaneSizes(sourcePaneId, paneId, options);
+            this.applyEvenSplitPaneSizes(sourcePaneId, paneId, {
+                ...options,
+                sourceVisibleSizePx: sourceVisibleSizePx
+            });
         }
         return group;
     }
@@ -579,6 +583,8 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
+        let anchorPaneId = this.resolvePaneId(anchor);
+        let anchorVisibleSizePx = this.resolveVisiblePaneSizePx(anchorPaneId);
         let group = this.createGroupAdjacentTo(anchor, {
             ...options,
             deferSplitSizing: true
@@ -605,7 +611,10 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
-        this.applyEvenSplitPaneSizes(this.resolvePaneId(anchor), this.resolvePaneId(group), options);
+        this.applyEvenSplitPaneSizes(anchorPaneId, this.resolvePaneId(group), {
+            ...options,
+            sourceVisibleSizePx: anchorVisibleSizePx
+        });
 
         return {
             group: group,
@@ -644,6 +653,8 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
+        let sourcePaneId = this.resolvePaneId(tabbedPane);
+        let sourceVisibleSizePx = this.resolveVisiblePaneSizePx(sourcePaneId);
         let group = this.createGroupAdjacentTo(tabbedPane, {
             ...options,
             deferSplitSizing: true
@@ -674,7 +685,10 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
-        this.applyEvenSplitPaneSizes(this.resolvePaneId(tabbedPane), this.resolvePaneId(group), options);
+        this.applyEvenSplitPaneSizes(sourcePaneId, this.resolvePaneId(group), {
+            ...options,
+            sourceVisibleSizePx: sourceVisibleSizePx
+        });
 
         return {
             group: group,
@@ -906,8 +920,10 @@ export default class SplitPaneTabGroupController {
         return Number.isFinite(configuredSize) && configuredSize > 0 ? configuredSize : null;
     }
 
-    resolveEvenSplitPaneSizePx(sourcePaneId) {
-        let visibleSize = this.resolveVisiblePaneSizePx(sourcePaneId);
+    resolveEvenSplitPaneSizePx(sourcePaneId, options = {}) {
+        let visibleSize = Number.isFinite(options.sourceVisibleSizePx) && options.sourceVisibleSizePx > 0
+            ? options.sourceVisibleSizePx
+            : this.resolveVisiblePaneSizePx(sourcePaneId);
         if (!Number.isFinite(visibleSize) || visibleSize <= 1) {
             return null;
         }
@@ -930,7 +946,7 @@ export default class SplitPaneTabGroupController {
             return false;
         }
 
-        let sizePx = this.resolveEvenSplitPaneSizePx(normalizedSourcePaneId);
+        let sizePx = this.resolveEvenSplitPaneSizePx(normalizedSourcePaneId, options);
         if (!Number.isFinite(sizePx)) {
             return false;
         }
