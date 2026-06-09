@@ -663,6 +663,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectNestedHorizontalSplitIntegrity: true
     },
+    't10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture': {
+        expectedLabels: [
+            'workspace:Charlie',
+            'right:Bravo',
+            'right:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectNestedMixedTransferIntegrity: true
+    },
     't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': {
         expectedLabels: [
             'workspace:Charlie',
@@ -948,6 +959,11 @@ function expectsDnd2NestedVerticalSplitRoundtripIntegrity(scenario) {
     return contract != null && contract.expectNestedVerticalSplitRoundtripIntegrity === true;
 }
 
+function expectsDnd2NestedMixedTransferIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNestedMixedTransferIntegrity === true;
+}
+
 function expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectNestedHorizontalSplitRoundtripIntegrity === true;
@@ -1160,6 +1176,32 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.lowerSplitRemoved === true &&
                 report.afterDrop.lowerSplitCreated === false &&
                 report.afterDrop.nestedVerticalRoundtripCompletedSteps === 2);
+        let nestedMixedTransferIntegrityOk = !expectsDnd2NestedMixedTransferIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.rightParentOk === true &&
+                report.afterDrop.lowerParentRemoved === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.horizontalSplitCreated === true &&
+                report.afterDrop.horizontalSplitOrientation === 'horizontal' &&
+                report.afterDrop.verticalSplitRemoved === true &&
+                report.afterDrop.rootWorkspaceIsHorizontalSplit === true &&
+                report.afterDrop.nestedMixedTransferCompletedSteps === 2);
         let nestedHorizontalSplitRoundtripIntegrityOk = !expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
@@ -1467,6 +1509,7 @@ function isSuccessfulResult(scenario, result) {
             nestedGroupTransferIntegrityOk &&
             nestedHorizontalSplitIntegrityOk &&
             nestedVerticalSplitRoundtripIntegrityOk &&
+            nestedMixedTransferIntegrityOk &&
             nestedHorizontalSplitRoundtripIntegrityOk &&
             singleOverflowTriggerPerGroupOk &&
             nonEmptySourceTransferIntegrityOk &&
@@ -1796,12 +1839,16 @@ function compactStepReport(step) {
             leftParentOk: step.finalReport.leftParentOk,
             rightParentOk: step.finalReport.rightParentOk,
             lowerParentOk: step.finalReport.lowerParentOk,
+            lowerParentRemoved: step.finalReport.lowerParentRemoved,
             lowerSplitCreated: step.finalReport.lowerSplitCreated,
             lowerSplitParentOk: step.finalReport.lowerSplitParentOk,
             lowerSplitRemoved: step.finalReport.lowerSplitRemoved,
             previewParentOk: step.finalReport.previewParentOk,
             workspaceParentOk: step.finalReport.workspaceParentOk,
+            verticalSplitRemoved: step.finalReport.verticalSplitRemoved,
+            rootWorkspaceIsHorizontalSplit: step.finalReport.rootWorkspaceIsHorizontalSplit,
             nestedVerticalRoundtripCompletedSteps: step.finalReport.nestedVerticalRoundtripCompletedSteps,
+            nestedMixedTransferCompletedSteps: step.finalReport.nestedMixedTransferCompletedSteps,
             horizontalSplitCreated: step.finalReport.horizontalSplitCreated,
             horizontalSplitOrientation: step.finalReport.horizontalSplitOrientation,
             horizontalSplitRemoved: step.finalReport.horizontalSplitRemoved,
@@ -1921,12 +1968,16 @@ async function runScenario(args, serverRef, scenario) {
                     leftParentOk: finalReport.leftParentOk,
                     rightParentOk: finalReport.rightParentOk,
                     lowerParentOk: finalReport.lowerParentOk,
+                    lowerParentRemoved: finalReport.lowerParentRemoved,
                     lowerSplitCreated: finalReport.lowerSplitCreated,
                     lowerSplitParentOk: finalReport.lowerSplitParentOk,
                     lowerSplitRemoved: finalReport.lowerSplitRemoved,
                     previewParentOk: finalReport.previewParentOk,
                     workspaceParentOk: finalReport.workspaceParentOk,
+                    verticalSplitRemoved: finalReport.verticalSplitRemoved,
+                    rootWorkspaceIsHorizontalSplit: finalReport.rootWorkspaceIsHorizontalSplit,
                     nestedVerticalRoundtripCompletedSteps: finalReport.nestedVerticalRoundtripCompletedSteps,
+                    nestedMixedTransferCompletedSteps: finalReport.nestedMixedTransferCompletedSteps,
                     horizontalSplitCreated: finalReport.horizontalSplitCreated,
                     horizontalSplitOrientation: finalReport.horizontalSplitOrientation,
                     horizontalSplitRemoved: finalReport.horizontalSplitRemoved,
