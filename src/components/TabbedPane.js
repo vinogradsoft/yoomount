@@ -269,6 +269,23 @@ function notifyHostedContentLayoutChanged(component) {
     return false;
 }
 
+function resolveHostedComponentElement(component) {
+    if (typeof Element === "undefined") {
+        return null;
+    }
+    let html = component != null && typeof component.getHtml === "function"
+        ? component.getHtml()
+        : null;
+    if (html == null) {
+        return null;
+    }
+    if (typeof html.get === "function") {
+        let element = html.get();
+        return element instanceof Element ? element : null;
+    }
+    return html instanceof Element ? html : null;
+}
+
 export default class TabbedPane extends Container {
 
     constructor() {
@@ -1396,6 +1413,8 @@ export default class TabbedPane extends Container {
         if (mounted === true) {
             if (component.getParent() !== this) {
                 this.addTo("editor", component);
+            } else {
+                this.ensureHostedComponentDomMounted(component);
             }
             return true;
         }
@@ -1403,6 +1422,25 @@ export default class TabbedPane extends Container {
         if (component.getParent() === this) {
             this.removeComponent(component);
         }
+        return true;
+    }
+
+    ensureHostedComponentDomMounted(component) {
+        if (typeof Element === "undefined") {
+            return false;
+        }
+        let target = typeof this.getRoleTarget === "function"
+            ? this.getRoleTarget("editor")
+            : null;
+        let element = resolveHostedComponentElement(component);
+        if (!(target instanceof Element) || !(element instanceof Element) || element.parentNode === target) {
+            return false;
+        }
+
+        if (typeof component.mountToDom === "function") {
+            return component.mountToDom("editor") === true;
+        }
+        target.appendChild(element);
         return true;
     }
 

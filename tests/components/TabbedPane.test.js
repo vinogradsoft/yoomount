@@ -1088,6 +1088,44 @@ describe("TabbedPane", () => {
         document.body.innerHTML = "";
     });
 
+    it("remounts retained hosted content into its workspace role when the dom node was displaced", () => {
+        let tabbedPane = new TabbedPane();
+        let content = new TopBar();
+
+        tabbedPane.setContentSwitchStrategy("retain-mounted");
+        tabbedPane.openContext({
+            contextId: "ctx-editor",
+            title: "Editor",
+            content: content
+        });
+        tabbedPane.openContext({
+            contextId: "ctx-preview",
+            title: "Preview",
+            select: false
+        });
+
+        document.body.append(tabbedPane.getHtml().get());
+        tabbedPane.insertToDocument();
+
+        let root = tabbedPane.getHtml().get();
+        let workspace = root.querySelector("[data-ym-role=\"workspace-container\"]");
+        let contentElement = content.getHtml().get();
+        let displacedHost = document.createElement("section");
+        document.body.append(displacedHost);
+        displacedHost.append(contentElement);
+
+        expect(content.getParent()).toBe(tabbedPane);
+        expect(contentElement.parentNode).toBe(displacedHost);
+
+        expect(tabbedPane.syncContentHost()).toBe(true);
+
+        expect(content.getParent()).toBe(tabbedPane);
+        expect(contentElement.parentNode).toBe(workspace);
+        expect(workspace.querySelectorAll("#" + content.getId())).toHaveLength(1);
+
+        document.body.innerHTML = "";
+    });
+
     it("roundtrips context state without serializing tab container children", () => {
         let tabbedPane = new TabbedPane();
         let content = new TopBar();
