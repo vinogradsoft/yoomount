@@ -640,6 +640,18 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedGroupTransferIntegrity: true
     },
+    't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': {
+        expectedLabels: [
+            'workspace:Charlie',
+            'right:Bravo',
+            'lower:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectNestedGroupTransferIntegrity: true,
+        expectNestedHorizontalSplitIntegrity: true
+    },
     't10-real-dnd2-tab-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
@@ -904,6 +916,11 @@ function expectsDnd2NestedGroupTransferIntegrity(scenario) {
     return contract != null && contract.expectNestedGroupTransferIntegrity === true;
 }
 
+function expectsDnd2NestedHorizontalSplitIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNestedHorizontalSplitIntegrity === true;
+}
+
 function expectsDnd2SingleOverflowTriggerPerGroup(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectSingleOverflowTriggerPerGroup === true;
@@ -1081,6 +1098,13 @@ function isSuccessfulResult(scenario, result) {
             (report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.lowerParentOk === true &&
                 report.afterDrop.previewParentOk === true);
+        let nestedHorizontalSplitIntegrityOk = !expectsDnd2NestedHorizontalSplitIntegrity(scenario) ||
+            (report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.rightParentOk === true &&
+                report.afterDrop.lowerParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.horizontalSplitCreated === true &&
+                report.afterDrop.horizontalSplitOrientation === 'horizontal');
         let singleOverflowTriggerPerGroupOk = !expectsDnd2SingleOverflowTriggerPerGroup(scenario) ||
             (Number.isInteger(report.afterDrop.maxOverflowTriggerCount) &&
                 report.afterDrop.maxOverflowTriggerCount <= 1);
@@ -1363,6 +1387,7 @@ function isSuccessfulResult(scenario, result) {
             workspaceRemovedOk &&
             paneParentIntegrityOk &&
             nestedGroupTransferIntegrityOk &&
+            nestedHorizontalSplitIntegrityOk &&
             singleOverflowTriggerPerGroupOk &&
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
@@ -1689,9 +1714,12 @@ function compactStepReport(step) {
             nestedPaneIds: step.finalReport.nestedPaneIds,
             workspaceParentRemoved: step.finalReport.workspaceParentRemoved,
             leftParentOk: step.finalReport.leftParentOk,
+            rightParentOk: step.finalReport.rightParentOk,
             lowerParentOk: step.finalReport.lowerParentOk,
             previewParentOk: step.finalReport.previewParentOk,
             workspaceParentOk: step.finalReport.workspaceParentOk,
+            horizontalSplitCreated: step.finalReport.horizontalSplitCreated,
+            horizontalSplitOrientation: step.finalReport.horizontalSplitOrientation,
             sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps,
             maxOverflowTriggerCount: step.finalReport.maxOverflowTriggerCount,
             overflowTriggerGroups: step.finalReport.overflowTriggerGroups
@@ -1805,9 +1833,12 @@ async function runScenario(args, serverRef, scenario) {
                     nestedPaneIds: finalReport.nestedPaneIds,
                     workspaceParentRemoved: finalReport.workspaceParentRemoved,
                     leftParentOk: finalReport.leftParentOk,
+                    rightParentOk: finalReport.rightParentOk,
                     lowerParentOk: finalReport.lowerParentOk,
                     previewParentOk: finalReport.previewParentOk,
                     workspaceParentOk: finalReport.workspaceParentOk,
+                    horizontalSplitCreated: finalReport.horizontalSplitCreated,
+                    horizontalSplitOrientation: finalReport.horizontalSplitOrientation,
                     targetClosedBeforeDrag: finalReport.targetClosedBeforeDrag,
                     targetEmptyBeforeDrag: finalReport.targetEmptyBeforeDrag,
                     targetParentAfterClose: finalReport.targetParentAfterClose,

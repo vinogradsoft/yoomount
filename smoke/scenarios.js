@@ -11795,6 +11795,213 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
+    async function t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-root');
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            panes: [
+                {
+                    id: 'workspace',
+                    minSizePx: 180
+                },
+                {
+                    id: 'preview',
+                    minSizePx: 180
+                }
+            ]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '860px', height: '520px'});
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-charlie',
+            title: 'Charlie'
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, 'ctx-alpha', {
+            orientation: 'vertical',
+            position: 'after'
+        });
+        let lowerTabs = moved != null ? moved.group : null;
+        let verticalSplitPane = splitPane.getPaneComponents('workspace')[0] || null;
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getWorkspaceDropzone() {
+            return typeof workspaceTabs.getRoleTarget === 'function'
+                ? workspaceTabs.getRoleTarget('editor')
+                : null;
+        }
+
+        function getRootPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getVerticalPaneIds() {
+            return verticalSplitPane != null && typeof verticalSplitPane.getPaneIds === 'function'
+                ? verticalSplitPane.getPaneIds()
+                : [];
+        }
+
+        function getHorizontalSplitPane() {
+            let candidate = verticalSplitPane instanceof yoomount.components.SplitPane
+                ? verticalSplitPane.getPaneComponents('workspace')[0] || null
+                : null;
+            return candidate instanceof yoomount.components.SplitPane ? candidate : null;
+        }
+
+        function getHorizontalPaneIds() {
+            let horizontalSplitPane = getHorizontalSplitPane();
+            return horizontalSplitPane != null && typeof horizontalSplitPane.getPaneIds === 'function'
+                ? horizontalSplitPane.getPaneIds()
+                : [];
+        }
+
+        function getRightGroup() {
+            let horizontalSplitPane = getHorizontalSplitPane();
+            let candidate = horizontalSplitPane != null
+                ? horizontalSplitPane.getPaneComponents('workspace-split')[0] || null
+                : null;
+            return candidate instanceof yoomount.components.TabbedPane ? candidate : null;
+        }
+
+        function getGroupLabels() {
+            let workspaceLabels = getSmokeTabDescriptors(workspaceTabs).map(function (descriptor) {
+                return 'workspace:' + descriptor.label;
+            });
+            let rightGroup = getRightGroup();
+            let rightLabels = rightGroup instanceof yoomount.components.TabbedPane
+                ? getSmokeTabDescriptors(rightGroup).map(function (descriptor) {
+                    return 'right:' + descriptor.label;
+                })
+                : [];
+            let lowerLabels = getSmokeTabDescriptors(lowerTabs).map(function (descriptor) {
+                return 'lower:' + descriptor.label;
+            });
+            let previewLabels = getSmokeTabDescriptors(previewTabs).map(function (descriptor) {
+                return 'preview:' + descriptor.label;
+            });
+            return workspaceLabels.concat(rightLabels, lowerLabels, previewLabels);
+        }
+
+        let engine = getDnd2Engine(frame);
+
+        await waitFor(function () {
+            let source = getTabDragHandleElement(workspaceTabs, 'ctx-bravo');
+            let target = getWorkspaceDropzone();
+            return lowerTabs instanceof yoomount.components.TabbedPane &&
+                verticalSplitPane instanceof yoomount.components.SplitPane &&
+                verticalSplitPane.getOrientation() === 'vertical' &&
+                source instanceof Element &&
+                target instanceof Element &&
+                target.getAttribute('data-dnd-dropzone') === 'workspace-split' &&
+                getTabElement(workspaceTabs, 'ctx-bravo') instanceof Element &&
+                getTabElement(workspaceTabs, 'ctx-bravo').getAttribute('draggable') === 'true' &&
+                workspaceTabs.getParent() === verticalSplitPane &&
+                lowerTabs.getParent() === verticalSplitPane &&
+                previewTabs.getParent() === splitPane &&
+                getRootPaneIds().join(',') === 'workspace,preview' &&
+                getVerticalPaneIds().join(',') === 'workspace,workspace-split';
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab nested workspace horizontal split drop fixture'
+        });
+
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-nested-workspace-horizontal-split-drop',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-nested-workspace-horizontal-split/workspace',
+            direction: 'horizontal',
+            getElements() {
+                let rightGroup = getRightGroup();
+                return {
+                    source: getTabDragHandleElement(workspaceTabs, 'ctx-bravo'),
+                    target: getWorkspaceDropzone(),
+                    dragendTarget: rightGroup instanceof yoomount.components.TabbedPane
+                        ? getTabElement(rightGroup, 'ctx-bravo')
+                        : getTabElement(workspaceTabs, 'ctx-bravo')
+                };
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let horizontalSplitPane = getHorizontalSplitPane();
+                let rightGroup = getRightGroup();
+                return {
+                    paneIds: getRootPaneIds(),
+                    nestedPaneIds: getVerticalPaneIds(),
+                    horizontalPaneIds: getHorizontalPaneIds(),
+                    horizontalSplitCreated: horizontalSplitPane instanceof yoomount.components.SplitPane,
+                    horizontalSplitOrientation: horizontalSplitPane instanceof yoomount.components.SplitPane
+                        ? horizontalSplitPane.getOrientation()
+                        : null,
+                    workspaceParentOk: horizontalSplitPane instanceof yoomount.components.SplitPane &&
+                        workspaceTabs.getParent() === horizontalSplitPane,
+                    rightParentOk: horizontalSplitPane instanceof yoomount.components.SplitPane &&
+                        rightGroup instanceof yoomount.components.TabbedPane &&
+                        rightGroup.getParent() === horizontalSplitPane,
+                    lowerParentOk: lowerTabs.getParent() === verticalSplitPane,
+                    previewParentOk: previewTabs.getParent() === splitPane
+                };
+            },
+            cleanup() {
+                let rightGroup = getRightGroup();
+                if (rightGroup instanceof yoomount.components.TabbedPane) {
+                    clearTabbedPane(rightGroup);
+                }
+                clearTabbedPane(workspaceTabs);
+                clearTabbedPane(lowerTabs);
+                clearTabbedPane(previewTabs);
+            }
+        });
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'horizontal');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabWorkspaceSplitDropFixture(options = {}) {
         let yoomount = await getYoomount();
         let orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
@@ -15697,6 +15904,7 @@
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture,
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture,
         't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
+        't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-transfer-fixture': t10RealDnd2TabWorkspaceVerticalSplitTransferFixture,
