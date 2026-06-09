@@ -4586,6 +4586,306 @@
         return report;
     }
 
+    async function t19DesktopMarkdownCloseUpperSplitRegression() {
+        let yoomount = await getYoomount();
+        await ensureSmokeBootstrap();
+
+        const SPLIT_TARGET = {
+            pluginId: 'WorkspaceSplit',
+            instanceId: 'workspaceSplit'
+        };
+        const WORKSPACE_TABS_TARGET = {
+            pluginId: 'WorkspaceTabs',
+            instanceId: 'workspaceTabs'
+        };
+        const HOST_TARGET = {
+            pluginId: 'DevMonacoHost',
+            instanceId: 'devMonacoHost'
+        };
+        const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
+        const UPPER_PLACEHOLDER_CONTEXT_ID = 'markdown-close-upper-placeholder';
+        const SPLIT_PANE_ID = 'markdown-close-upper-split';
+        const EDIT_MARKDOWN = '# close upper split smoke\n\nMonaco stayed alive.';
+
+        let splitPane = (await getSmokeRuntimeComponent(SPLIT_TARGET, 'workspace split')).component;
+        let workspaceTabs = (await getSmokeRuntimeComponent(WORKSPACE_TABS_TARGET, 'workspace tabs')).component;
+        let sourceHost = (await getSmokeRuntimeComponent(HOST_TARGET, 'dev monaco host')).component;
+        let monacoContent = null;
+        let monacoPlugin = null;
+        let monacoContentElement = null;
+        let monacoHostElement = null;
+        let originalParent = null;
+        let moved = null;
+        let lowerGroup = null;
+        let closeResults = [];
+
+        function resolveHostedPlugin(host) {
+            let container = host != null && host.pluginContainer != null
+                ? host.pluginContainer
+                : null;
+            return container != null && typeof container.getPlugin === 'function'
+                ? container.getPlugin()
+                : null;
+        }
+
+        function isModelDisposed(model) {
+            return model != null &&
+                typeof model.isDisposed === 'function' &&
+                model.isDisposed() === true;
+        }
+
+        function countMonacoEditors(element) {
+            return element instanceof Element
+                ? element.querySelectorAll('.monaco-editor').length
+                : null;
+        }
+
+        function countMarkdownTabElements() {
+            return Array.from(document.querySelectorAll(
+                '[data-ym-role="tab-root"][data-ym-context-id="' + MARKDOWN_CONTEXT_ID + '"]'
+            )).length;
+        }
+
+        function getCurrentContentElement() {
+            return monacoContent != null && typeof monacoContent.getHtml === 'function'
+                ? monacoContent.getHtml().get()
+                : null;
+        }
+
+        function getCurrentHostElement() {
+            return sourceHost != null && typeof sourceHost.getHtml === 'function'
+                ? sourceHost.getHtml().get()
+                : null;
+        }
+
+        function createReport(editAttempted = false, editApplied = false, finalWaitError = null) {
+            let finalUpperParent = typeof workspaceTabs.getParent === 'function'
+                ? workspaceTabs.getParent()
+                : null;
+            let finalPluginElement = monacoPlugin != null ? monacoPlugin.mountedElement : null;
+            let finalContentElement = getCurrentContentElement();
+            let finalHostElement = getCurrentHostElement();
+            let finalLowerHasMarkdown = lowerGroup instanceof yoomount.components.TabbedPane &&
+                typeof lowerGroup.hasContext === 'function' &&
+                lowerGroup.hasContext(MARKDOWN_CONTEXT_ID);
+            let report = {
+                moved: moved != null,
+                originalParentWasSplitPane: originalParent === splitPane,
+                upperClosed: closeResults.length > 0 && closeResults.every(function (item) {
+                    return item.closed === true;
+                }),
+                upperGroupRemoved: finalUpperParent == null,
+                upperParentClass: finalUpperParent != null && finalUpperParent.constructor != null
+                    ? finalUpperParent.constructor.name
+                    : null,
+                lowerHasMarkdown: finalLowerHasMarkdown,
+                lowerContentPreserved: lowerGroup instanceof yoomount.components.TabbedPane &&
+                    typeof lowerGroup.getContextComponent === 'function' &&
+                    lowerGroup.getContextComponent(MARKDOWN_CONTEXT_ID) === monacoContent,
+                contentConnected: finalContentElement instanceof Element &&
+                    finalContentElement.isConnected === true,
+                hostConnected: finalHostElement instanceof Element &&
+                    finalHostElement.isConnected === true,
+                originalContentConnected: monacoContentElement instanceof Element &&
+                    monacoContentElement.isConnected === true,
+                originalHostConnected: monacoHostElement instanceof Element &&
+                    monacoHostElement.isConnected === true,
+                pluginMounted: monacoPlugin != null &&
+                    monacoPlugin.mounted === true &&
+                    finalPluginElement instanceof Element &&
+                    finalPluginElement.isConnected === true,
+                modelAlive: monacoPlugin != null &&
+                    monacoPlugin.model != null &&
+                    !isModelDisposed(monacoPlugin.model),
+                hostMonacoEditorCount: countMonacoEditors(finalHostElement),
+                pluginMonacoEditorCount: countMonacoEditors(finalPluginElement),
+                markdownTabCount: countMarkdownTabElements(),
+                lowerDescriptorCount: lowerGroup instanceof yoomount.components.TabbedPane
+                    ? getSmokeTabDescriptors(lowerGroup).length
+                    : null,
+                upperDescriptorCount: getSmokeTabDescriptors(workspaceTabs).length,
+                finalWaitError: finalWaitError,
+                editAttempted: editAttempted,
+                editApplied: editApplied,
+                closeResults: closeResults
+            };
+            report.ok = finalWaitError == null &&
+                report.moved === true &&
+                report.originalParentWasSplitPane === true &&
+                report.upperClosed === true &&
+                report.upperGroupRemoved === true &&
+                report.lowerHasMarkdown === true &&
+                report.lowerContentPreserved === true &&
+                report.contentConnected === true &&
+                report.hostConnected === true &&
+                report.pluginMounted === true &&
+                report.modelAlive === true &&
+                report.hostMonacoEditorCount === 1 &&
+                report.pluginMonacoEditorCount === 1 &&
+                report.markdownTabCount === 1 &&
+                report.editAttempted === true &&
+                report.editApplied === true;
+
+            return report;
+        }
+
+        await waitFor(function () {
+            monacoContent = workspaceTabs != null &&
+                typeof workspaceTabs.getContextComponent === 'function'
+                ? workspaceTabs.getContextComponent(MARKDOWN_CONTEXT_ID)
+                : null;
+            monacoPlugin = resolveHostedPlugin(sourceHost);
+            return monacoContent != null &&
+                monacoPlugin != null &&
+                monacoPlugin.mounted === true &&
+                monacoPlugin.mountedElement instanceof Element &&
+                monacoPlugin.model != null &&
+                !isModelDisposed(monacoPlugin.model)
+                ? true
+                : null;
+        }, {
+            timeoutMs: 16000,
+            label: 'markdown close upper split source ready'
+        });
+
+        let upperSiblingExists = getSmokeTabDescriptors(workspaceTabs).some(function (descriptor) {
+            return descriptor != null &&
+                typeof descriptor.contextId === 'string' &&
+                descriptor.contextId !== MARKDOWN_CONTEXT_ID;
+        });
+        if (!upperSiblingExists && typeof workspaceTabs.openContext === 'function') {
+            workspaceTabs.openContext({
+                contextId: UPPER_PLACEHOLDER_CONTEXT_ID,
+                title: 'Notes',
+                content: new yoomount.components.TopBar(),
+                select: false
+            });
+            if (typeof workspaceTabs.selectContext === 'function') {
+                workspaceTabs.selectContext(MARKDOWN_CONTEXT_ID);
+            }
+        }
+
+        await waitFor(function () {
+            return getSmokeTabDescriptors(workspaceTabs).some(function (descriptor) {
+                return descriptor != null &&
+                    typeof descriptor.contextId === 'string' &&
+                    descriptor.contextId !== MARKDOWN_CONTEXT_ID;
+            });
+        }, {
+            timeoutMs: 4000,
+            label: 'markdown close upper split sibling tab'
+        });
+
+        monacoContentElement = monacoContent != null && typeof monacoContent.getHtml === 'function'
+            ? monacoContent.getHtml().get()
+            : null;
+        monacoHostElement = sourceHost != null && typeof sourceHost.getHtml === 'function'
+            ? sourceHost.getHtml().get()
+            : null;
+        originalParent = typeof workspaceTabs.getParent === 'function'
+            ? workspaceTabs.getParent()
+            : null;
+
+        moved = splitPane != null && typeof splitPane.moveTabbedPaneContextToNewGroup === 'function'
+            ? splitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, MARKDOWN_CONTEXT_ID, {
+                paneId: SPLIT_PANE_ID,
+                orientation: 'vertical',
+                position: 'after',
+                select: true,
+                pane: {
+                    sizePx: 260,
+                    minSizePx: 80
+                }
+            })
+            : null;
+        lowerGroup = moved != null ? moved.group : null;
+
+        await waitFor(function () {
+            let currentContentElement = getCurrentContentElement();
+            return lowerGroup instanceof yoomount.components.TabbedPane &&
+                typeof lowerGroup.hasContext === 'function' &&
+                lowerGroup.hasContext(MARKDOWN_CONTEXT_ID) &&
+                lowerGroup.getContextComponent(MARKDOWN_CONTEXT_ID) === monacoContent &&
+                currentContentElement instanceof Element &&
+                currentContentElement.isConnected === true &&
+                monacoPlugin != null &&
+                monacoPlugin.mounted === true &&
+                monacoPlugin.mountedElement instanceof Element &&
+                monacoPlugin.mountedElement.isConnected === true
+                ? true
+                : null;
+        }, {
+            timeoutMs: 8000,
+            label: 'markdown moved to lower split group'
+        });
+
+        let upperDescriptors = getSmokeTabDescriptors(workspaceTabs).slice();
+        for (let i = 0; i < upperDescriptors.length; i++) {
+            let descriptor = upperDescriptors[i];
+            if (descriptor == null || typeof descriptor.contextId !== 'string') {
+                continue;
+            }
+            closeResults.push({
+                contextId: descriptor.contextId,
+                closed: typeof workspaceTabs.closeContext === 'function'
+                    ? workspaceTabs.closeContext(descriptor.contextId, {force: true})
+                    : false
+            });
+        }
+
+        let finalWaitError = null;
+        try {
+            await waitFor(function () {
+                let upperParent = typeof workspaceTabs.getParent === 'function'
+                    ? workspaceTabs.getParent()
+                    : null;
+                let lowerHasMarkdown = lowerGroup instanceof yoomount.components.TabbedPane &&
+                    typeof lowerGroup.hasContext === 'function' &&
+                    lowerGroup.hasContext(MARKDOWN_CONTEXT_ID);
+                let pluginElement = monacoPlugin != null ? monacoPlugin.mountedElement : null;
+                let currentContentElement = getCurrentContentElement();
+                let currentHostElement = getCurrentHostElement();
+                return upperParent == null &&
+                    lowerHasMarkdown &&
+                    currentContentElement instanceof Element &&
+                    currentContentElement.isConnected === true &&
+                    currentHostElement instanceof Element &&
+                    currentHostElement.isConnected === true &&
+                    pluginElement instanceof Element &&
+                    pluginElement.isConnected === true &&
+                    countMonacoEditors(currentHostElement) === 1 &&
+                    countMonacoEditors(pluginElement) === 1 &&
+                    countMarkdownTabElements() === 1
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 10000,
+                label: 'markdown upper group closed without duplicate monaco editor'
+            });
+        } catch (error) {
+            finalWaitError = String(error && error.message ? error.message : error);
+        }
+
+        if (finalWaitError != null) {
+            return createReport(false, false, finalWaitError);
+        }
+
+        let editAttempted = monacoPlugin != null &&
+            monacoPlugin.model != null &&
+            typeof monacoPlugin.model.setValue === 'function';
+        if (editAttempted) {
+            monacoPlugin.model.setValue(EDIT_MARKDOWN);
+            await waitFor(function () {
+                return monacoPlugin.value === EDIT_MARKDOWN;
+            }, {
+                timeoutMs: 4000,
+                label: 'markdown lower split model edit'
+            });
+        }
+
+        return createReport(editAttempted, editAttempted && monacoPlugin.value === EDIT_MARKDOWN, null);
+    }
+
     async function t21HtmlSurfaceRuntimeStand() {
         await ensureSmokeBootstrap();
 
@@ -16016,6 +16316,7 @@
         't18-external-react-like-plugin-lifecycle': t18ExternalReactLikePluginLifecycle,
         't20-external-plugin-authoring-contract': t20ExternalPluginAuthoringContract,
         't19-desktop-markdown-workbench-reference': t19DesktopMarkdownWorkbenchReference,
+        't19-desktop-markdown-close-upper-split-regression': t19DesktopMarkdownCloseUpperSplitRegression,
         't21-html-surface-runtime-stand': t21HtmlSurfaceRuntimeStand,
         't12-runtime-component-tree-debug-surface': t12RuntimeComponentTreeDebugSurface,
         't12-runtime-health': t12RuntimeHealth,
