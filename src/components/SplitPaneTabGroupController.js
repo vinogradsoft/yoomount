@@ -37,6 +37,54 @@ function normalizeNonEmptyString(value) {
     return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function hasOwn(object, propertyName) {
+    return object != null
+        && typeof object === "object"
+        && Object.prototype.hasOwnProperty.call(object, propertyName);
+}
+
+function resolvePrimarySizeFromRect(rect, orientation) {
+    let size = orientation === "vertical"
+        ? rect != null ? rect.height : null
+        : rect != null ? rect.width : null;
+    return Number.isFinite(size) && size > 0 ? Math.round(size) : null;
+}
+
+function isDomElement(element) {
+    return typeof Element !== "undefined" && element instanceof Element;
+}
+
+function resolveElementPrimarySize(element, orientation) {
+    if (!isDomElement(element) || typeof element.getBoundingClientRect !== "function") {
+        return null;
+    }
+    return resolvePrimarySizeFromRect(element.getBoundingClientRect(), orientation);
+}
+
+function resolveComponentRootElement(component) {
+    let html = component != null && typeof component.getHtml === "function"
+        ? component.getHtml()
+        : component != null
+            ? component.html
+            : null;
+    let element = html != null && typeof html.get === "function" ? html.get() : html;
+    return isDomElement(element) ? element : null;
+}
+
+function createPaneSelector(paneId) {
+    return '[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]';
+}
+
+function resolveSplitPaneDividerSize(splitPane, orientation) {
+    let root = resolveComponentRootElement(splitPane);
+    if (!(root instanceof Element)) {
+        return 6;
+    }
+    let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+    let size = resolveElementPrimarySize(divider, orientation);
+    return Number.isFinite(size) ? size : 6;
+}
+
 function resolveContextGroupIdentityKey(descriptor = null, content = null) {
     if (content != null && typeof content.getTabGroupIdentityKey === "function") {
         let key = normalizeNonEmptyString(content.getTabGroupIdentityKey(descriptor));
@@ -423,6 +471,9 @@ export default class SplitPaneTabGroupController {
         }
 
         this.splitPane.addTo(toSplitPanePaneRole(paneId), group);
+        if (options.deferSplitSizing !== true) {
+            this.applyEvenSplitPaneSizes(sourcePaneId, paneId, options);
+        }
         return group;
     }
 
@@ -528,7 +579,10 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
-        let group = this.createGroupAdjacentTo(anchor, options);
+        let group = this.createGroupAdjacentTo(anchor, {
+            ...options,
+            deferSplitSizing: true
+        });
         if (group == null) {
             return null;
         }
@@ -551,6 +605,7 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
+        this.applyEvenSplitPaneSizes(this.resolvePaneId(anchor), this.resolvePaneId(group), options);
 
         return {
             group: group,
@@ -589,7 +644,10 @@ export default class SplitPaneTabGroupController {
             return null;
         }
 
-        let group = this.createGroupAdjacentTo(tabbedPane, options);
+        let group = this.createGroupAdjacentTo(tabbedPane, {
+            ...options,
+            deferSplitSizing: true
+        });
         if (group == null) {
             return null;
         }
@@ -616,6 +674,7 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
+        this.applyEvenSplitPaneSizes(this.resolvePaneId(tabbedPane), this.resolvePaneId(group), options);
 
         return {
             group: group,
@@ -817,6 +876,67 @@ export default class SplitPaneTabGroupController {
             this.splitPane.removeComponent(group);
         }
         return this.splitPane.removePane(paneId);
+    }
+
+    shouldApplyEvenSplitPaneSizes(options = {}) {
+        if (options == null || typeof options !== "object" || options.splitEvenly === false) {
+            return false;
+        }
+        let paneOptions = options.pane != null && typeof options.pane === "object"
+            ? options.pane
+            : {};
+        return !(hasOwn(paneOptions, "sizePx") && paneOptions.sizePx != null);
+    }
+
+    resolveVisiblePaneSizePx(paneId) {
+        let normalizedPaneId = normalizeSplitPanePaneId(paneId);
+        if (typeof normalizedPaneId === "undefined" || !this.splitPane.hasPane(normalizedPaneId)) {
+            return null;
+        }
+        let root = resolveComponentRootElement(this.splitPane);
+        let orientation = this.splitPane.getOrientation();
+        if (isDomElement(root)) {
+            let paneElement = root.querySelector(createPaneSelector(normalizedPaneId));
+            let measuredSize = resolveElementPrimarySize(paneElement, orientation);
+            if (Number.isFinite(measuredSize)) {
+                return measuredSize;
+            }
+        }
+        let configuredSize = this.splitPane.getPaneSizePx(normalizedPaneId);
+        return Number.isFinite(configuredSize) && configuredSize > 0 ? configuredSize : null;
+    }
+
+    resolveEvenSplitPaneSizePx(sourcePaneId) {
+        let visibleSize = this.resolveVisiblePaneSizePx(sourcePaneId);
+        if (!Number.isFinite(visibleSize) || visibleSize <= 1) {
+            return null;
+        }
+        let dividerSize = resolveSplitPaneDividerSize(this.splitPane, this.splitPane.getOrientation());
+        let availableSize = visibleSize - (Number.isFinite(dividerSize) ? dividerSize : 0);
+        if (!Number.isFinite(availableSize) || availableSize <= 1) {
+            availableSize = visibleSize;
+        }
+        return Math.max(1, Math.floor(availableSize / 2));
+    }
+
+    applyEvenSplitPaneSizes(sourcePaneId, targetPaneId, options = {}) {
+        let normalizedSourcePaneId = normalizeSplitPanePaneId(sourcePaneId);
+        let normalizedTargetPaneId = normalizeSplitPanePaneId(targetPaneId);
+        if (!this.shouldApplyEvenSplitPaneSizes(options)
+            || typeof normalizedSourcePaneId === "undefined"
+            || typeof normalizedTargetPaneId === "undefined"
+            || !this.splitPane.hasPane(normalizedSourcePaneId)
+            || !this.splitPane.hasPane(normalizedTargetPaneId)) {
+            return false;
+        }
+
+        let sizePx = this.resolveEvenSplitPaneSizePx(normalizedSourcePaneId);
+        if (!Number.isFinite(sizePx)) {
+            return false;
+        }
+        let sourceChanged = this.splitPane.setPaneSizePx(normalizedSourcePaneId, sizePx);
+        let targetChanged = this.splitPane.setPaneSizePx(normalizedTargetPaneId, sizePx);
+        return sourceChanged || targetChanged;
     }
 
     restoreDetachedContext(tabbedPane, detached) {

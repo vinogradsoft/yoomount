@@ -435,6 +435,11 @@ SplitPane(horizontal)
 Тогда закрытие соседней tab group не схлопнет его в родительский `SplitPane`, и
 следующие workspace split drop-и останутся внутри этой границы.
 
+При drop-е в новую tab group без явного `pane.sizePx` owner делит видимую
+область исходного `TabbedPane` пополам между старой и новой группой. Если
+разработчик передал `pane.sizePx`, этот размер считается ручным layout
+override и auto-even sizing не применяется.
+
 Для старого поведения можно явно создать program с `orientation: "auto"`: тогда
 drop использует orientation ближайшего parent `SplitPane`. Фиксированные
 `"horizontal"` / `"vertical"` режимы ограничивают workspace split одной осью.

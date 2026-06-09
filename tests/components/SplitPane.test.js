@@ -495,6 +495,7 @@ describe("SplitPane", () => {
             minSizePx: 120,
             sizePx: 240
         });
+        expect(splitPane.getPaneSizePx("workspace")).toBe(null);
         expect(splitPane.getPaneComponents("alpha")).toEqual([moved.group]);
         expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
         expect(moved.group.getContextDescriptors({effectiveClosable: false})).toMatchObject([{
@@ -514,6 +515,50 @@ describe("SplitPane", () => {
         expect(ctxAContexts.length).toBeGreaterThan(0);
         expect(ctxAContexts.every((context) => context.descriptor != null &&
             context.contextData.resourceUri === "dev://alpha.md")).toBe(true);
+    });
+
+    it("splits a visible tab group pane evenly when no explicit pane size is requested", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 80
+            }, {
+                id: "preview",
+                minSizePx: 80
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-a", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-b", title: "Beta"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.transform(splitPane);
+
+        let workspacePane = getSplitPanePane(splitPane.getHtml().get(), "workspace");
+        workspacePane.getBoundingClientRect = () => ({
+            left: 0,
+            right: 806,
+            top: 0,
+            bottom: 300,
+            width: 806,
+            height: 300
+        });
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            paneId: "workspace-split"
+        });
+        expect(splitPane.getPaneSizePx("workspace")).toBe(400);
+        expect(splitPane.getPaneSizePx("workspace-split")).toBe(400);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b"]);
+        expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
     });
 
     it("moves a tabbed pane context into a new group adjacent to another tab group", () => {

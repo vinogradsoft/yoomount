@@ -1775,7 +1775,10 @@ context в уже существующую соседнюю группу. Есл
 удаляется. По умолчанию временный вложенный split с одной оставшейся pane
 схлопывается обратно в родительский split. Конфиговый layout-boundary, который
 должен оставаться владельцем следующих tab-group операций даже с одной pane,
-задает `state.collapseSinglePane: false`.
+задает `state.collapseSinglePane: false`. При создании соседней tab group без
+явного `pane.sizePx` `SplitPane` делит фактически видимую область исходной pane
+пополам между старой и новой группой; явный `pane.sizePx` остается ручным
+override.
 
 `ExternalPluginHost` поддерживает request-layer для host visibility:
 `requestShow()`, `requestHide()` и `requestToggle()` отправляют
