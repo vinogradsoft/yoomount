@@ -11612,9 +11612,16 @@
         });
     }
 
-    async function t10RealDnd2TabNestedWorkspaceSplitDropFixture() {
+    async function t10RealDnd2TabNestedWorkspaceSplitDropFixture(options = {}) {
+        let fixtureOptions = options != null && typeof options === 'object' ? options : {};
+        let roundtrip = fixtureOptions.roundtrip === true;
+        let currentStep = 0;
+        let completedSteps = 0;
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-nested-workspace-split-drop-root');
+        let host = await createStandaloneFrameRoot(
+            yoomount,
+            fixtureOptions.rootId || 't10-real-dnd2-tab-nested-workspace-split-drop-root'
+        );
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -11727,6 +11734,26 @@
             return workspaceLabels.concat(lowerLabels, lowerSplitLabels, previewLabels);
         }
 
+        function getCurrentElements() {
+            if (roundtrip && currentStep === 1) {
+                let lowerSplitGroup = getLowerSplitGroup();
+                return {
+                    source: getTabDragHandleElement(lowerSplitGroup, 'ctx-notes'),
+                    target: getTabElement(lowerTabs, 'ctx-alpha'),
+                    dragendTarget: getTabElement(lowerTabs, 'ctx-notes')
+                };
+            }
+
+            let lowerSplitGroup = getLowerSplitGroup();
+            return {
+                source: getTabDragHandleElement(previewTabs, 'ctx-notes'),
+                target: getLowerWorkspaceDropzone(),
+                dragendTarget: lowerSplitGroup instanceof yoomount.components.TabbedPane
+                    ? getTabElement(lowerSplitGroup, 'ctx-notes')
+                    : getTabElement(previewTabs, 'ctx-notes')
+            };
+        }
+
         let engine = getDnd2Engine(frame);
 
         await waitFor(function () {
@@ -11750,32 +11777,36 @@
         });
 
         let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-nested-workspace-split-drop',
+            type: fixtureOptions.type || 't10-real-dnd2-tab-nested-workspace-split-drop',
             frame: frame,
             root: root,
             engine: engine,
-            targetName: 'tab-nested-workspace-split/lower-workspace',
+            targetName: fixtureOptions.targetName || 'tab-nested-workspace-split/lower-workspace',
             direction: 'vertical',
             getElements() {
-                let lowerSplitGroup = getLowerSplitGroup();
-                return {
-                    source: getTabDragHandleElement(previewTabs, 'ctx-notes'),
-                    target: getLowerWorkspaceDropzone(),
-                    dragendTarget: lowerSplitGroup instanceof yoomount.components.TabbedPane
-                        ? getTabElement(lowerSplitGroup, 'ctx-notes')
-                        : getTabElement(previewTabs, 'ctx-notes')
-                };
+                return getCurrentElements();
             },
             getLabels() {
                 return getGroupLabels();
             },
             augmentReport() {
+                let lowerSplitGroup = getLowerSplitGroup();
+                let roundtripCompleted = roundtrip && completedSteps >= 2;
                 return {
                     paneIds: getRootPaneIds(),
                     nestedPaneIds: getNestedPaneIds(),
+                    lowerSplitCreated: lowerSplitGroup instanceof yoomount.components.TabbedPane,
                     workspaceParentOk: workspaceTabs.getParent() === nestedSplitPane,
                     lowerParentOk: lowerTabs.getParent() === nestedSplitPane,
-                    previewParentOk: previewTabs.getParent() === splitPane
+                    lowerSplitParentOk: lowerSplitGroup instanceof yoomount.components.TabbedPane &&
+                        lowerSplitGroup.getParent() === nestedSplitPane,
+                    lowerSplitRemoved: roundtrip
+                        ? roundtripCompleted &&
+                            !(lowerSplitGroup instanceof yoomount.components.TabbedPane) &&
+                            lowerTabs.getParent() === nestedSplitPane
+                        : undefined,
+                    previewParentOk: previewTabs.getParent() === splitPane,
+                    nestedVerticalRoundtripCompletedSteps: roundtrip ? completedSteps : undefined
                 };
             },
             cleanup() {
@@ -11788,11 +11819,33 @@
                 clearTabbedPane(previewTabs);
             }
         });
+        if (roundtrip) {
+            fixture.useCdpDropSequence = true;
+            fixture.getStepCount = function () {
+                return 2;
+            };
+            fixture.completeStep = function () {
+                completedSteps++;
+                currentStep = Math.min(currentStep + 1, 1);
+                return true;
+            };
+        }
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'vertical');
+            return getDnd2AfterPoint(targetRect, roundtrip && currentStep === 1
+                ? 'horizontal'
+                : 'vertical');
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2TabNestedWorkspaceSplitRoundtripFixture() {
+        return t10RealDnd2TabNestedWorkspaceSplitDropFixture({
+            roundtrip: true,
+            rootId: 't10-real-dnd2-tab-nested-workspace-split-roundtrip-root',
+            type: 't10-real-dnd2-tab-nested-workspace-split-roundtrip',
+            targetName: 'tab-nested-workspace-split-roundtrip/lower-workspace'
+        });
     }
 
     async function t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture(options = {}) {
@@ -15953,6 +16006,7 @@
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture,
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture,
         't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
+        't10-real-dnd2-tab-nested-workspace-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceSplitRoundtripFixture,
         't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture,
         't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitRoundtripFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
