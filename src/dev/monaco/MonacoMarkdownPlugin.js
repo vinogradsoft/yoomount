@@ -470,6 +470,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         this.modelResourceUri = null;
         this.nativeTextDropDisposables = [];
         this.editorFocusSubscription = null;
+        this.editorElement = null;
     }
 
     getTransportMessageDescriptors() {
@@ -567,8 +568,28 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
         installTransparentTheme();
         installMonacoCancellationGuard();
         this.applyOwnerContext(context);
-        this.installNativeTextDropHandler(element);
 
+        if (this.editor != null && this.editorElement === element) {
+            if (this.model == null) {
+                this.model = this.createEditorModel(this.value);
+                if (typeof this.editor.setModel === "function") {
+                    this.editor.setModel(this.model);
+                }
+            }
+            this.installNativeTextDropHandler(element);
+            this.installEditorFocusPublisher();
+            this.installResizeObserver(element);
+            this.installContentPublisher();
+            this.layoutEditor();
+            this.publishReady();
+            return true;
+        }
+
+        if (this.editor != null) {
+            this.onUnmount();
+        }
+
+        this.clearEditorElement(element);
         this.model = this.createEditorModel(this.value);
         this.editor = monaco.editor.create(element, {
             model: this.model,
@@ -586,6 +607,8 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
                 bottom: 12
             }
         });
+        this.editorElement = element;
+        this.installNativeTextDropHandler(element);
         this.installEditorFocusPublisher();
         this.installResizeObserver(element);
         this.installContentPublisher();
@@ -616,6 +639,7 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             }
             this.editor = null;
         }
+        this.editorElement = null;
         this.disposeEditorModel();
         this.readyPublished = false;
         if (disposeError != null) {
@@ -711,6 +735,10 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
     }
 
     installResizeObserver(element) {
+        if (this.resizeObserver != null) {
+            this.resizeObserver.disconnect();
+            this.resizeObserver = null;
+        }
         if (typeof ResizeObserver === "undefined" || !(element instanceof Element)) {
             return false;
         }
@@ -719,6 +747,17 @@ class MonacoMarkdownPlugin extends DomBoundExternalPlugin {
             this.layoutEditor();
         });
         this.resizeObserver.observe(element);
+        return true;
+    }
+
+    clearEditorElement(element) {
+        if (!(element instanceof Element)) {
+            return false;
+        }
+        if (element.childNodes.length < 1) {
+            return false;
+        }
+        element.replaceChildren();
         return true;
     }
 

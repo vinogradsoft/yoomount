@@ -47,8 +47,12 @@ function createFakeMonaco({
     });
     let createEditor = vi.fn((element, options) => {
         let focusListeners = [];
+        let editorElement = document.createElement("div");
+        editorElement.className = "monaco-editor";
+        element.append(editorElement);
         return {
             element,
+            editorElement,
             model: options.model,
             disposed: false,
             setModel(model) {
@@ -71,6 +75,9 @@ function createFakeMonaco({
             layout: vi.fn(),
             dispose() {
                 this.disposed = true;
+                if (this.editorElement.parentNode != null) {
+                    this.editorElement.parentNode.removeChild(this.editorElement);
+                }
                 if (editorDisposeError != null) {
                     throw editorDisposeError;
                 }
@@ -389,6 +396,31 @@ describe("MonacoMarkdownPlugin shared model lifecycle", () => {
         expect(plugin.editor).toBe(null);
         expect(plugin.model).toBe(null);
         expect(model.isDisposed()).toBe(true);
+    });
+
+    it("does not create a second editor when an already-mounted host receives a replayed mount", async () => {
+        let {createPlugin, createEditor} = await loadPluginWithFakeMonaco();
+        let plugin = createPlugin({
+            instanceId: "markdown-a"
+        });
+        let context = createMountContext("dev://markdown/replayed-mount.md", {
+            contextId: "markdown-a"
+        });
+
+        plugin.onEventListeners({}, context);
+        let firstEditor = plugin.editor;
+        let firstModel = plugin.model;
+        let editorElement = context.element.querySelector("[data-dev-role='monaco-editor']");
+
+        plugin.mounted = false;
+        plugin.onEventListeners({}, context);
+
+        expect(plugin.editor).toBe(firstEditor);
+        expect(plugin.model).toBe(firstModel);
+        expect(createEditor).toHaveBeenCalledTimes(1);
+        expect(editorElement.querySelectorAll(".monaco-editor")).toHaveLength(1);
+
+        plugin.offEventListeners();
     });
 
     it("keeps non-cancellation Monaco dispose errors visible after cleanup", async () => {
