@@ -652,6 +652,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectNestedHorizontalSplitIntegrity: true
     },
+    't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': {
+        expectedLabels: [
+            'workspace:Charlie',
+            'workspace:Bravo',
+            'lower:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 1,
+        expectedPaneIds: ['workspace', 'preview'],
+        expectNestedHorizontalSplitRoundtripIntegrity: true
+    },
     't10-real-dnd2-tab-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
@@ -921,6 +932,11 @@ function expectsDnd2NestedHorizontalSplitIntegrity(scenario) {
     return contract != null && contract.expectNestedHorizontalSplitIntegrity === true;
 }
 
+function expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNestedHorizontalSplitRoundtripIntegrity === true;
+}
+
 function expectsDnd2SingleOverflowTriggerPerGroup(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectSingleOverflowTriggerPerGroup === true;
@@ -1105,6 +1121,29 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.previewParentOk === true &&
                 report.afterDrop.horizontalSplitCreated === true &&
                 report.afterDrop.horizontalSplitOrientation === 'horizontal');
+        let nestedHorizontalSplitRoundtripIntegrityOk = !expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) ||
+            (Array.isArray(report.steps) &&
+                report.steps.length === 2 &&
+                report.steps.every(function (step) {
+                    return step.mouseStarted === true &&
+                        step.intercepted === true &&
+                        step.hover != null &&
+                        step.hover.body != null &&
+                        step.hover.body.accept === true &&
+                        step.hover.overlay != null &&
+                        step.hover.overlay.accept === true &&
+                        step.afterDrop != null &&
+                        step.afterDrop.body != null &&
+                        step.afterDrop.body.active === false &&
+                        step.afterDrop.overlay != null &&
+                        step.afterDrop.overlay.visible === false;
+                }) &&
+                report.afterDrop.workspaceParentOk === true &&
+                report.afterDrop.lowerParentOk === true &&
+                report.afterDrop.previewParentOk === true &&
+                report.afterDrop.horizontalSplitRemoved === true &&
+                report.afterDrop.horizontalSplitCreated === false &&
+                report.afterDrop.nestedHorizontalRoundtripCompletedSteps === 2);
         let singleOverflowTriggerPerGroupOk = !expectsDnd2SingleOverflowTriggerPerGroup(scenario) ||
             (Number.isInteger(report.afterDrop.maxOverflowTriggerCount) &&
                 report.afterDrop.maxOverflowTriggerCount <= 1);
@@ -1388,6 +1427,7 @@ function isSuccessfulResult(scenario, result) {
             paneParentIntegrityOk &&
             nestedGroupTransferIntegrityOk &&
             nestedHorizontalSplitIntegrityOk &&
+            nestedHorizontalSplitRoundtripIntegrityOk &&
             singleOverflowTriggerPerGroupOk &&
             nonEmptySourceTransferIntegrityOk &&
             emptiedTargetTransferIntegrityOk &&
@@ -1720,6 +1760,8 @@ function compactStepReport(step) {
             workspaceParentOk: step.finalReport.workspaceParentOk,
             horizontalSplitCreated: step.finalReport.horizontalSplitCreated,
             horizontalSplitOrientation: step.finalReport.horizontalSplitOrientation,
+            horizontalSplitRemoved: step.finalReport.horizontalSplitRemoved,
+            nestedHorizontalRoundtripCompletedSteps: step.finalReport.nestedHorizontalRoundtripCompletedSteps,
             sequentialCompletedSteps: step.finalReport.sequentialCompletedSteps,
             maxOverflowTriggerCount: step.finalReport.maxOverflowTriggerCount,
             overflowTriggerGroups: step.finalReport.overflowTriggerGroups
@@ -1839,6 +1881,8 @@ async function runScenario(args, serverRef, scenario) {
                     workspaceParentOk: finalReport.workspaceParentOk,
                     horizontalSplitCreated: finalReport.horizontalSplitCreated,
                     horizontalSplitOrientation: finalReport.horizontalSplitOrientation,
+                    horizontalSplitRemoved: finalReport.horizontalSplitRemoved,
+                    nestedHorizontalRoundtripCompletedSteps: finalReport.nestedHorizontalRoundtripCompletedSteps,
                     targetClosedBeforeDrag: finalReport.targetClosedBeforeDrag,
                     targetEmptyBeforeDrag: finalReport.targetEmptyBeforeDrag,
                     targetParentAfterClose: finalReport.targetParentAfterClose,

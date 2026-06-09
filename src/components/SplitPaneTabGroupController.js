@@ -291,13 +291,72 @@ export default class SplitPaneTabGroupController {
         }
 
         this.splitPane.removeComponent(tabbedPane);
-        return this.splitPane.removePane(paneId);
+        let removed = this.splitPane.removePane(paneId);
+        if (removed) {
+            this.collapseSinglePaneNestedSplit();
+        }
+        return removed;
     }
 
     resolvePaneId(component) {
         return component != null && typeof component.getRole === "function"
             ? resolveSplitPanePaneIdFromRole(component.getRole())
             : null;
+    }
+
+    resolveComponentPaneId(splitPane, component) {
+        if (!this.isSplitPaneComponent(splitPane)
+            || component == null
+            || typeof splitPane.getPaneIds !== "function"
+            || typeof splitPane.getPaneComponents !== "function") {
+            return null;
+        }
+
+        let paneIds = splitPane.getPaneIds();
+        for (let i = 0; i < paneIds.length; i++) {
+            if (splitPane.getPaneComponents(paneIds[i]).indexOf(component) !== -1) {
+                return paneIds[i];
+            }
+        }
+        return null;
+    }
+
+    collapseSinglePaneNestedSplit() {
+        if (!this.isSplitPaneComponent(this.splitPane)
+            || typeof this.splitPane.getPaneIds !== "function"
+            || typeof this.splitPane.getPaneComponents !== "function") {
+            return false;
+        }
+
+        let paneIds = this.splitPane.getPaneIds();
+        if (paneIds.length !== 1) {
+            return false;
+        }
+
+        let childComponents = this.splitPane.getPaneComponents(paneIds[0]);
+        if (childComponents.length !== 1) {
+            return false;
+        }
+
+        let parent = typeof this.splitPane.getParent === "function"
+            ? this.splitPane.getParent()
+            : null;
+        if (!this.isSplitPaneComponent(parent)) {
+            return false;
+        }
+
+        let parentPaneId = this.resolveComponentPaneId(parent, this.splitPane);
+        if (parentPaneId == null || typeof parent.removeComponent !== "function" || typeof parent.addTo !== "function") {
+            return false;
+        }
+
+        let child = childComponents[0];
+        if (!parent.removeComponent(this.splitPane)) {
+            return false;
+        }
+
+        parent.addTo(parentPaneId, child);
+        return child.getParent() === parent;
     }
 
     createGroupAdjacentTo(tabbedPane, options = {}) {
@@ -585,6 +644,9 @@ export default class SplitPaneTabGroupController {
             let closed = typeof tabbedPane.closeContext === "function"
                 ? tabbedPane.closeContext(contextId, {force: true})
                 : false;
+            if (closed) {
+                this.removeEmptyGroup(tabbedPane, sourcePaneId);
+            }
             return closed ? {
                 group: targetGroup,
                 sourceGroup: tabbedPane,
@@ -613,6 +675,8 @@ export default class SplitPaneTabGroupController {
             this.restoreDetachedContext(tabbedPane, detached);
             return null;
         }
+
+        this.removeEmptyGroup(tabbedPane, sourcePaneId);
 
         return {
             group: targetGroup,

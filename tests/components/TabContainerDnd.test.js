@@ -1333,6 +1333,83 @@ describe("TabContainer DnD", () => {
         ]);
     });
 
+    it("collapses a nested split after moving the last tab back to the source group", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 160
+            }, {
+                id: "preview",
+                minSizePx: 160
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+        workspace.openContext({contextId: "ctx-alpha", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-bravo", title: "Bravo", select: false});
+        workspace.openContext({contextId: "ctx-charlie", title: "Charlie"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+
+        splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-alpha", {
+            orientation: "vertical",
+            position: "after"
+        });
+
+        let verticalSplitPane = splitPane.getPaneComponents("workspace")[0];
+        let splitProgram = new TabbedPaneSplitDropZone();
+        let workspaceElement = workspace.getRoleTarget("editor");
+        setElementRect(workspaceElement, {
+            left: 0,
+            right: 500,
+            top: 0,
+            bottom: 400,
+            width: 500,
+            height: 400
+        });
+
+        expect(splitProgram.drop(
+            workspace.getTabContainer().getTabById("ctx-bravo"),
+            workspace.getTabContainer(),
+            0,
+            "tabs",
+            workspace,
+            0,
+            "workspace",
+            {dropzoneElement: workspaceElement},
+            {clientX: 490, clientY: 200}
+        )).toBe(true);
+
+        let horizontalSplitPane = verticalSplitPane.getPaneComponents("workspace")[0];
+        let rightGroup = horizontalSplitPane.getPaneComponents("workspace-split")[0];
+        expect(horizontalSplitPane).toBeInstanceOf(SplitPane);
+        expect(rightGroup).toBeInstanceOf(TabbedPane);
+
+        let transferProgram = new TabContainerDropZone();
+        expect(transferProgram.drop(
+            rightGroup.getTabContainer().getTabById("ctx-bravo"),
+            rightGroup.getTabContainer(),
+            0,
+            "tabs",
+            workspace.getTabContainer(),
+            1,
+            "tabs"
+        )).toBe(true);
+
+        expect(verticalSplitPane.getPaneIds()).toEqual(["workspace", "workspace-split"]);
+        expect(verticalSplitPane.getPaneComponents("workspace")[0]).toBe(workspace);
+        expect(workspace.getParent()).toBe(verticalSplitPane);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-charlie",
+            "ctx-bravo"
+        ]);
+        expect(verticalSplitPane.getPaneComponents("workspace-split")[0].getContextDescriptors()
+            .map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-alpha"
+        ]);
+    });
+
     it("splits adjacent to an existing nested tab group from another split branch", () => {
         let splitPane = new SplitPane({
             panes: [{

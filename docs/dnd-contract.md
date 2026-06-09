@@ -487,6 +487,7 @@ node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-split
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-vertical-split-drop-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-vertical-split-transfer-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-cross-group-split-drop-fixture
 ```
 
