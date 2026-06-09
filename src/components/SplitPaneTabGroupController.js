@@ -225,7 +225,10 @@ export default class SplitPaneTabGroupController {
         if (name === this.splitPane.contextSupport.COMPONENT_ADDED) {
             this.bindTabbedPane(event.getNewValue());
         } else if (name === this.splitPane.contextSupport.COMPONENT_REMOVED) {
-            this.unbindTabbedPane(event.getNewValue());
+            let removed = event.getNewValue();
+            let paneId = this.resolvePaneId(removed);
+            this.unbindTabbedPane(removed);
+            this.removeEmptyPaneAfterTabbedPaneRemoval(removed, paneId);
         }
     }
 
@@ -273,6 +276,23 @@ export default class SplitPaneTabGroupController {
         return false;
     }
 
+    removeEmptyPaneAfterTabbedPaneRemoval(component, paneId) {
+        if (!(component instanceof TabbedPane)
+            || paneId == null
+            || typeof this.splitPane.hasPane !== "function"
+            || !this.splitPane.hasPane(paneId)
+            || this.splitPane.getPaneIds().length <= 1
+            || this.splitPane.getPaneComponents(paneId).length > 0) {
+            return false;
+        }
+
+        let removed = this.splitPane.removePane(paneId);
+        if (removed) {
+            this.collapseSinglePaneNestedSplit();
+        }
+        return removed;
+    }
+
     removeEmptyGroup(tabbedPane, paneId) {
         if (this.splitPane.getPaneIds().length <= 1
             || tabbedPane.getParent() !== this.splitPane
@@ -291,7 +311,7 @@ export default class SplitPaneTabGroupController {
         }
 
         this.splitPane.removeComponent(tabbedPane);
-        let removed = this.splitPane.removePane(paneId);
+        let removed = !this.splitPane.hasPane(paneId) || this.splitPane.removePane(paneId);
         if (removed) {
             this.collapseSinglePaneNestedSplit();
         }

@@ -256,6 +256,55 @@ describe("SplitPane", () => {
         expect(getSplitPanePane(root, "inspector").contains(inspector.getHtml().get())).toBe(true);
     });
 
+    it("removes an emptied tab group pane after reparenting the tabbed pane", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace"
+            }, {
+                id: "workspace-split"
+            }]
+        });
+        let workspace = new TabbedPane();
+        let splitGroup = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-workspace", title: "Workspace"});
+        splitGroup.openContext({contextId: "ctx-split", title: "Split"});
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("workspace-split", splitGroup);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split"]);
+        expect(splitPane.getPaneComponents("workspace-split")).toEqual([splitGroup]);
+
+        splitPane.addTo("workspace", splitGroup);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace"]);
+        expect(splitPane.getPaneComponents("workspace")).toEqual([workspace, splitGroup]);
+        expect(splitPane.getPaneComponents("workspace-split")).toEqual([]);
+        expect(splitGroup.getParent()).toBe(splitPane);
+        expect(splitGroup.getRole()).toBe("pane:workspace");
+    });
+
+    it("does not remove a pane when adding its tabbed pane to the same pane again", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace"
+            }, {
+                id: "workspace-split"
+            }]
+        });
+        let splitGroup = new TabbedPane();
+
+        splitGroup.openContext({contextId: "ctx-split", title: "Split"});
+        splitPane.addTo("workspace-split", splitGroup);
+
+        expect(splitPane.addTo("workspace-split", splitGroup)).toBe(splitGroup);
+
+        expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split"]);
+        expect(splitPane.getPaneComponents("workspace-split")).toEqual([splitGroup]);
+        expect(splitGroup.getParent()).toBe(splitPane);
+        expect(splitGroup.getRole()).toBe("pane:workspace-split");
+    });
+
     it("removes an empty tabbed pane group locally when runtime close command is accepted", () => {
         let splitPane = new SplitPane({
             panes: [{

@@ -919,7 +919,16 @@ export default class SplitPane extends Container {
     }
 
     insertChild(component, role = null, index = null) {
-        return super.insertChild(component, this.resolveChildPaneRole(role), index);
+        let resolvedRole = this.resolveChildPaneRole(role);
+        if (!Number.isInteger(index)
+            && component != null
+            && typeof component.getParent === "function"
+            && typeof component.getRole === "function"
+            && component.getParent() === this
+            && component.getRole() === resolvedRole) {
+            return component;
+        }
+        return super.insertChild(component, resolvedRole, index);
     }
 
     addTo(role, component) {
