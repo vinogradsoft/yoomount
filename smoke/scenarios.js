@@ -9689,14 +9689,17 @@
         let previewIndex = engine != null && Number.isInteger(engine.demoFragmentIndex)
             ? engine.demoFragmentIndex
             : null;
+        let rejected = engine != null &&
+            (engine.prohibitedFeedbackContext != null ||
+                document.querySelector('[data-dnd-dropzone][data-ym-dnd-state="rejected"]') instanceof Element);
 
         return {
             active: active,
             accept: active && ghostVisible && previewIndex !== null,
-            reject: false,
+            reject: active && rejected,
             state: active ? 'active' : null,
             effect: active ? 'move' : null,
-            target: active && previewIndex !== null ? targetName : null
+            target: active && (previewIndex !== null || rejected) ? targetName : null
         };
     }
 
@@ -9708,17 +9711,24 @@
         let previewIndex = engine != null && Number.isInteger(engine.demoFragmentIndex)
             ? engine.demoFragmentIndex
             : null;
+        let rejected = engine != null &&
+            (engine.prohibitedFeedbackContext != null ||
+                document.querySelector('[data-dnd-dropzone][data-ym-dnd-state="rejected"]') instanceof Element);
 
         return {
-            present: active || visible,
-            visible: visible,
+            present: active || visible || rejected,
+            visible: visible || rejected,
             accept: active && visible && previewIndex !== null,
-            reject: false,
+            reject: active && rejected,
             state: active ? 'active' : null,
             sourceType: engine != null && engine.currentDragged != null && typeof engine.currentDragged.getName === 'function'
                 ? engine.currentDragged.getName()
                 : null,
-            targetId: active && previewIndex !== null ? 'dnd2-preview' : null,
+            targetId: active && previewIndex !== null
+                ? 'dnd2-preview'
+                : active && rejected
+                    ? 'dnd2-rejected'
+                    : null,
             effectValue: active ? 'move' : null,
             positionMode: active ? 'cursor' : null,
             left: null,
@@ -9726,7 +9736,7 @@
             statusText: null,
             sourceText: null,
             targetText: null,
-            effectText: active ? 'Move' : null
+            effectText: active && rejected ? 'Not allowed' : active ? 'Move' : null
         };
     }
 
@@ -10470,7 +10480,7 @@
             newIndex,
             newRole
         ) {
-            if (newIndex === 0) {
+            if (newIndex === 1) {
                 return false;
             }
 
@@ -10510,12 +10520,11 @@
             targetName: 'palettes/default',
             direction: 'vertical',
             getElements() {
-                let target = document.getElementById('dnd2-palette-restricted-slot-1');
                 return {
                     source: document.getElementById('dnd2-palette-restricted-slot-5'),
-                    target: target,
-                    forbiddenTarget: target,
-                    allowedTarget: target
+                    target: document.getElementById('dnd2-palette-restricted-slot-2'),
+                    forbiddenTarget: document.getElementById('dnd2-palette-restricted-slot-1'),
+                    allowedTarget: document.getElementById('dnd2-palette-restricted-slot-2')
                 };
             },
             getLabels() {
@@ -10532,7 +10541,11 @@
             return completeDnd2ForbiddenThenAllowedDrop(
                 this,
                 'vertical',
-                'DnD2 restricted palette target element not found'
+                'DnD2 restricted palette target element not found',
+                {
+                    forbiddenPlacement: 'after',
+                    allowedPlacement: 'after'
+                }
             );
         };
 
@@ -10727,7 +10740,7 @@
             newIndex,
             newRole
         ) {
-            if (newIndex === 0) {
+            if (newIndex === 1) {
                 return false;
             }
 
@@ -10767,12 +10780,11 @@
             targetName: 'horizontal-strip-reject/items',
             direction: 'horizontal',
             getElements() {
-                let target = document.getElementById('dnd2-strip-restricted-alpha');
                 return {
                     source: document.getElementById('dnd2-strip-restricted-echo'),
-                    target: target,
-                    forbiddenTarget: target,
-                    allowedTarget: target
+                    target: document.getElementById('dnd2-strip-restricted-bravo'),
+                    forbiddenTarget: document.getElementById('dnd2-strip-restricted-alpha'),
+                    allowedTarget: document.getElementById('dnd2-strip-restricted-bravo')
                 };
             },
             getLabels() {
@@ -10789,7 +10801,11 @@
             return completeDnd2ForbiddenThenAllowedDrop(
                 this,
                 'horizontal',
-                'DnD2 restricted horizontal strip target element not found'
+                'DnD2 restricted horizontal strip target element not found',
+                {
+                    forbiddenPlacement: 'after',
+                    allowedPlacement: 'after'
+                }
             );
         };
 
@@ -13973,6 +13989,15 @@
                 : [];
         }
 
+        function getTabListElement(tabbedPane) {
+            let tabContainer = tabbedPane != null && typeof tabbedPane.getTabContainer === 'function'
+                ? tabbedPane.getTabContainer()
+                : null;
+            return tabContainer != null && typeof tabContainer.getRoleTarget === 'function'
+                ? tabContainer.getRoleTarget('tabs')
+                : null;
+        }
+
         function getLeftSplitGroup() {
             return splitPane.getPaneComponents('left-split')[0] || null;
         }
@@ -14011,7 +14036,7 @@
             if (currentStep === 0) {
                 return {
                     source: getTabElement(splitGroup, 'ctx-alpha-split'),
-                    target: getTabElement(leftTabs, 'ctx-bravo'),
+                    target: getTabListElement(leftTabs),
                     dragendTarget: getTabElement(leftTabs, 'ctx-alpha-split')
                 };
             }

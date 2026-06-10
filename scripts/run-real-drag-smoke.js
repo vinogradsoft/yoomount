@@ -453,7 +453,11 @@ async function evaluateValue(client, expression) {
     });
 
     if (result.exceptionDetails) {
-        throw new Error(result.exceptionDetails.text || 'Runtime evaluation failed');
+        let exception = result.exceptionDetails.exception;
+        let message = exception != null && typeof exception.description === 'string'
+            ? exception.description
+            : result.exceptionDetails.text || 'Runtime evaluation failed';
+        throw new Error(message);
     }
 
     return result.result ? result.result.value : undefined;
@@ -477,8 +481,8 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0
     },
     't10-real-dnd2-palettes-reject-then-reorder-fixture': {
-        expectedLabels: ['Palette 1', 'Palette 5', 'Palette 2', 'Palette 3', 'Palette 4'],
-        expectedPreviewIndex: 1,
+        expectedLabels: ['Palette 1', 'Palette 2', 'Palette 5', 'Palette 3', 'Palette 4'],
+        expectedPreviewIndex: 2,
         expectForbiddenPreviewRecovery: true
     },
     't10-real-dnd2-palettes-reject-end-then-reorder-fixture': {
@@ -515,8 +519,8 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0
     },
     't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': {
-        expectedLabels: ['Alpha', 'Echo', 'Bravo', 'Charlie', 'Delta'],
-        expectedPreviewIndex: 1,
+        expectedLabels: ['Alpha', 'Bravo', 'Echo', 'Charlie', 'Delta'],
+        expectedPreviewIndex: 2,
         expectForbiddenPreviewRecovery: true
     },
     't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': {
@@ -1131,6 +1135,9 @@ function isSuccessfulResult(scenario, result) {
             (forbidden != null &&
                 forbidden.body != null &&
                 forbidden.body.accept === false &&
+                forbidden.body.reject === true &&
+                forbidden.overlay != null &&
+                forbidden.overlay.reject === true &&
                 forbidden.previewIndex === null);
         let tabGroupOverflowAnchorOk = !expectsDnd2TabGroupOverflowAnchor(scenario) ||
             report.afterDrop.tabGroupOverflowAnchorOk === true;
@@ -1574,11 +1581,13 @@ async function completeCdpDrop(client, geometry, dragData) {
         data: dragData
     });
 
+    let lastHoverReport = null;
     let hover = await waitFor(async function () {
         let report = await evaluateValue(
             client,
             'window.__CH_REAL_DRAG_FIXTURE__.getReport()'
         );
+        lastHoverReport = report;
         return report != null &&
             report.body != null &&
             report.body.accept === true &&
@@ -1589,6 +1598,47 @@ async function completeCdpDrop(client, geometry, dragData) {
     }, {
         timeoutMs: 2000,
         label: 'real CDP drag over accept'
+    }).catch(async function (error) {
+        let pointDiagnostics = await evaluateValue(
+            client,
+            `(function () {
+                let element = document.elementFromPoint(${JSON.stringify(point.centerX)}, ${JSON.stringify(point.centerY)});
+                let dropzone = element instanceof Element ? element.closest('[data-dnd-dropzone]') : null;
+                let ancestors = [];
+                let cursor = element;
+                while (cursor instanceof Element && ancestors.length < 8) {
+                    ancestors.push({
+                        tag: cursor.tagName,
+                        role: cursor.getAttribute('data-ym-role'),
+                        dndDropzone: cursor.getAttribute('data-dnd-dropzone'),
+                        dndRole: cursor.getAttribute('data-dnd-role'),
+                        className: String(cursor.className || ''),
+                        id: cursor.id || null
+                    });
+                    cursor = cursor.parentElement;
+                }
+                return {
+                    point: {x: ${JSON.stringify(point.centerX)}, y: ${JSON.stringify(point.centerY)}},
+                    elementTag: element instanceof Element ? element.tagName : null,
+                    elementRole: element instanceof Element ? element.getAttribute('data-ym-role') : null,
+                    elementDropzone: element instanceof Element ? element.getAttribute('data-dnd-dropzone') : null,
+                    elementClass: element instanceof Element ? element.className : null,
+                    ancestors: ancestors,
+                    dropzoneRole: dropzone instanceof Element ? dropzone.getAttribute('data-ym-role') : null,
+                    dropzoneName: dropzone instanceof Element ? dropzone.getAttribute('data-dnd-dropzone') : null,
+                    dropzoneDndRole: dropzone instanceof Element ? dropzone.getAttribute('data-dnd-role') : null,
+                    dropzoneClass: dropzone instanceof Element ? dropzone.className : null
+                };
+            })()`
+        );
+        error.message += ': ' + JSON.stringify({
+            body: lastHoverReport != null ? lastHoverReport.body : null,
+            overlay: lastHoverReport != null ? lastHoverReport.overlay : null,
+            previewIndex: lastHoverReport != null ? lastHoverReport.previewIndex : null,
+            point: pointDiagnostics,
+            afterDrop: lastHoverReport != null ? lastHoverReport.afterDrop : null
+        });
+        throw error;
     });
 
     await client.send('Input.dispatchDragEvent', {

@@ -120,18 +120,4 @@ export default class PalettesDropZone extends DropZoneProgram {
         toDropzoneComponent.getUI().insertGhost(toDropzoneComponent, ghost.draggable, newRole, targetIndexHtml); // по умолчанию
     }
 
-    insertProhibitedFeedback(
-        draggableComponent,
-        fromDropzoneComponent,
-        oldIndex,
-        oldRole,
-        toDropzoneComponent,
-        newIndex,
-        newRole,
-        ghost,
-        targetIndexHtml
-    ) {
-
-    }
-
 }

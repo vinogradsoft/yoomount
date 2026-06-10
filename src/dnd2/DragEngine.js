@@ -1187,8 +1187,9 @@ export default class DragEngine {
     }
 
     canPreviewDrop(context, index, {allowOriginalPosition = true, event = null} = {}) {
-        return this.callDropCondition(context, index, event)
-            || (allowOriginalPosition && this.isOriginalDropPosition(context, index));
+        let dropAllowed = this.callDropCondition(context, index, event);
+        let originalPosition = allowOriginalPosition && this.isOriginalDropPosition(context, index);
+        return dropAllowed || originalPosition;
     }
 
     prepareDrop(context, index, event = null) {
@@ -1213,6 +1214,7 @@ export default class DragEngine {
     }
 
     insertDropGhost(context, index, targetIndexHtml = index, event = null) {
+        this.removeDropProhibitedFeedback(null, event);
         this.currentContext = context;
         this.demoFragmentContext = context;
         context.addSelectorsActive(context);
@@ -1234,14 +1236,107 @@ export default class DragEngine {
         this.demoFragmentIndex = index;
     }
 
+    setRejectedDropEffect(event) {
+        if (event == null) {
+            return;
+        }
+        event.preventDefault();
+        if (event.dataTransfer != null) {
+            event.dataTransfer.dropEffect = "none";
+        }
+    }
+
+    insertDropProhibitedFeedback(context, index, targetIndexHtml = index, event = null) {
+        if (context == null
+            || context.dropzoneSettings == null
+            || typeof context.dropzoneSettings.insertProhibitedFeedback !== "function") {
+            return false;
+        }
+
+        if (this.demoFragmentContext != null) {
+            let previewContext = this.demoFragmentContext;
+            this.removeDropGhost();
+            previewContext.removeSelectorsActive(previewContext);
+            delete this.demoFragmentIndex;
+            delete this.demoFragmentContext;
+        }
+
+        if (this.prohibitedFeedbackContext != null
+            && (this.prohibitedFeedbackContext !== context
+                || this.prohibitedFeedbackIndex !== index
+                || this.prohibitedFeedbackTargetIndexHtml !== targetIndexHtml)) {
+            this.removeDropProhibitedFeedback(this.prohibitedFeedbackContext, event);
+        }
+
+        this.currentContext = context;
+        this.prohibitedFeedbackContext = context;
+        this.prohibitedFeedbackIndex = index;
+        this.prohibitedFeedbackTargetIndexHtml = targetIndexHtml;
+
+        context.dropzoneSettings.insertProhibitedFeedback(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            context.component,
+            index,
+            context.role,
+            this.createDropGhostPayload(context),
+            targetIndexHtml,
+            context,
+            event
+        );
+        return true;
+    }
+
+    removeDropProhibitedFeedback(context = null, event = null) {
+        let feedbackContext = context || this.prohibitedFeedbackContext;
+        if (feedbackContext == null
+            || feedbackContext.dropzoneSettings == null
+            || typeof feedbackContext.dropzoneSettings.removeProhibitedFeedback !== "function") {
+            return false;
+        }
+
+        let index = feedbackContext === this.prohibitedFeedbackContext
+            ? this.prohibitedFeedbackIndex
+            : null;
+        let targetIndexHtml = feedbackContext === this.prohibitedFeedbackContext
+            ? this.prohibitedFeedbackTargetIndexHtml
+            : index;
+
+        feedbackContext.dropzoneSettings.removeProhibitedFeedback(
+            this.currentDragged,
+            this.oldParentCurrentDragged,
+            this.oldIndexCurrentDragged,
+            this.oldRoleName,
+            feedbackContext.component,
+            index,
+            feedbackContext.role,
+            this.createDropGhostPayload(feedbackContext),
+            targetIndexHtml,
+            feedbackContext,
+            event
+        );
+
+        if (feedbackContext === this.prohibitedFeedbackContext) {
+            delete this.prohibitedFeedbackContext;
+            delete this.prohibitedFeedbackIndex;
+            delete this.prohibitedFeedbackTargetIndexHtml;
+        }
+        return true;
+    }
+
     previewDropAtIndex(context, index, targetIndexHtml, e, {
         allowOriginalPosition = true,
         skipIndex = null
     } = {}) {
         if (!this.canPreviewDrop(context, index, {allowOriginalPosition, event: e})) {
+            this.setRejectedDropEffect(e);
+            this.insertDropProhibitedFeedback(context, index, targetIndexHtml, e);
             return false;
         }
 
+        this.removeDropProhibitedFeedback(null, e);
         e.preventDefault();
         if (index !== skipIndex) {
             this.insertDropGhost(context, index, targetIndexHtml, e);
@@ -1254,9 +1349,12 @@ export default class DragEngine {
             return false;
         }
         if (!this.canPreviewDrop(context, index, {event: e})) {
+            this.setRejectedDropEffect(e);
+            this.insertDropProhibitedFeedback(context, index, index, e);
             return false;
         }
 
+        this.removeDropProhibitedFeedback(null, e);
         e.preventDefault();
         return true;
     }
@@ -1281,9 +1379,12 @@ export default class DragEngine {
                 delete this.demoFragmentIndex;
                 delete this.demoFragmentContext;
             }
+            this.setRejectedDropEffect(e);
+            this.insertDropProhibitedFeedback(context, 0, 0, e);
             return false;
         }
 
+        this.removeDropProhibitedFeedback(null, e);
         e.preventDefault();
         let childrenElements = context.dropzoneElement.children;
         let demoIndex = Array.from(childrenElements).indexOf(this.demoFragment);
@@ -1325,11 +1426,13 @@ export default class DragEngine {
     executeDropAtIndex(context, index, event = null) {
         if (!this.callDropCondition(context, index, event)) {
             this.removeDropGhost();
+            this.removeDropProhibitedFeedback(context, event);
             return false;
         }
 
         this.prepareDrop(context, index, event);
         this.removeDropGhost();
+        this.removeDropProhibitedFeedback(context, event);
         context.removeSelectorsActive(context);
         let args = [
             this.currentDragged,
@@ -1368,6 +1471,9 @@ export default class DragEngine {
         delete this.oldIndexCurrentDragged;
         delete this.demoFragmentIndex;
         delete this.demoFragmentContext;
+        delete this.prohibitedFeedbackContext;
+        delete this.prohibitedFeedbackIndex;
+        delete this.prohibitedFeedbackTargetIndexHtml;
         delete this.currentDragged;
         delete this.aborted;
     }
@@ -1410,6 +1516,7 @@ export default class DragEngine {
         }
 
         this.removeDropGhost();
+        this.removeDropProhibitedFeedback(null, null);
         this.removeActiveDraggableState(component);
         this.notifyDraggableDragEnd(component);
         this.clearPlatformDragState();
@@ -1617,6 +1724,8 @@ export default class DragEngine {
             } else {
                 this.manager.previewEmptyDropzone(context, e);
             }
+        } else {
+            this.manager.removeDropProhibitedFeedback(null, e);
         }
     }
 
@@ -1626,7 +1735,8 @@ export default class DragEngine {
         }
         let hasPreview = this.hasMountedDropGhost()
             || (this.demoFragmentContext === context && typeof this.demoFragmentIndex !== "undefined");
-        if (!hasPreview) {
+        let hasProhibitedFeedback = this.prohibitedFeedbackContext === context;
+        if (!hasPreview && !hasProhibitedFeedback) {
             return;
         }
         let rect = context.dropzoneElement.getBoundingClientRect();
@@ -1634,10 +1744,15 @@ export default class DragEngine {
             (e.clientX <= rect.left || e.clientX >= rect.right) ||
             (e.clientY <= rect.top || e.clientY >= rect.bottom)
         ) {
-            this.removeDropGhost();
-            context.removeSelectorsActive(context);
-            delete this.demoFragmentIndex;
-            delete this.demoFragmentContext;
+            if (hasPreview) {
+                this.removeDropGhost();
+                context.removeSelectorsActive(context);
+                delete this.demoFragmentIndex;
+                delete this.demoFragmentContext;
+            }
+            if (hasProhibitedFeedback) {
+                this.removeDropProhibitedFeedback(context, e);
+            }
         }
     }
 
@@ -1819,6 +1934,7 @@ export default class DragEngine {
             return;
         }
         if (this.component !== this.manager.currentDragged) {
+            this.manager.removeDropProhibitedFeedback(null, e);
             delete this.manager.dragHandleComponent;
             delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
@@ -1832,6 +1948,9 @@ export default class DragEngine {
             delete this.manager.oldIndexCurrentDragged;
             delete this.manager.demoFragmentIndex;
             delete this.manager.demoFragmentContext;
+            delete this.manager.prohibitedFeedbackContext;
+            delete this.manager.prohibitedFeedbackIndex;
+            delete this.manager.prohibitedFeedbackTargetIndexHtml;
             delete this.manager.currentDragged;
             delete this.manager.aborted;
             e.preventDefault();
@@ -1841,6 +1960,7 @@ export default class DragEngine {
         delete this.manager.dragHandleElement;
         delete this.manager.noDragComponent;
         this.manager.removeDropGhost();
+        this.manager.removeDropProhibitedFeedback(null, e);
         let draggableProgram = this.component.getDraggableProgram();
 
         this.removeActiveDraggableSelectors(draggableProgram, this.component);
@@ -1860,6 +1980,9 @@ export default class DragEngine {
         delete this.manager.oldIndexCurrentDragged;
         delete this.manager.demoFragmentIndex;
         delete this.manager.demoFragmentContext;
+        delete this.manager.prohibitedFeedbackContext;
+        delete this.manager.prohibitedFeedbackIndex;
+        delete this.manager.prohibitedFeedbackTargetIndexHtml;
         delete this.manager.currentDragged;
         delete this.manager.aborted;
     }

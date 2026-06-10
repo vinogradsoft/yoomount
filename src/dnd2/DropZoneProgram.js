@@ -30,6 +30,10 @@ export default class DropZoneProgram {
         this._direction = value;
     }
 
+    isElement(value) {
+        return typeof Element !== "undefined" && value instanceof Element;
+    }
+
     /**
      * Имена компонентов, которые может принять drop zone.
      * Сравниваются с draggableComponent.getName(), а не с DraggableProgram.getName().
@@ -258,6 +262,8 @@ export default class DropZoneProgram {
      * @param newRole
      * @param ghost на счет него есть сомнения нужно не нужно мне кажется что будет так что реагировать просто не будут да и все или оверлэй какой-то может всплыть над дропзоной, ну хз
      * @param targetIndexHtml
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если feedback вызван из DOM-события
      */
     insertProhibitedFeedback(
         draggableComponent,
@@ -268,8 +274,63 @@ export default class DropZoneProgram {
         newIndex,
         newRole,
         ghost,
-        targetIndexHtml
+        targetIndexHtml,
+        context,
+        event
     ) {
+        let element = ghost != null && this.isElement(ghost.dropzoneElement)
+            ? ghost.dropzoneElement
+            : context != null && this.isElement(context.dropzoneElement)
+                ? context.dropzoneElement
+                : null;
+        if (element == null) {
+            return;
+        }
+        element.setAttribute("data-ym-dnd-state", "rejected");
+        if (Number.isInteger(newIndex)) {
+            element.setAttribute("data-ym-dnd-reject-index", String(newIndex));
+        } else {
+            element.removeAttribute("data-ym-dnd-reject-index");
+        }
+    }
+
+    /**
+     * Cleanup для visual feedback, когда dropCondition() == false.
+     * @param draggableComponent
+     * @param fromDropzoneComponent
+     * @param oldIndex
+     * @param oldRole
+     * @param toDropzoneComponent
+     * @param newIndex
+     * @param newRole
+     * @param ghost объект с role-keyed Element values из DraggableProgram.createGhost()
+     * @param targetIndexHtml
+     * @param context runtime DnD context
+     * @param event browser DragEvent, если cleanup вызван из DOM-события
+     */
+    removeProhibitedFeedback(
+        draggableComponent,
+        fromDropzoneComponent,
+        oldIndex,
+        oldRole,
+        toDropzoneComponent,
+        newIndex,
+        newRole,
+        ghost,
+        targetIndexHtml,
+        context,
+        event
+    ) {
+        let element = ghost != null && this.isElement(ghost.dropzoneElement)
+            ? ghost.dropzoneElement
+            : context != null && this.isElement(context.dropzoneElement)
+                ? context.dropzoneElement
+                : null;
+        if (element == null) {
+            return;
+        }
+        element.removeAttribute("data-ym-dnd-state");
+        element.removeAttribute("data-ym-dnd-reject-index");
     }
 
 }
