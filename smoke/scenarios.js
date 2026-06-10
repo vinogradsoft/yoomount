@@ -8623,6 +8623,19 @@
             label: 'nested mixed split resize stability fixture'
         });
 
+        verticalSplitPane.setPaneSizePx('workspace', 190);
+        verticalSplitPane.setPaneSizePx('workspace-bottom', 140);
+        await waitFor(function () {
+            let topSize = getPrimarySize(verticalSplitPane, 'workspace');
+            let bottomSize = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+            return closeEnough(topSize, 190, 3) &&
+                Number.isFinite(bottomSize) &&
+                bottomSize > 220;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested mixed split fill available fixture'
+        });
+
         await sleep(120);
 
         let verticalDivider = getDirectDivider(verticalSplitPane, 0);
@@ -8641,6 +8654,12 @@
             clientX: verticalDividerRect.centerX,
             clientY: verticalDividerRect.centerY
         });
+
+        await sleep(60);
+
+        let topHeightAfterMouseDown = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMouseDown = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+
         dispatchMouseAt(document, 'mousemove', {
             clientX: verticalDividerRect.centerX,
             clientY: verticalDividerRect.centerY + dragDelta
@@ -8664,6 +8683,29 @@
 
         await sleep(80);
 
+        let topHeightAfterRelease = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterRelease = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterRelease = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterRelease = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        let verticalDividerRectAfterRelease = getRectSnapshot(verticalDivider);
+        dispatchMouseAt(verticalDivider, 'mousedown', {
+            clientX: verticalDividerRectAfterRelease.centerX,
+            clientY: verticalDividerRectAfterRelease.centerY
+        });
+
+        await sleep(60);
+
+        let topHeightAfterRegrab = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterRegrab = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterRegrab = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterRegrab = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        dispatchMouseAt(document, 'mouseup', {
+            clientX: verticalDividerRectAfterRelease.centerX,
+            clientY: verticalDividerRectAfterRelease.centerY
+        });
+
         let report = {
             movedDown: movedDown != null,
             movedRight: movedRight != null,
@@ -8675,15 +8717,25 @@
                 : null,
             dragDelta: dragDelta,
             topHeightBefore: Math.round(topHeightBefore),
+            topHeightAfterMouseDown: Math.round(topHeightAfterMouseDown),
             topHeightAfterMove: Math.round(topHeightAfterMove),
+            topHeightAfterRelease: Math.round(topHeightAfterRelease),
+            topHeightAfterRegrab: Math.round(topHeightAfterRegrab),
             bottomHeightBefore: Math.round(bottomHeightBefore),
+            bottomHeightAfterMouseDown: Math.round(bottomHeightAfterMouseDown),
             bottomHeightAfterMove: Math.round(bottomHeightAfterMove),
+            bottomHeightAfterRelease: Math.round(bottomHeightAfterRelease),
+            bottomHeightAfterRegrab: Math.round(bottomHeightAfterRegrab),
             topHeightDelta: Math.round(topHeightAfterMove - topHeightBefore),
             bottomHeightDelta: Math.round(bottomHeightAfterMove - bottomHeightBefore),
             leftWidthBefore: Math.round(leftWidthBefore),
             leftWidthAfterMove: Math.round(leftWidthAfterMove),
+            leftWidthAfterRelease: Math.round(leftWidthAfterRelease),
+            leftWidthAfterRegrab: Math.round(leftWidthAfterRegrab),
             rightWidthBefore: Math.round(rightWidthBefore),
             rightWidthAfterMove: Math.round(rightWidthAfterMove),
+            rightWidthAfterRelease: Math.round(rightWidthAfterRelease),
+            rightWidthAfterRegrab: Math.round(rightWidthAfterRegrab),
             verticalRootWidthBefore: verticalRootRectBefore != null ? Math.round(verticalRootRectBefore.width) : null,
             verticalRootWidthAfterMove: verticalRootRectAfterMove != null ? Math.round(verticalRootRectAfterMove.width) : null,
             horizontalRootWidthBefore: horizontalRootRectBefore != null ? Math.round(horizontalRootRectBefore.width) : null,
@@ -8700,10 +8752,20 @@
             report.movedRight === true &&
             report.verticalOrientation === 'vertical' &&
             report.horizontalOrientation === 'horizontal' &&
+            closeEnough(report.topHeightAfterMouseDown, report.topHeightBefore, 3) &&
+            closeEnough(report.bottomHeightAfterMouseDown, report.bottomHeightBefore, 3) &&
             closeEnough(report.topHeightDelta, dragDelta, 5) &&
             closeEnough(report.bottomHeightDelta, -dragDelta, 5) &&
+            closeEnough(report.topHeightAfterRelease, report.topHeightAfterMove, 3) &&
+            closeEnough(report.bottomHeightAfterRelease, report.bottomHeightAfterMove, 3) &&
+            closeEnough(report.topHeightAfterRegrab, report.topHeightAfterRelease, 3) &&
+            closeEnough(report.bottomHeightAfterRegrab, report.bottomHeightAfterRelease, 3) &&
             closeEnough(report.leftWidthAfterMove, report.leftWidthBefore, 3) &&
             closeEnough(report.rightWidthAfterMove, report.rightWidthBefore, 3) &&
+            closeEnough(report.leftWidthAfterRelease, report.leftWidthAfterMove, 3) &&
+            closeEnough(report.rightWidthAfterRelease, report.rightWidthAfterMove, 3) &&
+            closeEnough(report.leftWidthAfterRegrab, report.leftWidthAfterRelease, 3) &&
+            closeEnough(report.rightWidthAfterRegrab, report.rightWidthAfterRelease, 3) &&
             closeEnough(report.verticalRootWidthAfterMove, report.verticalRootWidthBefore, 3) &&
             closeEnough(report.horizontalRootWidthAfterMove, report.horizontalRootWidthBefore, 3) &&
             closeEnough(report.outerWorkspaceWidthAfterMove, report.outerWorkspaceWidthBefore, 3) &&
