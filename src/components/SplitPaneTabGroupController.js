@@ -445,7 +445,9 @@ export default class SplitPaneTabGroupController {
             return this.createGroupInNestedSplitPane(tabbedPane, sourcePaneId, requestedOrientation, options);
         }
 
-        let sourceVisibleSizePx = this.resolveVisiblePaneSizePx(sourcePaneId);
+        let sourceVisibleSizePx = Number.isFinite(options.sourceVisibleSizePx) && options.sourceVisibleSizePx > 0
+            ? options.sourceVisibleSizePx
+            : this.resolveVisiblePaneSizePx(sourcePaneId);
         let paneId = this.resolveNewPaneId(options.paneId, sourcePaneId);
         let insertIndex = normalizePosition(options.position) === "before"
             ? sourcePaneIndex
@@ -507,6 +509,7 @@ export default class SplitPaneTabGroupController {
         if (paneComponents.length !== 1 || paneComponents[0] !== tabbedPane) {
             return null;
         }
+        let sourceVisibleSizePx = this.resolveVisiblePaneSizePx(sourcePaneId, orientation);
 
         let SplitPaneClass = this.splitPane.constructor;
         let nestedSplitPane = new SplitPaneClass({
@@ -525,7 +528,9 @@ export default class SplitPaneTabGroupController {
 
         let group = nestedSplitPane.createTabbedPaneGroupAdjacentTo(tabbedPane, {
             ...options,
-            orientation: orientation
+            orientation: orientation,
+            deferSplitSizing: false,
+            sourceVisibleSizePx: sourceVisibleSizePx
         });
         if (group == null) {
             this.rollbackNestedSplitPane(nestedSplitPane, tabbedPane, sourcePaneId);
@@ -902,16 +907,16 @@ export default class SplitPaneTabGroupController {
         return !(hasOwn(paneOptions, "sizePx") && paneOptions.sizePx != null);
     }
 
-    resolveVisiblePaneSizePx(paneId) {
+    resolveVisiblePaneSizePx(paneId, orientation = null) {
         let normalizedPaneId = normalizeSplitPanePaneId(paneId);
         if (typeof normalizedPaneId === "undefined" || !this.splitPane.hasPane(normalizedPaneId)) {
             return null;
         }
         let root = resolveComponentRootElement(this.splitPane);
-        let orientation = this.splitPane.getOrientation();
+        let resolvedOrientation = normalizeSplitPaneOrientation(orientation) || this.splitPane.getOrientation();
         if (isDomElement(root)) {
             let paneElement = root.querySelector(createPaneSelector(normalizedPaneId));
-            let measuredSize = resolveElementPrimarySize(paneElement, orientation);
+            let measuredSize = resolveElementPrimarySize(paneElement, resolvedOrientation);
             if (Number.isFinite(measuredSize)) {
                 return measuredSize;
             }

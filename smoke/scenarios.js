@@ -8158,7 +8158,8 @@
         let previewChildAttached = previewPane.contains(previewTabs.getHtml().get());
 
         let removedPreviewChild = splitPane.removeComponent(previewTabs) === previewTabs;
-        let removed = splitPane.requestRemovePane('preview');
+        let previewPaneAutoRemoved = !splitPane.hasPane('preview');
+        let removed = previewPaneAutoRemoved || splitPane.requestRemovePane('preview');
 
         await waitFor(function () {
             return getPaneIds().join(',') === 'start,end' && getPane('preview') == null;
@@ -8186,6 +8187,7 @@
             endChildAfterInsert: endChildAfterInsert,
             previewChildAttached: previewChildAttached,
             removedPreviewChild: removedPreviewChild,
+            previewPaneAutoRemoved: previewPaneAutoRemoved,
             removed: removed,
             afterRemovePaneIds: afterRemovePaneIds,
             afterRemoveDividerIndexes: afterRemoveDividerIndexes,
@@ -8226,6 +8228,258 @@
         clearTabbedPane(previewTabs);
         frame.setVisible(false);
         root.remove();
+        return report;
+    }
+
+    async function t6SplitPaneTabGroupSizing() {
+        let yoomount = await getYoomount();
+
+        function getPaneElement(splitPane, paneId) {
+            let root = splitPane != null && typeof splitPane.getHtml === 'function'
+                ? splitPane.getHtml().get()
+                : null;
+            return root instanceof Element
+                ? root.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]')
+                : null;
+        }
+
+        function getDividerSize(splitPane) {
+            let root = splitPane != null && typeof splitPane.getHtml === 'function'
+                ? splitPane.getHtml().get()
+                : null;
+            let divider = root instanceof Element
+                ? root.querySelector('[data-ym-role="split-pane-divider"]')
+                : null;
+            let rect = getRectSnapshot(divider);
+            if (rect == null) {
+                return 0;
+            }
+            return splitPane.getOrientation() === 'vertical' ? rect.height : rect.width;
+        }
+
+        function getPrimarySize(splitPane, paneId) {
+            let rect = getRectSnapshot(getPaneElement(splitPane, paneId));
+            if (rect == null) {
+                return null;
+            }
+            return splitPane.getOrientation() === 'vertical' ? rect.height : rect.width;
+        }
+
+        function closeEnough(a, b, tolerance = 3) {
+            return Number.isFinite(a) &&
+                Number.isFinite(b) &&
+                Math.abs(a - b) <= tolerance;
+        }
+
+        function createTabs(alphaContextId, bravoContextId) {
+            let tabs = new yoomount.components.TabbedPane();
+            addSmokeTab(tabs, null, {
+                contextId: alphaContextId,
+                title: alphaContextId,
+                select: true
+            });
+            addSmokeTab(tabs, null, {
+                contextId: bravoContextId,
+                title: bravoContextId,
+                select: false
+            });
+            return tabs;
+        }
+
+        async function createFixture(rootId, alphaContextId, bravoContextId) {
+            let host = await createStandaloneFrameRoot(yoomount, rootId);
+            let root = host.root;
+            let frame = host.frame;
+            let splitPane = new yoomount.components.SplitPane({
+                orientation: 'horizontal',
+                panes: [{
+                    id: 'workspace',
+                    sizePx: 520,
+                    minSizePx: 120
+                }, {
+                    id: 'preview',
+                    sizePx: 260,
+                    minSizePx: 120
+                }]
+            });
+            let workspaceTabs = createTabs(alphaContextId, bravoContextId);
+            let previewTabs = createTabs('preview-alpha', 'preview-bravo');
+
+            splitPane.addTo('workspace', workspaceTabs);
+            splitPane.addTo('preview', previewTabs);
+            frame.addTo('center', splitPane);
+            frame.setVisible(true);
+            styleDnd2Frame(frame, {
+                width: '920px',
+                height: '340px'
+            });
+
+            await waitFor(function () {
+                return getPaneElement(splitPane, 'workspace') instanceof Element &&
+                    getPaneElement(splitPane, 'preview') instanceof Element &&
+                    Number.isFinite(getPrimarySize(splitPane, 'workspace')) &&
+                    getPrimarySize(splitPane, 'workspace') > 100;
+            }, {
+                timeoutMs: 4000,
+                label: rootId + ' split pane sizing fixture'
+            });
+
+            return {
+                root,
+                frame,
+                splitPane,
+                workspaceTabs,
+                previewTabs
+            };
+        }
+
+        let horizontal = await createFixture(
+            't6-split-pane-tab-group-sizing-horizontal-root',
+            'horizontal-alpha',
+            'horizontal-bravo'
+        );
+        let horizontalBeforeWorkspaceSize = getPrimarySize(horizontal.splitPane, 'workspace');
+        let horizontalMoved = horizontal.splitPane.moveTabbedPaneContextToNewGroup(
+            horizontal.workspaceTabs,
+            'horizontal-alpha',
+            {
+                paneId: 'workspace-right',
+                position: 'after',
+                select: true
+            }
+        );
+        let horizontalGroup = horizontalMoved != null ? horizontalMoved.group : null;
+
+        await waitFor(function () {
+            return horizontalGroup instanceof yoomount.components.TabbedPane &&
+                horizontalGroup.hasContext('horizontal-alpha') &&
+                horizontal.workspaceTabs.hasContext('horizontal-bravo') &&
+                Number.isFinite(getPrimarySize(horizontal.splitPane, 'workspace')) &&
+                Number.isFinite(getPrimarySize(horizontal.splitPane, 'workspace-right'));
+        }, {
+            timeoutMs: 4000,
+            label: 'horizontal tab group split sizing'
+        });
+
+        let horizontalDividerSize = getDividerSize(horizontal.splitPane);
+        let horizontalExpectedHalf = Math.floor((horizontalBeforeWorkspaceSize - horizontalDividerSize) / 2);
+        let horizontalSourceModelSize = horizontal.splitPane.getPaneSizePx('workspace');
+        let horizontalTargetModelSize = horizontal.splitPane.getPaneSizePx('workspace-right');
+        let horizontalSourceDomSize = getPrimarySize(horizontal.splitPane, 'workspace');
+        let horizontalTargetDomSize = getPrimarySize(horizontal.splitPane, 'workspace-right');
+
+        let vertical = await createFixture(
+            't6-split-pane-tab-group-sizing-vertical-root',
+            'vertical-alpha',
+            'vertical-bravo'
+        );
+        let verticalBeforeWorkspaceRect = getRectSnapshot(getPaneElement(vertical.splitPane, 'workspace'));
+        let verticalMoved = vertical.splitPane.moveTabbedPaneContextToNewGroup(
+            vertical.workspaceTabs,
+            'vertical-alpha',
+            {
+                paneId: 'workspace-bottom',
+                orientation: 'vertical',
+                position: 'after',
+                select: true
+            }
+        );
+        let verticalGroup = verticalMoved != null ? verticalMoved.group : null;
+        let nestedSplitPane = verticalGroup != null && typeof verticalGroup.getParent === 'function'
+            ? verticalGroup.getParent()
+            : null;
+
+        await waitFor(function () {
+            return nestedSplitPane instanceof yoomount.components.SplitPane &&
+                nestedSplitPane.getOrientation() === 'vertical' &&
+                vertical.workspaceTabs.getParent() === nestedSplitPane &&
+                verticalGroup instanceof yoomount.components.TabbedPane &&
+                verticalGroup.hasContext('vertical-alpha') &&
+                vertical.workspaceTabs.hasContext('vertical-bravo') &&
+                Number.isFinite(getPrimarySize(nestedSplitPane, 'workspace')) &&
+                Number.isFinite(getPrimarySize(nestedSplitPane, 'workspace-bottom'));
+        }, {
+            timeoutMs: 4000,
+            label: 'vertical nested tab group split sizing'
+        });
+
+        let verticalDividerSize = getDividerSize(nestedSplitPane);
+        let verticalExpectedHalf = verticalBeforeWorkspaceRect != null
+            ? Math.floor((verticalBeforeWorkspaceRect.height - verticalDividerSize) / 2)
+            : null;
+        let verticalSourceModelSize = nestedSplitPane.getPaneSizePx('workspace');
+        let verticalTargetModelSize = nestedSplitPane.getPaneSizePx('workspace-bottom');
+        let verticalSourceDomSize = getPrimarySize(nestedSplitPane, 'workspace');
+        let verticalTargetDomSize = getPrimarySize(nestedSplitPane, 'workspace-bottom');
+        let verticalOuterWorkspaceRect = getRectSnapshot(getPaneElement(vertical.splitPane, 'workspace'));
+
+        let report = {
+            horizontalMoved: horizontalMoved != null,
+            horizontalSourceModelSize: horizontalSourceModelSize,
+            horizontalTargetModelSize: horizontalTargetModelSize,
+            horizontalSourceDomSize: horizontalSourceDomSize,
+            horizontalTargetDomSize: horizontalTargetDomSize,
+            horizontalExpectedHalf: horizontalExpectedHalf,
+            horizontalModelEven: closeEnough(horizontalSourceModelSize, horizontalTargetModelSize, 0),
+            horizontalModelMatchesExpected: closeEnough(horizontalSourceModelSize, horizontalExpectedHalf, 1) &&
+                closeEnough(horizontalTargetModelSize, horizontalExpectedHalf, 1),
+            horizontalDomEven: closeEnough(horizontalSourceDomSize, horizontalTargetDomSize, 3),
+            horizontalDomMatchesModel: closeEnough(horizontalSourceDomSize, horizontalSourceModelSize, 3) &&
+                closeEnough(horizontalTargetDomSize, horizontalTargetModelSize, 3),
+            horizontalSourceStillHasSibling: horizontal.workspaceTabs.hasContext('horizontal-bravo'),
+            horizontalTargetHasMoved: horizontalGroup.hasContext('horizontal-alpha'),
+
+            verticalMoved: verticalMoved != null,
+            verticalNestedSplit: nestedSplitPane instanceof yoomount.components.SplitPane,
+            verticalNestedOrientation: nestedSplitPane instanceof yoomount.components.SplitPane
+                ? nestedSplitPane.getOrientation()
+                : null,
+            verticalSourceModelSize: verticalSourceModelSize,
+            verticalTargetModelSize: verticalTargetModelSize,
+            verticalSourceDomSize: verticalSourceDomSize,
+            verticalTargetDomSize: verticalTargetDomSize,
+            verticalExpectedHalf: verticalExpectedHalf,
+            verticalModelEven: closeEnough(verticalSourceModelSize, verticalTargetModelSize, 0),
+            verticalModelMatchesExpected: closeEnough(verticalSourceModelSize, verticalExpectedHalf, 1) &&
+                closeEnough(verticalTargetModelSize, verticalExpectedHalf, 1),
+            verticalDomEven: closeEnough(verticalSourceDomSize, verticalTargetDomSize, 3),
+            verticalDomMatchesModel: closeEnough(verticalSourceDomSize, verticalSourceModelSize, 3) &&
+                closeEnough(verticalTargetDomSize, verticalTargetModelSize, 3),
+            verticalOuterWorkspaceWidthStable: verticalBeforeWorkspaceRect != null &&
+                verticalOuterWorkspaceRect != null &&
+                closeEnough(verticalOuterWorkspaceRect.width, verticalBeforeWorkspaceRect.width, 3),
+            verticalSourceStillHasSibling: vertical.workspaceTabs.hasContext('vertical-bravo'),
+            verticalTargetHasMoved: verticalGroup.hasContext('vertical-alpha'),
+            ok: false
+        };
+
+        report.ok =
+            report.horizontalMoved === true &&
+            report.horizontalModelEven === true &&
+            report.horizontalModelMatchesExpected === true &&
+            report.horizontalDomEven === true &&
+            report.horizontalDomMatchesModel === true &&
+            report.horizontalSourceStillHasSibling === true &&
+            report.horizontalTargetHasMoved === true &&
+            report.verticalMoved === true &&
+            report.verticalNestedSplit === true &&
+            report.verticalNestedOrientation === 'vertical' &&
+            report.verticalModelEven === true &&
+            report.verticalModelMatchesExpected === true &&
+            report.verticalDomEven === true &&
+            report.verticalDomMatchesModel === true &&
+            report.verticalOuterWorkspaceWidthStable === true &&
+            report.verticalSourceStillHasSibling === true &&
+            report.verticalTargetHasMoved === true;
+
+        clearTabbedPane(horizontal.workspaceTabs);
+        clearTabbedPane(horizontal.previewTabs);
+        clearTabbedPane(vertical.workspaceTabs);
+        clearTabbedPane(vertical.previewTabs);
+        horizontal.frame.setVisible(false);
+        horizontal.root.remove();
+        vertical.frame.setVisible(false);
+        vertical.root.remove();
         return report;
     }
 
@@ -16383,6 +16637,7 @@
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
         't6-split-pane-dynamic-topology': t6SplitPaneDynamicTopology,
+        't6-split-pane-tab-group-sizing': t6SplitPaneTabGroupSizing,
         't6-split-pane-tab-group-context-menu-flow': t6SplitPaneTabGroupContextMenuFlow,
         't6-split-pane-tab-group-adjacent-move-flow': t6SplitPaneTabGroupAdjacentMoveFlow,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
@@ -16429,6 +16684,7 @@
             't6-split-pane-tab-overflow-resize',
             't6-split-pane-visible-resize-start',
             't6-split-pane-dynamic-topology',
+            't6-split-pane-tab-group-sizing',
             't6-split-pane-tab-group-context-menu-flow',
             't6-split-pane-tab-group-adjacent-move-flow',
             't6-menu-bar-hover-blur',
