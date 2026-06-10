@@ -279,6 +279,108 @@ function unlockSplitPaneRootLayouts(roots) {
     return roots.length > 0;
 }
 
+function resolveDebugWindow(component) {
+    let root = resolveSplitPaneRootElement(component);
+    let ownerWindow = root instanceof Element && root.ownerDocument != null
+        ? root.ownerDocument.defaultView
+        : null;
+    if (ownerWindow != null) {
+        return ownerWindow;
+    }
+    return typeof window !== "undefined" ? window : null;
+}
+
+function isResizeDebugEnabled(component) {
+    let target = resolveDebugWindow(component);
+    return target != null && target.__YM_SPLIT_PANE_RESIZE_DEBUG__ === true;
+}
+
+function getElementClassName(element) {
+    if (!(element instanceof Element)) {
+        return null;
+    }
+    let className = element.getAttribute("class");
+    return typeof className === "string" && className.length > 0 ? className : null;
+}
+
+function createElementDebugDescriptor(element, orientation = "horizontal") {
+    if (!(element instanceof Element)) {
+        return null;
+    }
+
+    let rect = typeof element.getBoundingClientRect === "function"
+        ? element.getBoundingClientRect()
+        : null;
+    let styles = typeof getComputedStyle === "function"
+        ? getComputedStyle(element)
+        : null;
+    return {
+        tagName: element.tagName,
+        id: typeof element.id === "string" && element.id.length > 0 ? element.id : null,
+        className: getElementClassName(element),
+        role: element.getAttribute("data-ym-role"),
+        paneId: element.getAttribute("data-ym-pane-id"),
+        primarySize: resolveRectPrimarySize(element, orientation),
+        rectWidth: rect != null ? Math.round(rect.width) : null,
+        rectHeight: rect != null ? Math.round(rect.height) : null,
+        clientWidth: element.clientWidth,
+        clientHeight: element.clientHeight,
+        scrollWidth: element.scrollWidth,
+        scrollHeight: element.scrollHeight,
+        overflowX: styles != null ? styles.overflowX : null,
+        overflowY: styles != null ? styles.overflowY : null,
+        pointerEvents: styles != null ? styles.pointerEvents : null
+    };
+}
+
+function createScrollableDebugDescriptors(root, orientation = "horizontal", limit = 6) {
+    if (!(root instanceof Element)) {
+        return [];
+    }
+
+    let result = [];
+    let candidates = [root].concat(Array.from(root.querySelectorAll("*")));
+    for (let i = 0; i < candidates.length; i++) {
+        let element = candidates[i];
+        if (!(element instanceof Element)) {
+            continue;
+        }
+        let hasHorizontalScroll = element.scrollWidth > element.clientWidth + 1;
+        let hasVerticalScroll = element.scrollHeight > element.clientHeight + 1;
+        if (!hasHorizontalScroll && !hasVerticalScroll) {
+            continue;
+        }
+        result.push({
+            ...createElementDebugDescriptor(element, orientation),
+            hasHorizontalScroll: hasHorizontalScroll,
+            hasVerticalScroll: hasVerticalScroll
+        });
+        if (result.length >= limit) {
+            break;
+        }
+    }
+    return result;
+}
+
+function pushResizeDebugTrace(component, entry) {
+    if (!isResizeDebugEnabled(component)) {
+        return false;
+    }
+
+    let target = resolveDebugWindow(component);
+    if (target == null) {
+        return false;
+    }
+    if (!Array.isArray(target.__YM_SPLIT_PANE_RESIZE_TRACE__)) {
+        target.__YM_SPLIT_PANE_RESIZE_TRACE__ = [];
+    }
+    target.__YM_SPLIT_PANE_RESIZE_TRACE__.push(entry);
+    if (target.__YM_SPLIT_PANE_RESIZE_TRACE__.length > 500) {
+        target.__YM_SPLIT_PANE_RESIZE_TRACE__.splice(0, target.__YM_SPLIT_PANE_RESIZE_TRACE__.length - 500);
+    }
+    return true;
+}
+
 export default class SplitPaneUI extends ComponentUI {
 
     static createUi(component) {
@@ -542,6 +644,9 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
+            rootElement: resolveSplitPaneRootElement(component),
+            leftPaneElement: paneElements[dividerIndex],
+            rightPaneElement: paneElements[dividerIndex + 1],
             lockedLayoutRoots: mergeLockedSplitPaneRoots(
                 lockAncestorSplitPaneLayouts(component),
                 lockDescendantSplitPaneLayouts(activePaneElements, orientation)
@@ -570,6 +675,7 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         setStateFlag(component.getHtml(), "resizing", true);
+        this.pushResizeTrace(component, "start", this.resolveResizeState(component, event), event);
         if (event != null) {
             event.preventDefault();
             event.stopPropagation();
@@ -577,7 +683,7 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
-    resolveResizeSizes(component, event) {
+    resolveResizeState(component, event) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         let active = interaction != null ? interaction.active : null;
         if (active == null) {
@@ -597,28 +703,105 @@ export default class SplitPaneUI extends ComponentUI {
         }
         maxLeftBound = Math.max(minLeftBound, maxLeftBound);
 
-        let delta = resolveEventClientCoordinate(event, active.orientation) - active.startCoordinate;
+        let currentCoordinate = resolveEventClientCoordinate(event, active.orientation);
+        let delta = currentCoordinate - active.startCoordinate;
         let nextLeftSize = clampNumber(Math.round(active.startLeftSize + delta), minLeftBound, maxLeftBound);
-        return [{
-            paneId: active.leftPaneId,
-            sizePx: nextLeftSize
-        }, {
-            paneId: active.rightPaneId,
-            sizePx: Math.max(minRight, active.pairSize - nextLeftSize)
-        }];
+        let nextRightSize = Math.max(minRight, active.pairSize - nextLeftSize);
+        return {
+            active: active,
+            currentCoordinate: currentCoordinate,
+            delta: delta,
+            minLeft: minLeft,
+            minRight: minRight,
+            maxLeft: maxLeft,
+            maxRight: maxRight,
+            minLeftBound: minLeftBound,
+            maxLeftBound: maxLeftBound,
+            nextLeftSize: nextLeftSize,
+            nextRightSize: nextRightSize,
+            paneSizes: [{
+                paneId: active.leftPaneId,
+                sizePx: nextLeftSize
+            }, {
+                paneId: active.rightPaneId,
+                sizePx: nextRightSize
+            }]
+        };
+    }
+
+    resolveResizeSizes(component, event) {
+        let resizeState = this.resolveResizeState(component, event);
+        return resizeState != null ? resizeState.paneSizes : null;
+    }
+
+    pushResizeTrace(component, phase, resizeState, event = null) {
+        if (!isResizeDebugEnabled(component) || resizeState == null || resizeState.active == null) {
+            return false;
+        }
+
+        let active = resizeState.active;
+        let paneSizes = Array.isArray(resizeState.paneSizes) ? resizeState.paneSizes : [];
+        let leftModelSize = typeof component.getPaneSizePx === "function"
+            ? component.getPaneSizePx(active.leftPaneId)
+            : null;
+        let rightModelSize = typeof component.getPaneSizePx === "function"
+            ? component.getPaneSizePx(active.rightPaneId)
+            : null;
+        let rootElement = active.rootElement instanceof Element
+            ? active.rootElement
+            : resolveSplitPaneRootElement(component);
+        return pushResizeDebugTrace(component, {
+            phase: phase,
+            time: typeof performance !== "undefined" && typeof performance.now === "function"
+                ? Math.round(performance.now())
+                : Date.now(),
+            eventType: event != null ? event.type : null,
+            orientation: active.orientation,
+            dividerIndex: active.dividerIndex,
+            leftPaneId: active.leftPaneId,
+            rightPaneId: active.rightPaneId,
+            startCoordinate: active.startCoordinate,
+            currentCoordinate: resizeState.currentCoordinate,
+            delta: resizeState.delta,
+            pairSize: active.pairSize,
+            startLeftSize: active.startLeftSize,
+            startRightSize: active.startRightSize,
+            minLeft: resizeState.minLeft,
+            minRight: resizeState.minRight,
+            maxLeft: resizeState.maxLeft,
+            maxRight: resizeState.maxRight,
+            minLeftBound: resizeState.minLeftBound,
+            maxLeftBound: resizeState.maxLeftBound,
+            nextLeftSize: resizeState.nextLeftSize,
+            nextRightSize: resizeState.nextRightSize,
+            paneSizes: paneSizes.map((item) => ({
+                paneId: item.paneId,
+                sizePx: item.sizePx
+            })),
+            modelLeftSize: leftModelSize,
+            modelRightSize: rightModelSize,
+            root: createElementDebugDescriptor(rootElement, active.orientation),
+            leftPane: createElementDebugDescriptor(active.leftPaneElement, active.orientation),
+            rightPane: createElementDebugDescriptor(active.rightPaneElement, active.orientation),
+            leftScrollable: createScrollableDebugDescriptors(active.leftPaneElement, active.orientation),
+            rightScrollable: createScrollableDebugDescriptors(active.rightPaneElement, active.orientation)
+        });
     }
 
     moveResize(component, event) {
-        let paneSizes = this.resolveResizeSizes(component, event);
+        let resizeState = this.resolveResizeState(component, event);
+        let paneSizes = resizeState != null ? resizeState.paneSizes : null;
         if (!Array.isArray(paneSizes)) {
             return false;
         }
 
+        this.pushResizeTrace(component, "move-before", resizeState, event);
         for (let i = 0; i < paneSizes.length; i++) {
             if (typeof component.setPaneSizePx === "function") {
                 component.setPaneSizePx(paneSizes[i].paneId, paneSizes[i].sizePx);
             }
         }
+        this.pushResizeTrace(component, "move-after", resizeState, event);
 
         if (event != null) {
             event.preventDefault();

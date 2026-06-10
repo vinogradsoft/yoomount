@@ -1351,6 +1351,10 @@ body {
   user-select: none;
 }
 
+.studio-split-pane[data-ym-state-resizing] > .studio-split-pane__pane {
+  pointer-events: none;
+}
+
 .studio-split-pane[data-ym-state-resizing] iframe {
   pointer-events: none;
 }

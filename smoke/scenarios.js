@@ -8536,6 +8536,11 @@
             }) || null;
         }
 
+        function getDirectPanePointerEvents(targetSplitPane, paneId) {
+            let pane = getDirectPane(targetSplitPane, paneId);
+            return pane instanceof Element ? getComputedStyle(pane).pointerEvents : null;
+        }
+
         function getPrimarySize(targetSplitPane, paneId) {
             let rect = getRectSnapshot(getDirectPane(targetSplitPane, paneId));
             if (rect == null) {
@@ -8702,6 +8707,18 @@
             label: 'nested mixed split iframe scroll fixture'
         });
 
+        let debugWindow = typeof window !== 'undefined' ? window : null;
+        let hadPreviousDebugFlag = debugWindow != null &&
+            Object.prototype.hasOwnProperty.call(debugWindow, '__YM_SPLIT_PANE_RESIZE_DEBUG__');
+        let previousDebugFlag = debugWindow != null ? debugWindow.__YM_SPLIT_PANE_RESIZE_DEBUG__ : undefined;
+        let hadPreviousTrace = debugWindow != null &&
+            Object.prototype.hasOwnProperty.call(debugWindow, '__YM_SPLIT_PANE_RESIZE_TRACE__');
+        let previousTrace = debugWindow != null ? debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__ : undefined;
+        if (debugWindow != null) {
+            debugWindow.__YM_SPLIT_PANE_RESIZE_DEBUG__ = true;
+            debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__ = [];
+        }
+
         await sleep(120);
 
         let verticalDivider = getDirectDivider(verticalSplitPane, 0);
@@ -8728,6 +8745,7 @@
         });
 
         let iframePointerEventsAfterMouseDown = getHtmlSurfaceFramePointerEvents();
+        let panePointerEventsAfterMouseDown = getDirectPanePointerEvents(verticalSplitPane, 'workspace');
 
         await sleep(60);
 
@@ -8820,6 +8838,22 @@
             clientY: verticalDividerRectAfterRelease.centerY
         });
 
+        let resizeTrace = debugWindow != null && Array.isArray(debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__)
+            ? debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__.slice()
+            : [];
+        let lastResizeTrace = resizeTrace.length > 0 ? resizeTrace[resizeTrace.length - 1] : null;
+        let moveAfterResizeTrace = resizeTrace.filter(function (entry) {
+            return entry != null && entry.phase === 'move-after';
+        });
+        let lastDragResizeTrace = null;
+        for (let i = moveAfterResizeTrace.length - 1; i >= 0; i--) {
+            let entry = moveAfterResizeTrace[i];
+            if (entry != null && closeEnough(entry.delta, dragDelta, 2)) {
+                lastDragResizeTrace = entry;
+                break;
+            }
+        }
+
         let report = {
             movedDown: movedDown != null,
             movedRight: movedRight != null,
@@ -8882,6 +8916,7 @@
             outerPreviewWidthAfterMove: outerPreviewRectAfterMove != null ? Math.round(outerPreviewRectAfterMove.width) : null,
             iframeScrollBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.hasVerticalScroll : null,
             iframePointerEventsAfterMouseDown: iframePointerEventsAfterMouseDown,
+            panePointerEventsAfterMouseDown: panePointerEventsAfterMouseDown,
             iframeScrollAfterMidMoveImmediate: htmlSurfaceScrollAfterMidMoveImmediate != null
                 ? htmlSurfaceScrollAfterMidMoveImmediate.hasVerticalScroll
                 : null,
@@ -8899,8 +8934,33 @@
             iframeHeightBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.frameClientHeight : null,
             iframeHeightAfterMove: htmlSurfaceScrollAfterMove != null ? htmlSurfaceScrollAfterMove.frameClientHeight : null,
             iframeScrollHeight: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.scrollHeight : null,
+            resizeTraceLength: resizeTrace.length,
+            resizeTraceMoveAfterCount: moveAfterResizeTrace.length,
+            resizeTraceLastPhase: lastResizeTrace != null ? lastResizeTrace.phase : null,
+            resizeTraceLastDragPhase: lastDragResizeTrace != null ? lastDragResizeTrace.phase : null,
+            resizeTraceLastDragDelta: lastDragResizeTrace != null ? lastDragResizeTrace.delta : null,
+            resizeTraceLastDragNextLeftSize: lastDragResizeTrace != null ? lastDragResizeTrace.nextLeftSize : null,
+            resizeTraceLastDragLeftPrimarySize: lastDragResizeTrace != null && lastDragResizeTrace.leftPane != null
+                ? lastDragResizeTrace.leftPane.primarySize
+                : null,
+            resizeTraceLastDragLeftScrollableCount: lastDragResizeTrace != null && Array.isArray(lastDragResizeTrace.leftScrollable)
+                ? lastDragResizeTrace.leftScrollable.length
+                : null,
             ok: false
         };
+
+        if (debugWindow != null) {
+            if (hadPreviousDebugFlag) {
+                debugWindow.__YM_SPLIT_PANE_RESIZE_DEBUG__ = previousDebugFlag;
+            } else {
+                delete debugWindow.__YM_SPLIT_PANE_RESIZE_DEBUG__;
+            }
+            if (hadPreviousTrace) {
+                debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__ = previousTrace;
+            } else {
+                delete debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__;
+            }
+        }
 
         report.ok =
             report.movedDown === true &&
@@ -8909,7 +8969,14 @@
             report.horizontalOrientation === 'horizontal' &&
             report.iframeScrollBefore === true &&
             report.iframePointerEventsAfterMouseDown === 'none' &&
+            report.panePointerEventsAfterMouseDown === 'none' &&
             report.iframeScrollAfterMove === false &&
+            report.resizeTraceLength >= 6 &&
+            report.resizeTraceMoveAfterCount >= 2 &&
+            report.resizeTraceLastDragPhase === 'move-after' &&
+            closeEnough(report.resizeTraceLastDragDelta, dragDelta, 2) &&
+            closeEnough(report.resizeTraceLastDragNextLeftSize, report.topHeightAfterMove, 3) &&
+            closeEnough(report.resizeTraceLastDragLeftPrimarySize, report.topHeightAfterMove, 3) &&
             closeEnough(report.topHeightAfterMouseDown, report.topHeightBefore, 3) &&
             closeEnough(report.bottomHeightAfterMouseDown, report.bottomHeightBefore, 3) &&
             closeEnough(report.topHeightMidMoveImmediateDelta, midDragDelta, 5) &&
