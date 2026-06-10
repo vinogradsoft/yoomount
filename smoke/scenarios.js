@@ -8639,7 +8639,9 @@
         await sleep(120);
 
         let verticalDivider = getDirectDivider(verticalSplitPane, 0);
+        let horizontalDivider = getDirectDivider(horizontalSplitPane, 0);
         let verticalDividerRect = getRectSnapshot(verticalDivider);
+        let horizontalDividerRectBefore = getRectSnapshot(horizontalDivider);
         let verticalRootRectBefore = getRectSnapshot(getSplitRoot(verticalSplitPane));
         let horizontalRootRectBefore = getRectSnapshot(getSplitRoot(horizontalSplitPane));
         let outerWorkspaceRectBefore = getRectSnapshot(getDirectPane(splitPane, 'workspace'));
@@ -8648,7 +8650,11 @@
         let bottomHeightBefore = getPrimarySize(verticalSplitPane, 'workspace-bottom');
         let leftWidthBefore = getPrimarySize(horizontalSplitPane, 'workspace');
         let rightWidthBefore = getPrimarySize(horizontalSplitPane, 'workspace-right');
+        let horizontalDividerXBefore = horizontalDividerRectBefore != null
+            ? horizontalDividerRectBefore.centerX
+            : null;
         let dragDelta = 64;
+        let midDragDelta = 32;
 
         dispatchMouseAt(verticalDivider, 'mousedown', {
             clientX: verticalDividerRect.centerX,
@@ -8659,6 +8665,24 @@
 
         let topHeightAfterMouseDown = getPrimarySize(verticalSplitPane, 'workspace');
         let bottomHeightAfterMouseDown = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let horizontalDividerRectAfterMouseDown = getRectSnapshot(horizontalDivider);
+        let horizontalDividerXAfterMouseDown = horizontalDividerRectAfterMouseDown != null
+            ? horizontalDividerRectAfterMouseDown.centerX
+            : null;
+
+        dispatchMouseAt(document, 'mousemove', {
+            clientX: verticalDividerRect.centerX,
+            clientY: verticalDividerRect.centerY + midDragDelta
+        });
+
+        await sleep(60);
+
+        let leftWidthAfterMidMove = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterMidMove = getPrimarySize(horizontalSplitPane, 'workspace-right');
+        let horizontalDividerRectAfterMidMove = getRectSnapshot(horizontalDivider);
+        let horizontalDividerXAfterMidMove = horizontalDividerRectAfterMidMove != null
+            ? horizontalDividerRectAfterMidMove.centerX
+            : null;
 
         dispatchMouseAt(document, 'mousemove', {
             clientX: verticalDividerRect.centerX,
@@ -8729,13 +8753,18 @@
             topHeightDelta: Math.round(topHeightAfterMove - topHeightBefore),
             bottomHeightDelta: Math.round(bottomHeightAfterMove - bottomHeightBefore),
             leftWidthBefore: Math.round(leftWidthBefore),
+            leftWidthAfterMidMove: Math.round(leftWidthAfterMidMove),
             leftWidthAfterMove: Math.round(leftWidthAfterMove),
             leftWidthAfterRelease: Math.round(leftWidthAfterRelease),
             leftWidthAfterRegrab: Math.round(leftWidthAfterRegrab),
             rightWidthBefore: Math.round(rightWidthBefore),
+            rightWidthAfterMidMove: Math.round(rightWidthAfterMidMove),
             rightWidthAfterMove: Math.round(rightWidthAfterMove),
             rightWidthAfterRelease: Math.round(rightWidthAfterRelease),
             rightWidthAfterRegrab: Math.round(rightWidthAfterRegrab),
+            horizontalDividerXBefore: Number.isFinite(horizontalDividerXBefore) ? Math.round(horizontalDividerXBefore) : null,
+            horizontalDividerXAfterMouseDown: Number.isFinite(horizontalDividerXAfterMouseDown) ? Math.round(horizontalDividerXAfterMouseDown) : null,
+            horizontalDividerXAfterMidMove: Number.isFinite(horizontalDividerXAfterMidMove) ? Math.round(horizontalDividerXAfterMidMove) : null,
             verticalRootWidthBefore: verticalRootRectBefore != null ? Math.round(verticalRootRectBefore.width) : null,
             verticalRootWidthAfterMove: verticalRootRectAfterMove != null ? Math.round(verticalRootRectAfterMove.width) : null,
             horizontalRootWidthBefore: horizontalRootRectBefore != null ? Math.round(horizontalRootRectBefore.width) : null,
@@ -8760,12 +8789,16 @@
             closeEnough(report.bottomHeightAfterRelease, report.bottomHeightAfterMove, 3) &&
             closeEnough(report.topHeightAfterRegrab, report.topHeightAfterRelease, 3) &&
             closeEnough(report.bottomHeightAfterRegrab, report.bottomHeightAfterRelease, 3) &&
+            closeEnough(report.leftWidthAfterMidMove, report.leftWidthBefore, 3) &&
+            closeEnough(report.rightWidthAfterMidMove, report.rightWidthBefore, 3) &&
             closeEnough(report.leftWidthAfterMove, report.leftWidthBefore, 3) &&
             closeEnough(report.rightWidthAfterMove, report.rightWidthBefore, 3) &&
             closeEnough(report.leftWidthAfterRelease, report.leftWidthAfterMove, 3) &&
             closeEnough(report.rightWidthAfterRelease, report.rightWidthAfterMove, 3) &&
             closeEnough(report.leftWidthAfterRegrab, report.leftWidthAfterRelease, 3) &&
             closeEnough(report.rightWidthAfterRegrab, report.rightWidthAfterRelease, 3) &&
+            closeEnough(report.horizontalDividerXAfterMouseDown, report.horizontalDividerXBefore, 3) &&
+            closeEnough(report.horizontalDividerXAfterMidMove, report.horizontalDividerXBefore, 3) &&
             closeEnough(report.verticalRootWidthAfterMove, report.verticalRootWidthBefore, 3) &&
             closeEnough(report.horizontalRootWidthAfterMove, report.horizontalRootWidthBefore, 3) &&
             closeEnough(report.outerWorkspaceWidthAfterMove, report.outerWorkspaceWidthBefore, 3) &&

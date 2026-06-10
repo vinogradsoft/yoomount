@@ -155,6 +155,81 @@ function scheduleLayoutNotification(component) {
     return true;
 }
 
+function resolveDirectPaneElements(root) {
+    if (!(root instanceof Element)) {
+        return [];
+    }
+    return Array.from(root.children).filter((element) => {
+        return element instanceof Element
+            && element.getAttribute("data-ym-role") === "split-pane-pane";
+    });
+}
+
+function lockSplitPaneRootLayout(root) {
+    if (!(root instanceof Element)) {
+        return false;
+    }
+
+    let orientation = root.getAttribute("data-ym-orientation") === "vertical"
+        ? "vertical"
+        : "horizontal";
+    let panes = resolveDirectPaneElements(root);
+    let locked = false;
+    for (let i = 0; i < panes.length; i++) {
+        let size = resolveRectPrimarySize(panes[i], orientation);
+        if (!Number.isFinite(size)) {
+            continue;
+        }
+        panes[i].style.setProperty("--studio-split-pane-resize-lock-size", size + "px");
+        panes[i].setAttribute("data-ym-state-resize-layout-locked", "true");
+        locked = true;
+    }
+
+    if (locked) {
+        root.setAttribute("data-ym-state-resize-layout-locked-root", "true");
+    }
+    return locked;
+}
+
+function unlockSplitPaneRootLayout(root) {
+    if (!(root instanceof Element)) {
+        return false;
+    }
+
+    root.removeAttribute("data-ym-state-resize-layout-locked-root");
+    let panes = resolveDirectPaneElements(root);
+    for (let i = 0; i < panes.length; i++) {
+        panes[i].removeAttribute("data-ym-state-resize-layout-locked");
+        panes[i].style.removeProperty("--studio-split-pane-resize-lock-size");
+    }
+    return true;
+}
+
+function lockAncestorSplitPaneLayouts(component) {
+    let root = resolveSplitPaneRootElement(component);
+    let lockedRoots = [];
+    let node = root instanceof Element ? root.parentElement : null;
+    while (node instanceof Element) {
+        if (node.getAttribute("data-ym-role") === "split-pane-root"
+            && lockSplitPaneRootLayout(node)) {
+            lockedRoots.push(node);
+        }
+        node = node.parentElement;
+    }
+    return lockedRoots;
+}
+
+function unlockSplitPaneRootLayouts(roots) {
+    if (!Array.isArray(roots)) {
+        return false;
+    }
+
+    for (let i = 0; i < roots.length; i++) {
+        unlockSplitPaneRootLayout(roots[i]);
+    }
+    return roots.length > 0;
+}
+
 export default class SplitPaneUI extends ComponentUI {
 
     static createUi(component) {
@@ -414,6 +489,7 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
+            lockedLayoutRoots: lockAncestorSplitPaneLayouts(component),
             pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
@@ -526,6 +602,7 @@ export default class SplitPaneUI extends ComponentUI {
         doc.removeEventListener("pointercancel", active.stop);
         doc.removeEventListener("mousemove", active.move);
         doc.removeEventListener("mouseup", active.stop);
+        unlockSplitPaneRootLayouts(active.lockedLayoutRoots);
         interaction.active = null;
         setStateFlag(component.getHtml(), "resizing", false);
         return true;
