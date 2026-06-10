@@ -39,6 +39,29 @@ export default class DragEngine {
             : null;
     }
 
+    setPlatformDragDocumentState(component) {
+        let name = component != null && typeof component.getName === "function"
+            ? component.getName()
+            : null;
+        if (typeof document === "undefined" || document.documentElement == null) {
+            return false;
+        }
+        if (typeof name !== "string" || name.length < 1) {
+            return false;
+        }
+
+        document.documentElement.setAttribute("data-ym-dnd-current-draggable", name);
+        return true;
+    }
+
+    clearPlatformDragDocumentState() {
+        if (typeof document === "undefined" || document.documentElement == null) {
+            return false;
+        }
+        document.documentElement.removeAttribute("data-ym-dnd-current-draggable");
+        return true;
+    }
+
     resolveNativePayload(dataTransfer = null) {
         return createNativeFilesPayload(dataTransfer);
     }
@@ -1458,6 +1481,7 @@ export default class DragEngine {
     }
 
     clearPlatformDragState() {
+        this.clearPlatformDragDocumentState();
         delete this.dragHandleComponent;
         delete this.dragHandleElement;
         delete this.noDragComponent;
@@ -1903,6 +1927,7 @@ export default class DragEngine {
             return;
         }
 
+        this.manager.setPlatformDragDocumentState(this.component);
         this.manager.aborted = true;
 
         setTimeout(function () {
@@ -1914,12 +1939,14 @@ export default class DragEngine {
 
     dragend(e) {
         if (!this.manager.currentDragged && !this.manager.currentDataDragged) {
+            this.manager.clearPlatformDragDocumentState();
             delete this.manager.dragHandleComponent;
             delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
             return;
         }
         if (this.component === this.manager.currentDataDragged && this.manager.currentDragged == null) {
+            this.manager.clearPlatformDragDocumentState();
             delete this.manager.dragHandleComponent;
             delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
@@ -1935,6 +1962,7 @@ export default class DragEngine {
         }
         if (this.component !== this.manager.currentDragged) {
             this.manager.removeDropProhibitedFeedback(null, e);
+            this.manager.clearPlatformDragDocumentState();
             delete this.manager.dragHandleComponent;
             delete this.manager.dragHandleElement;
             delete this.manager.noDragComponent;
@@ -1959,6 +1987,7 @@ export default class DragEngine {
         delete this.manager.dragHandleComponent;
         delete this.manager.dragHandleElement;
         delete this.manager.noDragComponent;
+        this.manager.clearPlatformDragDocumentState();
         this.manager.removeDropGhost();
         this.manager.removeDropProhibitedFeedback(null, e);
         let draggableProgram = this.component.getDraggableProgram();

@@ -1170,6 +1170,19 @@ body {
   display: flex;
 }
 
+[data-dnd-shield] {
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+  z-index: 30;
+}
+
+:root[data-ym-dnd-current-draggable="Tab"] [data-dnd-shield~="Tab"] {
+  display: block;
+  pointer-events: auto;
+}
+
 .studio-tabbed-pane__workspace[data-ym-dnd-split-position]::before {
   content: "";
   position: absolute;

@@ -12793,6 +12793,64 @@
                 : null;
         }
 
+        function getWorkspaceShield() {
+            let dropzone = getWorkspaceDropzone();
+            return dropzone instanceof Element
+                ? dropzone.querySelector('[data-ym-role="workspace-dnd-shield"]')
+                : null;
+        }
+
+        function installWorkspaceIframeProbe() {
+            let dropzone = getWorkspaceDropzone();
+            if (!(dropzone instanceof Element)) {
+                return false;
+            }
+
+            let iframe = document.createElement('iframe');
+            iframe.setAttribute('title', 'Workspace DnD shield probe');
+            iframe.setAttribute('data-ym-role', 'workspace-iframe-probe');
+            iframe.srcdoc = '<!doctype html><html><body><main style="min-height:100vh;background:#fff">iframe probe</main></body></html>';
+            iframe.style.position = 'absolute';
+            iframe.style.inset = '0';
+            iframe.style.width = '100%';
+            iframe.style.height = '100%';
+            iframe.style.border = '0';
+            iframe.style.display = 'block';
+            dropzone.appendChild(iframe);
+            return true;
+        }
+
+        function getWorkspacePointElementRole() {
+            let dropzone = getWorkspaceDropzone();
+            if (!(dropzone instanceof Element)) {
+                return null;
+            }
+            let rect = dropzone.getBoundingClientRect();
+            let element = document.elementFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2
+            );
+            return element instanceof Element
+                ? element.getAttribute('data-ym-role')
+                : null;
+        }
+
+        function getWorkspaceShieldStyle() {
+            let shield = getWorkspaceShield();
+            if (!(shield instanceof Element)) {
+                return {
+                    display: null,
+                    pointerEvents: null
+                };
+            }
+
+            let style = getComputedStyle(shield);
+            return {
+                display: style.display,
+                pointerEvents: style.pointerEvents
+            };
+        }
+
         function getWorkspaceSplitGroup() {
             let splitGroup = splitPane.getPaneComponents('workspace-split')[0];
             return splitGroup instanceof yoomount.components.TabbedPane ? splitGroup : null;
@@ -12814,6 +12872,10 @@
                 return 'preview:' + descriptor.label;
             });
             return workspaceLabels.concat(splitLabels, previewLabels);
+        }
+
+        if (options.withWorkspaceShieldProbe === true) {
+            installWorkspaceIframeProbe();
         }
 
         await waitFor(function () {
@@ -12859,11 +12921,17 @@
             },
             augmentReport() {
                 let splitGroup = getWorkspaceSplitGroup();
+                let shieldStyle = getWorkspaceShieldStyle();
                 return {
                     paneIds: splitPane.getPaneIds(),
                     workspaceSplitPreviewPosition: getWorkspaceDropzone() instanceof Element
                         ? getWorkspaceDropzone().getAttribute('data-ym-dnd-split-position')
                         : null,
+                    rootDndCurrentDraggable: document.documentElement.getAttribute('data-ym-dnd-current-draggable'),
+                    workspaceShieldPresent: getWorkspaceShield() instanceof Element,
+                    workspaceShieldDisplay: shieldStyle.display,
+                    workspaceShieldPointerEvents: shieldStyle.pointerEvents,
+                    workspaceShieldElementFromPoint: getWorkspacePointElementRole() === 'workspace-dnd-shield',
                     workspaceSplitGroupCreated: splitGroup instanceof yoomount.components.TabbedPane,
                     workspaceParentOk: workspaceTabs.getParent() === splitPane,
                     workspaceParentRemoved: workspaceTabs.getParent() == null,
@@ -12900,6 +12968,15 @@
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2TabWorkspaceShieldSplitDropFixture() {
+        return t10RealDnd2TabWorkspaceSplitDropFixture({
+            withWorkspaceShieldProbe: true,
+            rootId: 't10-real-dnd2-tab-workspace-shield-split-drop-root',
+            type: 't10-real-dnd2-tab-workspace-shield-split-drop',
+            targetName: 'tab-workspace-shield-split/workspace'
+        });
     }
 
     async function t10RealDnd2TabWorkspaceVerticalSplitDropFixture() {
@@ -16638,6 +16715,7 @@
         't10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture': t10RealDnd2TabNestedWorkspaceMixedTransferFixture,
         't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitRoundtripFixture,
         't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
+        't10-real-dnd2-tab-workspace-shield-split-drop-fixture': t10RealDnd2TabWorkspaceShieldSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,
         't10-real-dnd2-tab-workspace-vertical-split-transfer-fixture': t10RealDnd2TabWorkspaceVerticalSplitTransferFixture,
         't10-real-dnd2-tab-workspace-cross-group-split-drop-fixture': t10RealDnd2TabWorkspaceCrossGroupSplitDropFixture,

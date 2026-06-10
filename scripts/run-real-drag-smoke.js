@@ -698,6 +698,16 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0,
         expectedPaneIds: ['workspace', 'workspace-split', 'preview']
     },
+    't10-real-dnd2-tab-workspace-shield-split-drop-fixture': {
+        expectedLabels: [
+            'workspace:Bravo',
+            'workspace-split:Alpha',
+            'preview:Preview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['workspace', 'workspace-split', 'preview'],
+        expectWorkspaceShield: true
+    },
     't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
@@ -1031,6 +1041,11 @@ function expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) {
 function expectsNoUnexpectedRuntimeExceptions(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectNoUnexpectedRuntimeExceptions === true;
+}
+
+function expectsDnd2WorkspaceShield(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectWorkspaceShield === true;
 }
 
 function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
@@ -1507,6 +1522,14 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.sourceHostDisconnected === true);
         let runtimeExceptionsOk = !expectsNoUnexpectedRuntimeExceptions(scenario) ||
             report.unexpectedRuntimeExceptionCount === 0;
+        let workspaceShieldOk = !expectsDnd2WorkspaceShield(scenario) ||
+            (report.hover.workspaceShieldPresent === true &&
+                report.hover.workspaceShieldDisplay === 'block' &&
+                report.hover.workspaceShieldPointerEvents === 'auto' &&
+                report.hover.workspaceShieldElementFromPoint === true &&
+                report.afterDrop.rootDndCurrentDraggable === null &&
+                report.afterDrop.workspaceShieldDisplay === 'none' &&
+                report.afterDrop.workspaceShieldPointerEvents === 'none');
 
         return forbiddenOk &&
             tabGroupOverflowAnchorOk &&
@@ -1533,6 +1556,7 @@ function isSuccessfulResult(scenario, result) {
             originalToSplitCloneCloseIntegrityOk &&
             originalToSplitCloneRemoveSourceIntegrityOk &&
             runtimeExceptionsOk &&
+            workspaceShieldOk &&
             report.hover.body.accept === true &&
             report.hover.body.target != null &&
             report.hover.overlay.visible === true &&
@@ -1875,7 +1899,12 @@ function compactStepReport(step) {
             labels: step.hoverReport.labels,
             body: step.hoverReport.body,
             overlay: step.hoverReport.overlay,
-            previewIndex: step.hoverReport.previewIndex
+            previewIndex: step.hoverReport.previewIndex,
+            rootDndCurrentDraggable: step.hoverReport.rootDndCurrentDraggable,
+            workspaceShieldPresent: step.hoverReport.workspaceShieldPresent,
+            workspaceShieldDisplay: step.hoverReport.workspaceShieldDisplay,
+            workspaceShieldPointerEvents: step.hoverReport.workspaceShieldPointerEvents,
+            workspaceShieldElementFromPoint: step.hoverReport.workspaceShieldElementFromPoint
         },
         afterDrop: {
             tabCount: step.finalReport.tabCount,
@@ -1895,6 +1924,11 @@ function compactStepReport(step) {
             lowerSplitRemoved: step.finalReport.lowerSplitRemoved,
             previewParentOk: step.finalReport.previewParentOk,
             workspaceParentOk: step.finalReport.workspaceParentOk,
+            rootDndCurrentDraggable: step.finalReport.rootDndCurrentDraggable,
+            workspaceShieldPresent: step.finalReport.workspaceShieldPresent,
+            workspaceShieldDisplay: step.finalReport.workspaceShieldDisplay,
+            workspaceShieldPointerEvents: step.finalReport.workspaceShieldPointerEvents,
+            workspaceShieldElementFromPoint: step.finalReport.workspaceShieldElementFromPoint,
             verticalSplitRemoved: step.finalReport.verticalSplitRemoved,
             rootWorkspaceIsHorizontalSplit: step.finalReport.rootWorkspaceIsHorizontalSplit,
             nestedVerticalRoundtripCompletedSteps: step.finalReport.nestedVerticalRoundtripCompletedSteps,
@@ -1990,6 +2024,11 @@ async function runScenario(args, serverRef, scenario) {
                     body: hoverReport.body,
                     overlay: hoverReport.overlay,
                     previewIndex: hoverReport.previewIndex,
+                    rootDndCurrentDraggable: hoverReport.rootDndCurrentDraggable,
+                    workspaceShieldPresent: hoverReport.workspaceShieldPresent,
+                    workspaceShieldDisplay: hoverReport.workspaceShieldDisplay,
+                    workspaceShieldPointerEvents: hoverReport.workspaceShieldPointerEvents,
+                    workspaceShieldElementFromPoint: hoverReport.workspaceShieldElementFromPoint,
                     targetReject: hoverReport.targetReject,
                     targetAccept: hoverReport.targetAccept,
                     dropCalls: hoverReport.dropCalls,
@@ -2024,6 +2063,11 @@ async function runScenario(args, serverRef, scenario) {
                     lowerSplitRemoved: finalReport.lowerSplitRemoved,
                     previewParentOk: finalReport.previewParentOk,
                     workspaceParentOk: finalReport.workspaceParentOk,
+                    rootDndCurrentDraggable: finalReport.rootDndCurrentDraggable,
+                    workspaceShieldPresent: finalReport.workspaceShieldPresent,
+                    workspaceShieldDisplay: finalReport.workspaceShieldDisplay,
+                    workspaceShieldPointerEvents: finalReport.workspaceShieldPointerEvents,
+                    workspaceShieldElementFromPoint: finalReport.workspaceShieldElementFromPoint,
                     verticalSplitRemoved: finalReport.verticalSplitRemoved,
                     rootWorkspaceIsHorizontalSplit: finalReport.rootWorkspaceIsHorizontalSplit,
                     nestedVerticalRoundtripCompletedSteps: finalReport.nestedVerticalRoundtripCompletedSteps,
