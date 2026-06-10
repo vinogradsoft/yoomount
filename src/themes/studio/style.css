@@ -1391,6 +1391,11 @@ body {
   flex-grow: 1;
 }
 
+.studio-split-pane > .studio-split-pane__pane[data-ym-state-sized="true"][data-ym-state-resizing] {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
 .studio-split-pane__pane > * {
   flex: 1 1 auto;
   min-width: 0;

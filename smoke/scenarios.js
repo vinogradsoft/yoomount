@@ -8483,6 +8483,241 @@
         return report;
     }
 
+    async function t6SplitPaneNestedMixedResizeStability() {
+        let yoomount = await getYoomount();
+        let rootId = 't6-split-pane-nested-mixed-resize-stability-root';
+        let host = await createStandaloneFrameRoot(yoomount, rootId);
+        let root = host.root;
+        let frame = host.frame;
+        let splitPane = new yoomount.components.SplitPane({
+            orientation: 'horizontal',
+            panes: [{
+                id: 'workspace',
+                sizePx: 720,
+                minSizePx: 120
+            }, {
+                id: 'preview',
+                sizePx: 260,
+                minSizePx: 120
+            }]
+        });
+        let workspaceTabs = new yoomount.components.TabbedPane();
+        let previewTabs = new yoomount.components.TabbedPane();
+
+        function getSplitRoot(targetSplitPane) {
+            let html = targetSplitPane != null && typeof targetSplitPane.getHtml === 'function'
+                ? targetSplitPane.getHtml()
+                : null;
+            let element = html != null && typeof html.get === 'function' ? html.get() : html;
+            return element instanceof Element ? element : null;
+        }
+
+        function getDirectPane(targetSplitPane, paneId) {
+            let splitRoot = getSplitRoot(targetSplitPane);
+            if (!(splitRoot instanceof Element)) {
+                return null;
+            }
+            return Array.from(splitRoot.children).find(function (element) {
+                return element instanceof Element &&
+                    element.getAttribute('data-ym-role') === 'split-pane-pane' &&
+                    element.getAttribute('data-ym-pane-id') === paneId;
+            }) || null;
+        }
+
+        function getDirectDivider(targetSplitPane, dividerIndex) {
+            let splitRoot = getSplitRoot(targetSplitPane);
+            if (!(splitRoot instanceof Element)) {
+                return null;
+            }
+            return Array.from(splitRoot.children).find(function (element) {
+                return element instanceof Element &&
+                    element.getAttribute('data-ym-role') === 'split-pane-divider' &&
+                    element.getAttribute('data-ym-divider-index') === String(dividerIndex);
+            }) || null;
+        }
+
+        function getPrimarySize(targetSplitPane, paneId) {
+            let rect = getRectSnapshot(getDirectPane(targetSplitPane, paneId));
+            if (rect == null) {
+                return null;
+            }
+            return targetSplitPane.getOrientation() === 'vertical' ? rect.height : rect.width;
+        }
+
+        function closeEnough(a, b, tolerance = 4) {
+            return Number.isFinite(a) &&
+                Number.isFinite(b) &&
+                Math.abs(a - b) <= tolerance;
+        }
+
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-alpha',
+            title: 'Alpha',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-bravo',
+            title: 'Bravo',
+            select: false
+        });
+        addSmokeTab(workspaceTabs, null, {
+            contextId: 'ctx-charlie',
+            title: 'Charlie',
+            select: true
+        });
+        addSmokeTab(previewTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview',
+            select: true
+        });
+
+        splitPane.addTo('workspace', workspaceTabs);
+        splitPane.addTo('preview', previewTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {
+            width: '1080px',
+            height: '560px'
+        });
+
+        let movedDown = splitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, 'ctx-alpha', {
+            paneId: 'workspace-bottom',
+            orientation: 'vertical',
+            position: 'after',
+            select: true
+        });
+        let bottomGroup = movedDown != null ? movedDown.group : null;
+        let verticalSplitPane = bottomGroup != null && typeof bottomGroup.getParent === 'function'
+            ? bottomGroup.getParent()
+            : null;
+        let movedRight = verticalSplitPane != null && typeof verticalSplitPane.moveTabbedPaneContextToNewGroup === 'function'
+            ? verticalSplitPane.moveTabbedPaneContextToNewGroup(workspaceTabs, 'ctx-bravo', {
+                paneId: 'workspace-right',
+                orientation: 'horizontal',
+                position: 'after',
+                select: true
+            })
+            : null;
+        let rightGroup = movedRight != null ? movedRight.group : null;
+        let horizontalSplitPane = rightGroup != null && typeof rightGroup.getParent === 'function'
+            ? rightGroup.getParent()
+            : null;
+
+        await waitFor(function () {
+            return verticalSplitPane instanceof yoomount.components.SplitPane &&
+                verticalSplitPane.getOrientation() === 'vertical' &&
+                horizontalSplitPane instanceof yoomount.components.SplitPane &&
+                horizontalSplitPane.getOrientation() === 'horizontal' &&
+                workspaceTabs.getParent() === horizontalSplitPane &&
+                rightGroup instanceof yoomount.components.TabbedPane &&
+                rightGroup.getParent() === horizontalSplitPane &&
+                bottomGroup instanceof yoomount.components.TabbedPane &&
+                bottomGroup.getParent() === verticalSplitPane &&
+                getDirectDivider(verticalSplitPane, 0) instanceof Element &&
+                Number.isFinite(getPrimarySize(verticalSplitPane, 'workspace')) &&
+                Number.isFinite(getPrimarySize(verticalSplitPane, 'workspace-bottom')) &&
+                Number.isFinite(getPrimarySize(horizontalSplitPane, 'workspace')) &&
+                Number.isFinite(getPrimarySize(horizontalSplitPane, 'workspace-right'));
+        }, {
+            timeoutMs: 4000,
+            label: 'nested mixed split resize stability fixture'
+        });
+
+        await sleep(120);
+
+        let verticalDivider = getDirectDivider(verticalSplitPane, 0);
+        let verticalDividerRect = getRectSnapshot(verticalDivider);
+        let verticalRootRectBefore = getRectSnapshot(getSplitRoot(verticalSplitPane));
+        let horizontalRootRectBefore = getRectSnapshot(getSplitRoot(horizontalSplitPane));
+        let outerWorkspaceRectBefore = getRectSnapshot(getDirectPane(splitPane, 'workspace'));
+        let outerPreviewRectBefore = getRectSnapshot(getDirectPane(splitPane, 'preview'));
+        let topHeightBefore = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightBefore = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthBefore = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthBefore = getPrimarySize(horizontalSplitPane, 'workspace-right');
+        let dragDelta = 64;
+
+        dispatchMouseAt(verticalDivider, 'mousedown', {
+            clientX: verticalDividerRect.centerX,
+            clientY: verticalDividerRect.centerY
+        });
+        dispatchMouseAt(document, 'mousemove', {
+            clientX: verticalDividerRect.centerX,
+            clientY: verticalDividerRect.centerY + dragDelta
+        });
+
+        await sleep(100);
+
+        let verticalRootRectAfterMove = getRectSnapshot(getSplitRoot(verticalSplitPane));
+        let horizontalRootRectAfterMove = getRectSnapshot(getSplitRoot(horizontalSplitPane));
+        let outerWorkspaceRectAfterMove = getRectSnapshot(getDirectPane(splitPane, 'workspace'));
+        let outerPreviewRectAfterMove = getRectSnapshot(getDirectPane(splitPane, 'preview'));
+        let topHeightAfterMove = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMove = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterMove = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterMove = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        dispatchMouseAt(document, 'mouseup', {
+            clientX: verticalDividerRect.centerX,
+            clientY: verticalDividerRect.centerY + dragDelta
+        });
+
+        await sleep(80);
+
+        let report = {
+            movedDown: movedDown != null,
+            movedRight: movedRight != null,
+            verticalOrientation: verticalSplitPane instanceof yoomount.components.SplitPane
+                ? verticalSplitPane.getOrientation()
+                : null,
+            horizontalOrientation: horizontalSplitPane instanceof yoomount.components.SplitPane
+                ? horizontalSplitPane.getOrientation()
+                : null,
+            dragDelta: dragDelta,
+            topHeightBefore: Math.round(topHeightBefore),
+            topHeightAfterMove: Math.round(topHeightAfterMove),
+            bottomHeightBefore: Math.round(bottomHeightBefore),
+            bottomHeightAfterMove: Math.round(bottomHeightAfterMove),
+            topHeightDelta: Math.round(topHeightAfterMove - topHeightBefore),
+            bottomHeightDelta: Math.round(bottomHeightAfterMove - bottomHeightBefore),
+            leftWidthBefore: Math.round(leftWidthBefore),
+            leftWidthAfterMove: Math.round(leftWidthAfterMove),
+            rightWidthBefore: Math.round(rightWidthBefore),
+            rightWidthAfterMove: Math.round(rightWidthAfterMove),
+            verticalRootWidthBefore: verticalRootRectBefore != null ? Math.round(verticalRootRectBefore.width) : null,
+            verticalRootWidthAfterMove: verticalRootRectAfterMove != null ? Math.round(verticalRootRectAfterMove.width) : null,
+            horizontalRootWidthBefore: horizontalRootRectBefore != null ? Math.round(horizontalRootRectBefore.width) : null,
+            horizontalRootWidthAfterMove: horizontalRootRectAfterMove != null ? Math.round(horizontalRootRectAfterMove.width) : null,
+            outerWorkspaceWidthBefore: outerWorkspaceRectBefore != null ? Math.round(outerWorkspaceRectBefore.width) : null,
+            outerWorkspaceWidthAfterMove: outerWorkspaceRectAfterMove != null ? Math.round(outerWorkspaceRectAfterMove.width) : null,
+            outerPreviewWidthBefore: outerPreviewRectBefore != null ? Math.round(outerPreviewRectBefore.width) : null,
+            outerPreviewWidthAfterMove: outerPreviewRectAfterMove != null ? Math.round(outerPreviewRectAfterMove.width) : null,
+            ok: false
+        };
+
+        report.ok =
+            report.movedDown === true &&
+            report.movedRight === true &&
+            report.verticalOrientation === 'vertical' &&
+            report.horizontalOrientation === 'horizontal' &&
+            closeEnough(report.topHeightDelta, dragDelta, 5) &&
+            closeEnough(report.bottomHeightDelta, -dragDelta, 5) &&
+            closeEnough(report.leftWidthAfterMove, report.leftWidthBefore, 3) &&
+            closeEnough(report.rightWidthAfterMove, report.rightWidthBefore, 3) &&
+            closeEnough(report.verticalRootWidthAfterMove, report.verticalRootWidthBefore, 3) &&
+            closeEnough(report.horizontalRootWidthAfterMove, report.horizontalRootWidthBefore, 3) &&
+            closeEnough(report.outerWorkspaceWidthAfterMove, report.outerWorkspaceWidthBefore, 3) &&
+            closeEnough(report.outerPreviewWidthAfterMove, report.outerPreviewWidthBefore, 3);
+
+        clearTabbedPane(workspaceTabs);
+        clearTabbedPane(rightGroup);
+        clearTabbedPane(bottomGroup);
+        clearTabbedPane(previewTabs);
+        frame.setVisible(false);
+        root.remove();
+        return report;
+    }
+
     async function t6SplitPaneTabGroupContextMenuFlow() {
         let yoomount = await getYoomount();
         removePopupMenus();
@@ -16741,6 +16976,7 @@
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
         't6-split-pane-dynamic-topology': t6SplitPaneDynamicTopology,
         't6-split-pane-tab-group-sizing': t6SplitPaneTabGroupSizing,
+        't6-split-pane-nested-mixed-resize-stability': t6SplitPaneNestedMixedResizeStability,
         't6-split-pane-tab-group-context-menu-flow': t6SplitPaneTabGroupContextMenuFlow,
         't6-split-pane-tab-group-adjacent-move-flow': t6SplitPaneTabGroupAdjacentMoveFlow,
         't6-menu-bar-hover-blur': t6MenuBarHoverBlur,
@@ -16788,6 +17024,7 @@
             't6-split-pane-visible-resize-start',
             't6-split-pane-dynamic-topology',
             't6-split-pane-tab-group-sizing',
+            't6-split-pane-nested-mixed-resize-stability',
             't6-split-pane-tab-group-context-menu-flow',
             't6-split-pane-tab-group-adjacent-move-flow',
             't6-menu-bar-hover-blur',

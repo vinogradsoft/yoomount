@@ -260,7 +260,7 @@ export default class SplitPaneUI extends ComponentUI {
             return null;
         }
         let divider = target.closest('[data-ym-role="split-pane-divider"]');
-        return divider instanceof Element && root.contains(divider) && !isCollapsedEdgeDividerElement(divider)
+        return divider instanceof Element && divider.parentElement === root && !isCollapsedEdgeDividerElement(divider)
             ? divider
             : null;
     }
@@ -414,6 +414,8 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
+            leftPaneElement: paneElements[dividerIndex],
+            rightPaneElement: paneElements[dividerIndex + 1],
             pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
@@ -438,6 +440,8 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         setStateFlag(component.getHtml(), "resizing", true);
+        setStateFlag(paneElements[dividerIndex], "resizing", true);
+        setStateFlag(paneElements[dividerIndex + 1], "resizing", true);
         if (event != null) {
             event.preventDefault();
             event.stopPropagation();
@@ -526,6 +530,8 @@ export default class SplitPaneUI extends ComponentUI {
         doc.removeEventListener("pointercancel", active.stop);
         doc.removeEventListener("mousemove", active.move);
         doc.removeEventListener("mouseup", active.stop);
+        setStateFlag(active.leftPaneElement, "resizing", false);
+        setStateFlag(active.rightPaneElement, "resizing", false);
         interaction.active = null;
         setStateFlag(component.getHtml(), "resizing", false);
         return true;
