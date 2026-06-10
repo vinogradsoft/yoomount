@@ -8596,6 +8596,17 @@
             };
         }
 
+        function getHtmlSurfaceFramePointerEvents() {
+            let frameElement = getHtmlSurfaceFrame();
+            return frameElement instanceof Element
+                ? getComputedStyle(frameElement).pointerEvents
+                : null;
+        }
+
+        function waitAnimationFrame() {
+            return sleep(16);
+        }
+
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
             title: 'Alpha',
@@ -8716,6 +8727,8 @@
             clientY: verticalDividerRect.centerY
         });
 
+        let iframePointerEventsAfterMouseDown = getHtmlSurfaceFramePointerEvents();
+
         await sleep(60);
 
         let topHeightAfterMouseDown = getPrimarySize(verticalSplitPane, 'workspace');
@@ -8729,6 +8742,16 @@
             clientX: verticalDividerRect.centerX,
             clientY: verticalDividerRect.centerY + midDragDelta
         });
+
+        let topHeightAfterMidMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMidMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let htmlSurfaceScrollAfterMidMoveImmediate = getHtmlSurfaceScrollState();
+
+        await waitAnimationFrame();
+
+        let topHeightAfterMidMoveFrame = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMidMoveFrame = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let htmlSurfaceScrollAfterMidMoveFrame = getHtmlSurfaceScrollState();
 
         await sleep(60);
 
@@ -8744,6 +8767,16 @@
             clientX: verticalDividerRect.centerX,
             clientY: verticalDividerRect.centerY + dragDelta
         });
+
+        let topHeightAfterMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let htmlSurfaceScrollAfterMoveImmediate = getHtmlSurfaceScrollState();
+
+        await waitAnimationFrame();
+
+        let topHeightAfterMoveFrame = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterMoveFrame = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let htmlSurfaceScrollAfterMoveFrame = getHtmlSurfaceScrollState();
 
         await sleep(100);
 
@@ -8797,18 +8830,35 @@
                 ? horizontalSplitPane.getOrientation()
                 : null,
             dragDelta: dragDelta,
+            midDragDelta: midDragDelta,
             topHeightBefore: Math.round(topHeightBefore),
             topHeightAfterMouseDown: Math.round(topHeightAfterMouseDown),
+            topHeightAfterMidMoveImmediate: Math.round(topHeightAfterMidMoveImmediate),
+            topHeightAfterMidMoveFrame: Math.round(topHeightAfterMidMoveFrame),
             topHeightAfterMove: Math.round(topHeightAfterMove),
+            topHeightAfterMoveImmediate: Math.round(topHeightAfterMoveImmediate),
+            topHeightAfterMoveFrame: Math.round(topHeightAfterMoveFrame),
             topHeightAfterRelease: Math.round(topHeightAfterRelease),
             topHeightAfterRegrab: Math.round(topHeightAfterRegrab),
             bottomHeightBefore: Math.round(bottomHeightBefore),
             bottomHeightAfterMouseDown: Math.round(bottomHeightAfterMouseDown),
+            bottomHeightAfterMidMoveImmediate: Math.round(bottomHeightAfterMidMoveImmediate),
+            bottomHeightAfterMidMoveFrame: Math.round(bottomHeightAfterMidMoveFrame),
             bottomHeightAfterMove: Math.round(bottomHeightAfterMove),
+            bottomHeightAfterMoveImmediate: Math.round(bottomHeightAfterMoveImmediate),
+            bottomHeightAfterMoveFrame: Math.round(bottomHeightAfterMoveFrame),
             bottomHeightAfterRelease: Math.round(bottomHeightAfterRelease),
             bottomHeightAfterRegrab: Math.round(bottomHeightAfterRegrab),
+            topHeightMidMoveImmediateDelta: Math.round(topHeightAfterMidMoveImmediate - topHeightBefore),
+            topHeightMidMoveFrameDelta: Math.round(topHeightAfterMidMoveFrame - topHeightBefore),
             topHeightDelta: Math.round(topHeightAfterMove - topHeightBefore),
+            topHeightImmediateDelta: Math.round(topHeightAfterMoveImmediate - topHeightBefore),
+            topHeightFrameDelta: Math.round(topHeightAfterMoveFrame - topHeightBefore),
+            bottomHeightMidMoveImmediateDelta: Math.round(bottomHeightAfterMidMoveImmediate - bottomHeightBefore),
+            bottomHeightMidMoveFrameDelta: Math.round(bottomHeightAfterMidMoveFrame - bottomHeightBefore),
             bottomHeightDelta: Math.round(bottomHeightAfterMove - bottomHeightBefore),
+            bottomHeightImmediateDelta: Math.round(bottomHeightAfterMoveImmediate - bottomHeightBefore),
+            bottomHeightFrameDelta: Math.round(bottomHeightAfterMoveFrame - bottomHeightBefore),
             leftWidthBefore: Math.round(leftWidthBefore),
             leftWidthAfterMidMove: Math.round(leftWidthAfterMidMove),
             leftWidthAfterMove: Math.round(leftWidthAfterMove),
@@ -8831,7 +8881,20 @@
             outerPreviewWidthBefore: outerPreviewRectBefore != null ? Math.round(outerPreviewRectBefore.width) : null,
             outerPreviewWidthAfterMove: outerPreviewRectAfterMove != null ? Math.round(outerPreviewRectAfterMove.width) : null,
             iframeScrollBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.hasVerticalScroll : null,
+            iframePointerEventsAfterMouseDown: iframePointerEventsAfterMouseDown,
+            iframeScrollAfterMidMoveImmediate: htmlSurfaceScrollAfterMidMoveImmediate != null
+                ? htmlSurfaceScrollAfterMidMoveImmediate.hasVerticalScroll
+                : null,
+            iframeScrollAfterMidMoveFrame: htmlSurfaceScrollAfterMidMoveFrame != null
+                ? htmlSurfaceScrollAfterMidMoveFrame.hasVerticalScroll
+                : null,
             iframeScrollAfterMidMove: htmlSurfaceScrollAfterMidMove != null ? htmlSurfaceScrollAfterMidMove.hasVerticalScroll : null,
+            iframeScrollAfterMoveImmediate: htmlSurfaceScrollAfterMoveImmediate != null
+                ? htmlSurfaceScrollAfterMoveImmediate.hasVerticalScroll
+                : null,
+            iframeScrollAfterMoveFrame: htmlSurfaceScrollAfterMoveFrame != null
+                ? htmlSurfaceScrollAfterMoveFrame.hasVerticalScroll
+                : null,
             iframeScrollAfterMove: htmlSurfaceScrollAfterMove != null ? htmlSurfaceScrollAfterMove.hasVerticalScroll : null,
             iframeHeightBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.frameClientHeight : null,
             iframeHeightAfterMove: htmlSurfaceScrollAfterMove != null ? htmlSurfaceScrollAfterMove.frameClientHeight : null,
@@ -8845,10 +8908,19 @@
             report.verticalOrientation === 'vertical' &&
             report.horizontalOrientation === 'horizontal' &&
             report.iframeScrollBefore === true &&
+            report.iframePointerEventsAfterMouseDown === 'none' &&
             report.iframeScrollAfterMove === false &&
             closeEnough(report.topHeightAfterMouseDown, report.topHeightBefore, 3) &&
             closeEnough(report.bottomHeightAfterMouseDown, report.bottomHeightBefore, 3) &&
+            closeEnough(report.topHeightMidMoveImmediateDelta, midDragDelta, 5) &&
+            closeEnough(report.topHeightMidMoveFrameDelta, midDragDelta, 5) &&
+            closeEnough(report.bottomHeightMidMoveImmediateDelta, -midDragDelta, 5) &&
+            closeEnough(report.bottomHeightMidMoveFrameDelta, -midDragDelta, 5) &&
+            closeEnough(report.topHeightImmediateDelta, dragDelta, 5) &&
+            closeEnough(report.topHeightFrameDelta, dragDelta, 5) &&
             closeEnough(report.topHeightDelta, dragDelta, 5) &&
+            closeEnough(report.bottomHeightImmediateDelta, -dragDelta, 5) &&
+            closeEnough(report.bottomHeightFrameDelta, -dragDelta, 5) &&
             closeEnough(report.bottomHeightDelta, -dragDelta, 5) &&
             closeEnough(report.topHeightAfterRelease, report.topHeightAfterMove, 3) &&
             closeEnough(report.bottomHeightAfterRelease, report.bottomHeightAfterMove, 3) &&
