@@ -1173,39 +1173,50 @@ body {
 .studio-tabbed-pane__workspace[data-ym-dnd-split-position]::before {
   content: "";
   position: absolute;
+  inset: 0;
   pointer-events: none;
   z-index: 20;
-  border-radius: 999px;
-  background: rgb(var(--main-bg-rgb) / 0.9);
-  box-shadow: 0 0 0 1px rgb(var(--main-bg-rgb) / 0.45), 0 0 18px rgb(var(--main-bg-rgb) / 0.35);
+  background: rgb(0 0 0 / 0.34);
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position]::before {
-  top: 10px;
-  bottom: 10px;
-  width: 4px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-position]::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 21;
+  background: rgb(255 255 255 / 0.12);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 0 0 2px rgb(var(--main-bg-rgb) / 0.22),
+    0 0 22px rgb(var(--main-bg-rgb) / 0.16);
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position="before"]::before {
-  left: 8px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position]::after {
+  top: 0;
+  bottom: 0;
+  width: 50%;
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position="after"]::before {
-  right: 8px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position="before"]::after {
+  left: 0;
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position]::before {
-  left: 10px;
-  right: 10px;
-  height: 4px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="horizontal"][data-ym-dnd-split-position="after"]::after {
+  right: 0;
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position="before"]::before {
-  top: 8px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position]::after {
+  left: 0;
+  right: 0;
+  height: 50%;
 }
 
-.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position="after"]::before {
-  bottom: 8px;
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position="before"]::after {
+  top: 0;
+}
+
+.studio-tabbed-pane__workspace[data-ym-dnd-split-orientation="vertical"][data-ym-dnd-split-position="after"]::after {
+  bottom: 0;
 }
 
 .studio-slot__body .studio-tabbed-pane {
