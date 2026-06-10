@@ -191,34 +191,6 @@ function lockSplitPaneRootLayout(root) {
     return locked;
 }
 
-function setSplitPanePaneResizeLockSize(pane, sizePx) {
-    if (!(pane instanceof Element) || !Number.isFinite(sizePx)) {
-        return false;
-    }
-    pane.style.setProperty("--studio-split-pane-resize-lock-size", Math.max(0, Math.round(sizePx)) + "px");
-    pane.setAttribute("data-ym-state-resize-layout-locked", "true");
-    return true;
-}
-
-function lockActiveSplitPaneResizePair(component, paneElements, dividerIndex, startLeftSize, startRightSize) {
-    let root = resolveSplitPaneRootElement(component);
-    if (!(root instanceof Element)
-        || !Array.isArray(paneElements)
-        || !(paneElements[dividerIndex] instanceof Element)
-        || !(paneElements[dividerIndex + 1] instanceof Element)) {
-        return null;
-    }
-
-    let lockedLeft = setSplitPanePaneResizeLockSize(paneElements[dividerIndex], startLeftSize);
-    let lockedRight = setSplitPanePaneResizeLockSize(paneElements[dividerIndex + 1], startRightSize);
-    if (!lockedLeft && !lockedRight) {
-        return null;
-    }
-
-    root.setAttribute("data-ym-state-resize-layout-locked-root", "true");
-    return root;
-}
-
 function unlockSplitPaneRootLayout(root) {
     if (!(root instanceof Element)) {
         return false;
@@ -305,26 +277,6 @@ function unlockSplitPaneRootLayouts(roots) {
         unlockSplitPaneRootLayout(roots[i]);
     }
     return roots.length > 0;
-}
-
-function applyActiveSplitPaneResizePairLockSizes(active, paneSizes) {
-    if (active == null || !Array.isArray(paneSizes)) {
-        return false;
-    }
-
-    let changed = false;
-    for (let i = 0; i < paneSizes.length; i++) {
-        let entry = paneSizes[i];
-        if (entry == null || typeof entry.paneId !== "string" || !Number.isFinite(entry.sizePx)) {
-            continue;
-        }
-        if (entry.paneId === active.leftPaneId) {
-            changed = setSplitPanePaneResizeLockSize(active.leftPaneElement, entry.sizePx) || changed;
-        } else if (entry.paneId === active.rightPaneId) {
-            changed = setSplitPanePaneResizeLockSize(active.rightPaneElement, entry.sizePx) || changed;
-        }
-    }
-    return changed;
 }
 
 export default class SplitPaneUI extends ComponentUI {
@@ -590,10 +542,7 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
-            leftPaneElement: paneElements[dividerIndex],
-            rightPaneElement: paneElements[dividerIndex + 1],
             lockedLayoutRoots: mergeLockedSplitPaneRoots(
-                [lockActiveSplitPaneResizePair(component, paneElements, dividerIndex, startLeftSize, startRightSize)],
                 lockAncestorSplitPaneLayouts(component),
                 lockDescendantSplitPaneLayouts(activePaneElements, orientation)
             ),
@@ -664,8 +613,6 @@ export default class SplitPaneUI extends ComponentUI {
         if (!Array.isArray(paneSizes)) {
             return false;
         }
-
-        applyActiveSplitPaneResizePairLockSizes(active, paneSizes);
 
         for (let i = 0; i < paneSizes.length; i++) {
             if (typeof component.setPaneSizePx === "function") {
