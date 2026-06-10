@@ -8550,6 +8550,52 @@
                 Math.abs(a - b) <= tolerance;
         }
 
+        let htmlSurface = new yoomount.components.HtmlSurface({
+            state: {
+                documentHtml: '<!doctype html><html><head><meta charset="utf-8"><style>' +
+                    'html,body{margin:0;padding:0;background:#f5f7f8;color:#202428;font:14px system-ui,sans-serif;}' +
+                    'main{height:180px;box-sizing:border-box;padding:12px;}' +
+                    'h1,p{margin:0;}' +
+                    '.hero{height:156px;box-sizing:border-box;border:1px solid #cfd8dc;border-radius:8px;background:#e7f2f0;padding:12px;display:grid;align-content:center;gap:8px;}' +
+                    '</style></head><body><main>' +
+                    '<section class="hero" data-ym-node-id="hero"><h1>Studio preview</h1><p>Scroll transition fixture.</p></section>' +
+                    '</main></body></html>'
+            }
+        });
+
+        function getHtmlSurfaceFrame() {
+            let rootElement = htmlSurface != null && typeof htmlSurface.getHtml === 'function'
+                ? htmlSurface.getHtml().get()
+                : null;
+            return rootElement instanceof Element
+                ? rootElement.querySelector('[data-ym-role="html-surface-frame"]')
+                : null;
+        }
+
+        function getHtmlSurfaceScrollState() {
+            let frameElement = getHtmlSurfaceFrame();
+            let frameDocument = frameElement instanceof HTMLIFrameElement
+                ? frameElement.contentDocument
+                : null;
+            if (frameDocument == null) {
+                return null;
+            }
+            let scrollingElement = frameDocument.scrollingElement || frameDocument.documentElement || frameDocument.body;
+            if (scrollingElement == null) {
+                return null;
+            }
+            let frameClientHeight = frameElement.clientHeight;
+            let scrollHeight = scrollingElement.scrollHeight;
+            if (!Number.isFinite(frameClientHeight) || !Number.isFinite(scrollHeight)) {
+                return null;
+            }
+            return {
+                frameClientHeight: Math.round(frameClientHeight),
+                scrollHeight: Math.round(scrollHeight),
+                hasVerticalScroll: scrollHeight > frameClientHeight + 1
+            };
+        }
+
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
             title: 'Alpha',
@@ -8563,7 +8609,8 @@
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-charlie',
             title: 'Charlie',
-            select: true
+            select: true,
+            content: htmlSurface
         });
         addSmokeTab(previewTabs, null, {
             contextId: 'ctx-preview',
@@ -8636,6 +8683,14 @@
             label: 'nested mixed split fill available fixture'
         });
 
+        let htmlSurfaceScrollBefore = await waitFor(function () {
+            let state = getHtmlSurfaceScrollState();
+            return state != null && state.hasVerticalScroll === true ? state : null;
+        }, {
+            timeoutMs: 4000,
+            label: 'nested mixed split iframe scroll fixture'
+        });
+
         await sleep(120);
 
         let verticalDivider = getDirectDivider(verticalSplitPane, 0);
@@ -8683,6 +8738,7 @@
         let horizontalDividerXAfterMidMove = horizontalDividerRectAfterMidMove != null
             ? horizontalDividerRectAfterMidMove.centerX
             : null;
+        let htmlSurfaceScrollAfterMidMove = getHtmlSurfaceScrollState();
 
         dispatchMouseAt(document, 'mousemove', {
             clientX: verticalDividerRect.centerX,
@@ -8699,6 +8755,7 @@
         let bottomHeightAfterMove = getPrimarySize(verticalSplitPane, 'workspace-bottom');
         let leftWidthAfterMove = getPrimarySize(horizontalSplitPane, 'workspace');
         let rightWidthAfterMove = getPrimarySize(horizontalSplitPane, 'workspace-right');
+        let htmlSurfaceScrollAfterMove = getHtmlSurfaceScrollState();
 
         dispatchMouseAt(document, 'mouseup', {
             clientX: verticalDividerRect.centerX,
@@ -8773,6 +8830,12 @@
             outerWorkspaceWidthAfterMove: outerWorkspaceRectAfterMove != null ? Math.round(outerWorkspaceRectAfterMove.width) : null,
             outerPreviewWidthBefore: outerPreviewRectBefore != null ? Math.round(outerPreviewRectBefore.width) : null,
             outerPreviewWidthAfterMove: outerPreviewRectAfterMove != null ? Math.round(outerPreviewRectAfterMove.width) : null,
+            iframeScrollBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.hasVerticalScroll : null,
+            iframeScrollAfterMidMove: htmlSurfaceScrollAfterMidMove != null ? htmlSurfaceScrollAfterMidMove.hasVerticalScroll : null,
+            iframeScrollAfterMove: htmlSurfaceScrollAfterMove != null ? htmlSurfaceScrollAfterMove.hasVerticalScroll : null,
+            iframeHeightBefore: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.frameClientHeight : null,
+            iframeHeightAfterMove: htmlSurfaceScrollAfterMove != null ? htmlSurfaceScrollAfterMove.frameClientHeight : null,
+            iframeScrollHeight: htmlSurfaceScrollBefore != null ? htmlSurfaceScrollBefore.scrollHeight : null,
             ok: false
         };
 
@@ -8781,6 +8844,8 @@
             report.movedRight === true &&
             report.verticalOrientation === 'vertical' &&
             report.horizontalOrientation === 'horizontal' &&
+            report.iframeScrollBefore === true &&
+            report.iframeScrollAfterMove === false &&
             closeEnough(report.topHeightAfterMouseDown, report.topHeightBefore, 3) &&
             closeEnough(report.bottomHeightAfterMouseDown, report.bottomHeightBefore, 3) &&
             closeEnough(report.topHeightDelta, dragDelta, 5) &&

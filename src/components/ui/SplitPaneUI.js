@@ -219,6 +219,55 @@ function lockAncestorSplitPaneLayouts(component) {
     return lockedRoots;
 }
 
+function lockDescendantSplitPaneLayouts(paneElements, activeOrientation) {
+    if (!Array.isArray(paneElements)) {
+        return [];
+    }
+
+    let lockedRoots = [];
+    let seen = new Set();
+    for (let i = 0; i < paneElements.length; i++) {
+        let pane = paneElements[i];
+        if (!(pane instanceof Element)) {
+            continue;
+        }
+        let roots = pane.querySelectorAll('[data-ym-role="split-pane-root"]');
+        for (let j = 0; j < roots.length; j++) {
+            let root = roots[j];
+            if (!(root instanceof Element) || seen.has(root)) {
+                continue;
+            }
+            seen.add(root);
+            let orientation = root.getAttribute("data-ym-orientation") === "vertical"
+                ? "vertical"
+                : "horizontal";
+            if (orientation === activeOrientation) {
+                continue;
+            }
+            if (lockSplitPaneRootLayout(root)) {
+                lockedRoots.push(root);
+            }
+        }
+    }
+    return lockedRoots;
+}
+
+function mergeLockedSplitPaneRoots(...items) {
+    let result = [];
+    let seen = new Set();
+    for (let i = 0; i < items.length; i++) {
+        let roots = Array.isArray(items[i]) ? items[i] : [];
+        for (let j = 0; j < roots.length; j++) {
+            let root = roots[j];
+            if (root instanceof Element && !seen.has(root)) {
+                seen.add(root);
+                result.push(root);
+            }
+        }
+    }
+    return result;
+}
+
 function unlockSplitPaneRootLayouts(roots) {
     if (!Array.isArray(roots)) {
         return false;
@@ -470,6 +519,10 @@ export default class SplitPaneUI extends ComponentUI {
             : "horizontal";
         let leftPaneId = panes[dividerIndex].id;
         let rightPaneId = panes[dividerIndex + 1].id;
+        let activePaneElements = [
+            paneElements[dividerIndex],
+            paneElements[dividerIndex + 1]
+        ];
         let startLeftSize = resolvePaneElementSize(component, paneElements[dividerIndex], leftPaneId, orientation);
         let startRightSize = resolvePaneElementSize(component, paneElements[dividerIndex + 1], rightPaneId, orientation);
         let pairSize = this.resolveResizePairSize(
@@ -489,7 +542,10 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
-            lockedLayoutRoots: lockAncestorSplitPaneLayouts(component),
+            lockedLayoutRoots: mergeLockedSplitPaneRoots(
+                lockAncestorSplitPaneLayouts(component),
+                lockDescendantSplitPaneLayouts(activePaneElements, orientation)
+            ),
             pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
