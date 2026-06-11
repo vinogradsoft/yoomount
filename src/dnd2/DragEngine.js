@@ -1276,14 +1276,6 @@ export default class DragEngine {
             return false;
         }
 
-        if (this.demoFragmentContext != null) {
-            let previewContext = this.demoFragmentContext;
-            this.removeDropGhost();
-            previewContext.removeSelectorsActive(previewContext);
-            delete this.demoFragmentIndex;
-            delete this.demoFragmentContext;
-        }
-
         if (this.prohibitedFeedbackContext != null
             && (this.prohibitedFeedbackContext !== context
                 || this.prohibitedFeedbackIndex !== index
