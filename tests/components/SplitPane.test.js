@@ -1674,6 +1674,62 @@ describe("SplitPane", () => {
         }
     });
 
+    it("commits the visible pane sizes when layout adjusts before mouseup", () => {
+        let splitPane = new SplitPane();
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let startPane = getSplitPanePane(root, "start");
+        let endPane = getSplitPanePane(root, "end");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+        let startSize = 240;
+        let endSize = 254;
+
+        root.getBoundingClientRect = () => ({width: 500, height: 180});
+        startPane.getBoundingClientRect = () => ({width: startSize, height: 180});
+        endPane.getBoundingClientRect = () => ({width: endSize, height: 180});
+        divider.getBoundingClientRect = () => ({width: 6, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPaneSizePx("start")).toBe(290);
+        expect(splitPane.getPaneSizePx("end")).toBe(204);
+
+        startSize = 288;
+        endSize = 206;
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPaneSizePx("start")).toBe(288);
+        expect(splitPane.getPaneSizePx("end")).toBe(206);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 288
+        }, {
+            paneId: "end",
+            sizePx: 206
+        }]);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("does not resize or commit when the divider is clicked without movement", () => {
         let splitPane = new SplitPane();
         let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
