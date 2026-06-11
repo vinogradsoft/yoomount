@@ -1400,6 +1400,11 @@ body {
   flex-shrink: 1;
 }
 
+.studio-split-pane[data-ym-state-resizing] > .studio-split-pane__pane[data-ym-state-sized="true"] {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
 .studio-split-pane[data-ym-orientation="horizontal"][data-ym-state-resize-layout-locked-root="true"] > .studio-split-pane__pane[data-ym-state-resize-layout-locked="true"] {
   flex: 0 0 var(--studio-split-pane-resize-lock-size);
   width: var(--studio-split-pane-resize-lock-size);

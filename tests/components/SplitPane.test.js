@@ -1628,6 +1628,52 @@ describe("SplitPane", () => {
         }
     });
 
+    it("keeps the last visible divider size when mouseup has a different coordinate", () => {
+        let splitPane = new SplitPane();
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let startPane = getSplitPanePane(root, "start");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 150,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(290);
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 220,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(290);
+        expect(requestResizeDivider).toHaveBeenCalledWith(0, [{
+            paneId: "start",
+            sizePx: 290
+        }, {
+            paneId: "end",
+            sizePx: 190
+        }]);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("resizes the adjacent panes for a non-first divider", () => {
         let splitPane = new SplitPane({
             panes: [{

@@ -655,6 +655,7 @@ export default class SplitPaneUI extends ComponentUI {
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
             startRightSize: startRightSize,
+            lastPaneSizes: null,
             move: (moveEvent) => this.moveResize(component, moveEvent),
             stop: (stopEvent) => this.stopResize(component, stopEvent)
         };
@@ -801,6 +802,10 @@ export default class SplitPaneUI extends ComponentUI {
                 component.setPaneSizePx(paneSizes[i].paneId, paneSizes[i].sizePx);
             }
         }
+        resizeState.active.lastPaneSizes = paneSizes.map((paneSize) => ({
+            paneId: paneSize.paneId,
+            sizePx: paneSize.sizePx
+        }));
         this.pushResizeTrace(component, "move-after", resizeState, event);
 
         if (event != null) {
@@ -814,7 +819,9 @@ export default class SplitPaneUI extends ComponentUI {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         let active = interaction != null ? interaction.active : null;
         let wasActive = active != null;
-        this.moveResize(component, event);
+        if (wasActive && !Array.isArray(active.lastPaneSizes)) {
+            this.moveResize(component, event);
+        }
         let commitPayload = wasActive ? this.createResizeCommitPayload(component, active) : null;
         this.finishResize(component);
         if (wasActive) {
@@ -851,9 +858,9 @@ export default class SplitPaneUI extends ComponentUI {
         if (active == null) {
             return null;
         }
-        return {
-            dividerIndex: active.dividerIndex,
-            paneSizes: [{
+        let paneSizes = Array.isArray(active.lastPaneSizes)
+            ? active.lastPaneSizes
+            : [{
                 paneId: active.leftPaneId,
                 sizePx: typeof component.getPaneSizePx === "function"
                     ? component.getPaneSizePx(active.leftPaneId)
@@ -863,7 +870,13 @@ export default class SplitPaneUI extends ComponentUI {
                 sizePx: typeof component.getPaneSizePx === "function"
                     ? component.getPaneSizePx(active.rightPaneId)
                     : null
-            }]
+            }];
+        return {
+            dividerIndex: active.dividerIndex,
+            paneSizes: paneSizes.map((paneSize) => ({
+                paneId: paneSize.paneId,
+                sizePx: paneSize.sizePx
+            }))
         };
     }
 
