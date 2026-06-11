@@ -381,13 +381,6 @@ function pushResizeDebugTrace(component, entry) {
     return true;
 }
 
-function isPointerResizeEvent(event) {
-    return event != null &&
-        typeof event.type === "string" &&
-        event.type.indexOf("pointer") === 0 &&
-        typeof event.pointerId === "number";
-}
-
 export default class SplitPaneUI extends ComponentUI {
 
     static createUi(component) {
@@ -644,12 +637,9 @@ export default class SplitPaneUI extends ComponentUI {
             startRightSize
         );
 
-        let pointerEvent = isPointerResizeEvent(event);
         interaction.active = {
             document: doc,
             handle: handle,
-            eventMode: pointerEvent ? "pointer" : "mouse",
-            pointerId: pointerEvent ? event.pointerId : null,
             orientation: orientation,
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
@@ -669,14 +659,11 @@ export default class SplitPaneUI extends ComponentUI {
             stop: (stopEvent) => this.stopResize(component, stopEvent)
         };
 
-        if (pointerEvent) {
-            doc.addEventListener("pointermove", interaction.active.move);
-            doc.addEventListener("pointerup", interaction.active.stop);
-            doc.addEventListener("pointercancel", interaction.active.stop);
-        } else {
-            doc.addEventListener("mousemove", interaction.active.move);
-            doc.addEventListener("mouseup", interaction.active.stop);
-        }
+        doc.addEventListener("pointermove", interaction.active.move);
+        doc.addEventListener("pointerup", interaction.active.stop);
+        doc.addEventListener("pointercancel", interaction.active.stop);
+        doc.addEventListener("mousemove", interaction.active.move);
+        doc.addEventListener("mouseup", interaction.active.stop);
 
         if (typeof handle.setPointerCapture === "function"
             && event != null
@@ -769,8 +756,6 @@ export default class SplitPaneUI extends ComponentUI {
                 ? Math.round(performance.now())
                 : Date.now(),
             eventType: event != null ? event.type : null,
-            eventMode: active.eventMode,
-            pointerId: active.pointerId,
             orientation: active.orientation,
             dividerIndex: active.dividerIndex,
             leftPaneId: active.leftPaneId,
@@ -851,14 +836,11 @@ export default class SplitPaneUI extends ComponentUI {
         }
 
         let doc = active.document;
-        if (active.eventMode === "pointer") {
-            doc.removeEventListener("pointermove", active.move);
-            doc.removeEventListener("pointerup", active.stop);
-            doc.removeEventListener("pointercancel", active.stop);
-        } else {
-            doc.removeEventListener("mousemove", active.move);
-            doc.removeEventListener("mouseup", active.stop);
-        }
+        doc.removeEventListener("pointermove", active.move);
+        doc.removeEventListener("pointerup", active.stop);
+        doc.removeEventListener("pointercancel", active.stop);
+        doc.removeEventListener("mousemove", active.move);
+        doc.removeEventListener("mouseup", active.stop);
         unlockSplitPaneRootLayouts(active.lockedLayoutRoots);
         interaction.active = null;
         setStateFlag(component.getHtml(), "resizing", false);

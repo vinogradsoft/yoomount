@@ -1355,11 +1355,6 @@ body {
   pointer-events: none;
 }
 
-.studio-split-pane[data-ym-state-resizing] > .studio-split-pane__pane[data-ym-state-sized="true"] {
-  flex-grow: 0;
-  flex-shrink: 0;
-}
-
 .studio-split-pane[data-ym-state-resizing] iframe {
   pointer-events: none;
 }
