@@ -205,6 +205,36 @@ function unlockSplitPaneRootLayout(root) {
     return true;
 }
 
+function preserveLockedSplitPaneRootPaneSizes(root) {
+    if (!(root instanceof Element)) {
+        return false;
+    }
+
+    let orientation = root.getAttribute("data-ym-orientation") === "vertical"
+        ? "vertical"
+        : "horizontal";
+    let panes = resolveDirectPaneElements(root);
+    let preserved = false;
+    for (let i = 0; i < panes.length; i++) {
+        if (panes[i].getAttribute("data-ym-state-resize-layout-locked") !== "true") {
+            continue;
+        }
+        let size = resolveRectPrimarySize(panes[i], orientation);
+        if (!Number.isFinite(size)) {
+            let lockSize = Number.parseFloat(panes[i].style.getPropertyValue("--studio-split-pane-resize-lock-size"));
+            size = Number.isFinite(lockSize) ? Math.round(lockSize) : null;
+        }
+        if (!Number.isFinite(size)) {
+            continue;
+        }
+        panes[i].style.setProperty("--studio-split-pane-pane-size", size + "px");
+        panes[i].setAttribute("data-ym-state-sized", "true");
+        setStateFlag(panes[i], "collapsed", size === 0);
+        preserved = true;
+    }
+    return preserved;
+}
+
 function lockAncestorSplitPaneLayouts(component) {
     let root = resolveSplitPaneRootElement(component);
     let lockedRoots = [];
@@ -268,12 +298,18 @@ function mergeLockedSplitPaneRoots(...items) {
     return result;
 }
 
-function unlockSplitPaneRootLayouts(roots) {
+function unlockSplitPaneRootLayouts(roots, options = {}) {
     if (!Array.isArray(roots)) {
         return false;
     }
 
+    let preservePaneSizes = options != null
+        && typeof options === "object"
+        && options.preservePaneSizes === true;
     for (let i = 0; i < roots.length; i++) {
+        if (preservePaneSizes) {
+            preserveLockedSplitPaneRootPaneSizes(roots[i]);
+        }
         unlockSplitPaneRootLayout(roots[i]);
     }
     return roots.length > 0;
@@ -636,6 +672,8 @@ export default class SplitPaneUI extends ComponentUI {
             startLeftSize,
             startRightSize
         );
+        let lockedAncestorLayoutRoots = lockAncestorSplitPaneLayouts(component);
+        let lockedDescendantLayoutRoots = lockDescendantSplitPaneLayouts(activePaneElements, orientation);
 
         interaction.active = {
             document: doc,
@@ -647,10 +685,9 @@ export default class SplitPaneUI extends ComponentUI {
             rootElement: resolveSplitPaneRootElement(component),
             leftPaneElement: paneElements[dividerIndex],
             rightPaneElement: paneElements[dividerIndex + 1],
-            lockedLayoutRoots: mergeLockedSplitPaneRoots(
-                lockAncestorSplitPaneLayouts(component),
-                lockDescendantSplitPaneLayouts(activePaneElements, orientation)
-            ),
+            lockedAncestorLayoutRoots: lockedAncestorLayoutRoots,
+            lockedDescendantLayoutRoots: lockedDescendantLayoutRoots,
+            lockedLayoutRoots: mergeLockedSplitPaneRoots(lockedAncestorLayoutRoots, lockedDescendantLayoutRoots),
             pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
@@ -789,6 +826,54 @@ export default class SplitPaneUI extends ComponentUI {
         });
     }
 
+    pushResizeSnapshot(component, phase, active, event = null) {
+        if (!isResizeDebugEnabled(component) || active == null) {
+            return false;
+        }
+
+        let leftModelSize = typeof component.getPaneSizePx === "function"
+            ? component.getPaneSizePx(active.leftPaneId)
+            : null;
+        let rightModelSize = typeof component.getPaneSizePx === "function"
+            ? component.getPaneSizePx(active.rightPaneId)
+            : null;
+        let rootElement = active.rootElement instanceof Element
+            ? active.rootElement
+            : resolveSplitPaneRootElement(component);
+        return pushResizeDebugTrace(component, {
+            phase: phase,
+            time: typeof performance !== "undefined" && typeof performance.now === "function"
+                ? Math.round(performance.now())
+                : Date.now(),
+            eventType: event != null ? event.type : null,
+            orientation: active.orientation,
+            dividerIndex: active.dividerIndex,
+            leftPaneId: active.leftPaneId,
+            rightPaneId: active.rightPaneId,
+            startCoordinate: active.startCoordinate,
+            currentCoordinate: resolveEventClientCoordinate(event, active.orientation),
+            startLeftSize: active.startLeftSize,
+            startRightSize: active.startRightSize,
+            pairSize: active.pairSize,
+            lastPaneSizes: Array.isArray(active.lastPaneSizes)
+                ? active.lastPaneSizes.map((item) => ({
+                    paneId: item.paneId,
+                    sizePx: item.sizePx
+                }))
+                : null,
+            modelLeftSize: leftModelSize,
+            modelRightSize: rightModelSize,
+            rootResizing: rootElement instanceof Element
+                ? rootElement.getAttribute("data-ym-state-resizing")
+                : null,
+            root: createElementDebugDescriptor(rootElement, active.orientation),
+            leftPane: createElementDebugDescriptor(active.leftPaneElement, active.orientation),
+            rightPane: createElementDebugDescriptor(active.rightPaneElement, active.orientation),
+            leftScrollable: createScrollableDebugDescriptors(active.leftPaneElement, active.orientation),
+            rightScrollable: createScrollableDebugDescriptors(active.rightPaneElement, active.orientation)
+        });
+    }
+
     moveResize(component, event) {
         let resizeState = this.resolveResizeState(component, event);
         let paneSizes = resizeState != null ? resizeState.paneSizes : null;
@@ -820,12 +905,39 @@ export default class SplitPaneUI extends ComponentUI {
         let active = interaction != null ? interaction.active : null;
         let wasActive = active != null;
         if (wasActive && !Array.isArray(active.lastPaneSizes)) {
-            this.moveResize(component, event);
+            this.pushResizeSnapshot(component, "stop-no-move-before-finish", active, event);
+            this.finishResize(component);
+            this.pushResizeSnapshot(component, "stop-no-move-after-finish", active, event);
+            if (event != null) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            return true;
         }
         let commitPayload = wasActive ? this.createResizeCommitPayload(component, active) : null;
-        this.finishResize(component);
+        if (wasActive) {
+            this.pushResizeSnapshot(component, "stop-before-finish", active, event);
+        }
+        this.finishResize(component, {
+            preserveDescendantLayoutLocks: true
+        });
+        if (wasActive) {
+            this.pushResizeSnapshot(component, "stop-after-finish", active, event);
+        }
         if (wasActive) {
             this.commitResize(component, commitPayload);
+            this.pushResizeSnapshot(component, "stop-after-commit", active, event);
+            if (isResizeDebugEnabled(component)) {
+                let target = resolveDebugWindow(component);
+                let callback = () => this.pushResizeSnapshot(component, "stop-after-frame", active, event);
+                if (target != null && typeof target.requestAnimationFrame === "function") {
+                    target.requestAnimationFrame(callback);
+                } else if (typeof requestAnimationFrame === "function") {
+                    requestAnimationFrame(callback);
+                } else {
+                    setTimeout(callback, 0);
+                }
+            }
         }
         if (event != null) {
             event.preventDefault();
@@ -834,7 +946,7 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
-    finishResize(component) {
+    finishResize(component, options = {}) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         let active = interaction != null ? interaction.active : null;
         if (active == null) {
@@ -848,7 +960,17 @@ export default class SplitPaneUI extends ComponentUI {
         doc.removeEventListener("pointercancel", active.stop);
         doc.removeEventListener("mousemove", active.move);
         doc.removeEventListener("mouseup", active.stop);
-        unlockSplitPaneRootLayouts(active.lockedLayoutRoots);
+        if (Array.isArray(active.lockedAncestorLayoutRoots)
+            || Array.isArray(active.lockedDescendantLayoutRoots)) {
+            unlockSplitPaneRootLayouts(active.lockedAncestorLayoutRoots);
+            unlockSplitPaneRootLayouts(active.lockedDescendantLayoutRoots, {
+                preservePaneSizes: options != null
+                    && typeof options === "object"
+                    && options.preserveDescendantLayoutLocks === true
+            });
+        } else {
+            unlockSplitPaneRootLayouts(active.lockedLayoutRoots);
+        }
         interaction.active = null;
         setStateFlag(component.getHtml(), "resizing", false);
         return true;

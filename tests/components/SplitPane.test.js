@@ -1674,6 +1674,125 @@ describe("SplitPane", () => {
         }
     });
 
+    it("does not resize or commit when the divider is clicked without movement", () => {
+        let splitPane = new SplitPane();
+        let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
+        let root = splitPane.getHtml().get();
+        let startPane = getSplitPanePane(root, "start");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 160,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(splitPane.getPrimarySizePx()).toBe(null);
+        expect(startPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("");
+        expect(requestResizeDivider).not.toHaveBeenCalled();
+        expect(root.hasAttribute("data-ym-state-resizing")).toBe(false);
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
+    it("preserves descendant split pane sizes after releasing an ancestor resize", () => {
+        let outerSplitPane = new SplitPane({
+            orientation: "vertical",
+            panes: [{
+                id: "top",
+                sizePx: 220,
+                minSizePx: 80
+            }, {
+                id: "bottom",
+                sizePx: 240,
+                minSizePx: 80
+            }]
+        });
+        let innerSplitPane = new SplitPane({
+            orientation: "horizontal",
+            panes: [{
+                id: "left",
+                sizePx: 260,
+                minSizePx: 80
+            }, {
+                id: "right",
+                sizePx: 260,
+                minSizePx: 80
+            }]
+        });
+
+        outerSplitPane.addTo("top", innerSplitPane);
+        outerSplitPane.transform(outerSplitPane);
+
+        let outerRoot = outerSplitPane.getHtml().get();
+        let outerTopPane = getSplitPanePane(outerRoot, "top");
+        let outerBottomPane = getSplitPanePane(outerRoot, "bottom");
+        let outerDivider = Array.from(outerRoot.children)
+            .find((element) => element.getAttribute("data-ym-role") === "split-pane-divider");
+        let innerRoot = innerSplitPane.getHtml().get();
+        let innerLeftPane = getSplitPanePane(innerRoot, "left");
+        let innerRightPane = getSplitPanePane(innerRoot, "right");
+
+        outerRoot.getBoundingClientRect = () => ({width: 700, height: 500});
+        outerTopPane.getBoundingClientRect = () => ({width: 700, height: 220});
+        outerBottomPane.getBoundingClientRect = () => ({width: 700, height: 240});
+        outerDivider.getBoundingClientRect = () => ({width: 6, height: 6});
+        innerRoot.getBoundingClientRect = () => ({width: 700, height: 220});
+        innerLeftPane.getBoundingClientRect = () => ({width: 330, height: 220});
+        innerRightPane.getBoundingClientRect = () => ({width: 360, height: 220});
+
+        document.body.appendChild(outerRoot);
+        outerSplitPane.insertToDocument();
+
+        outerDivider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientY: 120,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(innerRoot.getAttribute("data-ym-state-resize-layout-locked-root")).toBe("true");
+        expect(innerLeftPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("330px");
+        expect(innerRightPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("360px");
+
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientY: 160,
+            bubbles: true,
+            cancelable: true
+        }));
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientY: 160,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(innerRoot.hasAttribute("data-ym-state-resize-layout-locked-root")).toBe(false);
+        expect(innerLeftPane.hasAttribute("data-ym-state-resize-layout-locked")).toBe(false);
+        expect(innerRightPane.hasAttribute("data-ym-state-resize-layout-locked")).toBe(false);
+        expect(innerLeftPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("");
+        expect(innerRightPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("");
+        expect(innerLeftPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("330px");
+        expect(innerRightPane.style.getPropertyValue("--studio-split-pane-pane-size")).toBe("360px");
+
+        outerSplitPane.removeFromDocument();
+        if (outerRoot.parentNode != null) {
+            outerRoot.parentNode.removeChild(outerRoot);
+        }
+    });
+
     it("resizes the adjacent panes for a non-first divider", () => {
         let splitPane = new SplitPane({
             panes: [{
