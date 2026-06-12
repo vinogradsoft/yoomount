@@ -96,6 +96,12 @@ programs. Эти имена должны совпадать с `data-dnd-dropzon
 - drop-zone marker должен объявлять `data-dnd-role`, чтобы `newIndex` считался
   в component-model role, а не зависел от DOM decorations
 
+После bootstrap ту же проверку по живому дереву компонентов можно смотреть через
+runtime debug API:
+`__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnostics()` или табличный
+`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnosticsRows())`.
+Это удобнее, когда template уже заменен темой или product shell собран из JSON.
+
 ## Identity terminology
 
 В DnD есть четыре разных имени. Их нельзя подменять друг другом:

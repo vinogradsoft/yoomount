@@ -240,6 +240,14 @@ owner-routed outgoing commands: `publish.command` не создает route, н�
 Для быстрого console view есть табличная проекция:
 `console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows())` или
 `console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`.
+Для DnD wiring есть отдельный live snapshot:
+`__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnostics()` и табличный
+`getDndTemplateDiagnosticsRows()`. Он идет по фактическому component tree после
+bootstrap и показывает только компоненты, у которых есть DnD markers или DnD
+capabilities: `draggableProgram`, количество `data-dnd-draggable`,
+`data-dnd-draghandle`, `data-dnd-dropzone`, registered drop-zone programs и
+`issueCodes`. Для быстрой проверки шаблонов удобно вызвать
+`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnosticsRows())`.
 `checks.routing.diagnostics` показывает тот же route table snapshot, что
 `runtime.getRouteTableDiagnostics()`, а `summary` содержит компактные счетчики
 rooms, owner/fan-out/unknown routes, unscoped routes, subscription routes и

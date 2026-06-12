@@ -77,6 +77,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("`getComponentTreeRows()`");
         expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getComponentTreeRows())`");
         expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getRoomMapRows())`");
+        expect(contract).toContain("`__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnostics()`");
+        expect(contract).toContain("`getDndTemplateDiagnosticsRows()`");
+        expect(contract).toContain("`console.table(__CH_BOOTSTRAP_DEBUG__.runtime.getDndTemplateDiagnosticsRows())`");
     });
 
 });

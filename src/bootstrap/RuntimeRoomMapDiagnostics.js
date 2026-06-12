@@ -522,6 +522,79 @@ function createComponentTreeRow(entry = null) {
     return row;
 }
 
+function joinNames(values = []) {
+    return Array.isArray(values)
+        ? values
+            .map((value) => resolveNonEmptyString(value))
+            .filter(Boolean)
+            .join(",")
+        : "";
+}
+
+function createDndTemplateDebugEntry(entry = null) {
+    return {
+        path: entry != null ? entry.path : null,
+        parentPath: entry != null ? entry.parentPath : null,
+        role: entry != null ? entry.role : null,
+        index: entry != null ? entry.index : 0,
+        component: entry != null ? entry.component : null,
+        name: entry != null ? entry.name : null,
+        configName: entry != null ? entry.configName : null,
+        pluginId: entry != null ? entry.pluginId : null,
+        instanceId: entry != null ? entry.instanceId : null,
+        room: entry != null ? entry.room : null,
+        visible: entry != null ? entry.visible : null,
+        dnd: Array.isArray(entry != null ? entry.dnd : null) ? entry.dnd : [],
+        dndTemplate: entry != null ? entry.dndTemplate || null : null
+    };
+}
+
+function createDndTemplateDebugRow(entry = null) {
+    let dndTemplate = entry != null ? entry.dndTemplate : null;
+    let summary = dndTemplate != null && dndTemplate.summary != null
+        ? dndTemplate.summary
+        : {};
+    let draggable = dndTemplate != null && dndTemplate.draggable != null
+        ? dndTemplate.draggable
+        : {};
+    let dropzones = Array.isArray(dndTemplate != null ? dndTemplate.dropzones : null)
+        ? dndTemplate.dropzones
+        : [];
+    let handles = Array.isArray(draggable.handles) ? draggable.handles : [];
+    let issues = Array.isArray(dndTemplate != null ? dndTemplate.issues : null)
+        ? dndTemplate.issues
+        : [];
+
+    return {
+        path: entry != null ? entry.path : null,
+        parentPath: entry != null ? entry.parentPath : null,
+        role: entry != null ? entry.role : null,
+        index: entry != null ? entry.index : 0,
+        component: entry != null ? entry.component : null,
+        name: entry != null ? entry.name : null,
+        configName: entry != null ? entry.configName : null,
+        pluginId: entry != null ? entry.pluginId : null,
+        instanceId: entry != null ? entry.instanceId : null,
+        room: entry != null ? entry.room : null,
+        visible: entry != null ? entry.visible : null,
+        ok: dndTemplate != null ? summary.ok === true : null,
+        issues: resolveDiagnosticSummaryNumber(summary, "issueCount"),
+        issueCodes: joinNames(issues.map((issue) => issue != null ? issue.code : null)),
+        draggableProgram: draggable.programName || null,
+        draggableMarkers: resolveDiagnosticSummaryNumber(draggable, "markerCount"),
+        draghandles: resolveDiagnosticSummaryNumber(draggable, "handleCount"),
+        draghandleNames: joinNames(handles.map((handle) => handle != null ? handle.name : null)),
+        dropzones: resolveDiagnosticSummaryNumber(summary, "dropzoneMarkerCount"),
+        dropzonePrograms: resolveDiagnosticSummaryNumber(summary, "dropzoneProgramCount"),
+        dropzoneNames: joinNames(dropzones.map((dropzone) => dropzone != null ? dropzone.name : null)),
+        capabilityCount: Array.isArray(entry != null ? entry.dnd : null) ? entry.dnd.length : 0
+    };
+}
+
+function shouldIncludeDndDebugEntry(entry = null) {
+    return entry != null && (entry.dndTemplate != null || Array.isArray(entry.dnd) && entry.dnd.length > 0);
+}
+
 export function createRuntimeComponentTreeDiagnostics(getRuntime = null) {
     let components = collectComponentRoomMapEntries(resolveRuntimeFrame(getRuntime));
     return {
@@ -534,6 +607,31 @@ export function createRuntimeComponentTreeRows(getRuntime = null) {
     return createRuntimeComponentTreeDiagnostics(getRuntime)
         .components
         .map((entry) => createComponentTreeRow(entry));
+}
+
+export function createRuntimeDndTemplateDiagnostics(getRuntime = null) {
+    let components = collectComponentRoomMapEntries(resolveRuntimeFrame(getRuntime));
+    let dndComponents = components
+        .filter((entry) => shouldIncludeDndDebugEntry(entry))
+        .map((entry) => createDndTemplateDebugEntry(entry));
+    let issueCount = dndComponents.reduce((count, entry) => {
+        let summary = entry.dndTemplate != null ? entry.dndTemplate.summary : null;
+        return count + resolveDiagnosticSummaryNumber(summary, "issueCount");
+    }, 0);
+
+    return {
+        ok: issueCount === 0,
+        componentCount: components.length,
+        dndComponentCount: dndComponents.length,
+        issueCount: issueCount,
+        components: dndComponents
+    };
+}
+
+export function createRuntimeDndTemplateRows(getRuntime = null) {
+    return createRuntimeDndTemplateDiagnostics(getRuntime)
+        .components
+        .map((entry) => createDndTemplateDebugRow(entry));
 }
 
 export function createRuntimeRoomMapDiagnostics(getRuntime = null) {

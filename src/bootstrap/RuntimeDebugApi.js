@@ -9,6 +9,8 @@ import {
 import {
     createRuntimeComponentTreeDiagnostics,
     createRuntimeComponentTreeRows,
+    createRuntimeDndTemplateDiagnostics,
+    createRuntimeDndTemplateRows,
     createRuntimeRoomMapDiagnostics,
     createRuntimeRoomMapRows
 } from "./RuntimeRoomMapDiagnostics";
@@ -496,6 +498,12 @@ export function createRuntimeDebugApi(getRuntime = null) {
         },
         getComponentTreeRows() {
             return createRuntimeComponentTreeRows(getRuntime);
+        },
+        getDndTemplateDiagnostics() {
+            return createRuntimeDndTemplateDiagnostics(getRuntime);
+        },
+        getDndTemplateDiagnosticsRows() {
+            return createRuntimeDndTemplateRows(getRuntime);
         },
         getRoomMap() {
             return createRuntimeRoomMapDiagnostics(getRuntime);
