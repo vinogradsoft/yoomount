@@ -588,6 +588,71 @@ describe("SplitPane", () => {
         expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-a"]);
     });
 
+    it("recreates a closed split tab group pane without stale pane ownership", () => {
+        let splitPane = new SplitPane({
+            panes: [{
+                id: "workspace",
+                minSizePx: 80
+            }, {
+                id: "preview",
+                minSizePx: 80
+            }]
+        });
+        let workspace = new TabbedPane();
+        let preview = new TabbedPane();
+
+        workspace.openContext({contextId: "ctx-a", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-b", title: "Beta", select: false});
+        workspace.openContext({contextId: "ctx-c", title: "Gamma"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+
+        splitPane.addTo("workspace", workspace);
+        splitPane.addTo("preview", preview);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        let moveToSplitGroup = (contextId) => {
+            let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, contextId, {
+                paneId: "workspace-split",
+                position: "after"
+            });
+
+            expect(moved).toMatchObject({
+                contextId: contextId,
+                paneId: "workspace-split"
+            });
+            expect(moved.group).toBeInstanceOf(TabbedPane);
+            expect(moved.group).not.toBe(workspace);
+            expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split", "preview"]);
+            expect(getSplitPanePaneIds(root)).toEqual(["workspace", "workspace-split", "preview"]);
+            expect(splitPane.getPaneComponents("workspace-split")).toEqual([moved.group]);
+            expect(getSplitPanePane(root, "workspace-split").contains(moved.group.getHtml().get())).toBe(true);
+            expect(moved.group.getParent()).toBe(splitPane);
+            expect(moved.group.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([contextId]);
+            return moved.group;
+        };
+        let expectSplitGroupClosed = (group) => {
+            expect(group.getParent()).toBe(null);
+            expect(splitPane.getPaneIds()).toEqual(["workspace", "preview"]);
+            expect(getSplitPanePaneIds(root)).toEqual(["workspace", "preview"]);
+            expect(splitPane.getPaneComponents("workspace-split")).toEqual([]);
+            expect(getSplitPanePane(root, "workspace-split")).toBe(null);
+            expect(getSplitPanePane(root, "workspace").contains(workspace.getHtml().get())).toBe(true);
+            expect(getSplitPanePane(root, "preview").contains(preview.getHtml().get())).toBe(true);
+        };
+
+        let firstGroup = moveToSplitGroup("ctx-a");
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-b", "ctx-c"]);
+        expect(firstGroup.closeContext("ctx-a", {force: true})).toBe(true);
+        expectSplitGroupClosed(firstGroup);
+
+        let secondGroup = moveToSplitGroup("ctx-b");
+        expect(secondGroup).not.toBe(firstGroup);
+        expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual(["ctx-c"]);
+        expect(secondGroup.closeContext("ctx-b", {force: true})).toBe(true);
+        expectSplitGroupClosed(secondGroup);
+    });
+
     it("uses the pre-insert visible pane size when splitting an existing tab group pane", () => {
         let splitPane = new SplitPane({
             panes: [{
