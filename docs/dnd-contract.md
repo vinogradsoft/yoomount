@@ -462,6 +462,20 @@ drop использует orientation ближайшего parent `SplitPane`. �
   top/bottom создает vertical group
 - nested workspace split tabs: если requested orientation отличается от parent
   `SplitPane`, создается вложенный `SplitPane`
+- repeated workspace split tabs: повторное создание новых tab groups не должно
+  оставлять пустые direct panes и не должно уводить следующую группу за границу
+  ближайшего workspace `SplitPane`
+- workspace split после удаления соседней preview-группы: новая group создается
+  внутри актуального workspace split tree, а не рядом с конфиговой layout
+  границей
+- DOM-bound editor transfer на Monaco reference host: перенос tab-а и создание
+  новой group сохраняют `ExternalPluginHost`/content DOM nodes, живую Monaco
+  model и не вызывают `unmount`
+- split-clone tab transfer: перенос clone/original между группами не должен
+  создавать дубликаты одного context-а внутри одной `TabbedPane`
+- transfer в non-empty и emptied target groups: если source/target group
+  становится пустой, `SplitPane` удаляет только эту временную pane и сохраняет
+  соседние direct panes
 - `TabbedPane` tab reorder через `requestMoveContextToIndex()`, а не прямой
   `moveContextToIndex()`, когда доступен root request API
 - native file drop через `FileDropZone` и payload `native:files`
@@ -478,11 +492,13 @@ npm run smoke:drag
 npm run smoke:dnd:file
 ```
 
-Она эквивалентна `npm run smoke:drag:dnd2` и гоняет текущий минимальный набор:
-`Palettes`, `Palettes` transfer, forbidden-position `Palettes`,
-forbidden-end `Palettes`, `HorizontalDndStrip`, forbidden-position
-`HorizontalDndStrip`, `HorizontalDndStrip` transfer, empty
-`HorizontalDndStrip` transfer, `TabbedPane`.
+`npm run smoke:drag` эквивалентен `npm run smoke:drag:dnd2`.
+Список browser-driven сценариев не дублируется руками в docs: suite
+`dnd2-current` строится из ключей `DND2_SCENARIO_CONTRACTS` в
+`scripts/run-real-drag-smoke.js`. Если добавлен новый DnD regression contract,
+он должен попасть туда, иначе он считается focused/debug-сценарием, а не частью
+acceptance baseline.
+
 `npm run smoke:dnd:file` отдельно проверяет synthetic browser file payload на
 `FileDropZone`, потому что этот сценарий не является real mouse-driven component
 drag.
@@ -490,7 +506,7 @@ drag.
 Старые real-drag проверки прежнего DnD runtime удалены. Acceptance-критерий
 для браузерного DnD сейчас только `src/dnd2`.
 
-Workspace split tabs проверяются отдельными real-drag scenarios:
+Focused workspace/editor regression scenarios можно запускать отдельно:
 
 ```sh
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-split-drop-fixture
@@ -501,6 +517,8 @@ node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspac
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-cross-group-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-monaco-repeated-new-group-fixture
+npm run smoke:drag:dnd2:monaco-preview-close
 ```
 
 Следующие этапы:
