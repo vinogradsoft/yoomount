@@ -346,6 +346,36 @@ Custom item renderers may render controls such as checkboxes or inputs. Those
 controls should update list state through the renderer context/root API, not by
 making row DOM the canonical state owner.
 
+### Slider
+
+Required roles:
+- `slider-root`
+- `slider-input`
+- `slider-value`
+
+Optional rendering roles:
+- `slider-label`
+- `slider-control-row`
+
+`Slider` owns `min`, `max`, `step`, `value`, `label` and `disabled` in
+`SliderModel`. The native `input[type=range]` is UI projection and must be
+addressed through `data-ym-role="slider-input"`; custom templates may wrap it
+freely, but value changes should call root API/command paths such as
+`requestSetValue(value)` instead of mutating DOM as canonical state.
+
+### ProgressBar
+
+Required roles:
+- `progress-bar-root`
+- `progress-bar-track`
+- `progress-bar-value`
+- `progress-bar-label`
+
+`ProgressBar` owns `min`, `max`, `value`, `label` and `indeterminate` in
+`ProgressBarModel`. The filled bar is UI projection only. Determinate updates
+use `requestSetValue(value)`; long-running unknown progress can use
+`requestSetIndeterminate(true)`.
+
 ### Tree
 
 Required roles:

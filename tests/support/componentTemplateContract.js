@@ -44,6 +44,14 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.List(),
         roles: ["list-root", "list-items"]
     }, {
+        typeName: "ProgressBar",
+        create: () => new components.ProgressBar(),
+        roles: ["progress-bar-root", "progress-bar-track", "progress-bar-value", "progress-bar-label"]
+    }, {
+        typeName: "Slider",
+        create: () => new components.Slider(),
+        roles: ["slider-root", "slider-input", "slider-value"]
+    }, {
         typeName: "ModalDialog",
         create: () => new components.ModalDialog(),
         roles: [

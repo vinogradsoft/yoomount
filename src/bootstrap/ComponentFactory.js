@@ -5,6 +5,8 @@ import Instruments from "../components/Instruments";
 import List from "../components/List";
 import ModalDialog from "../components/ModalDialog";
 import Palettes from "../components/Palettes";
+import ProgressBar from "../components/ProgressBar";
+import Slider from "../components/Slider";
 import SplitPane from "../components/SplitPane";
 import TabbedPane from "../components/TabbedPane";
 import Table from "../components/Table";
@@ -34,6 +36,8 @@ export default class ComponentFactory {
         this.register('List', List);
         this.register('ModalDialog', ModalDialog);
         this.register('Palettes', Palettes);
+        this.register('ProgressBar', ProgressBar);
+        this.register('Slider', Slider);
         this.register('SplitPane', SplitPane);
         this.register('TabbedPane', TabbedPane);
         this.register('Table', Table);

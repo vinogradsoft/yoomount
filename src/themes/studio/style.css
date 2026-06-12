@@ -1833,6 +1833,107 @@ body {
   white-space: nowrap;
 }
 
+.studio-slider {
+  inline-size: 100%;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.studio-slider__label {
+  min-inline-size: 0;
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-slider__label[data-ym-state-empty="true"] {
+  display: none;
+}
+
+.studio-slider__control-row {
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(36px, auto);
+  align-items: center;
+  gap: 8px;
+}
+
+.studio-slider__input {
+  min-inline-size: 0;
+  inline-size: 100%;
+  accent-color: var(--accent);
+}
+
+.studio-slider__input:focus {
+  outline: 1px solid rgba(138, 197, 255, .58);
+  outline-offset: 2px;
+}
+
+.studio-slider__value {
+  min-inline-size: 36px;
+  color: var(--text-active);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-slider[data-ym-state-disabled="true"] {
+  opacity: .55;
+}
+
+.studio-progress-bar {
+  inline-size: 100%;
+  min-inline-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.studio-progress-bar__track {
+  min-inline-size: 0;
+  block-size: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+
+.studio-progress-bar__value {
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(106, 181, 255, .92), rgba(129, 216, 170, .9));
+  transition: inline-size 140ms ease;
+}
+
+.studio-progress-bar[data-ym-state-indeterminate="true"] .studio-progress-bar__value {
+  inline-size: 38%;
+  animation: studio-progress-bar-indeterminate 1.2s ease-in-out infinite;
+}
+
+.studio-progress-bar__label {
+  min-inline-size: 36px;
+  color: var(--text-soft);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes studio-progress-bar-indeterminate {
+  0% {
+    transform: translateX(-105%);
+  }
+  100% {
+    transform: translateX(265%);
+  }
+}
+
 .studio-tree {
   width: 100%;
   height: 100%;

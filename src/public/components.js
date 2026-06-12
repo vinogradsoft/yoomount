@@ -186,6 +186,52 @@ export {
     LIST_UPDATE_ITEM,
     resolveListIntentDescriptor
 } from "../components/ListIntentNames";
+export {default as ProgressBar} from "../components/ProgressBar";
+export {default as ProgressBarModel} from "../components/ProgressBarModel";
+export {
+    createProgressBarStateConfig,
+    normalizeProgressBarNumber,
+    normalizeProgressBarRange,
+    normalizeProgressBarValue,
+    PROGRESS_BAR_INDETERMINATE_CHANGED,
+    PROGRESS_BAR_LABEL_CHANGED,
+    PROGRESS_BAR_RANGE_CHANGED,
+    PROGRESS_BAR_VALUE_CHANGED
+} from "../components/ProgressBarModel";
+export {
+    createProgressBarIntentJobMessage,
+    PROGRESS_BAR_INTENT_FAMILY,
+    PROGRESS_BAR_INTENT_MESSAGE_DESCRIPTORS,
+    PROGRESS_BAR_INTENT_ROOM,
+    PROGRESS_BAR_INTENT_SEMANTIC,
+    PROGRESS_BAR_INTENTS,
+    PROGRESS_BAR_SET_INDETERMINATE,
+    PROGRESS_BAR_SET_VALUE,
+    resolveProgressBarIntentDescriptor
+} from "../components/ProgressBarIntentNames";
+export {default as Slider} from "../components/Slider";
+export {default as SliderModel} from "../components/SliderModel";
+export {
+    createSliderStateConfig,
+    normalizeSliderNumber,
+    normalizeSliderRange,
+    normalizeSliderStep,
+    normalizeSliderValue,
+    SLIDER_DISABLED_CHANGED,
+    SLIDER_LABEL_CHANGED,
+    SLIDER_RANGE_CHANGED,
+    SLIDER_VALUE_CHANGED
+} from "../components/SliderModel";
+export {
+    createSliderIntentJobMessage,
+    resolveSliderIntentDescriptor,
+    SLIDER_INTENT_FAMILY,
+    SLIDER_INTENT_MESSAGE_DESCRIPTORS,
+    SLIDER_INTENT_ROOM,
+    SLIDER_INTENT_SEMANTIC,
+    SLIDER_INTENTS,
+    SLIDER_SET_VALUE
+} from "../components/SliderIntentNames";
 export {default as Tree} from "../components/Tree";
 export {default as TreeModel} from "../components/TreeModel";
 export {

@@ -11,6 +11,8 @@ import HtmlSelectionInspector from "../../src/components/HtmlSelectionInspector.
 import HtmlSurface from "../../src/components/HtmlSurface.js";
 import List from "../../src/components/List.js";
 import ModalDialog from "../../src/components/ModalDialog.js";
+import ProgressBar from "../../src/components/ProgressBar.js";
+import Slider from "../../src/components/Slider.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import Table from "../../src/components/Table.js";
 import Tree from "../../src/components/Tree.js";
@@ -40,6 +42,8 @@ describe("ComponentFactory", () => {
         expect(factory.create("HtmlSurface")).toBeInstanceOf(HtmlSurface);
         expect(factory.create("List")).toBeInstanceOf(List);
         expect(factory.create("ModalDialog")).toBeInstanceOf(ModalDialog);
+        expect(factory.create("ProgressBar")).toBeInstanceOf(ProgressBar);
+        expect(factory.create("Slider")).toBeInstanceOf(Slider);
         expect(factory.create("SplitPane")).toBeInstanceOf(SplitPane);
         expect(factory.create("Table")).toBeInstanceOf(Table);
         expect(factory.create("Tree")).toBeInstanceOf(Tree);

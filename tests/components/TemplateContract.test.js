@@ -20,7 +20,9 @@ let MenuBar;
 let MenuBarItem;
 let MenuItem;
 let Palettes;
+let ProgressBar;
 let PopUpMenu;
+let Slider;
 let Slot;
 let SplitPane;
 let Tab;
@@ -54,7 +56,9 @@ beforeAll(async () => {
     ({default: MenuBarItem} = await import("../../src/components/MenuBarItem.js"));
     ({default: MenuItem} = await import("../../src/components/MenuItem.js"));
     ({default: Palettes} = await import("../../src/components/Palettes.js"));
+    ({default: ProgressBar} = await import("../../src/components/ProgressBar.js"));
     ({default: PopUpMenu} = await import("../../src/components/PopUpMenu.js"));
+    ({default: Slider} = await import("../../src/components/Slider.js"));
     ({default: Slot} = await import("../../src/components/Slot.js"));
     ({default: SplitPane} = await import("../../src/components/SplitPane.js"));
     ({default: Tab} = await import("../../src/components/Tab.js"));
@@ -137,7 +141,9 @@ function createTemplateCases() {
         MenuBarItem,
         MenuItem,
         Palettes,
+        ProgressBar,
         PopUpMenu,
+        Slider,
         Slot,
         SplitPane,
         Tab,
@@ -210,6 +216,14 @@ describe("Template contract", () => {
 
             let list = new List();
             expectRoleTarget(list, "items", "list-items");
+
+            let progressBar = new ProgressBar();
+            expectRoleTarget(progressBar, "track", "progress-bar-track");
+            expectRoleTarget(progressBar, "value", "progress-bar-value");
+
+            let slider = new Slider();
+            expectRoleTarget(slider, "input", "slider-input");
+            expectRoleTarget(slider, "value", "slider-value");
 
             let modal = new ModalDialog();
             expectRoleTarget(modal, "content", "modal-content");

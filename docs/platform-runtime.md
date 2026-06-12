@@ -1725,6 +1725,17 @@ handler-а, но canonical state все равно остается в `ListMode
 является допустимым update: смена identity item-а должна быть отдельной
 операцией, чтобы selection/replay target не становились двусмысленными.
 
+`Slider` и `ProgressBar` являются generic value-компонентами для настроек и
+долгих операций. Их числовое состояние живет в `SliderModel` /
+`ProgressBarModel`; DOM range input и заполненная progress line являются UI
+projection. `Slider` объявляет `SLIDER_SET_VALUE`, `ProgressBar` объявляет
+`PROGRESS_BAR_SET_VALUE` и `PROGRESS_BAR_SET_INDETERMINATE` как semantic
+component commands. `requestSetValue()` / `requestSetIndeterminate()` отправляют
+owner-routed command с `meta.target` и runtime room; без sender выполняют
+локальный root API. Template changes должны сохранять role markers
+`slider-input`, `slider-value`, `progress-bar-track`, `progress-bar-value` и не
+делать DOM canonical state.
+
 `Tree` продолжает тот же reference collection-подход для иерархических данных:
 узлы живут в `TreeModel`, DOM-строки являются UI projection/renderer слоем, а
 узел не становится child MVC-компонентом по умолчанию. `Tree` объявляет

@@ -338,6 +338,11 @@ Current useful root components expose these public API groups:
 - `List`: `getItemDescriptors()`, `getItemDescriptorById()`,
   `getSelectedItemDescriptor()`, `setItemRenderer()`,
   `requestSelectItem()`, `requestUpdateItem()`, `requestMoveItem()`
+- `Slider`: `getValueDescriptor()`, `setRange()`, `setValue()`,
+  `requestSetValue()`, `setLabel()`, `setDisabled()`
+- `ProgressBar`: `getValueDescriptor()`, `getProgressRatio()`, `setRange()`,
+  `setValue()`, `requestSetValue()`, `setIndeterminate()`,
+  `requestSetIndeterminate()`
 - `Tree`: `getVisibleNodeDescriptors()`, `getNodeDescriptorById()`,
   `getSelectedNodeDescriptor()`, `setNodeRenderer()`,
   `requestSelectNode()`, `requestToggleNode()`, `requestUpdateNode()`

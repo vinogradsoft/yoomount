@@ -15,8 +15,10 @@ import menuBarContainer from "./html/menu-bar-container.html";
 import menuBarItemContainer from "./html/menu-bar-item-container.html";
 import menuItemContainer from "./html/menu-item-container.html";
 import panelContainer from "./html/panel-container.html";
+import progressBarContainer from "./html/progress-bar-container.html";
 import popupMenuContainer from "./html/popup-menu-container.html";
 import slotContainer from "./html/slot-container.html";
+import sliderContainer from "./html/slider-container.html";
 import splitPaneContainer from "./html/split-pane-container.html";
 import tabContainerContainer from "./html/tab-container-container.html";
 import tabContainer from "./html/tab-container.html";
@@ -115,6 +117,26 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "items",
         requiredRoles: ["list-root", "list-items"]
+    },
+    ProgressBar: {
+        html: progressBarContainer,
+        roles: {
+            track: '[data-ym-role="progress-bar-track"]',
+            value: '[data-ym-role="progress-bar-value"]',
+            label: '[data-ym-role="progress-bar-label"]'
+        },
+        defaultRole: "track",
+        requiredRoles: ["progress-bar-root", "progress-bar-track", "progress-bar-value", "progress-bar-label"]
+    },
+    Slider: {
+        html: sliderContainer,
+        roles: {
+            label: '[data-ym-role="slider-label"]',
+            input: '[data-ym-role="slider-input"]',
+            value: '[data-ym-role="slider-value"]'
+        },
+        defaultRole: "input",
+        requiredRoles: ["slider-root", "slider-input", "slider-value"]
     },
     ModalDialog: {
         html: modalDialogContainer,

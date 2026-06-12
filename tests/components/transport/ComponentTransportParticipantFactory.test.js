@@ -7,6 +7,8 @@ import List from "../../../src/components/List.js";
 import ModalDialog from "../../../src/components/ModalDialog.js";
 import MenuBar from "../../../src/components/MenuBar.js";
 import Palettes from "../../../src/components/Palettes.js";
+import ProgressBar from "../../../src/components/ProgressBar.js";
+import Slider from "../../../src/components/Slider.js";
 import SplitPane from "../../../src/components/SplitPane.js";
 import TabbedPane from "../../../src/components/TabbedPane.js";
 import Table from "../../../src/components/Table.js";
@@ -23,6 +25,8 @@ import ListTransportAdapter from "../../../src/components/transport/ListTranspor
 import ModalDialogTransportAdapter from "../../../src/components/transport/ModalDialogTransportAdapter.js";
 import MenuBarTransportAdapter from "../../../src/components/transport/MenuBarTransportAdapter.js";
 import PalettesTransportAdapter from "../../../src/components/transport/PalettesTransportAdapter.js";
+import ProgressBarTransportAdapter from "../../../src/components/transport/ProgressBarTransportAdapter.js";
+import SliderTransportAdapter from "../../../src/components/transport/SliderTransportAdapter.js";
 import SplitPaneTransportAdapter from "../../../src/components/transport/SplitPaneTransportAdapter.js";
 import TabbedPaneTransportAdapter from "../../../src/components/transport/TabbedPaneTransportAdapter.js";
 import TableTransportAdapter from "../../../src/components/transport/TableTransportAdapter.js";
@@ -50,6 +54,8 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
         expect(factory.create(new List())).toBeInstanceOf(ListTransportAdapter);
         expect(factory.create(new ModalDialog())).toBeInstanceOf(ModalDialogTransportAdapter);
+        expect(factory.create(new ProgressBar())).toBeInstanceOf(ProgressBarTransportAdapter);
+        expect(factory.create(new Slider())).toBeInstanceOf(SliderTransportAdapter);
         expect(factory.create(new Table())).toBeInstanceOf(TableTransportAdapter);
         expect(factory.create(new Tree())).toBeInstanceOf(TreeTransportAdapter);
         expect(factory.create(new ExternalPluginHost())).toBeInstanceOf(ExternalPluginHostTransportAdapter);
