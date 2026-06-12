@@ -46,11 +46,15 @@ function createEnvironment(config) {
 }
 
 function getSplitPanePane(root, paneId) {
-    return root.querySelector('[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]');
+    return Array.from(root.children).find((element) => {
+        return element.getAttribute("data-ym-role") === "split-pane-pane"
+            && element.getAttribute("data-ym-pane-id") === paneId;
+    }) || null;
 }
 
 function getSplitPanePaneIds(root) {
-    return Array.from(root.querySelectorAll('[data-ym-role="split-pane-pane"]'))
+    return Array.from(root.children)
+        .filter((pane) => pane.getAttribute("data-ym-role") === "split-pane-pane")
         .map((pane) => pane.getAttribute("data-ym-pane-id"));
 }
 
@@ -177,6 +181,29 @@ describe("SplitPane", () => {
         if (root.parentNode != null) {
             root.parentNode.removeChild(root);
         }
+    });
+
+    it("renders duplicate pane ids only into the direct split pane child", () => {
+        let outer = new SplitPane();
+        let nested = new SplitPane();
+        let nestedEnd = new TabbedPane();
+        let outerEnd = new TabbedPane();
+
+        nestedEnd.openContext({contextId: "nested", title: "Nested"});
+        outerEnd.openContext({contextId: "outer", title: "Outer"});
+        outer.addTo("start", nested);
+        nested.addTo("end", nestedEnd);
+        outer.addTo("end", outerEnd);
+        outer.transform(outer);
+
+        let outerRoot = outer.getHtml().get();
+        let nestedRoot = nested.getHtml().get();
+        let outerEndElement = outerEnd.getHtml().get();
+
+        expect(outer.getRoleTarget("end")).toBe(getSplitPanePane(outerRoot, "end"));
+        expect(getSplitPanePane(outerRoot, "end").contains(outerEndElement)).toBe(true);
+        expect(getSplitPanePane(nestedRoot, "end").contains(outerEndElement)).toBe(false);
+        expect(getSplitPanePane(nestedRoot, "end").contains(nestedEnd.getHtml().get())).toBe(true);
     });
 
     it("updates DOM pane structure for dynamic topology changes without losing pane children", () => {
@@ -607,6 +634,52 @@ describe("SplitPane", () => {
         expect(splitPane.getPaneIds()).toEqual(["workspace", "workspace-split"]);
         expect(splitPane.getPaneSizePx("workspace")).toBe(400);
         expect(splitPane.getPaneSizePx("workspace-split")).toBe(400);
+    });
+
+    it("uses the direct source pane size when nested panes reuse the same id", () => {
+        let splitPane = new SplitPane();
+        let nested = new SplitPane();
+        let nestedEnd = new TabbedPane();
+        let workspace = new TabbedPane();
+
+        nestedEnd.openContext({contextId: "ctx-nested", title: "Nested"});
+        workspace.openContext({contextId: "ctx-a", title: "Alpha", select: false});
+        workspace.openContext({contextId: "ctx-b", title: "Beta"});
+
+        splitPane.addTo("start", nested);
+        nested.addTo("end", nestedEnd);
+        splitPane.addTo("end", workspace);
+        splitPane.transform(splitPane);
+
+        let root = splitPane.getHtml().get();
+        let nestedRoot = nested.getHtml().get();
+        getSplitPanePane(root, "end").getBoundingClientRect = () => ({
+            left: 0,
+            right: 806,
+            top: 0,
+            bottom: 300,
+            width: 806,
+            height: 300
+        });
+        getSplitPanePane(nestedRoot, "end").getBoundingClientRect = () => ({
+            left: 0,
+            right: 120,
+            top: 0,
+            bottom: 300,
+            width: 120,
+            height: 300
+        });
+
+        let moved = splitPane.moveTabbedPaneContextToNewGroup(workspace, "ctx-a", {
+            position: "after"
+        });
+
+        expect(moved).toMatchObject({
+            contextId: "ctx-a",
+            paneId: "end-split"
+        });
+        expect(splitPane.getPaneSizePx("end")).toBe(400);
+        expect(splitPane.getPaneSizePx("end-split")).toBe(400);
     });
 
     it("moves a tabbed pane context into a new group adjacent to another tab group", () => {

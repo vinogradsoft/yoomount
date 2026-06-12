@@ -71,8 +71,18 @@ function resolveComponentRootElement(component) {
     return isDomElement(element) ? element : null;
 }
 
-function createPaneSelector(paneId) {
-    return '[data-ym-role="split-pane-pane"][data-ym-pane-id="' + paneId + '"]';
+function resolveDirectSplitPaneElement(root, paneId) {
+    if (!isDomElement(root) || typeof paneId !== "string") {
+        return null;
+    }
+    let children = Array.from(root.children);
+    for (let i = 0; i < children.length; i++) {
+        if (children[i].getAttribute("data-ym-role") === "split-pane-pane"
+            && children[i].getAttribute("data-ym-pane-id") === paneId) {
+            return children[i];
+        }
+    }
+    return null;
 }
 
 function resolveSplitPaneDividerSize(splitPane, orientation) {
@@ -915,7 +925,7 @@ export default class SplitPaneTabGroupController {
         let root = resolveComponentRootElement(this.splitPane);
         let resolvedOrientation = normalizeSplitPaneOrientation(orientation) || this.splitPane.getOrientation();
         if (isDomElement(root)) {
-            let paneElement = root.querySelector(createPaneSelector(normalizedPaneId));
+            let paneElement = resolveDirectSplitPaneElement(root, normalizedPaneId);
             let measuredSize = resolveElementPrimarySize(paneElement, resolvedOrientation);
             if (Number.isFinite(measuredSize)) {
                 return measuredSize;

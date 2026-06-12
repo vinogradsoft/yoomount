@@ -2,6 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/split-pane-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag, setUiValue} from "./StateContract";
+import $ from "../../utils/DOMUtils.js";
 import {
     resolveSplitPanePaneIdFromRole,
     SPLIT_PANE_DEFAULT_PRIMARY_SIZE_PX,
@@ -163,6 +164,19 @@ function resolveDirectPaneElements(root) {
         return element instanceof Element
             && element.getAttribute("data-ym-role") === "split-pane-pane";
     });
+}
+
+function resolveDirectPaneElement(root, paneId) {
+    if (!(root instanceof Element) || typeof paneId !== "string") {
+        return null;
+    }
+    let panes = resolveDirectPaneElements(root);
+    for (let i = 0; i < panes.length; i++) {
+        if (panes[i].getAttribute("data-ym-pane-id") === paneId) {
+            return panes[i];
+        }
+    }
+    return null;
 }
 
 function lockSplitPaneRootLayout(root) {
@@ -448,6 +462,31 @@ export default class SplitPaneUI extends ComponentUI {
             return createPaneSelector(paneId);
         }
         return super.getDefaultRoleSelector(component, role);
+    }
+
+    resolveDirectPaneRoleTarget(component, role) {
+        let paneId = resolveSplitPanePaneIdFromRole(this.resolveRole(component, role));
+        if (paneId == null) {
+            return null;
+        }
+        return resolveDirectPaneElement(resolveSplitPaneRootElement(component), paneId);
+    }
+
+    resolveRoleTarget(component, role) {
+        let paneTarget = this.resolveDirectPaneRoleTarget(component, role);
+        return paneTarget instanceof Element
+            ? paneTarget
+            : super.resolveRoleTarget(component, role);
+    }
+
+    resolveInsertTarget(component, {role = null, selector = null} = {}) {
+        if (selector == null) {
+            let paneTarget = this.resolveDirectPaneRoleTarget(component, role);
+            if (paneTarget instanceof Element) {
+                return $(paneTarget);
+            }
+        }
+        return super.resolveInsertTarget(component, {role, selector});
     }
 
     resolveRole(component, role) {
@@ -1105,12 +1144,15 @@ export default class SplitPaneUI extends ComponentUI {
             return false;
         }
 
+        let paneId = resolveSplitPanePaneIdFromRole(this.resolveRole(component, role));
         let selector = this.getRoleSelector(component, role);
-        let container = selector == null || selector === ""
-            ? rootElement
-            : rootElement.matches(selector)
+        let container = paneId != null
+            ? resolveDirectPaneElement(rootElement, paneId)
+            : selector == null || selector === ""
                 ? rootElement
-                : rootElement.querySelector(selector);
+                : rootElement.matches(selector)
+                    ? rootElement
+                    : rootElement.querySelector(selector);
         if (!(container instanceof Element)) {
             return false;
         }
@@ -1150,7 +1192,7 @@ export default class SplitPaneUI extends ComponentUI {
         let hasSizedPane = false;
         let fillAvailablePaneId = resolveFillAvailablePaneId(component, panes);
         for (let i = 0; i < panes.length; i++) {
-            let pane = root.querySelector(createPaneSelector(panes[i].id));
+            let pane = resolveDirectPaneElement(root, panes[i].id);
             if (!(pane instanceof Element)) {
                 continue;
             }
