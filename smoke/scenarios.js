@@ -15263,6 +15263,36 @@
                 : null;
         }
 
+        function getDirectPaneElement(paneId) {
+            let root = splitPane != null &&
+                typeof splitPane.getHtml === 'function' &&
+                splitPane.getHtml() != null &&
+                typeof splitPane.getHtml().get === 'function'
+                ? splitPane.getHtml().get()
+                : null;
+            if (!(root instanceof Element) || typeof paneId !== 'string') {
+                return null;
+            }
+            return Array.from(root.children).find(function (element) {
+                return element.getAttribute('data-ym-role') === 'split-pane-pane' &&
+                    element.getAttribute('data-ym-pane-id') === paneId;
+            }) || null;
+        }
+
+        function getDirectPaneMetrics(paneId) {
+            let pane = getDirectPaneElement(paneId);
+            if (!(pane instanceof Element)) {
+                return null;
+            }
+            let rect = pane.getBoundingClientRect();
+            return {
+                paneId: paneId,
+                width: rect.width,
+                height: rect.height,
+                childElementCount: pane.children.length
+            };
+        }
+
         function getMarkdownGroup() {
             let paneIds = getPaneIds();
             for (let i = 0; i < paneIds.length; i++) {
@@ -15447,13 +15477,29 @@
             },
             augmentReport() {
                 let markdownGroup = getMarkdownGroup();
+                let markdownPaneId = getMarkdownPaneId();
                 let movedContent = markdownGroup instanceof yoomount.components.TabbedPane &&
                     typeof markdownGroup.getContextComponent === 'function'
                     ? markdownGroup.getContextComponent(MARKDOWN_CONTEXT_ID)
                     : null;
+                let paneMetrics = getPaneIds().map(function (paneId) {
+                    return getDirectPaneMetrics(paneId);
+                }).filter(function (metrics) {
+                    return metrics != null;
+                });
+                let markdownPaneMetrics = getDirectPaneMetrics(markdownPaneId);
                 return {
                     paneIds: getPaneIds(),
-                    monacoRepeatedMarkdownPaneId: getMarkdownPaneId(),
+                    monacoRepeatedMarkdownPaneId: markdownPaneId,
+                    monacoRepeatedDirectPaneMetrics: paneMetrics,
+                    monacoRepeatedMarkdownDirectPaneOk: markdownPaneMetrics != null &&
+                        markdownPaneMetrics.width > 0 &&
+                        markdownPaneMetrics.height > 0 &&
+                        markdownPaneMetrics.childElementCount > 0,
+                    monacoRepeatedAllDirectPanesNonEmpty: paneMetrics.length === getPaneIds().length &&
+                        paneMetrics.every(function (metrics) {
+                            return metrics.childElementCount > 0;
+                        }),
                     monacoRepeatedCompletedSteps: completedSteps,
                     monacoRepeatedFirstGroupRemoved: firstMoveGroup != null &&
                         firstMoveGroup.getParent() == null,

@@ -1448,6 +1448,8 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.monacoRepeatedCompletedSteps === 2 &&
                 report.afterDrop.monacoRepeatedFirstGroupRemoved === true &&
                 report.afterDrop.monacoRepeatedMarkdownPaneId === 'start-split-split' &&
+                report.afterDrop.monacoRepeatedMarkdownDirectPaneOk === true &&
+                report.afterDrop.monacoRepeatedAllDirectPanesNonEmpty === true &&
                 report.afterDrop.monacoRepeatedContentMovedToCurrentGroup === true &&
                 report.afterDrop.monacoRepeatedContentElementPreserved === true &&
                 report.afterDrop.monacoRepeatedHostElementPreserved === true &&
@@ -2114,6 +2116,9 @@ async function runScenario(args, serverRef, scenario) {
                     monacoSplitHostInsertCount: finalReport.monacoSplitHostInsertCount,
                     monacoSplitHostRemoveCount: finalReport.monacoSplitHostRemoveCount,
                     monacoRepeatedMarkdownPaneId: finalReport.monacoRepeatedMarkdownPaneId,
+                    monacoRepeatedDirectPaneMetrics: finalReport.monacoRepeatedDirectPaneMetrics,
+                    monacoRepeatedMarkdownDirectPaneOk: finalReport.monacoRepeatedMarkdownDirectPaneOk,
+                    monacoRepeatedAllDirectPanesNonEmpty: finalReport.monacoRepeatedAllDirectPanesNonEmpty,
                     monacoRepeatedCompletedSteps: finalReport.monacoRepeatedCompletedSteps,
                     monacoRepeatedFirstGroupRemoved: finalReport.monacoRepeatedFirstGroupRemoved,
                     monacoRepeatedContentMovedToCurrentGroup: finalReport.monacoRepeatedContentMovedToCurrentGroup,
