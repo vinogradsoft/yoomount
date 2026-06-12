@@ -37,6 +37,9 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("`component.getDndCapabilityDeclarations()`");
         expect(contract).toContain("`container.getDropZoneProgramNames()`");
         expect(contract).toContain("createDndTemplateDiagnostics(component)");
+        expect(contract).toContain("component acceptance identity: `draggableComponent.getName()`");
+        expect(contract).toContain("drop-zone program name: значение `data-dnd-dropzone`");
+        expect(contract).toContain("`DropZoneProgram.getAcceptable()` сравнивается с именем компонента");
         expect(contract).toContain("`dropPayloadCondition()` / `dropPayload()`");
         expect(contract).toContain("`native:files`");
         expect(contract).toContain("## 10. Runtime identity задавай явно");

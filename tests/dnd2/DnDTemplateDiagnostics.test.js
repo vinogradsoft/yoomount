@@ -39,9 +39,12 @@ describe("DnDTemplateDiagnostics", () => {
         expect(slotDiagnostics.summary.ok).toBe(true);
         expect(slotDiagnostics.draggable).toMatchObject({
             markerCount: 1,
+            handleCount: 2,
             programName: "slot-root",
             ok: true
         });
+        expect(slotDiagnostics.draggable.handles.map((handle) => handle.name)).toEqual(["slot", "slot"]);
+        expect(slotDiagnostics.draggable.handles.every((handle) => handle.scopedToDraggable === true)).toBe(true);
 
         let palettes = new Palettes();
         let palettesDiagnostics = createDndTemplateDiagnostics(palettes);
@@ -49,10 +52,11 @@ describe("DnDTemplateDiagnostics", () => {
         expect(palettesDiagnostics.summary.ok).toBe(true);
         expect(palettesDiagnostics.draggable).toMatchObject({
             markerCount: 1,
+            handleCount: 1,
             programName: "dock-item",
             ok: true
         });
-        expect(palettesDiagnostics.dropzones).toEqual([{
+        expect(palettesDiagnostics.dropzones).toMatchObject([{
             name: "slots",
             role: "default",
             registered: true,
@@ -74,7 +78,7 @@ describe("DnDTemplateDiagnostics", () => {
         let dockAreaDiagnostics = createDndTemplateDiagnostics(dockArea);
 
         expect(dockAreaDiagnostics.summary.ok).toBe(true);
-        expect(dockAreaDiagnostics.dropzones).toEqual([{
+        expect(dockAreaDiagnostics.dropzones).toMatchObject([{
             name: "items",
             role: "items",
             registered: true,
@@ -109,6 +113,27 @@ describe("DnDTemplateDiagnostics", () => {
         expect(issueCodes(diagnostics)).toContain(
             DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGGABLE_PROGRAM_NOT_MARKED
         );
+    }));
+
+    it("diagnoses drag handles that are not scoped to a draggable owner", () => withDefaultTheme(() => {
+        let slot = new Slot();
+        let root = getRoot(slot);
+        let handle = root.querySelector("[data-dnd-draghandle]");
+        root.removeAttribute("data-dnd-draggable");
+        handle.setAttribute("data-dnd-draghandle", "");
+
+        let diagnostics = createDndTemplateDiagnostics(slot);
+        let codes = issueCodes(diagnostics);
+
+        expect(diagnostics.summary.ok).toBe(false);
+        expect(diagnostics.draggable.handleCount).toBe(2);
+        expect(codes).toContain(DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGGABLE_PROGRAM_NOT_MARKED);
+        expect(codes).toContain(DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGHANDLE_NAME_EMPTY);
+        expect(codes).toContain(DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER);
+        expect(diagnostics.draggable.handles[0]).toMatchObject({
+            name: null,
+            scopedToDraggable: false
+        });
     }));
 
     it("diagnoses drop-zone names and roles that drift away from container programs", () => withDefaultTheme(() => {

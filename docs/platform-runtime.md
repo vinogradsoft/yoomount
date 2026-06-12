@@ -2041,4 +2041,6 @@ Popup может быть прикреплен к UI-элементу для п�
   реальные изменения дальше должны идти от desktop app integration, при этом
   React/Monaco не должны становиться hardcoded core dependency
 - DnD вести отдельным контрактом (`docs/dnd-contract.md`), не смешивая pointer
-  noise с plugin runtime/replay
+  noise с plugin runtime/replay; author-facing recipes и
+  `createDndTemplateDiagnostics(component)` являются первым входом перед
+  отладкой `DragEngine`

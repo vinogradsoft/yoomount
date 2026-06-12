@@ -70,6 +70,23 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("`npm run smoke:dnd:file`");
     });
 
+    it("documents author recipes for common DnD components", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("## Author recipes");
+        expect(contract).toContain("### Component sorting");
+        expect(contract).toContain("class TaskCardDragProgram extends DraggableProgram");
+        expect(contract).toContain("return toList.requestMoveTask(card.getTaskId(), newIndex, newRole)");
+        expect(contract).toContain("### Native text/html export");
+        expect(contract).toContain("usesPlatformGhost()");
+        expect(contract).toContain("return [\"text/html\", \"text/plain\"]");
+        expect(contract).toContain("### Native files");
+        expect(contract).toContain("return [\"native:files\"]");
+        expect(contract).toContain("### Workspace split");
+        expect(contract).toContain("### Template diagnostics");
+        expect(contract).toContain("DND_DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER");
+    });
+
     it("documents DockArea as the side item DnD owner", () => {
         let contract = readDndContract();
 

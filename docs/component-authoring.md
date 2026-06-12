@@ -326,7 +326,17 @@ createDndTemplateDiagnostics(component)
 Runtime capability resolver не должен отвечать за pointer/hover DnD.
 Если после смены шаблона `findContext`/dropzone ведет себя странно, сначала
 проверь `createDndTemplateDiagnostics(component)`: она ловит рассинхрон
-`data-dnd-dropzone`, `data-dnd-role` и program names.
+`data-dnd-dropzone`, `data-dnd-role`, `data-dnd-draghandle` и program names.
+
+Не смешивай четыре имени:
+
+- component acceptance identity: `draggableComponent.getName()`
+- draggable program name: `DraggableProgram.getName()`
+- drop-zone program name: значение `data-dnd-dropzone`
+- drag handle marker: значение `data-dnd-draghandle`
+
+`DropZoneProgram.getAcceptable()` сравнивается с именем компонента, а не с
+program name и не с handle marker.
 
 Для external/native payload-ов, например файлов из `DataTransfer.files`, не
 создавай fake component. Drop zone принимает payload name (`native:files`) через

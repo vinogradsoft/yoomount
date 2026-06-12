@@ -250,6 +250,130 @@ getAcceptable() {
 движком в диапазон `0..1` и управляет тем, насколько далеко курсор должен пройти
 по оси drop zone, чтобы preview перешел на соседнюю позицию.
 
+## Author recipes
+
+### Component sorting
+
+```js
+class TaskCardDragProgram extends DraggableProgram {
+    constructor() {
+        super("task-card");
+    }
+
+    dragCondition(handle, component) {
+        return component.getName() === "TaskCard";
+    }
+}
+
+class TaskListDropProgram extends DropZoneProgram {
+    getAcceptable() {
+        return ["TaskCard"];
+    }
+
+    drop(card, fromList, oldIndex, oldRole, toList, newIndex, newRole) {
+        return toList.requestMoveTask(card.getTaskId(), newIndex, newRole);
+    }
+}
+```
+
+Шаблон owner-а должен держать wiring markers на своей DOM-границе:
+
+```html
+<section data-ym-role="task-list-root">
+  <div data-ym-role="task-list-items"
+       data-dnd-dropzone="tasks"
+       data-dnd-role="items"></div>
+</section>
+```
+
+Шаблон draggable component может ограничить старт drag через handle:
+
+```html
+<article data-ym-role="task-card-root" data-dnd-draggable="" draggable="true">
+  <header data-ym-role="task-card-head" data-dnd-draghandle="task-card"></header>
+  <section data-ym-role="task-card-body" data-dnd-no-drag=""></section>
+</article>
+```
+
+### Native text/html export
+
+Компонент, который является palette snippet-ом, не обязан перемещаться в component
+tree. Он может только записать browser-native formats:
+
+```js
+class HtmlSnippetDragProgram extends DraggableProgram {
+    constructor() {
+        super("html-snippet");
+    }
+
+    usesPlatformGhost() {
+        return false;
+    }
+
+    getDataTransferFormats() {
+        return ["text/html", "text/plain"];
+    }
+
+    convertFormat(snippet, format) {
+        if (format === "text/html") {
+            return snippet.getSnippetHtml();
+        }
+        if (format === "text/plain") {
+            return snippet.getSnippetText();
+        }
+        return null;
+    }
+}
+```
+
+### Native files
+
+Для файлов source component нет. Drop zone принимает payload identity
+`native:files`:
+
+```js
+class AssetDropProgram extends DropZoneProgram {
+    getAcceptable() {
+        return ["native:files"];
+    }
+
+    dropPayloadCondition(payload) {
+        return payload.type === "native:files" && payload.files.length > 0;
+    }
+
+    dropPayload(payload, owner) {
+        return owner.requestImportFiles(payload.files.map((file) => file.descriptor));
+    }
+}
+```
+
+### Workspace split
+
+Workspace split drop не должен знать DOM layout соседей. Он получает target
+`TabbedPane` и вызывает root API owner-а, например
+`requestMoveTabToNewGroup(tab, edge)`. Визуальный feedback может быть любым, но
+итоговая операция остается command/request уровня компонента.
+
+### Template diagnostics
+
+После смены шаблона или темы запускай:
+
+```js
+createDndTemplateDiagnostics(component)
+```
+
+Диагностика должна быть первой проверкой, если DnD “не цепляется”:
+
+- `DND_DRAGGABLE_PROGRAM_NOT_MARKED`: program есть, но нет `data-dnd-draggable`
+- `DND_DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER`: `data-dnd-draghandle` лежит не
+  внутри draggable root
+- `DND_DROPZONE_PROGRAM_NOT_FOUND`: marker `data-dnd-dropzone` не совпал с
+  `setDropZoneProgram(name, program)`
+- `DND_DROPZONE_ROLE_MISSING`: marker не объявил `data-dnd-role`, поэтому
+  component-model index будет нестабильным
+- `DND_DROPZONE_PROGRAM_NOT_MARKED`: program есть, но шаблон не содержит
+  matching `data-dnd-dropzone`
+
 ## Индексы
 
 `dropCondition(...)` и `drop(...)` получают component-model индексы, а не raw DOM

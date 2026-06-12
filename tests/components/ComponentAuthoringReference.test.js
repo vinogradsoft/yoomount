@@ -7,6 +7,7 @@ import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createDataRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
 import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
 import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
+import {createDndTemplateDiagnostics} from "../../src/dnd2/DnDTemplateDiagnostics.js";
 import {createJobMessage} from "../../src/bus/BusJobMessage.js";
 
 const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";
@@ -367,13 +368,33 @@ describe("component authoring reference", () => {
 
         expect(source.setDraggableProgram(new AuthorCounterDragProgram())).toBe(true);
         expect(target.setDropZoneProgram("counter", new AuthorCounterDropProgram())).toBe(true);
+        source.getHtml().get().setAttribute("data-dnd-draggable", "");
+        source.getHtml().get().setAttribute("draggable", "true");
+        getValueElement(source).setAttribute("data-dnd-draghandle", "author-counter-card");
+        target.getHtml().get().setAttribute("data-dnd-dropzone", "counter");
+        target.getHtml().get().setAttribute("data-dnd-role", "counter");
 
         let draggableProgram = source.getDraggableProgram();
         let dropProgram = target.getDropZoneProgram("counter");
+        let sourceDiagnostics = createDndTemplateDiagnostics(source);
+        let targetDiagnostics = createDndTemplateDiagnostics(target);
 
         expect(draggableProgram.getName()).toBe("author-counter-drag");
         expect(draggableProgram.dragCondition(source.getHtml().get(), source)).toBe(true);
         expect(dropProgram.getAcceptable()).toEqual(["AuthorCounterPanel"]);
+        expect(sourceDiagnostics.summary.ok).toBe(true);
+        expect(sourceDiagnostics.draggable).toMatchObject({
+            markerCount: 1,
+            handleCount: 1,
+            programName: "author-counter-drag",
+            ok: true
+        });
+        expect(targetDiagnostics.summary.ok).toBe(true);
+        expect(targetDiagnostics.dropzones).toMatchObject([{
+            name: "counter",
+            role: "counter",
+            registered: true
+        }]);
         expect(dropProgram.dropCondition(
             source,
             source,

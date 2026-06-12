@@ -35,6 +35,21 @@ function collectMatchingElements(root = null, selector) {
     return elements.concat(Array.from(root.querySelectorAll(selector)));
 }
 
+function hasAttribute(element = null, name) {
+    return isElement(element) && element.hasAttribute(name);
+}
+
+function findClosestOwnedElement(root = null, element = null, selector) {
+    if (!isElement(root) || !isElement(element) || typeof element.closest !== "function") {
+        return null;
+    }
+
+    let closest = element.closest(selector);
+    return closest instanceof Element && root.contains(closest)
+        ? closest
+        : null;
+}
+
 function createElementDescriptor(element = null) {
     if (!isElement(element)) {
         return null;
@@ -43,7 +58,9 @@ function createElementDescriptor(element = null) {
         tagName: element.tagName.toLowerCase(),
         role: resolveString(element.getAttribute("data-ym-role")),
         dndRole: resolveString(element.getAttribute("data-dnd-role")),
-        dropzone: resolveString(element.getAttribute("data-dnd-dropzone"))
+        dropzone: resolveString(element.getAttribute("data-dnd-dropzone")),
+        draghandle: resolveString(element.getAttribute("data-dnd-draghandle")),
+        draggable: hasAttribute(element, "data-dnd-draggable")
     };
 }
 
@@ -76,6 +93,8 @@ export const DND_TEMPLATE_DIAGNOSTIC_CODES = Object.freeze({
     ROOT_UNAVAILABLE: "DND_TEMPLATE_ROOT_UNAVAILABLE",
     DRAGGABLE_PROGRAM_NOT_FOUND: "DND_DRAGGABLE_PROGRAM_NOT_FOUND",
     DRAGGABLE_PROGRAM_NOT_MARKED: "DND_DRAGGABLE_PROGRAM_NOT_MARKED",
+    DRAGHANDLE_NAME_EMPTY: "DND_DRAGHANDLE_NAME_EMPTY",
+    DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER: "DND_DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER",
     DROPZONE_NAME_EMPTY: "DND_DROPZONE_NAME_EMPTY",
     DROPZONE_ROLE_MISSING: "DND_DROPZONE_ROLE_MISSING",
     DROPZONE_PROGRAM_NOT_FOUND: "DND_DROPZONE_PROGRAM_NOT_FOUND",
@@ -99,13 +118,16 @@ export function createDndTemplateDiagnostics(component = null) {
                 ok: false,
                 issueCount: issues.length,
                 draggableMarkerCount: 0,
+                draghandleMarkerCount: 0,
                 dropzoneMarkerCount: 0,
                 dropzoneProgramCount: getDropZoneProgramNames(component).length
             },
             draggable: {
                 markerCount: 0,
+                handleCount: 0,
                 programName: getDraggableProgramName(component),
-                ok: false
+                ok: false,
+                handles: []
             },
             dropzones: [],
             issues: issues
@@ -113,17 +135,19 @@ export function createDndTemplateDiagnostics(component = null) {
     }
 
     let draggableMarkers = collectMatchingElements(root, "[data-dnd-draggable]");
+    let draghandleMarkers = collectMatchingElements(root, "[data-dnd-draghandle]");
     let dropzoneMarkers = collectMatchingElements(root, "[data-dnd-dropzone]");
     let draggableProgramName = getDraggableProgramName(component);
     let dropzoneProgramNames = getDropZoneProgramNames(component);
     let markedDropzoneNames = [];
+    let draghandles = [];
     let dropzones = [];
 
     if (draggableMarkers.length > 0 && draggableProgramName == null) {
         addIssue(
             issues,
             DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGGABLE_PROGRAM_NOT_FOUND,
-            "Template declares data-dnd-draggable, but component has no draggable program."
+            "Template declares data-dnd-draggable, but component declares no draggable DnD capability."
         );
     }
 
@@ -131,8 +155,38 @@ export function createDndTemplateDiagnostics(component = null) {
         addIssue(
             issues,
             DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGGABLE_PROGRAM_NOT_MARKED,
-            "Component has a draggable program, but template has no data-dnd-draggable marker."
+            "Component declares a draggable DnD capability, but template has no data-dnd-draggable marker."
         );
+    }
+
+    for (let i = 0; i < draghandleMarkers.length; i++) {
+        let element = draghandleMarkers[i];
+        let name = resolveString(element.getAttribute("data-dnd-draghandle"));
+        let owner = findClosestOwnedElement(root, element, "[data-dnd-draggable]");
+        let descriptor = {
+            name: name,
+            scopedToDraggable: owner != null,
+            element: createElementDescriptor(element)
+        };
+        draghandles.push(descriptor);
+
+        if (name == null) {
+            addIssue(
+                issues,
+                DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGHANDLE_NAME_EMPTY,
+                "Template data-dnd-draghandle marker must contain a non-empty handle marker.",
+                {element: descriptor.element}
+            );
+        }
+
+        if (owner == null) {
+            addIssue(
+                issues,
+                DND_TEMPLATE_DIAGNOSTIC_CODES.DRAGHANDLE_WITHOUT_DRAGGABLE_MARKER,
+                "Template data-dnd-draghandle marker must be inside the component's data-dnd-draggable root.",
+                {draghandle: name, element: descriptor.element}
+            );
+        }
     }
 
     for (let i = 0; i < dropzoneMarkers.length; i++) {
@@ -184,7 +238,7 @@ export function createDndTemplateDiagnostics(component = null) {
             addIssue(
                 issues,
                 DND_TEMPLATE_DIAGNOSTIC_CODES.DROPZONE_PROGRAM_NOT_MARKED,
-                "Component has a drop-zone program, but template has no matching data-dnd-dropzone marker.",
+                "Component declares a drop-zone DnD capability, but template has no matching data-dnd-dropzone marker.",
                 {dropzone: programName}
             );
         }
@@ -196,13 +250,16 @@ export function createDndTemplateDiagnostics(component = null) {
             ok: issues.length === 0,
             issueCount: issues.length,
             draggableMarkerCount: draggableMarkers.length,
+            draghandleMarkerCount: draghandleMarkers.length,
             dropzoneMarkerCount: dropzoneMarkers.length,
             dropzoneProgramCount: dropzoneProgramNames.length
         },
         draggable: {
             markerCount: draggableMarkers.length,
+            handleCount: draghandleMarkers.length,
             programName: draggableProgramName,
-            ok: (draggableMarkers.length > 0) === (draggableProgramName != null)
+            ok: (draggableMarkers.length > 0) === (draggableProgramName != null),
+            handles: draghandles
         },
         dropzones: dropzones,
         issues: issues
