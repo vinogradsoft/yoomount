@@ -27,7 +27,8 @@
         "smoke:drag:dnd2:strip-reject-end": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture",
         "smoke:drag:dnd2:strip-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-transfer-fixture",
         "smoke:drag:dnd2:strip-empty-transfer": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-horizontal-strip-empty-transfer-fixture",
-        "smoke:drag:dnd2:tabs": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-reorder-fixture"
+        "smoke:drag:dnd2:tabs": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-reorder-fixture",
+        "smoke:drag:dnd2:monaco-preview-close": "node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-monaco-repeated-new-group-after-preview-close-fixture"
     },
     "keywords": [],
     "author": "",

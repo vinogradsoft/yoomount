@@ -817,6 +817,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectMonacoRepeatedNewGroupIntegrity: true,
         expectNoUnexpectedRuntimeExceptions: true
     },
+    't10-real-dnd2-monaco-repeated-new-group-after-preview-close-fixture': {
+        expectedLabels: [
+            'start:Bravo',
+            'start-split-split:Markdown'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['start', 'start-split-split'],
+        expectMonacoRepeatedNewGroupIntegrity: true,
+        expectMonacoRepeatedPreviewRemoved: true,
+        expectNoUnexpectedRuntimeExceptions: true
+    },
     't10-real-dnd2-tab-return-split-clone-to-source-fixture': {
         expectedLabels: [
             'workspace:ctx-alpha:Alpha',
@@ -1036,6 +1047,11 @@ function expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) {
 function expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectMonacoRepeatedNewGroupIntegrity === true;
+}
+
+function expectsDnd2MonacoRepeatedPreviewRemoved(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectMonacoRepeatedPreviewRemoved === true;
 }
 
 function expectsNoUnexpectedRuntimeExceptions(scenario) {
@@ -1444,7 +1460,9 @@ function isSuccessfulResult(scenario, result) {
                         step.afterDrop.overlay.visible === false;
                 }) &&
                 report.afterDrop.workspaceParentOk === true &&
-                report.afterDrop.previewParentOk === true &&
+                (expectsDnd2MonacoRepeatedPreviewRemoved(scenario)
+                    ? report.afterDrop.monacoRepeatedPreviewRemoved === true
+                    : report.afterDrop.previewParentOk === true) &&
                 report.afterDrop.monacoRepeatedCompletedSteps === 2 &&
                 report.afterDrop.monacoRepeatedFirstGroupRemoved === true &&
                 report.afterDrop.monacoRepeatedMarkdownPaneId === 'start-split-split' &&
@@ -1925,6 +1943,7 @@ function compactStepReport(step) {
             lowerSplitParentOk: step.finalReport.lowerSplitParentOk,
             lowerSplitRemoved: step.finalReport.lowerSplitRemoved,
             previewParentOk: step.finalReport.previewParentOk,
+            monacoRepeatedPreviewRemoved: step.finalReport.monacoRepeatedPreviewRemoved,
             workspaceParentOk: step.finalReport.workspaceParentOk,
             rootDndCurrentDraggable: step.finalReport.rootDndCurrentDraggable,
             workspaceShieldPresent: step.finalReport.workspaceShieldPresent,
@@ -2064,6 +2083,7 @@ async function runScenario(args, serverRef, scenario) {
                     lowerSplitParentOk: finalReport.lowerSplitParentOk,
                     lowerSplitRemoved: finalReport.lowerSplitRemoved,
                     previewParentOk: finalReport.previewParentOk,
+                    monacoRepeatedPreviewRemoved: finalReport.monacoRepeatedPreviewRemoved,
                     workspaceParentOk: finalReport.workspaceParentOk,
                     rootDndCurrentDraggable: finalReport.rootDndCurrentDraggable,
                     workspaceShieldPresent: finalReport.workspaceShieldPresent,

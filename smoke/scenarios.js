@@ -15167,7 +15167,8 @@
         return createDnd2FixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2MonacoRepeatedNewGroupFixture() {
+    async function t10RealDnd2MonacoRepeatedNewGroupFixture(options = {}) {
+        let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let yoomount = await getYoomount();
         await ensureSmokeBootstrap();
 
@@ -15188,7 +15189,9 @@
             instanceId: 'devMonacoHost'
         };
         const MARKDOWN_CONTEXT_ID = 'dev-monaco-markdown';
-        const BRAVO_CONTEXT_ID = 'dev-monaco-repeated-bravo';
+        const BRAVO_CONTEXT_ID = typeof fixtureOptions.bravoContextId === 'string'
+            ? fixtureOptions.bravoContextId
+            : 'dev-monaco-repeated-bravo';
 
         let debug = await getDebugApi();
         let frame = debug != null &&
@@ -15357,6 +15360,14 @@
             }
         }
 
+        function closeAllContexts(group) {
+            getSmokeTabDescriptors(group).slice().forEach(function (descriptor) {
+                if (descriptor != null && typeof descriptor.contextId === 'string') {
+                    closeContextIfExists(group, descriptor.contextId);
+                }
+            });
+        }
+
         styleDnd2Frame(frame, {width: '1180px', height: '520px'});
 
         closeContextIfExists(workspaceTabs, BRAVO_CONTEXT_ID);
@@ -15390,6 +15401,19 @@
             timeoutMs: 16000,
             label: 'real dnd2 monaco repeated new group source ready'
         });
+
+        if (fixtureOptions.closePreviewBeforeDrag === true) {
+            closeAllContexts(previewTabs);
+            await waitFor(function () {
+                return previewTabs.getParent() == null &&
+                    getPaneIds().indexOf('end') === -1
+                    ? true
+                    : null;
+            }, {
+                timeoutMs: 4000,
+                label: 'real dnd2 monaco repeated preview group removed'
+            });
+        }
 
         monacoContentElement = monacoContent.getHtml().get();
         monacoHostElement = sourceHost.getHtml().get();
@@ -15463,11 +15487,11 @@
 
         let engine = getDnd2Engine(frame);
         let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-monaco-repeated-new-group',
+            type: fixtureOptions.type || 't10-real-dnd2-monaco-repeated-new-group',
             frame: null,
             root: null,
             engine: engine,
-            targetName: 'monaco-repeated-new-group/tabs',
+            targetName: fixtureOptions.targetName || 'monaco-repeated-new-group/tabs',
             direction: 'horizontal',
             getElements() {
                 return getCurrentElements();
@@ -15524,6 +15548,8 @@
                     monacoRepeatedContentRemoveCount: monacoContentRemoveCount,
                     monacoRepeatedHostInsertCount: monacoHostInsertCount,
                     monacoRepeatedHostRemoveCount: monacoHostRemoveCount,
+                    monacoRepeatedPreviewRemoved: previewTabs.getParent() == null &&
+                        getPaneIds().indexOf('end') === -1,
                     workspaceParentOk: workspaceTabs.getParent() === splitPane,
                     previewParentOk: previewTabs.getParent() === splitPane
                 };
@@ -15563,6 +15589,15 @@
         };
 
         return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
+    async function t10RealDnd2MonacoRepeatedNewGroupAfterPreviewCloseFixture() {
+        return t10RealDnd2MonacoRepeatedNewGroupFixture({
+            type: 't10-real-dnd2-monaco-repeated-new-group-after-preview-close',
+            targetName: 'monaco-repeated-new-group-after-preview-close/tabs',
+            closePreviewBeforeDrag: true,
+            bravoContextId: 'dev-monaco-repeated-preview-close-bravo'
+        });
     }
 
     async function t10RealDnd2TabReturnSplitCloneToSourceFixture() {
@@ -17378,6 +17413,7 @@
         't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': t10RealDnd2TabSplitCloneTransferThenNewGroupFixture,
         't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture,
         't10-real-dnd2-monaco-repeated-new-group-fixture': t10RealDnd2MonacoRepeatedNewGroupFixture,
+        't10-real-dnd2-monaco-repeated-new-group-after-preview-close-fixture': t10RealDnd2MonacoRepeatedNewGroupAfterPreviewCloseFixture,
         't10-real-dnd2-tab-return-split-clone-to-source-fixture': t10RealDnd2TabReturnSplitCloneToSourceFixture,
         't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalToSplitCloneDuplicateFixture,
         't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture,
