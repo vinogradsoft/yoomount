@@ -138,6 +138,12 @@ describe("public runtime command API", () => {
         expect(api.components.LIST_DISPLAY_MODE_DROPDOWN).toBe("dropdown");
         expect(api.components.normalizeListDisplayMode("dropdown")).toBe("dropdown");
         expect(api.components.normalizeListDisplayMode("unknown")).toBe("list");
+        expect(typeof api.components.resolveComponentStateConfig).toBe("function");
+        expect(typeof api.components.createSparseStateConfig).toBe("function");
+        expect(api.components.normalizeComponentRangeValue(150, {
+            min: 0,
+            max: 100
+        })).toBe(100);
         expect(api.components.TREE_SELECT_NODE).toBe("TREE_SELECT_NODE");
         expect(api.components.TREE_TOGGLE_NODE).toBe("TREE_TOGGLE_NODE");
         expect(api.components.TREE_UPDATE_NODE).toBe("TREE_UPDATE_NODE");

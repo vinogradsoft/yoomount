@@ -1,5 +1,16 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
+export {
+    createSparseStateConfig,
+    hasStateProperty,
+    normalizeComponentBoolean,
+    normalizeComponentNumber,
+    normalizeComponentPositiveNumber,
+    normalizeComponentRange,
+    normalizeComponentRangeValue,
+    normalizeComponentString,
+    resolveComponentStateConfig
+} from "../components/ComponentValueSupport";
 export {default as DataManager} from "../components/DataManager";
 export {default as DockArea} from "../components/DockArea";
 export {default as EditorShell} from "../components/EditorShell";

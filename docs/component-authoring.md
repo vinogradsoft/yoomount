@@ -62,6 +62,36 @@ setValue(value) {
 
 Плохая форма: хранить canonical value в DOM input, dataset или случайном поле UI.
 
+### Value helpers для простых input-like компонентов
+
+Если компонент похож на `Slider`, `ProgressBar`, `NumberField`, `Checkbox` или
+`ColorPicker`, не копируй локальные `hasOwn`, `normalizeNumber`,
+`resolveStateConfig` и sparse `toConfig()` руками. Используй
+`ComponentValueSupport` из public components API:
+
+```js
+import {
+    createSparseStateConfig,
+    hasStateProperty,
+    normalizeComponentRangeValue,
+    resolveComponentStateConfig
+} from ".../public/components";
+```
+
+Практический смысл:
+
+- `resolveComponentStateConfig(input)` принимает и `{state: {...}}`, и прямой
+  state object из constructor/buildFromEnvironment
+- `hasStateProperty(state, key)` корректно видит `0`, `false` и пустую строку
+- `normalizeComponentNumber/String/Boolean/Range/RangeValue` задают единый
+  способ нормализации простых values
+- `createSparseStateConfig(model, fields)` помогает сохранять только отличия от
+  defaults, не раздувая config
+
+Helper-ы не заменяют model/root API. Компонент все равно должен иметь свои
+доменные методы (`setValue`, `requestSetValue`, `getValueDescriptor`) и свои
+имена событий/команд.
+
 ## 3. Root API говорит доменными словами
 
 Публичный API root-компонента должен быть в терминах предмета компонента:

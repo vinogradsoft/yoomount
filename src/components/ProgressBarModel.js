@@ -1,8 +1,12 @@
+import {
+    createSparseStateConfig,
+    hasStateProperty,
+    normalizeComponentNumber,
+    normalizeComponentRange,
+    normalizeComponentRangeValue,
+    normalizeComponentString
+} from "./ComponentValueSupport";
 import ModelEvent from "./event/ModelEvent";
-
-function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
-}
 
 export const PROGRESS_BAR_VALUE_CHANGED = "PROGRESS_BAR_VALUE_CHANGED";
 export const PROGRESS_BAR_RANGE_CHANGED = "PROGRESS_BAR_RANGE_CHANGED";
@@ -10,69 +14,54 @@ export const PROGRESS_BAR_LABEL_CHANGED = "PROGRESS_BAR_LABEL_CHANGED";
 export const PROGRESS_BAR_INDETERMINATE_CHANGED = "PROGRESS_BAR_INDETERMINATE_CHANGED";
 
 export function normalizeProgressBarNumber(value, fallback = 0) {
-    let number = typeof value === "number" ? value : Number(value);
-    return Number.isFinite(number) ? number : fallback;
+    return normalizeComponentNumber(value, fallback);
 }
 
 export function normalizeProgressBarRange(input = {}) {
-    let source = input != null && typeof input === "object" ? input : {};
-    let min = normalizeProgressBarNumber(source.min, 0);
-    let max = normalizeProgressBarNumber(source.max, 100);
-    if (max < min) {
-        max = min;
-    }
-
-    return {
-        min: min,
-        max: max
-    };
+    return normalizeComponentRange(input, {
+        min: 0,
+        max: 100
+    });
 }
 
 export function normalizeProgressBarValue(value, range = {}) {
-    let normalizedRange = normalizeProgressBarRange(range);
-    let number = normalizeProgressBarNumber(value, normalizedRange.min);
-    if (number < normalizedRange.min) {
-        return normalizedRange.min;
-    }
-    if (number > normalizedRange.max) {
-        return normalizedRange.max;
-    }
-    return number;
+    return normalizeComponentRangeValue(value, range, {
+        min: 0,
+        max: 100
+    });
 }
 
 export function normalizeProgressBarLabel(value) {
-    return typeof value === "string" ? value : "";
+    return normalizeComponentString(value, "");
 }
 
 export function createProgressBarStateConfig(model = null) {
-    if (model == null) {
-        return null;
-    }
-
-    let state = {};
-    let min = typeof model.getMin === "function" ? model.getMin() : 0;
-    let max = typeof model.getMax === "function" ? model.getMax() : 100;
-    let value = typeof model.getValue === "function" ? model.getValue() : 0;
-    let label = typeof model.getLabel === "function" ? model.getLabel() : "";
-    let indeterminate = typeof model.isIndeterminate === "function" ? model.isIndeterminate() : false;
-
-    if (min !== 0) {
-        state.min = min;
-    }
-    if (max !== 100) {
-        state.max = max;
-    }
-    if (value !== 0 || min !== 0 || max !== 100) {
-        state.value = value;
-    }
-    if (label !== "") {
-        state.label = label;
-    }
-    if (indeterminate === true) {
-        state.indeterminate = true;
-    }
-
-    return Object.keys(state).length > 0 ? state : null;
+    return createSparseStateConfig(model, [{
+        name: "min",
+        defaultValue: 0,
+        get: (source) => typeof source.getMin === "function" ? source.getMin() : 0
+    }, {
+        name: "max",
+        defaultValue: 100,
+        get: (source) => typeof source.getMax === "function" ? source.getMax() : 100
+    }, {
+        name: "value",
+        defaultValue: 0,
+        get: (source) => typeof source.getValue === "function" ? source.getValue() : 0,
+        include: (value, source) => {
+            let min = typeof source.getMin === "function" ? source.getMin() : 0;
+            let max = typeof source.getMax === "function" ? source.getMax() : 100;
+            return value !== 0 || min !== 0 || max !== 100;
+        }
+    }, {
+        name: "label",
+        defaultValue: "",
+        get: (source) => typeof source.getLabel === "function" ? source.getLabel() : ""
+    }, {
+        name: "indeterminate",
+        defaultValue: false,
+        get: (source) => typeof source.isIndeterminate === "function" ? source.isIndeterminate() : false
+    }]);
 }
 
 export default class ProgressBarModel {
@@ -211,19 +200,19 @@ export default class ProgressBarModel {
         }
 
         let changed = false;
-        if (hasOwn(state, "min") || hasOwn(state, "max")) {
+        if (hasStateProperty(state, "min") || hasStateProperty(state, "max")) {
             changed = this.setRange({
-                min: hasOwn(state, "min") ? state.min : this.min,
-                max: hasOwn(state, "max") ? state.max : this.max
+                min: hasStateProperty(state, "min") ? state.min : this.min,
+                max: hasStateProperty(state, "max") ? state.max : this.max
             }, options) || changed;
         }
-        if (hasOwn(state, "value")) {
+        if (hasStateProperty(state, "value")) {
             changed = this.setValue(state.value, options) || changed;
         }
-        if (hasOwn(state, "label")) {
+        if (hasStateProperty(state, "label")) {
             changed = this.setLabel(state.label, options) || changed;
         }
-        if (hasOwn(state, "indeterminate")) {
+        if (hasStateProperty(state, "indeterminate")) {
             changed = this.setIndeterminate(state.indeterminate, options) || changed;
         }
         return changed;

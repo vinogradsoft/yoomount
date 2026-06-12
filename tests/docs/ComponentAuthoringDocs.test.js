@@ -15,6 +15,8 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("`tests/components/ComponentAuthoringReference.test.js`");
         expect(contract).toContain("## 1. Определи полезную root-единицу");
         expect(contract).toContain("## 2. Держи состояние в model");
+        expect(contract).toContain("`ComponentValueSupport`");
+        expect(contract).toContain("`createSparseStateConfig(model, fields)`");
         expect(contract).toContain("## 4. Request helpers идут через runtime helper");
         expect(contract).toContain("`requestRuntimeCommand()`");
         expect(contract).toContain("`requestRuntimeIntent()`");

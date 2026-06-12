@@ -1,8 +1,13 @@
+import {
+    createSparseStateConfig,
+    hasStateProperty,
+    normalizeComponentNumber,
+    normalizeComponentPositiveNumber,
+    normalizeComponentRange,
+    normalizeComponentRangeValue,
+    normalizeComponentString
+} from "./ComponentValueSupport";
 import ModelEvent from "./event/ModelEvent";
-
-function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
-}
 
 export const SLIDER_VALUE_CHANGED = "SLIDER_VALUE_CHANGED";
 export const SLIDER_RANGE_CHANGED = "SLIDER_RANGE_CHANGED";
@@ -10,79 +15,64 @@ export const SLIDER_LABEL_CHANGED = "SLIDER_LABEL_CHANGED";
 export const SLIDER_DISABLED_CHANGED = "SLIDER_DISABLED_CHANGED";
 
 export function normalizeSliderNumber(value, fallback = 0) {
-    let number = typeof value === "number" ? value : Number(value);
-    return Number.isFinite(number) ? number : fallback;
+    return normalizeComponentNumber(value, fallback);
 }
 
 export function normalizeSliderStep(value, fallback = 1) {
-    let number = normalizeSliderNumber(value, fallback);
-    return number > 0 ? number : fallback;
+    return normalizeComponentPositiveNumber(value, fallback);
 }
 
 export function normalizeSliderRange(input = {}) {
-    let source = input != null && typeof input === "object" ? input : {};
-    let min = normalizeSliderNumber(source.min, 0);
-    let max = normalizeSliderNumber(source.max, 100);
-    if (max < min) {
-        max = min;
-    }
-
-    return {
-        min: min,
-        max: max,
-        step: normalizeSliderStep(source.step, 1)
-    };
+    return normalizeComponentRange(input, {
+        min: 0,
+        max: 100,
+        step: 1
+    });
 }
 
 export function normalizeSliderValue(value, range = {}) {
-    let normalizedRange = normalizeSliderRange(range);
-    let number = normalizeSliderNumber(value, normalizedRange.min);
-    if (number < normalizedRange.min) {
-        return normalizedRange.min;
-    }
-    if (number > normalizedRange.max) {
-        return normalizedRange.max;
-    }
-    return number;
+    return normalizeComponentRangeValue(value, range, {
+        min: 0,
+        max: 100,
+        step: 1
+    });
 }
 
 export function normalizeSliderLabel(value) {
-    return typeof value === "string" ? value : "";
+    return normalizeComponentString(value, "");
 }
 
 export function createSliderStateConfig(model = null) {
-    if (model == null) {
-        return null;
-    }
-
-    let state = {};
-    let min = typeof model.getMin === "function" ? model.getMin() : 0;
-    let max = typeof model.getMax === "function" ? model.getMax() : 100;
-    let step = typeof model.getStep === "function" ? model.getStep() : 1;
-    let value = typeof model.getValue === "function" ? model.getValue() : 0;
-    let label = typeof model.getLabel === "function" ? model.getLabel() : "";
-    let disabled = typeof model.isDisabled === "function" ? model.isDisabled() : false;
-
-    if (min !== 0) {
-        state.min = min;
-    }
-    if (max !== 100) {
-        state.max = max;
-    }
-    if (step !== 1) {
-        state.step = step;
-    }
-    if (value !== 0 || min !== 0 || max !== 100) {
-        state.value = value;
-    }
-    if (label !== "") {
-        state.label = label;
-    }
-    if (disabled === true) {
-        state.disabled = true;
-    }
-
-    return Object.keys(state).length > 0 ? state : null;
+    return createSparseStateConfig(model, [{
+        name: "min",
+        defaultValue: 0,
+        get: (source) => typeof source.getMin === "function" ? source.getMin() : 0
+    }, {
+        name: "max",
+        defaultValue: 100,
+        get: (source) => typeof source.getMax === "function" ? source.getMax() : 100
+    }, {
+        name: "step",
+        defaultValue: 1,
+        get: (source) => typeof source.getStep === "function" ? source.getStep() : 1
+    }, {
+        name: "value",
+        defaultValue: 0,
+        get: (source) => typeof source.getValue === "function" ? source.getValue() : 0,
+        include: (value, source) => {
+            let min = typeof source.getMin === "function" ? source.getMin() : 0;
+            let max = typeof source.getMax === "function" ? source.getMax() : 100;
+            return value !== 0 || min !== 0 || max !== 100;
+        }
+    }, {
+        name: "label",
+        defaultValue: "",
+        get: (source) => typeof source.getLabel === "function" ? source.getLabel() : ""
+    }, {
+        name: "disabled",
+        defaultValue: false,
+        get: (source) => typeof source.isDisabled === "function" ? source.isDisabled() : false
+    }]);
 }
 
 export default class SliderModel {
@@ -232,20 +222,20 @@ export default class SliderModel {
         }
 
         let changed = false;
-        if (hasOwn(state, "min") || hasOwn(state, "max") || hasOwn(state, "step")) {
+        if (hasStateProperty(state, "min") || hasStateProperty(state, "max") || hasStateProperty(state, "step")) {
             changed = this.setRange({
-                min: hasOwn(state, "min") ? state.min : this.min,
-                max: hasOwn(state, "max") ? state.max : this.max,
-                step: hasOwn(state, "step") ? state.step : this.step
+                min: hasStateProperty(state, "min") ? state.min : this.min,
+                max: hasStateProperty(state, "max") ? state.max : this.max,
+                step: hasStateProperty(state, "step") ? state.step : this.step
             }, options) || changed;
         }
-        if (hasOwn(state, "value")) {
+        if (hasStateProperty(state, "value")) {
             changed = this.setValue(state.value, options) || changed;
         }
-        if (hasOwn(state, "label")) {
+        if (hasStateProperty(state, "label")) {
             changed = this.setLabel(state.label, options) || changed;
         }
-        if (hasOwn(state, "disabled")) {
+        if (hasStateProperty(state, "disabled")) {
             changed = this.setDisabled(state.disabled, options) || changed;
         }
         return changed;

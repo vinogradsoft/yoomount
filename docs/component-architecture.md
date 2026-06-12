@@ -343,6 +343,9 @@ Current useful root components expose these public API groups:
 - `ProgressBar`: `getValueDescriptor()`, `getProgressRatio()`, `setRange()`,
   `setValue()`, `requestSetValue()`, `setIndeterminate()`,
   `requestSetIndeterminate()`
+- value component authoring helpers: `resolveComponentStateConfig()`,
+  `hasStateProperty()`, `normalizeComponentNumber/String/Boolean/Range()`,
+  `normalizeComponentRangeValue()`, `createSparseStateConfig()`
 - `Tree`: `getVisibleNodeDescriptors()`, `getNodeDescriptorById()`,
   `getSelectedNodeDescriptor()`, `setNodeRenderer()`,
   `requestSelectNode()`, `requestToggleNode()`, `requestUpdateNode()`

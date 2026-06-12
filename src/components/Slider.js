@@ -1,4 +1,5 @@
 import Container from "./Container";
+import {resolveComponentStateConfig} from "./ComponentValueSupport";
 import PropertyEvent from "./event/PropertyEvent";
 import SliderUI from "./ui/SliderUI";
 import SliderModel, {
@@ -10,13 +11,6 @@ import {
     SLIDER_SET_VALUE
 } from "./SliderIntentNames";
 
-function resolveStateConfig(input = null) {
-    if (input != null && typeof input === "object" && input.state != null && typeof input.state === "object") {
-        return input.state;
-    }
-    return input != null && typeof input === "object" ? input : null;
-}
-
 export default class Slider extends Container {
 
     constructor(data = {}) {
@@ -27,7 +21,7 @@ export default class Slider extends Container {
         this.modelHandler = new ModelHandler(this);
         this.addPropertyChangeListener(this.modelHandler);
         this.setModel(new SliderModel());
-        this.applyStateConfig(resolveStateConfig(data));
+        this.applyStateConfig(resolveComponentStateConfig(data));
     }
 
     getModel() {
@@ -142,7 +136,7 @@ export default class Slider extends Container {
         let object = environment != null && typeof environment.getDefinition === "function"
             ? environment.getDefinition()
             : null;
-        this.applyStateConfig(resolveStateConfig(object));
+        this.applyStateConfig(resolveComponentStateConfig(object));
     }
 
     toConfig() {

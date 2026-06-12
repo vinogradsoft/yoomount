@@ -43,6 +43,8 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("Practical author checklist: `docs/component-authoring.md`");
         expect(contract).toContain("sender/target/room/fallback pattern");
         expect(contract).toContain("renderer/editor hooks");
+        expect(contract).toContain("`createSparseStateConfig()`");
+        expect(contract).toContain("`normalizeComponentRangeValue()`");
         expect(contract).toContain("DnD extension hooks");
         expect(contract).toContain("`setDraggableProgram()`");
         expect(contract).toContain("`getDropZoneProgram()`");

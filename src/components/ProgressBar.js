@@ -1,4 +1,5 @@
 import Container from "./Container";
+import {resolveComponentStateConfig} from "./ComponentValueSupport";
 import PropertyEvent from "./event/PropertyEvent";
 import ProgressBarUI from "./ui/ProgressBarUI";
 import ProgressBarModel, {
@@ -11,13 +12,6 @@ import {
     PROGRESS_BAR_SET_VALUE
 } from "./ProgressBarIntentNames";
 
-function resolveStateConfig(input = null) {
-    if (input != null && typeof input === "object" && input.state != null && typeof input.state === "object") {
-        return input.state;
-    }
-    return input != null && typeof input === "object" ? input : null;
-}
-
 export default class ProgressBar extends Container {
 
     constructor(data = {}) {
@@ -28,7 +22,7 @@ export default class ProgressBar extends Container {
         this.modelHandler = new ModelHandler(this);
         this.addPropertyChangeListener(this.modelHandler);
         this.setModel(new ProgressBarModel());
-        this.applyStateConfig(resolveStateConfig(data));
+        this.applyStateConfig(resolveComponentStateConfig(data));
     }
 
     getModel() {
@@ -160,7 +154,7 @@ export default class ProgressBar extends Container {
         let object = environment != null && typeof environment.getDefinition === "function"
             ? environment.getDefinition()
             : null;
-        this.applyStateConfig(resolveStateConfig(object));
+        this.applyStateConfig(resolveComponentStateConfig(object));
     }
 
     toConfig() {
