@@ -315,29 +315,6 @@ function unlockSplitPaneRootLayouts(roots, options = {}) {
     return roots.length > 0;
 }
 
-function closeEnoughSize(a, b, tolerance = 2) {
-    return Number.isFinite(a)
-        && Number.isFinite(b)
-        && Math.abs(a - b) <= tolerance;
-}
-
-function createPaneSizeEntryFromLayout(component, paneId, paneElement, orientation) {
-    let size = resolveRectPrimarySize(paneElement, orientation);
-    if (!Number.isFinite(size)) {
-        return null;
-    }
-    let normalizedSize = typeof component.normalizePaneSizePx === "function"
-        ? component.normalizePaneSizePx(paneId, size)
-        : size;
-    if (!Number.isFinite(normalizedSize)) {
-        return null;
-    }
-    return {
-        paneId: paneId,
-        sizePx: normalizedSize
-    };
-}
-
 function resolveDebugWindow(component) {
     let root = resolveSplitPaneRootElement(component);
     let ownerWindow = root instanceof Element && root.ownerDocument != null
@@ -923,58 +900,6 @@ export default class SplitPaneUI extends ComponentUI {
         return true;
     }
 
-    syncActiveResizeSizesFromLayout(component, active) {
-        if (active == null || !Array.isArray(active.lastPaneSizes)) {
-            return false;
-        }
-
-        let leftEntry = createPaneSizeEntryFromLayout(
-            component,
-            active.leftPaneId,
-            active.leftPaneElement,
-            active.orientation
-        );
-        let rightEntry = createPaneSizeEntryFromLayout(
-            component,
-            active.rightPaneId,
-            active.rightPaneElement,
-            active.orientation
-        );
-        if (leftEntry == null || rightEntry == null) {
-            return false;
-        }
-
-        let measuredPairSize = leftEntry.sizePx + rightEntry.sizePx;
-        if (!closeEnoughSize(measuredPairSize, active.pairSize, 3)) {
-            return false;
-        }
-
-        let measuredChangedFromStart = !closeEnoughSize(leftEntry.sizePx, active.startLeftSize, 1)
-            || !closeEnoughSize(rightEntry.sizePx, active.startRightSize, 1);
-        let lastChangedFromStart = active.lastPaneSizes.some((entry) => {
-            if (entry == null) {
-                return false;
-            }
-            if (entry.paneId === active.leftPaneId) {
-                return !closeEnoughSize(entry.sizePx, active.startLeftSize, 1);
-            }
-            if (entry.paneId === active.rightPaneId) {
-                return !closeEnoughSize(entry.sizePx, active.startRightSize, 1);
-            }
-            return false;
-        });
-        if (lastChangedFromStart && !measuredChangedFromStart) {
-            return false;
-        }
-
-        active.lastPaneSizes = [leftEntry, rightEntry];
-        if (typeof component.setPaneSizePx === "function") {
-            component.setPaneSizePx(leftEntry.paneId, leftEntry.sizePx);
-            component.setPaneSizePx(rightEntry.paneId, rightEntry.sizePx);
-        }
-        return true;
-    }
-
     stopResize(component, event) {
         let interaction = component[SPLIT_PANE_RESIZE_INTERACTION];
         let active = interaction != null ? interaction.active : null;
@@ -988,9 +913,6 @@ export default class SplitPaneUI extends ComponentUI {
                 event.stopPropagation();
             }
             return true;
-        }
-        if (wasActive) {
-            this.syncActiveResizeSizesFromLayout(component, active);
         }
         let commitPayload = wasActive ? this.createResizeCommitPayload(component, active) : null;
         if (wasActive) {
