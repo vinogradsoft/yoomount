@@ -488,9 +488,13 @@ drop использует orientation ближайшего parent `SplitPane`. �
 Актуальная real-browser проверка DnD2:
 
 ```sh
+npm run smoke:dnd
 npm run smoke:drag
 npm run smoke:dnd:file
 ```
+
+`npm run smoke:dnd` является acceptance-входом для всего DnD baseline-а: он
+запускает browser-driven component drag suite и native file drop smoke.
 
 `npm run smoke:drag` эквивалентен `npm run smoke:drag:dnd2`.
 Список browser-driven сценариев не дублируется руками в docs: suite

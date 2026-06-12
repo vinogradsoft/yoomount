@@ -61,6 +61,7 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("Raw `File` objects остаются локальными");
         expect(contract).toContain("`dropPayloadCondition(...)` может быть оптимистичным");
         expect(contract).toContain("Built-in `FileDropZone`");
+        expect(contract).toContain("`npm run smoke:dnd` является acceptance-входом");
         expect(contract).toContain("`npm run smoke:dnd:file`");
     });
 

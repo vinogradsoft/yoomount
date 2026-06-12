@@ -12,6 +12,7 @@
         "smoke:external": "node scripts/run-smoke.js --suite external-runtime",
         "smoke:markdown": "node scripts/run-smoke.js --scenario t19-desktop-markdown-workbench-reference",
         "smoke:ui": "node scripts/run-smoke.js --suite ui-regression",
+        "smoke:dnd": "npm run smoke:drag && npm run smoke:dnd:file",
         "smoke:dnd:file": "node scripts/run-smoke.js --scenario t10-dnd2-file-drop-zone-native-payload",
         "smoke:drag": "node scripts/run-real-drag-smoke.js --suite dnd2-current",
         "smoke:drag:dnd2": "node scripts/run-real-drag-smoke.js --suite dnd2-current",
