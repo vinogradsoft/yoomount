@@ -13,8 +13,12 @@ export default class DraggableProgram {
     }
 
     /**
-     * Browser DataTransfer formats written on dragstart.
-     * The first format is the primary platform format used for internal DnD.
+     * Browser DataTransfer formats written on dragstart. DraggableProgram.getName()
+     * is the platform program format and is always included by DragEngine.
+     *
+     * This is not the drop acceptance identity. DropZoneProgram.getAcceptable()
+     * is matched against draggableComponent.getName().
+     *
      * Components that export data to editors/iframes may return several native
      * browser formats, for example ["text/html", "text/plain"].
      * @param draggableComponent
@@ -37,10 +41,12 @@ export default class DraggableProgram {
     }
 
     /**
-     * Имя drag handle/program, которое кладется в dataTransfer format.
+     * Имя draggable program-а, которое кладется в platform DataTransfer format.
      * Шаблонный data-dnd-draggable только включает DnD для корневого DOM-узла.
-     * DropZoneProgram.getAcceptable() сравнивается не с этим именем, а с
-     * draggableComponent.getName().
+     * data-dnd-draghandle только ограничивает DOM-область старта drag.
+     *
+     * DropZoneProgram.getAcceptable() сравнивается не с program name, а с
+     * draggableComponent.getName() - component acceptance identity.
      *
      * По умолчанию не дает стартовать перетаскиванию.
      * @param draggableHtmlElement html за который тащат

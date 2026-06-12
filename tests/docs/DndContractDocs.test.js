@@ -24,6 +24,11 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("component.getDndCapabilityDeclarations()");
         expect(contract).toContain("Container.getDropZoneProgramNames()");
         expect(contract).toContain("createDndTemplateDiagnostics(component)");
+        expect(contract).toContain("## Identity terminology");
+        expect(contract).toContain("component acceptance identity: `draggableComponent.getName()`");
+        expect(contract).toContain("draggable program name: `DraggableProgram.getName()`");
+        expect(contract).toContain("template drag handle marker: `data-dnd-draghandle`");
+        expect(contract).toContain("`PalettesDropZone.getAcceptable()` должен");
     });
 
     it("keeps DnD separated from bus/replay pointer noise", () => {

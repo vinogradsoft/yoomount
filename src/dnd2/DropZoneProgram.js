@@ -37,7 +37,8 @@ export default class DropZoneProgram {
     /**
      * Имена компонентов, которые может принять drop zone.
      * Сравниваются с draggableComponent.getName(), а не с DraggableProgram.getName().
-     * Это вопрос "какой компонент я умею принять?", а не "какой handle летит?".
+     * Это component acceptance identity: "какой компонент я умею принять?",
+     * а не "какой program/handle/format летит?".
      * @returns {string[]}
      */
     getAcceptable() {

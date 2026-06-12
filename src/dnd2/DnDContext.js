@@ -9,7 +9,7 @@ export default class DndContext {
         this.role = role;
         this.manager = manager;
         this.dropzoneSettings = dropzoneSettings;
-        this.dropzoneAcceptable = acceptableComponentNames;
+        this.acceptableComponentNames = acceptableComponentNames;
         this.dropzoneElement = dropzoneElement;
         this.direction = direction;
         this.threshold = threshold;
@@ -25,7 +25,7 @@ export default class DndContext {
             : this.manager != null && typeof this.manager.getCurrentDraggableComponentName === "function"
                 ? this.manager.getCurrentDraggableComponentName()
                 : null;
-        return draggableName != null && this.dropzoneAcceptable.indexOf(draggableName) !== -1;
+        return draggableName != null && this.acceptableComponentNames.indexOf(draggableName) !== -1;
     }
 
 }

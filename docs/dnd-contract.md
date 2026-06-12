@@ -96,6 +96,23 @@ programs. Эти имена должны совпадать с `data-dnd-dropzon
 - drop-zone marker должен объявлять `data-dnd-role`, чтобы `newIndex` считался
   в component-model role, а не зависел от DOM decorations
 
+## Identity terminology
+
+В DnD есть четыре разных имени. Их нельзя подменять друг другом:
+
+- component acceptance identity: `draggableComponent.getName()`. Именно это
+  сравнивается с `DropZoneProgram.getAcceptable()`.
+- draggable program name: `DraggableProgram.getName()`. Это platform
+  DataTransfer format и имя program-а, а не component type.
+- drop-zone program name: значение `data-dnd-dropzone`, совпадающее с ключом в
+  `setDropZoneProgram(name, program)`.
+- template drag handle marker: `data-dnd-draghandle`. Он только ограничивает
+  DOM-область старта drag и не участвует в acceptance matching.
+
+Например, `Slot` может иметь draggable program `slot-root`, а `Palettes`
+drop-zone program `slots`. Тогда `PalettesDropZone.getAcceptable()` должен
+вернуть `["Slot"]`, а не `["slot-root"]` и не `["slots"]`.
+
 ## Template markers
 
 DnD-атрибуты в шаблоне являются wiring markers, не domain identity.
@@ -140,8 +157,9 @@ Opaque interaction zone:
 Компонент хранит его через `setDraggableProgram()` / `getDraggableProgram()`;
 UI может настроить program при создании html, но не является владельцем program.
 
-`DraggableProgram.getName()` возвращает dataTransfer format / имя drag handle
-program. Это не имя компонента и не acceptance identity.
+`DraggableProgram.getName()` возвращает имя draggable program-а и platform
+DataTransfer format. Это не имя компонента, не имя DOM handle и не acceptance
+identity.
 
 Drop zones сравнивают `DropZoneProgram.getAcceptable()` с
 `draggableComponent.getName()`.

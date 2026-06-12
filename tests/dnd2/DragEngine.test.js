@@ -890,6 +890,8 @@ describe("DragEngine", () => {
         engine.detectAndInstall(component);
         let context = engine.contexts.get(dropzone);
 
+        expect(context.acceptableComponentNames).toEqual(["Slot"]);
+        expect(context.dropzoneAcceptable).toBeUndefined();
         expect(context.dropCondition(null, null, -1, null, null, 0, null)).toBe(true);
         expect(context.drop(null, null, -1, null, null, 0, null)).toBe(true);
     });
