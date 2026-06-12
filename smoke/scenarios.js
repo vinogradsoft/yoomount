@@ -8838,6 +8838,49 @@
             clientY: verticalDividerRectAfterRelease.centerY
         });
 
+        let shortDragDelta = 8;
+        let verticalDividerRectBeforeShortDrag = getRectSnapshot(verticalDivider);
+        dispatchMouseAt(verticalDivider, 'mousedown', {
+            clientX: verticalDividerRectBeforeShortDrag.centerX,
+            clientY: verticalDividerRectBeforeShortDrag.centerY
+        });
+
+        await sleep(40);
+
+        let topHeightBeforeShortDrag = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightBeforeShortDrag = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthBeforeShortDrag = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthBeforeShortDrag = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        dispatchMouseAt(document, 'mousemove', {
+            clientX: verticalDividerRectBeforeShortDrag.centerX,
+            clientY: verticalDividerRectBeforeShortDrag.centerY + shortDragDelta
+        });
+
+        let topHeightAfterShortMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterShortMoveImmediate = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterShortMoveImmediate = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterShortMoveImmediate = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        await waitAnimationFrame();
+
+        let topHeightAfterShortMoveFrame = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterShortMoveFrame = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterShortMoveFrame = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterShortMoveFrame = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
+        dispatchMouseAt(document, 'mouseup', {
+            clientX: verticalDividerRectBeforeShortDrag.centerX,
+            clientY: verticalDividerRectBeforeShortDrag.centerY + shortDragDelta
+        });
+
+        await sleep(80);
+
+        let topHeightAfterShortRelease = getPrimarySize(verticalSplitPane, 'workspace');
+        let bottomHeightAfterShortRelease = getPrimarySize(verticalSplitPane, 'workspace-bottom');
+        let leftWidthAfterShortRelease = getPrimarySize(horizontalSplitPane, 'workspace');
+        let rightWidthAfterShortRelease = getPrimarySize(horizontalSplitPane, 'workspace-right');
+
         let resizeTrace = debugWindow != null && Array.isArray(debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__)
             ? debugWindow.__YM_SPLIT_PANE_RESIZE_TRACE__.slice()
             : [];
@@ -8865,6 +8908,7 @@
                 : null,
             dragDelta: dragDelta,
             midDragDelta: midDragDelta,
+            shortDragDelta: shortDragDelta,
             topHeightBefore: Math.round(topHeightBefore),
             topHeightAfterMouseDown: Math.round(topHeightAfterMouseDown),
             topHeightAfterMidMoveImmediate: Math.round(topHeightAfterMidMoveImmediate),
@@ -8874,6 +8918,10 @@
             topHeightAfterMoveFrame: Math.round(topHeightAfterMoveFrame),
             topHeightAfterRelease: Math.round(topHeightAfterRelease),
             topHeightAfterRegrab: Math.round(topHeightAfterRegrab),
+            topHeightBeforeShortDrag: Math.round(topHeightBeforeShortDrag),
+            topHeightAfterShortMoveImmediate: Math.round(topHeightAfterShortMoveImmediate),
+            topHeightAfterShortMoveFrame: Math.round(topHeightAfterShortMoveFrame),
+            topHeightAfterShortRelease: Math.round(topHeightAfterShortRelease),
             bottomHeightBefore: Math.round(bottomHeightBefore),
             bottomHeightAfterMouseDown: Math.round(bottomHeightAfterMouseDown),
             bottomHeightAfterMidMoveImmediate: Math.round(bottomHeightAfterMidMoveImmediate),
@@ -8883,6 +8931,10 @@
             bottomHeightAfterMoveFrame: Math.round(bottomHeightAfterMoveFrame),
             bottomHeightAfterRelease: Math.round(bottomHeightAfterRelease),
             bottomHeightAfterRegrab: Math.round(bottomHeightAfterRegrab),
+            bottomHeightBeforeShortDrag: Math.round(bottomHeightBeforeShortDrag),
+            bottomHeightAfterShortMoveImmediate: Math.round(bottomHeightAfterShortMoveImmediate),
+            bottomHeightAfterShortMoveFrame: Math.round(bottomHeightAfterShortMoveFrame),
+            bottomHeightAfterShortRelease: Math.round(bottomHeightAfterShortRelease),
             topHeightMidMoveImmediateDelta: Math.round(topHeightAfterMidMoveImmediate - topHeightBefore),
             topHeightMidMoveFrameDelta: Math.round(topHeightAfterMidMoveFrame - topHeightBefore),
             topHeightDelta: Math.round(topHeightAfterMove - topHeightBefore),
@@ -8903,6 +8955,14 @@
             rightWidthAfterMove: Math.round(rightWidthAfterMove),
             rightWidthAfterRelease: Math.round(rightWidthAfterRelease),
             rightWidthAfterRegrab: Math.round(rightWidthAfterRegrab),
+            leftWidthBeforeShortDrag: Math.round(leftWidthBeforeShortDrag),
+            leftWidthAfterShortMoveImmediate: Math.round(leftWidthAfterShortMoveImmediate),
+            leftWidthAfterShortMoveFrame: Math.round(leftWidthAfterShortMoveFrame),
+            leftWidthAfterShortRelease: Math.round(leftWidthAfterShortRelease),
+            rightWidthBeforeShortDrag: Math.round(rightWidthBeforeShortDrag),
+            rightWidthAfterShortMoveImmediate: Math.round(rightWidthAfterShortMoveImmediate),
+            rightWidthAfterShortMoveFrame: Math.round(rightWidthAfterShortMoveFrame),
+            rightWidthAfterShortRelease: Math.round(rightWidthAfterShortRelease),
             horizontalDividerXBefore: Number.isFinite(horizontalDividerXBefore) ? Math.round(horizontalDividerXBefore) : null,
             horizontalDividerXAfterMouseDown: Number.isFinite(horizontalDividerXAfterMouseDown) ? Math.round(horizontalDividerXAfterMouseDown) : null,
             horizontalDividerXAfterMidMove: Number.isFinite(horizontalDividerXAfterMidMove) ? Math.round(horizontalDividerXAfterMidMove) : null,
@@ -8993,6 +9053,12 @@
             closeEnough(report.bottomHeightAfterRelease, report.bottomHeightAfterMove, 3) &&
             closeEnough(report.topHeightAfterRegrab, report.topHeightAfterRelease, 3) &&
             closeEnough(report.bottomHeightAfterRegrab, report.bottomHeightAfterRelease, 3) &&
+            closeEnough(report.topHeightAfterShortMoveImmediate - report.topHeightBeforeShortDrag, shortDragDelta, 5) &&
+            closeEnough(report.topHeightAfterShortMoveFrame - report.topHeightBeforeShortDrag, shortDragDelta, 5) &&
+            closeEnough(report.topHeightAfterShortRelease, report.topHeightAfterShortMoveFrame, 3) &&
+            closeEnough(report.bottomHeightAfterShortMoveImmediate - report.bottomHeightBeforeShortDrag, -shortDragDelta, 5) &&
+            closeEnough(report.bottomHeightAfterShortMoveFrame - report.bottomHeightBeforeShortDrag, -shortDragDelta, 5) &&
+            closeEnough(report.bottomHeightAfterShortRelease, report.bottomHeightAfterShortMoveFrame, 3) &&
             closeEnough(report.leftWidthAfterMidMove, report.leftWidthBefore, 3) &&
             closeEnough(report.rightWidthAfterMidMove, report.rightWidthBefore, 3) &&
             closeEnough(report.leftWidthAfterMove, report.leftWidthBefore, 3) &&
@@ -9001,6 +9067,12 @@
             closeEnough(report.rightWidthAfterRelease, report.rightWidthAfterMove, 3) &&
             closeEnough(report.leftWidthAfterRegrab, report.leftWidthAfterRelease, 3) &&
             closeEnough(report.rightWidthAfterRegrab, report.rightWidthAfterRelease, 3) &&
+            closeEnough(report.leftWidthAfterShortMoveImmediate, report.leftWidthBeforeShortDrag, 3) &&
+            closeEnough(report.rightWidthAfterShortMoveImmediate, report.rightWidthBeforeShortDrag, 3) &&
+            closeEnough(report.leftWidthAfterShortMoveFrame, report.leftWidthBeforeShortDrag, 3) &&
+            closeEnough(report.rightWidthAfterShortMoveFrame, report.rightWidthBeforeShortDrag, 3) &&
+            closeEnough(report.leftWidthAfterShortRelease, report.leftWidthAfterShortMoveFrame, 3) &&
+            closeEnough(report.rightWidthAfterShortRelease, report.rightWidthAfterShortMoveFrame, 3) &&
             closeEnough(report.horizontalDividerXAfterMouseDown, report.horizontalDividerXBefore, 3) &&
             closeEnough(report.horizontalDividerXAfterMidMove, report.horizontalDividerXBefore, 3) &&
             closeEnough(report.verticalRootWidthAfterMove, report.verticalRootWidthBefore, 3) &&

@@ -205,6 +205,15 @@ function unlockSplitPaneRootLayout(root) {
     return true;
 }
 
+function setLockedPaneElementSize(paneElement, sizePx) {
+    if (!(paneElement instanceof Element) || !Number.isFinite(sizePx)) {
+        return false;
+    }
+    paneElement.style.setProperty("--studio-split-pane-resize-lock-size", Math.round(sizePx) + "px");
+    paneElement.setAttribute("data-ym-state-resize-layout-locked", "true");
+    return true;
+}
+
 function preserveLockedSplitPaneRootPaneSizes(root) {
     if (!(root instanceof Element)) {
         return false;
@@ -661,6 +670,7 @@ export default class SplitPaneUI extends ComponentUI {
             paneElements[dividerIndex],
             paneElements[dividerIndex + 1]
         ];
+        let rootElement = resolveSplitPaneRootElement(component);
         let startLeftSize = resolvePaneElementSize(component, paneElements[dividerIndex], leftPaneId, orientation);
         let startRightSize = resolvePaneElementSize(component, paneElements[dividerIndex + 1], rightPaneId, orientation);
         let pairSize = this.resolveResizePairSize(
@@ -673,6 +683,9 @@ export default class SplitPaneUI extends ComponentUI {
             startRightSize
         );
         let lockedAncestorLayoutRoots = lockAncestorSplitPaneLayouts(component);
+        let lockedActiveLayoutRoot = rootElement instanceof Element && lockSplitPaneRootLayout(rootElement)
+            ? rootElement
+            : null;
         let lockedDescendantLayoutRoots = lockDescendantSplitPaneLayouts(activePaneElements, orientation);
 
         interaction.active = {
@@ -682,12 +695,17 @@ export default class SplitPaneUI extends ComponentUI {
             dividerIndex: dividerIndex,
             leftPaneId: leftPaneId,
             rightPaneId: rightPaneId,
-            rootElement: resolveSplitPaneRootElement(component),
+            rootElement: rootElement,
             leftPaneElement: paneElements[dividerIndex],
             rightPaneElement: paneElements[dividerIndex + 1],
             lockedAncestorLayoutRoots: lockedAncestorLayoutRoots,
+            lockedActiveLayoutRoot: lockedActiveLayoutRoot,
             lockedDescendantLayoutRoots: lockedDescendantLayoutRoots,
-            lockedLayoutRoots: mergeLockedSplitPaneRoots(lockedAncestorLayoutRoots, lockedDescendantLayoutRoots),
+            lockedLayoutRoots: mergeLockedSplitPaneRoots(
+                lockedAncestorLayoutRoots,
+                lockedActiveLayoutRoot instanceof Element ? [lockedActiveLayoutRoot] : [],
+                lockedDescendantLayoutRoots
+            ),
             pairSize: pairSize,
             startCoordinate: resolveEventClientCoordinate(event, orientation),
             startLeftSize: startLeftSize,
@@ -883,6 +901,11 @@ export default class SplitPaneUI extends ComponentUI {
 
         this.pushResizeTrace(component, "move-before", resizeState, event);
         for (let i = 0; i < paneSizes.length; i++) {
+            if (resizeState.active != null && paneSizes[i].paneId === resizeState.active.leftPaneId) {
+                setLockedPaneElementSize(resizeState.active.leftPaneElement, paneSizes[i].sizePx);
+            } else if (resizeState.active != null && paneSizes[i].paneId === resizeState.active.rightPaneId) {
+                setLockedPaneElementSize(resizeState.active.rightPaneElement, paneSizes[i].sizePx);
+            }
             if (typeof component.setPaneSizePx === "function") {
                 component.setPaneSizePx(paneSizes[i].paneId, paneSizes[i].sizePx);
             }
@@ -963,6 +986,9 @@ export default class SplitPaneUI extends ComponentUI {
         if (Array.isArray(active.lockedAncestorLayoutRoots)
             || Array.isArray(active.lockedDescendantLayoutRoots)) {
             unlockSplitPaneRootLayouts(active.lockedAncestorLayoutRoots);
+            unlockSplitPaneRootLayouts(active.lockedActiveLayoutRoot instanceof Element
+                ? [active.lockedActiveLayoutRoot]
+                : []);
             unlockSplitPaneRootLayouts(active.lockedDescendantLayoutRoots, {
                 preservePaneSizes: options != null
                     && typeof options === "object"

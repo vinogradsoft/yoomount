@@ -1628,6 +1628,58 @@ describe("SplitPane", () => {
         }
     });
 
+    it("locks the active split pane layout while resizing", () => {
+        let splitPane = new SplitPane();
+        let root = splitPane.getHtml().get();
+        let startPane = getSplitPanePane(root, "start");
+        let endPane = getSplitPanePane(root, "end");
+        let divider = root.querySelector('[data-ym-role="split-pane-divider"]');
+
+        root.getBoundingClientRect = () => ({width: 500, height: 180});
+        startPane.getBoundingClientRect = () => ({width: 240, height: 180});
+        endPane.getBoundingClientRect = () => ({width: 254, height: 180});
+        divider.getBoundingClientRect = () => ({width: 6, height: 6});
+        document.body.appendChild(root);
+        splitPane.insertToDocument();
+
+        divider.dispatchEvent(new MouseEvent("mousedown", {
+            button: 0,
+            clientX: 100,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(root.getAttribute("data-ym-state-resize-layout-locked-root")).toBe("true");
+        expect(startPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("240px");
+        expect(endPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("254px");
+
+        document.dispatchEvent(new MouseEvent("mousemove", {
+            clientX: 130,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(startPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("270px");
+        expect(endPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("224px");
+
+        document.dispatchEvent(new MouseEvent("mouseup", {
+            clientX: 130,
+            bubbles: true,
+            cancelable: true
+        }));
+
+        expect(root.hasAttribute("data-ym-state-resize-layout-locked-root")).toBe(false);
+        expect(startPane.hasAttribute("data-ym-state-resize-layout-locked")).toBe(false);
+        expect(endPane.hasAttribute("data-ym-state-resize-layout-locked")).toBe(false);
+        expect(startPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("");
+        expect(endPane.style.getPropertyValue("--studio-split-pane-resize-lock-size")).toBe("");
+
+        splitPane.removeFromDocument();
+        if (root.parentNode != null) {
+            root.parentNode.removeChild(root);
+        }
+    });
+
     it("keeps the last visible divider size when mouseup has a different coordinate", () => {
         let splitPane = new SplitPane();
         let requestResizeDivider = vi.spyOn(splitPane, "requestResizeDivider");
