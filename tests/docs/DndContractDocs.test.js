@@ -98,4 +98,16 @@ describe("DnD contract docs", () => {
         expect(contract).not.toContain("vertical reorder/transfer side panels");
     });
 
+    it("documents workspace split sizing locality", () => {
+        let contract = readDndContract();
+
+        expect(contract).toContain("## TabbedPane workspace split DnD");
+        expect(contract).toContain("Pane id локален внутри конкретного `SplitPane`");
+        expect(contract).toContain("менять размеры только direct panes");
+        expect(contract).toContain("непосредственно содержит исходный `TabbedPane`");
+        expect(contract).toContain("не должен менять размеры внешних sibling panes");
+        expect(contract).toContain("nested workspace split size locality");
+        expect(contract).toContain("t10-real-dnd2-tab-nested-workspace-split-size-collision-fixture");
+    });
+
 });

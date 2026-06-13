@@ -588,6 +588,13 @@ SplitPane(horizontal)
 разработчик передал `pane.sizePx`, этот размер считается ручным layout
 override и auto-even sizing не применяется.
 
+Pane id локален внутри конкретного `SplitPane`. При создании nested tab group
+owner может менять размеры только direct panes того `SplitPane`, который
+непосредственно содержит исходный `TabbedPane` и новую группу. Одноименные pane
+id во вложенном или внешнем `SplitPane` не являются target-ами этой операции.
+Поэтому nested split drop не должен менять размеры внешних sibling panes, даже
+если у внешней pane и вложенной новой pane совпадает id вроде `end-split`.
+
 Для старого поведения можно явно создать program с `orientation: "auto"`: тогда
 drop использует orientation ближайшего parent `SplitPane`. Фиксированные
 `"horizontal"` / `"vertical"` режимы ограничивают workspace split одной осью.
@@ -616,6 +623,9 @@ drop использует orientation ближайшего parent `SplitPane`. �
 - workspace split после удаления соседней preview-группы: новая group создается
   внутри актуального workspace split tree, а не рядом с конфиговой layout
   границей
+- nested workspace split size locality: при совпадающих pane id во внешнем и
+  вложенном `SplitPane` auto-even sizing меняет только direct owner panes и
+  сохраняет размеры внешних sibling panes
 - DOM-bound editor transfer на Monaco reference host: перенос tab-а и создание
   новой group сохраняют `ExternalPluginHost`/content DOM nodes, живую Monaco
   model и не вызывают `unmount`
@@ -669,6 +679,7 @@ node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspac
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-cross-group-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-split-size-collision-fixture
 node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-monaco-repeated-new-group-fixture
 npm run smoke:drag:dnd2:monaco-preview-close
 ```
