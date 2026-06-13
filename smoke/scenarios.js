@@ -17571,6 +17571,206 @@
         return report;
     }
 
+    async function t4ValueComponentsStateCommandRuntime() {
+        let bus = await ensureSmokeBootstrap();
+        let sliderRef = await getSmokeRuntimeComponent({
+            pluginId: 'Slider',
+            instanceId: 'standSlider'
+        }, 'stand Slider');
+        let progressRef = await getSmokeRuntimeComponent({
+            pluginId: 'ProgressBar',
+            instanceId: 'standProgressBar'
+        }, 'stand ProgressBar');
+        let slider = sliderRef.component;
+        let progressBar = progressRef.component;
+        let sender = bus != null && typeof bus.getSender === 'function'
+            ? bus.getSender()
+            : null;
+
+        if (sender == null || typeof sender.sendMessage !== 'function') {
+            throw new Error('Runtime smoke bus sender not found');
+        }
+
+        function sendComponentCommand(name, target, meta) {
+            return sender.sendMessage({
+                head: 'job',
+                body: {
+                    name: name,
+                    family: 'command',
+                    room: 'workspace.controls',
+                    semantic: 'semantic',
+                    transient: false,
+                    priority: 1,
+                    meta: Object.assign({
+                        target: target
+                    }, meta)
+                }
+            });
+        }
+
+        let sliderTarget = {
+            pluginId: 'Slider',
+            instanceId: 'standSlider'
+        };
+        let progressTarget = {
+            pluginId: 'ProgressBar',
+            instanceId: 'standProgressBar'
+        };
+
+        sendComponentCommand('SLIDER_SET_STATE', sliderTarget, {
+            min: 10,
+            max: 90,
+            step: 10,
+            value: 70,
+            label: 'Runtime opacity',
+            disabled: true
+        });
+
+        await waitFor(function () {
+            let descriptor = typeof slider.getValueDescriptor === 'function'
+                ? slider.getValueDescriptor()
+                : null;
+            let root = slider.getHtml().get();
+            let input = root.querySelector('[data-ym-role="slider-input"]');
+            let label = root.querySelector('[data-ym-role="slider-label"]');
+            let value = root.querySelector('[data-ym-role="slider-value"]');
+            return descriptor != null &&
+                descriptor.min === 10 &&
+                descriptor.max === 90 &&
+                descriptor.step === 10 &&
+                descriptor.value === 70 &&
+                descriptor.label === 'Runtime opacity' &&
+                descriptor.disabled === true &&
+                input instanceof HTMLInputElement &&
+                input.min === '10' &&
+                input.max === '90' &&
+                input.step === '10' &&
+                input.value === '70' &&
+                input.disabled === true &&
+                label instanceof Element &&
+                label.textContent === 'Runtime opacity' &&
+                value instanceof Element &&
+                value.textContent === '70';
+        }, {
+            timeoutMs: 4000,
+            label: 'runtime slider state command'
+        });
+
+        sendComponentCommand('PROGRESS_BAR_SET_STATE', progressTarget, {
+            min: 0,
+            max: 200,
+            value: 125,
+            label: 'Runtime build',
+            indeterminate: true
+        });
+
+        await waitFor(function () {
+            let descriptor = typeof progressBar.getValueDescriptor === 'function'
+                ? progressBar.getValueDescriptor()
+                : null;
+            let root = progressBar.getHtml().get();
+            let label = root.querySelector('[data-ym-role="progress-bar-label"]');
+            return descriptor != null &&
+                descriptor.min === 0 &&
+                descriptor.max === 200 &&
+                descriptor.value === 125 &&
+                descriptor.label === 'Runtime build' &&
+                descriptor.indeterminate === true &&
+                root.getAttribute('data-ym-state-indeterminate') === 'true' &&
+                root.hasAttribute('aria-valuenow') === false &&
+                label instanceof Element &&
+                label.textContent === 'Runtime build';
+        }, {
+            timeoutMs: 4000,
+            label: 'runtime progress bar indeterminate state command'
+        });
+
+        sendComponentCommand('PROGRESS_BAR_SET_STATE', progressTarget, {
+            value: 160,
+            label: 'Runtime build 80%',
+            indeterminate: false
+        });
+
+        await waitFor(function () {
+            let descriptor = typeof progressBar.getValueDescriptor === 'function'
+                ? progressBar.getValueDescriptor()
+                : null;
+            let root = progressBar.getHtml().get();
+            let label = root.querySelector('[data-ym-role="progress-bar-label"]');
+            return descriptor != null &&
+                descriptor.value === 160 &&
+                descriptor.ratio === 0.8 &&
+                descriptor.label === 'Runtime build 80%' &&
+                descriptor.indeterminate === false &&
+                root.getAttribute('data-ym-state-indeterminate') === 'false' &&
+                root.getAttribute('aria-valuenow') === '160' &&
+                root.style.getPropertyValue('--studio-progress-bar-ratio') === '0.8' &&
+                label instanceof Element &&
+                label.textContent === 'Runtime build 80%';
+        }, {
+            timeoutMs: 4000,
+            label: 'runtime progress bar determinate state command'
+        });
+
+        let sliderRoot = slider.getHtml().get();
+        let progressRoot = progressBar.getHtml().get();
+        let sliderInput = sliderRoot.querySelector('[data-ym-role="slider-input"]');
+        let sliderLabel = sliderRoot.querySelector('[data-ym-role="slider-label"]');
+        let sliderValue = sliderRoot.querySelector('[data-ym-role="slider-value"]');
+        let progressLabel = progressRoot.querySelector('[data-ym-role="progress-bar-label"]');
+        let sliderDescriptor = slider.getValueDescriptor();
+        let progressDescriptor = progressBar.getValueDescriptor();
+        let report = {
+            type: 't4-value-components-state-command-runtime',
+            slider: {
+                descriptor: sliderDescriptor,
+                input: sliderInput instanceof HTMLInputElement
+                    ? {
+                        min: sliderInput.min,
+                        max: sliderInput.max,
+                        step: sliderInput.step,
+                        value: sliderInput.value,
+                        disabled: sliderInput.disabled
+                    }
+                    : null,
+                labelText: sliderLabel instanceof Element ? sliderLabel.textContent : null,
+                valueText: sliderValue instanceof Element ? sliderValue.textContent : null
+            },
+            progressBar: {
+                descriptor: progressDescriptor,
+                indeterminateState: progressRoot.getAttribute('data-ym-state-indeterminate'),
+                ariaValueNow: progressRoot.getAttribute('aria-valuenow'),
+                ratioStyle: progressRoot.style.getPropertyValue('--studio-progress-bar-ratio'),
+                labelText: progressLabel instanceof Element ? progressLabel.textContent : null
+            },
+            ok: false
+        };
+
+        report.ok =
+            report.slider.descriptor.min === 10 &&
+            report.slider.descriptor.max === 90 &&
+            report.slider.descriptor.step === 10 &&
+            report.slider.descriptor.value === 70 &&
+            report.slider.descriptor.label === 'Runtime opacity' &&
+            report.slider.descriptor.disabled === true &&
+            report.slider.input != null &&
+            report.slider.input.disabled === true &&
+            report.slider.labelText === 'Runtime opacity' &&
+            report.slider.valueText === '70' &&
+            report.progressBar.descriptor.min === 0 &&
+            report.progressBar.descriptor.max === 200 &&
+            report.progressBar.descriptor.value === 160 &&
+            report.progressBar.descriptor.ratio === 0.8 &&
+            report.progressBar.descriptor.label === 'Runtime build 80%' &&
+            report.progressBar.descriptor.indeterminate === false &&
+            report.progressBar.indeterminateState === 'false' &&
+            report.progressBar.ariaValueNow === '160' &&
+            report.progressBar.ratioStyle === '0.8' &&
+            report.progressBar.labelText === 'Runtime build 80%';
+
+        return report;
+    }
+
 
     let scenarios = {
         't11-public-api': t11PublicApi,
@@ -17594,6 +17794,7 @@
         't4-instruments-frame-operation-notice-command': t4InstrumentsFrameOperationNoticeCommand,
         't4-tree-renderer-runtime': t4TreeRendererRuntime,
         't4-table-renderer-runtime': t4TableRendererRuntime,
+        't4-value-components-state-command-runtime': t4ValueComponentsStateCommandRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
         't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
@@ -17681,6 +17882,7 @@
             't4-instruments-frame-operation-notice-command',
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
+            't4-value-components-state-command-runtime',
             't10-dnd2-file-drop-zone-native-payload',
             't10-dnd2-runtime-file-drop-zone-accumulation',
             't4-tabbedpane-core-api',
