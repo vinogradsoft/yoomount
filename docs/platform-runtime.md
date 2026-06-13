@@ -565,6 +565,16 @@ in external plugin bundles or dev/reference entries under `src/dev/*`; the
 bundled reference entry that imports `src/dev/*` or `src/dev-local.js` must be
 named with the `dev-` prefix.
 
+Build entrypoints are split by intent:
+
+- `npm run build` builds the reusable platform core only (`yoomount` and
+  `queue-worker`) and cleans old `dist` assets before emitting.
+- `npm run build:dev` builds the platform plus explicit dev/reference entries
+  such as `dev-monaco-plugin` and local `dev-local` when that ignored file
+  exists.
+- `npm run dev` serves the same dev/reference target for the local smoke/demo
+  shell.
+
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием
 `t20-external-plugin-authoring-contract`: wrapper намеренно не передает

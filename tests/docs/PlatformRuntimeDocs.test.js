@@ -60,6 +60,9 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("React, ReactDOM, Monaco and");
         expect(contract).toContain("`yoomount` core entry and non-dev `src` modules stay framework-agnostic");
         expect(contract).toContain("named with the `dev-` prefix");
+        expect(contract).toContain("`npm run build` builds the reusable platform core only");
+        expect(contract).toContain("`npm run build:dev` builds the platform plus explicit dev/reference entries");
+        expect(contract).toContain("`npm run dev` serves the same dev/reference target");
         expect(contract).toContain("default `recordableFamilies`");
         expect(contract).toContain("opt-in fact/event");
     });

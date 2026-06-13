@@ -6,6 +6,12 @@ const packageJson = require("../../package.json");
 
 describe("package scripts", () => {
 
+    it("keeps the production build core-only and exposes dev/reference build explicitly", () => {
+        expect(packageJson.scripts["build"]).toBe("webpack --mode production");
+        expect(packageJson.scripts["build:dev"]).toBe("webpack --mode production --env target=dev");
+        expect(packageJson.scripts["dev"]).toBe("webpack serve --mode development --env target=dev");
+    });
+
     it("keeps one DnD acceptance command for component and native file drag", () => {
         expect(packageJson.scripts["smoke:dnd"]).toBe("npm run smoke:drag && npm run smoke:dnd:file");
         expect(packageJson.scripts["smoke:drag"]).toBe("node scripts/run-real-drag-smoke.js --suite dnd-current");
