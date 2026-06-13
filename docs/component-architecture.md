@@ -347,7 +347,8 @@ Current useful root components expose these public API groups:
   `requestSetIndeterminate()`
 - value component authoring helpers: `resolveComponentStateConfig()`,
   `hasStateProperty()`, `normalizeComponentNumber/String/Boolean/Range()`,
-  `normalizeComponentRangeValue()`, `createSparseStateConfig()`
+  `normalizeComponentRangeValue()`, `pickComponentStatePatch()`,
+  `createSparseStateConfig()`
 - `Tree`: `getVisibleNodeDescriptors()`, `getNodeDescriptorById()`,
   `getSelectedNodeDescriptor()`, `setNodeRenderer()`,
   `requestSelectNode()`, `requestToggleNode()`, `requestUpdateNode()`

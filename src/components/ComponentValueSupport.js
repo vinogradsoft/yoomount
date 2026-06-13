@@ -9,6 +9,25 @@ export function resolveComponentStateConfig(input = null) {
     return input != null && typeof input === "object" ? input : null;
 }
 
+export function pickComponentStatePatch(source = null, fields = []) {
+    if (source == null || typeof source !== "object" || Array.isArray(source) || !Array.isArray(fields)) {
+        return null;
+    }
+
+    let patch = {};
+    for (let i = 0; i < fields.length; i++) {
+        let field = fields[i];
+        if (typeof field !== "string" || field.length < 1) {
+            continue;
+        }
+        if (hasStateProperty(source, field)) {
+            patch[field] = source[field];
+        }
+    }
+
+    return Object.keys(patch).length > 0 ? patch : null;
+}
+
 export function normalizeComponentNumber(value, fallback = 0) {
     let number = typeof value === "number" ? value : Number(value);
     return Number.isFinite(number) ? number : fallback;

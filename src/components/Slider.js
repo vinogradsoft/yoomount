@@ -1,5 +1,8 @@
 import Container from "./Container";
-import {resolveComponentStateConfig} from "./ComponentValueSupport";
+import {
+    pickComponentStatePatch,
+    resolveComponentStateConfig
+} from "./ComponentValueSupport";
 import PropertyEvent from "./event/PropertyEvent";
 import SliderUI from "./ui/SliderUI";
 import SliderModel, {
@@ -12,23 +15,10 @@ import {
     SLIDER_SET_VALUE
 } from "./SliderIntentNames";
 
-function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
-}
+const SLIDER_STATE_FIELDS = ["min", "max", "step", "value", "label", "disabled"];
 
 function resolveSliderStatePatch(state = null) {
-    if (state == null || typeof state !== "object" || Array.isArray(state)) {
-        return null;
-    }
-
-    let patch = {};
-    ["min", "max", "step", "value", "label", "disabled"].forEach((key) => {
-        if (hasOwn(state, key)) {
-            patch[key] = state[key];
-        }
-    });
-
-    return Object.keys(patch).length > 0 ? patch : null;
+    return pickComponentStatePatch(state, SLIDER_STATE_FIELDS);
 }
 
 export default class Slider extends Container {
@@ -108,17 +98,7 @@ export default class Slider extends Container {
     }
 
     requestSetRange(range = {}) {
-        let patch = {};
-        if (hasOwn(range, "min")) {
-            patch.min = range.min;
-        }
-        if (hasOwn(range, "max")) {
-            patch.max = range.max;
-        }
-        if (hasOwn(range, "step")) {
-            patch.step = range.step;
-        }
-        return this.requestSetState(patch);
+        return this.requestSetState(pickComponentStatePatch(range, ["min", "max", "step"]));
     }
 
     setLabel(label) {

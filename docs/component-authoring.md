@@ -74,6 +74,7 @@ import {
     createSparseStateConfig,
     hasStateProperty,
     normalizeComponentRangeValue,
+    pickComponentStatePatch,
     resolveComponentStateConfig
 } from ".../public/components";
 ```
@@ -83,6 +84,8 @@ import {
 - `resolveComponentStateConfig(input)` принимает и `{state: {...}}`, и прямой
   state object из constructor/buildFromEnvironment
 - `hasStateProperty(state, key)` корректно видит `0`, `false` и пустую строку
+- `pickComponentStatePatch(state, fields)` собирает whitelist patch для
+  `SET_STATE`/transport adapter без truthy-проверок и лишних полей
 - `normalizeComponentNumber/String/Boolean/Range/RangeValue` задают единый
   способ нормализации простых values
 - `createSparseStateConfig(model, fields)` помогает сохранять только отличия от
@@ -91,6 +94,21 @@ import {
 Helper-ы не заменяют model/root API. Компонент все равно должен иметь свои
 доменные методы (`setValue`, `requestSetValue`, `getValueDescriptor`) и свои
 имена событий/команд.
+
+Минимальный рецепт для своего value-control:
+
+- model хранит canonical state и нормализует его через `ComponentValueSupport`
+- root принимает config через `resolveComponentStateConfig(data)` и
+  `buildFromEnvironment()`
+- root отдает `getValueDescriptor()` и локальные mutators: `setValue()`,
+  `setRange()`, `setLabel()` или их предметные аналоги
+- root request helpers (`requestSetValue()`, `requestSetState()`) отправляют
+  semantic command с `meta.target` через runtime helper, а без sender вызывают
+  тот же локальный root API
+- `SET_STATE` принимает только whitelisted поля через
+  `pickComponentStatePatch(state, fields)`
+- template держит стабильные роли для input/value projection; DOM не становится
+  canonical state
 
 ## 3. Root API говорит доменными словами
 

@@ -9,6 +9,7 @@ export {
     normalizeComponentRange,
     normalizeComponentRangeValue,
     normalizeComponentString,
+    pickComponentStatePatch,
     resolveComponentStateConfig
 } from "../components/ComponentValueSupport";
 export {default as DataManager} from "../components/DataManager";

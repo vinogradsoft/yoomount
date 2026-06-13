@@ -1,28 +1,19 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
+    hasStateProperty,
+    pickComponentStatePatch
+} from "../ComponentValueSupport";
+import {
     PROGRESS_BAR_SET_INDETERMINATE,
     PROGRESS_BAR_SET_STATE,
     PROGRESS_BAR_SET_VALUE,
     resolveProgressBarIntentDescriptor
 } from "../ProgressBarIntentNames";
 
-function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
-}
+const PROGRESS_BAR_STATE_FIELDS = ["min", "max", "value", "label", "indeterminate"];
 
 function resolveProgressBarStatePatch(payload = null) {
-    if (payload == null || typeof payload !== "object" || Array.isArray(payload)) {
-        return null;
-    }
-
-    let patch = {};
-    ["min", "max", "value", "label", "indeterminate"].forEach((key) => {
-        if (hasOwn(payload, key)) {
-            patch[key] = payload[key];
-        }
-    });
-
-    return Object.keys(patch).length > 0 ? patch : null;
+    return pickComponentStatePatch(payload, PROGRESS_BAR_STATE_FIELDS);
 }
 
 export default class ProgressBarTransportAdapter extends ComponentTransportAdapter {
@@ -51,7 +42,7 @@ export default class ProgressBarTransportAdapter extends ComponentTransportAdapt
 
     acceptSetValue(event) {
         let payload = this.resolveIntentMeta(event);
-        if (!hasOwn(payload, "value")) {
+        if (!hasStateProperty(payload, "value")) {
             return false;
         }
 
@@ -63,7 +54,7 @@ export default class ProgressBarTransportAdapter extends ComponentTransportAdapt
 
     acceptSetIndeterminate(event) {
         let payload = this.resolveIntentMeta(event);
-        if (!hasOwn(payload, "indeterminate")) {
+        if (!hasStateProperty(payload, "indeterminate")) {
             return false;
         }
 

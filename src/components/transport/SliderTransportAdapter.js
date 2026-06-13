@@ -1,27 +1,18 @@
 import ComponentTransportAdapter from "./ComponentTransportAdapter";
 import {
+    hasStateProperty,
+    pickComponentStatePatch
+} from "../ComponentValueSupport";
+import {
     resolveSliderIntentDescriptor,
     SLIDER_SET_STATE,
     SLIDER_SET_VALUE
 } from "../SliderIntentNames";
 
-function hasOwn(object, key) {
-    return object != null && Object.prototype.hasOwnProperty.call(object, key);
-}
+const SLIDER_STATE_FIELDS = ["min", "max", "step", "value", "label", "disabled"];
 
 function resolveSliderStatePatch(payload = null) {
-    if (payload == null || typeof payload !== "object" || Array.isArray(payload)) {
-        return null;
-    }
-
-    let patch = {};
-    ["min", "max", "step", "value", "label", "disabled"].forEach((key) => {
-        if (hasOwn(payload, key)) {
-            patch[key] = payload[key];
-        }
-    });
-
-    return Object.keys(patch).length > 0 ? patch : null;
+    return pickComponentStatePatch(payload, SLIDER_STATE_FIELDS);
 }
 
 export default class SliderTransportAdapter extends ComponentTransportAdapter {
@@ -48,7 +39,7 @@ export default class SliderTransportAdapter extends ComponentTransportAdapter {
 
     acceptSetValue(event) {
         let payload = this.resolveIntentMeta(event);
-        if (!hasOwn(payload, "value")) {
+        if (!hasStateProperty(payload, "value")) {
             return false;
         }
 

@@ -8,6 +8,7 @@ import {
     normalizeComponentRange,
     normalizeComponentRangeValue,
     normalizeComponentString,
+    pickComponentStatePatch,
     resolveComponentStateConfig
 } from "../../src/components/ComponentValueSupport.js";
 
@@ -40,6 +41,30 @@ describe("ComponentValueSupport", () => {
         expect(hasStateProperty(state, "label")).toBe(true);
         expect(hasStateProperty(state, "enabled")).toBe(true);
         expect(hasStateProperty(state, "missing")).toBe(false);
+    });
+
+    it("picks explicit state patch fields without truthy checks", () => {
+        expect(pickComponentStatePatch({
+            min: 0,
+            value: 0,
+            label: "",
+            disabled: false,
+            ignored: "x"
+        }, ["min", "value", "label", "disabled"])).toEqual({
+            min: 0,
+            value: 0,
+            label: "",
+            disabled: false
+        });
+
+        expect(pickComponentStatePatch({
+            ignored: "x"
+        }, ["value"])).toBeNull();
+        expect(pickComponentStatePatch(null, ["value"])).toBeNull();
+        expect(pickComponentStatePatch([], ["value"])).toBeNull();
+        expect(pickComponentStatePatch({
+            value: 1
+        }, null)).toBeNull();
     });
 
     it("normalizes primitive value inputs", () => {

@@ -140,6 +140,13 @@ describe("public runtime command API", () => {
         expect(api.components.normalizeListDisplayMode("unknown")).toBe("list");
         expect(typeof api.components.resolveComponentStateConfig).toBe("function");
         expect(typeof api.components.createSparseStateConfig).toBe("function");
+        expect(api.components.pickComponentStatePatch({
+            value: 0,
+            disabled: false
+        }, ["value", "disabled"])).toEqual({
+            value: 0,
+            disabled: false
+        });
         expect(api.components.normalizeComponentRangeValue(150, {
             min: 0,
             max: 100
