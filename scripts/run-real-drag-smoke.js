@@ -13,7 +13,7 @@ function parseArgs(argv) {
     let args = {
         chromePath: process.env.CHROME_BIN || 'google-chrome',
         scenario: null,
-        suite: 'dnd2-current'
+        suite: 'dnd-current'
     };
 
     for (let i = 0; i < argv.length; i++) {
@@ -475,22 +475,22 @@ function dispatchMouse(client, type, x, y, extra = {}) {
     }, extra));
 }
 
-const DND2_SCENARIO_CONTRACTS = {
-    't10-real-dnd2-palettes-reorder-fixture': {
+const DND_SCENARIO_CONTRACTS = {
+    't10-real-dnd-palettes-reorder-fixture': {
         expectedLabels: ['Palette 5', 'Palette 1', 'Palette 2', 'Palette 3', 'Palette 4'],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-palettes-reject-then-reorder-fixture': {
+    't10-real-dnd-palettes-reject-then-reorder-fixture': {
         expectedLabels: ['Palette 1', 'Palette 2', 'Palette 5', 'Palette 3', 'Palette 4'],
         expectedPreviewIndex: 2,
         expectForbiddenPreviewRecovery: true
     },
-    't10-real-dnd2-palettes-reject-end-then-reorder-fixture': {
+    't10-real-dnd-palettes-reject-end-then-reorder-fixture': {
         expectedLabels: ['Palette 2', 'Palette 3', 'Palette 4', 'Palette 1', 'Palette 5'],
         expectedPreviewIndex: 3,
         expectForbiddenPreviewRecovery: true
     },
-    't10-real-dnd2-palettes-transfer-fixture': {
+    't10-real-dnd-palettes-transfer-fixture': {
         expectedLabels: [
             'source:Palette 1',
             'source:Palette 2',
@@ -502,33 +502,33 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-dock-area-transfer-fixture': {
+    't10-real-dnd-dock-area-transfer-fixture': {
         expectedLabels: ['left:Instruments', 'left:Palettes'],
         expectedPreviewIndex: 1
     },
-    't10-real-dnd2-dock-area-empty-transfer-fixture': {
+    't10-real-dnd-dock-area-empty-transfer-fixture': {
         expectedLabels: ['left:Palettes'],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-dock-area-empty-right-transfer-fixture': {
+    't10-real-dnd-dock-area-empty-right-transfer-fixture': {
         expectedLabels: ['right:Palettes'],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-horizontal-strip-reorder-fixture': {
+    't10-real-dnd-horizontal-strip-reorder-fixture': {
         expectedLabels: ['Echo', 'Alpha', 'Bravo', 'Charlie', 'Delta'],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': {
+    't10-real-dnd-horizontal-strip-reject-then-reorder-fixture': {
         expectedLabels: ['Alpha', 'Bravo', 'Echo', 'Charlie', 'Delta'],
         expectedPreviewIndex: 2,
         expectForbiddenPreviewRecovery: true
     },
-    't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': {
+    't10-real-dnd-horizontal-strip-reject-end-then-reorder-fixture': {
         expectedLabels: ['Bravo', 'Charlie', 'Delta', 'Alpha', 'Echo'],
         expectedPreviewIndex: 3,
         expectForbiddenPreviewRecovery: true
     },
-    't10-real-dnd2-horizontal-strip-transfer-fixture': {
+    't10-real-dnd-horizontal-strip-transfer-fixture': {
         expectedLabels: [
             'source:Alpha',
             'source:Bravo',
@@ -540,7 +540,7 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-horizontal-strip-empty-transfer-fixture': {
+    't10-real-dnd-horizontal-strip-empty-transfer-fixture': {
         expectedLabels: [
             'source:Alpha',
             'source:Bravo',
@@ -550,11 +550,11 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-tab-reorder-fixture': {
+    't10-real-dnd-tab-reorder-fixture': {
         expectedLabels: ['Tab 3', 'Tab 1', 'Tab 2'],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-tab-group-transfer-fixture': {
+    't10-real-dnd-tab-group-transfer-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'preview:Alpha',
@@ -562,7 +562,7 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 0
     },
-    't10-real-dnd2-tab-group-overflow-transfer-fixture': {
+    't10-real-dnd-tab-group-overflow-transfer-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'preview:Target 1',
@@ -580,7 +580,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 5,
         expectTabGroupOverflowAnchor: true
     },
-    't10-real-dnd2-tab-new-group-transfer-fixture': {
+    't10-real-dnd-tab-new-group-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
             'left:Bravo',
@@ -589,7 +589,7 @@ const DND2_SCENARIO_CONTRACTS = {
         ],
         expectedPreviewIndex: 1
     },
-    't10-real-dnd2-tab-nested-group-transfer-fixture': {
+    't10-real-dnd-tab-nested-group-transfer-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'lower:Alpha',
@@ -600,7 +600,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedGroupTransferIntegrity: true
     },
-    't10-real-dnd2-tab-dnd-created-nested-group-transfer-fixture': {
+    't10-real-dnd-tab-dnd-created-nested-group-transfer-fixture': {
         expectedLabels: [
             'workspace:Charlie',
             'lower:Alpha',
@@ -611,7 +611,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedGroupTransferIntegrity: true
     },
-    't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': {
+    't10-real-dnd-tab-runtime-dnd-created-nested-group-transfer-fixture': {
         expectedLabels: [
             'workspace:Runtime Charlie',
             'lower:Runtime Alpha',
@@ -622,7 +622,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectSingleOverflowTriggerPerGroup: true
     },
-    't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': {
+    't10-real-dnd-tab-runtime-dnd-created-nested-group-roundtrip-fixture': {
         expectedLabels: [
             'workspace:Runtime Charlie',
             'workspace:Runtime Alpha',
@@ -633,7 +633,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectSingleOverflowTriggerPerGroup: true
     },
-    't10-real-dnd2-tab-nested-workspace-split-drop-fixture': {
+    't10-real-dnd-tab-nested-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'lower:Alpha',
@@ -644,7 +644,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedGroupTransferIntegrity: true
     },
-    't10-real-dnd2-tab-nested-workspace-split-roundtrip-fixture': {
+    't10-real-dnd-tab-nested-workspace-split-roundtrip-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'lower:Alpha',
@@ -655,7 +655,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedVerticalSplitRoundtripIntegrity: true
     },
-    't10-real-dnd2-tab-nested-workspace-split-size-collision-fixture': {
+    't10-real-dnd-tab-nested-workspace-split-size-collision-fixture': {
         expectedLabels: [
             'source:Markdown',
             'target:Preview',
@@ -666,7 +666,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['start', 'end', 'end-split'],
         expectNestedSplitSizeCollisionIntegrity: true
     },
-    't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': {
+    't10-real-dnd-tab-nested-workspace-horizontal-split-drop-fixture': {
         expectedLabels: [
             'workspace:Charlie',
             'right:Bravo',
@@ -678,7 +678,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNestedGroupTransferIntegrity: true,
         expectNestedHorizontalSplitIntegrity: true
     },
-    't10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture': {
+    't10-real-dnd-tab-nested-workspace-mixed-transfer-fixture': {
         expectedLabels: [
             'workspace:Charlie',
             'right:Bravo',
@@ -689,7 +689,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedMixedTransferIntegrity: true
     },
-    't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': {
+    't10-real-dnd-tab-nested-workspace-horizontal-split-roundtrip-fixture': {
         expectedLabels: [
             'workspace:Charlie',
             'workspace:Bravo',
@@ -700,7 +700,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedHorizontalSplitRoundtripIntegrity: true
     },
-    't10-real-dnd2-tab-workspace-split-drop-fixture': {
+    't10-real-dnd-tab-workspace-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'workspace-split:Alpha',
@@ -709,7 +709,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0,
         expectedPaneIds: ['workspace', 'workspace-split', 'preview']
     },
-    't10-real-dnd2-tab-workspace-shield-split-drop-fixture': {
+    't10-real-dnd-tab-workspace-shield-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'workspace-split:Alpha',
@@ -719,7 +719,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'workspace-split', 'preview'],
         expectWorkspaceShield: true
     },
-    't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': {
+    't10-real-dnd-tab-workspace-vertical-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'workspace-split:Alpha',
@@ -728,7 +728,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0,
         expectedPaneIds: ['workspace', 'workspace-split', 'preview']
     },
-    't10-real-dnd2-tab-workspace-vertical-split-transfer-fixture': {
+    't10-real-dnd-tab-workspace-vertical-split-transfer-fixture': {
         expectedLabels: [
             'workspace-split:Alpha',
             'workspace-split:Bravo',
@@ -738,7 +738,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace-split', 'preview'],
         expectWorkspaceParentRemoved: true
     },
-    't10-real-dnd2-tab-workspace-cross-group-split-drop-fixture': {
+    't10-real-dnd-tab-workspace-cross-group-split-drop-fixture': {
         expectedLabels: [
             'workspace:Bravo',
             'preview:Preview',
@@ -747,7 +747,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPreviewIndex: 0,
         expectedPaneIds: ['workspace', 'preview', 'preview-split']
     },
-    't10-real-dnd2-tab-new-group-sequential-transfer-fixture': {
+    't10-real-dnd-tab-new-group-sequential-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
             'left:Bravo',
@@ -758,7 +758,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'preview'],
         expectSequentialNewGroupTransferIntegrity: true
     },
-    't10-real-dnd2-tab-split-clone-transfer-fixture': {
+    't10-real-dnd-tab-split-clone-transfer-fixture': {
         expectedLabels: [
             'workspace:Alpha',
             'workspace:Bravo',
@@ -769,7 +769,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectSplitCloneHostIntegrity: true
     },
-    't10-real-dnd2-tab-duplicate-split-clone-transfer-fixture': {
+    't10-real-dnd-tab-duplicate-split-clone-transfer-fixture': {
         expectedLabels: [
             'workspace:Alpha',
             'workspace:Bravo',
@@ -780,7 +780,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectDuplicateSplitCloneHostIntegrity: true
     },
-    't10-real-dnd2-tab-split-clone-non-empty-source-transfer-fixture': {
+    't10-real-dnd-tab-split-clone-non-empty-source-transfer-fixture': {
         expectedLabels: [
             'workspace:Alpha',
             'workspace:Bravo',
@@ -792,7 +792,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'workspace-split', 'preview'],
         expectSplitCloneNonEmptySourceIntegrity: true
     },
-    't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': {
+    't10-real-dnd-tab-split-clone-transfer-then-new-group-fixture': {
         expectedLabels: [
             'left:Bravo',
             'left-split:Alpha',
@@ -803,7 +803,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'left-split', 'workspace', 'preview'],
         expectSplitCloneRoundtripNewGroupIntegrity: true
     },
-    't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': {
+    't10-real-dnd-monaco-split-clone-transfer-then-new-group-fixture': {
         expectedLabels: [
             'left:Bravo',
             'left-split:Markdown',
@@ -816,7 +816,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectMonacoSplitCloneRoundtripNewGroupIntegrity: true,
         expectNoUnexpectedRuntimeExceptions: true
     },
-    't10-real-dnd2-monaco-repeated-new-group-fixture': {
+    't10-real-dnd-monaco-repeated-new-group-fixture': {
         expectedLabels: [
             'start:Bravo',
             'start-split-split:Markdown',
@@ -828,7 +828,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectMonacoRepeatedNewGroupIntegrity: true,
         expectNoUnexpectedRuntimeExceptions: true
     },
-    't10-real-dnd2-monaco-repeated-new-group-after-preview-close-fixture': {
+    't10-real-dnd-monaco-repeated-new-group-after-preview-close-fixture': {
         expectedLabels: [
             'start:Bravo',
             'start-split-split:Markdown'
@@ -839,7 +839,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectMonacoRepeatedPreviewRemoved: true,
         expectNoUnexpectedRuntimeExceptions: true
     },
-    't10-real-dnd2-tab-return-split-clone-to-source-fixture': {
+    't10-real-dnd-tab-return-split-clone-to-source-fixture': {
         expectedLabels: [
             'workspace:ctx-alpha:Alpha',
             'workspace:ctx-bravo:Bravo',
@@ -849,7 +849,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectReturnSplitCloneCloseIntegrity: true
     },
-    't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': {
+    't10-real-dnd-tab-original-to-split-clone-duplicate-fixture': {
         expectedLabels: [
             'workspace:ctx-bravo:Bravo',
             'preview:ctx-alpha-split:Alpha',
@@ -859,7 +859,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectOriginalToSplitCloneCloseIntegrity: true
     },
-    't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': {
+    't10-real-dnd-tab-original-only-to-split-clone-duplicate-fixture': {
         expectedLabels: [
             'preview:ctx-alpha-split:Alpha',
             'preview:ctx-preview:Preview'
@@ -869,7 +869,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectWorkspaceParentRemoved: true,
         expectOriginalToSplitCloneRemoveSourceIntegrity: true
     },
-    't10-real-dnd2-tab-empty-middle-group-transfer-fixture': {
+    't10-real-dnd-tab-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
             'left:Alpha',
@@ -880,7 +880,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectWorkspaceParentRemoved: true,
         expectPaneParentIntegrity: true
     },
-    't10-real-dnd2-tab-non-empty-middle-group-transfer-fixture': {
+    't10-real-dnd-tab-non-empty-middle-group-transfer-fixture': {
         expectedLabels: [
             'left:Left',
             'left:Alpha',
@@ -891,7 +891,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'workspace', 'preview'],
         expectNonEmptySourceTransferIntegrity: true
     },
-    't10-real-dnd2-tab-empty-target-group-transfer-fixture': {
+    't10-real-dnd-tab-empty-target-group-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
             'workspace:Bravo',
@@ -901,7 +901,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['left', 'workspace', 'preview'],
         expectNonEmptySourceTransferIntegrity: true
     },
-    't10-real-dnd2-tab-emptied-target-group-transfer-fixture': {
+    't10-real-dnd-tab-emptied-target-group-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
             'workspace:Bravo',
@@ -912,7 +912,7 @@ const DND2_SCENARIO_CONTRACTS = {
         expectNonEmptySourceTransferIntegrity: true,
         expectEmptiedTargetTransferIntegrity: true
     },
-    't10-real-dnd2-tab-last-source-to-emptied-target-group-transfer-fixture': {
+    't10-real-dnd-tab-last-source-to-emptied-target-group-transfer-fixture': {
         expectedLabels: [
             'left:Alpha',
             'preview:Preview'
@@ -924,174 +924,174 @@ const DND2_SCENARIO_CONTRACTS = {
 };
 
 const REAL_DRAG_SUITES = {
-    'dnd2-current': Object.keys(DND2_SCENARIO_CONTRACTS)
+    'dnd-current': Object.keys(DND_SCENARIO_CONTRACTS)
 };
 
-REAL_DRAG_SUITES.dnd2 = REAL_DRAG_SUITES['dnd2-current'];
+REAL_DRAG_SUITES.dnd = REAL_DRAG_SUITES['dnd-current'];
 
-function getDnd2ScenarioContract(scenario) {
-    return Object.prototype.hasOwnProperty.call(DND2_SCENARIO_CONTRACTS, scenario)
-        ? DND2_SCENARIO_CONTRACTS[scenario]
+function getDndScenarioContract(scenario) {
+    return Object.prototype.hasOwnProperty.call(DND_SCENARIO_CONTRACTS, scenario)
+        ? DND_SCENARIO_CONTRACTS[scenario]
         : null;
 }
 
-function isDnd2Scenario(scenario) {
-    return getDnd2ScenarioContract(scenario) != null;
+function isDndScenario(scenario) {
+    return getDndScenarioContract(scenario) != null;
 }
 
-function getDnd2ExpectedLabels(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function getDndExpectedLabels(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && Array.isArray(contract.expectedLabels)
         ? contract.expectedLabels
         : [];
 }
 
-function getDnd2ExpectedPreviewIndex(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function getDndExpectedPreviewIndex(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && Number.isInteger(contract.expectedPreviewIndex)
         ? contract.expectedPreviewIndex
         : 0;
 }
 
-function expectsDnd2ForbiddenPreviewRecovery(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndForbiddenPreviewRecovery(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectForbiddenPreviewRecovery === true;
 }
 
-function expectsDnd2TabGroupOverflowAnchor(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndTabGroupOverflowAnchor(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectTabGroupOverflowAnchor === true;
 }
 
-function getDnd2ExpectedPaneIds(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function getDndExpectedPaneIds(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && Array.isArray(contract.expectedPaneIds)
         ? contract.expectedPaneIds
         : null;
 }
 
-function expectsDnd2WorkspaceParentRemoved(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndWorkspaceParentRemoved(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectWorkspaceParentRemoved === true;
 }
 
-function expectsDnd2PaneParentIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndPaneParentIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectPaneParentIntegrity === true;
 }
 
-function expectsDnd2NestedGroupTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedGroupTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedGroupTransferIntegrity === true;
 }
 
-function expectsDnd2NestedHorizontalSplitIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedHorizontalSplitIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedHorizontalSplitIntegrity === true;
 }
 
-function expectsDnd2NestedVerticalSplitRoundtripIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedVerticalSplitRoundtripIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedVerticalSplitRoundtripIntegrity === true;
 }
 
-function expectsDnd2NestedSplitSizeCollisionIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedSplitSizeCollisionIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedSplitSizeCollisionIntegrity === true;
 }
 
-function expectsDnd2NestedMixedTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedMixedTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedMixedTransferIntegrity === true;
 }
 
-function expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNestedHorizontalSplitRoundtripIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNestedHorizontalSplitRoundtripIntegrity === true;
 }
 
-function expectsDnd2SingleOverflowTriggerPerGroup(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndSingleOverflowTriggerPerGroup(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectSingleOverflowTriggerPerGroup === true;
 }
 
-function expectsDnd2NonEmptySourceTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndNonEmptySourceTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNonEmptySourceTransferIntegrity === true;
 }
 
-function expectsDnd2EmptiedTargetTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndEmptiedTargetTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectEmptiedTargetTransferIntegrity === true;
 }
 
-function expectsDnd2LastSourceEmptiedTargetTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndLastSourceEmptiedTargetTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectLastSourceEmptiedTargetTransferIntegrity === true;
 }
 
-function expectsDnd2SequentialNewGroupTransferIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndSequentialNewGroupTransferIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectSequentialNewGroupTransferIntegrity === true;
 }
 
-function expectsDnd2SplitCloneHostIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndSplitCloneHostIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneHostIntegrity === true;
 }
 
-function expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndDuplicateSplitCloneHostIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectDuplicateSplitCloneHostIntegrity === true;
 }
 
-function expectsDnd2SplitCloneNonEmptySourceIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndSplitCloneNonEmptySourceIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneNonEmptySourceIntegrity === true;
 }
 
-function expectsDnd2SplitCloneRoundtripNewGroupIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndSplitCloneRoundtripNewGroupIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectSplitCloneRoundtripNewGroupIntegrity === true;
 }
 
-function expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndMonacoSplitCloneRoundtripNewGroupIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectMonacoSplitCloneRoundtripNewGroupIntegrity === true;
 }
 
-function expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndMonacoRepeatedNewGroupIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectMonacoRepeatedNewGroupIntegrity === true;
 }
 
-function expectsDnd2MonacoRepeatedPreviewRemoved(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndMonacoRepeatedPreviewRemoved(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectMonacoRepeatedPreviewRemoved === true;
 }
 
 function expectsNoUnexpectedRuntimeExceptions(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectNoUnexpectedRuntimeExceptions === true;
 }
 
-function expectsDnd2WorkspaceShield(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndWorkspaceShield(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectWorkspaceShield === true;
 }
 
-function expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndReturnSplitCloneCloseIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectReturnSplitCloneCloseIntegrity === true;
 }
 
-function expectsDnd2OriginalToSplitCloneCloseIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndOriginalToSplitCloneCloseIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectOriginalToSplitCloneCloseIntegrity === true;
 }
 
-function expectsDnd2OriginalToSplitCloneRemoveSourceIntegrity(scenario) {
-    let contract = getDnd2ScenarioContract(scenario);
+function expectsDndOriginalToSplitCloneRemoveSourceIntegrity(scenario) {
+    let contract = getDndScenarioContract(scenario);
     return contract != null && contract.expectOriginalToSplitCloneRemoveSourceIntegrity === true;
 }
 
@@ -1124,7 +1124,7 @@ function isStartReportReady(scenario, report) {
     if (report == null || report.body == null || report.body.active !== true) {
         return false;
     }
-    if (!isDnd2Scenario(scenario)) {
+    if (!isDndScenario(scenario)) {
         return true;
     }
     return report.overlay != null && report.overlay.visible === true;
@@ -1135,8 +1135,8 @@ function isFinalReportReady(scenario, report) {
         return false;
     }
 
-    if (isDnd2Scenario(scenario)) {
-        return labelsEqual(report.labels, getDnd2ExpectedLabels(scenario)) &&
+    if (isDndScenario(scenario)) {
+        return labelsEqual(report.labels, getDndExpectedLabels(scenario)) &&
             report.body != null &&
             report.body.active === false &&
             report.overlay != null &&
@@ -1151,7 +1151,7 @@ function isStepFinalReportReady(scenario, report, isFinalStep) {
         return isFinalReportReady(scenario, report);
     }
 
-    if (report == null || !isDnd2Scenario(scenario)) {
+    if (report == null || !isDndScenario(scenario)) {
         return false;
     }
 
@@ -1176,9 +1176,9 @@ function isSuccessfulResult(scenario, result) {
         return false;
     }
 
-    if (isDnd2Scenario(scenario)) {
+    if (isDndScenario(scenario)) {
         let forbidden = report.extraReports != null ? report.extraReports.forbidden : null;
-        let forbiddenOk = !expectsDnd2ForbiddenPreviewRecovery(scenario) ||
+        let forbiddenOk = !expectsDndForbiddenPreviewRecovery(scenario) ||
             (forbidden != null &&
                 forbidden.body != null &&
                 forbidden.body.accept === false &&
@@ -1186,28 +1186,28 @@ function isSuccessfulResult(scenario, result) {
                 forbidden.overlay != null &&
                 forbidden.overlay.reject === true &&
                 forbidden.previewIndex === null);
-        let tabGroupOverflowAnchorOk = !expectsDnd2TabGroupOverflowAnchor(scenario) ||
+        let tabGroupOverflowAnchorOk = !expectsDndTabGroupOverflowAnchor(scenario) ||
             report.afterDrop.tabGroupOverflowAnchorOk === true;
-        let expectedPaneIds = getDnd2ExpectedPaneIds(scenario);
+        let expectedPaneIds = getDndExpectedPaneIds(scenario);
         let paneIdsOk = expectedPaneIds == null ||
             labelsEqual(report.afterDrop.paneIds, expectedPaneIds);
-        let workspaceRemovedOk = !expectsDnd2WorkspaceParentRemoved(scenario) ||
+        let workspaceRemovedOk = !expectsDndWorkspaceParentRemoved(scenario) ||
             report.afterDrop.workspaceParentRemoved === true;
-        let paneParentIntegrityOk = !expectsDnd2PaneParentIntegrity(scenario) ||
+        let paneParentIntegrityOk = !expectsDndPaneParentIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
                 report.afterDrop.previewParentOk === true);
-        let nestedGroupTransferIntegrityOk = !expectsDnd2NestedGroupTransferIntegrity(scenario) ||
+        let nestedGroupTransferIntegrityOk = !expectsDndNestedGroupTransferIntegrity(scenario) ||
             (report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.lowerParentOk === true &&
                 report.afterDrop.previewParentOk === true);
-        let nestedHorizontalSplitIntegrityOk = !expectsDnd2NestedHorizontalSplitIntegrity(scenario) ||
+        let nestedHorizontalSplitIntegrityOk = !expectsDndNestedHorizontalSplitIntegrity(scenario) ||
             (report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.rightParentOk === true &&
                 report.afterDrop.lowerParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
                 report.afterDrop.horizontalSplitCreated === true &&
                 report.afterDrop.horizontalSplitOrientation === 'horizontal');
-        let nestedVerticalSplitRoundtripIntegrityOk = !expectsDnd2NestedVerticalSplitRoundtripIntegrity(scenario) ||
+        let nestedVerticalSplitRoundtripIntegrityOk = !expectsDndNestedVerticalSplitRoundtripIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1230,7 +1230,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.lowerSplitRemoved === true &&
                 report.afterDrop.lowerSplitCreated === false &&
                 report.afterDrop.nestedVerticalRoundtripCompletedSteps === 2);
-        let nestedSplitSizeCollisionIntegrityOk = !expectsDnd2NestedSplitSizeCollisionIntegrity(scenario) ||
+        let nestedSplitSizeCollisionIntegrityOk = !expectsDndNestedSplitSizeCollisionIntegrity(scenario) ||
             (report.afterDrop.outerPaneSizesPreserved === true &&
                 report.afterDrop.nestedSplitCreated === true &&
                 report.afterDrop.nestedSplitOrientation === 'vertical' &&
@@ -1239,7 +1239,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.targetParentOk === true &&
                 report.afterDrop.movedParentOk === true &&
                 report.afterDrop.siblingParentOk === true);
-        let nestedMixedTransferIntegrityOk = !expectsDnd2NestedMixedTransferIntegrity(scenario) ||
+        let nestedMixedTransferIntegrityOk = !expectsDndNestedMixedTransferIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1265,7 +1265,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.verticalSplitRemoved === true &&
                 report.afterDrop.rootWorkspaceIsHorizontalSplit === true &&
                 report.afterDrop.nestedMixedTransferCompletedSteps === 2);
-        let nestedHorizontalSplitRoundtripIntegrityOk = !expectsDnd2NestedHorizontalSplitRoundtripIntegrity(scenario) ||
+        let nestedHorizontalSplitRoundtripIntegrityOk = !expectsDndNestedHorizontalSplitRoundtripIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1288,10 +1288,10 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.horizontalSplitRemoved === true &&
                 report.afterDrop.horizontalSplitCreated === false &&
                 report.afterDrop.nestedHorizontalRoundtripCompletedSteps === 2);
-        let singleOverflowTriggerPerGroupOk = !expectsDnd2SingleOverflowTriggerPerGroup(scenario) ||
+        let singleOverflowTriggerPerGroupOk = !expectsDndSingleOverflowTriggerPerGroup(scenario) ||
             (Number.isInteger(report.afterDrop.maxOverflowTriggerCount) &&
                 report.afterDrop.maxOverflowTriggerCount <= 1);
-        let nonEmptySourceTransferIntegrityOk = !expectsDnd2NonEmptySourceTransferIntegrity(scenario) ||
+        let nonEmptySourceTransferIntegrityOk = !expectsDndNonEmptySourceTransferIntegrity(scenario) ||
             (report.afterDrop.leftParentOk === true &&
                 report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1306,13 +1306,13 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.movedContentRemoveCount === 0 &&
                 report.afterDrop.movedHostInsertCount === 0 &&
                 report.afterDrop.movedHostRemoveCount === 0);
-        let emptiedTargetTransferIntegrityOk = !expectsDnd2EmptiedTargetTransferIntegrity(scenario) ||
+        let emptiedTargetTransferIntegrityOk = !expectsDndEmptiedTargetTransferIntegrity(scenario) ||
             (report.afterDrop.targetClosedBeforeDrag === true &&
                 report.afterDrop.targetEmptyBeforeDrag === true &&
                 report.afterDrop.targetParentAfterClose === true &&
                 report.afterDrop.leftAnchorParentAfterClose === true &&
                 report.afterDrop.leftAnchorStillInPane === true);
-        let lastSourceEmptiedTargetTransferIntegrityOk = !expectsDnd2LastSourceEmptiedTargetTransferIntegrity(scenario) ||
+        let lastSourceEmptiedTargetTransferIntegrityOk = !expectsDndLastSourceEmptiedTargetTransferIntegrity(scenario) ||
             (report.afterDrop.workspaceParentRemoved === true &&
                 report.afterDrop.leftParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1331,7 +1331,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.movedContentRemoveCount === 0 &&
                 report.afterDrop.movedHostInsertCount === 0 &&
                 report.afterDrop.movedHostRemoveCount === 0);
-        let sequentialNewGroupTransferIntegrityOk = !expectsDnd2SequentialNewGroupTransferIntegrity(scenario) ||
+        let sequentialNewGroupTransferIntegrityOk = !expectsDndSequentialNewGroupTransferIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1352,7 +1352,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.leftParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
                 report.afterDrop.sequentialCompletedSteps === 2);
-        let splitCloneHostIntegrityOk = !expectsDnd2SplitCloneHostIntegrity(scenario) ||
+        let splitCloneHostIntegrityOk = !expectsDndSplitCloneHostIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1366,7 +1366,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.splitContentRemoveCount === 0 &&
                 report.afterDrop.splitHostInsertCount === 0 &&
                 report.afterDrop.splitHostRemoveCount === 0);
-        let duplicateSplitCloneHostIntegrityOk = !expectsDnd2DuplicateSplitCloneHostIntegrity(scenario) ||
+        let duplicateSplitCloneHostIntegrityOk = !expectsDndDuplicateSplitCloneHostIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1382,7 +1382,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.existingContentRemoveCount === 0 &&
                 report.afterDrop.existingHostInsertCount === 0 &&
                 report.afterDrop.existingHostRemoveCount === 0);
-        let splitCloneNonEmptySourceIntegrityOk = !expectsDnd2SplitCloneNonEmptySourceIntegrity(scenario) ||
+        let splitCloneNonEmptySourceIntegrityOk = !expectsDndSplitCloneNonEmptySourceIntegrity(scenario) ||
             (report.afterDrop.splitGroupParentOk === true &&
                 report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1397,7 +1397,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.splitContentRemoveCount === 0 &&
                 report.afterDrop.splitHostInsertCount === 0 &&
                 report.afterDrop.splitHostRemoveCount === 0);
-        let splitCloneRoundtripNewGroupIntegrityOk = !expectsDnd2SplitCloneRoundtripNewGroupIntegrity(scenario) ||
+        let splitCloneRoundtripNewGroupIntegrityOk = !expectsDndSplitCloneRoundtripNewGroupIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1430,7 +1430,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.splitContentRemoveCount === 0 &&
                 report.afterDrop.splitHostInsertCount === 0 &&
                 report.afterDrop.splitHostRemoveCount === 0);
-        let monacoSplitCloneRoundtripNewGroupIntegrityOk = !expectsDnd2MonacoSplitCloneRoundtripNewGroupIntegrity(scenario) ||
+        let monacoSplitCloneRoundtripNewGroupIntegrityOk = !expectsDndMonacoSplitCloneRoundtripNewGroupIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1467,7 +1467,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.monacoSplitContentRemoveCount === 0 &&
                 report.afterDrop.monacoSplitHostInsertCount === 0 &&
                 report.afterDrop.monacoSplitHostRemoveCount === 0);
-        let monacoRepeatedNewGroupIntegrityOk = !expectsDnd2MonacoRepeatedNewGroupIntegrity(scenario) ||
+        let monacoRepeatedNewGroupIntegrityOk = !expectsDndMonacoRepeatedNewGroupIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
                 report.steps.every(function (step) {
@@ -1485,7 +1485,7 @@ function isSuccessfulResult(scenario, result) {
                         step.afterDrop.overlay.visible === false;
                 }) &&
                 report.afterDrop.workspaceParentOk === true &&
-                (expectsDnd2MonacoRepeatedPreviewRemoved(scenario)
+                (expectsDndMonacoRepeatedPreviewRemoved(scenario)
                     ? report.afterDrop.monacoRepeatedPreviewRemoved === true
                     : report.afterDrop.previewParentOk === true) &&
                 report.afterDrop.monacoRepeatedCompletedSteps === 2 &&
@@ -1508,7 +1508,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.monacoRepeatedContentRemoveCount === 0 &&
                 report.afterDrop.monacoRepeatedHostInsertCount === 0 &&
                 report.afterDrop.monacoRepeatedHostRemoveCount === 0);
-        let returnSplitCloneCloseIntegrityOk = !expectsDnd2ReturnSplitCloneCloseIntegrity(scenario) ||
+        let returnSplitCloneCloseIntegrityOk = !expectsDndReturnSplitCloneCloseIntegrity(scenario) ||
             (report.afterDrop.splitGroupRemoved === true &&
                 report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
@@ -1527,7 +1527,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.incomingContentDetached === true &&
                 report.afterDrop.incomingContentDisconnected === true &&
                 report.afterDrop.incomingHostDisconnected === true);
-        let originalToSplitCloneCloseIntegrityOk = !expectsDnd2OriginalToSplitCloneCloseIntegrity(scenario) ||
+        let originalToSplitCloneCloseIntegrityOk = !expectsDndOriginalToSplitCloneCloseIntegrity(scenario) ||
             (report.afterDrop.workspaceParentOk === true &&
                 report.afterDrop.previewParentOk === true &&
                 report.afterDrop.sourceContextClosed === true &&
@@ -1546,7 +1546,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.sourceContentDetached === true &&
                 report.afterDrop.sourceContentDisconnected === true &&
                 report.afterDrop.sourceHostDisconnected === true);
-        let originalToSplitCloneRemoveSourceIntegrityOk = !expectsDnd2OriginalToSplitCloneRemoveSourceIntegrity(scenario) ||
+        let originalToSplitCloneRemoveSourceIntegrityOk = !expectsDndOriginalToSplitCloneRemoveSourceIntegrity(scenario) ||
             (report.afterDrop.workspaceParentRemoved === true &&
                 report.afterDrop.previewParentOk === true &&
                 report.afterDrop.sourceContextClosed === true &&
@@ -1567,7 +1567,7 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.sourceHostDisconnected === true);
         let runtimeExceptionsOk = !expectsNoUnexpectedRuntimeExceptions(scenario) ||
             report.unexpectedRuntimeExceptionCount === 0;
-        let workspaceShieldOk = !expectsDnd2WorkspaceShield(scenario) ||
+        let workspaceShieldOk = !expectsDndWorkspaceShield(scenario) ||
             (report.hover.workspaceShieldPresent === true &&
                 report.hover.workspaceShieldDisplay === 'block' &&
                 report.hover.workspaceShieldPointerEvents === 'auto' &&
@@ -1610,8 +1610,8 @@ function isSuccessfulResult(scenario, result) {
             report.hover.overlay.positionMode === 'cursor' &&
             report.hover.body.effect === 'move' &&
             report.hover.overlay.effectValue === 'move' &&
-            report.hover.previewIndex === getDnd2ExpectedPreviewIndex(scenario) &&
-            labelsEqual(report.afterDrop.labels, getDnd2ExpectedLabels(scenario));
+            report.hover.previewIndex === getDndExpectedPreviewIndex(scenario) &&
+            labelsEqual(report.afterDrop.labels, getDndExpectedLabels(scenario));
     }
 
     return false;

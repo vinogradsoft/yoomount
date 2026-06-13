@@ -5,7 +5,7 @@ import TabOverflowController from "./TabOverflowController";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import TabContainerDropZone from "../../dnd2/TabContainerDropZone";
+import TabContainerDropZone from "../../dnd/TabContainerDropZone";
 
 const TAB_CONTAINER_ROLE_TEMPLATE = createRoleTemplate({
     html: container,

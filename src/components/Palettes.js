@@ -24,7 +24,7 @@ import {
 import {normalizeSlotHeightPx} from "./SlotModel";
 import {normalizePalettesPanelWidthPx} from "./PalettesModel";
 import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
-import DockItemDraggableProgram from "../dnd2/DockItemDraggableProgram";
+import DockItemDraggableProgram from "../dnd/DockItemDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {

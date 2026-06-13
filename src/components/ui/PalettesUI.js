@@ -3,7 +3,7 @@ import panelContainer from '../../themes/studio/html/panel-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag, setUiValue} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import PalettesDropZone from "../../dnd2/PalettesDropZone";
+import PalettesDropZone from "../../dnd/PalettesDropZone";
 import {
     normalizePalettesPanelWidthPx,
     PALETTES_PANEL_DEFAULT_WIDTH_PX

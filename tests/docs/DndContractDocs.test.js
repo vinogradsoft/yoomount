@@ -107,7 +107,7 @@ describe("DnD contract docs", () => {
         expect(contract).toContain("непосредственно содержит исходный `TabbedPane`");
         expect(contract).toContain("не должен менять размеры внешних sibling panes");
         expect(contract).toContain("nested workspace split size locality");
-        expect(contract).toContain("t10-real-dnd2-tab-nested-workspace-split-size-collision-fixture");
+        expect(contract).toContain("t10-real-dnd-tab-nested-workspace-split-size-collision-fixture");
     });
 
 });

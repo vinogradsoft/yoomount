@@ -11,7 +11,7 @@ import HtmlSnippetDraggableProgram, {
     HTML_SNIPPET_DND_NAME,
     HTML_SNIPPET_HTML_FORMAT,
     HTML_SNIPPET_TEXT_FORMAT
-} from "../../src/dnd2/HtmlSnippetDraggableProgram.js";
+} from "../../src/dnd/HtmlSnippetDraggableProgram.js";
 
 function getRoot(component) {
     return component.getHtml().get();

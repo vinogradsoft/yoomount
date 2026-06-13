@@ -6,8 +6,8 @@ import TabContainer from "../../src/components/TabContainer.js";
 import SplitPane from "../../src/components/SplitPane.js";
 import EditorShell from "../../src/components/EditorShell.js";
 import ExternalPluginHost from "../../src/components/ExternalPluginHost.js";
-import TabContainerDropZone from "../../src/dnd2/TabContainerDropZone.js";
-import TabbedPaneSplitDropZone from "../../src/dnd2/TabbedPaneSplitDropZone.js";
+import TabContainerDropZone from "../../src/dnd/TabContainerDropZone.js";
+import TabbedPaneSplitDropZone from "../../src/dnd/TabbedPaneSplitDropZone.js";
 import {TABBED_PANE_MOVE_TAB} from "../../src/components/TabbedPaneIntentNames.js";
 
 vi.unmock("../../src/components/ui/TabContainerUI.js");

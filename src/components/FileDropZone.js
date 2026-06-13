@@ -14,7 +14,7 @@ import FileDropZoneModel, {
     FILE_DROP_ZONE_STATE_REJECTED,
     isFileDropDescriptorAccepted
 } from "./FileDropZoneModel";
-import {DND_NATIVE_FILES_PAYLOAD_NAME, DND_PAYLOAD_KIND_NATIVE_FILES} from "../dnd2/DnDPayload.js";
+import {DND_NATIVE_FILES_PAYLOAD_NAME, DND_PAYLOAD_KIND_NATIVE_FILES} from "../dnd/DnDPayload.js";
 
 export const FILE_DROP_ZONE_FILES_DROPPED = "FILE_DROP_ZONE_FILES_DROPPED";
 

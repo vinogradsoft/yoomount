@@ -2,7 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/dock-area-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setUiValue} from "./StateContract";
-import DockAreaDropZone from "../../dnd2/DockAreaDropZone";
+import DockAreaDropZone from "../../dnd/DockAreaDropZone";
 
 var ui = null;
 

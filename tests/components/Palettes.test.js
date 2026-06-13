@@ -7,7 +7,7 @@ import Plugin from "../../src/components/Plugin.js";
 import Slot from "../../src/components/Slot.js";
 import TabbedPane from "../../src/components/TabbedPane.js";
 import TopBar from "../../src/components/TopBar.js";
-import PalettesDropZone from "../../src/dnd2/PalettesDropZone.js";
+import PalettesDropZone from "../../src/dnd/PalettesDropZone.js";
 import PalettesTransportAdapter from "../../src/components/transport/PalettesTransportAdapter.js";
 import MenuBar from "../../src/components/MenuBar.js";
 import MenuBarTransportAdapter from "../../src/components/transport/MenuBarTransportAdapter.js";
@@ -1588,7 +1588,7 @@ describe("Palettes", () => {
         ]);
     });
 
-    it("binds dnd2 drag sources to slot roots", () => {
+    it("binds dnd drag sources to slot roots", () => {
         let palettes = new Palettes();
         let first = new Slot();
         let second = new Slot();

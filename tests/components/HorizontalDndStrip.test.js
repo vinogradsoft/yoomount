@@ -5,7 +5,7 @@ import ComponentFactory from "../../src/bootstrap/ComponentFactory.js";
 import Frame from "../../src/components/Frame.js";
 import HorizontalDndItem from "../../src/components/HorizontalDndItem.js";
 import HorizontalDndStrip from "../../src/components/HorizontalDndStrip.js";
-import HorizontalDndStripDropZone from "../../src/dnd2/HorizontalDndStripDropZone.js";
+import HorizontalDndStripDropZone from "../../src/dnd/HorizontalDndStripDropZone.js";
 
 function createStripWithItems() {
     return new HorizontalDndStrip({

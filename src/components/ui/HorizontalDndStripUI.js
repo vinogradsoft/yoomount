@@ -1,7 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/horizontal-dnd-strip-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
-import HorizontalDndStripDropZone from "../../dnd2/HorizontalDndStripDropZone";
+import HorizontalDndStripDropZone from "../../dnd/HorizontalDndStripDropZone";
 
 var ui = null;
 

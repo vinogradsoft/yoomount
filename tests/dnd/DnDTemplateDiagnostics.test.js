@@ -9,7 +9,7 @@ import ThemeManager from "../../src/components/ui/ThemeManager.js";
 import {
     createDndTemplateDiagnostics,
     DND_TEMPLATE_DIAGNOSTIC_CODES
-} from "../../src/dnd2/DnDTemplateDiagnostics.js";
+} from "../../src/dnd/DnDTemplateDiagnostics.js";
 
 function withDefaultTheme(callback) {
     let themeManager = ThemeManager.getInstance();

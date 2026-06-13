@@ -3,7 +3,7 @@ import $ from "../../utils/DOMUtils.js";
 import {cloneTemplateElement} from "./TemplateSupport";
 import {getTemplateRoleSelector, validateRoleTemplate} from "./RoleTemplate";
 import ThemeManager from "./ThemeManager";
-import DragEngine from "../../dnd2/DragEngine";
+import DragEngine from "../../dnd/DragEngine";
 
 var documentHandler = null;
 var componentHandler = null;

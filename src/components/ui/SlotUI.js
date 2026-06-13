@@ -3,7 +3,7 @@ import container from '../../themes/studio/html/slot-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import SlotDraggableProgram from "../../dnd2/SlotDraggableProgram";
+import SlotDraggableProgram from "../../dnd/SlotDraggableProgram";
 import {SLOT_MIN_HEIGHT_PX, SLOT_MAX_HEIGHT_PX} from "../SlotModel";
 
 var ui = null;

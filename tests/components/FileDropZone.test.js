@@ -12,7 +12,7 @@ import {
     FILE_DROP_ZONE_STATE_REJECTED,
     normalizeFileDropAccept
 } from "../../src/components/FileDropZoneModel.js";
-import FileDropZoneDropProgram from "../../src/dnd2/FileDropZoneDropProgram.js";
+import FileDropZoneDropProgram from "../../src/dnd/FileDropZoneDropProgram.js";
 
 function createFile(name, type = "text/plain", content = "x") {
     return new File([content], name, {type});

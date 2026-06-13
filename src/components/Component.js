@@ -14,7 +14,7 @@ import {createJobMessage} from "../bus/BusJobMessage";
 import {
     cloneDndCapabilities,
     createDndDraggableCapability
-} from "../dnd2/DnDCapabilityDescriptor";
+} from "../dnd/DnDCapabilityDescriptor";
 
 function resolveRuntimeMessageOptions(options = {}) {
     return options != null && typeof options === "object"

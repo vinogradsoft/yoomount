@@ -1,7 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/file-drop-zone-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
-import FileDropZoneDropProgram from "../../dnd2/FileDropZoneDropProgram";
+import FileDropZoneDropProgram from "../../dnd/FileDropZoneDropProgram";
 import {
     FILE_DROP_ZONE_REJECT_EMPTY,
     FILE_DROP_ZONE_REJECT_MULTIPLE,

@@ -142,13 +142,13 @@ export {
     createDndDraggableCapability,
     createDndDropZoneCapability,
     DND_CAPABILITY_TYPES
-} from "../dnd2/DnDCapabilityDescriptor";
+} from "../dnd/DnDCapabilityDescriptor";
 export {
     createDndTemplateDiagnostics,
     DND_TEMPLATE_DIAGNOSTIC_CODES
-} from "../dnd2/DnDTemplateDiagnostics";
-export {default as DockAreaDropZone} from "../dnd2/DockAreaDropZone";
-export {default as DockItemDraggableProgram} from "../dnd2/DockItemDraggableProgram";
+} from "../dnd/DnDTemplateDiagnostics";
+export {default as DockAreaDropZone} from "../dnd/DockAreaDropZone";
+export {default as DockItemDraggableProgram} from "../dnd/DockItemDraggableProgram";
 export {default as TaskRuntime, TASK_STATUSES} from "../components/TaskRuntime";
 export {
     createTaskRuntimeJobMessage,

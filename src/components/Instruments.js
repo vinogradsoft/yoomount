@@ -17,7 +17,7 @@ import {
     INSTRUMENTS_MOVE_ITEM,
     INSTRUMENTS_SELECT_ITEM
 } from "./InstrumentsIntentNames";
-import DockItemDraggableProgram from "../dnd2/DockItemDraggableProgram";
+import DockItemDraggableProgram from "../dnd/DockItemDraggableProgram";
 
 function cloneConfigValue(value) {
     if (Array.isArray(value)) {

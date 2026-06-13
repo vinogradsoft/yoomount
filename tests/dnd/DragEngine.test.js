@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it, vi} from "vitest";
-import DragEngine from "../../src/dnd2/DragEngine.js";
-import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
-import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
-import SpaceOrientation from "../../src/dnd2/geometry/SpaceOrientation.js";
-import {DND_NATIVE_FILES_PAYLOAD_NAME} from "../../src/dnd2/DnDPayload.js";
+import DragEngine from "../../src/dnd/DragEngine.js";
+import DraggableProgram from "../../src/dnd/DraggableProgram.js";
+import DropZoneProgram from "../../src/dnd/DropZoneProgram.js";
+import SpaceOrientation from "../../src/dnd/geometry/SpaceOrientation.js";
+import {DND_NATIVE_FILES_PAYLOAD_NAME} from "../../src/dnd/DnDPayload.js";
 import Container from "../../src/components/Container.js";
 import $ from "../../src/utils/DOMUtils.js";
 

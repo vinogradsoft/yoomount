@@ -5,9 +5,9 @@ import Container from "../../src/components/Container.js";
 import AbstractModel from "../../src/components/AbstractModel.js";
 import ComponentUI from "../../src/components/ui/ComponentUI.js";
 import {createDataRoleTemplate} from "../../src/components/ui/RoleTemplate.js";
-import DraggableProgram from "../../src/dnd2/DraggableProgram.js";
-import DropZoneProgram from "../../src/dnd2/DropZoneProgram.js";
-import {createDndTemplateDiagnostics} from "../../src/dnd2/DnDTemplateDiagnostics.js";
+import DraggableProgram from "../../src/dnd/DraggableProgram.js";
+import DropZoneProgram from "../../src/dnd/DropZoneProgram.js";
+import {createDndTemplateDiagnostics} from "../../src/dnd/DnDTemplateDiagnostics.js";
 import {createJobMessage} from "../../src/bus/BusJobMessage.js";
 
 const AUTHOR_COUNTER_SET_VALUE = "AUTHOR_COUNTER_SET_VALUE";

@@ -1,6 +1,6 @@
 # DnD contract
 
-Этот документ фиксирует контракт `src/dnd2` для авторов компонентов. DnD сейчас
+Этот документ фиксирует контракт `src/dnd` для авторов компонентов. DnD сейчас
 стабилизируется как interaction/runtime слой, а не как доменная модель редактора.
 
 ## Границы
@@ -643,7 +643,7 @@ drop использует orientation ближайшего parent `SplitPane`. �
 
 ## Smoke
 
-Актуальная real-browser проверка DnD2:
+Актуальная real-browser проверка DnD:
 
 ```sh
 npm run smoke:dnd
@@ -654,9 +654,9 @@ npm run smoke:dnd:file
 `npm run smoke:dnd` является acceptance-входом для всего DnD baseline-а: он
 запускает browser-driven component drag suite и native file drop smoke.
 
-`npm run smoke:drag` эквивалентен `npm run smoke:drag:dnd2`.
+`npm run smoke:drag` эквивалентен `npm run smoke:drag:dnd`.
 Список browser-driven сценариев не дублируется руками в docs: suite
-`dnd2-current` строится из ключей `DND2_SCENARIO_CONTRACTS` в
+`dnd-current` строится из ключей `DND_SCENARIO_CONTRACTS` в
 `scripts/run-real-drag-smoke.js`. Если добавлен новый DnD regression contract,
 он должен попасть туда, иначе он считается focused/debug-сценарием, а не частью
 acceptance baseline.
@@ -666,22 +666,22 @@ acceptance baseline.
 drag.
 
 Старые real-drag проверки прежнего DnD runtime удалены. Acceptance-критерий
-для браузерного DnD сейчас только `src/dnd2`.
+для браузерного DnD сейчас только `src/dnd`.
 
 Focused workspace/editor regression scenarios можно запускать отдельно:
 
 ```sh
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-split-drop-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-vertical-split-drop-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-vertical-split-transfer-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-split-roundtrip-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-workspace-cross-group-split-drop-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-tab-nested-workspace-split-size-collision-fixture
-node scripts/run-real-drag-smoke.js --scenario t10-real-dnd2-monaco-repeated-new-group-fixture
-npm run smoke:drag:dnd2:monaco-preview-close
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-workspace-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-workspace-vertical-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-workspace-vertical-split-transfer-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-nested-workspace-split-roundtrip-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-nested-workspace-horizontal-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-nested-workspace-mixed-transfer-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-nested-workspace-horizontal-split-roundtrip-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-workspace-cross-group-split-drop-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-tab-nested-workspace-split-size-collision-fixture
+node scripts/run-real-drag-smoke.js --scenario t10-real-dnd-monaco-repeated-new-group-fixture
+npm run smoke:drag:dnd:monaco-preview-close
 ```
 
 Следующие этапы:

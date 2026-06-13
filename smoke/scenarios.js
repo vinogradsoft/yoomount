@@ -7814,7 +7814,7 @@
         splitPane.addTo('start', tabbedPane);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '720px',
             height: '260px'
         });
@@ -7978,7 +7978,7 @@
         frame.addTo('center', splitPane);
         frame.addTo('right', palettes);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '900px',
             height: '300px'
         });
@@ -8092,7 +8092,7 @@
         splitPane.addTo('end', endTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '720px',
             height: '260px'
         });
@@ -8309,7 +8309,7 @@
             splitPane.addTo('preview', previewTabs);
             frame.addTo('center', splitPane);
             frame.setVisible(true);
-            styleDnd2Frame(frame, {
+            styleDndFrame(frame, {
                 width: '920px',
                 height: '340px'
             });
@@ -8638,7 +8638,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '1080px',
             height: '560px'
         });
@@ -9107,7 +9107,7 @@
         splitPane.addTo('end', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '760px',
             height: '260px'
         });
@@ -9310,7 +9310,7 @@
         splitPane.addTo('end', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {
+        styleDndFrame(frame, {
             width: '760px',
             height: '260px'
         });
@@ -10252,7 +10252,7 @@
 
 
 
-    function createDnd2DataTransfer(effect = 'move') {
+    function createDndDataTransfer(effect = 'move') {
         let data = {};
         return {
             effectAllowed: effect,
@@ -10271,7 +10271,7 @@
         };
     }
 
-    function createDnd2FileDataTransfer(files) {
+    function createDndFileDataTransfer(files) {
         return {
             effectAllowed: 'copy',
             dropEffect: 'none',
@@ -10280,14 +10280,14 @@
         };
     }
 
-    function getDnd2Engine(component) {
+    function getDndEngine(component) {
         let ui = component != null && typeof component.getUI === 'function'
             ? component.getUI()
             : null;
         return ui != null && ui.dragEngine != null ? ui.dragEngine : null;
     }
 
-    function readDnd2EngineBody(engine, targetName) {
+    function readDndEngineBody(engine, targetName) {
         let active = engine != null && engine.currentDragged != null;
         let ghostVisible = engine != null &&
             engine.demoFragment instanceof Element &&
@@ -10309,7 +10309,7 @@
         };
     }
 
-    function readDnd2EngineOverlay(engine) {
+    function readDndEngineOverlay(engine) {
         let active = engine != null && engine.currentDragged != null;
         let visible = engine != null &&
             engine.demoFragment instanceof Element &&
@@ -10331,9 +10331,9 @@
                 ? engine.currentDragged.getName()
                 : null,
             targetId: active && previewIndex !== null
-                ? 'dnd2-preview'
+                ? 'dnd-preview'
                 : active && rejected
-                    ? 'dnd2-rejected'
+                    ? 'dnd-rejected'
                     : null,
             effectValue: active ? 'move' : null,
             positionMode: active ? 'cursor' : null,
@@ -10346,24 +10346,24 @@
         };
     }
 
-    function getDnd2PreviewIndex(engine) {
+    function getDndPreviewIndex(engine) {
         return engine != null && Number.isInteger(engine.demoFragmentIndex)
             ? engine.demoFragmentIndex
             : null;
     }
 
-    function createDnd2Report(engine, labels, targetName, extra = {}) {
+    function createDndReport(engine, labels, targetName, extra = {}) {
         let report = {
             tabCount: labels.length,
             labels: labels,
-            body: readDnd2EngineBody(engine, targetName),
-            overlay: readDnd2EngineOverlay(engine),
-            previewIndex: getDnd2PreviewIndex(engine)
+            body: readDndEngineBody(engine, targetName),
+            overlay: readDndEngineOverlay(engine),
+            previewIndex: getDndPreviewIndex(engine)
         };
         return Object.assign(report, extra);
     }
 
-    function getDnd2BeforePoint(rect, direction) {
+    function getDndBeforePoint(rect, direction) {
         if (rect == null) {
             return null;
         }
@@ -10381,7 +10381,7 @@
         };
     }
 
-    function getDnd2AfterPoint(rect, direction) {
+    function getDndAfterPoint(rect, direction) {
         if (rect == null) {
             return null;
         }
@@ -10399,7 +10399,7 @@
         };
     }
 
-    function styleDnd2Frame(frame, options = {}) {
+    function styleDndFrame(frame, options = {}) {
         let frameElement = document.getElementById(frame.getId());
         if (!(frameElement instanceof Element)) {
             return null;
@@ -10423,16 +10423,16 @@
         return frameElement;
     }
 
-    function completeDnd2Drop(fixture) {
+    function completeDndDrop(fixture) {
         let elements = fixture.getElements();
         let target = elements.target;
         if (!(target instanceof Element)) {
-            throw new Error('DnD2 target element not found');
+            throw new Error('DnD target element not found');
         }
 
         let targetRect = getRectSnapshot(target);
         let targetPoint = fixture.resolveTargetPoint(targetRect);
-        let dataTransfer = createDnd2DataTransfer('move');
+        let dataTransfer = createDndDataTransfer('move');
         dispatchDrag(target, 'dragenter', dataTransfer, {
             clientX: targetPoint.centerX,
             clientY: targetPoint.centerY
@@ -10464,25 +10464,25 @@
         };
     }
 
-    function resolveDnd2Point(rect, direction, placement) {
+    function resolveDndPoint(rect, direction, placement) {
         return placement === 'after'
-            ? getDnd2AfterPoint(rect, direction)
-            : getDnd2BeforePoint(rect, direction);
+            ? getDndAfterPoint(rect, direction)
+            : getDndBeforePoint(rect, direction);
     }
 
-    function completeDnd2ForbiddenThenAllowedDrop(fixture, direction, targetErrorMessage, options = {}) {
+    function completeDndForbiddenThenAllowedDrop(fixture, direction, targetErrorMessage, options = {}) {
         let elements = fixture.getElements();
         let forbiddenTarget = elements.forbiddenTarget;
         let allowedTarget = elements.allowedTarget;
         if (!(forbiddenTarget instanceof Element) || !(allowedTarget instanceof Element)) {
-            throw new Error(targetErrorMessage || 'DnD2 restricted target element not found');
+            throw new Error(targetErrorMessage || 'DnD restricted target element not found');
         }
 
         let forbiddenPlacement = options.forbiddenPlacement || 'before';
         let allowedPlacement = options.allowedPlacement || 'after';
-        let dataTransfer = createDnd2DataTransfer('move');
+        let dataTransfer = createDndDataTransfer('move');
         let forbiddenRect = getRectSnapshot(forbiddenTarget);
-        let forbiddenPoint = resolveDnd2Point(forbiddenRect, direction, forbiddenPlacement);
+        let forbiddenPoint = resolveDndPoint(forbiddenRect, direction, forbiddenPlacement);
         dispatchDrag(forbiddenTarget, 'dragenter', dataTransfer, {
             clientX: forbiddenPoint.centerX,
             clientY: forbiddenPoint.centerY
@@ -10494,7 +10494,7 @@
         let forbidden = fixture.getReport();
 
         let allowedRect = getRectSnapshot(allowedTarget);
-        let allowedPoint = resolveDnd2Point(allowedRect, direction, allowedPlacement);
+        let allowedPoint = resolveDndPoint(allowedRect, direction, allowedPlacement);
         dispatchDrag(allowedTarget, 'dragover', dataTransfer, {
             clientX: allowedPoint.centerX,
             clientY: allowedPoint.centerY
@@ -10524,7 +10524,7 @@
         };
     }
 
-    function createRealDnd2FixtureApi({
+    function createRealDndFixtureApi({
         type,
         frame,
         root,
@@ -10560,10 +10560,10 @@
                 };
             },
             resolveTargetPoint(targetRect) {
-                return getDnd2BeforePoint(targetRect, direction);
+                return getDndBeforePoint(targetRect, direction);
             },
             getReport() {
-                let report = createDnd2Report(engine, getLabels(), targetName, {
+                let report = createDndReport(engine, getLabels(), targetName, {
                     source: getRectSnapshot(getElements().source),
                     target: getRectSnapshot(getElements().target)
                 });
@@ -10575,7 +10575,7 @@
                     : report;
             },
             completeDrop() {
-                return completeDnd2Drop(this);
+                return completeDndDrop(this);
             },
             cleanup() {
                 cleanup();
@@ -10594,7 +10594,7 @@
         return fixture;
     }
 
-    function createDnd2FixtureReadyResponse(fixture, engine) {
+    function createDndFixtureReadyResponse(fixture, engine) {
         let geometry = fixture.getGeometry();
         return {
             ready: true,
@@ -10607,7 +10607,7 @@
         };
     }
 
-    function getDnd2StripPairLabels(sourceStrip, targetStrip) {
+    function getDndStripPairLabels(sourceStrip, targetStrip) {
         let sourceLabels = sourceStrip.getItems().map(function (item) {
             return 'source:' + item.getLabel();
         });
@@ -10617,7 +10617,7 @@
         return sourceLabels.concat(targetLabels);
     }
 
-    async function createDnd2HorizontalStripTransferFixture({
+    async function createDndHorizontalStripTransferFixture({
         rootId,
         type,
         sourceItems,
@@ -10641,7 +10641,7 @@
         frame.addTo('center', sourceStrip);
         frame.addTo('bottom', targetStrip);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
+        styleDndFrame(frame, {width: '760px', height: '300px', bottomHeight: '78px'});
 
         await waitFor(function () {
             let source = document.getElementById(sourceId);
@@ -10654,8 +10654,8 @@
             label: waitLabel
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
             type: type,
             frame: frame,
             root: root,
@@ -10669,7 +10669,7 @@
                 };
             },
             getLabels() {
-                return getDnd2StripPairLabels(sourceStrip, targetStrip);
+                return getDndStripPairLabels(sourceStrip, targetStrip);
             },
             cleanup() {
                 sourceStrip.clearItems();
@@ -10677,12 +10677,12 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2PalettesReorderFixture() {
+    async function t10RealDndPalettesReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-palettes-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -10694,7 +10694,7 @@
 
         for (let i = 1; i <= 5; i++) {
             let slot = new yoomount.components.Slot();
-            slot.setId('dnd2-palette-slot-' + i);
+            slot.setId('dnd-palette-slot-' + i);
             slot.setPluginId('PalettePlugin' + i);
             slot.setLabel('Palette ' + i);
             slots.push(slot);
@@ -10703,7 +10703,7 @@
 
         frame.addTo('right', palettes);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+        styleDndFrame(frame, {width: '360px', height: '420px'});
 
         await waitFor(function () {
             let source = document.getElementById(slots[4].getId());
@@ -10713,12 +10713,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 palettes reorder fixture'
+            label: 'real dnd palettes reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-palettes-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-palettes-reorder',
             frame: frame,
             root: root,
             engine: engine,
@@ -10726,8 +10726,8 @@
             direction: 'vertical',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-palette-slot-5'),
-                    target: document.getElementById('dnd2-palette-slot-1')
+                    source: document.getElementById('dnd-palette-slot-5'),
+                    target: document.getElementById('dnd-palette-slot-1')
                 };
             },
             getLabels() {
@@ -10740,10 +10740,10 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    function getDnd2PalettePairLabels(sourcePalettes, targetPalettes) {
+    function getDndPalettePairLabels(sourcePalettes, targetPalettes) {
         let sourceLabels = sourcePalettes.getSlots().map(function (slot) {
             return 'source:' + slot.getLabel();
         });
@@ -10753,7 +10753,7 @@
         return sourceLabels.concat(targetLabels);
     }
 
-    function getDnd2DockAreaPanelLabels(leftDockArea, rightDockArea) {
+    function getDndDockAreaPanelLabels(leftDockArea, rightDockArea) {
         let left = leftDockArea.getItems().map(function (component) {
             return 'left:' + component.getName();
         });
@@ -10763,9 +10763,9 @@
         return left.concat(right);
     }
 
-    async function t10RealDnd2DockAreaTransferFixture() {
+    async function t10RealDndDockAreaTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-dock-area-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-dock-area-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -10785,15 +10785,15 @@
         frame.addTo('left', leftDockArea);
         frame.addTo('right', rightDockArea);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+        styleDndFrame(frame, {width: '760px', height: '420px'});
 
         let sourceHandle = palettes.getHtml().get().querySelector('[data-ym-role="panel-drag-handle"]');
         if (sourceHandle instanceof Element) {
-            sourceHandle.id = 'dnd2-dock-item-palettes-handle';
+            sourceHandle.id = 'dnd-dock-item-palettes-handle';
         }
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-dock-item-palettes-handle');
+            let source = document.getElementById('dnd-dock-item-palettes-handle');
             let target = instruments.getHtml().get();
             let rootElement = palettes.getHtml().get();
             return source instanceof Element &&
@@ -10802,12 +10802,12 @@
                 rootElement.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 dock area transfer fixture'
+            label: 'real dnd dock area transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-dock-area-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-dock-area-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -10815,28 +10815,28 @@
             direction: 'horizontal',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-dock-item-palettes-handle'),
+                    source: document.getElementById('dnd-dock-item-palettes-handle'),
                     target: instruments.getHtml().get(),
                     dragendTarget: palettes.getHtml().get()
                 };
             },
             getLabels() {
-                return getDnd2DockAreaPanelLabels(leftDockArea, rightDockArea);
+                return getDndDockAreaPanelLabels(leftDockArea, rightDockArea);
             },
             cleanup() {
             }
         });
 
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2DockAreaEmptyTransferFixture() {
+    async function t10RealDndDockAreaEmptyTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-dock-area-empty-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-dock-area-empty-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -10853,15 +10853,15 @@
         frame.addTo('left', leftDockArea);
         frame.addTo('right', rightDockArea);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+        styleDndFrame(frame, {width: '760px', height: '420px'});
 
         let sourceHandle = palettes.getHtml().get().querySelector('[data-ym-role="panel-drag-handle"]');
         if (sourceHandle instanceof Element) {
-            sourceHandle.id = 'dnd2-dock-item-palettes-empty-handle';
+            sourceHandle.id = 'dnd-dock-item-palettes-empty-handle';
         }
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-dock-item-palettes-empty-handle');
+            let source = document.getElementById('dnd-dock-item-palettes-empty-handle');
             let target = leftDockArea.getHtml().get().querySelector('[data-ym-role="dock-area-items"]');
             let rootElement = palettes.getHtml().get();
             return source instanceof Element &&
@@ -10871,12 +10871,12 @@
                 rootElement.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 dock area empty transfer fixture'
+            label: 'real dnd dock area empty transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-dock-area-empty-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-dock-area-empty-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -10884,13 +10884,13 @@
             direction: 'horizontal',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-dock-item-palettes-empty-handle'),
+                    source: document.getElementById('dnd-dock-item-palettes-empty-handle'),
                     target: leftDockArea.getHtml().get().querySelector('[data-ym-role="dock-area-items"]'),
                     dragendTarget: palettes.getHtml().get()
                 };
             },
             getLabels() {
-                return getDnd2DockAreaPanelLabels(leftDockArea, rightDockArea);
+                return getDndDockAreaPanelLabels(leftDockArea, rightDockArea);
             },
             cleanup() {
             }
@@ -10903,12 +10903,12 @@
             };
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2DockAreaEmptyRightTransferFixture() {
+    async function t10RealDndDockAreaEmptyRightTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-dock-area-empty-right-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-dock-area-empty-right-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -10925,15 +10925,15 @@
         frame.addTo('left', leftDockArea);
         frame.addTo('right', rightDockArea);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+        styleDndFrame(frame, {width: '760px', height: '420px'});
 
         let sourceHandle = palettes.getHtml().get().querySelector('[data-ym-role="panel-drag-handle"]');
         if (sourceHandle instanceof Element) {
-            sourceHandle.id = 'dnd2-dock-item-palettes-empty-right-handle';
+            sourceHandle.id = 'dnd-dock-item-palettes-empty-right-handle';
         }
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-dock-item-palettes-empty-right-handle');
+            let source = document.getElementById('dnd-dock-item-palettes-empty-right-handle');
             let target = rightDockArea.getHtml().get().querySelector('[data-ym-role="dock-area-items"]');
             let rootElement = palettes.getHtml().get();
             return source instanceof Element &&
@@ -10943,12 +10943,12 @@
                 rootElement.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 dock area empty right transfer fixture'
+            label: 'real dnd dock area empty right transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-dock-area-empty-right-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-dock-area-empty-right-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -10956,13 +10956,13 @@
             direction: 'horizontal',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-dock-item-palettes-empty-right-handle'),
+                    source: document.getElementById('dnd-dock-item-palettes-empty-right-handle'),
                     target: rightDockArea.getHtml().get().querySelector('[data-ym-role="dock-area-items"]'),
                     dragendTarget: palettes.getHtml().get()
                 };
             },
             getLabels() {
-                return getDnd2DockAreaPanelLabels(leftDockArea, rightDockArea);
+                return getDndDockAreaPanelLabels(leftDockArea, rightDockArea);
             },
             cleanup() {
             }
@@ -10975,12 +10975,12 @@
             };
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2PalettesTransferFixture() {
+    async function t10RealDndPalettesTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-palettes-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -10996,7 +10996,7 @@
 
         for (let i = 1; i <= 5; i++) {
             let slot = new yoomount.components.Slot();
-            slot.setId('dnd2-palette-transfer-source-' + i);
+            slot.setId('dnd-palette-transfer-source-' + i);
             slot.setPluginId('PalettePlugin' + i);
             slot.setLabel('Palette ' + i);
             sourceSlots.push(slot);
@@ -11005,7 +11005,7 @@
 
         for (let i = 1; i <= 2; i++) {
             let slot = new yoomount.components.Slot();
-            slot.setId('dnd2-palette-transfer-target-' + i);
+            slot.setId('dnd-palette-transfer-target-' + i);
             slot.setPluginId('TargetPalettePlugin' + i);
             slot.setLabel('Target Palette ' + i);
             targetSlots.push(slot);
@@ -11015,7 +11015,7 @@
         frame.addTo('left', sourcePalettes);
         frame.addTo('right', targetPalettes);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '420px'});
+        styleDndFrame(frame, {width: '760px', height: '420px'});
 
         await waitFor(function () {
             let source = document.getElementById(sourceSlots[4].getId());
@@ -11025,12 +11025,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 palettes transfer fixture'
+            label: 'real dnd palettes transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-palettes-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-palettes-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -11038,12 +11038,12 @@
             direction: 'vertical',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-palette-transfer-source-5'),
-                    target: document.getElementById('dnd2-palette-transfer-target-1')
+                    source: document.getElementById('dnd-palette-transfer-source-5'),
+                    target: document.getElementById('dnd-palette-transfer-target-1')
                 };
             },
             getLabels() {
-                return getDnd2PalettePairLabels(sourcePalettes, targetPalettes);
+                return getDndPalettePairLabels(sourcePalettes, targetPalettes);
             },
             cleanup() {
                 sourcePalettes.clearSlots();
@@ -11051,12 +11051,12 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2PalettesRejectThenReorderFixture() {
+    async function t10RealDndPalettesRejectThenReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reject-then-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-palettes-reject-then-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -11068,7 +11068,7 @@
 
         for (let i = 1; i <= 5; i++) {
             let slot = new yoomount.components.Slot();
-            slot.setId('dnd2-palette-restricted-slot-' + i);
+            slot.setId('dnd-palette-restricted-slot-' + i);
             slot.setPluginId('RestrictedPalettePlugin' + i);
             slot.setLabel('Palette ' + i);
             slots.push(slot);
@@ -11104,7 +11104,7 @@
 
         frame.addTo('right', palettes);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+        styleDndFrame(frame, {width: '360px', height: '420px'});
 
         await waitFor(function () {
             let source = document.getElementById(slots[4].getId());
@@ -11114,12 +11114,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 palettes reject then reorder fixture'
+            label: 'real dnd palettes reject then reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-palettes-reject-then-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-palettes-reject-then-reorder',
             frame: frame,
             root: root,
             engine: engine,
@@ -11127,10 +11127,10 @@
             direction: 'vertical',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-palette-restricted-slot-5'),
-                    target: document.getElementById('dnd2-palette-restricted-slot-2'),
-                    forbiddenTarget: document.getElementById('dnd2-palette-restricted-slot-1'),
-                    allowedTarget: document.getElementById('dnd2-palette-restricted-slot-2')
+                    source: document.getElementById('dnd-palette-restricted-slot-5'),
+                    target: document.getElementById('dnd-palette-restricted-slot-2'),
+                    forbiddenTarget: document.getElementById('dnd-palette-restricted-slot-1'),
+                    allowedTarget: document.getElementById('dnd-palette-restricted-slot-2')
                 };
             },
             getLabels() {
@@ -11144,10 +11144,10 @@
         });
 
         fixture.completeDrop = function () {
-            return completeDnd2ForbiddenThenAllowedDrop(
+            return completeDndForbiddenThenAllowedDrop(
                 this,
                 'vertical',
-                'DnD2 restricted palette target element not found',
+                'DnD restricted palette target element not found',
                 {
                     forbiddenPlacement: 'after',
                     allowedPlacement: 'after'
@@ -11155,12 +11155,12 @@
             );
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2PalettesRejectEndThenReorderFixture() {
+    async function t10RealDndPalettesRejectEndThenReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-palettes-reject-end-then-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-palettes-reject-end-then-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let factory = new yoomount.bootstrap.ComponentFactory();
@@ -11172,7 +11172,7 @@
 
         for (let i = 1; i <= 5; i++) {
             let slot = new yoomount.components.Slot();
-            slot.setId('dnd2-palette-end-restricted-slot-' + i);
+            slot.setId('dnd-palette-end-restricted-slot-' + i);
             slot.setPluginId('EndRestrictedPalettePlugin' + i);
             slot.setLabel('Palette ' + i);
             slots.push(slot);
@@ -11208,7 +11208,7 @@
 
         frame.addTo('right', palettes);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '360px', height: '420px'});
+        styleDndFrame(frame, {width: '360px', height: '420px'});
 
         await waitFor(function () {
             let source = document.getElementById(slots[0].getId());
@@ -11218,21 +11218,21 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 palettes reject end then reorder fixture'
+            label: 'real dnd palettes reject end then reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-palettes-reject-end-then-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-palettes-reject-end-then-reorder',
             frame: frame,
             root: root,
             engine: engine,
             targetName: 'palettes-end/default',
             direction: 'vertical',
             getElements() {
-                let target = document.getElementById('dnd2-palette-end-restricted-slot-5');
+                let target = document.getElementById('dnd-palette-end-restricted-slot-5');
                 return {
-                    source: document.getElementById('dnd2-palette-end-restricted-slot-1'),
+                    source: document.getElementById('dnd-palette-end-restricted-slot-1'),
                     target: target,
                     forbiddenTarget: target,
                     allowedTarget: target
@@ -11249,10 +11249,10 @@
         });
 
         fixture.completeDrop = function () {
-            return completeDnd2ForbiddenThenAllowedDrop(
+            return completeDndForbiddenThenAllowedDrop(
                 this,
                 'vertical',
-                'DnD2 restricted palette end target element not found',
+                'DnD restricted palette end target element not found',
                 {
                     forbiddenPlacement: 'after',
                     allowedPlacement: 'before'
@@ -11260,42 +11260,42 @@
             );
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2HorizontalStripReorderFixture() {
+    async function t10RealDndHorizontalStripReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-horizontal-strip-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let strip = new yoomount.components.HorizontalDndStrip({
             items: [
-                {id: 'dnd2-strip-alpha', label: 'Alpha'},
-                {id: 'dnd2-strip-bravo', label: 'Bravo'},
-                {id: 'dnd2-strip-charlie', label: 'Charlie'},
-                {id: 'dnd2-strip-delta', label: 'Delta'},
-                {id: 'dnd2-strip-echo', label: 'Echo'}
+                {id: 'dnd-strip-alpha', label: 'Alpha'},
+                {id: 'dnd-strip-bravo', label: 'Bravo'},
+                {id: 'dnd-strip-charlie', label: 'Charlie'},
+                {id: 'dnd-strip-delta', label: 'Delta'},
+                {id: 'dnd-strip-echo', label: 'Echo'}
             ]
         });
 
         frame.addTo('bottom', strip);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+        styleDndFrame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-strip-echo');
-            let target = document.getElementById('dnd2-strip-alpha');
+            let source = document.getElementById('dnd-strip-echo');
+            let target = document.getElementById('dnd-strip-alpha');
             return source instanceof Element &&
                 target instanceof Element &&
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 horizontal strip reorder fixture'
+            label: 'real dnd horizontal strip reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-horizontal-strip-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-horizontal-strip-reorder',
             frame: frame,
             root: root,
             engine: engine,
@@ -11303,8 +11303,8 @@
             direction: 'horizontal',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-strip-echo'),
-                    target: document.getElementById('dnd2-strip-alpha')
+                    source: document.getElementById('dnd-strip-echo'),
+                    target: document.getElementById('dnd-strip-alpha')
                 };
             },
             getLabels() {
@@ -11317,21 +11317,21 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2HorizontalStripRejectThenReorderFixture() {
+    async function t10RealDndHorizontalStripRejectThenReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reject-then-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-horizontal-strip-reject-then-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let strip = new yoomount.components.HorizontalDndStrip({
             items: [
-                {id: 'dnd2-strip-restricted-alpha', label: 'Alpha'},
-                {id: 'dnd2-strip-restricted-bravo', label: 'Bravo'},
-                {id: 'dnd2-strip-restricted-charlie', label: 'Charlie'},
-                {id: 'dnd2-strip-restricted-delta', label: 'Delta'},
-                {id: 'dnd2-strip-restricted-echo', label: 'Echo'}
+                {id: 'dnd-strip-restricted-alpha', label: 'Alpha'},
+                {id: 'dnd-strip-restricted-bravo', label: 'Bravo'},
+                {id: 'dnd-strip-restricted-charlie', label: 'Charlie'},
+                {id: 'dnd-strip-restricted-delta', label: 'Delta'},
+                {id: 'dnd-strip-restricted-echo', label: 'Echo'}
             ]
         });
 
@@ -11364,22 +11364,22 @@
 
         frame.addTo('bottom', strip);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+        styleDndFrame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-strip-restricted-echo');
-            let target = document.getElementById('dnd2-strip-restricted-alpha');
+            let source = document.getElementById('dnd-strip-restricted-echo');
+            let target = document.getElementById('dnd-strip-restricted-alpha');
             return source instanceof Element &&
                 target instanceof Element &&
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 horizontal strip reject then reorder fixture'
+            label: 'real dnd horizontal strip reject then reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-horizontal-strip-reject-then-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-horizontal-strip-reject-then-reorder',
             frame: frame,
             root: root,
             engine: engine,
@@ -11387,10 +11387,10 @@
             direction: 'horizontal',
             getElements() {
                 return {
-                    source: document.getElementById('dnd2-strip-restricted-echo'),
-                    target: document.getElementById('dnd2-strip-restricted-bravo'),
-                    forbiddenTarget: document.getElementById('dnd2-strip-restricted-alpha'),
-                    allowedTarget: document.getElementById('dnd2-strip-restricted-bravo')
+                    source: document.getElementById('dnd-strip-restricted-echo'),
+                    target: document.getElementById('dnd-strip-restricted-bravo'),
+                    forbiddenTarget: document.getElementById('dnd-strip-restricted-alpha'),
+                    allowedTarget: document.getElementById('dnd-strip-restricted-bravo')
                 };
             },
             getLabels() {
@@ -11404,10 +11404,10 @@
         });
 
         fixture.completeDrop = function () {
-            return completeDnd2ForbiddenThenAllowedDrop(
+            return completeDndForbiddenThenAllowedDrop(
                 this,
                 'horizontal',
-                'DnD2 restricted horizontal strip target element not found',
+                'DnD restricted horizontal strip target element not found',
                 {
                     forbiddenPlacement: 'after',
                     allowedPlacement: 'after'
@@ -11415,21 +11415,21 @@
             );
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2HorizontalStripRejectEndThenReorderFixture() {
+    async function t10RealDndHorizontalStripRejectEndThenReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-horizontal-strip-reject-end-then-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-horizontal-strip-reject-end-then-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let strip = new yoomount.components.HorizontalDndStrip({
             items: [
-                {id: 'dnd2-strip-end-restricted-alpha', label: 'Alpha'},
-                {id: 'dnd2-strip-end-restricted-bravo', label: 'Bravo'},
-                {id: 'dnd2-strip-end-restricted-charlie', label: 'Charlie'},
-                {id: 'dnd2-strip-end-restricted-delta', label: 'Delta'},
-                {id: 'dnd2-strip-end-restricted-echo', label: 'Echo'}
+                {id: 'dnd-strip-end-restricted-alpha', label: 'Alpha'},
+                {id: 'dnd-strip-end-restricted-bravo', label: 'Bravo'},
+                {id: 'dnd-strip-end-restricted-charlie', label: 'Charlie'},
+                {id: 'dnd-strip-end-restricted-delta', label: 'Delta'},
+                {id: 'dnd-strip-end-restricted-echo', label: 'Echo'}
             ]
         });
 
@@ -11462,31 +11462,31 @@
 
         frame.addTo('bottom', strip);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
+        styleDndFrame(frame, {width: '760px', height: '240px', bottomHeight: '78px'});
 
         await waitFor(function () {
-            let source = document.getElementById('dnd2-strip-end-restricted-alpha');
-            let target = document.getElementById('dnd2-strip-end-restricted-echo');
+            let source = document.getElementById('dnd-strip-end-restricted-alpha');
+            let target = document.getElementById('dnd-strip-end-restricted-echo');
             return source instanceof Element &&
                 target instanceof Element &&
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 horizontal strip reject end then reorder fixture'
+            label: 'real dnd horizontal strip reject end then reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-horizontal-strip-reject-end-then-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-horizontal-strip-reject-end-then-reorder',
             frame: frame,
             root: root,
             engine: engine,
             targetName: 'horizontal-strip-reject-end/items',
             direction: 'horizontal',
             getElements() {
-                let target = document.getElementById('dnd2-strip-end-restricted-echo');
+                let target = document.getElementById('dnd-strip-end-restricted-echo');
                 return {
-                    source: document.getElementById('dnd2-strip-end-restricted-alpha'),
+                    source: document.getElementById('dnd-strip-end-restricted-alpha'),
                     target: target,
                     forbiddenTarget: target,
                     allowedTarget: target
@@ -11503,10 +11503,10 @@
         });
 
         fixture.completeDrop = function () {
-            return completeDnd2ForbiddenThenAllowedDrop(
+            return completeDndForbiddenThenAllowedDrop(
                 this,
                 'horizontal',
-                'DnD2 restricted horizontal strip end target element not found',
+                'DnD restricted horizontal strip end target element not found',
                 {
                     forbiddenPlacement: 'after',
                     allowedPlacement: 'before'
@@ -11514,57 +11514,57 @@
             );
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2HorizontalStripTransferFixture() {
-        return createDnd2HorizontalStripTransferFixture({
-            rootId: 't10-real-dnd2-horizontal-strip-transfer-root',
-            type: 't10-real-dnd2-horizontal-strip-transfer',
+    async function t10RealDndHorizontalStripTransferFixture() {
+        return createDndHorizontalStripTransferFixture({
+            rootId: 't10-real-dnd-horizontal-strip-transfer-root',
+            type: 't10-real-dnd-horizontal-strip-transfer',
             sourceItems: [
-                {id: 'dnd2-transfer-source-alpha', label: 'Alpha'},
-                {id: 'dnd2-transfer-source-bravo', label: 'Bravo'},
-                {id: 'dnd2-transfer-source-charlie', label: 'Charlie'},
-                {id: 'dnd2-transfer-source-delta', label: 'Delta'},
-                {id: 'dnd2-transfer-source-echo', label: 'Echo'}
+                {id: 'dnd-transfer-source-alpha', label: 'Alpha'},
+                {id: 'dnd-transfer-source-bravo', label: 'Bravo'},
+                {id: 'dnd-transfer-source-charlie', label: 'Charlie'},
+                {id: 'dnd-transfer-source-delta', label: 'Delta'},
+                {id: 'dnd-transfer-source-echo', label: 'Echo'}
             ],
             targetItems: [
-                {id: 'dnd2-transfer-target-alpha', label: 'Target Alpha'},
-                {id: 'dnd2-transfer-target-bravo', label: 'Target Bravo'}
+                {id: 'dnd-transfer-target-alpha', label: 'Target Alpha'},
+                {id: 'dnd-transfer-target-bravo', label: 'Target Bravo'}
             ],
-            sourceId: 'dnd2-transfer-source-echo',
+            sourceId: 'dnd-transfer-source-echo',
             targetName: 'horizontal-strip-transfer/items',
             resolveTargetElement() {
-                return document.getElementById('dnd2-transfer-target-alpha');
+                return document.getElementById('dnd-transfer-target-alpha');
             },
-            waitLabel: 'real dnd2 horizontal strip transfer fixture'
+            waitLabel: 'real dnd horizontal strip transfer fixture'
         });
     }
 
-    async function t10RealDnd2HorizontalStripEmptyTransferFixture() {
-        return createDnd2HorizontalStripTransferFixture({
-            rootId: 't10-real-dnd2-horizontal-strip-empty-transfer-root',
-            type: 't10-real-dnd2-horizontal-strip-empty-transfer',
+    async function t10RealDndHorizontalStripEmptyTransferFixture() {
+        return createDndHorizontalStripTransferFixture({
+            rootId: 't10-real-dnd-horizontal-strip-empty-transfer-root',
+            type: 't10-real-dnd-horizontal-strip-empty-transfer',
             sourceItems: [
-                {id: 'dnd2-empty-transfer-source-alpha', label: 'Alpha'},
-                {id: 'dnd2-empty-transfer-source-bravo', label: 'Bravo'},
-                {id: 'dnd2-empty-transfer-source-charlie', label: 'Charlie'},
-                {id: 'dnd2-empty-transfer-source-delta', label: 'Delta'},
-                {id: 'dnd2-empty-transfer-source-echo', label: 'Echo'}
+                {id: 'dnd-empty-transfer-source-alpha', label: 'Alpha'},
+                {id: 'dnd-empty-transfer-source-bravo', label: 'Bravo'},
+                {id: 'dnd-empty-transfer-source-charlie', label: 'Charlie'},
+                {id: 'dnd-empty-transfer-source-delta', label: 'Delta'},
+                {id: 'dnd-empty-transfer-source-echo', label: 'Echo'}
             ],
             targetItems: [],
-            sourceId: 'dnd2-empty-transfer-source-echo',
+            sourceId: 'dnd-empty-transfer-source-echo',
             targetName: 'horizontal-strip-empty-transfer/items',
             resolveTargetElement(targetStrip) {
                 return targetStrip.getRoleTarget('items');
             },
-            waitLabel: 'real dnd2 horizontal strip empty transfer fixture'
+            waitLabel: 'real dnd horizontal strip empty transfer fixture'
         });
     }
 
-    async function t10RealDnd2TabReorderFixture() {
+    async function t10RealDndTabReorderFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-reorder-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-reorder-root');
         let frame = host.frame;
         let root = host.root;
         let tabbedPane = new yoomount.components.TabbedPane();
@@ -11578,7 +11578,7 @@
 
         frame.addTo('center', tabbedPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '260px'});
+        styleDndFrame(frame, {width: '760px', height: '260px'});
 
         addSmokeTab(tabbedPane, null, {title: 'Tab 1'});
         addSmokeTab(tabbedPane, null, {title: 'Tab 2'});
@@ -11595,12 +11595,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab reorder fixture'
+            label: 'real dnd tab reorder fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-reorder',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-reorder',
             frame: frame,
             root: root,
             engine: engine,
@@ -11623,12 +11623,12 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabGroupTransferFixture() {
+    async function t10RealDndTabGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -11650,7 +11650,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '760px', height: '260px'});
+        styleDndFrame(frame, {width: '760px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -11691,12 +11691,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab group transfer fixture'
+            label: 'real dnd tab group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -11718,12 +11718,12 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabGroupOverflowTransferFixture() {
+    async function t10RealDndTabGroupOverflowTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-group-overflow-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-group-overflow-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -11746,7 +11746,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '820px', height: '280px'});
+        styleDndFrame(frame, {width: '820px', height: '280px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -11838,12 +11838,12 @@
                 isTargetVisible();
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab group overflow transfer fixture'
+            label: 'real dnd tab group overflow transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-group-overflow-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-group-overflow-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -11884,12 +11884,12 @@
             }
         });
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNewGroupTransferFixture() {
+    async function t10RealDndTabNewGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-new-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-new-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -11911,7 +11911,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -11967,12 +11967,12 @@
                 source.getAttribute('draggable') === 'true';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab new group transfer fixture'
+            label: 'real dnd tab new group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-new-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-new-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -11995,15 +11995,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNestedGroupTransferFixture() {
+    async function t10RealDndTabNestedGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-nested-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-nested-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -12025,7 +12025,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '420px'});
+        styleDndFrame(frame, {width: '860px', height: '420px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -12103,7 +12103,7 @@
             return workspaceLabels.concat(lowerLabels, previewLabels);
         }
 
-        let engine = getDnd2Engine(frame);
+        let engine = getDndEngine(frame);
 
         await waitFor(function () {
             let source = getTabDragHandleElement(previewTabs, 'ctx-notes');
@@ -12127,11 +12127,11 @@
                 getNestedPaneIds().join(',') === 'workspace,workspace-split';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab nested group transfer fixture'
+            label: 'real dnd tab nested group transfer fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-nested-group-transfer',
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-nested-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -12163,17 +12163,17 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabDndCreatedNestedGroupTransferFixture() {
+    async function t10RealDndTabDndCreatedNestedGroupTransferFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(
             yoomount,
-            't10-real-dnd2-tab-dnd-created-nested-group-transfer-root'
+            't10-real-dnd-tab-dnd-created-nested-group-transfer-root'
         );
         let frame = host.frame;
         let root = host.root;
@@ -12198,7 +12198,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '520px'});
+        styleDndFrame(frame, {width: '860px', height: '520px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -12312,7 +12312,7 @@
             };
         }
 
-        let engine = getDnd2Engine(frame);
+        let engine = getDndEngine(frame);
 
         await waitFor(function () {
             let source = getTabDragHandleElement(workspaceTabs, 'ctx-alpha');
@@ -12326,11 +12326,11 @@
                 engine != null;
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 dnd-created nested group transfer fixture'
+            label: 'real dnd dnd-created nested group transfer fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-dnd-created-nested-group-transfer',
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-dnd-created-nested-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -12374,14 +12374,14 @@
         };
         fixture.resolveTargetPoint = function (targetRect) {
             return currentStep === 0
-                ? getDnd2AfterPoint(targetRect, 'vertical')
-                : getDnd2AfterPoint(targetRect, 'horizontal');
+                ? getDndAfterPoint(targetRect, 'vertical')
+                : getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture(options) {
+    async function t10RealDndTabRuntimeDndCreatedNestedGroupTransferFixture(options) {
         let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let roundtrip = fixtureOptions.roundtrip === true;
         let yoomount = await getYoomount();
@@ -12676,7 +12676,7 @@
             };
         }
 
-        styleDnd2Frame(frame, {width: '1180px', height: '620px'});
+        styleDndFrame(frame, {width: '1180px', height: '620px'});
 
         [ALPHA_CONTEXT_ID, BRAVO_CONTEXT_ID, CHARLIE_CONTEXT_ID].forEach(function (contextId) {
             closeContextIfExists(workspaceTabs, contextId);
@@ -12718,11 +12718,11 @@
                 engine != null;
         }, {
             timeoutMs: 8000,
-            label: 'real dnd2 runtime dnd-created nested group transfer fixture'
+            label: 'real dnd runtime dnd-created nested group transfer fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: fixtureOptions.type || 't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer',
+        let fixture = createRealDndFixtureApi({
+            type: fixtureOptions.type || 't10-real-dnd-tab-runtime-dnd-created-nested-group-transfer',
             frame: null,
             root: null,
             engine: engine,
@@ -12773,22 +12773,22 @@
         };
         fixture.resolveTargetPoint = function (targetRect) {
             return currentStep === 0
-                ? getDnd2AfterPoint(targetRect, 'vertical')
-                : getDnd2AfterPoint(targetRect, 'horizontal');
+                ? getDndAfterPoint(targetRect, 'vertical')
+                : getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture() {
-        return t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture({
+    async function t10RealDndTabRuntimeDndCreatedNestedGroupRoundtripFixture() {
+        return t10RealDndTabRuntimeDndCreatedNestedGroupTransferFixture({
             roundtrip: true,
-            type: 't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip',
+            type: 't10-real-dnd-tab-runtime-dnd-created-nested-group-roundtrip',
             targetName: 'tab-runtime-dnd-created-nested-group-roundtrip/tabs'
         });
     }
 
-    async function t10RealDnd2TabNestedWorkspaceSplitDropFixture(options = {}) {
+    async function t10RealDndTabNestedWorkspaceSplitDropFixture(options = {}) {
         let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let roundtrip = fixtureOptions.roundtrip === true;
         let currentStep = 0;
@@ -12796,7 +12796,7 @@
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(
             yoomount,
-            fixtureOptions.rootId || 't10-real-dnd2-tab-nested-workspace-split-drop-root'
+            fixtureOptions.rootId || 't10-real-dnd-tab-nested-workspace-split-drop-root'
         );
         let frame = host.frame;
         let root = host.root;
@@ -12819,7 +12819,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '520px'});
+        styleDndFrame(frame, {width: '860px', height: '520px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -12930,7 +12930,7 @@
             };
         }
 
-        let engine = getDnd2Engine(frame);
+        let engine = getDndEngine(frame);
 
         await waitFor(function () {
             let source = getTabDragHandleElement(previewTabs, 'ctx-notes');
@@ -12949,11 +12949,11 @@
                 getNestedPaneIds().join(',') === 'workspace,workspace-split';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab nested workspace split drop fixture'
+            label: 'real dnd tab nested workspace split drop fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: fixtureOptions.type || 't10-real-dnd2-tab-nested-workspace-split-drop',
+        let fixture = createRealDndFixtureApi({
+            type: fixtureOptions.type || 't10-real-dnd-tab-nested-workspace-split-drop',
             frame: frame,
             root: root,
             engine: engine,
@@ -13007,28 +13007,28 @@
             };
         }
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, roundtrip && currentStep === 1
+            return getDndAfterPoint(targetRect, roundtrip && currentStep === 1
                 ? 'horizontal'
                 : 'vertical');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNestedWorkspaceSplitRoundtripFixture() {
-        return t10RealDnd2TabNestedWorkspaceSplitDropFixture({
+    async function t10RealDndTabNestedWorkspaceSplitRoundtripFixture() {
+        return t10RealDndTabNestedWorkspaceSplitDropFixture({
             roundtrip: true,
-            rootId: 't10-real-dnd2-tab-nested-workspace-split-roundtrip-root',
-            type: 't10-real-dnd2-tab-nested-workspace-split-roundtrip',
+            rootId: 't10-real-dnd-tab-nested-workspace-split-roundtrip-root',
+            type: 't10-real-dnd-tab-nested-workspace-split-roundtrip',
             targetName: 'tab-nested-workspace-split-roundtrip/lower-workspace'
         });
     }
 
-    async function t10RealDnd2TabNestedWorkspaceSplitSizeCollisionFixture() {
+    async function t10RealDndTabNestedWorkspaceSplitSizeCollisionFixture() {
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(
             yoomount,
-            't10-real-dnd2-tab-nested-workspace-split-size-collision-root'
+            't10-real-dnd-tab-nested-workspace-split-size-collision-root'
         );
         let frame = host.frame;
         let root = host.root;
@@ -13062,7 +13062,7 @@
         splitPane.addTo('end-split', siblingTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+        styleDndFrame(frame, {width: '1180px', height: '520px'});
 
         addSmokeTab(sourceTabs, null, {
             contextId: 'ctx-markdown',
@@ -13177,7 +13177,7 @@
             };
         }
 
-        let engine = getDnd2Engine(frame);
+        let engine = getDndEngine(frame);
 
         await waitFor(function () {
             let source = getTabDragHandleElement(sourceTabs, 'ctx-notes');
@@ -13191,11 +13191,11 @@
                 siblingTabs.getParent() === splitPane;
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab nested workspace split size collision fixture'
+            label: 'real dnd tab nested workspace split size collision fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-nested-workspace-split-size-collision',
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-nested-workspace-split-size-collision',
             frame: frame,
             root: root,
             engine: engine,
@@ -13238,13 +13238,13 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'vertical');
+            return getDndAfterPoint(targetRect, 'vertical');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture(options = {}) {
+    async function t10RealDndTabNestedWorkspaceHorizontalSplitDropFixture(options = {}) {
         let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let roundtrip = fixtureOptions.roundtrip === true;
         let mixedTransfer = fixtureOptions.mixedTransfer === true;
@@ -13253,7 +13253,7 @@
         let yoomount = await getYoomount();
         let host = await createStandaloneFrameRoot(
             yoomount,
-            fixtureOptions.rootId || 't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-root'
+            fixtureOptions.rootId || 't10-real-dnd-tab-nested-workspace-horizontal-split-drop-root'
         );
         let frame = host.frame;
         let root = host.root;
@@ -13276,7 +13276,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '520px'});
+        styleDndFrame(frame, {width: '860px', height: '520px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -13417,7 +13417,7 @@
             };
         }
 
-        let engine = getDnd2Engine(frame);
+        let engine = getDndEngine(frame);
 
         await waitFor(function () {
             let source = getTabDragHandleElement(workspaceTabs, 'ctx-bravo');
@@ -13437,11 +13437,11 @@
                 getVerticalPaneIds().join(',') === 'workspace,workspace-split';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab nested workspace horizontal split drop fixture'
+            label: 'real dnd tab nested workspace horizontal split drop fixture'
         });
 
-        let fixture = createRealDnd2FixtureApi({
-            type: fixtureOptions.type || 't10-real-dnd2-tab-nested-workspace-horizontal-split-drop',
+        let fixture = createRealDndFixtureApi({
+            type: fixtureOptions.type || 't10-real-dnd-tab-nested-workspace-horizontal-split-drop',
             frame: frame,
             root: root,
             engine: engine,
@@ -13523,31 +13523,31 @@
             };
         }
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNestedWorkspaceMixedTransferFixture() {
-        return t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture({
+    async function t10RealDndTabNestedWorkspaceMixedTransferFixture() {
+        return t10RealDndTabNestedWorkspaceHorizontalSplitDropFixture({
             mixedTransfer: true,
-            rootId: 't10-real-dnd2-tab-nested-workspace-mixed-transfer-root',
-            type: 't10-real-dnd2-tab-nested-workspace-mixed-transfer',
+            rootId: 't10-real-dnd-tab-nested-workspace-mixed-transfer-root',
+            type: 't10-real-dnd-tab-nested-workspace-mixed-transfer',
             targetName: 'tab-nested-workspace-mixed-transfer/tabs'
         });
     }
 
-    async function t10RealDnd2TabNestedWorkspaceHorizontalSplitRoundtripFixture() {
-        return t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture({
+    async function t10RealDndTabNestedWorkspaceHorizontalSplitRoundtripFixture() {
+        return t10RealDndTabNestedWorkspaceHorizontalSplitDropFixture({
             roundtrip: true,
-            rootId: 't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-root',
-            type: 't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip',
+            rootId: 't10-real-dnd-tab-nested-workspace-horizontal-split-roundtrip-root',
+            type: 't10-real-dnd-tab-nested-workspace-horizontal-split-roundtrip',
             targetName: 'tab-nested-workspace-horizontal-split-roundtrip/workspace'
         });
     }
 
-    async function t10RealDnd2TabWorkspaceSplitDropFixture(options = {}) {
+    async function t10RealDndTabWorkspaceSplitDropFixture(options = {}) {
         let yoomount = await getYoomount();
         let orientation = options.orientation === 'vertical' ? 'vertical' : 'horizontal';
         let transferAfterSplit = options.transferAfterSplit === true;
@@ -13555,7 +13555,7 @@
         let completedSteps = 0;
         let host = await createStandaloneFrameRoot(
             yoomount,
-            options.rootId || 't10-real-dnd2-tab-workspace-split-drop-root'
+            options.rootId || 't10-real-dnd-tab-workspace-split-drop-root'
         );
         let frame = host.frame;
         let root = host.root;
@@ -13579,7 +13579,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, orientation === 'vertical'
+        styleDndFrame(frame, orientation === 'vertical'
             ? {width: '520px', height: '520px'}
             : {width: '860px', height: '260px'});
 
@@ -13713,12 +13713,12 @@
                 getTabElement(workspaceTabs, 'ctx-alpha') instanceof Element;
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab workspace split drop fixture'
+            label: 'real dnd tab workspace split drop fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: options.type || 't10-real-dnd2-tab-workspace-split-drop',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: options.type || 't10-real-dnd-tab-workspace-split-drop',
             frame: frame,
             root: root,
             engine: engine,
@@ -13788,45 +13788,45 @@
             };
         }
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, transferAfterSplit && currentStep === 1
+            return getDndAfterPoint(targetRect, transferAfterSplit && currentStep === 1
                 ? 'horizontal'
                 : orientation);
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabWorkspaceShieldSplitDropFixture() {
-        return t10RealDnd2TabWorkspaceSplitDropFixture({
+    async function t10RealDndTabWorkspaceShieldSplitDropFixture() {
+        return t10RealDndTabWorkspaceSplitDropFixture({
             withWorkspaceShieldProbe: true,
-            rootId: 't10-real-dnd2-tab-workspace-shield-split-drop-root',
-            type: 't10-real-dnd2-tab-workspace-shield-split-drop',
+            rootId: 't10-real-dnd-tab-workspace-shield-split-drop-root',
+            type: 't10-real-dnd-tab-workspace-shield-split-drop',
             targetName: 'tab-workspace-shield-split/workspace'
         });
     }
 
-    async function t10RealDnd2TabWorkspaceVerticalSplitDropFixture() {
-        return t10RealDnd2TabWorkspaceSplitDropFixture({
+    async function t10RealDndTabWorkspaceVerticalSplitDropFixture() {
+        return t10RealDndTabWorkspaceSplitDropFixture({
             orientation: 'vertical',
-            rootId: 't10-real-dnd2-tab-workspace-vertical-split-drop-root',
-            type: 't10-real-dnd2-tab-workspace-vertical-split-drop',
+            rootId: 't10-real-dnd-tab-workspace-vertical-split-drop-root',
+            type: 't10-real-dnd-tab-workspace-vertical-split-drop',
             targetName: 'tab-workspace-vertical-split/workspace'
         });
     }
 
-    async function t10RealDnd2TabWorkspaceVerticalSplitTransferFixture() {
-        return t10RealDnd2TabWorkspaceSplitDropFixture({
+    async function t10RealDndTabWorkspaceVerticalSplitTransferFixture() {
+        return t10RealDndTabWorkspaceSplitDropFixture({
             orientation: 'vertical',
             transferAfterSplit: true,
-            rootId: 't10-real-dnd2-tab-workspace-vertical-split-transfer-root',
-            type: 't10-real-dnd2-tab-workspace-vertical-split-transfer',
+            rootId: 't10-real-dnd-tab-workspace-vertical-split-transfer-root',
+            type: 't10-real-dnd-tab-workspace-vertical-split-transfer',
             targetName: 'tab-workspace-vertical-split-transfer/tabs'
         });
     }
 
-    async function t10RealDnd2TabWorkspaceCrossGroupSplitDropFixture() {
+    async function t10RealDndTabWorkspaceCrossGroupSplitDropFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-workspace-cross-group-split-drop-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-workspace-cross-group-split-drop-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -13848,7 +13848,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -13915,12 +13915,12 @@
                 getTabElement(workspaceTabs, 'ctx-alpha') instanceof Element;
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab workspace cross group split drop fixture'
+            label: 'real dnd tab workspace cross group split drop fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-workspace-cross-group-split-drop',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-workspace-cross-group-split-drop',
             frame: frame,
             root: root,
             engine: engine,
@@ -13959,15 +13959,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNewGroupSequentialTransferFixture() {
+    async function t10RealDndTabNewGroupSequentialTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-new-group-sequential-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-new-group-sequential-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -13991,7 +13991,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -14081,12 +14081,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab new group sequential transfer fixture'
+            label: 'real dnd tab new group sequential transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-new-group-sequential-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-new-group-sequential-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -14128,15 +14128,15 @@
             return true;
         };
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabSplitCloneTransferFixture() {
+    async function t10RealDndTabSplitCloneTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-split-clone-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-split-clone-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -14203,7 +14203,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
             paneId: 'workspace-split',
@@ -14277,12 +14277,12 @@
                 getPaneIds().join(',') === 'workspace,workspace-split,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab split clone transfer fixture'
+            label: 'real dnd tab split clone transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-split-clone-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-split-clone-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -14330,15 +14330,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabDuplicateSplitCloneTransferFixture() {
+    async function t10RealDndTabDuplicateSplitCloneTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-duplicate-split-clone-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-duplicate-split-clone-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -14418,7 +14418,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
             paneId: 'workspace-split',
@@ -14497,12 +14497,12 @@
                 getPaneIds().join(',') === 'workspace,workspace-split,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab duplicate split clone transfer fixture'
+            label: 'real dnd tab duplicate split clone transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-duplicate-split-clone-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-duplicate-split-clone-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -14555,15 +14555,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabSplitCloneNonEmptySourceTransferFixture() {
+    async function t10RealDndTabSplitCloneNonEmptySourceTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-split-clone-non-empty-source-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-split-clone-non-empty-source-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -14630,7 +14630,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
             paneId: 'workspace-split',
@@ -14711,12 +14711,12 @@
                 getPaneIds().join(',') === 'workspace,workspace-split,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab split clone non-empty source transfer fixture'
+            label: 'real dnd tab split clone non-empty source transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-split-clone-non-empty-source-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-split-clone-non-empty-source-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -14766,15 +14766,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabSplitCloneTransferThenNewGroupFixture() {
+    async function t10RealDndTabSplitCloneTransferThenNewGroupFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-split-clone-transfer-then-new-group-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-split-clone-transfer-then-new-group-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -14843,7 +14843,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '940px', height: '280px'});
+        styleDndFrame(frame, {width: '940px', height: '280px'});
 
         let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
             paneId: 'workspace-split',
@@ -14972,12 +14972,12 @@
                 getPaneIds().join(',') === 'left,workspace,workspace-split,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab split clone transfer then new group fixture'
+            label: 'real dnd tab split clone transfer then new group fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-split-clone-transfer-then-new-group',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-split-clone-transfer-then-new-group',
             frame: frame,
             root: root,
             engine: engine,
@@ -15038,13 +15038,13 @@
             return true;
         };
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture() {
+    async function t10RealDndMonacoSplitCloneTransferThenNewGroupFixture() {
         let yoomount = await getYoomount();
         await ensureSmokeBootstrap();
 
@@ -15193,7 +15193,7 @@
             }
         }
 
-        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+        styleDndFrame(frame, {width: '1180px', height: '520px'});
 
         if (typeof workspaceTabs.hasContext === 'function' &&
             workspaceTabs.hasContext(BRAVO_CONTEXT_ID)) {
@@ -15222,7 +15222,7 @@
                 : null;
         }, {
             timeoutMs: 16000,
-            label: 'real dnd2 monaco source runtime ready'
+            label: 'real dnd monaco source runtime ready'
         });
 
         let splitRequested = typeof workspaceTabs.requestSplitContextView === 'function' &&
@@ -15272,7 +15272,7 @@
                 : null;
         }, {
             timeoutMs: 18000,
-            label: 'real dnd2 monaco split runtime ready'
+            label: 'real dnd monaco split runtime ready'
         });
 
         splitContentElement = splitEditorShell.getHtml().get();
@@ -15305,9 +15305,9 @@
             }
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-monaco-split-clone-transfer-then-new-group',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-monaco-split-clone-transfer-then-new-group',
             frame: null,
             root: null,
             engine: engine,
@@ -15381,13 +15381,13 @@
             return true;
         };
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2MonacoRepeatedNewGroupFixture(options = {}) {
+    async function t10RealDndMonacoRepeatedNewGroupFixture(options = {}) {
         let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let yoomount = await getYoomount();
         await ensureSmokeBootstrap();
@@ -15588,7 +15588,7 @@
             });
         }
 
-        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+        styleDndFrame(frame, {width: '1180px', height: '520px'});
 
         closeContextIfExists(workspaceTabs, BRAVO_CONTEXT_ID);
         if (typeof workspaceTabs.openContext === 'function') {
@@ -15619,7 +15619,7 @@
                 : null;
         }, {
             timeoutMs: 16000,
-            label: 'real dnd2 monaco repeated new group source ready'
+            label: 'real dnd monaco repeated new group source ready'
         });
 
         if (fixtureOptions.closePreviewBeforeDrag === true) {
@@ -15631,7 +15631,7 @@
                     : null;
             }, {
                 timeoutMs: 4000,
-                label: 'real dnd2 monaco repeated preview group removed'
+                label: 'real dnd monaco repeated preview group removed'
             });
         }
 
@@ -15705,9 +15705,9 @@
             }
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: fixtureOptions.type || 't10-real-dnd2-monaco-repeated-new-group',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: fixtureOptions.type || 't10-real-dnd-monaco-repeated-new-group',
             frame: null,
             root: null,
             engine: engine,
@@ -15805,24 +15805,24 @@
             return true;
         };
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2MonacoRepeatedNewGroupAfterPreviewCloseFixture() {
-        return t10RealDnd2MonacoRepeatedNewGroupFixture({
-            type: 't10-real-dnd2-monaco-repeated-new-group-after-preview-close',
+    async function t10RealDndMonacoRepeatedNewGroupAfterPreviewCloseFixture() {
+        return t10RealDndMonacoRepeatedNewGroupFixture({
+            type: 't10-real-dnd-monaco-repeated-new-group-after-preview-close',
             targetName: 'monaco-repeated-new-group-after-preview-close/tabs',
             closePreviewBeforeDrag: true,
             bravoContextId: 'dev-monaco-repeated-preview-close-bravo'
         });
     }
 
-    async function t10RealDnd2TabReturnSplitCloneToSourceFixture() {
+    async function t10RealDndTabReturnSplitCloneToSourceFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-return-split-clone-to-source-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-return-split-clone-to-source-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -15891,7 +15891,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         let splitRequested = workspaceTabs.requestSplitContextView('ctx-alpha', {
             paneId: 'workspace-split',
@@ -15976,12 +15976,12 @@
                 getPaneIds().join(',') === 'workspace,workspace-split,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab return split clone to source fixture'
+            label: 'real dnd tab return split clone to source fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-return-split-clone-to-source',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-return-split-clone-to-source',
             frame: frame,
             root: root,
             engine: engine,
@@ -16039,15 +16039,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabOriginalToSplitCloneDuplicateFixture() {
+    async function t10RealDndTabOriginalToSplitCloneDuplicateFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-original-to-split-clone-duplicate-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-original-to-split-clone-duplicate-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -16113,7 +16113,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         sourceContentElement = sourceEditorShell.getHtml().get();
         sourceHostElement = sourceHost.getHtml().get();
@@ -16190,12 +16190,12 @@
                 getPaneIds().join(',') === 'workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab original to split clone duplicate fixture'
+            label: 'real dnd tab original to split clone duplicate fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-original-to-split-clone-duplicate',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-original-to-split-clone-duplicate',
             frame: frame,
             root: root,
             engine: engine,
@@ -16252,15 +16252,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture() {
+    async function t10RealDndTabOriginalOnlyToSplitCloneDuplicateFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-original-only-to-split-clone-duplicate-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-original-only-to-split-clone-duplicate-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -16321,7 +16321,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         sourceContentElement = sourceEditorShell.getHtml().get();
         sourceHostElement = sourceHost.getHtml().get();
@@ -16398,12 +16398,12 @@
                 getPaneIds().join(',') === 'workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab original only to split clone duplicate fixture'
+            label: 'real dnd tab original only to split clone duplicate fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-original-only-to-split-clone-duplicate',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-original-only-to-split-clone-duplicate',
             frame: frame,
             root: root,
             engine: engine,
@@ -16460,15 +16460,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabEmptyMiddleGroupTransferFixture() {
+    async function t10RealDndTabEmptyMiddleGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-empty-middle-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-empty-middle-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -16496,7 +16496,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(leftTabs, null, {
             contextId: 'ctx-left',
@@ -16546,12 +16546,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab empty middle group transfer fixture'
+            label: 'real dnd tab empty middle group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-empty-middle-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-empty-middle-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -16582,15 +16582,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabNonEmptyMiddleGroupTransferFixture() {
+    async function t10RealDndTabNonEmptyMiddleGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-non-empty-middle-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-non-empty-middle-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -16627,7 +16627,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(leftTabs, null, {
             contextId: 'ctx-left',
@@ -16708,12 +16708,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab non-empty middle group transfer fixture'
+            label: 'real dnd tab non-empty middle group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-non-empty-middle-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-non-empty-middle-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -16763,15 +16763,15 @@
             }
         });
         fixture.resolveTargetPoint = function (targetRect) {
-            return getDnd2AfterPoint(targetRect, 'horizontal');
+            return getDndAfterPoint(targetRect, 'horizontal');
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabEmptyTargetGroupTransferFixture() {
+    async function t10RealDndTabEmptyTargetGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-empty-target-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-empty-target-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -16808,7 +16808,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(workspaceTabs, null, {
             contextId: 'ctx-alpha',
@@ -16899,12 +16899,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab empty target group transfer fixture'
+            label: 'real dnd tab empty target group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-empty-target-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-empty-target-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -16960,12 +16960,12 @@
             };
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabEmptiedTargetGroupTransferFixture() {
+    async function t10RealDndTabEmptiedTargetGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-emptied-target-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-emptied-target-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -17008,7 +17008,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(leftTabs, null, {
             contextId: 'ctx-left',
@@ -17114,12 +17114,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab emptied target group transfer fixture'
+            label: 'real dnd tab emptied target group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-emptied-target-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-emptied-target-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -17180,12 +17180,12 @@
             };
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10RealDnd2TabLastSourceToEmptiedTargetGroupTransferFixture() {
+    async function t10RealDndTabLastSourceToEmptiedTargetGroupTransferFixture() {
         let yoomount = await getYoomount();
-        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd2-tab-last-source-to-emptied-target-group-transfer-root');
+        let host = await createStandaloneFrameRoot(yoomount, 't10-real-dnd-tab-last-source-to-emptied-target-group-transfer-root');
         let frame = host.frame;
         let root = host.root;
         let splitPane = new yoomount.components.SplitPane({
@@ -17228,7 +17228,7 @@
         splitPane.addTo('preview', previewTabs);
         frame.addTo('center', splitPane);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '860px', height: '260px'});
+        styleDndFrame(frame, {width: '860px', height: '260px'});
 
         addSmokeTab(leftTabs, null, {
             contextId: 'ctx-left',
@@ -17327,12 +17327,12 @@
                 getPaneIds().join(',') === 'left,workspace,preview';
         }, {
             timeoutMs: 4000,
-            label: 'real dnd2 tab last source to emptied target group transfer fixture'
+            label: 'real dnd tab last source to emptied target group transfer fixture'
         });
 
-        let engine = getDnd2Engine(frame);
-        let fixture = createRealDnd2FixtureApi({
-            type: 't10-real-dnd2-tab-last-source-to-emptied-target-group-transfer',
+        let engine = getDndEngine(frame);
+        let fixture = createRealDndFixtureApi({
+            type: 't10-real-dnd-tab-last-source-to-emptied-target-group-transfer',
             frame: frame,
             root: root,
             engine: engine,
@@ -17391,12 +17391,12 @@
             };
         };
 
-        return createDnd2FixtureReadyResponse(fixture, engine);
+        return createDndFixtureReadyResponse(fixture, engine);
     }
 
-    async function t10Dnd2FileDropZoneNativePayload() {
+    async function t10DndFileDropZoneNativePayload() {
         let yoomount = await getYoomount();
-        let rootId = 't10-dnd2-file-drop-zone-native-payload-root';
+        let rootId = 't10-dnd-file-drop-zone-native-payload-root';
         let host = await createStandaloneFrameRoot(yoomount, rootId);
         let frame = host.frame;
         let root = host.root;
@@ -17407,7 +17407,7 @@
 
         frame.addTo('center', fileDropZone);
         frame.setVisible(true);
-        styleDnd2Frame(frame, {width: '420px', height: '220px'});
+        styleDndFrame(frame, {width: '420px', height: '220px'});
 
         let surface = await waitFor(function () {
             let componentRoot = document.getElementById(fileDropZone.getId());
@@ -17426,7 +17426,7 @@
         };
         let markdownFile = new File(['# file drop'], 'drop.md', {type: 'text/markdown'});
         let jsonFile = new File(['{"ok":true}'], 'drop.json', {type: 'application/json'});
-        let dataTransfer = createDnd2FileDataTransfer([markdownFile]);
+        let dataTransfer = createDndFileDataTransfer([markdownFile]);
         dataTransfer.items = [{
             kind: 'file',
             getAsFile() {
@@ -17483,7 +17483,7 @@
             : null;
 
         let report = {
-            type: 't10-dnd2-file-drop-zone-native-payload',
+            type: 't10-dnd-file-drop-zone-native-payload',
             hoverState: hoverState,
             hoverPrevented: hoverPrevented,
             hoverDropEffect: hoverDropEffect,
@@ -17515,7 +17515,7 @@
         return report;
     }
 
-    async function t10Dnd2RuntimeFileDropZoneAccumulation() {
+    async function t10DndRuntimeFileDropZoneAccumulation() {
         await ensureSmokeBootstrap();
         let runtimeRef = await getSmokeRuntimeComponent({
             pluginId: 'FileDropZone',
@@ -17543,7 +17543,7 @@
             : null;
 
         let report = {
-            type: 't10-dnd2-runtime-file-drop-zone-accumulation',
+            type: 't10-dnd-runtime-file-drop-zone-accumulation',
             multiple: typeof fileDropZone.isMultiple === 'function' ? fileDropZone.isMultiple() : null,
             firstResult: firstResult,
             secondResult: secondResult,
@@ -17885,55 +17885,55 @@
         't4-value-components-state-command-runtime': t4ValueComponentsStateCommandRuntime,
         't4-tabbedpane-core-api': t4TabbedPaneCoreApi,
         't4-tabbedpane-intent-api': t4TabbedPaneIntentApi,
-        't10-real-dnd2-palettes-reorder-fixture': t10RealDnd2PalettesReorderFixture,
-        't10-real-dnd2-palettes-reject-then-reorder-fixture': t10RealDnd2PalettesRejectThenReorderFixture,
-        't10-real-dnd2-palettes-reject-end-then-reorder-fixture': t10RealDnd2PalettesRejectEndThenReorderFixture,
-        't10-real-dnd2-palettes-transfer-fixture': t10RealDnd2PalettesTransferFixture,
-        't10-real-dnd2-dock-area-transfer-fixture': t10RealDnd2DockAreaTransferFixture,
-        't10-real-dnd2-dock-area-empty-transfer-fixture': t10RealDnd2DockAreaEmptyTransferFixture,
-        't10-real-dnd2-dock-area-empty-right-transfer-fixture': t10RealDnd2DockAreaEmptyRightTransferFixture,
-        't10-real-dnd2-horizontal-strip-reorder-fixture': t10RealDnd2HorizontalStripReorderFixture,
-        't10-real-dnd2-horizontal-strip-reject-then-reorder-fixture': t10RealDnd2HorizontalStripRejectThenReorderFixture,
-        't10-real-dnd2-horizontal-strip-reject-end-then-reorder-fixture': t10RealDnd2HorizontalStripRejectEndThenReorderFixture,
-        't10-real-dnd2-horizontal-strip-transfer-fixture': t10RealDnd2HorizontalStripTransferFixture,
-        't10-real-dnd2-horizontal-strip-empty-transfer-fixture': t10RealDnd2HorizontalStripEmptyTransferFixture,
-        't10-real-dnd2-tab-reorder-fixture': t10RealDnd2TabReorderFixture,
-        't10-real-dnd2-tab-group-transfer-fixture': t10RealDnd2TabGroupTransferFixture,
-        't10-real-dnd2-tab-group-overflow-transfer-fixture': t10RealDnd2TabGroupOverflowTransferFixture,
-        't10-real-dnd2-tab-new-group-transfer-fixture': t10RealDnd2TabNewGroupTransferFixture,
-        't10-real-dnd2-tab-nested-group-transfer-fixture': t10RealDnd2TabNestedGroupTransferFixture,
-        't10-real-dnd2-tab-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabDndCreatedNestedGroupTransferFixture,
-        't10-real-dnd2-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupTransferFixture,
-        't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture,
-        't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
-        't10-real-dnd2-tab-nested-workspace-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceSplitRoundtripFixture,
-        't10-real-dnd2-tab-nested-workspace-split-size-collision-fixture': t10RealDnd2TabNestedWorkspaceSplitSizeCollisionFixture,
-        't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture,
-        't10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture': t10RealDnd2TabNestedWorkspaceMixedTransferFixture,
-        't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitRoundtripFixture,
-        't10-real-dnd2-tab-workspace-split-drop-fixture': t10RealDnd2TabWorkspaceSplitDropFixture,
-        't10-real-dnd2-tab-workspace-shield-split-drop-fixture': t10RealDnd2TabWorkspaceShieldSplitDropFixture,
-        't10-real-dnd2-tab-workspace-vertical-split-drop-fixture': t10RealDnd2TabWorkspaceVerticalSplitDropFixture,
-        't10-real-dnd2-tab-workspace-vertical-split-transfer-fixture': t10RealDnd2TabWorkspaceVerticalSplitTransferFixture,
-        't10-real-dnd2-tab-workspace-cross-group-split-drop-fixture': t10RealDnd2TabWorkspaceCrossGroupSplitDropFixture,
-        't10-real-dnd2-tab-new-group-sequential-transfer-fixture': t10RealDnd2TabNewGroupSequentialTransferFixture,
-        't10-real-dnd2-tab-split-clone-transfer-fixture': t10RealDnd2TabSplitCloneTransferFixture,
-        't10-real-dnd2-tab-duplicate-split-clone-transfer-fixture': t10RealDnd2TabDuplicateSplitCloneTransferFixture,
-        't10-real-dnd2-tab-split-clone-non-empty-source-transfer-fixture': t10RealDnd2TabSplitCloneNonEmptySourceTransferFixture,
-        't10-real-dnd2-tab-split-clone-transfer-then-new-group-fixture': t10RealDnd2TabSplitCloneTransferThenNewGroupFixture,
-        't10-real-dnd2-monaco-split-clone-transfer-then-new-group-fixture': t10RealDnd2MonacoSplitCloneTransferThenNewGroupFixture,
-        't10-real-dnd2-monaco-repeated-new-group-fixture': t10RealDnd2MonacoRepeatedNewGroupFixture,
-        't10-real-dnd2-monaco-repeated-new-group-after-preview-close-fixture': t10RealDnd2MonacoRepeatedNewGroupAfterPreviewCloseFixture,
-        't10-real-dnd2-tab-return-split-clone-to-source-fixture': t10RealDnd2TabReturnSplitCloneToSourceFixture,
-        't10-real-dnd2-tab-original-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalToSplitCloneDuplicateFixture,
-        't10-real-dnd2-tab-original-only-to-split-clone-duplicate-fixture': t10RealDnd2TabOriginalOnlyToSplitCloneDuplicateFixture,
-        't10-real-dnd2-tab-empty-middle-group-transfer-fixture': t10RealDnd2TabEmptyMiddleGroupTransferFixture,
-        't10-real-dnd2-tab-non-empty-middle-group-transfer-fixture': t10RealDnd2TabNonEmptyMiddleGroupTransferFixture,
-        't10-real-dnd2-tab-empty-target-group-transfer-fixture': t10RealDnd2TabEmptyTargetGroupTransferFixture,
-        't10-real-dnd2-tab-emptied-target-group-transfer-fixture': t10RealDnd2TabEmptiedTargetGroupTransferFixture,
-        't10-real-dnd2-tab-last-source-to-emptied-target-group-transfer-fixture': t10RealDnd2TabLastSourceToEmptiedTargetGroupTransferFixture,
-        't10-dnd2-file-drop-zone-native-payload': t10Dnd2FileDropZoneNativePayload,
-        't10-dnd2-runtime-file-drop-zone-accumulation': t10Dnd2RuntimeFileDropZoneAccumulation,
+        't10-real-dnd-palettes-reorder-fixture': t10RealDndPalettesReorderFixture,
+        't10-real-dnd-palettes-reject-then-reorder-fixture': t10RealDndPalettesRejectThenReorderFixture,
+        't10-real-dnd-palettes-reject-end-then-reorder-fixture': t10RealDndPalettesRejectEndThenReorderFixture,
+        't10-real-dnd-palettes-transfer-fixture': t10RealDndPalettesTransferFixture,
+        't10-real-dnd-dock-area-transfer-fixture': t10RealDndDockAreaTransferFixture,
+        't10-real-dnd-dock-area-empty-transfer-fixture': t10RealDndDockAreaEmptyTransferFixture,
+        't10-real-dnd-dock-area-empty-right-transfer-fixture': t10RealDndDockAreaEmptyRightTransferFixture,
+        't10-real-dnd-horizontal-strip-reorder-fixture': t10RealDndHorizontalStripReorderFixture,
+        't10-real-dnd-horizontal-strip-reject-then-reorder-fixture': t10RealDndHorizontalStripRejectThenReorderFixture,
+        't10-real-dnd-horizontal-strip-reject-end-then-reorder-fixture': t10RealDndHorizontalStripRejectEndThenReorderFixture,
+        't10-real-dnd-horizontal-strip-transfer-fixture': t10RealDndHorizontalStripTransferFixture,
+        't10-real-dnd-horizontal-strip-empty-transfer-fixture': t10RealDndHorizontalStripEmptyTransferFixture,
+        't10-real-dnd-tab-reorder-fixture': t10RealDndTabReorderFixture,
+        't10-real-dnd-tab-group-transfer-fixture': t10RealDndTabGroupTransferFixture,
+        't10-real-dnd-tab-group-overflow-transfer-fixture': t10RealDndTabGroupOverflowTransferFixture,
+        't10-real-dnd-tab-new-group-transfer-fixture': t10RealDndTabNewGroupTransferFixture,
+        't10-real-dnd-tab-nested-group-transfer-fixture': t10RealDndTabNestedGroupTransferFixture,
+        't10-real-dnd-tab-dnd-created-nested-group-transfer-fixture': t10RealDndTabDndCreatedNestedGroupTransferFixture,
+        't10-real-dnd-tab-runtime-dnd-created-nested-group-transfer-fixture': t10RealDndTabRuntimeDndCreatedNestedGroupTransferFixture,
+        't10-real-dnd-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDndTabRuntimeDndCreatedNestedGroupRoundtripFixture,
+        't10-real-dnd-tab-nested-workspace-split-drop-fixture': t10RealDndTabNestedWorkspaceSplitDropFixture,
+        't10-real-dnd-tab-nested-workspace-split-roundtrip-fixture': t10RealDndTabNestedWorkspaceSplitRoundtripFixture,
+        't10-real-dnd-tab-nested-workspace-split-size-collision-fixture': t10RealDndTabNestedWorkspaceSplitSizeCollisionFixture,
+        't10-real-dnd-tab-nested-workspace-horizontal-split-drop-fixture': t10RealDndTabNestedWorkspaceHorizontalSplitDropFixture,
+        't10-real-dnd-tab-nested-workspace-mixed-transfer-fixture': t10RealDndTabNestedWorkspaceMixedTransferFixture,
+        't10-real-dnd-tab-nested-workspace-horizontal-split-roundtrip-fixture': t10RealDndTabNestedWorkspaceHorizontalSplitRoundtripFixture,
+        't10-real-dnd-tab-workspace-split-drop-fixture': t10RealDndTabWorkspaceSplitDropFixture,
+        't10-real-dnd-tab-workspace-shield-split-drop-fixture': t10RealDndTabWorkspaceShieldSplitDropFixture,
+        't10-real-dnd-tab-workspace-vertical-split-drop-fixture': t10RealDndTabWorkspaceVerticalSplitDropFixture,
+        't10-real-dnd-tab-workspace-vertical-split-transfer-fixture': t10RealDndTabWorkspaceVerticalSplitTransferFixture,
+        't10-real-dnd-tab-workspace-cross-group-split-drop-fixture': t10RealDndTabWorkspaceCrossGroupSplitDropFixture,
+        't10-real-dnd-tab-new-group-sequential-transfer-fixture': t10RealDndTabNewGroupSequentialTransferFixture,
+        't10-real-dnd-tab-split-clone-transfer-fixture': t10RealDndTabSplitCloneTransferFixture,
+        't10-real-dnd-tab-duplicate-split-clone-transfer-fixture': t10RealDndTabDuplicateSplitCloneTransferFixture,
+        't10-real-dnd-tab-split-clone-non-empty-source-transfer-fixture': t10RealDndTabSplitCloneNonEmptySourceTransferFixture,
+        't10-real-dnd-tab-split-clone-transfer-then-new-group-fixture': t10RealDndTabSplitCloneTransferThenNewGroupFixture,
+        't10-real-dnd-monaco-split-clone-transfer-then-new-group-fixture': t10RealDndMonacoSplitCloneTransferThenNewGroupFixture,
+        't10-real-dnd-monaco-repeated-new-group-fixture': t10RealDndMonacoRepeatedNewGroupFixture,
+        't10-real-dnd-monaco-repeated-new-group-after-preview-close-fixture': t10RealDndMonacoRepeatedNewGroupAfterPreviewCloseFixture,
+        't10-real-dnd-tab-return-split-clone-to-source-fixture': t10RealDndTabReturnSplitCloneToSourceFixture,
+        't10-real-dnd-tab-original-to-split-clone-duplicate-fixture': t10RealDndTabOriginalToSplitCloneDuplicateFixture,
+        't10-real-dnd-tab-original-only-to-split-clone-duplicate-fixture': t10RealDndTabOriginalOnlyToSplitCloneDuplicateFixture,
+        't10-real-dnd-tab-empty-middle-group-transfer-fixture': t10RealDndTabEmptyMiddleGroupTransferFixture,
+        't10-real-dnd-tab-non-empty-middle-group-transfer-fixture': t10RealDndTabNonEmptyMiddleGroupTransferFixture,
+        't10-real-dnd-tab-empty-target-group-transfer-fixture': t10RealDndTabEmptyTargetGroupTransferFixture,
+        't10-real-dnd-tab-emptied-target-group-transfer-fixture': t10RealDndTabEmptiedTargetGroupTransferFixture,
+        't10-real-dnd-tab-last-source-to-emptied-target-group-transfer-fixture': t10RealDndTabLastSourceToEmptiedTargetGroupTransferFixture,
+        't10-dnd-file-drop-zone-native-payload': t10DndFileDropZoneNativePayload,
+        't10-dnd-runtime-file-drop-zone-accumulation': t10DndRuntimeFileDropZoneAccumulation,
         't6-tab-list-popup': t6TabListPopup,
         't6-split-pane-tab-overflow-resize': t6SplitPaneTabOverflowResize,
         't6-split-pane-visible-resize-start': t6SplitPaneStartsResizeFromVisiblePane,
@@ -17971,8 +17971,8 @@
             't4-tree-renderer-runtime',
             't4-table-renderer-runtime',
             't4-value-components-state-command-runtime',
-            't10-dnd2-file-drop-zone-native-payload',
-            't10-dnd2-runtime-file-drop-zone-accumulation',
+            't10-dnd-file-drop-zone-native-payload',
+            't10-dnd-runtime-file-drop-zone-accumulation',
             't4-tabbedpane-core-api',
             't4-tabbedpane-intent-api',
             't9-bus-classifier'

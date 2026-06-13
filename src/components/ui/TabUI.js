@@ -5,7 +5,7 @@ import ToolUI from "./ToolUI";
 import {createRoleTemplate} from "./RoleTemplate";
 import {setStateFlag} from "./StateContract";
 import $ from "../../utils/DOMUtils.js";
-import TabDraggableProgram from "../../dnd2/TabDraggableProgram";
+import TabDraggableProgram from "../../dnd/TabDraggableProgram";
 
 const TAB_ROLE_TEMPLATE = createRoleTemplate({
     html: container,

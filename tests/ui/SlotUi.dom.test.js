@@ -4,7 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import Palettes from "../../src/components/Palettes.js";
 import Slot from "../../src/components/Slot.js";
 import SlotUI from "../../src/components/ui/SlotUI.js";
-import SlotDraggableProgram from "../../src/dnd2/SlotDraggableProgram.js";
+import SlotDraggableProgram from "../../src/dnd/SlotDraggableProgram.js";
 
 describe("SlotUI", () => {
 

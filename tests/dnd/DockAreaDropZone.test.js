@@ -4,8 +4,8 @@ import {describe, expect, it} from "vitest";
 import DockArea from "../../src/components/DockArea.js";
 import Instruments from "../../src/components/Instruments.js";
 import Palettes from "../../src/components/Palettes.js";
-import DockAreaDropZone from "../../src/dnd2/DockAreaDropZone.js";
-import DockItemDraggableProgram from "../../src/dnd2/DockItemDraggableProgram.js";
+import DockAreaDropZone from "../../src/dnd/DockAreaDropZone.js";
+import DockItemDraggableProgram from "../../src/dnd/DockItemDraggableProgram.js";
 
 describe("DockArea DnD", () => {
 

@@ -1,7 +1,7 @@
 import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/html-snippet-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
-import HtmlSnippetDraggableProgram from "../../dnd2/HtmlSnippetDraggableProgram";
+import HtmlSnippetDraggableProgram from "../../dnd/HtmlSnippetDraggableProgram";
 
 var ui = null;
 

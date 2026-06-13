@@ -5,7 +5,7 @@ import {normalizePluginRuntimeTarget} from "../bus/PluginRuntimeTarget";
 import {
     cloneDndCapabilities,
     createDndDropZoneCapability
-} from "../dnd2/DnDCapabilityDescriptor";
+} from "../dnd/DnDCapabilityDescriptor";
 
 function resolveComponentInsertIndex(container, role, index = null) {
     if (!Number.isInteger(index)) {

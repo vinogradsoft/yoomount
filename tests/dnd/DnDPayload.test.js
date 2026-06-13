@@ -6,7 +6,7 @@ import {
     DND_NATIVE_FILES_PAYLOAD_NAME,
     hasNativeFileDataTransfer,
     isNativeFilesPayload
-} from "../../src/dnd2/DnDPayload.js";
+} from "../../src/dnd/DnDPayload.js";
 
 describe("DnDPayload", () => {
 

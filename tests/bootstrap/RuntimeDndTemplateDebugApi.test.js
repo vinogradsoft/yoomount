@@ -2,7 +2,7 @@
 
 import {describe, expect, it} from "vitest";
 import {createRuntimeDebugApi} from "../../src/bootstrap/RuntimeDebugApi.js";
-import {DND_TEMPLATE_DIAGNOSTIC_CODES} from "../../src/dnd2/DnDTemplateDiagnostics.js";
+import {DND_TEMPLATE_DIAGNOSTIC_CODES} from "../../src/dnd/DnDTemplateDiagnostics.js";
 
 class DndDebugComponent {
     constructor({

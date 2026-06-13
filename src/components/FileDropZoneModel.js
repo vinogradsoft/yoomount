@@ -1,5 +1,5 @@
 import AbstractModel from "./AbstractModel";
-import {createNativeFileDescriptor} from "../dnd2/DnDPayload.js";
+import {createNativeFileDescriptor} from "../dnd/DnDPayload.js";
 
 function hasOwn(object, key) {
     return object != null && Object.prototype.hasOwnProperty.call(object, key);

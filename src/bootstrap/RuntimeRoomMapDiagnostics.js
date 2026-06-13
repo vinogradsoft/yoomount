@@ -4,7 +4,7 @@ import {
     isFanOutMessage,
     isOwnerRoutedMessage
 } from "../bus/MessageRoutingPolicy";
-import {createDndTemplateDiagnostics} from "../dnd2/DnDTemplateDiagnostics";
+import {createDndTemplateDiagnostics} from "../dnd/DnDTemplateDiagnostics";
 
 function resolveRuntime(getRuntime = null) {
     if (typeof getRuntime !== "function") {
