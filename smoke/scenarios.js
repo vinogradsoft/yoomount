@@ -17667,6 +17667,7 @@
 
         sendComponentCommand('COLOR_PICKER_SET_STATE', colorTarget, {
             value: '#22cc88',
+            alpha: 0.35,
             label: 'Runtime accent',
             disabled: true
         });
@@ -17677,16 +17678,24 @@
                 : null;
             let root = colorPicker.getHtml().get();
             let input = root.querySelector('[data-ym-role="color-picker-input"]');
+            let alphaInput = root.querySelector('[data-ym-role="color-picker-alpha-input"]');
+            let alphaValue = root.querySelector('[data-ym-role="color-picker-alpha-value"]');
             let label = root.querySelector('[data-ym-role="color-picker-label"]');
             let value = root.querySelector('[data-ym-role="color-picker-value"]');
             let preview = root.querySelector('[data-ym-role="color-picker-preview"]');
             return descriptor != null &&
                 descriptor.value === '#22cc88' &&
+                descriptor.alpha === 0.35 &&
                 descriptor.label === 'Runtime accent' &&
                 descriptor.disabled === true &&
                 input instanceof HTMLInputElement &&
                 input.value === '#22cc88' &&
                 input.disabled === true &&
+                alphaInput instanceof HTMLInputElement &&
+                alphaInput.value === '35' &&
+                alphaInput.disabled === true &&
+                alphaValue instanceof Element &&
+                alphaValue.textContent === '35%' &&
                 label instanceof Element &&
                 label.textContent === 'Runtime accent' &&
                 value instanceof Element &&
@@ -17760,6 +17769,8 @@
         let sliderLabel = sliderRoot.querySelector('[data-ym-role="slider-label"]');
         let sliderValue = sliderRoot.querySelector('[data-ym-role="slider-value"]');
         let colorInput = colorRoot.querySelector('[data-ym-role="color-picker-input"]');
+        let colorAlphaInput = colorRoot.querySelector('[data-ym-role="color-picker-alpha-input"]');
+        let colorAlphaValue = colorRoot.querySelector('[data-ym-role="color-picker-alpha-value"]');
         let colorLabel = colorRoot.querySelector('[data-ym-role="color-picker-label"]');
         let colorValue = colorRoot.querySelector('[data-ym-role="color-picker-value"]');
         let progressLabel = progressRoot.querySelector('[data-ym-role="progress-bar-label"]');
@@ -17790,8 +17801,15 @@
                         disabled: colorInput.disabled
                     }
                     : null,
+                alphaInput: colorAlphaInput instanceof HTMLInputElement
+                    ? {
+                        value: colorAlphaInput.value,
+                        disabled: colorAlphaInput.disabled
+                    }
+                    : null,
                 labelText: colorLabel instanceof Element ? colorLabel.textContent : null,
-                valueText: colorValue instanceof Element ? colorValue.textContent : null
+                valueText: colorValue instanceof Element ? colorValue.textContent : null,
+                alphaText: colorAlphaValue instanceof Element ? colorAlphaValue.textContent : null
             },
             progressBar: {
                 descriptor: progressDescriptor,
@@ -17822,6 +17840,11 @@
             report.colorPicker.input.disabled === true &&
             report.colorPicker.labelText === 'Runtime accent' &&
             report.colorPicker.valueText === '#22cc88' &&
+            report.colorPicker.descriptor.alpha === 0.35 &&
+            report.colorPicker.alphaInput != null &&
+            report.colorPicker.alphaInput.value === '35' &&
+            report.colorPicker.alphaInput.disabled === true &&
+            report.colorPicker.alphaText === '35%' &&
             report.progressBar.descriptor.min === 0 &&
             report.progressBar.descriptor.max === 200 &&
             report.progressBar.descriptor.value === 160 &&

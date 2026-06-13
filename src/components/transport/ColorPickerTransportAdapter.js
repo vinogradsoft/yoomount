@@ -9,7 +9,7 @@ import {
     resolveColorPickerIntentDescriptor
 } from "../ColorPickerIntentNames";
 
-const COLOR_PICKER_STATE_FIELDS = ["value", "label", "disabled"];
+const COLOR_PICKER_STATE_FIELDS = ["value", "alpha", "label", "disabled"];
 
 function resolveColorPickerStatePatch(payload = null) {
     return pickComponentStatePatch(payload, COLOR_PICKER_STATE_FIELDS);

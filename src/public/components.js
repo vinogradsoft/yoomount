@@ -3,14 +3,19 @@ export {default as Container} from "../components/Container";
 export {default as ColorPicker} from "../components/ColorPicker";
 export {default as ColorPickerModel} from "../components/ColorPickerModel";
 export {
+    COLOR_PICKER_ALPHA_CHANGED,
+    COLOR_PICKER_DEFAULT_ALPHA,
     COLOR_PICKER_DEFAULT_VALUE,
     COLOR_PICKER_DISABLED_CHANGED,
     COLOR_PICKER_LABEL_CHANGED,
     COLOR_PICKER_VALUE_CHANGED,
     createColorPickerStateConfig,
+    isColorPickerAlpha,
     isColorPickerValue,
     normalizeColorPickerLabel,
-    normalizeColorPickerValue
+    normalizeColorPickerAlpha,
+    normalizeColorPickerValue,
+    resolveColorPickerRgba
 } from "../components/ColorPickerModel";
 export {
     COLOR_PICKER_INTENT_FAMILY,

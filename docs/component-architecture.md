@@ -348,8 +348,8 @@ Current useful root components expose these public API groups:
   `requestSetValue()`, `requestSetState()`, `requestSetRange()`, `setLabel()`,
   `requestSetLabel()`, `setDisabled()`, `requestSetDisabled()`
 - `ColorPicker`: `getValueDescriptor()`, `setValue()`, `requestSetValue()`,
-  `requestSetState()`, `setLabel()`, `requestSetLabel()`, `setDisabled()`,
-  `requestSetDisabled()`
+  `setAlpha()`, `requestSetAlpha()`, `requestSetState()`, `setLabel()`,
+  `requestSetLabel()`, `setDisabled()`, `requestSetDisabled()`
 - `ProgressBar`: `getValueDescriptor()`, `getProgressRatio()`, `setRange()`,
   `requestSetRange()`, `setValue()`, `requestSetValue()`, `requestSetState()`,
   `requestSetLabel()`, `setIndeterminate()`,

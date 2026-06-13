@@ -1735,8 +1735,8 @@ handler-а, но canonical state все равно остается в `ListMode
 
 `Slider`, `ColorPicker` и `ProgressBar` являются generic value-компонентами
 для настроек и долгих операций. Их canonical state живет в `SliderModel`,
-`ColorPickerModel` и `ProgressBarModel`; DOM range/color input, swatch и
-заполненная progress line являются UI projection. `Slider` объявляет
+`ColorPickerModel` и `ProgressBarModel`; DOM range/color input, alpha input,
+swatch и заполненная progress line являются UI projection. `Slider` объявляет
 `SLIDER_SET_VALUE` и `SLIDER_SET_STATE`, `ColorPicker` объявляет
 `COLOR_PICKER_SET_VALUE` и `COLOR_PICKER_SET_STATE`,
 `ProgressBar` объявляет `PROGRESS_BAR_SET_VALUE`,
@@ -1746,8 +1746,10 @@ component commands. `requestSetValue()`, `requestSetState()` /
 runtime room; без sender выполняют локальный root API. `SET_STATE` принимает
 частичный state в canonical `meta` и не использует legacy `payload`. Template
 changes должны сохранять role markers `slider-input`, `slider-value`,
-`color-picker-input`, `color-picker-preview`, `progress-bar-track`,
-`progress-bar-value` и не делать DOM canonical state.
+`color-picker-input`, `color-picker-alpha-input`, `color-picker-preview`,
+`progress-bar-track`, `progress-bar-value` и не делать DOM canonical state.
+`ColorPicker.value` остается normalized hex `#rrggbb`, а
+`ColorPicker.alpha` хранит opacity в диапазоне `0..1`.
 Runtime baseline проверяется focused smoke-командой `npm run smoke:value`: она
 посылает `SLIDER_SET_STATE`, `COLOR_PICKER_SET_STATE` и
 `PROGRESS_BAR_SET_STATE` через bus в живые instances стенда и сверяет модель с

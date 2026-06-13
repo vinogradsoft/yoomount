@@ -351,18 +351,24 @@ making row DOM the canonical state owner.
 Required roles:
 - `color-picker-root`
 - `color-picker-input`
+- `color-picker-alpha-input`
+- `color-picker-alpha-value`
 - `color-picker-preview`
 - `color-picker-value`
 
 Optional rendering roles:
 - `color-picker-label`
 - `color-picker-control-row`
+- `color-picker-alpha-row`
 
-`ColorPicker` owns `value`, `label` and `disabled` in `ColorPickerModel`.
-The native `input[type=color]`, preview swatch and text output are UI
-projection. `value` is canonical normalized hex `#rrggbb`; custom templates
-must keep `data-ym-role="color-picker-input"` for user interaction and should
-route changes through `requestSetValue(value)` / `requestSetState(patch)`.
+`ColorPicker` owns `value`, `alpha`, `label` and `disabled` in
+`ColorPickerModel`. The native `input[type=color]`, alpha range input, preview
+swatch and text output are UI projection. `value` is canonical normalized hex
+`#rrggbb`; `alpha` is canonical opacity in the `0..1` range. Custom templates
+must keep `data-ym-role="color-picker-input"` and
+`data-ym-role="color-picker-alpha-input"` for user interaction and should route
+changes through `requestSetValue(value)`, `requestSetAlpha(alpha)` or
+`requestSetState(patch)`.
 
 ### Slider
 

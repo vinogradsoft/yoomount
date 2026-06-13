@@ -124,11 +124,20 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         roles: {
             label: '[data-ym-role="color-picker-label"]',
             input: '[data-ym-role="color-picker-input"]',
+            alphaInput: '[data-ym-role="color-picker-alpha-input"]',
+            alphaValue: '[data-ym-role="color-picker-alpha-value"]',
             preview: '[data-ym-role="color-picker-preview"]',
             value: '[data-ym-role="color-picker-value"]'
         },
         defaultRole: "input",
-        requiredRoles: ["color-picker-root", "color-picker-input", "color-picker-preview", "color-picker-value"]
+        requiredRoles: [
+            "color-picker-root",
+            "color-picker-input",
+            "color-picker-alpha-input",
+            "color-picker-alpha-value",
+            "color-picker-preview",
+            "color-picker-value"
+        ]
     },
     ProgressBar: {
         html: progressBarContainer,

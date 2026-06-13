@@ -222,6 +222,8 @@ describe("Template contract", () => {
 
             let colorPicker = new ColorPicker();
             expectRoleTarget(colorPicker, "input", "color-picker-input");
+            expectRoleTarget(colorPicker, "alphaInput", "color-picker-alpha-input");
+            expectRoleTarget(colorPicker, "alphaValue", "color-picker-alpha-value");
             expectRoleTarget(colorPicker, "preview", "color-picker-preview");
             expectRoleTarget(colorPicker, "value", "color-picker-value");
 

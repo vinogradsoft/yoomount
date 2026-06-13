@@ -5,7 +5,9 @@ import {
 } from "./ComponentValueSupport";
 import ColorPickerModel, {
     createColorPickerStateConfig,
+    isColorPickerAlpha,
     isColorPickerValue,
+    normalizeColorPickerAlpha,
     normalizeColorPickerValue
 } from "./ColorPickerModel";
 import {
@@ -16,7 +18,7 @@ import {
 import PropertyEvent from "./event/PropertyEvent";
 import ColorPickerUI from "./ui/ColorPickerUI";
 
-const COLOR_PICKER_STATE_FIELDS = ["value", "label", "disabled"];
+const COLOR_PICKER_STATE_FIELDS = ["value", "alpha", "label", "disabled"];
 
 function resolveColorPickerStatePatch(state = null) {
     return pickComponentStatePatch(state, COLOR_PICKER_STATE_FIELDS);
@@ -86,6 +88,28 @@ export default class ColorPicker extends Container {
         return this.getModel().getLabel();
     }
 
+    getAlpha() {
+        return this.getModel().getAlpha();
+    }
+
+    setAlpha(alpha) {
+        return this.getModel().setAlpha(alpha);
+    }
+
+    canSetAlpha(alpha) {
+        return isColorPickerAlpha(alpha);
+    }
+
+    requestSetAlpha(alpha) {
+        if (!this.canSetAlpha(alpha)) {
+            return false;
+        }
+
+        return this.requestSetState({
+            alpha: normalizeColorPickerAlpha(alpha, this.getAlpha())
+        });
+    }
+
     requestSetLabel(label) {
         return this.requestSetState({
             label: label
@@ -120,6 +144,7 @@ export default class ColorPicker extends Container {
     getValueDescriptor() {
         return {
             value: this.getValue(),
+            alpha: this.getAlpha(),
             label: this.getLabel(),
             disabled: this.isDisabled()
         };

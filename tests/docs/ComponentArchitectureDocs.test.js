@@ -113,6 +113,8 @@ describe("Component architecture docs", () => {
             "getValueDescriptor",
             "setValue",
             "requestSetValue",
+            "setAlpha",
+            "requestSetAlpha",
             "requestSetState",
             "setLabel",
             "requestSetLabel",

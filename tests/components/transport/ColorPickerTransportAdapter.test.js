@@ -62,6 +62,7 @@ describe("ColorPickerTransportAdapter", () => {
                     instanceId: "accentColor"
                 },
                 value: "#778899",
+                alpha: 0.25,
                 label: "Accent",
                 disabled: true,
                 ignored: "nope"
@@ -69,6 +70,7 @@ describe("ColorPickerTransportAdapter", () => {
         })).toBe(true);
         expect(colorPicker.getValueDescriptor()).toEqual({
             value: "#778899",
+            alpha: 0.25,
             label: "Accent",
             disabled: true
         });
