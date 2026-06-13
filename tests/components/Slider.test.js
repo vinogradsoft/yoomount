@@ -2,7 +2,10 @@
 
 import {describe, expect, it, vi} from "vitest";
 import Slider from "../../src/components/Slider.js";
-import {SLIDER_SET_VALUE} from "../../src/components/SliderIntentNames.js";
+import {
+    SLIDER_SET_STATE,
+    SLIDER_SET_VALUE
+} from "../../src/components/SliderIntentNames.js";
 
 function createComponentTestEnvironment(config) {
     return {
@@ -119,6 +122,81 @@ describe("Slider", () => {
             }
         });
         expect(slider.getValue()).toBe(20);
+    });
+
+    it("requests semantic state command for range, label and disabled changes", () => {
+        let slider = new Slider({
+            value: 20
+        });
+        let sender = {
+            sendMessage: vi.fn()
+        };
+
+        slider.setRuntimeContract({
+            pluginId: "Slider",
+            instanceId: "opacitySlider",
+            room: "workspace.controls"
+        });
+        slider.setSender(sender);
+
+        expect(slider.requestSetState({
+            min: 0,
+            max: 1,
+            step: 0.1,
+            value: 0.5,
+            label: "Opacity",
+            disabled: true
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: SLIDER_SET_STATE,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "Slider",
+                        instanceId: "opacitySlider"
+                    },
+                    min: 0,
+                    max: 1,
+                    step: 0.1,
+                    value: 0.5,
+                    label: "Opacity",
+                    disabled: true
+                },
+                family: "command",
+                room: "workspace.controls",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+        expect(slider.getValueDescriptor()).toMatchObject({
+            value: 20,
+            label: "",
+            disabled: false
+        });
+    });
+
+    it("falls back to local root api for state requests without a sender", () => {
+        let slider = new Slider({
+            value: 20
+        });
+
+        expect(slider.requestSetRange({
+            min: 10,
+            max: 50,
+            step: 5
+        })).toBe(true);
+        expect(slider.requestSetLabel("Scale")).toBe(true);
+        expect(slider.requestSetDisabled(true)).toBe(true);
+        expect(slider.getValueDescriptor()).toEqual({
+            min: 10,
+            max: 50,
+            step: 5,
+            value: 20,
+            label: "Scale",
+            disabled: true
+        });
     });
 
     it("roundtrips state through runtime config", () => {

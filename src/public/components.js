@@ -217,6 +217,7 @@ export {
     PROGRESS_BAR_INTENT_SEMANTIC,
     PROGRESS_BAR_INTENTS,
     PROGRESS_BAR_SET_INDETERMINATE,
+    PROGRESS_BAR_SET_STATE,
     PROGRESS_BAR_SET_VALUE,
     resolveProgressBarIntentDescriptor
 } from "../components/ProgressBarIntentNames";
@@ -241,6 +242,7 @@ export {
     SLIDER_INTENT_ROOM,
     SLIDER_INTENT_SEMANTIC,
     SLIDER_INTENTS,
+    SLIDER_SET_STATE,
     SLIDER_SET_VALUE
 } from "../components/SliderIntentNames";
 export {default as Tree} from "../components/Tree";

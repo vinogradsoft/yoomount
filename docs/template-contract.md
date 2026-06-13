@@ -361,7 +361,8 @@ Optional rendering roles:
 `SliderModel`. The native `input[type=range]` is UI projection and must be
 addressed through `data-ym-role="slider-input"`; custom templates may wrap it
 freely, but value changes should call root API/command paths such as
-`requestSetValue(value)` instead of mutating DOM as canonical state.
+`requestSetValue(value)` / `requestSetState(patch)` instead of mutating DOM as
+canonical state.
 
 ### ProgressBar
 
@@ -374,7 +375,8 @@ Required roles:
 `ProgressBar` owns `min`, `max`, `value`, `label` and `indeterminate` in
 `ProgressBarModel`. The filled bar is UI projection only. Determinate updates
 use `requestSetValue(value)`; long-running unknown progress can use
-`requestSetIndeterminate(true)`.
+`requestSetIndeterminate(true)`. Range, label and mixed updates use
+`requestSetState(patch)`.
 
 ### Tree
 

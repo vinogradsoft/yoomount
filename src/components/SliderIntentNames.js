@@ -1,6 +1,7 @@
 import {createJobMessage} from "../bus/BusJobMessage";
 
 export const SLIDER_SET_VALUE = "SLIDER_SET_VALUE";
+export const SLIDER_SET_STATE = "SLIDER_SET_STATE";
 
 export const SLIDER_INTENT_FAMILY = "command";
 export const SLIDER_INTENT_ROOM = null;
@@ -17,11 +18,13 @@ function createSliderIntentDescriptor() {
 }
 
 export const SLIDER_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
-    [SLIDER_SET_VALUE]: createSliderIntentDescriptor()
+    [SLIDER_SET_VALUE]: createSliderIntentDescriptor(),
+    [SLIDER_SET_STATE]: createSliderIntentDescriptor()
 });
 
 export const SLIDER_INTENTS = Object.freeze({
-    SET_VALUE: SLIDER_SET_VALUE
+    SET_VALUE: SLIDER_SET_VALUE,
+    SET_STATE: SLIDER_SET_STATE
 });
 
 export function resolveSliderIntentDescriptor(name = null) {

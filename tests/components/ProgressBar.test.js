@@ -4,6 +4,7 @@ import {describe, expect, it, vi} from "vitest";
 import ProgressBar from "../../src/components/ProgressBar.js";
 import {
     PROGRESS_BAR_SET_INDETERMINATE,
+    PROGRESS_BAR_SET_STATE,
     PROGRESS_BAR_SET_VALUE
 } from "../../src/components/ProgressBarIntentNames.js";
 
@@ -129,6 +130,81 @@ describe("ProgressBar", () => {
         });
         expect(progressBar.getValue()).toBe(20);
         expect(progressBar.isIndeterminate()).toBe(false);
+    });
+
+    it("requests semantic state command for range, label and indeterminate changes", () => {
+        let progressBar = new ProgressBar({
+            value: 20
+        });
+        let sender = {
+            sendMessage: vi.fn()
+        };
+
+        progressBar.setRuntimeContract({
+            pluginId: "ProgressBar",
+            instanceId: "buildProgress",
+            room: "workspace.tasks"
+        });
+        progressBar.setSender(sender);
+
+        expect(progressBar.requestSetState({
+            min: 0,
+            max: 1,
+            value: 0.25,
+            label: "Build",
+            indeterminate: true
+        })).toBe(true);
+        expect(sender.sendMessage).toHaveBeenCalledWith({
+            head: "job",
+            body: {
+                name: PROGRESS_BAR_SET_STATE,
+                priority: 1,
+                meta: {
+                    target: {
+                        pluginId: "ProgressBar",
+                        instanceId: "buildProgress"
+                    },
+                    min: 0,
+                    max: 1,
+                    value: 0.25,
+                    label: "Build",
+                    indeterminate: true
+                },
+                family: "command",
+                room: "workspace.tasks",
+                semantic: "semantic",
+                transient: false
+            }
+        });
+        expect(progressBar.getValueDescriptor()).toMatchObject({
+            value: 20,
+            label: "",
+            indeterminate: false
+        });
+    });
+
+    it("falls back to local root api for state requests without a sender", () => {
+        let progressBar = new ProgressBar({
+            value: 20
+        });
+
+        expect(progressBar.requestSetRange({
+            min: 10,
+            max: 50
+        })).toBe(true);
+        expect(progressBar.requestSetLabel("Indexing")).toBe(true);
+        expect(progressBar.requestSetState({
+            value: 45,
+            indeterminate: true
+        })).toBe(true);
+        expect(progressBar.getValueDescriptor()).toEqual({
+            min: 10,
+            max: 50,
+            value: 45,
+            ratio: 0.875,
+            label: "Indexing",
+            indeterminate: true
+        });
     });
 
     it("roundtrips state through runtime config", () => {

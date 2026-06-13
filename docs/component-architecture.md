@@ -339,9 +339,11 @@ Current useful root components expose these public API groups:
   `getSelectedItemDescriptor()`, `setItemRenderer()`,
   `requestSelectItem()`, `requestUpdateItem()`, `requestMoveItem()`
 - `Slider`: `getValueDescriptor()`, `setRange()`, `setValue()`,
-  `requestSetValue()`, `setLabel()`, `setDisabled()`
+  `requestSetValue()`, `requestSetState()`, `requestSetRange()`, `setLabel()`,
+  `requestSetLabel()`, `setDisabled()`, `requestSetDisabled()`
 - `ProgressBar`: `getValueDescriptor()`, `getProgressRatio()`, `setRange()`,
-  `setValue()`, `requestSetValue()`, `setIndeterminate()`,
+  `requestSetRange()`, `setValue()`, `requestSetValue()`, `requestSetState()`,
+  `requestSetLabel()`, `setIndeterminate()`,
   `requestSetIndeterminate()`
 - value component authoring helpers: `resolveComponentStateConfig()`,
   `hasStateProperty()`, `normalizeComponentNumber/String/Boolean/Range()`,

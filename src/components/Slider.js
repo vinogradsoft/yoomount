@@ -8,8 +8,28 @@ import SliderModel, {
 } from "./SliderModel";
 import {
     createSliderIntentJobMessage,
+    SLIDER_SET_STATE,
     SLIDER_SET_VALUE
 } from "./SliderIntentNames";
+
+function hasOwn(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function resolveSliderStatePatch(state = null) {
+    if (state == null || typeof state !== "object" || Array.isArray(state)) {
+        return null;
+    }
+
+    let patch = {};
+    ["min", "max", "step", "value", "label", "disabled"].forEach((key) => {
+        if (hasOwn(state, key)) {
+            patch[key] = state[key];
+        }
+    });
+
+    return Object.keys(patch).length > 0 ? patch : null;
+}
 
 export default class Slider extends Container {
 
@@ -87,6 +107,20 @@ export default class Slider extends Container {
         }, createSliderIntentJobMessage, () => this.setValue(normalized));
     }
 
+    requestSetRange(range = {}) {
+        let patch = {};
+        if (hasOwn(range, "min")) {
+            patch.min = range.min;
+        }
+        if (hasOwn(range, "max")) {
+            patch.max = range.max;
+        }
+        if (hasOwn(range, "step")) {
+            patch.step = range.step;
+        }
+        return this.requestSetState(patch);
+    }
+
     setLabel(label) {
         return this.getModel().setLabel(label);
     }
@@ -95,12 +129,35 @@ export default class Slider extends Container {
         return this.getModel().getLabel();
     }
 
+    requestSetLabel(label) {
+        return this.requestSetState({
+            label: label
+        });
+    }
+
     setDisabled(disabled) {
         return this.getModel().setDisabled(disabled);
     }
 
     isDisabled() {
         return this.getModel().isDisabled();
+    }
+
+    requestSetDisabled(disabled) {
+        return this.requestSetState({
+            disabled: disabled === true
+        });
+    }
+
+    requestSetState(state = {}) {
+        let patch = resolveSliderStatePatch(state);
+        if (patch == null) {
+            return false;
+        }
+
+        return this.requestRuntimeIntent(SLIDER_SET_STATE, patch, createSliderIntentJobMessage, () => {
+            return this.applyStateConfig(patch);
+        });
     }
 
     getValueDescriptor() {

@@ -2,6 +2,7 @@ import {createJobMessage} from "../bus/BusJobMessage";
 
 export const PROGRESS_BAR_SET_VALUE = "PROGRESS_BAR_SET_VALUE";
 export const PROGRESS_BAR_SET_INDETERMINATE = "PROGRESS_BAR_SET_INDETERMINATE";
+export const PROGRESS_BAR_SET_STATE = "PROGRESS_BAR_SET_STATE";
 
 export const PROGRESS_BAR_INTENT_FAMILY = "command";
 export const PROGRESS_BAR_INTENT_ROOM = null;
@@ -19,12 +20,14 @@ function createProgressBarIntentDescriptor() {
 
 export const PROGRESS_BAR_INTENT_MESSAGE_DESCRIPTORS = Object.freeze({
     [PROGRESS_BAR_SET_VALUE]: createProgressBarIntentDescriptor(),
-    [PROGRESS_BAR_SET_INDETERMINATE]: createProgressBarIntentDescriptor()
+    [PROGRESS_BAR_SET_INDETERMINATE]: createProgressBarIntentDescriptor(),
+    [PROGRESS_BAR_SET_STATE]: createProgressBarIntentDescriptor()
 });
 
 export const PROGRESS_BAR_INTENTS = Object.freeze({
     SET_VALUE: PROGRESS_BAR_SET_VALUE,
-    SET_INDETERMINATE: PROGRESS_BAR_SET_INDETERMINATE
+    SET_INDETERMINATE: PROGRESS_BAR_SET_INDETERMINATE,
+    SET_STATE: PROGRESS_BAR_SET_STATE
 });
 
 export function resolveProgressBarIntentDescriptor(name = null) {

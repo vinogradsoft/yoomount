@@ -9,8 +9,28 @@ import ProgressBarModel, {
 import {
     createProgressBarIntentJobMessage,
     PROGRESS_BAR_SET_INDETERMINATE,
+    PROGRESS_BAR_SET_STATE,
     PROGRESS_BAR_SET_VALUE
 } from "./ProgressBarIntentNames";
+
+function hasOwn(object, key) {
+    return object != null && Object.prototype.hasOwnProperty.call(object, key);
+}
+
+function resolveProgressBarStatePatch(state = null) {
+    if (state == null || typeof state !== "object" || Array.isArray(state)) {
+        return null;
+    }
+
+    let patch = {};
+    ["min", "max", "value", "label", "indeterminate"].forEach((key) => {
+        if (hasOwn(state, key)) {
+            patch[key] = state[key];
+        }
+    });
+
+    return Object.keys(patch).length > 0 ? patch : null;
+}
 
 export default class ProgressBar extends Container {
 
@@ -83,12 +103,29 @@ export default class ProgressBar extends Container {
         }, createProgressBarIntentJobMessage, () => this.setValue(normalized));
     }
 
+    requestSetRange(range = {}) {
+        let patch = {};
+        if (hasOwn(range, "min")) {
+            patch.min = range.min;
+        }
+        if (hasOwn(range, "max")) {
+            patch.max = range.max;
+        }
+        return this.requestSetState(patch);
+    }
+
     setLabel(label) {
         return this.getModel().setLabel(label);
     }
 
     getLabel() {
         return this.getModel().getLabel();
+    }
+
+    requestSetLabel(label) {
+        return this.requestSetState({
+            label: label
+        });
     }
 
     setIndeterminate(indeterminate) {
@@ -103,6 +140,17 @@ export default class ProgressBar extends Container {
         return this.requestRuntimeIntent(PROGRESS_BAR_SET_INDETERMINATE, {
             indeterminate: indeterminate === true
         }, createProgressBarIntentJobMessage, () => this.setIndeterminate(indeterminate));
+    }
+
+    requestSetState(state = {}) {
+        let patch = resolveProgressBarStatePatch(state);
+        if (patch == null) {
+            return false;
+        }
+
+        return this.requestRuntimeIntent(PROGRESS_BAR_SET_STATE, patch, createProgressBarIntentJobMessage, () => {
+            return this.applyStateConfig(patch);
+        });
     }
 
     getProgressRatio() {
