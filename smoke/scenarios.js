@@ -17581,8 +17581,13 @@
             pluginId: 'ProgressBar',
             instanceId: 'standProgressBar'
         }, 'stand ProgressBar');
+        let colorRef = await getSmokeRuntimeComponent({
+            pluginId: 'ColorPicker',
+            instanceId: 'standColorPicker'
+        }, 'stand ColorPicker');
         let slider = sliderRef.component;
         let progressBar = progressRef.component;
+        let colorPicker = colorRef.component;
         let sender = bus != null && typeof bus.getSender === 'function'
             ? bus.getSender()
             : null;
@@ -17615,6 +17620,10 @@
         let progressTarget = {
             pluginId: 'ProgressBar',
             instanceId: 'standProgressBar'
+        };
+        let colorTarget = {
+            pluginId: 'ColorPicker',
+            instanceId: 'standColorPicker'
         };
 
         sendComponentCommand('SLIDER_SET_STATE', sliderTarget, {
@@ -17654,6 +17663,38 @@
         }, {
             timeoutMs: 4000,
             label: 'runtime slider state command'
+        });
+
+        sendComponentCommand('COLOR_PICKER_SET_STATE', colorTarget, {
+            value: '#22cc88',
+            label: 'Runtime accent',
+            disabled: true
+        });
+
+        await waitFor(function () {
+            let descriptor = typeof colorPicker.getValueDescriptor === 'function'
+                ? colorPicker.getValueDescriptor()
+                : null;
+            let root = colorPicker.getHtml().get();
+            let input = root.querySelector('[data-ym-role="color-picker-input"]');
+            let label = root.querySelector('[data-ym-role="color-picker-label"]');
+            let value = root.querySelector('[data-ym-role="color-picker-value"]');
+            let preview = root.querySelector('[data-ym-role="color-picker-preview"]');
+            return descriptor != null &&
+                descriptor.value === '#22cc88' &&
+                descriptor.label === 'Runtime accent' &&
+                descriptor.disabled === true &&
+                input instanceof HTMLInputElement &&
+                input.value === '#22cc88' &&
+                input.disabled === true &&
+                label instanceof Element &&
+                label.textContent === 'Runtime accent' &&
+                value instanceof Element &&
+                value.textContent === '#22cc88' &&
+                preview instanceof Element;
+        }, {
+            timeoutMs: 4000,
+            label: 'runtime color picker state command'
         });
 
         sendComponentCommand('PROGRESS_BAR_SET_STATE', progressTarget, {
@@ -17713,12 +17754,17 @@
         });
 
         let sliderRoot = slider.getHtml().get();
+        let colorRoot = colorPicker.getHtml().get();
         let progressRoot = progressBar.getHtml().get();
         let sliderInput = sliderRoot.querySelector('[data-ym-role="slider-input"]');
         let sliderLabel = sliderRoot.querySelector('[data-ym-role="slider-label"]');
         let sliderValue = sliderRoot.querySelector('[data-ym-role="slider-value"]');
+        let colorInput = colorRoot.querySelector('[data-ym-role="color-picker-input"]');
+        let colorLabel = colorRoot.querySelector('[data-ym-role="color-picker-label"]');
+        let colorValue = colorRoot.querySelector('[data-ym-role="color-picker-value"]');
         let progressLabel = progressRoot.querySelector('[data-ym-role="progress-bar-label"]');
         let sliderDescriptor = slider.getValueDescriptor();
+        let colorDescriptor = colorPicker.getValueDescriptor();
         let progressDescriptor = progressBar.getValueDescriptor();
         let report = {
             type: 't4-value-components-state-command-runtime',
@@ -17735,6 +17781,17 @@
                     : null,
                 labelText: sliderLabel instanceof Element ? sliderLabel.textContent : null,
                 valueText: sliderValue instanceof Element ? sliderValue.textContent : null
+            },
+            colorPicker: {
+                descriptor: colorDescriptor,
+                input: colorInput instanceof HTMLInputElement
+                    ? {
+                        value: colorInput.value,
+                        disabled: colorInput.disabled
+                    }
+                    : null,
+                labelText: colorLabel instanceof Element ? colorLabel.textContent : null,
+                valueText: colorValue instanceof Element ? colorValue.textContent : null
             },
             progressBar: {
                 descriptor: progressDescriptor,
@@ -17757,6 +17814,14 @@
             report.slider.input.disabled === true &&
             report.slider.labelText === 'Runtime opacity' &&
             report.slider.valueText === '70' &&
+            report.colorPicker.descriptor.value === '#22cc88' &&
+            report.colorPicker.descriptor.label === 'Runtime accent' &&
+            report.colorPicker.descriptor.disabled === true &&
+            report.colorPicker.input != null &&
+            report.colorPicker.input.value === '#22cc88' &&
+            report.colorPicker.input.disabled === true &&
+            report.colorPicker.labelText === 'Runtime accent' &&
+            report.colorPicker.valueText === '#22cc88' &&
             report.progressBar.descriptor.min === 0 &&
             report.progressBar.descriptor.max === 200 &&
             report.progressBar.descriptor.value === 160 &&

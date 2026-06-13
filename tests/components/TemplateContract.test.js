@@ -6,6 +6,7 @@ import {createComponentTemplateCases} from "../support/componentTemplateContract
 let ExternalPluginHost;
 let FileDropZone;
 let Frame;
+let ColorPicker;
 let DockArea;
 let HtmlSnippet;
 let HtmlSelectionInspector;
@@ -41,6 +42,7 @@ beforeAll(async () => {
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
+    ({default: ColorPicker} = await import("../../src/components/ColorPicker.js"));
     ({default: DockArea} = await import("../../src/components/DockArea.js"));
     ({default: Frame} = await import("../../src/components/Frame.js"));
     ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
@@ -126,6 +128,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         FileDropZone,
+        ColorPicker,
         Frame,
         DockArea,
         HtmlSnippet,
@@ -216,6 +219,11 @@ describe("Template contract", () => {
 
             let list = new List();
             expectRoleTarget(list, "items", "list-items");
+
+            let colorPicker = new ColorPicker();
+            expectRoleTarget(colorPicker, "input", "color-picker-input");
+            expectRoleTarget(colorPicker, "preview", "color-picker-preview");
+            expectRoleTarget(colorPicker, "value", "color-picker-value");
 
             let progressBar = new ProgressBar();
             expectRoleTarget(progressBar, "track", "progress-bar-track");

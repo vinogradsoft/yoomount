@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {describe, expect, it} from "vitest";
+import ColorPicker from "../../../src/components/ColorPicker.js";
 import Frame from "../../../src/components/Frame.js";
 import Instruments from "../../../src/components/Instruments.js";
 import List from "../../../src/components/List.js";
@@ -19,6 +20,7 @@ import HtmlSurface from "../../../src/components/HtmlSurface.js";
 import Component from "../../../src/components/Component.js";
 import ComponentTransportParticipantFactory from "../../../src/components/transport/ComponentTransportParticipantFactory.js";
 import ComponentTransportAdapter from "../../../src/components/transport/ComponentTransportAdapter.js";
+import ColorPickerTransportAdapter from "../../../src/components/transport/ColorPickerTransportAdapter.js";
 import FrameTransportAdapter from "../../../src/components/transport/FrameTransportAdapter.js";
 import InstrumentsTransportAdapter from "../../../src/components/transport/InstrumentsTransportAdapter.js";
 import ListTransportAdapter from "../../../src/components/transport/ListTransportAdapter.js";
@@ -52,6 +54,7 @@ describe("ComponentTransportParticipantFactory", () => {
         expect(factory.create(new Palettes())).toBeInstanceOf(PalettesTransportAdapter);
         expect(factory.create(new SplitPane())).toBeInstanceOf(SplitPaneTransportAdapter);
         expect(factory.create(new Instruments())).toBeInstanceOf(InstrumentsTransportAdapter);
+        expect(factory.create(new ColorPicker())).toBeInstanceOf(ColorPickerTransportAdapter);
         expect(factory.create(new List())).toBeInstanceOf(ListTransportAdapter);
         expect(factory.create(new ModalDialog())).toBeInstanceOf(ModalDialogTransportAdapter);
         expect(factory.create(new ProgressBar())).toBeInstanceOf(ProgressBarTransportAdapter);

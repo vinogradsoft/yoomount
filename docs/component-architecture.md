@@ -347,6 +347,9 @@ Current useful root components expose these public API groups:
 - `Slider`: `getValueDescriptor()`, `setRange()`, `setValue()`,
   `requestSetValue()`, `requestSetState()`, `requestSetRange()`, `setLabel()`,
   `requestSetLabel()`, `setDisabled()`, `requestSetDisabled()`
+- `ColorPicker`: `getValueDescriptor()`, `setValue()`, `requestSetValue()`,
+  `requestSetState()`, `setLabel()`, `requestSetLabel()`, `setDisabled()`,
+  `requestSetDisabled()`
 - `ProgressBar`: `getValueDescriptor()`, `getProgressRatio()`, `setRange()`,
   `requestSetRange()`, `setValue()`, `requestSetValue()`, `requestSetState()`,
   `requestSetLabel()`, `setIndeterminate()`,

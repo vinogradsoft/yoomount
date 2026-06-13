@@ -1,4 +1,5 @@
 import Instruments from "../Instruments";
+import ColorPicker from "../ColorPicker";
 import Frame from "../Frame";
 import List from "../List";
 import ModalDialog from "../ModalDialog";
@@ -20,6 +21,7 @@ import ListTransportAdapter from "./ListTransportAdapter";
 import ModalDialogTransportAdapter from "./ModalDialogTransportAdapter";
 import MenuBarTransportAdapter from "./MenuBarTransportAdapter";
 import PalettesTransportAdapter from "./PalettesTransportAdapter";
+import ColorPickerTransportAdapter from "./ColorPickerTransportAdapter";
 import ProgressBarTransportAdapter from "./ProgressBarTransportAdapter";
 import SliderTransportAdapter from "./SliderTransportAdapter";
 import SplitPaneTransportAdapter from "./SplitPaneTransportAdapter";
@@ -98,6 +100,7 @@ export default class ComponentTransportParticipantFactory {
         this.register(Palettes, PalettesTransportAdapter);
         this.register(SplitPane, SplitPaneTransportAdapter);
         this.register(Instruments, InstrumentsTransportAdapter);
+        this.register(ColorPicker, ColorPickerTransportAdapter);
         this.register(List, ListTransportAdapter);
         this.register(ModalDialog, ModalDialogTransportAdapter);
         this.register(ProgressBar, ProgressBarTransportAdapter);

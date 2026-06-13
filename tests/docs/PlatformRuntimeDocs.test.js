@@ -15,7 +15,7 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("semantic component commands передают");
         expect(contract).toContain("`event.meta`");
         expect(contract).toContain("`npm run smoke:value`");
-        expect(contract).toContain("`SLIDER_SET_STATE` и `PROGRESS_BAR_SET_STATE` через bus");
+        expect(contract).toContain("`SLIDER_SET_STATE`, `COLOR_PICKER_SET_STATE` и");
         expect(contract).toMatch(/`event\.payload`\s+не является\s+fallback для таких команд/);
         expect(contract).toContain("общий bus payload");
     });

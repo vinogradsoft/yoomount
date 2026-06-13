@@ -7,6 +7,7 @@ import {STUDIO_THEME_TEMPLATE_DESCRIPTORS} from "../../src/themes/studio/templat
 import {createComponentTemplateCases} from "../support/componentTemplateContract.js";
 
 let Frame;
+let ColorPicker;
 let DockArea;
 let ExternalPluginHost;
 let FileDropZone;
@@ -43,6 +44,7 @@ beforeAll(async () => {
     vi.unmock("../../src/components/ui/TabContainerUI.js");
 
     ({default: ExternalPluginHost} = await import("../../src/components/ExternalPluginHost.js"));
+    ({default: ColorPicker} = await import("../../src/components/ColorPicker.js"));
     ({default: DockArea} = await import("../../src/components/DockArea.js"));
     ({default: FileDropZone} = await import("../../src/components/FileDropZone.js"));
     ({default: HtmlSnippet} = await import("../../src/components/HtmlSnippet.js"));
@@ -103,6 +105,7 @@ function createTemplateCases() {
     return createComponentTemplateCases({
         ExternalPluginHost,
         FileDropZone,
+        ColorPicker,
         DockArea,
         HtmlSnippet,
         Frame,

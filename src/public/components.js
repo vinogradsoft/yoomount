@@ -1,5 +1,28 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
+export {default as ColorPicker} from "../components/ColorPicker";
+export {default as ColorPickerModel} from "../components/ColorPickerModel";
+export {
+    COLOR_PICKER_DEFAULT_VALUE,
+    COLOR_PICKER_DISABLED_CHANGED,
+    COLOR_PICKER_LABEL_CHANGED,
+    COLOR_PICKER_VALUE_CHANGED,
+    createColorPickerStateConfig,
+    isColorPickerValue,
+    normalizeColorPickerLabel,
+    normalizeColorPickerValue
+} from "../components/ColorPickerModel";
+export {
+    COLOR_PICKER_INTENT_FAMILY,
+    COLOR_PICKER_INTENT_MESSAGE_DESCRIPTORS,
+    COLOR_PICKER_INTENT_ROOM,
+    COLOR_PICKER_INTENT_SEMANTIC,
+    COLOR_PICKER_INTENTS,
+    COLOR_PICKER_SET_STATE,
+    COLOR_PICKER_SET_VALUE,
+    createColorPickerIntentJobMessage,
+    resolveColorPickerIntentDescriptor
+} from "../components/ColorPickerIntentNames";
 export {
     createSparseStateConfig,
     hasStateProperty,

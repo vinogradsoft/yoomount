@@ -109,6 +109,16 @@ describe("Component architecture docs", () => {
             "requestUpdateItem",
             "requestMoveItem"
         ]);
+        expectDocumentedApi(contract, "ColorPicker", [
+            "getValueDescriptor",
+            "setValue",
+            "requestSetValue",
+            "requestSetState",
+            "setLabel",
+            "requestSetLabel",
+            "setDisabled",
+            "requestSetDisabled"
+        ]);
         expectDocumentedApi(contract, "Tree", [
             "getVisibleNodeDescriptors",
             "setNodeRenderer",

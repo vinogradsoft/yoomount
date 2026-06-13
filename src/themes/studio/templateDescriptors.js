@@ -1,4 +1,5 @@
 import frameContainer from "./html/frame-container.html";
+import colorPickerContainer from "./html/color-picker-container.html";
 import dockAreaContainer from "./html/dock-area-container.html";
 import externalPluginHostContainer from "./html/external-plugin-host-container.html";
 import fileDropZoneContainer from "./html/file-drop-zone-container.html";
@@ -117,6 +118,17 @@ export const STUDIO_THEME_TEMPLATE_DESCRIPTORS = Object.freeze({
         },
         defaultRole: "items",
         requiredRoles: ["list-root", "list-items"]
+    },
+    ColorPicker: {
+        html: colorPickerContainer,
+        roles: {
+            label: '[data-ym-role="color-picker-label"]',
+            input: '[data-ym-role="color-picker-input"]',
+            preview: '[data-ym-role="color-picker-preview"]',
+            value: '[data-ym-role="color-picker-value"]'
+        },
+        defaultRole: "input",
+        requiredRoles: ["color-picker-root", "color-picker-input", "color-picker-preview", "color-picker-value"]
     },
     ProgressBar: {
         html: progressBarContainer,

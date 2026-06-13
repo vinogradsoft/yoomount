@@ -346,6 +346,24 @@ Custom item renderers may render controls such as checkboxes or inputs. Those
 controls should update list state through the renderer context/root API, not by
 making row DOM the canonical state owner.
 
+### ColorPicker
+
+Required roles:
+- `color-picker-root`
+- `color-picker-input`
+- `color-picker-preview`
+- `color-picker-value`
+
+Optional rendering roles:
+- `color-picker-label`
+- `color-picker-control-row`
+
+`ColorPicker` owns `value`, `label` and `disabled` in `ColorPickerModel`.
+The native `input[type=color]`, preview swatch and text output are UI
+projection. `value` is canonical normalized hex `#rrggbb`; custom templates
+must keep `data-ym-role="color-picker-input"` for user interaction and should
+route changes through `requestSetValue(value)` / `requestSetState(patch)`.
+
 ### Slider
 
 Required roles:

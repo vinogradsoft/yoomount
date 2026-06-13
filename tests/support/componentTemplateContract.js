@@ -44,6 +44,10 @@ export function createComponentTemplateCases(components = {}) {
         create: () => new components.List(),
         roles: ["list-root", "list-items"]
     }, {
+        typeName: "ColorPicker",
+        create: () => new components.ColorPicker(),
+        roles: ["color-picker-root", "color-picker-input", "color-picker-preview", "color-picker-value"]
+    }, {
         typeName: "ProgressBar",
         create: () => new components.ProgressBar(),
         roles: ["progress-bar-root", "progress-bar-track", "progress-bar-value", "progress-bar-label"]
