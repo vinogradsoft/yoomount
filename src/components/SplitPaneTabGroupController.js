@@ -626,7 +626,7 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
-        this.applyEvenSplitPaneSizes(anchorPaneId, this.resolvePaneId(group), {
+        this.applyEvenSplitPaneSizesForCreatedGroup(anchorPaneId, group, {
             ...options,
             sourceVisibleSizePx: anchorVisibleSizePx
         });
@@ -700,7 +700,7 @@ export default class SplitPaneTabGroupController {
             this.rollbackEmptyGroup(group);
             return null;
         }
-        this.applyEvenSplitPaneSizes(sourcePaneId, this.resolvePaneId(group), {
+        this.applyEvenSplitPaneSizesForCreatedGroup(sourcePaneId, group, {
             ...options,
             sourceVisibleSizePx: sourceVisibleSizePx
         });
@@ -968,6 +968,13 @@ export default class SplitPaneTabGroupController {
         let sourceChanged = this.splitPane.setPaneSizePx(normalizedSourcePaneId, sizePx);
         let targetChanged = this.splitPane.setPaneSizePx(normalizedTargetPaneId, sizePx);
         return sourceChanged || targetChanged;
+    }
+
+    applyEvenSplitPaneSizesForCreatedGroup(sourcePaneId, group, options = {}) {
+        if (!(group instanceof TabbedPane) || group.getParent() !== this.splitPane) {
+            return false;
+        }
+        return this.applyEvenSplitPaneSizes(sourcePaneId, this.resolvePaneId(group), options);
     }
 
     restoreDetachedContext(tabbedPane, detached) {

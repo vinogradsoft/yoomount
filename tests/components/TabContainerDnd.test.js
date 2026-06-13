@@ -52,6 +52,10 @@ function setElementRect(element, rect) {
     });
 }
 
+function getSplitPanePane(root, paneId) {
+    return root.querySelector(`[data-ym-role="split-pane-pane"][data-ym-pane-id="${paneId}"]`);
+}
+
 describe("TabContainer DnD", () => {
 
     it("reorders tabs by public index API and mirrors the DOM order", () => {
@@ -1309,6 +1313,92 @@ describe("TabContainer DnD", () => {
         ]);
         expect(workspace.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
             "ctx-markdown"
+        ]);
+    });
+
+    it("does not resize an outer sibling pane with the same id as a nested DnD split pane", () => {
+        let workspaceSplitPane = new SplitPane({
+            orientation: "horizontal",
+            collapseSinglePane: false,
+            panes: [{
+                id: "start",
+                sizePx: 700,
+                minSizePx: 80
+            }, {
+                id: "end",
+                sizePx: 640,
+                minSizePx: 80
+            }, {
+                id: "end-split",
+                sizePx: 520,
+                minSizePx: 80
+            }]
+        });
+        let source = new TabbedPane();
+        let preview = new TabbedPane();
+        let sibling = new TabbedPane();
+        source.openContext({contextId: "ctx-markdown", title: "Markdown", select: false});
+        source.openContext({contextId: "ctx-notes", title: "Notes"});
+        preview.openContext({contextId: "ctx-preview", title: "Preview"});
+        sibling.openContext({contextId: "ctx-overview", title: "Overview"});
+        workspaceSplitPane.addTo("start", source);
+        workspaceSplitPane.addTo("end", preview);
+        workspaceSplitPane.addTo("end-split", sibling);
+        workspaceSplitPane.transform(workspaceSplitPane);
+
+        let root = workspaceSplitPane.getHtml().get();
+        setElementRect(getSplitPanePane(root, "end"), {
+            left: 700,
+            right: 1340,
+            top: 0,
+            bottom: 480,
+            width: 640,
+            height: 480
+        });
+
+        let program = new TabbedPaneSplitDropZone();
+        let sourceContainer = source.getTabContainer();
+        let dragged = sourceContainer.getTabById("ctx-notes");
+        let previewElement = preview.getRoleTarget("editor");
+        let context = {dropzoneElement: previewElement};
+        setElementRect(previewElement, {
+            left: 700,
+            right: 1340,
+            top: 0,
+            bottom: 480,
+            width: 640,
+            height: 480
+        });
+
+        expect(program.drop(
+            dragged,
+            sourceContainer,
+            1,
+            "tabs",
+            preview,
+            0,
+            "workspace",
+            context,
+            {clientX: 1020, clientY: 470}
+        )).toBe(true);
+
+        expect(workspaceSplitPane.getPaneSizePx("start")).toBe(700);
+        expect(workspaceSplitPane.getPaneSizePx("end")).toBe(640);
+        expect(workspaceSplitPane.getPaneSizePx("end-split")).toBe(520);
+
+        let nestedSplitPane = workspaceSplitPane.getPaneComponents("end")[0];
+        expect(nestedSplitPane).toBeInstanceOf(SplitPane);
+        expect(nestedSplitPane.getOrientation()).toBe("vertical");
+        expect(nestedSplitPane.getPaneIds()).toEqual(["end", "end-split"]);
+        expect(nestedSplitPane.getPaneComponents("end")[0]).toBe(preview);
+        let nestedGroup = nestedSplitPane.getPaneComponents("end-split")[0];
+        expect(nestedGroup).toBeInstanceOf(TabbedPane);
+        expect(nestedGroup.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-notes"
+        ]);
+        expect(sibling.getParent()).toBe(workspaceSplitPane);
+        expect(sibling.getContextDescriptors().map((descriptor) => descriptor.contextId)).toEqual([
+            "ctx-overview"
         ]);
     });
 
