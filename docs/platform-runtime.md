@@ -1745,6 +1745,9 @@ runtime room; без sender выполняют локальный root API. `SET
 частичный state в canonical `meta` и не использует legacy `payload`. Template
 changes должны сохранять role markers `slider-input`, `slider-value`,
 `progress-bar-track`, `progress-bar-value` и не делать DOM canonical state.
+Runtime baseline проверяется focused smoke-командой `npm run smoke:value`: она
+посылает `SLIDER_SET_STATE` и `PROGRESS_BAR_SET_STATE` через bus в живые
+instances стенда и сверяет модель с DOM projection.
 
 `Tree` продолжает тот же reference collection-подход для иерархических данных:
 узлы живут в `TreeModel`, DOM-строки являются UI projection/renderer слоем, а
