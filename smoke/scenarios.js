@@ -450,10 +450,10 @@
 
         smokeBootstrapPromise = getYoomount()
             .then(function (yoomount) {
-                return fetch('/dist/env/studio.json')
+                return fetch('/examples/env/studio.json')
                     .then(function (response) {
                         if (!response.ok) {
-                            throw new Error('Failed to load /dist/env/studio.json');
+                            throw new Error('Failed to load /examples/env/studio.json');
                         }
                         return response.json();
                     })

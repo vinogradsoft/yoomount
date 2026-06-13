@@ -69,7 +69,7 @@ import StaticConfigProvider from "./StaticConfigProvider";
 
 export function createDefaultYoomountArgs() {
     let args = new Map();
-    args.set("env", "dist/env/studio.json");
+    args.set("env", "examples/env/studio.json");
     args.set("queueTransport", "dist/queue-worker.js");
     return args;
 }

@@ -20,12 +20,16 @@
 !/tests/**
 !/smoke/
 !/smoke/**
+!/examples/
+!/examples/**
 !/scripts/
 !/scripts/**
-/docs/work/
-/docs/work/**
 !/docs/
 !/docs/**
+
+# Local documentation drafts/templates
+/docs/work/
+/docs/work/**
 
 # Local-only dev example entry points
 /index.html

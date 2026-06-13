@@ -1484,7 +1484,7 @@ Inline preset не вводит второй способ routing/replay нас�
 нормализации он становится обычным `ReplayContributionRegistry` policy pack, а
 env `automation.recordReplay.recorder/replay` остается явным override поверх
 его defaults.
-Например, `dist/env/studio.json` подключает встроенный `workspace` preset и
+Например, `examples/env/studio.json` подключает встроенный `workspace` preset и
 inline preset для комнаты `workspace.inspector.tabs`, чтобы инспекторский
 `TabbedPane` получил собственные macro allowlists, `allowRooms` и strict
 `causality-cycle` policy без отдельного registered preset module. Его runtime
@@ -2047,7 +2047,7 @@ Popup может быть прикреплен к UI-элементу для п�
   (`ComponentValueSupport`) и executable reference уже являются базовым
   contract; новые helper-ы должны появляться от конкретного component или
   product scenario
-- продолжать конфигурируемое дерево полезных компонентов из `dist/env` через
+- продолжать конфигурируемое дерево полезных компонентов из `examples/env` через
   `layout.children`, theme templates и component public API, не возвращая
   старые top-level identity fallback-и
 - product shell не должен быть hardcoded редакторским workbench-ом: альтернативный

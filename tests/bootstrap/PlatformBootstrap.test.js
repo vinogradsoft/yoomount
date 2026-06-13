@@ -128,8 +128,8 @@ class ProjectPanelTransportAdapter extends ComponentTransportAdapter {
 
 }
 
-function loadDistEnv(name) {
-    return JSON.parse(readFileSync(new URL("../../dist/env/" + name + ".json", import.meta.url), "utf8"));
+function loadExampleEnv(name) {
+    return JSON.parse(readFileSync(new URL("../../examples/env/" + name + ".json", import.meta.url), "utf8"));
 }
 
 function loadSmokeRunnerHtml() {
@@ -4086,7 +4086,7 @@ describe("PlatformBootstrap", () => {
     });
 
     it("keeps distributed env component nodes on canonical role/runtime contract", () => {
-        let env = loadDistEnv("studio");
+        let env = loadExampleEnv("studio");
         let nodes = collectComponentNodes(env);
         let tabbedPaneNodes = nodes.filter((node) => node.component === "TabbedPane");
         let externalHostNodes = nodes.filter((node) => node.component === "ExternalPluginHost");
@@ -4118,7 +4118,7 @@ describe("PlatformBootstrap", () => {
         let envNames = ["studio", "starter"];
 
         for (let i = 0; i < envNames.length; i++) {
-            let env = loadDistEnv(envNames[i]);
+            let env = loadExampleEnv(envNames[i]);
             let runtimeConfig = new RuntimeConfig({
                 jsonObject: env
             });
@@ -4165,7 +4165,7 @@ describe("PlatformBootstrap", () => {
         });
         let bus = new Bus();
         let runtimeConfig = new RuntimeConfig({
-            jsonObject: loadDistEnv("studio")
+            jsonObject: loadExampleEnv("studio")
         });
         let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let root = new TestRoot();
@@ -4398,7 +4398,7 @@ describe("PlatformBootstrap", () => {
         });
         let bus = new Bus();
         let runtimeConfig = new RuntimeConfig({
-            jsonObject: loadDistEnv("studio")
+            jsonObject: loadExampleEnv("studio")
         });
         let environment = bootstrap.createEnvironment(runtimeConfig.getFrameEnvironmentDefinition());
         let root = new TestRoot();
