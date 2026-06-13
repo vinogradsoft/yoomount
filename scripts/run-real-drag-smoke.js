@@ -655,6 +655,17 @@ const DND2_SCENARIO_CONTRACTS = {
         expectedPaneIds: ['workspace', 'preview'],
         expectNestedVerticalSplitRoundtripIntegrity: true
     },
+    't10-real-dnd2-tab-nested-workspace-split-size-collision-fixture': {
+        expectedLabels: [
+            'source:Markdown',
+            'target:Preview',
+            'moved:Notes',
+            'sibling:Overview'
+        ],
+        expectedPreviewIndex: 0,
+        expectedPaneIds: ['start', 'end', 'end-split'],
+        expectNestedSplitSizeCollisionIntegrity: true
+    },
     't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': {
         expectedLabels: [
             'workspace:Charlie',
@@ -984,6 +995,11 @@ function expectsDnd2NestedVerticalSplitRoundtripIntegrity(scenario) {
     return contract != null && contract.expectNestedVerticalSplitRoundtripIntegrity === true;
 }
 
+function expectsDnd2NestedSplitSizeCollisionIntegrity(scenario) {
+    let contract = getDnd2ScenarioContract(scenario);
+    return contract != null && contract.expectNestedSplitSizeCollisionIntegrity === true;
+}
+
 function expectsDnd2NestedMixedTransferIntegrity(scenario) {
     let contract = getDnd2ScenarioContract(scenario);
     return contract != null && contract.expectNestedMixedTransferIntegrity === true;
@@ -1214,6 +1230,15 @@ function isSuccessfulResult(scenario, result) {
                 report.afterDrop.lowerSplitRemoved === true &&
                 report.afterDrop.lowerSplitCreated === false &&
                 report.afterDrop.nestedVerticalRoundtripCompletedSteps === 2);
+        let nestedSplitSizeCollisionIntegrityOk = !expectsDnd2NestedSplitSizeCollisionIntegrity(scenario) ||
+            (report.afterDrop.outerPaneSizesPreserved === true &&
+                report.afterDrop.nestedSplitCreated === true &&
+                report.afterDrop.nestedSplitOrientation === 'vertical' &&
+                labelsEqual(report.afterDrop.nestedPaneIds, ['end', 'end-split']) &&
+                report.afterDrop.sourceParentOk === true &&
+                report.afterDrop.targetParentOk === true &&
+                report.afterDrop.movedParentOk === true &&
+                report.afterDrop.siblingParentOk === true);
         let nestedMixedTransferIntegrityOk = !expectsDnd2NestedMixedTransferIntegrity(scenario) ||
             (Array.isArray(report.steps) &&
                 report.steps.length === 2 &&
@@ -1559,6 +1584,7 @@ function isSuccessfulResult(scenario, result) {
             nestedGroupTransferIntegrityOk &&
             nestedHorizontalSplitIntegrityOk &&
             nestedVerticalSplitRoundtripIntegrityOk &&
+            nestedSplitSizeCollisionIntegrityOk &&
             nestedMixedTransferIntegrityOk &&
             nestedHorizontalSplitRoundtripIntegrityOk &&
             singleOverflowTriggerPerGroupOk &&
@@ -1943,6 +1969,15 @@ function compactStepReport(step) {
             lowerSplitParentOk: step.finalReport.lowerSplitParentOk,
             lowerSplitRemoved: step.finalReport.lowerSplitRemoved,
             previewParentOk: step.finalReport.previewParentOk,
+            sourceParentOk: step.finalReport.sourceParentOk,
+            targetParentOk: step.finalReport.targetParentOk,
+            movedParentOk: step.finalReport.movedParentOk,
+            siblingParentOk: step.finalReport.siblingParentOk,
+            nestedSplitCreated: step.finalReport.nestedSplitCreated,
+            nestedSplitOrientation: step.finalReport.nestedSplitOrientation,
+            outerPaneSizesBefore: step.finalReport.outerPaneSizesBefore,
+            outerPaneSizesAfter: step.finalReport.outerPaneSizesAfter,
+            outerPaneSizesPreserved: step.finalReport.outerPaneSizesPreserved,
             monacoRepeatedPreviewRemoved: step.finalReport.monacoRepeatedPreviewRemoved,
             workspaceParentOk: step.finalReport.workspaceParentOk,
             rootDndCurrentDraggable: step.finalReport.rootDndCurrentDraggable,
@@ -2083,6 +2118,15 @@ async function runScenario(args, serverRef, scenario) {
                     lowerSplitParentOk: finalReport.lowerSplitParentOk,
                     lowerSplitRemoved: finalReport.lowerSplitRemoved,
                     previewParentOk: finalReport.previewParentOk,
+                    sourceParentOk: finalReport.sourceParentOk,
+                    targetParentOk: finalReport.targetParentOk,
+                    movedParentOk: finalReport.movedParentOk,
+                    siblingParentOk: finalReport.siblingParentOk,
+                    nestedSplitCreated: finalReport.nestedSplitCreated,
+                    nestedSplitOrientation: finalReport.nestedSplitOrientation,
+                    outerPaneSizesBefore: finalReport.outerPaneSizesBefore,
+                    outerPaneSizesAfter: finalReport.outerPaneSizesAfter,
+                    outerPaneSizesPreserved: finalReport.outerPaneSizesPreserved,
                     monacoRepeatedPreviewRemoved: finalReport.monacoRepeatedPreviewRemoved,
                     workspaceParentOk: finalReport.workspaceParentOk,
                     rootDndCurrentDraggable: finalReport.rootDndCurrentDraggable,

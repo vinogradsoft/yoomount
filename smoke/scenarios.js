@@ -13024,6 +13024,226 @@
         });
     }
 
+    async function t10RealDnd2TabNestedWorkspaceSplitSizeCollisionFixture() {
+        let yoomount = await getYoomount();
+        let host = await createStandaloneFrameRoot(
+            yoomount,
+            't10-real-dnd2-tab-nested-workspace-split-size-collision-root'
+        );
+        let frame = host.frame;
+        let root = host.root;
+        let splitPane = new yoomount.components.SplitPane({
+            orientation: 'horizontal',
+            collapseSinglePane: false,
+            panes: [
+                {
+                    id: 'start',
+                    sizePx: 360,
+                    minSizePx: 80
+                },
+                {
+                    id: 'end',
+                    sizePx: 320,
+                    minSizePx: 80
+                },
+                {
+                    id: 'end-split',
+                    sizePx: 260,
+                    minSizePx: 80
+                }
+            ]
+        });
+        let sourceTabs = new yoomount.components.TabbedPane();
+        let targetTabs = new yoomount.components.TabbedPane();
+        let siblingTabs = new yoomount.components.TabbedPane();
+
+        splitPane.addTo('start', sourceTabs);
+        splitPane.addTo('end', targetTabs);
+        splitPane.addTo('end-split', siblingTabs);
+        frame.addTo('center', splitPane);
+        frame.setVisible(true);
+        styleDnd2Frame(frame, {width: '1180px', height: '520px'});
+
+        addSmokeTab(sourceTabs, null, {
+            contextId: 'ctx-markdown',
+            title: 'Markdown',
+            select: false
+        });
+        addSmokeTab(sourceTabs, null, {
+            contextId: 'ctx-notes',
+            title: 'Notes'
+        });
+        addSmokeTab(targetTabs, null, {
+            contextId: 'ctx-preview',
+            title: 'Preview'
+        });
+        addSmokeTab(siblingTabs, null, {
+            contextId: 'ctx-overview',
+            title: 'Overview'
+        });
+
+        let beforeOuterSizes = getOuterPaneSizes();
+
+        function getTabElement(tabbedPane, contextId) {
+            let tab = getSmokeTabById(tabbedPane, contextId);
+            return tab != null && typeof tab.getId === 'function'
+                ? document.getElementById(tab.getId())
+                : null;
+        }
+
+        function getTabDragHandleElement(tabbedPane, contextId) {
+            let element = getTabElement(tabbedPane, contextId);
+            if (!(element instanceof Element)) {
+                return null;
+            }
+            let handle = element.querySelector('[data-dnd-draghandle]');
+            return handle instanceof Element ? handle : element;
+        }
+
+        function getTargetWorkspaceDropzone() {
+            return typeof targetTabs.getRoleTarget === 'function'
+                ? targetTabs.getRoleTarget('editor')
+                : null;
+        }
+
+        function getRootPaneIds() {
+            return typeof splitPane.getPaneIds === 'function'
+                ? splitPane.getPaneIds()
+                : [];
+        }
+
+        function getNestedSplitPane() {
+            let candidate = splitPane.getPaneComponents('end')[0] || null;
+            return candidate instanceof yoomount.components.SplitPane ? candidate : null;
+        }
+
+        function getNestedPaneIds() {
+            let nestedSplitPane = getNestedSplitPane();
+            return nestedSplitPane != null && typeof nestedSplitPane.getPaneIds === 'function'
+                ? nestedSplitPane.getPaneIds()
+                : [];
+        }
+
+        function getMovedGroup() {
+            let nestedSplitPane = getNestedSplitPane();
+            let candidate = nestedSplitPane != null
+                ? nestedSplitPane.getPaneComponents('end-split')[0] || null
+                : null;
+            return candidate instanceof yoomount.components.TabbedPane ? candidate : null;
+        }
+
+        function getOuterPaneSizes() {
+            return {
+                start: splitPane.getPaneSizePx('start'),
+                end: splitPane.getPaneSizePx('end'),
+                endSplit: splitPane.getPaneSizePx('end-split')
+            };
+        }
+
+        function outerPaneSizesPreserved() {
+            let after = getOuterPaneSizes();
+            return after.start === beforeOuterSizes.start &&
+                after.end === beforeOuterSizes.end &&
+                after.endSplit === beforeOuterSizes.endSplit;
+        }
+
+        function getGroupLabels() {
+            let sourceLabels = getSmokeTabDescriptors(sourceTabs).map(function (descriptor) {
+                return 'source:' + descriptor.label;
+            });
+            let targetLabels = getSmokeTabDescriptors(targetTabs).map(function (descriptor) {
+                return 'target:' + descriptor.label;
+            });
+            let movedGroup = getMovedGroup();
+            let movedLabels = movedGroup instanceof yoomount.components.TabbedPane
+                ? getSmokeTabDescriptors(movedGroup).map(function (descriptor) {
+                    return 'moved:' + descriptor.label;
+                })
+                : [];
+            let siblingLabels = getSmokeTabDescriptors(siblingTabs).map(function (descriptor) {
+                return 'sibling:' + descriptor.label;
+            });
+            return sourceLabels.concat(targetLabels, movedLabels, siblingLabels);
+        }
+
+        function getCurrentElements() {
+            let movedGroup = getMovedGroup();
+            return {
+                source: getTabDragHandleElement(sourceTabs, 'ctx-notes'),
+                target: getTargetWorkspaceDropzone(),
+                dragendTarget: movedGroup instanceof yoomount.components.TabbedPane
+                    ? getTabElement(movedGroup, 'ctx-notes')
+                    : getTabElement(sourceTabs, 'ctx-notes')
+            };
+        }
+
+        let engine = getDnd2Engine(frame);
+
+        await waitFor(function () {
+            let source = getTabDragHandleElement(sourceTabs, 'ctx-notes');
+            let target = getTargetWorkspaceDropzone();
+            return source instanceof Element &&
+                target instanceof Element &&
+                target.getAttribute('data-dnd-dropzone') === 'workspace-split' &&
+                getRootPaneIds().join(',') === 'start,end,end-split' &&
+                sourceTabs.getParent() === splitPane &&
+                targetTabs.getParent() === splitPane &&
+                siblingTabs.getParent() === splitPane;
+        }, {
+            timeoutMs: 4000,
+            label: 'real dnd2 tab nested workspace split size collision fixture'
+        });
+
+        let fixture = createRealDnd2FixtureApi({
+            type: 't10-real-dnd2-tab-nested-workspace-split-size-collision',
+            frame: frame,
+            root: root,
+            engine: engine,
+            targetName: 'tab-nested-workspace-split-size-collision/target-workspace',
+            direction: 'vertical',
+            getElements() {
+                return getCurrentElements();
+            },
+            getLabels() {
+                return getGroupLabels();
+            },
+            augmentReport() {
+                let nestedSplitPane = getNestedSplitPane();
+                let movedGroup = getMovedGroup();
+                return {
+                    paneIds: getRootPaneIds(),
+                    nestedPaneIds: getNestedPaneIds(),
+                    outerPaneSizesBefore: beforeOuterSizes,
+                    outerPaneSizesAfter: getOuterPaneSizes(),
+                    outerPaneSizesPreserved: outerPaneSizesPreserved(),
+                    nestedSplitCreated: nestedSplitPane instanceof yoomount.components.SplitPane,
+                    nestedSplitOrientation: nestedSplitPane instanceof yoomount.components.SplitPane
+                        ? nestedSplitPane.getOrientation()
+                        : null,
+                    sourceParentOk: sourceTabs.getParent() === splitPane,
+                    targetParentOk: targetTabs.getParent() === nestedSplitPane,
+                    movedParentOk: movedGroup instanceof yoomount.components.TabbedPane &&
+                        movedGroup.getParent() === nestedSplitPane,
+                    siblingParentOk: siblingTabs.getParent() === splitPane
+                };
+            },
+            cleanup() {
+                let movedGroup = getMovedGroup();
+                if (movedGroup instanceof yoomount.components.TabbedPane) {
+                    clearTabbedPane(movedGroup);
+                }
+                clearTabbedPane(sourceTabs);
+                clearTabbedPane(targetTabs);
+                clearTabbedPane(siblingTabs);
+            }
+        });
+        fixture.resolveTargetPoint = function (targetRect) {
+            return getDnd2AfterPoint(targetRect, 'vertical');
+        };
+
+        return createDnd2FixtureReadyResponse(fixture, engine);
+    }
+
     async function t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture(options = {}) {
         let fixtureOptions = options != null && typeof options === 'object' ? options : {};
         let roundtrip = fixtureOptions.roundtrip === true;
@@ -17398,6 +17618,7 @@
         't10-real-dnd2-tab-runtime-dnd-created-nested-group-roundtrip-fixture': t10RealDnd2TabRuntimeDndCreatedNestedGroupRoundtripFixture,
         't10-real-dnd2-tab-nested-workspace-split-drop-fixture': t10RealDnd2TabNestedWorkspaceSplitDropFixture,
         't10-real-dnd2-tab-nested-workspace-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceSplitRoundtripFixture,
+        't10-real-dnd2-tab-nested-workspace-split-size-collision-fixture': t10RealDnd2TabNestedWorkspaceSplitSizeCollisionFixture,
         't10-real-dnd2-tab-nested-workspace-horizontal-split-drop-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitDropFixture,
         't10-real-dnd2-tab-nested-workspace-mixed-transfer-fixture': t10RealDnd2TabNestedWorkspaceMixedTransferFixture,
         't10-real-dnd2-tab-nested-workspace-horizontal-split-roundtrip-fixture': t10RealDnd2TabNestedWorkspaceHorizontalSplitRoundtripFixture,
