@@ -2,6 +2,39 @@
     "name": "yoomount",
     "version": "1.0.0",
     "main": "dist/yoomount.js",
+    "browser": "dist/yoomount.js",
+    "exports": {
+        ".": {
+            "browser": "./dist/yoomount.js",
+            "default": "./dist/yoomount.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist/yoomount.js",
+        "dist/yoomount.js.LICENSE.txt",
+        "dist/queue-worker.js",
+        "README.md",
+        "docs/component-architecture.md",
+        "docs/component-authoring.md",
+        "docs/dnd-contract.md",
+        "docs/platform-runtime.md",
+        "docs/template-contract.md",
+        "docs/ru/north-star-roadmap.md",
+        "examples/env/studio.json",
+        "examples/env/starter.json",
+        "examples/plugins/plug.js",
+        "examples/plugins/plug.manifest.js",
+        "examples/plugins/plug2.js",
+        "examples/plugins/plug2.manifest.js",
+        "examples/plugins/plugVis.js",
+        "examples/plugins/plugVis.manifest.js",
+        "examples/plugins/plugVis_1.js",
+        "examples/plugins/plugVis_1.manifest.js",
+        "examples/plugins/plugVis_2.js",
+        "examples/plugins/plugVis_2.manifest.js"
+    ],
+    "sideEffects": true,
     "scripts": {
         "build": "webpack --mode production",
         "build:dev": "webpack --mode production --env target=dev",

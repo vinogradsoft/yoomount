@@ -575,6 +575,19 @@ Build entrypoints are split by intent:
 - `npm run dev` serves the same dev/reference target for the local smoke/demo
   shell.
 
+Public package surface is intentionally narrow:
+
+- package entrypoints (`main`, `browser`, `exports["."]`) point only to
+  `dist/yoomount.js`; consumers use the browser runtime API from `Yoomount.*`
+  (`Yoomount.components`, `Yoomount.bus`, `Yoomount.theme`, etc.)
+- `dist/queue-worker.js` is published as the default queue transport worker
+  asset, but not as a JavaScript module subpath
+- source modules under `src/`, tests, smoke runners, scripts, local
+  `src/dev-local.js`, `src/dev/*`, `docs/work/*` and generated dev bundles such
+  as `dist/dev-*` are not package surface
+- `package.json.files` is an explicit allowlist: runtime bundle, queue worker,
+  public docs and tracked `examples/env` / `examples/plugins` fixtures only
+
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием
 `t20-external-plugin-authoring-contract`: wrapper намеренно не передает
