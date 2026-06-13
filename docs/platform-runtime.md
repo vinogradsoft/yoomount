@@ -587,6 +587,10 @@ Public package surface is intentionally narrow:
   as `dist/dev-*` are not package surface
 - `package.json.files` is an explicit allowlist: runtime bundle, queue worker,
   public docs and tracked `examples/env` / `examples/plugins` fixtures only
+- `npm run smoke:package` runs a real downstream install check: it builds core,
+  packs the package into `/tmp`, installs the tarball into a temporary consumer,
+  verifies the installed file allowlist and loads `dist/yoomount.js` in
+  headless Chrome through `node_modules/yoomount`
 
 Исполняемый authoring reference лежит в
 `smoke/external-authoring-wrapper-plugin.js` и проверяется сценарием

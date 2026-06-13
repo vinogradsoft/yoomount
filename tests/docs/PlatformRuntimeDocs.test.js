@@ -67,6 +67,8 @@ describe("Platform runtime docs", () => {
         expect(contract).toContain("package entrypoints (`main`, `browser`, `exports[\".\"]`) point only to");
         expect(contract).toContain("source modules under `src/`, tests, smoke runners, scripts");
         expect(contract).toContain("`package.json.files` is an explicit allowlist");
+        expect(contract).toContain("`npm run smoke:package` runs a real downstream install check");
+        expect(contract).toContain("loads `dist/yoomount.js` in");
         expect(contract).toContain("default `recordableFamilies`");
         expect(contract).toContain("opt-in fact/event");
     });

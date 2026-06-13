@@ -10,6 +10,7 @@ describe("package scripts", () => {
         expect(packageJson.scripts["build"]).toBe("webpack --mode production");
         expect(packageJson.scripts["build:dev"]).toBe("webpack --mode production --env target=dev");
         expect(packageJson.scripts["dev"]).toBe("webpack serve --mode development --env target=dev");
+        expect(packageJson.scripts["smoke:package"]).toBe("node scripts/run-package-consumer-smoke.js");
     });
 
     it("keeps one DnD acceptance command for component and native file drag", () => {
