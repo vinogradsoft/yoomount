@@ -43,6 +43,10 @@ describe("Component architecture docs", () => {
         expect(contract).toContain("Practical author checklist: `docs/component-authoring.md`");
         expect(contract).toContain("sender/target/room/fallback pattern");
         expect(contract).toContain("renderer/editor hooks");
+        expect(contract).toContain("The renderer/editor context is part of the component-author API");
+        expect(contract).toContain("`getItemDescriptor()`");
+        expect(contract).toContain("`getNodeDescriptor()`");
+        expect(contract).toContain("`getCellDescriptor()`");
         expect(contract).toContain("`createSparseStateConfig()`");
         expect(contract).toContain("`pickComponentStatePatch()`");
         expect(contract).toContain("`normalizeComponentRangeValue()`");

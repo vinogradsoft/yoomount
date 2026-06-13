@@ -28,6 +28,11 @@ describe("Component authoring docs", () => {
         expect(contract).toContain("## 5. Facts/events публикуй через publishRuntimeFact");
         expect(contract).toContain("`publishRuntimeFact()`");
         expect(contract).toContain("`component.getRoleTarget(role)`");
+        expect(contract).toContain("### Renderer/editor context для коллекций");
+        expect(contract).toContain("`getItemDescriptor()`");
+        expect(contract).toContain("`getNodeDescriptor()`");
+        expect(contract).toContain("`getCellDescriptor()`");
+        expect(contract).toContain("`commitCell(value)`");
         expect(contract).toContain("## 7. Template roles являются контрактом разметки");
         expect(contract).toContain("`createDataRoleTemplate()`");
         expect(contract).toContain("`createRoleTemplate()`");

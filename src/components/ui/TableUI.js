@@ -375,6 +375,11 @@ export default class TableUI extends ComponentUI {
             columnIndex: columnIndex,
             element: cellElement,
             document: cellElement.ownerDocument || document,
+            getCellDescriptor() {
+                return typeof component.getCellDescriptor === "function"
+                    ? component.getCellDescriptor(descriptor.rowId, descriptor.columnId)
+                    : null;
+            },
             updateCell(value) {
                 return typeof component.requestUpdateCell === "function"
                     ? component.requestUpdateCell(descriptor.rowId, descriptor.columnId, value)
@@ -445,6 +450,11 @@ export default class TableUI extends ComponentUI {
             columnIndex: columnIndex,
             element: cellElement,
             document: cellElement.ownerDocument || document,
+            getCellDescriptor() {
+                return typeof component.getCellDescriptor === "function"
+                    ? component.getCellDescriptor(descriptor.rowId, descriptor.columnId)
+                    : null;
+            },
             commitCell(value) {
                 return typeof component.commitCellEdit === "function"
                     ? component.commitCellEdit(value)

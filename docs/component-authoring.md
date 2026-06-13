@@ -238,6 +238,26 @@ UI может синхронизировать прямые structural parts с�
 hardcoded `querySelector("[data-ym-role=...]")`. Тогда компонент переживет
 замену template/theme, если новый template сохраняет role contract.
 
+### Renderer/editor context для коллекций
+
+Для `List`, `Tree` и `Table` custom renderer/editor получает context object. Это
+публичная граница для checkbox/input/dropdown внутри строки, node или cell:
+
+- context содержит root `component`, текущий descriptor snapshot
+  (`item`/`node`/`cell`), `index` или `rowIndex`/`columnIndex`, `element` и
+  `document`
+- свежий snapshot читается через `getItemDescriptor()`,
+  `getNodeDescriptor()` или `getCellDescriptor()`
+- изменения идут через callbacks: `updateItem(patch)`, `updateNode(patch)`,
+  `updateCell(value)`, `selectItem()`, `selectNode()`, `toggleNode()`,
+  `selectCell()`
+- cell editor дополнительно получает `commitCell(value)` и `cancelEdit()`
+
+Renderer/editor может вернуть DOM node, string или сам заполнить `element` и
+вернуть `true`. Он не должен хранить canonical state в DOM и не должен менять
+model напрямую; callback-и идут в root request API и дальше в semantic command,
+если компонент подключен к runtime.
+
 ## 7. Template roles являются контрактом разметки
 
 Компонент должен иметь role template с обязательными role markers. Тогда проект

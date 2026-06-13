@@ -167,8 +167,11 @@ describe("Tree", () => {
                 }
             }]
         });
+        let rendererContext = null;
+        let requestUpdateNode = vi.spyOn(tree, "requestUpdateNode");
 
         tree.setNodeRenderer((node, context) => {
+            rendererContext = context;
             let label = context.document.createElement("label");
             label.setAttribute("data-rendered-id", node.id);
             let checkbox = context.document.createElement("input");
@@ -193,6 +196,20 @@ describe("Tree", () => {
             bubbles: true
         }));
 
+        expect(rendererContext.component).toBe(tree);
+        expect(rendererContext.node.id).toBe("root");
+        expect(rendererContext.index).toBe(0);
+        expect(rendererContext.getNodeDescriptor()).toMatchObject({
+            id: "root",
+            data: {
+                checked: true
+            }
+        });
+        expect(requestUpdateNode).toHaveBeenCalledWith("root", {
+            data: {
+                checked: true
+            }
+        });
         expect(tree.getNodeDescriptorById("root").data).toEqual({
             checked: true
         });

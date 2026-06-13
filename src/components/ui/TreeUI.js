@@ -230,6 +230,11 @@ export default class TreeUI extends ComponentUI {
             index: index,
             element: nodeElement,
             document: nodeElement.ownerDocument || document,
+            getNodeDescriptor() {
+                return typeof component.getNodeDescriptorById === "function"
+                    ? component.getNodeDescriptorById(descriptor.id)
+                    : null;
+            },
             updateNode(patch) {
                 return typeof component.requestUpdateNode === "function"
                     ? component.requestUpdateNode(descriptor.id, patch)

@@ -181,12 +181,15 @@ describe("Table", () => {
                 }
             }]
         });
+        let rendererContext = null;
+        let requestUpdateCell = vi.spyOn(table, "requestUpdateCell");
 
         table.setCellRenderer((cell, context) => {
             if (cell.columnId !== "done") {
                 return String(cell.value);
             }
 
+            rendererContext = context;
             let label = context.document.createElement("label");
             label.setAttribute("data-rendered-cell", cell.rowId + ":" + cell.columnId);
             let checkbox = context.document.createElement("input");
@@ -207,6 +210,17 @@ describe("Table", () => {
             bubbles: true
         }));
 
+        expect(rendererContext.component).toBe(table);
+        expect(rendererContext.cell.rowId).toBe("alpha");
+        expect(rendererContext.cell.columnId).toBe("done");
+        expect(rendererContext.rowIndex).toBe(0);
+        expect(rendererContext.columnIndex).toBe(1);
+        expect(rendererContext.getCellDescriptor()).toMatchObject({
+            rowId: "alpha",
+            columnId: "done",
+            value: true
+        });
+        expect(requestUpdateCell).toHaveBeenCalledWith("alpha", "done", true);
         expect(table.getCellDescriptor("alpha", "done").value).toBe(true);
         expect(table.getHtml().get().querySelector("[data-rendered-cell='alpha:done'] input").checked).toBe(true);
         expect(table.getChildComponents()).toEqual([]);
@@ -310,8 +324,10 @@ describe("Table", () => {
                 }
             }]
         });
+        let editorContext = null;
 
         table.setCellEditor((cell, context) => {
+            editorContext = context;
             let button = context.document.createElement("button");
             button.type = "button";
             button.setAttribute("data-editor-button", cell.rowId + ":" + cell.columnId);
@@ -329,6 +345,14 @@ describe("Table", () => {
             cancelable: true
         }));
 
+        expect(editorContext.component).toBe(table);
+        expect(editorContext.cell.rowId).toBe("alpha");
+        expect(editorContext.cell.columnId).toBe("name");
+        expect(editorContext.getCellDescriptor()).toMatchObject({
+            rowId: "alpha",
+            columnId: "name",
+            value: "Alpha custom"
+        });
         expect(table.getEditingCell()).toBe(null);
         expect(table.getCellDescriptor("alpha", "name").value).toBe("Alpha custom");
     });

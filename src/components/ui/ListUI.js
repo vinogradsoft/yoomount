@@ -321,6 +321,11 @@ export default class ListUI extends ComponentUI {
             index: index,
             element: itemElement,
             document: itemElement.ownerDocument || document,
+            getItemDescriptor() {
+                return typeof component.getItemDescriptorById === "function"
+                    ? component.getItemDescriptorById(descriptor.id)
+                    : null;
+            },
             updateItem(patch) {
                 return typeof component.requestUpdateItem === "function"
                     ? component.requestUpdateItem(descriptor.id, patch)

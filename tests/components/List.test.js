@@ -186,8 +186,11 @@ describe("List", () => {
                 }
             }]
         });
+        let rendererContext = null;
+        let requestUpdateItem = vi.spyOn(list, "requestUpdateItem");
 
         list.setItemRenderer((item, context) => {
+            rendererContext = context;
             let label = context.document.createElement("label");
             label.setAttribute("data-rendered-id", item.id);
             let checkbox = context.document.createElement("input");
@@ -212,6 +215,20 @@ describe("List", () => {
             bubbles: true
         }));
 
+        expect(rendererContext.component).toBe(list);
+        expect(rendererContext.item.id).toBe("alpha");
+        expect(rendererContext.index).toBe(0);
+        expect(rendererContext.getItemDescriptor()).toMatchObject({
+            id: "alpha",
+            data: {
+                checked: true
+            }
+        });
+        expect(requestUpdateItem).toHaveBeenCalledWith("alpha", {
+            data: {
+                checked: true
+            }
+        });
         expect(list.getItemDescriptorById("alpha").data).toEqual({
             checked: true
         });

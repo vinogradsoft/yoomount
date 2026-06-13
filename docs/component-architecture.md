@@ -251,6 +251,12 @@ renderer may expose a checkbox, input, or custom control, but the control should
 call the root update/request API instead of keeping canonical state in DOM.
 Inline editors follow the same rule: opening/cancelling an editor is local UI
 interaction state, while commit uses the collection root update/request API.
+The renderer/editor context is part of the component-author API: it exposes the
+root component, the current descriptor snapshot, role-local indexes, the
+projection element/document, fresh descriptor readers such as
+`getItemDescriptor()`, `getNodeDescriptor()` and `getCellDescriptor()`, and
+callbacks such as `updateItem()`, `updateNode()`, `updateCell()`,
+`select...()`, `commitCell()` and `cancelEdit()`.
 
 ### Component author public surface
 
