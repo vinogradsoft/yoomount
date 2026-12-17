@@ -1,5 +1,6 @@
 import {test, expect} from "./fixture.mjs";
 import {base, examples} from "../../site/catalog.mjs";
+import {englishExamples} from "../../site/english.mjs";
 
 test("the home editor remains usable on narrow screens and after a resize", async ({page}) => {
     await page.setViewportSize({width: 390, height: 860});
@@ -112,19 +113,94 @@ test("a growing Worker recording fits the page and survives a keyboard tab switc
     await fits().toBeLessThan(3);
 });
 
-for (const item of examples) {
-    test("runnable example and source for " + item.id, async ({page}) => {
-        await page.setViewportSize({width: 375, height: 875});
-        await page.goto(base + "examples/" + item.id + ".html");
-        await expect(page.locator(".ym-workspace h1")).toHaveText(item.title);
-        const demo = page.frameLocator("#demo-pane-0 iframe");
-        await expect(demo.locator('[data-ym-role="frame-root"]').first()).toBeAttached();
-        await expect(demo.locator('a[href$="/live/examples/"]')).toHaveCount(0);
-        await expect(demo.locator("body > main > h1")).toHaveCount(0);
-        await expect.poll(() => demo.locator("html").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThan(3);
-        await page.getByRole("tab", {name: "Код", exact: true}).click();
-        await expect(page.locator(".ym-source pre")).not.toBeEmpty();
-        await page.getByRole("tab", {name: "Как это работает"}).click();
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    });
+test("English search and language switching keep the relevant section in view", async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(base + "en/");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+    await expect(page.locator(".ym-primary")).toHaveAttribute("href", base + "en/getting-started.html");
+    await page.locator(".VPNavBarSearch button").first().click();
+    const search = page.locator(".VPLocalSearchBox");
+    await search.locator("input").fill("surrogate");
+    const section = "#why-the-worker-sees-some-commands-twice";
+    await search
+        .locator('a[href$="/en/guides/lazy-plugin.html' + section + '"]')
+        .first()
+        .click();
+    await expect(page.locator("h2" + section)).toBeInViewport();
+    await expect(page.locator(".ym-demo-link a")).toHaveAttribute("href", base + "en/examples/lazy-plugin.html");
+    const languages = page.locator(".VPNavBarTranslations");
+    await languages.hover();
+    await languages.getByText("Русский", {exact: true}).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ru-RU");
+    await expect(page.locator("h2").filter({has: page.locator(section)})).toBeInViewport();
+    await expect(page.locator(".ym-demo-link button")).toContainText("Попробовать здесь");
+});
+
+test("changing language keeps the selected file without starting the hidden demo", async ({page}) => {
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(base + "en/guides/shared-model.html");
+    await page.locator('.vp-doc a[href$="#file-model.js"]').first().click();
+    await expect(page.locator(".ym-workspace h1")).toHaveText("One model, two charts");
+    await expect(page.locator(".ym-source")).toContainText("class Week");
+    await page.locator(".ym-files").getByText("charts.js", {exact: true}).click();
+    const menu = page.locator(".VPNavBarTranslations");
+    await menu.hover();
+    await menu.getByText("Русский", {exact: true}).click();
+    await expect(page.locator(".ym-workspace h1")).toHaveText("Одна модель, два графика");
+    await expect(page).toHaveURL(/\/yoomount\/examples\/shared-model\.html#file-charts\.js$/);
+    await expect(page.locator(".ym-source")).toContainText("class Chart");
+    await expect(page.locator(".ym-workspace iframe")).toHaveCount(0);
+    await page.getByRole("tab", {name: "Демо"}).click();
+    await expect(page.frameLocator(".ym-workspace iframe").locator('[data-ym-role="line"] output')).toHaveText("24 °C");
+});
+
+test("mobile navigation switches the gallery and filters in English", async ({page}) => {
+    await page.setViewportSize({width: 375, height: 840});
+    await page.goto(base + "examples/");
+    await page.locator(".VPNavBarHamburger").click();
+    const menu = page.locator(".VPNavScreenTranslations");
+    await menu.locator("button").click();
+    await menu.getByText("English", {exact: true}).click();
+    await expect(page.locator(".ym-gallery h1")).toHaveText("Try Yoomount");
+    await expect(page.locator(".ym-card")).toHaveCount(englishExamples.length);
+    await page.getByRole("button", {name: "Messages", exact: true}).click();
+    await page.getByPlaceholder("Title or component").fill("surrogate");
+    await expect(page.locator(".ym-card")).toHaveCount(1);
+    await expect(page.locator(".ym-card")).toHaveAttribute("href", base + "en/examples/lazy-plugin.html");
+    await page.getByPlaceholder("Title or component").fill("nosuchcomponent");
+    await page.getByRole("button", {name: "Reset filters"}).click();
+    await expect(page.locator(".ym-card")).toHaveCount(englishExamples.length);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+for (const {prefix, items, code, walkthrough} of [
+    {prefix: "", items: examples, code: "Код", walkthrough: "Как это работает"},
+    {prefix: "en/", items: englishExamples, code: "Code", walkthrough: "How it works"}
+]) {
+    for (const item of items) {
+        test("runnable example and source for " + prefix + item.id, async ({page}) => {
+            await page.setViewportSize({width: 375, height: 875});
+            await page.goto(base + prefix + "examples/" + item.id + ".html");
+            await expect(page.locator(".ym-workspace h1")).toHaveText(item.title);
+            await expect(page.locator(".ym-workspace-links a").first()).toHaveAttribute(
+                "href",
+                base + prefix + item.guide + ".html"
+            );
+            const demo = page.frameLocator("#demo-pane-0 iframe");
+            await expect(demo.locator('[data-ym-role="frame-root"]').first()).toBeAttached();
+            await expect(demo.locator('a[href$="/live/examples/"]')).toHaveCount(0);
+            await expect(demo.locator("body > main > h1")).toHaveCount(0);
+            await expect
+                .poll(() => demo.locator("html").evaluate(el => el.scrollHeight - el.clientHeight))
+                .toBeLessThan(3);
+            await page.getByRole("tab", {name: code, exact: true}).click();
+            await expect(page.locator(".ym-source pre")).not.toBeEmpty();
+            await page.getByRole("tab", {name: walkthrough}).click();
+            await expect(page.locator(".ym-explanation h2").first()).toHaveText(
+                prefix ? "Try it yourself" : "Попробуйте сами"
+            );
+            await expect(page.locator('.ym-explanation a[href$="#file-main.js"]').first()).toBeVisible();
+            expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        });
+    }
 }

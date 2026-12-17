@@ -1,28 +1,30 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from "vue";
 import {withBase} from "vitepress";
-import {examples, repo} from "../../catalog.mjs";
+import {repo} from "../../catalog.mjs";
+import {useCatalog} from "./useCatalog.js";
 import ExampleFrame from "./ExampleFrame.vue";
 
 const props = defineProps({
     example: {type: String, required: true},
     files: {type: String, required: true}
 });
-const item = examples.find(example => example.id === props.example);
+const {t, local, english, examples} = useCatalog();
+const item = computed(() => examples.value.find(example => example.id === props.example));
 const files = props.files.split(",");
-const tabs = ["Демо", "Код", "Как это работает"];
+const tabs = computed(() => t(["Демо", "Код", "Как это работает"], ["Demo", "Code", "How it works"]));
 const tab = ref(0);
 const started = ref(false);
 const file = ref(0);
 const revision = ref(0);
 const nav = ref(null);
-const url = withBase("/live/examples/" + item.id + "/");
-const source = computed(() => repo + "/blob/main/examples/" + item.id + "/" + files[file.value]);
+const url = withBase("/live/examples/" + props.example + "/");
+const source = computed(() => repo + "/blob/main/examples/" + props.example + "/" + files[file.value]);
 
 function fromHash() {
     const hash = location.hash.slice(1);
     const index = files.findIndex(name => "file-" + name === hash);
-    file.value = index === -1 ? 0 : index;
+    if (index !== -1) file.value = index;
     tab.value = index !== -1 || hash === "code" ? 1 : hash === "explanation" ? 2 : 0;
     if (tab.value === 0) started.value = true;
 }
@@ -32,14 +34,18 @@ function select(index, fileIndex = file.value) {
     tab.value = index;
     file.value = fileIndex;
     const fragment = ["", "#file-" + files[file.value], "#explanation"][index];
+    if (fragment === location.hash) return;
+    const oldURL = location.href;
     history.replaceState(history.state, "", location.pathname + location.search + fragment);
+    // Keep VitePress language links in sync with the selected source file.
+    window.dispatchEvent(new HashChangeEvent("hashchange", {oldURL, newURL: location.href}));
 }
 
 function handleKeys(event) {
-    const next = {ArrowRight: tab.value + 1, ArrowLeft: tab.value - 1, End: tabs.length - 1, Home: 0}[event.key];
+    const next = {ArrowRight: tab.value + 1, ArrowLeft: tab.value - 1, End: tabs.value.length - 1, Home: 0}[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    select((next + tabs.length) % tabs.length);
+    select((next + tabs.value.length) % tabs.value.length);
     nav.value.children[tab.value].focus();
 }
 
@@ -62,7 +68,7 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
 <template>
     <main class="ym-page ym-workspace">
         <div class="ym-trail">
-            <a :href="withBase('/examples/')">← Все примеры</a>
+            <a :href="local('/examples/')">← {{ t("Все примеры", "All examples") }}</a>
             <span>{{ item.topic }}</span>
         </div>
         <h1>{{ item.title }}</h1>
@@ -70,7 +76,13 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
 
         <section class="ym-workbench">
             <header class="ym-toolbar">
-                <div ref="nav" class="ym-tabs" role="tablist" aria-label="Пример" @keydown="handleKeys">
+                <div
+                    ref="nav"
+                    class="ym-tabs"
+                    role="tablist"
+                    :aria-label="t('Пример', 'Example')"
+                    @keydown="handleKeys"
+                >
                     <button
                         v-for="(name, index) in tabs"
                         :key="name"
@@ -87,14 +99,14 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
                 <div class="ym-controls">
                     <button
                         v-if="tab === 0"
-                        aria-label="Перезапустить пример"
-                        title="Перезапустить пример"
+                        :aria-label="t('Перезапустить пример', 'Restart demo')"
+                        :title="t('Перезапустить пример', 'Restart demo')"
                         @click="revision++"
                         type="button"
                     >
                         ↻
                     </button>
-                    <a :href="url" target="_blank" rel="noopener">Открыть отдельно ↗</a>
+                    <a :href="url" target="_blank" rel="noopener">{{ t("Открыть отдельно", "Open in new tab") }} ↗</a>
                 </div>
             </header>
             <div v-show="tab === 0" id="demo-pane-0" role="tabpanel" :aria-label="tabs[0]" class="ym-preview">
@@ -125,18 +137,22 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
                 class="vp-doc ym-explanation"
                 @click="openSource"
             >
-                <h2>Попробуйте сами</h2>
+                <h2>{{ t("Попробуйте сами", "Try it yourself") }}</h2>
                 <slot name="explanation"></slot>
-                <h2>Запуск на своём компьютере</h2>
-                <p>
+                <h2>{{ t("Запуск на своём компьютере", "Run locally") }}</h2>
+                <p v-if="english">
+                    In the repository root, run <code>npm ci</code> and <code>npm run dev</code>. Open
+                    <code>/examples/{{ item.id }}/</code> on the server printed in the terminal.
+                </p>
+                <p v-else>
                     В корне проекта выполните <code>npm ci</code> и <code>npm run dev</code>. Откройте адрес из
                     терминала и выберите «{{ item.title }}».
                 </p>
             </div>
         </section>
         <div class="ym-workspace-links">
-            <a :href="withBase('/' + item.guide + '.html')">Подробное руководство →</a>
-            <a :href="repo + '/tree/main/examples/' + item.id">Исходники на GitHub ↗</a>
+            <a :href="local('/' + item.guide + '.html')">{{ t("Подробное руководство", "Read the guide") }} →</a>
+            <a :href="repo + '/tree/main/examples/' + item.id">{{ t("Исходники на GitHub", "Source on GitHub") }} ↗</a>
         </div>
     </main>
 </template>

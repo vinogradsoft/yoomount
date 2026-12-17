@@ -1,12 +1,14 @@
 <script setup>
-import {withBase} from "vitepress";
+import {useCatalog} from "./useCatalog.js";
+
+const {local} = useCatalog();
 
 defineProps({items: {type: Array, required: true}, featured: Boolean});
 </script>
 
 <template>
     <div class="ym-cards">
-        <a v-for="item in items" :key="item.id" class="ym-card" :href="withBase('/examples/' + item.id + '.html')">
+        <a v-for="item in items" :key="item.id" class="ym-card" :href="local('/examples/' + item.id + '.html')">
             <div v-if="featured" class="ym-illustration" :class="item.id" aria-hidden="true">
                 <svg v-if="item.id === 'shared-model'" viewBox="0 0 360 128">
                     <path d="M49 99H311 M49 30H311 M49 65H311" stroke="#2219CC" opacity=".16" stroke-dasharray="3 5" />

@@ -1,11 +1,11 @@
 <script setup>
-import {ref} from "vue";
-import {withBase} from "vitepress";
-import {examples} from "../../catalog.mjs";
+import {computed, ref} from "vue";
+import {useCatalog} from "./useCatalog.js";
 import ExampleFrame from "./ExampleFrame.vue";
 
 const props = defineProps({example: {type: String, required: true}});
-const item = examples.find(example => example.id === props.example);
+const {t, local, examples} = useCatalog();
+const item = computed(() => examples.value.find(example => example.id === props.example));
 const open = ref(false);
 </script>
 
@@ -14,9 +14,9 @@ const open = ref(false);
         <div>
             <button type="button" :aria-expanded="open" @click="open = !open">
                 <span aria-hidden="true">{{ open ? "−" : "▶" }}</span>
-                {{ open ? "Закрыть демо" : "Попробовать здесь" }}
+                {{ open ? t("Закрыть демо", "Close demo") : t("Попробовать здесь", "Try it here") }}
             </button>
-            <a :href="withBase('/examples/' + item.id + '.html')">{{ item.title }} и код →</a>
+            <a :href="local('/examples/' + item.id + '.html')">{{ item.title }} {{ t("и код", "and source") }} →</a>
         </div>
         <div v-if="open" class="ym-preview">
             <ExampleFrame :item="item" />

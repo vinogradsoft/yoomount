@@ -27,7 +27,8 @@ function check(source, href) {
     }
     if (url.hash.startsWith("#file-")) {
         const name = decodeURIComponent(url.hash.slice(6));
-        if (!existsSync(asset("live/" + file.replace(/\.html$/, "/") + name))) {
+        const source = file.replace(/^en\//, "").replace(/\.html$/, "/");
+        if (!existsSync(asset("live/" + source + name))) {
             problems.push(source + " → " + href);
         }
     } else if (url.hash && anchors.has(file) && !anchors.get(file).has(decodeURIComponent(url.hash.slice(1)))) {
@@ -37,6 +38,15 @@ function check(source, href) {
 
 for (const page of pages) {
     const html = readFileSync(asset(page), "utf8");
+    if (!page.startsWith("live/") && page !== "404.html") {
+        const english = page.startsWith("en/");
+        const translation = english ? page.slice(3) : "en/" + page;
+        assert.ok(anchors.has(translation), "Missing translation for " + page);
+        assert.ok(html.includes(english ? 'lang="en-US"' : 'lang="ru-RU"'), "Unexpected language in " + page);
+        for (const [, id] of html.matchAll(/<h[1-6] [^>]*?\bid="([^"]+)"/g)) {
+            assert.ok(anchors.get(translation).has(id), "Missing section in " + translation + "#" + id);
+        }
+    }
     for (const [, href] of html.matchAll(/<(?:a|script|link|iframe|img)\b[^>]*?\s(?:href|src)="([^"]+)"/g)) {
         check(page, href);
     }

@@ -2,8 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
 import {base, examples, guides, repo} from "../site/catalog.mjs";
+import {englishExamples, englishGuides} from "../site/english.mjs";
 
 const generated = "site/content";
+const editions = [
+    {prefix: "", gallery: "Примеры", guides, examples, readme: "README.md"},
+    {prefix: "en/", gallery: "Examples", guides: englishGuides, examples: englishExamples, readme: "README.en.md"}
+];
 const read = file => fs.readFileSync(file, "utf8");
 const files = dir =>
     fs
@@ -25,9 +30,9 @@ function live(file) {
         .replaceAll("/docs/assets/brand/", base + "brand/");
 }
 
-function guideFile(slug) {
-    if (slug === "overview") return "docs/README.md";
-    return "docs/" + (slug.endsWith("/") ? slug + "README" : slug) + ".md";
+function guideFile(slug, prefix) {
+    const name = slug === "overview" ? "README" : slug.endsWith("/") ? slug + "README" : slug;
+    return "docs/" + prefix + name + ".md";
 }
 
 function link(file, href) {
@@ -37,15 +42,17 @@ function link(file, href) {
     const resolved = path.posix.join(path.posix.dirname(file), target);
     if (resolved.startsWith("docs/assets/")) return resolved.slice("docs".length) + anchor;
     if (resolved === "docs/README.md") return "/overview.md" + anchor;
+    if (resolved === "docs/en/README.md") return "/en/overview.md" + anchor;
     if (resolved.startsWith("docs/") && resolved.endsWith(".md")) {
         return resolved.slice("docs".length).replace(/\/README\.md$/, "/index.md") + anchor;
     }
-    if (["examples/", "examples", "examples/README.md"].includes(resolved)) return "/examples/index.md";
+    const prefix = file.startsWith("docs/en/") || file.endsWith("/README.en.md") ? "/en/" : "/";
+    if (/^examples(?:\/(?:README(?:\.en)?\.md)?)?$/.test(resolved)) return prefix + "examples/index.md";
     const example = /^examples\/([^/]+)\/(.*)$/.exec(resolved);
     if (example) {
         const [, id, source] = example;
-        const query = !source || source === "README.md" ? "" : "#file-" + source;
-        return "/examples/" + id + ".md" + query;
+        const query = !source || /^README(?:\.en)?\.md$/.test(source) ? "" : "#file-" + source;
+        return prefix + "examples/" + id + ".md" + query;
     }
     return repo + (resolved.endsWith("/") ? "/tree/main/" : "/blob/main/") + resolved + anchor;
 }
@@ -56,8 +63,8 @@ function markdown(file, value) {
     );
 }
 
-function guide(slug) {
-    const file = guideFile(slug);
+function guide(slug, {prefix, examples}) {
+    const file = guideFile(slug, prefix);
     const output = slug.endsWith("/") ? slug + "index" : slug;
     let body = markdown(file, read(file));
     const example = examples.find(item => item.guide === slug);
@@ -70,7 +77,21 @@ function guide(slug) {
             body = body.replace(/^# .+\n\n[^\n]+/, first => first + "\n\n" + slot);
         }
     }
-    write(output + ".md", `---\neditUrl: ${repo}/edit/main/${file}\n---\n\n${body}`);
+    // Include the other edition's outline so a heading edit also refreshes its translated anchors.
+    const outline = read(guideFile(slug, prefix ? "" : "en/"))
+        .replace(/^```[^\n]*\n[\s\S]*?^```$/gm, "")
+        .match(/^#{1,6} .+$/gm);
+    write(
+        prefix + output + ".md",
+        [
+            "---",
+            `editUrl: ${repo}/edit/main/${file}`,
+            "translatedOutline: " + JSON.stringify(outline.join("\n")),
+            "---",
+            "",
+            body
+        ].join("\n")
+    );
 }
 
 function sourceSlot(dir, file, i) {
@@ -86,7 +107,7 @@ function sourceSlot(dir, file, i) {
     ].join("\n");
 }
 
-function examplePage(item) {
+function prepareExample(item) {
     const dir = "examples/" + item.id;
     const sources = files(dir)
         .filter(name => code.test(name))
@@ -96,7 +117,15 @@ function examplePage(item) {
         const file = dir + "/" + source;
         write("public/live/" + file, live(file));
     }
-    const file = dir + "/README.md";
+    const slots = ordered.map((name, i) => sourceSlot(dir, name, i) + "\n");
+    for (const edition of editions) {
+        const translated = edition.examples.find(example => example.id === item.id);
+        examplePage(translated, edition, ordered, slots);
+    }
+}
+
+function examplePage(item, {prefix, readme}, ordered, slots) {
+    const file = "examples/" + item.id + "/" + readme;
     const explanation = markdown(file, read(file).trim().split(/\n\n/).slice(2).join("\n\n"));
     const page = [
         "---",
@@ -115,11 +144,11 @@ function examplePage(item) {
         "",
         "</template>",
         "",
-        ...ordered.map((name, i) => sourceSlot(dir, name, i) + "\n"),
+        ...slots,
         "</ExampleWorkspace>",
         ""
     ].join("\n");
-    write("examples/" + item.id + ".md", page);
+    write(prefix + "examples/" + item.id + ".md", page);
 }
 
 export function prepareDocs({watch = false} = {}) {
@@ -136,19 +165,29 @@ export function prepareDocs({watch = false} = {}) {
     for (const item of examples) {
         if (item.image)
             write("public/assets/" + item.image + ".png", fs.readFileSync("docs/assets/" + item.image + ".png"));
-        examplePage(item);
+        prepareExample(item);
     }
     for (const file of ["index.html", "gallery.css"]) {
         write("public/live/examples/" + file, live("examples/" + file));
     }
-    for (const [, pages] of guides) {
-        for (const [, slug] of pages) guide(slug);
+    for (const edition of editions) {
+        for (const [, pages] of edition.guides) {
+            for (const [, slug] of pages) guide(slug, edition);
+        }
+        write(
+            edition.prefix + "index.md",
+            "---\nlayout: page\nsidebar: false\ntitle: Yoomount\n---\n\n<YoomountHome />\n"
+        );
+        write(
+            edition.prefix + "examples/index.md",
+            `---\nlayout: page\nsidebar: false\ntitle: ${edition.gallery}\n---\n\n<ExampleGallery />\n`
+        );
     }
-    write("index.md", "---\nlayout: page\nsidebar: false\ntitle: Yoomount\n---\n\n<YoomountHome />\n");
-    write("examples/index.md", "---\nlayout: page\nsidebar: false\ntitle: Примеры\n---\n\n<ExampleGallery />\n");
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
     prepareDocs();
-    console.log(`Prepared ${guides.flatMap(([, pages]) => pages).length} articles and ${examples.length} examples`);
+    console.log(
+        `Prepared ${guides.flatMap(([, pages]) => pages).length} articles and ${examples.length} examples in ${editions.length} languages`
+    );
 }
