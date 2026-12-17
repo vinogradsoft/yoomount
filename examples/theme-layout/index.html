@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Тема окна · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./reader.css">
+</head>
+<body>
+    <header>
+        <a href="/examples/">← Примеры</a>
+        <label><input type="checkbox" id="light"> Светлая тема</label>
+    </header>
+    <main>
+        <h1>Тема окна</h1>
+        <p>Поменяйте оттенок обложки. Перенесите панель и шкалу чтения, сохранив выбранный цвет.</p>
+        <div class="switches">
+            <label class="position"><input type="checkbox" id="below"> Панель снизу</label>
+            <label><input type="checkbox" id="alternate"> Шкала под настройками</label>
+        </div>
+    </main>
+    <footer>
+        <h2>Куда попали компоненты</h2>
+        <ul id="routes" aria-live="polite"></ul>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

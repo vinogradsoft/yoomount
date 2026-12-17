@@ -57,6 +57,20 @@ const {frame, bus, config} = await app.start({
 
 [Пример с лентой слайдов](../guides/custom-dnd.md) · [Методы, аргументы и состояния DnD](dnd.md)
 
+## Темы и расположение компонентов
+
+| Вызов | Результат |
+| --- | --- |
+| `Yoomount.theme.createDataRoleTemplate(options)` | Шаблон, собранный по значениям `data-ym-role` |
+| `Yoomount.theme.createRoleTemplate(options)` | Шаблон с готовыми CSS-селекторами |
+| `Yoomount.theme.diagnoseRuntimeThemeConfig(settings)` | Проверка раздела `theme` в объекте запуска. В браузере проверяет и разметку |
+| `Yoomount.theme.ThemeManager.getInstance()` | Общий менеджер шаблонов |
+| `container.getChildrenInRole(role)` | Дочерние компоненты в выбранной роли |
+| `container.getRoleTarget(role)` | DOM-элемент, соответствующий роли у этого экземпляра |
+| `component.setRoleTemplate(template)` | Замена шаблона экземпляра. Передайте `null`, чтобы вернуться к теме |
+
+[Создание темы](../guides/themes.md) · [Размещение детей](../guides/theme-layout.md) · [Поля шаблона и роли Studio](templates.md)
+
 ## Разделы Yoomount
 
 | Раздел | Основные точки входа |

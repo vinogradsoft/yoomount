@@ -20,6 +20,28 @@ function run(source) {
 
 const notebook = read("examples/basic-editor/main.js").split("await Yoomount.app.startYoomountApp")[0];
 
+// Unsubscribe the example tree before restoring a theme without its custom roles.
+async function checkThemedPage(source, check) {
+    const manager = Yoomount.theme.ThemeManager.getInstance();
+    const previous = manager.getTheme();
+    function uninstall(component) {
+        for (const child of component.getChildComponents()) uninstall(child);
+        component.getUI().uninstallUI(component);
+    }
+    let page;
+    try {
+        page = await run(source);
+        check(page);
+    } finally {
+        if (page?.frame) {
+            page.frame.setVisible(false);
+            uninstall(page.frame);
+        }
+        document.body.style.removeProperty("--accent");
+        manager.setTheme(previous);
+    }
+}
+
 afterEach(() => {
     document.body.replaceChildren();
     localStorage.clear();
@@ -145,6 +167,63 @@ describe("guides", () => {
         ghost.draggable.remove();
         expect(zone.drop(...position(2))).toBe(true);
         expect(order()).toEqual(["cover", "mars", "moon", "saturn"]);
+    });
+
+    it("updates the label and fill of the meter in the theme guide", async () => {
+        const source = [code("guides/themes"), code("guides/themes", 1), "return {frame, progress};"].join("\n");
+        await checkThemedPage(source, ({progress}) => {
+            progress.setValue(75);
+            expect(progress.getRoleTarget("label").textContent).toBe("75%");
+            expect(progress.getRoleTarget("value").style.inlineSize).toContain("--studio-progress-bar-ratio");
+            expect(progress.getHtml().get().getAttribute("aria-valuenow")).toBe("75");
+        });
+    });
+
+    it("renders the JSON selector map from the template reference", async () => {
+        const json = read("docs/reference/templates.md").match(/```json\n([\s\S]+?)\n```/)[1];
+        await checkThemedPage("return Yoomount.app.startYoomountApp(" + json + ");", ({frame}) => {
+            const [toolbar] = frame.getChildrenInRole("top");
+            expect(toolbar.getRoleTarget("controls").querySelector("input").value).toBe("42");
+        });
+    });
+
+    it("places children by their parent's roles and moves the reading progress with its template", async () => {
+        const snippet = index => code("guides/theme-layout", index);
+        const source = [
+            snippet(0), snippet(1), snippet(2),
+            "return {frame, progress, tools, read, hue, move() {", snippet(3),
+            "}, inspect(console) {", snippet(5), "}};"
+        ].join("\n");
+        await checkThemedPage(source, ({frame, progress, tools, read, hue, move, inspect}) => {
+            const log = vi.fn();
+            inspect({log});
+            expect(log.mock.calls).toEqual([[true], [2]]);
+            expect(tools.getChildrenInRole("controls")).toEqual([read, hue]);
+            const element = progress.getHtml().get();
+            expect(element.parentElement.dataset.ymRole).toBe("book-progress");
+            read.setValue(68);
+            hue.setValue(219);
+            move();
+            expect(element.parentElement.dataset.ymRole).toBe("tools-progress");
+            expect(frame.getChildrenInRole("center")[0]).toBe(progress);
+            expect(progress.getValue()).toBe(68);
+            expect(document.body.style.getPropertyValue("--accent")).toContain("219");
+            frame.setRoleTemplate(null);
+            expect(element.parentElement.dataset.ymRole).toBe("book-progress");
+            expect(frame.toConfig().layout.roleOverrides).toBeUndefined();
+            expect(() => tools.setRoleTemplate(Yoomount.theme.STUDIO_THEME_TEMPLATE_DESCRIPTORS.TopBar))
+                .toThrow('missing target selector for child role "controls"');
+            expect(tools.getRoleTarget("controls").children).toHaveLength(2);
+        });
+    });
+
+    it("applies the guide's role override before startup and preserves it on export", async () => {
+        const source = [...[0, 1, 4, 2].map(index => code("guides/theme-layout", index)), "return {frame};"].join("\n");
+        await checkThemedPage(source, ({frame}) => {
+            const [progress] = frame.getChildrenInRole("center");
+            expect(progress.getHtml().get().parentElement.dataset.ymRole).toBe("tools-progress");
+            expect(frame.toConfig().layout.roleOverrides).toEqual({center: '[data-ym-role="tools-progress"]'});
+        });
     });
 
     it("keeps live API references in the browser guide", () => {

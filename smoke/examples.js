@@ -53,6 +53,7 @@ async function run() {
     await open("/examples/custom-theme/", '.meter[aria-valuenow="40"]');
     element("button").click();
     await until(() => element('.meter[aria-valuenow="60"]'), "advance progress");
+    await checkThemeLayout();
 
     await open("/examples/drag-and-drop/", 'input[type="file"]');
     const files = new DataTransfer();
@@ -63,6 +64,37 @@ async function run() {
 
     await checkSlides();
     for (const queue of ["local", "worker"]) await checkReplay(queue);
+}
+
+async function checkThemeLayout() {
+    await open("/examples/theme-layout/", "#routes li");
+    const progress = element('[data-ym-role="book-progress"] [role="progressbar"]');
+    const controls = element('[data-ym-role="reader-tools"] [data-ym-role="reader-fields"]');
+    const [read, hue] = controls.querySelectorAll('input[type="range"]');
+    const set = (input, value) => {
+        input.value = value;
+        input.dispatchEvent(new frame.contentWindow.Event("input", {bubbles: true}));
+    };
+    set(read, 77);
+    set(hue, 214);
+    await until(() => progress.getAttribute("aria-valuenow") === "77" &&
+        frame.contentDocument.body.style.getPropertyValue("--hue") === "214", "update reading controls");
+
+    const book = element(".preview");
+    const side = element("aside");
+    if (side.getBoundingClientRect().left < book.getBoundingClientRect().right) throw new Error("panel on the right");
+    element("#below").click();
+    if (side.getBoundingClientRect().top < book.getBoundingClientRect().bottom ||
+        progress.parentElement.dataset.ymRole !== "book-progress") throw new Error("move panel with CSS");
+
+    element("#alternate").click();
+    if (progress.parentElement.dataset.ymRole !== "tools-progress" || !progress.isConnected ||
+        !read.isConnected || hue.value !== "214") throw new Error("keep children on frame template change");
+    set(read, 15);
+    await until(() => progress.getAttribute("aria-valuenow") === "15", "keep listeners on the new layout");
+    element("#alternate").click();
+    if (progress.parentElement.dataset.ymRole !== "book-progress" || !progress.isConnected ||
+        progress.getAttribute("aria-valuenow") !== "15") throw new Error("restore theme template");
 }
 
 async function checkSlides() {

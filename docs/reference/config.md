@@ -30,8 +30,10 @@ const {frame} = await app.start(source);
 | --- | --- |
 | `name`, `title`, `description` | Описание окна для приложения |
 | `layout.children` | Компоненты верхнего уровня |
+| `layout.roleOverrides` | CSS-селекторы для отдельных мест в окне. [Пример перемещения шкалы](../guides/theme-layout.md) |
 | `layout.runtime` | Адрес и сообщения корневого окна |
 | `theme.templatePack` | Набор шаблонов. В проект входит `studio` |
+| `theme.templatePacks` | Имена наборов, применяемых по порядку после `templatePack` |
 | `theme.templates` | [Индивидуальные шаблоны](../guides/themes.md), ключи совпадают с именами типов |
 | `styles.css` | Массив описаний дополнительных ссылок на CSS. Основной CSS удобно подключить в HTML |
 | `plugins.catalog` | Адреса манифестов и скриптов |
@@ -40,7 +42,9 @@ const {frame} = await app.start(source);
 
 ## Компонент в дереве
 
-`component` — имя из фабрики, например `SplitPane`. `role` задаёт место внутри непосредственного родителя. `children` описывает дочерние элементы. В объекте запуска `children` принадлежит `layout`, а внутри узла компонента — самому узлу.
+У каждого узла в `children` обязательны два поля. `component` — имя из фабрики, например `SplitPane`. `role` задаёт место внутри непосредственного родителя. В объекте запуска `children` принадлежит `layout`, а внутри узла компонента — самому узлу.
+
+Чтобы изменить место для детей одного контейнера, укажите у него `roleOverrides` рядом с `children`. Ключом служит роль ребёнка, значением — CSS-селектор внутри шаблона родителя. Например, если добавить в `layout` поле `roleOverrides: {right: '[data-ym-role="frame-bottom"]'}`, дети с ролью `right` попадут в нижнюю область окна Studio. О том, как [связаны роли, разметка и CSS](../guides/theme-layout.md), читайте в руководстве по темам.
 
 В `state` указывайте поля выбранного компонента. Например, `contexts` для вкладок и `panes` для разделителя. В `runtime` задаются `pluginId`, `instanceId`, `room`, `transport` и `capabilities`. Если задаёте `runtime`, укажите непустой `pluginId`.
 
