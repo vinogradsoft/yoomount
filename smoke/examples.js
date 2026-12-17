@@ -66,6 +66,15 @@ async function run() {
 async function checkIde() {
     await open("/playground/", ".monaco-editor");
     const doc = frame.contentDocument;
+    const bus = frame.contentWindow.__YM_BOOTSTRAP_DEBUG__.runtime.getBus();
+    const workspace = bus.getPluginInstanceResolver().resolveByInstanceId("workspace").getComponent();
+    function editor(group) {
+        const shell = group.getContextComponent(group.getActiveContextId());
+        return shell?.getChildInRole("editor")?.pluginContainer?.getPlugin()?.editor;
+    }
+    const original = workspace.getChildComponents()[0];
+    await until(() => editor(original), "mount draft");
+    editor(original).setValue("First line");
     const menus = '[data-ym-tab-context-menu-command="split-view-right"]';
     const draft = element('[data-ym-context-id="draft"]');
     draft.dispatchEvent(new frame.contentWindow.MouseEvent("contextmenu", {
@@ -77,19 +86,18 @@ async function checkIde() {
         doc.querySelectorAll('[data-ym-role="tabs-list"]').length === 2, "split document");
     report.checks.push("split-view-right");
 
-    const bus = frame.contentWindow.__YM_BOOTSTRAP_DEBUG__.runtime.getBus();
-    const workspace = bus.getPluginInstanceResolver().resolveByInstanceId("workspace").getComponent();
     const [left, right] = workspace.getChildComponents();
-    function editor(group) {
-        const shell = group.getContextComponent(group.getActiveContextId());
-        return shell?.getChildInRole("editor")?.pluginContainer?.getPlugin()?.editor;
-    }
     await until(() => editor(left) && editor(right), "mount both views");
     const model = editor(left).getModel();
-    model.setValue("Shared draft");
-    await until(() => editor(right).getValue() === "Shared draft", "share document changes");
+    if (editor(right).getModel() !== model) throw new Error("split views use different models");
+    if (doc.querySelectorAll('script[src="/dist/dev-monaco-plugin.js"]').length !== 1) {
+        throw new Error("expected a single Monaco bundle");
+    }
+    if (editor(right).getValue() !== "First line") throw new Error("lost edits on split");
+    editor(right).setValue(editor(right).getValue() + " (edited)");
+    await until(() => editor(left).getValue() === "First line (edited)", "share document changes");
     right.closeContext(right.getActiveContextId());
-    await until(() => !model.isDisposed() && editor(left).getValue() === "Shared draft" &&
+    await until(() => !model.isDisposed() && editor(left).getValue() === "First line (edited)" &&
         doc.querySelectorAll('[data-ym-role="tabs-list"]').length === 1, "close just one view");
     report.checks.push("shared-model", "close-second-view");
 }
