@@ -9,6 +9,12 @@ const pages = readdirSync(output, {recursive: true}).filter(file => file.endsWit
 const here = new URL(base, "http://localhost");
 const problems = [];
 const asset = file => path.join(output, file);
+const anchors = new Map(
+    pages.map(file => {
+        const html = readFileSync(asset(file), "utf8");
+        return [file, new Set(Array.from(html.matchAll(/\sid="([^"]+)"/g), match => match[1]))];
+    })
+);
 
 function check(source, href) {
     const url = new URL(href, new URL(source, here));
@@ -17,12 +23,15 @@ function check(source, href) {
     const file = pathname.slice(base.length) + (pathname.endsWith("/") ? "index.html" : "");
     if (!pathname.startsWith(base) || !existsSync(asset(file))) {
         problems.push(source + " → " + href);
+        return;
     }
     if (url.hash.startsWith("#file-")) {
-        const name = url.hash.slice(6);
+        const name = decodeURIComponent(url.hash.slice(6));
         if (!existsSync(asset("live/" + file.replace(/\.html$/, "/") + name))) {
             problems.push(source + " → " + href);
         }
+    } else if (url.hash && anchors.has(file) && !anchors.get(file).has(decodeURIComponent(url.hash.slice(1)))) {
+        problems.push(source + " → " + href);
     }
 }
 

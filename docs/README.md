@@ -32,7 +32,7 @@
 
 ## Под рукой
 
-[Что входит в стабильный API](reference/stability.md)
+[Переход с версии 1.x](guides/migration.md) · [Что входит в стабильный API](reference/stability.md)
 
 [Публичный API](reference/api.md) · [Поля конфигурации](reference/config.md) · [Роли в шаблонах](reference/templates.md) · [Методы и состояния DnD](reference/dnd.md) · [Если что-то не работает](troubleshooting.md)
 

@@ -19,6 +19,8 @@ In the [poster editor](examples/layout/), select the striped planet. Change the 
 
 ## Try it locally
 
+This branch contains the Yoomount 2 release candidate. If you use 1.x, [check the changes to imports, styles and startup](docs/guides/migration.md) before upgrading.
+
 Use Node.js 22.22.2+ on the 22.x line or 24.15+ on the 24.x line, with npm.
 
 ```sh

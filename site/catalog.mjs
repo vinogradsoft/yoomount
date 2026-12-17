@@ -154,6 +154,7 @@ export const guides = [
         [
             ["Обзор документации", "overview"],
             ["Первые две вкладки", "getting-started"],
+            ["Переход с версии 1.x", "guides/migration"],
             ["Встраивание в страницу", "guides/embedding"],
             ["TypeScript и JSON Schema", "guides/types"],
             ["Редактор афиши", "guides/poster"]
