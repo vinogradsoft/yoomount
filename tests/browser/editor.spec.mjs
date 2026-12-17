@@ -22,6 +22,36 @@ test("two independent editors can save, destroy, restore and reset their tabs", 
     expect(await page.evaluate(() => Boolean(window.__YM_DEBUG_BUS__ || window.__YM_BOOTSTRAP_DEBUG__))).toBe(false);
 });
 
+test("embedded notebooks reorder tabs independently before and after a remount", async ({page}) => {
+    await page.goto("/examples/embedded/");
+    const sea = page.locator("#sea");
+    const mountains = page.locator("#mountains");
+    const toggle = book => book.locator(".controls button").click();
+    const titles = book => book.locator('[data-ym-role="tab-title"]');
+    const tab = (book, id) => book.locator(`[data-ym-context-id="${id}"]`);
+    const moveBefore = (book, source, target) =>
+        tab(book, source)
+            .locator('[data-ym-role="tab-title"]')
+            .dragTo(tab(book, target), {targetPosition: {x: 8, y: 13}});
+
+    await toggle(sea);
+    await expect(titles(sea)).toHaveCount(0);
+    await moveBefore(mountains, "route", "journal");
+    await expect(titles(mountains)).toHaveText(["Маршрут", "Дневник"]);
+
+    await toggle(sea);
+    await expect(titles(sea)).toHaveText(["Дневник", "Маршрут"]);
+    await toggle(mountains);
+    await expect(titles(mountains)).toHaveCount(0);
+    await toggle(mountains);
+    await expect(titles(mountains)).toHaveText(["Маршрут", "Дневник"]);
+    await moveBefore(mountains, "journal", "route");
+    await expect(titles(mountains)).toHaveText(["Дневник", "Маршрут"]);
+    await moveBefore(sea, "route", "journal");
+    await expect(titles(sea)).toHaveText(["Маршрут", "Дневник"]);
+    await expect(titles(mountains)).toHaveText(["Дневник", "Маршрут"]);
+});
+
 test("native ESM mounts in a host without altering its content or the page", async ({page}) => {
     await page.goto("/examples/");
     const result = await page.evaluate(async () => {

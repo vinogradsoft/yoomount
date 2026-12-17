@@ -48,7 +48,10 @@ export function notebook(id) {
             component: "TabbedPane", role: "center",
             runtime: {
                 pluginId: "Tabs", instanceId: "notes",
-                transport: {accept: {TABBED_PANE_SELECT_TAB: {family: "command"}}}
+                transport: {accept: {
+                    TABBED_PANE_SELECT_TAB: {family: "command"},
+                    TABBED_PANE_MOVE_TAB: {family: "command"}
+                }}
             },
             state: {
                 activeContextId: "journal",
