@@ -1,57 +1,60 @@
-# Migrate from Yoomount 1.x
+# From a script tag to an ES module
 
-Start with one existing workspace and a copy of its configuration. Keep the current layout while you check script loading, plugin activation and saved documents. Add more editors once the first one works.
+Suppose you have the [two-tab notebook](../getting-started.md) running on a standalone page and want to move it into an application that uses a bundler. Keep the tab configuration. All you need to change is how the page loads Yoomount and its styles.
 
-## Load the matching CSS and JavaScript
+## Replace the HTML tags
 
-For a classic script, keep your `Yoomount.app` calls and link the stylesheet from the same archive in the page head.
+On a page with a classic script, these two lines load the stylesheet and expose `window.Yoomount`.
 
 ```html
 <link rel="stylesheet" href="./dist/yoomount.css">
 <script src="./dist/yoomount.js"></script>
 ```
 
-The package entry point now exposes an ES module. This import preserves existing references to `Yoomount.app` and `Yoomount.components`.
+Run `npm install yoomount` in your application directory. Remove both tags from the HTML and add these imports at the top of the module that opens the editor.
 
 ```js
 import * as Yoomount from "yoomount";
 import "yoomount/yoomount.css";
 ```
 
-Check any classic plugins that read `window.Yoomount`. Prefer importing from the same package in those plugins. As a temporary bridge, set `window.Yoomount = Yoomount` before loading a classic plugin. Loading the classic build and the module together creates two sets of constructors and registries.
+Existing calls to `Yoomount.app.mount(...)` and references to `Yoomount.components` now use a local name. Loading both the script and the module creates two sets of classes and registries. A plugin might register a component in one registry while the editor looks for it in the other.
 
-The JavaScript build targets Chrome and Edge 110, Firefox 110 and Safari 16. Test your custom templates and plugins on the browsers you support. Include any polyfills your application requires.
+Without a bundler, keep the stylesheet `<link>`. Inside a `<script type="module">`, use `import * as Yoomount from "./dist/yoomount.mjs"` in place of the package import.
 
-## Supply the configuration explicitly
+## Share the same library instance with a plugin
 
-An empty `startDefault()` gives you an empty workspace with a local queue. If you previously relied on automatic project file discovery, supply a URL. This example keeps a Worker queue and loads `editor.json` next to the page.
+An ES module keeps its names local. If you write the plugin, import the classes it needs from `"yoomount"`. If an existing plugin reads `window.Yoomount` at startup, expose the reference first, then load the plugin.
+
+```js
+window.Yoomount = Yoomount;
+await import("./my-plugin.js");
+```
+
+Replace `./my-plugin.js` with the path to your file. Order matters here. A static `import "./my-plugin.js"` runs before the assignment, even if you write it on the last line.
+
+## Check the configuration and Worker URLs
+
+If the configuration is already in memory, pass it to `Yoomount.app.mount` as in the [embedding example](embedding.md). To load it from a server, save the [minimal configuration](../reference/config.md) as `editor.json` next to the page. For a [Worker queue](queue.md), copy `dist/queue-worker.js` from the package to a public `dist` directory on your site.
 
 ```js
 const app = Yoomount.app.createYoomountApp();
 const source = app.createUrlProvider({
     url: "./editor.json",
-    queueTransport: "./dist/queue-worker.js"
+    queueTransport: {type: "worker", url: "./dist/queue-worker.js"}
 });
 const editor = await app.start(source);
 ```
 
-Serve `queue-worker.js` from the same build. Omit `queueTransport` for the [local queue](queue.md). Already have the settings in memory? Pass them to `app.start(config)`. A [minimal configuration](../reference/config.md) helps isolate path errors.
-
-## Opt into debugging
-
-Use `editor.bus` to send commands and `editor.frame` to reach the component tree. An ordinary startup leaves the page's debug globals alone. To support a local tool that expects `window.__YM_BOOTSTRAP_DEBUG__`, add an attribute to your existing script.
-
-```html
-<script src="./dist/yoomount.js" data-yoomount-debug></script>
-```
-
-For two editors pass [separate debug objects](embedding.md#inspect-a-single-instance) or attach [DevTools](devtools.md) to a particular editor.
+Both URLs resolve relative to the page. Check the Network panel for the JSON file and Worker script. The minimal configuration displays a progress bar at 65%. To try the local queue, remove `queueTransport` and reload.
 
 ## Check an editing session
 
-1. Type in a document, switch tabs and return. Verify that its content survived.
+1. Restore your own configuration. Type in a document, switch tabs and return. The text should still be there.
 2. Trigger a plugin command. For an on-demand plugin, verify [delivery of the first command](lazy-plugin.md).
-3. Restore a copy of your old settings, then open a [new snapshot](state.md) in a second window.
-4. For embedded workspaces call `editor.destroy()` on navigation. Try closing the [two notebooks](../../../examples/embedded/README.en.md) in either order.
+3. Save a [workspace snapshot](state.md) and open it in another window.
+4. Call `editor.destroy()` when leaving the page. Try closing the [two notebooks](../../../examples/embedded/README.en.md) in either order.
 
-[API stability](../reference/stability.md) · [Embedding](embedding.md) · [Troubleshooting](../troubleshooting.md)
+Attach [DevTools](devtools.md) to inspect components and message routes. If the page hosts several editors, give each one [a separate debug object](embedding.md#inspect-a-single-instance).
+
+[API stability](../reference/stability.md) · [JavaScript, React and Vue](frameworks.md) · [Troubleshooting](../troubleshooting.md)

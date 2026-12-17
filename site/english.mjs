@@ -16,7 +16,7 @@ const groups = {
 const titles = {
     overview: "Documentation overview",
     "getting-started": "Your first two tabs",
-    "guides/migration": "Upgrade from 1.x",
+    "guides/migration": "From script to ES module",
     "guides/embedding": "Embed an editor",
     "guides/frameworks": "JavaScript, React and Vue",
     "guides/types": "TypeScript and JSON Schema",

@@ -60,10 +60,10 @@ function page(heading) {
 
 ## Если проект использует сборщик
 
-Пример использует Yoomount 2. В каталоге своего приложения установите предварительную версию с тегом `next`. Без тега npm пока устанавливает 1.x.
+Установите Yoomount в каталоге своего приложения. Сейчас по умолчанию вы получите предварительную версию `2.0.0-rc.0`.
 
 ```sh
-npm install yoomount@next
+npm install yoomount
 ```
 
 Добавьте в точку входа приложения импорт модуля и стилей. В Webpack для импорта CSS подойдут `style-loader` и `css-loader`.
@@ -79,6 +79,6 @@ const {frame} = await app.startYoomountApp({
 
 Появится шкала, заполненная на 65%. Чтобы перенести сюда записную книжку, подставьте `tabs` вместо объекта шкалы. [Для отдельной очереди](guides/queue.md) Webpack может включить Worker в сборку по ссылке `new URL("yoomount/queue-worker.js", import.meta.url).href`. Для локальной очереди этот файл не нужен.
 
-Если внешний плагин ожидает `window.Yoomount`, переведите его на импорт из той же копии библиотеки или перед подключением скрипта явно передайте ему объект `import * as Yoomount from "yoomount"` через `window.Yoomount = Yoomount`. [Другие варианты подключения](reference/stability.md).
+Если плагин читает `window.Yoomount`, посмотрите, [как подключить его при переходе от скрипта к ES-модулю](guides/migration.md).
 
 **Дальше** — [подсказки для настроек в IDE](guides/types.md), [как закрывать вкладки из кода](components/tabs.md) и [как разделить окно](components/layout.md).

@@ -13,13 +13,13 @@
 
 [Документация](https://vinogradsoft.github.io/yoomount/) · [15 интерактивных примеров](https://vinogradsoft.github.io/yoomount/examples/) · [Первый редактор](docs/getting-started.md) · [Компоненты](docs/components/README.md) · [Справочник](docs/reference/api.md)
 
-Чтобы попробовать [кандидат в релиз Yoomount 2](https://www.npmjs.com/package/yoomount/v/2.0.0-rc.0), установите пакет в своём приложении и [подключите модуль и стили](#если-вы-используете-сборщик).
+Установите Yoomount в своём приложении и [подключите модуль и стили](#если-вы-используете-сборщик).
 
 ```sh
-npm install yoomount@next
+npm install yoomount
 ```
 
-Команда `npm install yoomount` по-прежнему устанавливает версию 1.x. Перед обновлением посмотрите, [что изменилось в подключении стилей, импортах и запуске](docs/guides/migration.md).
+По умолчанию устанавливается [кандидат в релиз 2.0.0-rc.0](https://www.npmjs.com/package/yoomount/v/2.0.0-rc.0). Чтобы зафиксировать эту версию в проекте, выполните `npm install --save-exact yoomount@2.0.0-rc.0`.
 
 ![В редакторе афиши слева открыт макет выставки «Орбиты», справа видны свойства выбранного заголовка](docs/assets/editor.png)
 
@@ -84,7 +84,7 @@ npm run dev
 
 ## Если вы используете сборщик
 
-После установки `yoomount@next` подключите модуль и стили в точке входа приложения. В пакет входят [типы TypeScript и схемы JSON](docs/guides/types.md). Для работы библиотеки не нужны дополнительные пакеты.
+Подключите модуль и стили в точке входа приложения. В пакет входят [типы TypeScript и схемы JSON](docs/guides/types.md). Для работы библиотеки не нужны дополнительные пакеты.
 
 ```js
 import {app} from "yoomount";

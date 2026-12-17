@@ -35,6 +35,6 @@ Build a [notebook with two tabs](getting-started.md). Once it works, open the [p
 
 ## Reference
 
-[Upgrade from 1.x](guides/migration.md) · [API stability](reference/stability.md) · [Browser API](reference/api.md) · [Configuration](reference/config.md) · [Template roles](reference/templates.md) · [DnD methods and states](reference/dnd.md) · [Troubleshooting](troubleshooting.md)
+[From a script tag to an ES module](guides/migration.md) · [API stability](reference/stability.md) · [Browser API](reference/api.md) · [Configuration](reference/config.md) · [Template roles](reference/templates.md) · [DnD methods and states](reference/dnd.md) · [Troubleshooting](troubleshooting.md)
 
 The [example catalog](../../examples/README.en.md) links each task to its source files. For changes to Yoomount itself, see [contributing](../../CONTRIBUTING.md) and [how the library works](contributing/architecture.md).

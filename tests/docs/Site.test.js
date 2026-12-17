@@ -49,7 +49,7 @@ it("pairs the same heading levels across translated sections", () => {
     }
 });
 
-it.each(["rooms", "lazy-plugin", "dnd-conversion", "queue"])("keeps the runnable %s snippets in sync", name => {
+it.each(["rooms", "lazy-plugin", "dnd-conversion", "queue", "migration"])("keeps the runnable %s snippets in sync", name => {
     const snippets = directory => fs.readFileSync(directory + "/guides/" + name + ".md", "utf8")
         .match(/^```js\n[\s\S]*?^```$/gm);
     expect(snippets("docs/en")).toEqual(snippets("docs"));

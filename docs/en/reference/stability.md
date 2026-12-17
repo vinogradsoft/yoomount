@@ -1,6 +1,6 @@
 # API stability
 
-To create your first workspace, start with the functions in `app`. Keep the layout and plugin addresses with your application data. When upgrading, read the [changelog](../../../CHANGELOG.md) and the [1.x migration guide](../guides/migration.md).
+To create your first workspace, start with the functions in `app`. Keep the layout and plugin addresses with your application data. Review the [changelog](../../../CHANGELOG.md) before updating.
 
 | Surface | Intended use | What you can depend on |
 | --- | --- | --- |

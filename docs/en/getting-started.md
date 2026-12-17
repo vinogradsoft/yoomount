@@ -60,10 +60,10 @@ Run `npm run build`. Copy `dist/yoomount.js` and `dist/yoomount.css` to a direct
 
 ## Use the package with a bundler
 
-This example uses Yoomount 2. In your application directory, install the release candidate with the `next` tag. Without the tag, npm still installs 1.x.
+Install Yoomount in your application directory. The default install currently gives you the `2.0.0-rc.0` release candidate.
 
 ```sh
-npm install yoomount@next
+npm install yoomount
 ```
 
 Import the module and stylesheet from your entry point. This small check should display a progress bar at 65%.
@@ -79,6 +79,6 @@ const {frame} = await app.startYoomountApp({
 
 Replace the progress bar with `tabs` once the CSS is in place. See [JavaScript, React and Vue](guides/frameworks.md) for mounting and teardown. The default queue runs on the page. For a Worker, follow the [queue guide](guides/queue.md).
 
-An ES module keeps its exports local. A classic plugin that expects `window.Yoomount` needs an explicit bridge or a module import. See [migrating from 1.x](guides/migration.md).
+If a plugin reads `window.Yoomount`, see [how to move from a script tag to an ES module](guides/migration.md).
 
 Next, [control your tabs](components/tabs.md), [split the workspace](components/layout.md) or [edit a poster](guides/poster.md).
