@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Одна модель, два графика · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./charts.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><a href="./">Сбросить показания ↻</a></header>
+    <main>
+        <h1>Одна модель, два графика</h1>
+        <p>Выберите день на любом графике. Измените вечернюю температуру кнопками «−» и «+».</p>
+    </main>
+    <footer>
+        <div class="model">
+            <div><code>ranges.getModel() === line.getModel()</code> <output id="same"></output></div>
+            <div>Подписчиков <output id="count"></output></div>
+            <button type="button" id="toggle">Отключить линию</button>
+        </div>
+        <p>Отключите линию, измените показание и верните её. Она сразу покажет текущее значение.</p>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

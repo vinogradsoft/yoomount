@@ -51,6 +51,19 @@ const {frame, bus, config} = await app.start({
 
 Для проверки и повтора можно опустить `options` и взять [настройки запуска](config.md) или передать одни и те же параметры обоим вызовам. Для разбора причин смотрите [журнал одного клика](../guides/messages.md), для автоматизации — [запись и повтор серии](../guides/replay.md).
 
+## Одна модель для нескольких компонентов
+
+Для своих данных можно унаследовать класс `Yoomount.components.AbstractModel`. Представления на основе `Yoomount.components.ComponentUI` получают доступ к данным через компонент. В [примере с температурой](../guides/shared-model.md) у двух графиков разные UI и один объект модели.
+
+| Метод `AbstractModel` | Что происходит |
+| --- | --- |
+| `model.addStateChangedListener(listener)` | Подписывает объект с методом `stateChanged(event)`. Повторное добавление того же объекта сохраняет одну подписку |
+| `model.fireStateChanged()` | Синхронно уведомляет подписчиков. Вызовите после изменения данных. `event.getSource()` вернёт модель |
+| `model.removeStateChangedListener(listener)` | Снимает подписку. Передайте тот же объект, который зарегистрировали |
+| `model.getStateChangedListenerCount()` | Возвращает текущее число подписчиков |
+
+У собственного представления `getBuiltinRoleTemplate()` задаёт исходную разметку, а `transform(component)` обновляет её из модели. Для обработчиков DOM предусмотрены парные методы `installDomListeners(component)` и `uninstallDomListeners(component)`. Подписку самого компонента на данные можно связать с его добавлением в документ и удалением через `addDocumentChangedListener({insert, remove})`.
+
 ## Перетаскивание своих компонентов
 
 Подключите наследника `Yoomount.components.DraggableProgram` к перемещаемому элементу через `setDraggableProgram`. На стороне контейнера зарегистрируйте наследника `Yoomount.components.DropZoneProgram` через `setDropZoneProgram`. Функция `Yoomount.components.createDndTemplateDiagnostics(component)` поможет сверить программы с разметкой.

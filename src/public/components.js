@@ -1,5 +1,7 @@
 export {default as Component} from "../components/Component";
 export {default as Container} from "../components/Container";
+export {default as ComponentUI} from "../components/ui/ComponentUI";
+export {default as AbstractModel} from "../components/AbstractModel";
 export {default as ColorPicker} from "../components/ColorPicker";
 export {default as ColorPickerModel} from "../components/ColorPickerModel";
 export {

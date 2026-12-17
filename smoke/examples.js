@@ -63,7 +63,39 @@ async function run() {
     await until(() => element('[data-ym-role="file-drop-zone-files"]').textContent.includes("draft.md"), "file selection");
 
     await checkSlides();
+    await checkCharts();
     for (const queue of ["local", "worker"]) await checkReplay(queue);
+}
+
+async function checkCharts() {
+    await open("/examples/shared-model/", '[data-ym-role="line"] .line');
+    const left = selector => element('[data-ym-role="ranges"] ' + selector);
+    const right = selector => element('[data-ym-role="line"] ' + selector);
+    function checkReading(value) {
+        const reading = value + " °C";
+        if (left("output").textContent !== reading || right("output").textContent !== reading ||
+            element("#count").textContent !== "2" || element("#same").textContent !== "true") {
+            throw new Error("charts must share one model and show " + reading);
+        }
+    }
+    checkReading(24);
+    const marker = () => left("svg").querySelectorAll(".evening")[2].getAttribute("d");
+    const point = () => Number(right("circle.selected").getAttribute("cy"));
+    const before = {marker: marker(), y: point()};
+    left('[data-step="1"]').click();
+    checkReading(25);
+    if (marker() === before.marker || point() >= before.y) throw new Error("both plots must move up");
+    right('[data-index="4"]').click();
+    right('[data-step="-1"]').click();
+    checkReading(18);
+    if (left('[aria-pressed="true"]').dataset.index !== "4") throw new Error("missing selected day");
+    element("#toggle").click();
+    if (element("#count").textContent !== "1" || right("svg")) throw new Error("unsubscribe detached chart");
+    left('[data-step="1"]').click();
+    element("#toggle").click();
+    checkReading(19);
+    right('[data-step="1"]').click();
+    checkReading(20);
 }
 
 async function checkThemeLayout() {

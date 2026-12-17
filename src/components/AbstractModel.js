@@ -6,18 +6,22 @@ export default class AbstractModel {
         this.stateChangeListeners = new Map();
     }
 
-    addStateChangedListener(l) {
-        this.stateChangeListeners.set(l, l);
+    addStateChangedListener(listener) {
+        this.stateChangeListeners.set(listener, listener);
     }
 
-    removeStateChangedListener(l) {
-        this.stateChangeListeners.delete(l);
+    removeStateChangedListener(listener) {
+        this.stateChangeListeners.delete(listener);
+    }
+
+    getStateChangedListenerCount() {
+        return this.stateChangeListeners.size;
     }
 
     fireStateChanged() {
-        let e = new Event(this);
-        for (let [key, listener] of this.stateChangeListeners) {
-            listener.stateChanged(e);
+        const event = new Event(this);
+        for (const listener of this.stateChangeListeners.values()) {
+            listener.stateChanged(event);
         }
     }
 }
