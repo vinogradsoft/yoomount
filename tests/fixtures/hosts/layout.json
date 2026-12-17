@@ -1,0 +1,25 @@
+{
+    "layout": {
+        "children": [
+            {
+                "component": "TabbedPane",
+                "role": "center",
+                "runtime": {
+                    "pluginId": "Tabs",
+                    "instanceId": "pages",
+                    "transport": {
+                        "accept": ["TABBED_PANE_SELECT_TAB", "TABBED_PANE_MOVE_TAB"]
+                    }
+                },
+                "state": {
+                    "activeContextId": "draft",
+                    "closeMode": "locked",
+                    "contexts": [
+                        {"contextId": "draft", "title": "Draft"},
+                        {"contextId": "notes", "title": "Notes"}
+                    ]
+                }
+            }
+        ]
+    }
+}

@@ -88,6 +88,7 @@
         "smoke:ide": "node scripts/run-smoke.js --ide",
         "test": "vitest run",
         "test:browser": "playwright test",
+        "test:hosts": "node scripts/check-hosts.mjs",
         "test:types": "tsc --strict --noEmit --module preserve --moduleResolution bundler --target es2022 --noUncheckedSideEffectImports tests/fixtures/package-consumer/typed.mts",
         "test:coverage": "vitest run --coverage",
         "smoke": "node scripts/run-smoke.js",

@@ -37,6 +37,7 @@ jobs:
       - run: npm run test:types
       - run: npm run test:coverage
       - run: npm run smoke:package -- --pack-destination "$RUNNER_TEMP/package"
+      - run: npm run test:hosts -- "$RUNNER_TEMP/package"/*.tgz
       - run: npm run smoke:examples
       - name: Keep the tested archive for the draft release
         if: github.ref_type == 'tag' && matrix.node == 24

@@ -53,12 +53,15 @@ npm run format:check
 npm run test:types
 npm test
 npm run smoke:package
+npm run test:hosts
 npm run smoke:examples
 ```
 
 `npm run format` форматирует файлы с настроенной проверкой Prettier. Список указан в `format:files`. ESLint проверяет также код библиотеки, демонстрации, стенд IDE и тесты. `npm run test:coverage` измеряет покрытие `src/` и `devtools/`. Порог для каждой метрики указан в [конфигурации Vitest](vitest.config.mjs).
 
 `smoke:package` собирает библиотеку и устанавливает архив во временное приложение. В Chrome открываются примеры из обоих README, ES-модуль и приложение со сборщиком. Проверяются стили, вкладки, Worker, подключение DevTools и загрузка манифеста. Предельный размер каждого основного файла JS после gzip составляет 250 КиБ. `smoke:examples` проверяет работу всех учебных примеров с готовым `dist/`.
+
+Команда `npm run test:hosts` собирает пакет и проверяет [три отдельных проекта](tests/fixtures/hosts/) в Chrome. React и Vue устанавливаются только во временных каталогах. Для первой установки понадобится доступ к npm. Можно указать уже проверенный архив через `npm run test:hosts -- ./dist-candidate/yoomount-2.0.0-rc.0.tgz`. В CI проверяется именно тот архив, который сохраняется для выпуска.
 
 Для проверки на Chromium, Firefox и WebKit установите браузеры Playwright. После обновления Playwright повторите установку. На чистой Linux-машине могут понадобиться системные библиотеки, которые перечислит Playwright.
 
