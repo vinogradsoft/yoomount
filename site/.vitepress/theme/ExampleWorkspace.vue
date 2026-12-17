@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from "vue";
 import {withBase} from "vitepress";
 import {examples, repo} from "../../catalog.mjs";
+import ExampleFrame from "./ExampleFrame.vue";
 
 const props = defineProps({
     example: {type: String, required: true},
@@ -11,6 +12,7 @@ const item = examples.find(example => example.id === props.example);
 const files = props.files.split(",");
 const tabs = ["Демо", "Код", "Как это работает"];
 const tab = ref(0);
+const started = ref(false);
 const file = ref(0);
 const revision = ref(0);
 const nav = ref(null);
@@ -22,9 +24,11 @@ function fromHash() {
     const index = files.findIndex(name => "file-" + name === hash);
     file.value = index === -1 ? 0 : index;
     tab.value = index !== -1 || hash === "code" ? 1 : hash === "explanation" ? 2 : 0;
+    if (tab.value === 0) started.value = true;
 }
 
 function select(index, fileIndex = file.value) {
+    if (index === 0) started.value = true;
     tab.value = index;
     file.value = fileIndex;
     const fragment = ["", "#file-" + files[file.value], "#explanation"][index];
@@ -94,13 +98,7 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", fromHash));
                 </div>
             </header>
             <div v-show="tab === 0" id="demo-pane-0" role="tabpanel" :aria-label="tabs[0]" class="ym-preview">
-                <iframe
-                    :key="revision"
-                    :src="url"
-                    :title="item.title"
-                    :style="{height: item.height + 'px'}"
-                    allowfullscreen
-                />
+                <ExampleFrame v-if="started" :key="revision" :item="item" />
             </div>
             <div v-show="tab === 1" id="demo-pane-1" role="tabpanel" :aria-label="tabs[1]">
                 <div class="ym-files">

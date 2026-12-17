@@ -70,6 +70,10 @@ test("filtering the gallery and switching source files preserves the live model"
 });
 
 test("guide links open the requested source file and survive reload", async ({page}) => {
+    const requests = [];
+    page.on("request", request => {
+        if (request.url().includes("/live/examples/custom-plugin/")) requests.push(request.url());
+    });
     await page.goto(base + "guides/plugins.html");
     await page.locator('.vp-doc a[href$="#file-counter.manifest.js"]').first().click();
     const template = page.locator(".ym-source");
@@ -78,6 +82,34 @@ test("guide links open the requested source file and survive reload", async ({pa
     await page.reload();
     await expect(template).toContainText("supportedProfiles");
     await expect(page.locator('.ym-files [aria-pressed="true"]')).toHaveText("counter.manifest.js");
+    expect(requests).toEqual([]);
+    await page.getByRole("tab", {name: "Демо"}).click();
+    await expect(page.frameLocator("#demo-pane-0 iframe").locator(".notes textarea")).toBeVisible();
+});
+
+test("a growing Worker recording fits the page and survives a keyboard tab switch", async ({page}) => {
+    await page.setViewportSize({width: 375, height: 845});
+    await page.goto(base + "examples/replay.html");
+    const demo = page.frameLocator("#demo-pane-0 iframe");
+    await demo.getByRole("link", {name: "Worker"}).click();
+    await expect(demo.locator("nav [aria-current]")).toHaveText("Worker");
+    await demo.locator("#record").click();
+    const steps = demo.locator("#steps li");
+    for (let index = 0; index < 10; index++) {
+        const id = ["notes", "sources", "draft"][index % 3];
+        await demo.locator(`[data-ym-context-id="${id}"] [data-ym-role="tab-title"]`).click();
+        await expect(steps).toHaveCount(index + 1);
+    }
+    await demo.locator("#record").click();
+    const fits = () => expect.poll(() => demo.locator("html").evaluate(el => el.scrollHeight - el.clientHeight));
+    await fits().toBeLessThan(3);
+    await page.setViewportSize({width: 1300, height: 880});
+    await page.getByRole("tab", {name: "Код", exact: true}).press("Enter");
+    await page.keyboard.press("ArrowLeft");
+    await expect(page.getByRole("tab", {name: "Демо"})).toHaveAttribute("aria-selected", "true");
+    await expect(steps).toHaveCount(10);
+    await expect(demo.locator("nav [aria-current]")).toHaveText("Worker");
+    await fits().toBeLessThan(3);
 });
 
 for (const item of examples) {
@@ -87,6 +119,9 @@ for (const item of examples) {
         await expect(page.locator(".ym-workspace h1")).toHaveText(item.title);
         const demo = page.frameLocator("#demo-pane-0 iframe");
         await expect(demo.locator('[data-ym-role="frame-root"]').first()).toBeAttached();
+        await expect(demo.locator('a[href$="/live/examples/"]')).toHaveCount(0);
+        await expect(demo.locator("body > main > h1")).toHaveCount(0);
+        await expect.poll(() => demo.locator("html").evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThan(3);
         await page.getByRole("tab", {name: "Код", exact: true}).click();
         await expect(page.locator(".ym-source pre")).not.toBeEmpty();
         await page.getByRole("tab", {name: "Как это работает"}).click();
