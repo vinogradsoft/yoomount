@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Комнаты и подписки · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./weather.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><a href="./">Сбросить счётчики ↻</a></header>
+    <main>
+        <h1>Комнаты и подписки</h1>
+        <p>Нажмите по очереди на порт, перевал и бухту. Посмотрите, кто получит каждое сообщение.</p>
+    </main>
+    <footer>
+        <div class="route" role="status">
+            <code id="path">Выберите станцию</code><code id="room"></code>
+        </div>
+        <h2>Кто получил сообщение</h2>
+        <div class="observers">
+            <section id="local">
+                <div><code></code><output aria-label="Число сообщений">0</output></div>
+                <span class="room"></span><strong>Нет сообщений</strong>
+            </section>
+            <section id="north">
+                <div><code></code><output aria-label="Число сообщений">0</output></div>
+                <span class="room"></span><strong>Нет сообщений</strong>
+            </section>
+            <section id="network">
+                <div><code></code><output aria-label="Число сообщений">0</output></div>
+                <span class="room"></span><strong>Нет сообщений</strong>
+            </section>
+        </div>
+        <p>Рамка отмечает получателей последнего сообщения. Остальные панели сохраняют прошлое значение.</p>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

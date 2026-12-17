@@ -1,0 +1,90 @@
+html, body { height: auto; overflow: auto }
+body {
+    --bg-body: #181d29;
+    --panel: #222a3a;
+    --stroke: #3a4458;
+    --muted: #bdc6d8;
+    --mint: #a4efd3;
+    --peach: #ffae85;
+    display: flex;
+    flex-direction: column;
+    width: min(1080px, 92%);
+    margin: auto;
+    background: var(--bg-body);
+    color: #f7f8fa;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+header, .route, .observers section div, .modes, label { display: flex; align-items: center; gap: 12px }
+header, .route, .observers section div { justify-content: space-between }
+header { padding: 18px 0; border-bottom: 1px solid var(--stroke); font-size: 14px }
+a { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline }
+h1 { font-size: clamp(31px, 4.8vw, 46px); letter-spacing: -.04em; margin: 24px 0 9px; line-height: 1.12 }
+p { margin: 0; color: var(--muted) }
+[data-ym-role="frame-root"] { background: transparent; min-height: 0; height: auto }
+.console { width: 100% }
+.modes { margin: 20px 0; flex-wrap: wrap; gap: 8px 28px }
+label { gap: 8px; cursor: pointer }
+input { accent-color: var(--mint); margin: 0; width: 17px; height: 17px }
+code, .room { font: 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+label code { color: var(--muted) }
+label:has(:checked) code, .observers code, #path { color: var(--mint) }
+.stations, .observers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.stations button, .observers section {
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-radius: 14px;
+    border: 2px solid transparent;
+    font: inherit;
+    color: inherit;
+    padding: 15px 18px;
+    min-width: 0;
+}
+.stations button { text-align: left; cursor: pointer; padding: 0 0 13px; overflow: hidden }
+.stations button:hover { border-color: #8f9eb9 }
+.stations button:focus-visible { outline: 2px solid white; outline-offset: -6px }
+.stations button.selected { border-color: var(--peach) }
+.stations button strong { font-size: 21px; margin: 9px 15px 0; letter-spacing: -.025em }
+.stations button code { color: var(--muted); margin: 0 15px }
+.landscape { display: block; width: 100%; aspect-ratio: 360/132; background: url("./scenery.svg") left / 300% 100% no-repeat }
+[data-station="peak"] .landscape { background-position: center }
+[data-station="bay"] .landscape { background-position: right }
+footer { order: 1; padding-bottom: 25px }
+.route { margin: 20px 0; padding: 13px 17px; background: #101620; border-radius: 10px; flex-wrap: wrap; gap: 3px }
+#room { color: var(--peach) }
+h2 { margin: 0 0 11px; font-size: 22px; letter-spacing: -.025em }
+.observers section.received { border-color: var(--mint) }
+.observers output {
+    min-width: 30px;
+    border-radius: 6px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--mint);
+    background: #334a4e;
+    padding: 2px 4px;
+}
+.received output { background: var(--mint); color: #16302f }
+.room { color: var(--muted); margin: 5px 0 10px }
+.observers strong { font-size: 17px; overflow-wrap: anywhere }
+footer p { margin-top: 15px; font-size: 15px }
+@media (max-width: 820px) {
+    .stations, .observers { gap: 8px }
+    .stations button code { margin: 0 9px }
+    .stations button strong { margin-left: 9px }
+    code, .room { font-size: 12px }
+    .observers section { padding: 10px }
+}
+@media (max-width: 660px) {
+    .stations, .observers { grid-template-columns: 1fr }
+    .stations button { display: grid; grid-template-columns: 36% 1fr; padding: 0; align-items: center }
+    .landscape { grid-row: span 2; aspect-ratio: auto; height: 100%; min-height: 65px; background-size: 300% 100% }
+    .stations button strong { align-self: end; margin-top: 0; font-size: 18px }
+    .stations button code { align-self: start }
+    .observers section { display: grid; grid-template-columns: 35% 1fr; align-items: center; gap: 6px 14px }
+    .room { margin: 0 }
+    .observers strong { grid-column: 2; font-size: 15px }
+    .modes { flex-direction: column; align-items: start }
+    .route { margin: 12px 0 }
+}

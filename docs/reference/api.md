@@ -39,6 +39,8 @@ const {frame, bus, config} = await app.start({
 | Вызов | Результат |
 | --- | --- |
 | `Yoomount.bus.createJobMessage(name, {family, room, meta})` | Создаёт сообщение с `head: "job"` и полем `body`. Отправка выполняется отдельно |
+| `bus.registerPlugin(plugin)`, `bus.unregisterPlugin(plugin)` | Подключают и отключают экземпляр. [Как тип плагина влияет на подписки](../guides/rooms.md) |
+| `bus.getMessageDiagnostics(message.body).routeSummary` | Проверяет маршрут без отправки. Для команды смотрите `owner`, для факта или события — `subscriberCount` и `deliveryScopes` |
 | `config.getQueueTransportConfig()` | Настройки выбранной [очереди](../guides/queue.md) |
 | `bus.getDispatchErrorLog()` | Последние ошибки обработки сообщений |
 | `bus.setRecorderConfig(options)` | Заменяет настройки записи у запущенной шины. Аргумент `null` останавливает запись и оставляет журнал в памяти |

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 132">
+    <defs>
+        <path id="gull" d="M-8 1Q-4-2 0 3Q4-2 8 1" fill="none" stroke="#26425a" stroke-width="1.6" stroke-linecap="round"/>
+        <path id="pine" d="M0 0l6 14H3l6 10H1v5h-2v-5h-8l6-10h-3Z"/>
+    </defs>
+
+    <path fill="#91cec9" d="M0 0H360V132H0Z"/>
+    <circle cx="95" cy="57" r="32" fill="#ffe2a4"/>
+    <use href="#gull" x="165" y="36"/>
+    <use href="#gull" x="182" y="23"/>
+    <use href="#gull" x="197" y="41"/>
+    <path fill="#508b91" d="M0 66 37 77 77 81 140 85 207 72 247 70 295 62 360 51V132H0Z"/>
+    <path fill="#286074" d="M0 83H360V132H0Z"/>
+    <path stroke="#88c9c8" stroke-width="2" d="M0 111H67M78 111h44M91 95h58M49 97h17M134 119h79M201 92h26M263 115h97M299 98h47M178 105h8"/>
+    <path fill="#26425a" d="M132 132 178 113 217 111 266 86 292 90 360 105V132Z"/>
+    <g transform="translate(264 23)">
+        <path fill="#fff3d6" d="M-13 69-6 10H6L13 69Z"/>
+        <path fill="#d3624c" d="M-8 24H8L9 34H-9ZM-11 47H11L12 57H-12Z"/>
+        <path stroke="#243549" stroke-width="3" fill="#ffca72" d="M-7 12V1H7V12Z"/>
+        <path fill="#243549" d="M-12 1 0-7 12 1ZM-12 12H12V16H-12Z"/>
+    </g>
+
+    <g transform="translate(360)">
+        <path fill="#b5b9e8" d="M0 0H360V132H0Z"/>
+        <circle cx="269" cy="40" r="24" fill="#f9dbcb"/>
+        <path fill="#817dbc" d="M0 57 60 36 116 86 174 66 231 83 302 37 360 64V132H0Z"/>
+        <path fill="#53568f" d="M0 100 93 45 112 60 170 10 256 91 285 69 360 102V132H0Z"/>
+        <path fill="#3d4276" d="M170 10 159 55 205 94 256 91ZM93 45 83 90 112 60Z"/>
+        <path fill="#fff3ed" d="M117 56 170 10 222 59 183 43 172 52 154 35ZM59 65 93 45 112 60 94 56 84 62 79 58Z"/>
+        <path fill="#262f57" d="M0 78Q72 84 148 116L185 120Q286 103 360 72V132H0Z"/>
+        <g fill="#262f57">
+            <use href="#pine" x="30" y="60"/><use href="#pine" x="51" y="71"/>
+            <use href="#pine" x="282" y="82"/><use href="#pine" x="311" y="66"/>
+            <use href="#pine" x="330" y="61"/>
+        </g>
+    </g>
+
+    <g transform="translate(720)">
+        <path fill="#ffb37d" d="M0 0H360V132H0Z"/>
+        <circle cx="194" cy="66" r="45" fill="#fff0bb"/>
+        <use href="#gull" x="82" y="39"/>
+        <use href="#gull" x="104" y="26"/>
+        <path fill="#c46965" d="M0 77 41 54 101 62 155 80 207 83 253 76 302 51 360 43V132H0Z"/>
+        <path fill="#97516b" d="M0 78H360V132H0Z"/>
+        <path stroke="#f7aa80" stroke-width="3" d="M124 82h105M170 89h82M145 99h67M183 111h32M136 118h57"/>
+        <path fill="#502e54" d="M0 65 45 77 60 96 106 108 134 132H0ZM360 47 320 66 306 89 253 97 235 111 271 120 245 132H360Z"/>
+        <path fill="#502e54" d="M110 99h35l-5 5h-24ZM127 68v28H111Z"/>
+        <path fill="#fff4d4" d="M130 75v21h13Z"/>
+    </g>
+</svg>

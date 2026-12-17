@@ -42,6 +42,7 @@ async function run() {
     field.dispatchEvent(new Event("input"));
     await until(() => element("output").textContent.endsWith(" 3"), "count words");
     await checkLazyPlugin();
+    await checkRooms();
 
     await open("/examples/custom-component/", 'input[type="range"]');
     const range = element("input");
@@ -112,6 +113,51 @@ async function checkLazyPlugin() {
     if (resolve() !== plugin || scripts() !== 1 || commands.length !== 9 || facts[4] !== "forest" ||
         element("#forest").cells[1].textContent !== "1" || element("#camp").cells[1].textContent !== "2" ||
         bus.getDispatchErrorLog().length) throw new Error("the active plugin must receive one command per click");
+}
+
+async function checkRooms() {
+    await open("/examples/rooms/", '[data-station="port"]');
+    const bus = frame.contentWindow.__YM_BOOTSTRAP_DEBUG__.runtime.getBus();
+    const resolver = bus.getPluginInstanceResolver();
+    for (const [id, type] of [["panel", "visible"], ["port", "hidden"], ["north", "system"]]) {
+        if (resolver.resolveByInstanceId(id)?.getType() !== type) throw new Error("unexpected plugin type for " + id);
+    }
+    const deliveries = [];
+    bus.getQueueTransport().addEventListener("message", ({data}) => {
+        if (data.room?.startsWith("weather.")) deliveries.push(data);
+    });
+    async function choose(station, room, counts, active, signal = false) {
+        element('[data-station="' + station + '"]').click();
+        await until(() => element("#network output").textContent === counts[2], "subscribe to " + room);
+        const panels = [...element(".observers").children];
+        if (panels.map(panel => panel.querySelector("output").textContent).join("") !== counts ||
+            panels.filter(panel => panel.classList.contains("received")).map(panel => panel.id).join() !== active ||
+            element("#room").textContent !== room) throw new Error("incorrect room filters for " + room);
+
+        const messages = deliveries.splice(0);
+        if (messages.some(message => message.room !== room)) throw new Error("unexpected cross-room delivery");
+        if (signal) {
+            if (messages.length !== 1 || messages[0].name !== "SIGNAL_SENT" || messages[0].family !== "event" ||
+                messages[0].meta.source.instanceId !== "panel") throw new Error("the signal must bypass the station");
+        } else {
+            const [command, fact] = messages;
+            if (messages.length !== 2 || command.name !== "TAKE_READING" || command.family !== "command" ||
+                command.meta.target.instanceId !== station || fact.family !== "fact" ||
+                fact.meta.source.instanceId !== station || fact.meta.causationId !== command.meta.messageId ||
+                element("#path").textContent !== "panel → TAKE_READING → " + station + " → TEMPERATURE_RECORDED") {
+                throw new Error("missing command to fact chain for " + station);
+            }
+        }
+    }
+    await choose("port", "weather.north.port", "111", "local,north,network");
+    await choose("peak", "weather.north.peak", "122", "north,network");
+    await choose("bay", "weather.south.bay", "123", "network");
+    element('[value="signal"]').click();
+    await choose("peak", "weather.north.peak", "134", "north,network", true);
+    if (element("#local strong").textContent !== "Порт · 8 °C" ||
+        element("#north strong").textContent !== "Перевал · сигнал" || bus.getDispatchErrorLog().length) {
+        throw new Error("unrelated panels must keep their last reading");
+    }
 }
 
 async function checkCharts() {
