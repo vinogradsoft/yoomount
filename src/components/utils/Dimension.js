@@ -7,11 +7,11 @@ export default class Dimension {
     }
 
     getWidth() {
-        return width;
+        return this.width;
     }
 
     getHeight() {
-        return height;
+        return this.height;
     }
 
     setWidth(width) {
