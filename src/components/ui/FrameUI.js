@@ -30,6 +30,11 @@ export default class FrameUI extends ComponentUI {
         return new FrameUI(component);
     }
 
+    getComponentTypeName() {
+        // Frame.getName() holds the application name after the configuration is read.
+        return "Frame";
+    }
+
     getBuiltinRoleTemplate() {
         return FRAME_ROLE_TEMPLATE;
     }

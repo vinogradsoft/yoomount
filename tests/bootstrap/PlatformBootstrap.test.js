@@ -337,6 +337,38 @@ describe("PlatformBootstrap", () => {
         }
     });
 
+    it.each([undefined, "Desk"])("uses the Frame role map when the application name is %s", (name) => {
+        const manager = ThemeManager.getInstance();
+        const previous = manager.getTheme();
+        const template = {
+            html: '<main data-ym-role="frame-root"><aside class="controls"></aside></main>',
+            roles: {right: ".controls"},
+            defaultRole: "right"
+        };
+        const config = new RuntimeConfig({jsonObject: {
+            name,
+            theme: {templates: {Frame: template}},
+            layout: {children: [{component: "Slider", role: "right", state: {value: 64}}]}
+        }});
+        let frame;
+        try {
+            frame = createThemeBootstrap().bootstrap(config).frame;
+            const [slider] = frame.getChildrenInRole("right");
+            const input = () => frame.getHtml().get().querySelector(".controls input");
+            expect(input()?.value).toBe("64");
+            expect(frame.toConfig().name).toBe(name);
+            manager.setTemplate("Frame", createRoleTemplate({
+                ...template, html: '<article><div class="controls"></div></article>'
+            }));
+            expect(frame.getHtml().get().tagName).toBe("ARTICLE");
+            expect(frame.getChildrenInRole("right")[0]).toBe(slider);
+            expect(input()?.value).toBe("64");
+        } finally {
+            frame?.setVisible(false);
+            manager.setTheme(previous);
+        }
+    });
+
     it("registers built-in runtime theme template packs before creating the frame", () => {
         let themeManager = ThemeManager.getInstance();
         let previousTheme = themeManager.getTheme();
