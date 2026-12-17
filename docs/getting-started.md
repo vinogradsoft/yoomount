@@ -58,6 +58,6 @@ function page(heading) {
 
 Для страницы без сборщика выполните `npm run build`. Скопируйте `dist/yoomount.js` и `dist/yoomount.css` в доступную по HTTP папку сайта. Обновите пути в [HTML примера](../examples/basic-editor/index.html), положите рядом `main.js`. Серверу не нужен доступ к исходникам библиотеки.
 
-Если вы подключаете библиотеку через npm из локального архива, в каталоге Yoomount выполните `npm pack`. Затем в каталоге своего приложения выполните `npm install /путь/к/yoomount-1.0.0.tgz`, подставив имя созданного архива. Из `node_modules/yoomount/dist/` в статические файлы сайта попадут те же два файла. Дополнительный `queue-worker.js` нужен только при [выборе Worker](reference/config.md).
+Если вы подключаете библиотеку через npm из локального архива, в каталоге Yoomount выполните `npm pack`. Затем в каталоге своего приложения выполните `npm install /путь/к/yoomount-1.0.0.tgz`, подставив имя созданного архива. Из `node_modules/yoomount/dist/` в статические файлы сайта попадут те же два файла. Дополнительный `queue-worker.js` нужен только при [выборе Worker](guides/queue.md).
 
 **Дальше** — [как закрывать вкладки из кода](components/tabs.md) и [как разделить окно](components/layout.md).

@@ -61,6 +61,35 @@ async function run() {
     element("input").dispatchEvent(new Event("change", {bubbles: true}));
     await until(() => element('[data-ym-role="file-drop-zone-files"]').textContent.includes("draft.md"), "file selection");
 
+    for (const queue of ["local", "worker"]) await checkReplay(queue);
+}
+
+async function checkReplay(queue) {
+    await open("/examples/replay/?queue=" + queue, "#record:enabled");
+    const {Yoomount, __YM_BOOTSTRAP_DEBUG__} = frame.contentWindow;
+    const bus = __YM_BOOTSTRAP_DEBUG__.runtime.getBus();
+    const transport = queue === "worker" ? Yoomount.bus.WorkerQueueTransport : Yoomount.bus.LocalAsyncQueueTransport;
+    if (!(bus.getQueueTransport() instanceof transport)) throw new Error("unexpected queue for " + queue);
+    const clickTab = id => element(`[data-ym-context-id="${id}"] [data-ym-role="tab-title"]`).click();
+    const active = id => element(`[data-ym-context-id="${id}"][data-ym-state-selected]`);
+    element("#record").click();
+    for (const id of ["notes", "sources", "draft"]) {
+        clickTab(id);
+        await until(() => active(id), "select " + id);
+    }
+    await until(() => element("#fact").textContent.includes("Черновик"), "receive tab change");
+    element("#record").click();
+    await until(() => element("#steps li:nth-child(3)") && element("#play:enabled"), "record three steps");
+    clickTab("sources");
+    await until(() => active("sources"), "change tab outside the recording");
+    element("#play").click();
+    await until(() => element("#play:enabled") && active("draft") &&
+        element("#steps li:last-child[aria-current]") && !element("#steps li:nth-child(4)"),
+        "replay all three steps in order with " + queue);
+    if (bus.getDispatchErrorLog().length) throw new Error("failed delivery with " + queue);
+    element("#record").click();
+    element("#record").click();
+    if (element("#steps li") || element("#play:enabled")) throw new Error("empty recording retained old commands");
 }
 
 async function checkIde() {

@@ -31,6 +31,26 @@ const {frame, bus, config} = await app.start({
 - `bus.getSender().sendMessage(message)` отправляет [сообщение](../guides/messages.md).
 - `bus.getPluginInstanceResolver().resolve(target)` находит участника по адресу. У зарегистрированного через адаптер компонента метод `getComponent()` даёт сам компонент. У внешнего плагина есть собственный API.
 
+## Очередь, журнал и повтор
+
+Здесь `bus` — экземпляр шины, который вернул запуск приложения. В `Yoomount.bus` собраны функции, которым можно передать эту шину или журнал.
+
+| Вызов | Результат |
+| --- | --- |
+| `Yoomount.bus.createJobMessage(name, {family, room, meta})` | Создаёт сообщение с `head: "job"` и полем `body`. Отправка выполняется отдельно |
+| `config.getQueueTransportConfig()` | Настройки выбранной [очереди](../guides/queue.md) |
+| `bus.getDispatchErrorLog()` | Последние ошибки обработки сообщений |
+| `bus.setRecorderConfig(options)` | Заменяет настройки записи у запущенной шины. Аргумент `null` останавливает запись и оставляет журнал в памяти |
+| `bus.getRecordReplayLog(key)` | Массив записей или `null`. Если `logKey` не задан, вызовите без аргументов |
+| `bus.ensureRecordReplayLog(key)` | Возвращает массив, создавая пустой журнал при первом обращении |
+| `Yoomount.bus.getBusTraceChain(records, correlationId)` | Цепочка связанных сообщений или `null` |
+| `Yoomount.bus.createBusReplayPreflight(bus, records, options)` | Проверяет серию без отправки. Смотрите `ok`, `replayableCount`, `skipped`, `missingHandlers` и `validationErrors` |
+| `await Yoomount.bus.replayBusRecords(bus, records, options)` | Возвращает `ok`, `preflight`, `replayedCount` и `replayedNames`. Если проверка не прошла, число отправленных команд равно нулю |
+
+Для обновления списка шагов во время записи передайте функцию `onRecord` в `bus.setRecorderConfig` вместе с остальными параметрами записи. В [примере с вкладками](../../examples/replay/main.js) она получает управление после добавления записи в журнал.
+
+Для проверки и повтора можно опустить `options` и взять [настройки запуска](config.md) или передать одни и те же параметры обоим вызовам. Для разбора причин смотрите [журнал одного клика](../guides/messages.md), для автоматизации — [запись и повтор серии](../guides/replay.md).
+
 ## Разделы Yoomount
 
 | Раздел | Основные точки входа |

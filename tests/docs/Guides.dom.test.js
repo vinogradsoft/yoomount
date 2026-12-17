@@ -53,6 +53,52 @@ describe("guides", () => {
         await vi.waitFor(() => expect(tabs.getActiveContextId()).toBe("notes"));
     });
 
+    it("traces the command and resulting fact without counting dispatch as another command", async () => {
+        const readTrace = await run([
+            notebook, "const {bus} = await Yoomount.app.startYoomountApp({layout: {children: [tabs]}});",
+            code("guides/messages", 2), code("guides/messages", 1),
+            "return () => {", code("guides/messages", 3), code("guides/messages", 4),
+            "return {trace, chain}; };"
+        ].join("\n"));
+        await vi.waitFor(() => expect(document.querySelector('[data-ym-context-id="notes"][data-ym-state-selected]')).toBeTruthy());
+        const {trace, chain} = readTrace();
+        expect(trace.map(entry => entry.phase)).toEqual(["send", "dispatch", "send", "dispatch"]);
+        expect(chain.messages.map(entry => entry.normalizedName)).toEqual([
+            "TABBED_PANE_SELECT_TAB", "TABBED_PANE_ACTIVE_CONTEXT_CHANGED"
+        ]);
+        expect(chain.messages[1].causationId).toBe(chain.messages[0].messageId);
+    });
+
+    it("replays a tour or a prefix and checks the extra permission for moving tabs", async () => {
+        const {bus, notebook, records, repeat, rearrange} = await run([
+            code("guides/replay"), code("guides/replay", 1), code("guides/replay", 2),
+            "bus.setReplayConfig({...bus.getReplayConfig(), delayMs: 0});",
+            code("guides/replay", 3),
+            "return {bus, notebook, records, repeat, rearrange() {", code("guides/replay", 4),
+            "return {preview, play: async () => {", code("guides/replay", 5), "}}; }};"
+        ].join("\n"));
+        const tour = ["notes", "sources", "draft"];
+        const order = () => notebook.getContextDescriptors().map(tab => tab.contextId);
+        expect(records.map(entry => entry.raw.body.meta.contextId)).toEqual(tour);
+        expect(bus.getRecorderConfig()).toBeNull();
+        const result = await repeat(records.slice(0, 2));
+        expect(result).toMatchObject({ok: true, replayedCount: 2});
+        await vi.waitFor(() => expect(notebook.getActiveContextId()).toBe("sources"));
+        expect(bus.getRecordReplayLog("tour")).toHaveLength(3);
+        const {preview, play} = rearrange();
+        expect(preview).toMatchObject({
+            ok: true, replayableCount: 2, skipped: [{index: 1, reason: "not-allowlisted"}]
+        });
+        expect(records.map(entry => entry.raw.body.meta.contextId)).toEqual(tour);
+        await vi.waitFor(() => expect(order()).toEqual(["sources", "draft", "notes"]));
+        await play();
+        await vi.waitFor(() => {
+            expect(order()).toEqual(["sources", "draft", "notes"]);
+            expect(notebook.getActiveContextId()).toBe("notes");
+        });
+        expect(bus.getDispatchErrorLog()).toEqual([]);
+    });
+
     it("can reopen the saved notebook", async () => {
         const saved = await run([
             notebook, code("guides/state"), "frame.getChildComponents()[0].selectContext('notes');",

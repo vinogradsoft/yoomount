@@ -36,7 +36,7 @@ const {frame} = await app.start(source);
 | `styles.css` | Массив описаний дополнительных ссылок на CSS. Основной CSS удобно подключить в HTML |
 | `plugins.catalog` | Адреса манифестов и скриптов |
 | `plugins.assembly` | Экземпляры плагинов и правила их активации |
-| `automation.recordReplay` | Настройки записи и воспроизведения |
+| `automation.recordReplay` | Настройки [записи и повтора команд](../guides/replay.md) |
 
 ## Компонент в дереве
 
@@ -57,6 +57,50 @@ const source = app.createUrlProvider({
 await app.start(source);
 ```
 
-Worker обслуживает очередь. Компоненты по-прежнему работают со страницей в основном потоке. Для своей конфигурации в памяти используйте `app.createStaticProvider(config, {queueTransport})`.
+Для настроек в памяти используйте `app.createStaticProvider(config, {queueTransport})`. Параметр `queueTransport` передаётся при создании источника. Путь к Worker задаётся относительно страницы, даже если сам файл JSON лежит в другом каталоге.
+
+Вариант `{type: "local"}` работает по умолчанию. Вариант `{type: "worker", url: "/dist/queue-worker.js"}` переносит очередь в Worker. Подробнее о [порядке доставки и выборе режима](../guides/queue.md).
+
+## Настройки журнала и повтора
+
+В объекте приложения раздел `automation` находится рядом с `layout`. Для [группы вкладок](../../examples/basic-editor/main.js) можно ограничить запись выбором документа.
+
+```json
+{
+  "automation": {
+    "recordReplay": {
+      "recorder": {
+        "enabled": true,
+        "mode": "macro-record",
+        "logKey": "tour",
+        "phases": ["send"],
+        "allow": ["TABBED_PANE_SELECT_TAB"],
+        "max": 50
+      },
+      "replay": {
+        "allow": ["TABBED_PANE_SELECT_TAB"],
+        "delayMs": 600
+      }
+    }
+  }
+}
+```
+
+| Поле внутри `recordReplay` | Что меняется |
+| --- | --- |
+| `recorder.enabled` | По умолчанию запись выключена |
+| `recorder.mode` | `macro-record` отбирает действия для повтора. Для [разбора сообщений](../guides/messages.md) используйте `trace-all-bus` с нужными семействами |
+| `recorder.logKey` | Имя журнала в памяти шины. В примере его читает `bus.getRecordReplayLog("tour")` |
+| `recorder.max` | Число последних записей, по умолчанию 1000 |
+| `recorder.phases` | По умолчанию сохраняется `send`. Для диагностики можно добавить `dispatch` |
+| `recorder.recordableFamilies` | Явный набор семейств, например `["command", "fact"]` для изучения команды и её последствий |
+| `recorder.allow`, `replay.allow` | Имена сообщений для записи и для повтора выбираются отдельно. При пустом списке могут использоваться правила приложения и плагинов |
+| `replay.delayMs` | Пауза в миллисекундах после каждого шага, по умолчанию 0 |
+
+В обеих секциях можно дополнительно ограничить сообщения по семействам (`allowFamilies`) и комнатам (`allowRooms`). Если задано несколько фильтров, сообщение должно пройти каждый из них. Исключения задают `excludeNames`, `excludeFamilies` и `excludeRooms`.
+
+Если приложение работает через команды рабочей области в комнате `workspace.host`, можно использовать встроенный набор `presets: [{id: "workspace"}]` внутри `recordReplay`. Профиль `allowlistProfile: "session"` в секциях `recorder` и `replay` включает открытие документа, выбор документа и смену представления. У обычного `TabbedPane` свои команды `TABBED_PANE_*`. Для них оставьте явные списки из примера выше.
+
+Пошаговый пример показывает, [как получить журнал и проверить серию перед запуском](../guides/replay.md).
 
 [Проверка ошибок](../troubleshooting.md) · [API запуска](api.md)

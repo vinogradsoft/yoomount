@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Запись и повтор · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./demo.css">
+</head>
+<body>
+    <header>
+        <a href="/examples/">← Примеры</a>
+        <nav aria-label="Очередь сообщений">
+            <a href="?queue=local">Локальная очередь</a>
+            <a href="?queue=worker">Worker</a>
+        </nav>
+    </header>
+    <main>
+        <h1>Запись и повтор</h1>
+        <p>Запишите несколько переходов по вкладкам. Смена очереди перезапустит пример.</p>
+        <div class="controls">
+            <button id="record" disabled>Начать запись</button>
+            <button id="play" disabled>Повторить</button>
+            <output id="status" aria-live="polite">Запускаем редактор…</output>
+        </div>
+        <ol id="steps" aria-label="Записанные команды"></ol>
+    </main>
+    <footer>
+        <div>Команда <code>TABBED_PANE_SELECT_TAB</code><strong id="command">—</strong></div>
+        <div>Факт <code>TABBED_PANE_ACTIVE_CONTEXT_CHANGED</code><strong id="fact">—</strong></div>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

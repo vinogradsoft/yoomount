@@ -1,0 +1,59 @@
+html, body { height: auto; overflow: auto }
+body {
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    width: min(950px, 92%);
+    background: #181d29;
+    color: #f7f8fa;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+header, nav, .controls, ol { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+header { justify-content: space-between; padding: 20px 0; border-bottom: 1px solid #394154; font-size: 14px }
+header a { color: inherit; text-decoration: none }
+nav { background: #101520; border-radius: 9px; padding: 4px; gap: 0 }
+nav a { border-radius: 6px; padding: 6px 10px }
+nav [aria-current] { color: #a4efd3; background: #293547 }
+header a:hover { text-decoration: underline }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.1; letter-spacing: -.045em; margin: 30px 0 12px }
+p, output { margin: 0; color: #bdc6d8 }
+.controls { margin: 22px 0 12px }
+.controls button {
+    font: 600 15px system-ui;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: #a4efd3;
+    color: #132c2b;
+    cursor: pointer;
+}
+.controls button:disabled { background: #30394b; color: #a0aabd; cursor: default }
+#record[aria-pressed="true"] { background: #ffb19f }
+output { font-size: 14px }
+ol { min-height: 34px; padding: 0; margin: 0 0 18px; list-style: none; font-size: 14px }
+li { border: 1px solid #445069; padding: 4px 10px; border-radius: 6px }
+li[aria-current] { border-color: #a4efd3; color: #a4efd3 }
+[data-ym-role="frame-root"] {
+    --bg-editor: #30394b;
+    --bg-hover: #465470;
+    min-height: 0;
+    height: clamp(240px, 37vh, 420px);
+    overflow: hidden;
+    border: 1px solid #445069;
+    border-radius: 12px;
+    background: var(--bg-editor);
+    font: 14px Arial, sans-serif;
+}
+[data-ym-role="tab-root"][data-ym-state-selected] { border-color: #a4efd3 }
+[data-ym-role="tab-root"][data-ym-state-selected] [data-ym-role="tab-title"] { color: #fff }
+footer { order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0 34px }
+footer div { color: #bdc6d8; font-size: 14px }
+footer code { display: block; font-size: 13px; color: #a4efd3; overflow-wrap: anywhere; margin: 4px 0 }
+footer strong { font-size: 16px; font-weight: 500; color: #fff }
+@media (max-width: 670px) {
+    [data-ym-role="tab-icon"] { display: none }
+    [data-ym-role="tab-title"] { padding: 0 7px }
+    [data-ym-state-closable="false"] [data-ym-role="tab-close-trigger"] { display: none }
+    footer { grid-template-columns: 1fr }
+    output { width: 100% }
+}
