@@ -5,9 +5,12 @@ const workerUrl = new URL("yoomount/queue-worker.js", import.meta.url);
 async function verify() {
     const loader = new bootstrap.PluginManifestModuleLoader();
     const manifest = await loader.loadManifest("./fixture.manifest.js");
-    const {frame, bus} = await app.startYoomountApp({
+    const host = document.createElement("section");
+    document.body.append(host);
+    const editor = await app.mount(host, {
         layout: {children: [{component: "ProgressBar", role: "center", state: {value: 65}}]}
     });
+    const {frame} = editor;
     const root = frame.getHtml().get();
     const worker = new Worker(workerUrl);
     try {
@@ -18,11 +21,14 @@ async function verify() {
         });
         const styled = getComputedStyle(root).display === "flex";
         const value = frame.getChildComponents()[0].getValue();
-        const ok = !window.Yoomount && manifest.identity.id === "Notes" && styled && value === 65 && echo === "probe";
+        const isolated = host.contains(root) && !window.__YM_DEBUG_BUS__ && !window.__YM_BOOTSTRAP_DEBUG__;
+        editor.destroy();
+        const ok = isolated && !host.children.length && !window.Yoomount &&
+            manifest.identity.id === "Notes" && styled && value === 65 && echo === "probe";
         return {ok, styled, value, echo, plugin: manifest.identity.id};
     } finally {
         worker.terminate();
-        bus.getQueueTransport().dispose();
+        editor.destroy();
     }
 }
 

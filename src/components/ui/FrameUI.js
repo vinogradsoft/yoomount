@@ -2,6 +2,7 @@ import ComponentUI from "./ComponentUI";
 import container from '../../themes/studio/html/frame-container.html';
 import {createRoleTemplate} from "./RoleTemplate";
 import $ from "../../utils/DOMUtils.js";
+import {scopeOf} from "./EditorScope";
 
 const FRAME_OPERATION_NOTICE_CHANGED = "FRAME_OPERATION_NOTICE_CHANGED";
 
@@ -46,7 +47,7 @@ export default class FrameUI extends ComponentUI {
 
     installDndRuntime(component) {
         let installed = super.installDndRuntime(component);
-        return this.dragEngine.executeAfterCreatingAll(component) || installed;
+        return this.getDragEngine(component).executeAfterCreatingAll(component) || installed;
     }
 
     installListeners(component) {
@@ -103,7 +104,13 @@ export default class FrameUI extends ComponentUI {
         if (parent == null) {
             let html = frame.getHtml();
             if (html) {
-                $(html).appendTo('body');
+                const target = scopeOf(frame)?.root;
+                if (target) {
+                    target.append(html.get());
+                } else {
+                    document.documentElement.setAttribute("data-ym-page", "");
+                    $(html).appendTo("body");
+                }
                 frame.insertToDocument();
             }
             return;
@@ -119,10 +126,16 @@ export default class FrameUI extends ComponentUI {
         let parent = frame.getParent();
         if (parent == null) {
             if (frame.isDocumentInserted()) {
-                let selector = '#' + frame.getId();
-                frame.html = $('#' + frame.getId()).clone();
-                $(selector).remove();
-                frame.removeFromDocument();
+                frame.html = frame.getHtml();
+                const element = frame.html?.get();
+                try {
+                    frame.removeFromDocument();
+                } finally {
+                    element?.remove();
+                    if (!scopeOf(frame)?.root && !document.body.querySelector(':scope > [data-ym-role="frame-root"]')) {
+                        document.documentElement.removeAttribute("data-ym-page");
+                    }
+                }
             }
             return;
         }

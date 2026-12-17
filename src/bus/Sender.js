@@ -14,6 +14,7 @@ export default class Sender {
     }
 
     sendMessage(event) {
+        if (this.bus?.isDisposed?.()) return;
         let nextEvent = enrichBusMessageTrace(event, {
             currentCausality: this.bus != null && typeof this.bus.getCurrentBusMessageCausality === "function"
                 ? this.bus.getCurrentBusMessageCausality()

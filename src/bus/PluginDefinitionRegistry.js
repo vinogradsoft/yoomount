@@ -34,6 +34,12 @@ export default class PluginDefinitionRegistry {
         this.registerAll(definitions);
     }
 
+    clear() {
+        this.definitions.length = 0;
+        this.definitionMap.clear();
+        this.definitionInstanceMap.clear();
+    }
+
     registerAll(definitions = []) {
         if (!Array.isArray(definitions)) {
             return this;

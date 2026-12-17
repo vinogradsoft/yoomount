@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Две записные книжки · Yoomount</title>
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./notebooks.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><span>app.mount() · destroy()</span></header>
+    <main>
+        <h1>Две записные книжки</h1>
+        <p>Выберите «Маршрут» в одной книжке. Закройте её и откройте снова. Вторая всё это время остаётся на месте.</p>
+        <div class="shelf">
+            <section id="sea">
+                <div class="controls"><h2>Белое море</h2><button type="button" disabled>Закрыть</button></div>
+                <div class="slot"></div>
+                <output aria-live="polite"></output>
+            </section>
+            <section id="mountains">
+                <div class="controls"><h2>Алтай</h2><button type="button" disabled>Закрыть</button></div>
+                <div class="slot"></div>
+                <output aria-live="polite"></output>
+            </section>
+        </div>
+        <label><input type="checkbox" checked> Запоминать вкладки при закрытии</label>
+        <p>У обеих групп вкладок адрес <code>Tabs / notes</code>. Каждая получает команды через свою шину.</p>
+    </main>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

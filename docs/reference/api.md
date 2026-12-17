@@ -13,17 +13,22 @@ const {frame, bus, config} = await app.start({
 
 | Метод | Когда пригодится |
 | --- | --- |
+| `Yoomount.app.mount(target, source, options)` | [Встроить редактор](../guides/embedding.md) в элемент страницы по ссылке или CSS-селектору |
 | `Yoomount.app.startYoomountApp(source, options)` | Создать приложение и сразу запустить его с объектом настроек или поставщиком данных |
 | `Yoomount.app.createYoomountApp(options)` | Сначала подготовить способ загрузки конфигурации |
 | `app.createStaticProvider(config, options)` | Получить конфигурацию из памяти |
 | `app.createUrlProvider({url, queueTransport})` | Загрузить JSON с сервера |
-| `app.start(source)` | Получить Promise с объектом `{frame, bus, config}` |
+| `app.start(source)`, `app.mount(target, source)` | Получить Promise с объектом `{frame, bus, config, theme, onDestroy, destroy}` |
 | `app.startDefault()` | Открыть пустое окно с локальной очередью без загрузки демонстрационного проекта |
 | `Yoomount.app.startYoomountWithArgs(args)` | Передать `Map` с ключом `env` для URL конфигурации и необязательным `queueTransport` для Worker |
 
 В `options` можно передать собственный `bootstrap`. Такой вариант пригодится, если вы [зарегистрировали новый компонент](../guides/components.md).
 
 ## Что делать после запуска
+
+- `editor.destroy()` закрывает редактор и освобождает его ресурсы. Возвращает `true` при первом закрытии, `false` при повторном.
+- `editor.onDestroy(callback)` регистрирует функцию очистки и возвращает функцию отмены регистрации.
+- `editor.theme` даёт менеджер темы этого окна.
 
 - `frame.getChildComponents()` возвращает прямых детей окна. Для работы с ними используйте методы конкретного компонента, например [группы вкладок](../components/tabs.md).
 - `frame.toConfig()` собирает [снимок конфигурации](../guides/state.md).

@@ -23,3 +23,5 @@ coverage/
 
 # Local browser runs
 *.mp4
+/test-results/
+/playwright-report/

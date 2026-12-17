@@ -1,0 +1,87 @@
+import {test, expect} from "./fixture.mjs";
+
+test("two independent editors can save, destroy, restore and reset their tabs", async ({page}) => {
+    await page.goto("/examples/embedded/");
+    const first = page.locator("#sea");
+    const close = first.locator(".controls button");
+    const route = first.locator('[data-ym-context-id="route"]');
+    const other = page.locator("#mountains [data-ym-editor]");
+    await expect(other).toHaveCount(1);
+    await other.evaluate(node => node.dataset.persist = "yes");
+    await route.locator('[data-ym-role="tab-title"]').click();
+    await expect(route).toHaveAttribute("data-ym-state-selected", "true");
+    await close.click();
+    await expect(first.locator("[data-ym-editor]")).toHaveCount(0);
+    await close.click();
+    await expect(route).toHaveAttribute("data-ym-state-selected", "true");
+    await page.locator("input").uncheck();
+    await close.click();
+    await close.click();
+    await expect(first.locator('[data-ym-context-id="journal"]')).toHaveAttribute("data-ym-state-selected", "true");
+    await expect(other).toHaveAttribute("data-persist", "yes");
+    expect(await page.evaluate(() => Boolean(window.__YM_DEBUG_BUS__ || window.__YM_BOOTSTRAP_DEBUG__))).toBe(false);
+});
+
+test("native ESM mounts in a host without altering its content or the page", async ({page}) => {
+    await page.goto("/examples/");
+    const result = await page.evaluate(async () => {
+        const {app} = await import("/dist/yoomount.mjs");
+        const style = document.createElement("link");
+        style.rel = "stylesheet";
+        style.href = "/dist/yoomount.css";
+        const loaded = new Promise(resolve => style.onload = resolve);
+        const host = document.createElement("section");
+        host.style.height = "240px";
+        host.innerHTML = "<p>Keep</p>";
+        document.body.append(host);
+        const before = getComputedStyle(document.body).fontFamily;
+        document.head.append(style);
+        await loaded;
+        const editor = await app.mount(host, {
+            layout: {children: [{component: "ProgressBar", role: "center", state: {value: 42}}]},
+            queueTransport: {type: "worker", url: "/dist/queue-worker.js"}
+        });
+        const value = host.querySelector("[role=progressbar]").getAttribute("aria-valuenow");
+        editor.destroy();
+        return {value, content: host.innerHTML, font: getComputedStyle(document.body).fontFamily === before,
+            global: Boolean(window.Yoomount), second: editor.destroy()};
+    });
+    expect(result).toEqual({value: "42", content: "<p>Keep</p>", font: true, global: false, second: false});
+});
+
+test("classic plugin code runs once across simultaneous and subsequent mounts", async ({page}) => {
+    let scripts = 0;
+    page.on("request", request => { if (request.url().endsWith("/counter.js")) scripts++; });
+    await page.goto("/examples/embedded/");
+    await page.evaluate(async () => {
+        const target = {pluginId: "WordCounter", instanceId: "draft"};
+        const config = {
+            plugins: {
+                catalog: [{manifestRef: location.origin + "/examples/custom-plugin/counter.manifest.js",
+                    self: {src: "/examples/custom-plugin/counter.js", type: "text/javascript"}}],
+                assembly: [{target, activation: {eager: false}}]
+            },
+            layout: {children: [{component: "ExternalPluginHost", role: "center",
+                runtime: {pluginId: "NotesHost", instanceId: "notes"},
+                state: {target, runtimeProfile: "dom-bound", visible: true}}]}
+        };
+        window.newCounter = id => {
+            const host = document.createElement("div");
+            host.id = id;
+            document.body.append(host);
+            return Yoomount.app.mount(host, config);
+        };
+        window.counters = await Promise.all([newCounter("first"), newCounter("second")]);
+    });
+    await expect(page.locator(".notes textarea")).toHaveCount(2);
+    await page.locator("#second textarea").fill("four words in here");
+    await page.evaluate(async () => {
+        counters[0].destroy();
+        counters.push(await newCounter("third"));
+    });
+    await expect(page.locator("#third textarea")).toHaveCount(1);
+    await expect(page.locator("#second output")).toHaveText(/4$/);
+    await page.evaluate(() => counters.forEach(counter => counter.destroy()));
+    await expect(page.locator(".notes")).toHaveCount(0);
+    expect(scripts).toBe(1);
+});

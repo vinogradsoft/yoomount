@@ -17,6 +17,10 @@ export default class PluginLoadStrategySelector {
         ]);
     }
 
+    dispose() {
+        for (const strategy of this.strategies.values()) strategy.dispose?.();
+    }
+
     select(event) {
         let requestedName = this.resolveRequestedName(event);
         let strategy = this.strategies.get(requestedName);

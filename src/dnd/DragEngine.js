@@ -22,7 +22,8 @@ function getChildComponents(component) {
 export default class DragEngine {
 
 
-    constructor() {
+    constructor(root = null) {
+        this.root = root;
         this.contexts = new Map();
     }
 
@@ -50,7 +51,7 @@ export default class DragEngine {
             return false;
         }
 
-        document.documentElement.setAttribute("data-ym-dnd-current-draggable", name);
+        (this.root ?? document.documentElement).setAttribute("data-ym-dnd-current-draggable", name);
         return true;
     }
 
@@ -58,7 +59,7 @@ export default class DragEngine {
         if (typeof document === "undefined" || document.documentElement == null) {
             return false;
         }
-        document.documentElement.removeAttribute("data-ym-dnd-current-draggable");
+        (this.root ?? document.documentElement).removeAttribute("data-ym-dnd-current-draggable");
         return true;
     }
 

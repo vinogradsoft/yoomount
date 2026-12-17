@@ -20,7 +20,7 @@ export default class BusDispatcher {
         }
 
         this.queueTransport = queueTransport;
-        this.queueTransport.addEventListener("message", this.queueMessageHandler, true);
+        this.queueTransport?.addEventListener("message", this.queueMessageHandler, true);
     }
 
     handleQueueMessage(event) {

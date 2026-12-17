@@ -42,6 +42,11 @@ export default class PluginLoader {
         return 'PluginLoader';
     }
 
+    dispose() {
+        this.disposed = true;
+        this.strategySelector.dispose?.();
+    }
+
     setSender(sender) {
         this.sender = sender;
         this.sessionManager = new SessionManager(this.sender);
@@ -93,6 +98,7 @@ export default class PluginLoader {
     }
 
     processLoad(event) {
+        if (this.disposed) return;
         let loader = this;
         let strategyRecord = this.getSelectedStrategy(event);
         strategyRecord.strategy.load(event,
@@ -134,6 +140,7 @@ export default class PluginLoader {
     }
 
     processLoadError(e, event, src, phase, strategyRecord) {
+        if (this.disposed) return;
         strategyRecord.strategy.clear(src);
         this.emitLoadError(event, this.createLoadErrorDetails(event, src, phase, 'SCRIPT_LOAD_ERROR', strategyRecord, {
             eventType: e != null && typeof e.type === 'string' ? e.type : null
@@ -192,6 +199,7 @@ export default class PluginLoader {
     }
 
     processRegister(e, event, src, strategyRecord) {
+        if (this.disposed) return;
         let plugin = this.resolvePlugin(event, src, 'register', strategyRecord);
         if (plugin == null) {
             return;
@@ -224,6 +232,7 @@ export default class PluginLoader {
     }
 
     processRemove(event) {
+        if (this.disposed) return;
         let loader = this;
         let strategyRecord = this.getSelectedStrategy(event);
         strategyRecord.strategy.reload(event,
@@ -236,6 +245,7 @@ export default class PluginLoader {
     }
 
     processUpdate(e, event, src, strategyRecord) {
+        if (this.disposed) return;
         let meta = normalizeLoaderLifecycleMeta(event.meta);
         let value = this.resolvePlugin(event, src, 'update', strategyRecord);
         if (value == null) {

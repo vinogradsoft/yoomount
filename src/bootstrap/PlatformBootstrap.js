@@ -1,4 +1,6 @@
 import Frame from "../components/Frame";
+import EditorLifetime, {resolveMountTarget} from "./EditorLifetime";
+import {duringConstruction} from "../components/ui/EditorScope";
 import Bus from "../bus/Bus";
 import PLUGIN_DEFINITION_REPLAY_POLICY_PACK from "../bus/PluginDefinitionReplayPolicyPack";
 import PLATFORM_UI_REPLAY_POLICY_PACK from "../bus/PlatformUiReplayPolicyPack";
@@ -102,11 +104,15 @@ export default class PlatformBootstrap {
             : new PluginCatalogManifestResolver();
     }
 
-    start(source) {
+    mount(target, source = {}) {
+        return this.start(source, {mountTarget: resolveMountTarget(target)});
+    }
+
+    start(source, {mountTarget = null} = {}) {
         let provider = this.resolveProvider(source);
         return provider.load()
             .then((config) => this.prepareConfig(config))
-            .then((config) => this.bootstrap(config));
+            .then((config) => this.bootstrap(config, mountTarget));
     }
 
     async prepareConfig(config) {
@@ -132,12 +138,27 @@ export default class PlatformBootstrap {
         });
     }
 
-    bootstrap(config) {
+    bootstrap(config, mountTarget = null) {
         this.assertRuntimeConfigDiagnosticsHealthy(config);
+        const lifetime = new EditorLifetime(mountTarget && resolveMountTarget(mountTarget));
+        try {
+            return duringConstruction(lifetime, () => this.buildEditor(config, lifetime));
+        } catch (error) {
+            try {
+                lifetime.destroy();
+            } catch (cleanupError) {
+                throw new AggregateError([error, cleanupError], "Yoomount startup and cleanup failed");
+            }
+            throw error;
+        }
+    }
 
-        this.applyRuntimeThemeConfig(config);
-        let frame = this.frameFactory();
+    buildEditor(config, lifetime) {
+        this.applyRuntimeThemeConfig(config, lifetime.themeManager);
+        const frame = this.frameFactory();
+        lifetime.frame = frame;
         let bus = this.createBus(config);
+        lifetime.connect(bus);
         let environment = this.createEnvironment(
             typeof config.getFrameEnvironmentDefinition === "function"
                 ? config.getFrameEnvironmentDefinition()
@@ -147,18 +168,17 @@ export default class PlatformBootstrap {
         this.applyRecordReplayAssembly(config, bus);
         frame.setRuntimeConfig(config);
         frame.setBus(bus);
-        this.exposeDebugBus(bus);
-        this.loadSystemStyles(config.getJsonObject().styles);
+        const links = this.loadSystemStyles(config.getJsonObject().styles);
+        lifetime.onDestroy(() => links?.forEach(link => {
+            if (this.assetLoader.release) this.assetLoader.release(link);
+            else link?.remove?.();
+        }));
         this.publishConfiguredPlugins(config, bus);
-        this.bindEnvironmentToRuntime(environment, bus, frame);
+        this.bindEnvironmentToRuntime(environment, bus, frame, lifetime);
         frame.buildFromEnvironment(environment);
         frame.setVisible(true);
 
-        return {
-            frame: frame,
-            config: config,
-            bus: bus
-        };
+        return lifetime.runtime(config);
     }
 
     assertRuntimeConfigDiagnosticsHealthy(config) {
@@ -216,11 +236,16 @@ export default class PlatformBootstrap {
             ? runtimeConfig.getQueueTransportConfig()
             : runtimeConfigOrQueueTransportConfig;
         let queueTransport = this.createQueueTransport(queueTransportConfig);
-        let bus = this.busFactory(queueTransport, runtimeConfig);
-        if (bus == null || typeof bus.getSender !== "function") {
-            throw new Error("PlatformBootstrap busFactory must return a Bus-like instance");
+        try {
+            const bus = this.busFactory(queueTransport, runtimeConfig);
+            if (bus == null || typeof bus.getSender !== "function") {
+                throw new Error("PlatformBootstrap busFactory must return a Bus-like instance");
+            }
+            return bus;
+        } catch (error) {
+            queueTransport.dispose?.();
+            throw error;
         }
-        return bus;
     }
 
     createQueueTransport(queueTransportConfig = null) {
@@ -451,8 +476,8 @@ export default class PlatformBootstrap {
         return environment;
     }
 
-    applyRuntimeThemeConfig(config = null) {
-        return applyRuntimeThemeConfigToManager(config);
+    applyRuntimeThemeConfig(config = null, manager) {
+        return applyRuntimeThemeConfigToManager(config, manager);
     }
 
     resolveComponentTransportParticipantFactory(factory = null) {
@@ -468,7 +493,7 @@ export default class PlatformBootstrap {
         return new ComponentTransportParticipantFactory(factory);
     }
 
-    bindEnvironmentToRuntime(environment, bus, rootComponent = null) {
+    bindEnvironmentToRuntime(environment, bus, rootComponent = null, lifetime = null) {
         let componentTransportParticipantFactory = this.componentTransportParticipantFactory;
         let unregisterRuntimeComponent = (component) => {
             if (component == null
@@ -561,6 +586,16 @@ export default class PlatformBootstrap {
         };
 
         this.bindRuntimeChildLifecycle(rootComponent, registerRuntimeComponentTree, unregisterRuntimeComponentTree);
+        lifetime?.onDestroy(() => {
+            for (const component of lifetime.components) {
+                for (const key of [RUNTIME_CHILD_REGISTRATION_LISTENER_KEY, RUNTIME_CHILD_REMOVAL_LISTENER_KEY]) {
+                    if (component[key]) component.removePropertyChangeListener(component[key]);
+                    delete component[key];
+                }
+                delete component[RUNTIME_REGISTERED_COMPONENT_KEY];
+                delete component[RUNTIME_PARTICIPANT_KEY];
+            }
+        });
 
         environment.addCreationListener({
             complete(event) {
@@ -713,12 +748,6 @@ export default class PlatformBootstrap {
         let pluginAssemblyConfig = this.syncConfiguredPluginAssembly(config, bus);
 
         return publisher.publishAll(pluginAssemblyConfig);
-    }
-
-    exposeDebugBus(bus) {
-        if (typeof globalThis !== "undefined") {
-            globalThis.__YM_DEBUG_BUS__ = bus;
-        }
     }
 
     resolveProvider(source) {

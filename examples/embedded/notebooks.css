@@ -1,0 +1,42 @@
+body {
+    margin: 0 auto;
+    width: min(93%, 1056px);
+    background: #f6f5f0;
+    color: #1a282f;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+header, .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header { padding: 18px 0; font-size: 14px; border-bottom: 1px solid #d4d8d8 }
+header span, code, output { font: 14px/1.6 ui-monospace, monospace }
+a { color: inherit; text-underline-offset: 4px }
+h1 { margin: 24px 0 10px; font-size: clamp(30px, 5vw, 46px); line-height: 1.1; letter-spacing: -.045em }
+h2 { margin: 0; font-size: 21px; letter-spacing: -.03em }
+p { color: #46575f; margin: 10px 0 18px }
+.shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin: 28px 0 20px }
+.controls { margin-bottom: 10px }
+.slot {
+    height: 329px;
+    background: #e5e5de;
+    border: 1px solid #d4d8d8;
+    border-radius: 13px;
+    overflow: hidden;
+}
+.slot:empty { display: grid; place-items: center }
+.slot:empty::before { content: "Книжка закрыта"; color: #58615e }
+output { display: block; color: #49535a; margin-top: 7px }
+button {
+    padding: 7px 14px;
+    border: 1px solid #627479;
+    border-radius: 20px;
+    font: 600 14px/1.3 system-ui, sans-serif;
+    color: #1a282f;
+    background: transparent;
+    cursor: pointer;
+}
+button:hover, button[aria-expanded="false"] { color: white; background: #263c42 }
+label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer }
+input { width: 17px; height: 17px; accent-color: #155d57 }
+@media (max-width: 720px) {
+    .shelf { grid-template-columns: 1fr }
+    header span, output { font-size: 12px }
+}

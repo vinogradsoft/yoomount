@@ -3,7 +3,9 @@ import {
     createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
     createYoomountApp,
+    defaultDebugTarget,
     exposeBootstrapDebugApi,
+    mount,
     startYoomountApp,
     startYoomountWithArgs,
     startDefaultYoomountApp
@@ -15,6 +17,7 @@ import * as planningApi from "./public/planning";
 import * as themeApi from "./public/theme";
 
 let appApi = {
+    mount,
     createBootstrapDebugApi,
     createDefaultYoomountArgs,
     createDefaultPlatformBootstrap,
@@ -27,6 +30,7 @@ let appApi = {
 
 export {
     appApi as app,
+    mount,
     bootstrapApi as bootstrap,
     busApi as bus,
     componentsApi as components,
@@ -42,4 +46,4 @@ export {
     startDefaultYoomountApp
 };
 
-exposeBootstrapDebugApi();
+if (defaultDebugTarget) exposeBootstrapDebugApi(defaultDebugTarget);

@@ -181,26 +181,36 @@ export function exposeBootstrapDebugApi(target = globalThis) {
     return api;
 }
 
+export const defaultDebugTarget = typeof document !== "undefined"
+    && document.currentScript?.hasAttribute("data-yoomount-debug") ? globalThis : null;
+
+function attachDebugger(target, runtime) {
+    if (target == null) return runtime;
+    const api = exposeBootstrapDebugApi(target);
+    target.__YM_DEBUG_BUS__ = runtime.bus;
+    const getRuntime = () => runtime;
+    syncRuntimeDebugApi(target, getRuntime);
+    syncPluginRuntimeDebugApi(target, getRuntime);
+    syncDeferredDebugApi(target, getRuntime);
+    syncRecordReplayDebugApi(target, getRuntime);
+    runtime.onDestroy?.(() => {
+        if (target.__YM_BOOTSTRAP_DEBUG__ === api) delete target.__YM_BOOTSTRAP_DEBUG__;
+        if (target.__YM_DEBUG_BUS__ === runtime.bus) delete target.__YM_DEBUG_BUS__;
+    });
+    return runtime;
+}
+
 export function createYoomountApp({
     bootstrap = null,
-    debugTarget = globalThis
+    debugTarget = defaultDebugTarget
 } = {}) {
-    let runtimeBootstrap = bootstrap || createDefaultPlatformBootstrap();
-    exposeBootstrapDebugApi(debugTarget);
-    let runtimeState = {
-        runtime: null
-    };
-
+    const runtimeBootstrap = bootstrap || createDefaultPlatformBootstrap();
     return {
         start(source) {
-            return runtimeBootstrap.start(source).then((runtime) => {
-                runtimeState.runtime = runtime;
-                syncRuntimeDebugApi(debugTarget, () => runtimeState.runtime);
-                syncPluginRuntimeDebugApi(debugTarget, () => runtimeState.runtime);
-                syncDeferredDebugApi(debugTarget, () => runtimeState.runtime);
-                syncRecordReplayDebugApi(debugTarget, () => runtimeState.runtime);
-                return runtime;
-            });
+            return runtimeBootstrap.start(source).then(runtime => attachDebugger(debugTarget, runtime));
+        },
+        async mount(target, source = {}) {
+            return attachDebugger(debugTarget, await runtimeBootstrap.mount(target, source));
         },
         startDefault(args = createDefaultYoomountArgs()) {
             return startYoomountWithArgs(args, {
@@ -224,9 +234,13 @@ export function startYoomountApp(source, options = {}) {
     return createYoomountApp(options).start(source);
 }
 
+export function mount(target, source = {}, options = {}) {
+    return createYoomountApp(options).mount(target, source);
+}
+
 export function startYoomountWithArgs(args, {
     bootstrap = null,
-    debugTarget = globalThis
+    debugTarget = defaultDebugTarget
 } = {}) {
     let app = createYoomountApp({
         bootstrap: bootstrap,

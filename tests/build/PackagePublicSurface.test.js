@@ -13,6 +13,12 @@ const expectedPublishedFiles = [
     "dist/yoomount.mjs",
     "dist/queue-worker.js",
     "dist/yoomount.css",
+    "dist/yoomount.schema.json",
+    "dist/plugin.schema.json",
+    "types/index.d.mts",
+    "types/components.d.mts",
+    "types/config.d.mts",
+    "types/style.d.ts",
     "README.md",
     "LICENSE"
 ];
@@ -21,7 +27,9 @@ const generatedDistFiles = new Set([
     "dist/yoomount.js",
     "dist/yoomount.mjs",
     "dist/queue-worker.js",
-    "dist/yoomount.css"
+    "dist/yoomount.css",
+    "dist/yoomount.schema.json",
+    "dist/plugin.schema.json"
 ]);
 
 function toRepositoryPath(value) {
@@ -52,16 +60,20 @@ describe("package public surface", () => {
     it("resolves package imports to ESM and provides a standalone script for plain HTML", () => {
         expect(packageJson.main).toBe("./dist/yoomount.mjs");
         expect(packageJson.module).toBe(packageJson.main);
+        expect(packageJson.types).toBe("./types/index.d.mts");
         expect(packageJson.unpkg).toBe("./dist/yoomount.js");
         expect(packageJson.jsdelivr).toBe(packageJson.unpkg);
         expect(packageJson.exports).toEqual({
             ".": {
+                types: packageJson.types,
                 import: "./dist/yoomount.mjs",
                 default: "./dist/yoomount.mjs"
             },
             "./yoomount.js": "./dist/yoomount.js",
             "./package.json": "./package.json",
-            "./yoomount.css": "./dist/yoomount.css",
+            "./yoomount.css": {types: "./types/style.d.ts", default: "./dist/yoomount.css"},
+            "./yoomount.schema.json": "./dist/yoomount.schema.json",
+            "./plugin.schema.json": "./dist/plugin.schema.json",
             "./queue-worker.js": "./dist/queue-worker.js"
         });
         expect(packageJson.sideEffects).toBe(true);

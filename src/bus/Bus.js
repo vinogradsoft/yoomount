@@ -118,7 +118,41 @@ export default class Bus {
     }
 
     registerPlugin(plugin) {
+        if (this.disposed) throw new Error("Cannot register a plugin on a disposed bus");
         return this.pluginRegistry.register(plugin);
+    }
+
+    isDisposed() {
+        return this.disposed === true;
+    }
+
+    dispose() {
+        if (this.disposed) return false;
+        this.disposed = true;
+        const errors = [];
+        const release = callback => {
+            try {
+                callback();
+            } catch (error) {
+                errors.push(error);
+            }
+        };
+        release(() => this.dispatcher.setQueueTransport(null));
+        release(() => this.pluginLoader.dispose());
+        for (const plugin of this.pluginInstanceRegistry.getInstances().reverse()) {
+            release(() => this.unregisterPlugin(plugin));
+        }
+        this.pluginInstanceRegistry.clear();
+        this.pluginDefinitionRegistry.clear();
+        this.messageRouter.dispose();
+        this.deferredPluginRuntime.dispose();
+        this.pluginAssemblyRegistry.replaceAll();
+        this.recordReplayLogs.clear();
+        this.recorderContributionState.clear();
+        this.recorderConfig = null;
+        release(() => this.queueTransport.dispose?.());
+        if (errors.length) throw new AggregateError(errors, "Yoomount bus cleanup failed");
+        return true;
     }
 
     unregisterPlugin(plugin) {

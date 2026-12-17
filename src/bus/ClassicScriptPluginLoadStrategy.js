@@ -2,12 +2,30 @@ import DocumentHeadAssetLoader from "../bootstrap/DocumentHeadAssetLoader";
 import GlobalPluginResolver from "./GlobalPluginResolver";
 import {resolveProvisioningInstanceId, resolveProvisioningPluginId} from "./PluginProvisioningMeta";
 
+// A classic script may declare a top-level class only once in a given window.
+// The entry point is shared. Each editor still calls its factory with its own context.
+const scriptsByWindow = new WeakMap();
+
 export default class ClassicScriptPluginLoadStrategy {
 
     constructor(assetLoader = new DocumentHeadAssetLoader(), pluginResolver = new GlobalPluginResolver()) {
         this.assetLoader = assetLoader;
         this.pluginResolver = pluginResolver;
-        this.scripts = new Map();
+        const scope = pluginResolver.scope ?? pluginResolver;
+        if (!scriptsByWindow.has(scope)) scriptsByWindow.set(scope, new Map());
+        this.scripts = scriptsByWindow.get(scope);
+        this.used = new Set();
+    }
+
+    dispose() {
+        this.disposed = true;
+        for (const script of this.used) {
+            script.loaders.delete(this.assetLoader);
+            const next = script.loaders.values().next().value;
+            if (next) this.assetLoader.transfer?.(script.element, next);
+        }
+        this.assetLoader.dispose?.();
+        this.used.clear();
     }
 
     load(event, onLoad, onError) {
@@ -24,8 +42,9 @@ export default class ClassicScriptPluginLoadStrategy {
         let script = this.scripts.get(pluginId);
         if (!script || script.signature !== signature ||
             (script.entryPoint && script.entryPoint !== this.resolve(event))) {
+            script = {signature, entryPoint: null, loaders: new Set([this.assetLoader])};
             this.createDependency(meta);
-            script = {signature, entryPoint: null};
+            this.used.add(script);
             script.ready = new Promise((resolve, reject) => {
                 script.element = this.createScript(meta.self, resolve, reject, event);
             });
@@ -35,12 +54,21 @@ export default class ClassicScriptPluginLoadStrategy {
             };
             script.ready.then(() => {
                 script.entryPoint = this.resolve(event);
+                this.clear(script.element);
                 if (!script.entryPoint) forget();
-            }, forget);
+            }, () => {
+                this.clear(script.element);
+                forget();
+            });
+        }
+        if (!this.used.has(script)) {
+            this.createDependency(meta);
+            script.loaders.add(this.assetLoader);
+            this.used.add(script);
         }
         script.ready.then(
-            domEvent => onLoad(domEvent, event, script.element),
-            domEvent => onError(domEvent, event, script.element)
+            domEvent => { if (!this.disposed) onLoad(domEvent, event, script.element); },
+            domEvent => { if (!this.disposed) onError(domEvent, event, script.element); }
         );
         return script.element;
     }

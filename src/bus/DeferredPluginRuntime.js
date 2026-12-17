@@ -336,6 +336,11 @@ export default class DeferredPluginRuntime {
         return "DeferredPluginRuntime";
     }
 
+    dispose() {
+        this.listeners.clear();
+        this.records.clear();
+    }
+
     setSender(sender) {
         this.sender = sender;
     }

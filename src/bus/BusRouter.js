@@ -162,6 +162,11 @@ export default class BusRouter {
         this.sender = sender;
     }
 
+    dispose() {
+        this.messageRoutes.clear();
+        this.sender = null;
+    }
+
     setPluginRuntimeCoordinator(pluginRuntimeCoordinator) {
         this.pluginRuntimeCoordinator = pluginRuntimeCoordinator;
     }

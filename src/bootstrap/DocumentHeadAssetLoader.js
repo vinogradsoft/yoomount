@@ -2,6 +2,7 @@ export default class DocumentHeadAssetLoader {
 
     constructor(doc = document) {
         this.document = doc;
+        this.owned = new Set();
     }
 
     append(descriptor, elementName) {
@@ -17,7 +18,20 @@ export default class DocumentHeadAssetLoader {
         }
 
         this.document.head.append(element);
+        this.owned.add(element);
         return element;
+    }
+
+    release(element) {
+        if (this.owned.delete(element)) element.remove();
+    }
+
+    transfer(element, loader) {
+        if (this.owned.delete(element)) loader.owned.add(element);
+    }
+
+    dispose() {
+        for (const element of this.owned) this.release(element);
     }
 
     appendAll(descriptors, elementName) {
@@ -32,6 +46,7 @@ export default class DocumentHeadAssetLoader {
     remove(descriptor, elementName) {
         let element = this.find(descriptor, elementName);
         if (element != null) {
+            this.owned.delete(element);
             element.remove();
         }
         return element;
@@ -53,12 +68,8 @@ export default class DocumentHeadAssetLoader {
         }
 
         let attributeValue = descriptor[attributeName];
-        let elements = this.document.head.querySelectorAll(elementName);
-        let max = elements.length;
-
-        for (let i = 0; i < max; i++) {
-            let element = elements[i];
-            if (element.getAttribute(attributeName) === attributeValue) {
+        for (const element of this.owned) {
+            if (element.localName === elementName && element.getAttribute(attributeName) === attributeValue) {
                 return element;
             }
         }

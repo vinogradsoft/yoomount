@@ -274,7 +274,12 @@ function createConsumerHtml(installedPackageDir) {
 }
 
 async function buildModuleConsumers(consumerDir, site) {
-    fs.copyFileSync(path.resolve(__dirname, "../tests/fixtures/package-consumer/app.js"), path.join(consumerDir, "app.js"));
+    const fixture = path.resolve(__dirname, "../tests/fixtures/package-consumer");
+    fs.copyFileSync(path.join(fixture, "app.js"), path.join(consumerDir, "app.js"));
+    fs.copyFileSync(path.join(fixture, "typed.mts"), path.join(consumerDir, "typed.mts"));
+    const tsc = path.resolve(path.dirname(require.resolve("typescript/package.json")), "bin/tsc");
+    run(process.execPath, [tsc, "--strict", "--noEmit", "--module", "nodenext", "--target", "es2022",
+        "--noUncheckedSideEffectImports", "typed.mts"], {cwd: consumerDir});
     const stats = await new Promise((resolve, reject) => webpack({
         context: consumerDir,
         entry: "./app.js",

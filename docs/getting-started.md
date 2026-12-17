@@ -75,4 +75,4 @@ const {frame} = await app.startYoomountApp({
 
 Если внешний плагин ожидает `window.Yoomount`, переведите его на импорт из той же копии библиотеки или перед подключением скрипта явно передайте ему объект `import * as Yoomount from "yoomount"` через `window.Yoomount = Yoomount`. [Другие варианты подключения](reference/stability.md).
 
-**Дальше** — [как закрывать вкладки из кода](components/tabs.md) и [как разделить окно](components/layout.md).
+**Дальше** — [подсказки для настроек в IDE](guides/types.md), [как закрывать вкладки из кода](components/tabs.md) и [как разделить окно](components/layout.md).

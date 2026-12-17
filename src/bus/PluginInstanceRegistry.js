@@ -18,6 +18,11 @@ export default class PluginInstanceRegistry {
         return this.instances.slice();
     }
 
+    clear() {
+        this.instances.length = 0;
+        this.instanceSequence.clear();
+    }
+
     register(instance) {
         this.instances.push(this.prepareInstance(instance));
         return instance;

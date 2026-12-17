@@ -3,6 +3,7 @@ import $ from "../../utils/DOMUtils.js";
 import {cloneTemplateElement} from "./TemplateSupport";
 import {getTemplateRoleSelector, validateRoleTemplate} from "./RoleTemplate";
 import ThemeManager from "./ThemeManager";
+import {bindComponentScope, releaseScope, scopeOf} from "./EditorScope";
 import DragEngine from "../../dnd/DragEngine";
 
 var documentHandler = null;
@@ -118,7 +119,7 @@ export default class ComponentUI {
             return component.roleTemplate;
         }
         let typeName = this.getComponentTypeName(component);
-        let themeTemplate = ThemeManager.getInstance().getTemplate(typeName);
+        let themeTemplate = this.getThemeManager(component).getTemplate(typeName);
         if (themeTemplate != null) {
             return themeTemplate;
         }
@@ -346,8 +347,8 @@ export default class ComponentUI {
         if (ui != null && typeof ui.uninstallDndRuntime === "function") {
             ui.uninstallDndRuntime(component);
         } else {
-            this.dragEngine.unregisterFrame(component);
-            this.dragEngine.unregister(component);
+            this.getDragEngine(component).unregisterFrame(component);
+            this.getDragEngine(component).unregister(component);
         }
 
         let children = this.getChildComponents(component);
@@ -366,7 +367,7 @@ export default class ComponentUI {
         if (ui != null && typeof ui.installDndRuntime === "function") {
             ui.installDndRuntime(component);
         } else {
-            this.dragEngine.detectAndInstall(component);
+            this.getDragEngine(component).detectAndInstall(component);
         }
 
         let children = this.getChildComponents(component);
@@ -427,12 +428,12 @@ export default class ComponentUI {
     }
 
     installDndRuntime(component) {
-        return this.dragEngine.detectAndInstall(component);
+        return this.getDragEngine(component).detectAndInstall(component);
     }
 
     uninstallDndRuntime(component) {
-        this.dragEngine.unregisterFrame(component);
-        this.dragEngine.unregister(component);
+        this.getDragEngine(component).unregisterFrame(component);
+        this.getDragEngine(component).unregister(component);
     }
 
     htmlInserted(component) {
@@ -744,6 +745,7 @@ export default class ComponentUI {
     // --- UI install/uninstall ---
 
     installUI(component) {
+        bindComponentScope(component, scopeOf(component.getBus?.()));
         component.addComponentChangeListener(this);
         component.addPropertyChangeListener(this.compHandler);
         component.addDocumentChangedListener(this.handler);
@@ -773,18 +775,37 @@ export default class ComponentUI {
             }
         };
         component._themeListener = themeListener;
-        ThemeManager.getInstance().addThemeChangeListener(themeListener);
+        this.getThemeManager(component).addThemeChangeListener(themeListener);
     }
 
     unsubscribeFromTheme(component) {
         if (component._themeListener != null) {
-            ThemeManager.getInstance().removeThemeChangeListener(component._themeListener);
+            this.getThemeManager(component).removeThemeChangeListener(component._themeListener);
             component._themeListener = null;
         }
     }
 
-    getDragEngine() {
-        return this.dragEngine;
+    getThemeManager(component) {
+        return scopeOf(component)?.themeManager ?? ThemeManager.getInstance();
+    }
+
+    getDragEngine(component) {
+        return scopeOf(component)?.dragEngine ?? this.dragEngine;
+    }
+
+    attachToEditor(component, bus) {
+        const next = scopeOf(bus);
+        if (!next || scopeOf(component) === next) return;
+        const previousTemplate = this.getRoleTemplate(component);
+        this.uninstallDndRuntime(component);
+        this.unsubscribeFromTheme(component);
+        bindComponentScope(component, next);
+        this.subscribeToTheme(component);
+        if (previousTemplate !== this.getRoleTemplate(component)) {
+            this.rebuildHtml(component);
+        } else {
+            this.installDndRuntime(component);
+        }
     }
 
     installModels(component) {
@@ -814,6 +835,7 @@ export default class ComponentUI {
         component.removePropertyChangeListener(this.compHandler);
         component.removeDocumentChangedListener(this.handler);
         this.uninstallListeners(component);
+        releaseScope(component);
     }
 
     transform(component) {

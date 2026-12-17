@@ -27,6 +27,17 @@ async function run() {
     element('[data-ym-context-id="notes"] [data-ym-role="tab-close-trigger"]').click();
     await until(() => !element('[data-ym-context-id="notes"]'), "close tab");
 
+    await open("/examples/embedded/", "#sea .controls button:enabled");
+    const other = element("#mountains [data-ym-editor]");
+    const selected = '#sea [data-ym-context-id="route"][data-ym-state-selected]';
+    element('#sea [data-ym-context-id="route"] [data-ym-role="tab-title"]').click();
+    await until(() => element(selected), "open a route");
+    element("#sea .controls button").click();
+    await until(() => !element("#sea [data-ym-editor]"), "close the notebook");
+    element("#sea .controls button").click();
+    await until(() => element(selected), "restore a route");
+    if (!other?.isConnected || frame.contentWindow.__YM_DEBUG_BUS__) throw new Error("editor isolation");
+
     await open("/examples/layout/", '[data-ym-selected-node-id="headline"]');
     const poster = () => element("iframe").contentDocument;
     await until(() => poster().querySelector(".planet"), "poster frame");

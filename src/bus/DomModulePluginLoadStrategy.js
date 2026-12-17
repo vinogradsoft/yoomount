@@ -4,14 +4,29 @@ import {resolveProvisioningPluginId} from "./PluginProvisioningMeta";
 
 export default class DomModulePluginLoadStrategy {
 
-    constructor(assetLoader = new DocumentHeadAssetLoader(), modulePluginRegistry = getModulePluginRegistry()) {
+    constructor(assetLoader = new DocumentHeadAssetLoader(), modulePluginRegistry = null) {
         this.assetLoader = assetLoader;
-        this.modulePluginRegistry = modulePluginRegistry;
+        this.registry = modulePluginRegistry;
         this.loadedScripts = new Map();
     }
 
+    get modulePluginRegistry() {
+        return this.registry ??= getModulePluginRegistry();
+    }
+
+    dispose() {
+        this.disposed = true;
+        this.assetLoader.dispose?.();
+        for (const record of this.loadedScripts.values()) {
+            this.clear(record.element);
+            if (record.revokeUrl) URL.revokeObjectURL(record.revokeUrl);
+        }
+        this.loadedScripts.clear();
+    }
+
     load(event, onLoad, onError) {
-        this.modulePluginRegistry.clear(resolveProvisioningPluginId(event));
+        // The browser executes a module URL once, even after its script node is removed.
+        void this.modulePluginRegistry;
         this.createDependency(event.meta);
         return this.mountScript(event, false, onLoad, onError);
     }
@@ -54,8 +69,13 @@ export default class DomModulePluginLoadStrategy {
     async mountScript(event, reload, onLoad, onError) {
         try {
             let record = await this.resolveScriptRecord(event.meta, reload);
+            if (this.disposed) {
+                if (record.revokeUrl) URL.revokeObjectURL(record.revokeUrl);
+                return null;
+            }
             this.loadedScripts.set(resolveProvisioningPluginId(event), record);
-            return this.createScript(record.descriptor, onLoad, onError, event);
+            record.element = this.createScript(record.descriptor, onLoad, onError, event);
+            return record.element;
         } catch (error) {
             onError({
                 type: 'error',

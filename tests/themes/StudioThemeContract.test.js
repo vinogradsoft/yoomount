@@ -298,8 +298,8 @@ describe("Studio theme contract", () => {
 
     it("lets dock side spaces grow to multiple dock items", () => {
         let style = getStudioThemeStyle();
-        let rootRule = style.match(/:root\s*\{[^}]*\}/);
-        let documentRule = style.match(/html,\s*body\s*\{[^}]*\}/);
+        let rootRule = style.match(/:root:where\(\[data-ym-page\]\),\s*:where\(\[data-ym-editor\]\)\s*\{[^}]*\}/);
+        let documentRule = style.match(/html:where\(\[data-ym-page\]\),\s*:where\(\[data-ym-page\]\) body,\s*:where\(\[data-ym-editor\]\)\s*\{[^}]*\}/);
         let pageRule = style.match(/\.studio-page\s*\{[^}]*\}/);
         let middleRowRule = style.match(/\.studio-page__middle-row\s*\{[^}]*\}/);
         let leftSideRule = style.match(/\.studio-page__side-space--left\s*\{[^}]*\}/);

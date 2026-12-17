@@ -475,6 +475,7 @@ export default class Component {
     setBus(bus) {
         let oldValue = this.bus;
         this.bus = bus;
+        this.ui?.attachToEditor?.(this, bus);
         let event = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
