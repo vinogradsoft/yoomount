@@ -68,6 +68,16 @@ bus.getQueueTransport().addEventListener("message", ({data}) => {
     }
 });
 
+function recordSwitch(entry) {
+    // Повторный клик по открытой вкладке не вызывает события смены документа.
+    // Сравниваем команды по порядку, даже если Worker ещё не доставил предыдущую.
+    const log = bus.ensureRecordReplayLog(logKey);
+    const previous = log.at(-1)?.raw.body.meta.contextId ?? startTab;
+    if (entry.raw.body.meta.contextId === previous) return;
+    log.push(entry);
+    showSteps();
+}
+
 function showSteps() {
     const log = bus.getRecordReplayLog(logKey) ?? [];
     steps.replaceChildren(...log.map(({raw}, index) => {
@@ -97,7 +107,7 @@ record.onclick = () => {
     bus.ensureRecordReplayLog(logKey).length = 0;
     bus.setRecorderConfig({
         enabled: true, mode: "macro-record", logKey,
-        phases: ["send"], allow: [select], max: limit, onRecord: showSteps
+        phases: ["send"], allow: [select], store: false, onRecord: recordSwitch
     });
     recording = true;
     play.disabled = true;
