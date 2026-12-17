@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      babel:
+        patterns: ["@babel/*", "babel-loader"]
+      testing:
+        patterns: ["vitest", "@vitest/*"]
+      documentation:
+        patterns: ["vitepress", "vue"]
+      lint:
+        patterns: ["eslint*", "@eslint/*", "globals", "prettier", "vue-eslint-parser"]
+    commit-message:
+      prefix: "build"
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["actions/*"]
+    commit-message:
+      prefix: "ci"

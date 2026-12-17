@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security issue privately
+    url: https://github.com/vinogradsoft/yoomount/blob/main/SECURITY.md
+    about: Find the private reporting channel before sharing details.

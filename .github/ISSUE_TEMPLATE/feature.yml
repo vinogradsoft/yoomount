@@ -1,0 +1,25 @@
+name: Feature request
+description: Describe the editing task you want to support.
+body:
+  - type: markdown
+    attributes:
+      value: English and Russian are welcome. Можно писать по-русски.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the user trying to do?
+      description: Name the component, example or interaction that comes closest today.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would success look like?
+      description: Describe a short sequence of actions and the visible result.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried?
+      description: If you have a workaround or an API sketch, share it here.

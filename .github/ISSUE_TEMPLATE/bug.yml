@@ -1,0 +1,46 @@
+name: Bug report
+description: Show what happened in the editor, a plugin or one of the examples.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Russian are welcome. Можно писать по-русски.
+        Use sample data and remove private URLs, tokens and documents.
+        For security issues, please use the [private reporting instructions](https://github.com/vinogradsoft/yoomount/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Yoomount version or commit
+      placeholder: "Use the version from package.json or the output of git rev-parse --short HEAD"
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      placeholder: "Include browser version and device, especially for drag and drop."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Start with the closest example. Include a small configuration or a link to a reproduction if possible.
+      placeholder: |
+        1. Open examples/embedded/.
+        2. Select a tab in the first notebook.
+        3. Close the first editor and reopen it.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened?
+      description: Include relevant console errors or a screenshot if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: integration
+    attributes:
+      label: How did you load Yoomount?
+      description: For example, a script tag or an ES module, a local queue or a Worker, a custom theme or plugin.
