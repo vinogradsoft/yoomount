@@ -61,6 +61,27 @@ function resolveTraceSource(source = null) {
     };
 }
 
+// A lifecycle event is a new message caused by its request, including after an async load.
+export function createDerivedBusMessageMeta(parentMeta, payload = parentMeta) {
+    if (resolveObject(payload) == null) {
+        return payload;
+    }
+    let nextMeta = {...payload};
+    delete nextMeta.messageId;
+    delete nextMeta.source;
+    delete nextMeta.causationId;
+    let parent = resolveObject(parentMeta);
+    let messageId = resolveString(parent?.messageId);
+    let correlationId = resolveString(parent?.correlationId) || messageId;
+    if (correlationId != null) {
+        nextMeta.correlationId = correlationId;
+    }
+    if (messageId != null) {
+        nextMeta.causationId = messageId;
+    }
+    return nextMeta;
+}
+
 export function enrichBusMessageTrace(message, {
     currentCausality = null,
     createMessageId = null,

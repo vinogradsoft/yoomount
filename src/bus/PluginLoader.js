@@ -1,6 +1,7 @@
 import SessionManager from "./SessionManager";
 import PluginLoadStrategySelector from "./PluginLoadStrategySelector";
 import {createExternalPluginInstance} from "./ExternalPluginEntryRuntime";
+import {createDerivedBusMessageMeta} from "./BusMessageTrace";
 import {
     createProvisioningTarget,
     normalizeProvisioningMeta,
@@ -24,14 +25,7 @@ import {
 } from "./RuntimeMessageNames";
 
 function normalizeLoaderLifecycleMeta(input = null) {
-    let meta = normalizeProvisioningMeta(input);
-    if (meta == null || typeof meta !== "object" || !Object.prototype.hasOwnProperty.call(meta, "source")) {
-        return meta;
-    }
-
-    let normalized = Object.assign({}, meta);
-    delete normalized.source;
-    return normalized;
+    return createDerivedBusMessageMeta(normalizeProvisioningMeta(input));
 }
 
 export default class PluginLoader {

@@ -26,8 +26,7 @@ export default class SessionManager {
         if (session == null) {
             return false;
         }
-        session.addTask(event);
-        return true;
+        return session.addTask(event);
     }
 
     sessionFinal(event) {
@@ -36,7 +35,9 @@ export default class SessionManager {
         if (session == null) {
             return false;
         }
-        session.final();
+        if (!session.final(event)) {
+            this.sessions.delete(id);
+        }
         return true;
     }
 

@@ -47,7 +47,7 @@ function createRoutingDiagnosticIssue({code, severity = "error", message, detail
     return issue;
 }
 
-function appendRouteIdentityIssue(issues, route, routeIndex, role, identity) {
+function appendRouteIdentityIssue(issues, route, routeIndex, role, identity, details = {}) {
     if (hasRuntimeIdentity(identity)) {
         return;
     }
@@ -60,10 +60,24 @@ function appendRouteIdentityIssue(issues, route, routeIndex, role, identity) {
             routeIndex: routeIndex,
             identityRole: role,
             pluginId: identity != null && typeof identity.pluginId === "string" ? identity.pluginId : null,
-            instanceId: identity != null && typeof identity.instanceId === "string" ? identity.instanceId : null
+            instanceId: identity != null && typeof identity.instanceId === "string" ? identity.instanceId : null,
+            ...details
         }),
         raw: identity
     }));
+}
+
+function appendOwnerIdentityIssues(issues, route, routeIndex) {
+    if (!Array.isArray(route.owners) || route.owners.length === 0) {
+        appendRouteIdentityIssue(issues, route, routeIndex, "owner", route.owner);
+        return;
+    }
+
+    for (let i = 0; i < route.owners.length; i++) {
+        appendRouteIdentityIssue(issues, route, routeIndex, "owner", route.owners[i], {
+            ownerIndex: i
+        });
+    }
 }
 
 function appendSubscriberIdentityIssues(issues, route, routeIndex) {
@@ -159,7 +173,7 @@ export function createRoutingHealthDiagnostics(routeTable = null) {
     for (let i = 0; i < routes.length; i++) {
         let route = routes[i] != null && typeof routes[i] === "object" ? routes[i] : {};
         if (route.routeType === "owner") {
-            appendRouteIdentityIssue(issues, route, i, "owner", route.owner);
+            appendOwnerIdentityIssues(issues, route, i);
         } else if (route.routeType === "fan-out") {
             appendPublisherIdentityIssues(issues, route, i);
             appendSubscriberIdentityIssues(issues, route, i);

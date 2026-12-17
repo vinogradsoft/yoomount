@@ -1,7 +1,75 @@
 import {describe, expect, it} from "vitest";
 import {createRoutingHealthDiagnostics} from "../../src/bootstrap/RuntimeRoutingHealth.js";
+import BusRouter from "../../src/bus/BusRouter.js";
 
 describe("RuntimeRoutingHealth", () => {
+
+    it("keeps shared owner routes healthy through registration and removal", () => {
+        let router = new BusRouter();
+        let createOwner = (instanceId) => ({
+            getPluginId: () => "Editor",
+            getInstanceId: () => instanceId,
+            getTransportMessageDescriptors: () => ({
+                accept: {SAVE: {family: "command", room: "workspace.editor"}},
+                publish: {},
+                subscribe: {}
+            }),
+            getTransportHandlers: () => ({accept: {SAVE() {}}})
+        });
+        let first = createOwner("editorFirst");
+        let second = createOwner("editorSecond");
+        router.registerPlugin(first);
+        router.registerPlugin(second);
+
+        let sharedRoutes = router.getRouteTableDiagnostics();
+        expect(sharedRoutes.routes[0]).toMatchObject({
+            ownerCount: 2,
+            owners: [
+                {pluginId: "Editor", instanceId: "editorFirst"},
+                {pluginId: "Editor", instanceId: "editorSecond"}
+            ]
+        });
+        expect(createRoutingHealthDiagnostics(sharedRoutes)).toMatchObject({healthy: true, issues: []});
+
+        router.unregisterPlugin(first);
+        expect(createRoutingHealthDiagnostics(router.getRouteTableDiagnostics())).toMatchObject({
+            healthy: true,
+            issues: []
+        });
+        router.unregisterPlugin(second);
+        expect(router.getRouteTableDiagnostics().routes).toEqual([]);
+    });
+
+    it("reports an invalid owner among otherwise valid shared owners", () => {
+        let health = createRoutingHealthDiagnostics({routes: [{
+            name: "SAVE",
+            routeType: "owner",
+            ownerCount: 2,
+            owners: [
+                {pluginId: "Editor", instanceId: "editorFirst"},
+                {pluginId: "Editor", instanceId: null}
+            ]
+        }]});
+
+        expect(health.healthy).toBe(false);
+        expect(health.issues).toHaveLength(1);
+        expect(health.issues[0]).toMatchObject({
+            code: "route-owner-missing-runtime-identity",
+            details: {name: "SAVE", ownerIndex: 1, pluginId: "Editor", instanceId: null}
+        });
+    });
+
+    it("rejects an owner hub with no owners", () => {
+        expect(createRoutingHealthDiagnostics({routes: [{
+            name: "SAVE",
+            routeType: "owner",
+            ownerCount: 0,
+            owners: []
+        }]})).toMatchObject({
+            healthy: false,
+            issues: [{code: "route-owner-missing-runtime-identity"}]
+        });
+    });
 
     it("keeps route coverage counters in the routing health summary", () => {
         let routeTable = {
