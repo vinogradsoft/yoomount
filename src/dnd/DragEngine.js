@@ -74,7 +74,7 @@ export default class DragEngine {
     hasDndDraggableMarker(element) {
         return element != null
             && element.dataset != null
-            && element.dataset.hasOwnProperty('dndDraggable');
+            && Object.hasOwn(element.dataset, 'dndDraggable');
     }
 
     hasDndDropzoneMarkers(element) {
@@ -429,12 +429,12 @@ export default class DragEngine {
     }
 
     resolveDropzoneRole(dropzone) {
-        if (dropzone.dataset.hasOwnProperty('dndRole')) {
+        if (Object.hasOwn(dropzone.dataset, 'dndRole')) {
             return typeof dropzone.dataset['dndRole'] === "string" && dropzone.dataset['dndRole'].length > 0
                 ? dropzone.dataset['dndRole']
                 : null;
         }
-        if (dropzone.dataset.hasOwnProperty('ymRole')) {
+        if (Object.hasOwn(dropzone.dataset, 'ymRole')) {
             return typeof dropzone.dataset['ymRole'] === "string" && dropzone.dataset['ymRole'].length > 0
                 ? dropzone.dataset['ymRole']
                 : null;
@@ -774,7 +774,7 @@ export default class DragEngine {
     findContext(element, payload = null) {
         let node = element;
         while (node) {
-            if (node.dataset != null && node.dataset.hasOwnProperty('dndDropzone')) {
+            if (node.dataset != null && Object.hasOwn(node.dataset, 'dndDropzone')) {
                 let context = this.contexts.get(node);
                 if (context && context.isAvailable(payload)) {
                     return context;

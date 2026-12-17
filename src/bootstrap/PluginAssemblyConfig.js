@@ -306,8 +306,8 @@ function appendRawCatalogDiagnostics(issues, catalogInputs = []) {
         let declaredPluginId = resolveString(input != null ? input.pluginId : null);
         let manifestPluginId = resolveManifestPluginId(input);
         let pluginId = resolveCatalogPluginId(input);
-        let descriptor = null;
-        let instanceId = null;
+        let descriptor;
+        let instanceId;
         try {
             descriptor = createPluginDefinitionDescriptor(input);
             instanceId = resolvePluginDefinitionInstanceId(descriptor) || resolvePluginDefinitionInstanceId(input);

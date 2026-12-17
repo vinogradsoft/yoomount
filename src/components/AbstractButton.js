@@ -36,7 +36,7 @@ export default class AbstractButton extends Container {
     }
 
     actionPerformed(e) {
-        for (let [key, listener] of this.actionListeners) {
+        for (const [, listener] of this.actionListeners) {
             listener.actionPerformed(e);
         }
     }

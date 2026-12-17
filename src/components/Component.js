@@ -585,7 +585,7 @@ export default class Component {
         }
         this.documentInserted = false;
         let event = new DocumentEvent(this, this.getParent(), this);
-        for (let [key, listener] of this.documentChangeListeners) {
+        for (const [, listener] of this.documentChangeListeners) {
             if (listener != null && typeof listener.remove === "function") {
                 listener.remove(event);
             }
@@ -600,7 +600,7 @@ export default class Component {
         }
         this.documentInserted = true;
         let event = new DocumentEvent(this, this.getParent(), this);
-        for (let [key, listener] of this.documentChangeListeners) {
+        for (const [, listener] of this.documentChangeListeners) {
             if (listener != null && typeof listener.insert === "function") {
                 listener.insert(event);
             }
@@ -775,7 +775,7 @@ export default class Component {
     fireComponentVisible() {
         let event = new ComponentEvent(this, {}, 'VISIBLE', true);
         let count = 0;
-        for (let [key, listener] of this.componentListeners) {
+        for (const [, listener] of this.componentListeners) {
             if (listener != null && typeof listener.componentVisible === "function") {
                 listener.componentVisible(event);
                 count++;
@@ -787,7 +787,7 @@ export default class Component {
     fireComponentHide() {
         let event = new ComponentEvent(this, {}, 'VISIBLE', false);
         let count = 0;
-        for (let [key, listener] of this.componentListeners) {
+        for (const [, listener] of this.componentListeners) {
             if (listener != null && typeof listener.componentHidden === "function") {
                 listener.componentHidden(event);
                 count++;

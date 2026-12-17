@@ -143,9 +143,6 @@ describe("PluginLoader", () => {
         router.setSender(sender);
         router.setPluginDefinitionRegistry(definitionRegistry);
         registry.register(endpoint);
-        let livePlugin = entryPoint.createPlugin.mock.results.length > 0
-            ? entryPoint.createPlugin.mock.results[0].value
-            : null;
         expect(endpoint.isDeferredEndpoint()).toBe(true);
         loader.setSender(sender);
         loader.processRegister(null, {
@@ -166,7 +163,7 @@ describe("PluginLoader", () => {
             tagName: "SCRIPT"
         }, strategyRecord);
 
-        livePlugin = instanceRegistry.getInstanceByPluginId("LazyPlug");
+        let livePlugin = instanceRegistry.getInstanceByPluginId("LazyPlug");
         expect(entryPoint.createPlugin).toHaveBeenCalledTimes(1);
         expect(instanceRegistry.getInstanceByPluginId("LazyPlug")).toBe(livePlugin);
         expect(livePlugin.definitionDescriptor).toMatchObject({

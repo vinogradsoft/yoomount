@@ -119,7 +119,7 @@ export default class SelectedInstrumentsModel {
     }
 
     fireStateChanged(event) {
-        for (let [key, listener] of this.stateChangeListeners) {
+        for (const [, listener] of this.stateChangeListeners) {
             listener.stateChanged(event);
         }
     }

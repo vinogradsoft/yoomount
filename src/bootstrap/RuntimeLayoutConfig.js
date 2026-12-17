@@ -185,7 +185,6 @@ function appendRuntimeIdentityDiagnostics(issues, layout = null) {
 
             if (runtime != null) {
                 let pluginId = resolveString(runtime.pluginId);
-                let instanceId = resolveString(runtime.instanceId);
                 let effectiveInstanceId = resolveLayoutRuntimeInstanceId(runtime);
                 let key = createLayoutRuntimeTargetKey(runtime);
                 let hasInstanceName = appendRuntimeInstanceNameAliasIssue(

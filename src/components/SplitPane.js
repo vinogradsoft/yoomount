@@ -26,22 +26,6 @@ import {
     SPLIT_PANE_SET_ORIENTATION
 } from "./SplitPaneIntentNames";
 
-function cloneConfigValue(value) {
-    if (Array.isArray(value)) {
-        return value.map((item) => cloneConfigValue(item));
-    }
-
-    if (value != null && typeof value === "object") {
-        let result = {};
-        for (let key of Object.getOwnPropertyNames(value)) {
-            result[key] = cloneConfigValue(value[key]);
-        }
-        return result;
-    }
-
-    return value;
-}
-
 function resolveStateConfig(input = null) {
     return input != null && typeof input === "object" && input.state != null && typeof input.state === "object"
         ? input.state

@@ -902,13 +902,6 @@ class ModelHandler {
             selectedModel.clearSelection();
         } else if (eventType === 'SET_SELECT') {
             this.bindSelectedPlugin(data.index, {activateDeferred: true});
-
-        } else if (eventType === 'REMOVE_SELECT') {
-
-        } else if (eventType === 'ADDED_DISABLED') {
-
-        } else if (eventType === 'REMOVE_DISABLED') {
-
         }
 
     }

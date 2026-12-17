@@ -147,7 +147,7 @@ export default class DataManager {
 
     fireDataOpiration() {
         let e = new Event(this);
-        for (let [key, listener] of this.dataListeners) {
+        for (const [, listener] of this.dataListeners) {
             listener.dataChanged(e);
         }
     }

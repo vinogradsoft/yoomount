@@ -4,11 +4,9 @@ import {describe, expect, it, vi} from "vitest";
 import Component from "../../src/components/Component.js";
 import ModalDialog from "../../src/components/ModalDialog.js";
 import {
-    MODAL_DIALOG_CLOSE,
     MODAL_DIALOG_OPEN,
     MODAL_DIALOG_SELECT_CONTENT,
-    MODAL_DIALOG_SET_CONTENT,
-    MODAL_DIALOG_TRIGGER_ACTION
+    MODAL_DIALOG_SET_CONTENT
 } from "../../src/components/ModalDialogIntentNames.js";
 import {
     normalizeModalDialogActions

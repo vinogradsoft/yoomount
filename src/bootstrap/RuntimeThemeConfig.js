@@ -91,7 +91,7 @@ function assertTemplateHtmlContract({html, roles, requiredRoles}, path) {
             if (error != null && typeof error.message === "string" && error.message.indexOf(path + ".roles.") === 0) {
                 throw error;
             }
-            throw new Error(path + ".roles." + role + " selector is invalid: " + selector);
+            throw new Error(path + ".roles." + role + " selector is invalid: " + selector, {cause: error});
         }
     }
 }

@@ -40,7 +40,7 @@ export default class Tool extends Container {
     }
 
     actionPerformed(event) {
-        for (let [key, listener] of this.actionListeners) {
+        for (const [, listener] of this.actionListeners) {
             listener.actionPerformed(event);
         }
     }

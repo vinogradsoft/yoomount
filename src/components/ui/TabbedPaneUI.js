@@ -1,7 +1,6 @@
 import ComponentUI from "./ComponentUI";
 import container from "../../themes/studio/html/tabbed-pane-container.html";
 import {createRoleTemplate} from "./RoleTemplate";
-import $ from "../../utils/DOMUtils.js";
 import TabbedPaneSplitDropZone from "../../dnd/TabbedPaneSplitDropZone";
 
 const TABBED_PANE_ROLE_TEMPLATE = createRoleTemplate({

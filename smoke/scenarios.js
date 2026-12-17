@@ -525,27 +525,6 @@
         return plugins;
     }
 
-    async function getTabbedPanePlugin() {
-        let plugins = await getPluginRuntimeDebugApi();
-        let bus = await getDebugBus();
-        let instanceRegistry = typeof plugins.getPluginInstanceRegistry === 'function'
-            ? plugins.getPluginInstanceRegistry()
-            : null;
-        let tabbedPane = plugins.resolvePluginInstance({
-            pluginId: 'TabbedPane'
-        });
-
-        if (!tabbedPane) {
-            throw new Error('TabbedPane plugin not found');
-        }
-
-        return {
-            bus: bus,
-            instanceRegistry: instanceRegistry,
-            tabbedPane: tabbedPane
-        };
-    }
-
     async function getSmokeRuntimeComponent(ref, label) {
         let plugins = await getPluginRuntimeDebugApi();
         let participant = plugins.resolvePluginInstance(ref);
@@ -582,14 +561,6 @@
         });
         target.dispatchEvent(event);
         return event;
-    }
-
-    function dispatchInput(target, value) {
-        target.value = value;
-        target.dispatchEvent(new Event('input', {
-            bubbles: true,
-            cancelable: true
-        }));
     }
 
     function dispatchDrag(target, type, dataTransfer, options) {
@@ -1603,9 +1574,7 @@
         let runtime = null;
         let monitorPlugin = null;
         let monitorEvents = [];
-        let report = {
-            ok: false
-        };
+        let report;
 
         function cloneEvent(value) {
             try {
@@ -2128,9 +2097,7 @@
         let monitorPlugin = null;
         let decoyMonitorPlugin = null;
         let monitorEvents = [];
-        let report = {
-            ok: false
-        };
+        let report;
 
         function cloneEvent(value) {
             try {
@@ -2629,7 +2596,7 @@
         let secondHost = null;
         let secondPlugin = null;
         let splitTabs = null;
-        let splitEditorShell = null;
+        let splitEditorShell;
         let splitHost = null;
         let splitPlugin = null;
         let menuSplitPaneId = null;
@@ -2642,9 +2609,7 @@
         let monitorPlugin = null;
         let monitorEvents = [];
         let originalActiveContextId = null;
-        let report = {
-            ok: false
-        };
+        let report;
 
         function sendMarkdown(markdown, target = MONACO_TARGET) {
             let sender = bus != null && typeof bus.getSender === 'function'
@@ -9543,8 +9508,6 @@
         let fixture = await createStandaloneMenuBarFixture(yoomount, 't6-menu-nested-popup-chain-root');
         let menuBar = fixture.menuBar;
         let fileRoot = document.getElementById(fixture.roots.file.getId());
-        let recentItem = document.getElementById(fixture.items.fileRecent.getId());
-        let recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getId());
         let outsideButton = fixture.outsideButton;
 
         if (!fileRoot) {
@@ -9561,7 +9524,7 @@
             label: 'nested chain root popup open'
         });
 
-        recentItem = document.getElementById(fixture.items.fileRecent.getId());
+        const recentItem = document.getElementById(fixture.items.fileRecent.getId());
         if (!recentItem) {
             throw new Error('Recent submenu item not found');
         }
@@ -9581,7 +9544,7 @@
 
         let popupCountAfterNestedOpen = getVisiblePopupCount();
 
-        recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getId());
+        const recentProjectItem = document.getElementById(fixture.items.fileRecentProject.getId());
         if (!recentProjectItem) {
             throw new Error('Recent submenu leaf not found');
         }
@@ -15451,7 +15414,6 @@
         let originalPluginOnOwnerContextChanged = null;
         let originalPluginReplaceEditorModel = null;
         let firstMoveGroup = null;
-        let currentStep = 0;
         let completedSteps = 0;
 
         function resolveHostedPlugin(host) {

@@ -330,7 +330,7 @@ export default class TreeModel {
 
     fireStateChanged(data, type) {
         let event = new ModelEvent(this, data, type);
-        for (let [key, listener] of this.stateChangeListeners) {
+        for (const [, listener] of this.stateChangeListeners) {
             if (listener != null && typeof listener.stateChanged === "function") {
                 listener.stateChanged(event);
             }

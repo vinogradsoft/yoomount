@@ -91,17 +91,17 @@ export default class ClassicScriptPluginLoadStrategy {
     }
 
     createDependency(meta) {
-        if (!meta.hasOwnProperty('dependency')) {
+        if (!Object.hasOwn(meta, 'dependency')) {
             return;
         }
 
         let dependency = meta.dependency;
 
-        if (dependency.hasOwnProperty('js')) {
+        if (Object.hasOwn(dependency, 'js')) {
             this.assetLoader.appendAll(dependency.js, 'script');
         }
 
-        if (dependency.hasOwnProperty('css')) {
+        if (Object.hasOwn(dependency, 'css')) {
             this.assetLoader.appendAll(dependency.css, 'link');
         }
     }
@@ -119,13 +119,13 @@ export default class ClassicScriptPluginLoadStrategy {
 
     remove(meta) {
         this.scripts.delete(resolveProvisioningPluginId(meta));
-        if (meta.hasOwnProperty('dependency')) {
+        if (Object.hasOwn(meta, 'dependency')) {
             let dependency = meta.dependency;
-            if (dependency.hasOwnProperty('js')) {
+            if (Object.hasOwn(dependency, 'js')) {
                 this.assetLoader.removeAll(dependency.js, 'script');
             }
 
-            if (dependency.hasOwnProperty('css')) {
+            if (Object.hasOwn(dependency, 'css')) {
                 this.assetLoader.removeAll(dependency.css, 'link');
             }
         }

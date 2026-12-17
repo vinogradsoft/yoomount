@@ -124,7 +124,7 @@ function matchesChildRoom(normalizedRoom = null, normalizedRule = null) {
 export function matchRoomRule(room = null, rule = null, options = {}) {
     let normalizedRoom = normalizeRoomPath(room);
     let normalizedRule = normalizeRoomMatchRule(rule, options);
-    let matched = false;
+    let matched;
 
     if (normalizedRule.room == null) {
         matched = normalizedRoom == null;

@@ -51,7 +51,7 @@ export default class AbstractInstrumentsModel {
 
     fireStateChanged(data, type) {
         let e = new ModelEvent(this, data, type);
-        for (let [key, listener] of this.stateChangeListeners) {
+        for (const [, listener] of this.stateChangeListeners) {
             listener.stateChanged(e);
         }
     }

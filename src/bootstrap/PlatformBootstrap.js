@@ -147,7 +147,7 @@ export default class PlatformBootstrap {
             try {
                 lifetime.destroy();
             } catch (cleanupError) {
-                throw new AggregateError([error, cleanupError], "Yoomount startup and cleanup failed");
+                throw new AggregateError([error, cleanupError], "Yoomount startup and cleanup failed", {cause: cleanupError});
             }
             throw error;
         }

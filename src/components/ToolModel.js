@@ -53,7 +53,7 @@ export default class ToolModel {
     }
 
     fireStateChanged(e) {
-        for (let [key, listener] of this.stateChangeListeners) {
+        for (const [, listener] of this.stateChangeListeners) {
             listener.stateChanged(e);
         }
     }
