@@ -63,6 +63,7 @@ async function run() {
     await until(() => element('[data-ym-role="file-drop-zone-files"]').textContent.includes("draft.md"), "file selection");
 
     await checkSlides();
+    await checkConversion();
     await checkCharts();
     for (const queue of ["local", "worker"]) await checkReplay(queue);
 }
@@ -129,22 +130,26 @@ async function checkThemeLayout() {
         progress.getAttribute("aria-valuenow") !== "15") throw new Error("restore theme template");
 }
 
+function beginDrag(item, handle = item) {
+    const {DataTransfer, DragEvent, MouseEvent} = frame.contentWindow;
+    const dataTransfer = new DataTransfer();
+    handle.dispatchEvent(new MouseEvent("mousedown", {bubbles: true}));
+    function send(type, target = item, x = 0.5, y = 0.5) {
+        const rect = target.getBoundingClientRect();
+        return target.dispatchEvent(new DragEvent(type, {
+            bubbles: true, cancelable: true, dataTransfer,
+            clientX: rect.left + rect.width * x, clientY: rect.top + rect.height * y
+        }));
+    }
+    return send("dragstart") ? send : null;
+}
+
 async function checkSlides() {
     await open("/examples/custom-dnd/", "#moon .picture");
-    const {DataTransfer, DragEvent, MouseEvent} = frame.contentWindow;
     const track = element('[data-dnd-dropzone="items"]');
     const start = id => {
         const slide = element("#" + id);
-        const dataTransfer = new DataTransfer();
-        slide.querySelector(".picture").dispatchEvent(new MouseEvent("mousedown", {bubbles: true}));
-        function send(type, target = slide, offset = 0.5) {
-            const rect = target.getBoundingClientRect();
-            return target.dispatchEvent(new DragEvent(type, {
-                bubbles: true, cancelable: true, dataTransfer,
-                clientX: rect.left + rect.width * offset, clientY: rect.top + rect.height / 2
-            }));
-        }
-        return send("dragstart") ? send : null;
+        return beginDrag(slide, slide.querySelector(".picture"));
     };
     if (start("cover")) throw new Error("cover should be pinned");
     const drag = start("moon");
@@ -171,6 +176,65 @@ async function checkSlides() {
     }
     element('#moon button[data-shift="-1"]').click();
     if (track.children[1].id !== "moon") throw new Error("move with the slide button");
+}
+
+async function checkConversion() {
+    await open("/examples/dnd-conversion/", ".film");
+    const films = element(".films");
+    const shows = element(".shows");
+    const coast = films.firstElementChild;
+    const orbit = coast.nextElementSibling;
+    async function start(item) {
+        const drag = beginDrag(item);
+        await until(() => element(".film.preview"), "preview a film");
+        return drag;
+    }
+
+    const sort = await start(coast);
+    sort("dragover", orbit, 0.5, 0.95);
+    sort("drop", films, 0.5, 0.37);
+    sort("dragend");
+    if (films.children[1] !== coast) throw new Error("sort the same FilmCard");
+
+    const move = await start(coast);
+    move("dragover", shows);
+    if (element(".shows .preview")?.dataset.start !== "18:00" || element(".show")) {
+        throw new Error("empty schedule should only preview the first screening");
+    }
+    move("drop", shows);
+    move("dragend");
+    const first = element(".show");
+    if (!first || coast.isConnected || films.childElementCount !== 3 || first.id === coast.id ||
+        first.querySelector("strong").textContent !== "Тихий берег" ||
+        first.querySelector(".length").textContent !== "24 мин" || first.querySelector(".credits, .poster")) {
+        throw new Error("replace a FilmCard with a new Screening");
+    }
+
+    const cancel = await start(orbit);
+    cancel("dragover", first, 0.5, 0.1);
+    if (first.querySelector("time").textContent !== "18:16") throw new Error("preview the later start");
+    cancel("dragend");
+    if (element(".preview") || first.querySelector("time").textContent !== "18:00" ||
+        films.firstElementChild !== orbit || shows.childElementCount !== 1) throw new Error("cancel conversion");
+
+    element("#keep").click();
+    const copy = await start(orbit);
+    copy("dragover", first, 0.5, 0.1);
+    copy("drop", shows, 0.5, 0.1);
+    copy("dragend");
+    if (films.firstElementChild !== orbit || shows.children[1] !== first ||
+        element(".show strong").textContent !== "Перигей") throw new Error("keep the original film");
+    orbit.querySelector(".add").click();
+    element(".discuss").click();
+    if (first.querySelector("time").textContent !== "18:26" || shows.childElementCount !== 3 ||
+        !element('.show:last-child .discuss[aria-pressed="false"]')) throw new Error("independent screenings");
+    element("#models").click();
+    const data = element(".show pre");
+    const model = JSON.parse(data.textContent);
+    if (!data.offsetHeight || !model.discussion || model.title !== "Перигей" || model.minutes !== 16 ||
+        "director" in model || !JSON.parse(orbit.querySelector("pre").textContent).director) {
+        throw new Error("inspect the projection of the film model");
+    }
 }
 
 async function checkReplay(queue) {

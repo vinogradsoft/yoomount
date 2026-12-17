@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Из каталога в программу · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./festival.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><a href="./">Начать заново ↻</a></header>
+    <main>
+        <h1>Из каталога в программу</h1>
+        <p>Поменяйте фильмы местами. Перетащите один в программу или нажмите «＋», чтобы назначить сеанс.</p>
+        <div class="options">
+            <label><input type="checkbox" id="keep" autocomplete="off"> Оставлять фильм в каталоге для повторного показа</label>
+            <label><input type="checkbox" id="models" autocomplete="off"> Показать модели</label>
+        </div>
+    </main>
+    <footer>
+        <div><code>FilmCard</code> <span>→</span> <code>Screening</code></div>
+        <p>Из карточки берём название и длительность. Обсуждение можно добавить к каждому сеансу отдельно.</p>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

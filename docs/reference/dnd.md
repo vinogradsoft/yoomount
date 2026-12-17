@@ -73,6 +73,8 @@
 
 `context.dropzoneElement` указывает на DOM-узел зоны. Когда доступен `ghost`, тот же узел есть в `ghost.dropzoneElement`. `targetIndexHtml` нужен только для размещения копии в DOM. Он может отличаться от `newIndex` в модели.
 
+В [примере с двумя родителями](../guides/dnd-conversion.md) программа приёма сравнивает `from` и `to`. Внутри списка она меняет позицию того же экземпляра. Если карточка пришла из каталога, принимающий родитель читает нужные поля через `item.getModel()` и вставляет новый компонент на позицию `newIndex`.
+
 Если нужны координаты указателя, объявите параметры явно. Например, сигнатура `dropCondition(item, from, oldIndex, oldRole, to, newIndex, newRole, context, event)` позволяет прочитать `event?.clientX`. У методов `dropCondition`, `insertGhost`, `prepareDrop` и `drop` движок проверяет число объявленных параметров. Если скрыть последние аргументы за `...args` или задать для `context` значение по умолчанию, движок может их не передать.
 
 При возврате на исходное место движок может показать копию, даже если `dropCondition` отклоняет перестановку на тот же индекс. Перед `drop` проверка выполняется снова. Для примера с измерением копии посмотрите [TabContainerDropZone](../../src/dnd/TabContainerDropZone.js). Для подсветки края вместо копии — [TabbedPaneSplitDropZone](../../src/dnd/TabbedPaneSplitDropZone.js).
