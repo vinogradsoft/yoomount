@@ -110,7 +110,9 @@ export default class ComponentTransportAdapter {
         this.sender = sender || null;
         let component = this.getComponent();
         if (component != null && typeof component.setSender === "function") {
-            component.setSender(this.sender);
+            // Use the same routes as this adapter, including its defaults. Standalone senders remain unrestricted.
+            const accept = this.sender?.getBus?.() ? this.getTransportMessageDescriptors().accept : null;
+            component.setSender(this.sender, accept);
         }
         return this.sender;
     }

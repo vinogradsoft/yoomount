@@ -15,12 +15,17 @@ const application = app.createYoomountApp({bootstrap: new bootstrap.PlatformBoot
 const settings = {
     layout: {children: [
         {component: "ZoomControl", role: "top", state: {step: 5}},
-        {component: "TabbedPane", role: "center", state: {contexts: [
-            {contextId: "home", content: {component: "HtmlSurface", state: {documentHtml: "<p>Home</p>"}}}
-        ]}}
+        {
+            component: "TabbedPane", role: "center",
+            runtime: {pluginId: "Pages", transport: {accept: ["TABBED_PANE_SELECT_TAB", "TABBED_PANE_CLOSE_TAB"]}},
+            state: {contexts: [
+                {contextId: "home", content: {component: "HtmlSurface", state: {documentHtml: "<p>Home</p>"}}}
+            ]}
+        }
     ]}
 } satisfies YoomountConfig;
 const editor = await application.start(settings);
+const warnings: number = editor.config.getLayoutDiagnostics().summary.warnings;
 const tools = await attachDevTools(editor, "#tools", {limit: 100, section: "Rooms", allowReplay: ["READ"]});
 tools.show("Messages");
 // @ts-expect-error Unrecognized inspector panel.
@@ -28,6 +33,7 @@ tools.show("Inbox");
 tools.destroy();
 const saved: YoomountConfig = editor.frame.toConfig();
 const first = editor.frame.getChildComponents()[0];
+const canEdit: boolean = first.canRequestRuntimeCommand("SLIDER_SET_VALUE");
 if (first instanceof components.Slider) first.setValue(42);
 const command = bus.createJobMessage("READ", {family: "command", meta: {target: {instanceId: "port"}}});
 editor.bus.getSender().sendMessage(command);

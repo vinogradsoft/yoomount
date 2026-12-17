@@ -5,6 +5,7 @@ import DocumentEvent from "./event/DocumentEvent";
 import Rectangle from "./utils/Rectangle";
 import Point from "./utils/Point";
 import {
+    acceptsRuntimeCommand,
     cloneRuntimeContractValue,
     normalizeRuntimeCapabilityDeclarations,
     normalizeRuntimeTransportDescriptors
@@ -345,7 +346,12 @@ export default class Component {
             return typeof fallback === "function" ? fallback() : false;
         }
 
-        sender.sendMessage(createJobMessage(name, messageMeta, this.createRuntimeMessageOptions()));
+        const message = createJobMessage(name, messageMeta, this.createRuntimeMessageOptions());
+        // A local request targets this component. Reject it before a drag or edit commits an optimistic change.
+        if (message?.body?.family === "command" && !this.canRequestRuntimeCommand(name, message.body.room || null)) {
+            return false;
+        }
+        sender.sendMessage(message);
         return true;
     }
 
@@ -475,7 +481,7 @@ export default class Component {
     setBus(bus) {
         let oldValue = this.bus;
         this.bus = bus;
-        this.ui?.attachToEditor?.(this, bus);
+        this.ui?.attachToEditor?.(this, bus, oldValue);
         let event = new PropertyEvent(this, 'BUS_CHANGED', oldValue, bus);
         this.contextSupport.getSupport(this).executeEvent(event);
     }
@@ -484,8 +490,13 @@ export default class Component {
         return this.bus;
     }
 
-    setSender(sender) {
+    canRequestRuntimeCommand(name, room = this.getRuntimeRoom()) {
+        return this.acceptedRuntimeCommands == null || acceptsRuntimeCommand(this.acceptedRuntimeCommands, name, room);
+    }
+
+    setSender(sender, accept = null) {
         this.sender = sender || null;
+        this.acceptedRuntimeCommands = this.sender ? accept : null;
         return this.sender;
     }
 

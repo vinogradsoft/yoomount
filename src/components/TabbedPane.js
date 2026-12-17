@@ -1514,6 +1514,9 @@ export default class TabbedPane extends Container {
         }
 
         this.clearDisabledContextIds();
+        if (Array.isArray(state.contexts)) {
+            this.addDisabledContextIds(state.contexts.filter(tab => tab?.disabled === true).map(tab => tab.contextId));
+        }
         if (Array.isArray(state.disabledContextIds)) {
             this.addDisabledContextIds(state.disabledContextIds);
         }

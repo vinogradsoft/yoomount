@@ -26,6 +26,13 @@ const RUNTIME_CHILD_REGISTRATION_LISTENER_KEY = Symbol("platform-runtime-child-r
 const RUNTIME_CHILD_REMOVAL_LISTENER_KEY = Symbol("platform-runtime-child-removal-listener");
 const RUNTIME_REGISTERED_COMPONENT_KEY = Symbol("platform-runtime-registered-component");
 
+function unbindRuntimeChildLifecycle(component) {
+    for (const key of [RUNTIME_CHILD_REGISTRATION_LISTENER_KEY, RUNTIME_CHILD_REMOVAL_LISTENER_KEY]) {
+        if (component[key]) component.removePropertyChangeListener?.(component[key]);
+        delete component[key];
+    }
+}
+
 function normalizeDescriptors(descriptors) {
     if (Array.isArray(descriptors)) {
         return descriptors;
@@ -191,13 +198,8 @@ export default class PlatformBootstrap {
                 ? config.getPluginAssemblyDiagnostics()
                 : null
         );
-        this.appendRuntimeDiagnosticFailure(
-            failures,
-            "layout",
-            config != null && typeof config.getLayoutDiagnostics === "function"
-                ? config.getLayoutDiagnostics()
-                : null
-        );
+        const layout = config?.getLayoutDiagnostics?.();
+        this.appendRuntimeDiagnosticFailure(failures, "layout", layout);
         this.appendRuntimeDiagnosticFailure(
             failures,
             "theme",
@@ -209,6 +211,9 @@ export default class PlatformBootstrap {
         if (failures.length > 0) {
             throw new Error("Runtime config diagnostics failed: " + failures.join("; "));
         }
+        for (const issue of layout?.issues || []) {
+            if (issue.severity === "warning") console.warn("[Yoomount] " + issue.message);
+        }
     }
 
     appendRuntimeDiagnosticFailure(failures, name, diagnostics = null) {
@@ -217,7 +222,7 @@ export default class PlatformBootstrap {
         }
 
         let issueCodes = Array.isArray(diagnostics.issues)
-            ? diagnostics.issues.map((issue) => issue != null
+            ? diagnostics.issues.filter(issue => issue?.severity !== "warning").map((issue) => issue != null
                 && typeof issue.code === "string"
                 && issue.code.length > 0
                 ? issue.code
@@ -508,6 +513,7 @@ export default class PlatformBootstrap {
             }
             component[RUNTIME_REGISTERED_COMPONENT_KEY] = false;
             let removed = bus.unregisterPlugin(participant);
+            participant.setSender?.(null);
             let definitionRegistry = typeof bus.getPluginDefinitionRegistry === "function"
                 ? bus.getPluginDefinitionRegistry()
                 : null;
@@ -526,6 +532,7 @@ export default class PlatformBootstrap {
             for (let i = children.length - 1; i >= 0; i--) {
                 unregisterRuntimeComponentTree(children[i]);
             }
+            if (component) unbindRuntimeChildLifecycle(component);
             return unregisterRuntimeComponent(component);
         };
         let registerRuntimeComponent = (component, {requireRuntimeIdentity = false} = {}) => {
@@ -588,10 +595,7 @@ export default class PlatformBootstrap {
         this.bindRuntimeChildLifecycle(rootComponent, registerRuntimeComponentTree, unregisterRuntimeComponentTree);
         lifetime?.onDestroy(() => {
             for (const component of lifetime.components) {
-                for (const key of [RUNTIME_CHILD_REGISTRATION_LISTENER_KEY, RUNTIME_CHILD_REMOVAL_LISTENER_KEY]) {
-                    if (component[key]) component.removePropertyChangeListener(component[key]);
-                    delete component[key];
-                }
+                unbindRuntimeChildLifecycle(component);
                 delete component[RUNTIME_REGISTERED_COMPONENT_KEY];
                 delete component[RUNTIME_PARTICIPANT_KEY];
             }

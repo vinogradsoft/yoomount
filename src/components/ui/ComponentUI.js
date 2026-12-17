@@ -8,6 +8,8 @@ import DragEngine from "../../dnd/DragEngine";
 
 var documentHandler = null;
 var componentHandler = null;
+// A removed subtree can be reused. Remember its markup without keeping the old editor or theme subscribed.
+const detachedTemplates = new WeakMap();
 
 function cloneHtmlForStorage(html) {
     if (html == null) {
@@ -793,10 +795,23 @@ export default class ComponentUI {
         return scopeOf(component)?.dragEngine ?? this.dragEngine;
     }
 
-    attachToEditor(component, bus) {
+    attachToEditor(component, bus, previousBus) {
         const next = scopeOf(bus);
-        if (!next || scopeOf(component) === next) return;
-        const previousTemplate = this.getRoleTemplate(component);
+        const previous = scopeOf(component);
+        if (previous === next) return;
+        if (!next) {
+            // Components receive null during construction, before their parent joins the editor.
+            if (scopeOf(previousBus) !== previous || previous.destroyed) return;
+            detachedTemplates.set(component, this.getRoleTemplate(component));
+            this.uninstallDndRuntime(component);
+            this.unsubscribeFromTheme(component);
+            releaseScope(component);
+            return;
+        }
+        const previousTemplate = detachedTemplates.has(component)
+            ? detachedTemplates.get(component)
+            : this.getRoleTemplate(component);
+        detachedTemplates.delete(component);
         this.uninstallDndRuntime(component);
         this.unsubscribeFromTheme(component);
         bindComponentScope(component, next);
@@ -829,6 +844,7 @@ export default class ComponentUI {
     }
 
     uninstallUI(component) {
+        detachedTemplates.delete(component);
         this.uninstallDndRuntime(component);
         this.unsubscribeFromTheme(component);
         component.removeComponentChangeListener(this);

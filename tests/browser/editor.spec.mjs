@@ -52,6 +52,38 @@ test("embedded notebooks reorder tabs independently before and after a remount",
     await expect(titles(mountains)).toHaveText(["Дневник", "Маршрут"]);
 });
 
+test("an omitted move command warns at startup and a rejected drop leaves both tabs usable", async ({page}) => {
+    const warnings = [];
+    page.on("console", message => {
+        if (message.type() === "warning" && message.text().startsWith("[Yoomount]")) warnings.push(message.text());
+    });
+    await page.goto("/examples/embedded/");
+    await page.locator("#sea [data-ym-editor]").waitFor();
+    const report = await page.evaluate(async () => {
+        const {notebook} = await import("/examples/embedded/pages.js");
+        const config = notebook("sea");
+        delete config.layout.children[0].runtime.transport.accept.TABBED_PANE_MOVE_TAB;
+        const host = document.createElement("section");
+        host.id = "missing-move";
+        host.style.height = "290px";
+        document.body.prepend(host);
+        const runtime = await window.Yoomount.app.mount(host, config);
+        return runtime.config.getLayoutDiagnostics();
+    });
+    expect(report.summary).toMatchObject({errors: 0, warnings: 1});
+    expect(warnings).toEqual([
+        expect.stringContaining("layout.children[0].runtime.transport.accept.TABBED_PANE_MOVE_TAB")
+    ]);
+    const tabs = page.locator("#missing-move [data-ym-context-id]");
+    const titles = tabs.locator('[data-ym-role="tab-title"]');
+    await titles.last().dragTo(tabs.first(), {targetPosition: {x: 8, y: 13}});
+    await expect(titles).toHaveText(["Дневник", "Маршрут"]);
+    await titles.last().click();
+    await expect(tabs.last()).toHaveAttribute("data-ym-state-selected", "true");
+    await titles.first().click();
+    await expect(tabs.first()).toHaveAttribute("data-ym-state-selected", "true");
+});
+
 test("native ESM mounts in a host without altering its content or the page", async ({page}) => {
     await page.goto("/examples/");
     const result = await page.evaluate(async () => {

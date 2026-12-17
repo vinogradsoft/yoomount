@@ -66,6 +66,11 @@ export interface Diagnostics {
     issues: {code: string; message: string; severity: string; details?: unknown}[];
 }
 
+export interface LayoutDiagnostics extends Diagnostics {
+    healthy: boolean;
+    summary: {children: number; runtimeNodes: number; issues: number; errors: number; warnings: number};
+}
+
 export namespace bootstrap {
     type ComponentConstructor = new () => components.Component;
     class ComponentFactory {
@@ -89,7 +94,7 @@ export namespace bootstrap {
         constructor(options?: {jsonObject?: YoomountConfig; queueTransport?: QueueConfig});
         getJsonObject(): YoomountConfig;
         getQueueTransportConfig(): QueueConfig;
-        getLayoutDiagnostics(): Diagnostics;
+        getLayoutDiagnostics(): LayoutDiagnostics;
         getPluginAssemblyDiagnostics(): Diagnostics;
         getThemeDiagnostics(): Diagnostics;
     }

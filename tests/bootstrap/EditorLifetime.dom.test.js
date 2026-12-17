@@ -2,6 +2,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import {app, components, theme} from "../../src/Yoomount.js";
 import manifest from "../../examples/custom-plugin/counter.manifest.js";
+import {scopeOf} from "../../src/components/ui/EditorScope.js";
 
 const meter = value => ({component: "ProgressBar", role: "center", state: {value}});
 const config = value => ({layout: {children: [meter(value)]}});
@@ -22,6 +23,67 @@ afterEach(() => {
 });
 
 describe("editor lifetime", () => {
+    it("releases closed tabs and their content before the editor itself is destroyed", async () => {
+        const editor = await app.mount("#left", {layout: {children: [{component: "TabbedPane", role: "center"}]}});
+        const [pane] = editor.frame.getChildComponents();
+        const scope = scopeOf(editor.bus);
+        const count = () => [scope.components.size, editor.theme.listeners.size,
+            theme.ThemeManager.getInstance().listeners.size, editor.bus.getPluginInstanceRegistry().getInstances().length];
+        const before = count();
+        try {
+            for (let index = 0; index < 20; index++) {
+                const contextId = "doc-" + index;
+                const content = new components.Slider();
+                content.setRuntimeIdentity({pluginId: "Zoom", instanceId: contextId});
+                pane.openContext({contextId, content});
+                const tab = pane.getTabContainer().getTabById(contextId);
+                expect(scopeOf(content)).toBe(scope);
+                expect(content.getSender()).toBeTruthy();
+                expect(pane.closeContext(contextId)).toBe(true);
+                expect(scopeOf(content)).toBeUndefined();
+                expect(scopeOf(tab)).toBeUndefined();
+                expect(content.getSender()).toBeNull();
+                expect(count()).toEqual(before);
+            }
+        } finally {
+            editor.destroy();
+        }
+    });
+
+    it("can reattach a removed subtree to a different editor with its own theme and command routes", async () => {
+        const left = await app.mount("#left", {layout: {children: [{
+            component: "TopBar", role: "top", children: [
+                {component: "ProgressBar", role: "controls", state: {value: 30}},
+                {component: "Slider", role: "controls", runtime: {pluginId: "Zoom", instanceId: "leftZoom"}}
+            ]
+        }]}, theme: {templates: {ProgressBar: template("article")}}});
+        const right = await app.mount("#right", {});
+        try {
+            const [bar] = left.frame.getChildComponents();
+            const [label, zoom] = bar.getChildComponents();
+            expect(label.getHtml().get().tagName).toBe("ARTICLE");
+            left.frame.removeComponent(bar);
+            expect(scopeOf(label)).toBeUndefined();
+            expect(zoom.getSender()).toBeNull();
+            right.frame.addTo("top", bar);
+            expect(label.getHtml().get().tagName).not.toBe("ARTICLE");
+            expect(scopeOf(zoom)).toBe(scopeOf(right.bus));
+            expect(zoom.getSender().getBus()).toBe(right.bus);
+            left.destroy();
+            expect(zoom.requestSetValue(47)).toBe(true);
+            await vi.waitFor(() => expect(zoom.getValue()).toBe(47));
+            const more = new components.Slider();
+            more.setRuntimeIdentity({pluginId: "Extra", instanceId: "more"});
+            bar.addTo("controls", more);
+            expect(more.getSender().getBus()).toBe(right.bus);
+            bar.removeComponent(more);
+            expect(more.getSender()).toBeNull();
+        } finally {
+            left.destroy();
+            right.destroy();
+        }
+    });
+
     it("keeps themes, drag handlers, globals and host content independent across repeated mounts", async () => {
         const globalTheme = theme.ThemeManager.getInstance();
         const initial = globalTheme.listeners.size;

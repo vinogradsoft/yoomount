@@ -1,3 +1,4 @@
+import {appendLayoutCommandDiagnostics} from "./LayoutCommandDiagnostics";
 import {
     normalizeComponentNodeList,
     normalizeComponentRuntimeConfig,
@@ -105,31 +106,26 @@ function countLayoutChildren(layout = null) {
         : 0;
 }
 
-function countRuntimeNodes(layout = null) {
-    let count = 0;
-
-    function visit(children = []) {
-        if (!Array.isArray(children)) {
-            return;
+function visitLayoutNodes(layout, visit) {
+    function visitNode(node, path) {
+        if (!isPlainObject(node)) return;
+        visit(node, path);
+        visitChildren(node.children, path + ".children");
+        if (Array.isArray(node.state?.slots)) {
+            node.state.slots.forEach((slot, index) => {
+                visitChildren(slot?.children, path + ".state.slots[" + index + "].children");
+            });
         }
-
-        for (let i = 0; i < children.length; i++) {
-            let node = children[i];
-            if (node != null && typeof node === "object" && node.runtime != null) {
-                count++;
-            }
-            visit(node != null ? node.children : null);
-            let slots = node != null && isPlainObject(node.state) && Array.isArray(node.state.slots)
-                ? node.state.slots
-                : [];
-            for (let j = 0; j < slots.length; j++) {
-                visit(slots[j] != null ? slots[j].children : null);
-            }
+        if (node.component === "TabbedPane" && Array.isArray(node.state?.contexts)) {
+            node.state.contexts.forEach((tab, index) => {
+                visitNode(tab?.content, path + ".state.contexts[" + index + "].content");
+            });
         }
     }
-
-    visit(layout != null ? layout.children : null);
-    return count;
+    function visitChildren(children, path) {
+        if (Array.isArray(children)) children.forEach((node, index) => visitNode(node, path + "[" + index + "]"));
+    }
+    visitChildren(layout?.children, "layout.children");
 }
 
 function resolveLayoutRuntimeInstanceId(runtime = null) {
@@ -171,65 +167,41 @@ function appendRuntimeIdentityDiagnostics(issues, layout = null) {
         "layout.runtime"
     );
 
-    function visit(children = [], path = "layout.children") {
-        if (!Array.isArray(children)) {
-            return;
-        }
+    visitLayoutNodes(layout, (node, nodePath) => {
+        const runtime = node.runtime;
+        if (!isPlainObject(runtime)) return;
+        let pluginId = resolveString(runtime.pluginId);
+        let effectiveInstanceId = resolveLayoutRuntimeInstanceId(runtime);
+        let key = createLayoutRuntimeTargetKey(runtime);
+        let hasInstanceName = appendRuntimeInstanceNameAliasIssue(
+            issues,
+            runtime,
+            nodePath + ".runtime"
+        );
 
-        for (let i = 0; i < children.length; i++) {
-            let node = children[i];
-            let nodePath = path + "[" + i + "]";
-            let runtime = node != null && typeof node === "object" && isPlainObject(node.runtime)
-                ? node.runtime
-                : null;
-
-            if (runtime != null) {
-                let pluginId = resolveString(runtime.pluginId);
-                let effectiveInstanceId = resolveLayoutRuntimeInstanceId(runtime);
-                let key = createLayoutRuntimeTargetKey(runtime);
-                let hasInstanceName = appendRuntimeInstanceNameAliasIssue(
-                    issues,
-                    runtime,
-                    nodePath + ".runtime"
-                );
-
-                if (!hasInstanceName && key != null && seen.has(key)) {
-                    issues.push(createDiagnosticIssue(
-                        "duplicate-layout-runtime-target",
-                        "Layout runtime target must be unique inside layout.children",
-                        {
-                            path: nodePath,
-                            firstPath: seen.get(key),
-                            target: {
-                                pluginId: pluginId,
-                                instanceId: effectiveInstanceId
-                            }
-                        }
-                    ));
-                } else if (!hasInstanceName && key != null) {
-                    seen.set(key, nodePath);
+        if (!hasInstanceName && key != null && seen.has(key)) {
+            issues.push(createDiagnosticIssue(
+                "duplicate-layout-runtime-target",
+                "Layout runtime target must be unique inside layout.children",
+                {
+                    path: nodePath,
+                    firstPath: seen.get(key),
+                    target: {
+                        pluginId: pluginId,
+                        instanceId: effectiveInstanceId
+                    }
                 }
-            }
-
-            visit(node != null ? node.children : null, nodePath + ".children");
-            let slots = node != null && isPlainObject(node.state) && Array.isArray(node.state.slots)
-                ? node.state.slots
-                : [];
-            for (let j = 0; j < slots.length; j++) {
-                visit(
-                    slots[j] != null ? slots[j].children : null,
-                    nodePath + ".state.slots[" + j + "].children"
-                );
-            }
+            ));
+        } else if (!hasInstanceName && key != null) {
+            seen.set(key, nodePath);
         }
-    }
-
-    visit(layout != null ? layout.children : null);
+    });
 }
 
 export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
     let issues = [];
     let normalized = null;
+    let runtimeNodes = 0;
     let topLevelFields = resolveTopLevelLayoutFieldNames(jsonObject);
 
     if (topLevelFields.length > 0) {
@@ -246,6 +218,10 @@ export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
 
     try {
         normalized = normalizeRuntimeLayoutConfig(jsonObject);
+        visitLayoutNodes(normalized, (node, path) => {
+            if (node.runtime != null) runtimeNodes++;
+            appendLayoutCommandDiagnostics(issues, node, path);
+        });
     } catch (error) {
         issues.push(createDiagnosticIssue(
             "layout-normalization-failed",
@@ -259,10 +235,10 @@ export function diagnoseRuntimeLayoutConfig(jsonObject = null) {
     }
 
     return {
-        healthy: issues.length === 0,
+        healthy: !issues.some(issue => issue.severity === "error"),
         summary: {
             children: countLayoutChildren(normalized),
-            runtimeNodes: countRuntimeNodes(normalized),
+            runtimeNodes,
             issues: issues.length,
             errors: countIssuesBySeverity(issues, "error"),
             warnings: countIssuesBySeverity(issues, "warning")

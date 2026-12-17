@@ -1,4 +1,5 @@
 import DropZoneProgram from "./DropZoneProgram";
+import {TABBED_PANE_MOVE_TAB} from "../components/TabbedPaneIntentNames";
 import {resolveSplitPanePaneIdFromRole} from "../components/SplitPaneModel";
 
 export default class TabContainerDropZone extends DropZoneProgram {
@@ -237,6 +238,8 @@ export default class TabContainerDropZone extends DropZoneProgram {
         newRole
     ) {
         if (this.isSameContainerTabReorder(draggableComponent, fromDropzoneComponent, toDropzoneComponent)) {
+            const pane = toDropzoneComponent.getParent?.();
+            if (pane?.canRequestRuntimeCommand?.(TABBED_PANE_MOVE_TAB) === false) return false;
             let targetIndex = this.normalizeTabIndex(toDropzoneComponent, newIndex);
             if (targetIndex === -1) {
                 return false;

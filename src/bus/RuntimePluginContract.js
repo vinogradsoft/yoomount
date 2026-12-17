@@ -57,6 +57,11 @@ function normalizeTransportSection(input = null, room = null, options = {}) {
     });
 }
 
+export function acceptsRuntimeCommand(accept, name, room = null) {
+    const descriptor = accept?.[name];
+    return descriptor?.family === "command" && (descriptor.room || null) === room;
+}
+
 export function normalizeRuntimeTransportDescriptors(input = null, {
     room = null
 } = {}) {

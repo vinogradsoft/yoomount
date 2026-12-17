@@ -35,6 +35,7 @@ export class Component {
     setUI(ui: ComponentUI): void;
     getBus(): bus.Bus | null;
     getSender(): Sender | null;
+    canRequestRuntimeCommand(name: string, room?: string | null): boolean;
     getRuntimePluginId(): string | null;
     getRuntimeInstanceId(): string | null;
     getRuntimeRoom(): string | null;

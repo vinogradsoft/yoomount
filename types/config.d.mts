@@ -175,6 +175,7 @@ export interface ComponentStates {
     SplitPane: {panes?: Pane[]; orientation?: "horizontal" | "vertical"; [key: string]: unknown};
     TabbedPane: {
         activeContextId?: string | null;
+        disabledContextIds?: string[];
         contexts?: TabContext[];
         closeMode?: "closable" | "locked";
         contentSwitchStrategy?: "retain-mounted" | "active-mounted" | "shared-editor";
