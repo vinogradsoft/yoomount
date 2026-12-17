@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import {afterAll, describe, expect, it, vi} from "vitest";
 import guide from "../../docs/guides/shared-model.md?raw";
+import translation from "../../docs/en/guides/shared-model.md?raw";
 import * as Yoomount from "../../src/Yoomount.js";
 
 vi.stubGlobal("Yoomount", Yoomount);
 const {Week} = await import("../../examples/shared-model/model.js");
 const {Chart, RangeUI, LineUI} = await import("../../examples/shared-model/charts.js");
-const snippets = [...guide.matchAll(/```js\n([\s\S]+?)\n```/g)].map(match => match[1]);
+const blocks = source => [...source.matchAll(/```js\n([\s\S]+?)\n```/g)].map(match => match[1]);
+const ru = blocks(guide);
+const en = blocks(translation);
 
 afterAll(() => vi.unstubAllGlobals());
 
@@ -36,8 +39,12 @@ describe("one model, multiple presentations", () => {
         expect(b.stateChanged).toHaveBeenCalledTimes(1);
     });
 
-    const GuideChart = new Function("Yoomount", snippets[3] + "\nreturn Chart;")(Yoomount);
-    it.each([["example", Chart], ["guide", GuideChart]])("shares one reference across all views in the %s", (_, Component) => {
+    const chartFrom = snippets => new Function("Yoomount", snippets[3] + "\nreturn Chart;")(Yoomount);
+    it.each([
+        ["example", Chart, ru, "вечером"],
+        ["Russian guide", chartFrom(ru), ru, "вечером"],
+        ["English guide", chartFrom(en), en, "evening"]
+    ])("shares one reference across all views in the %s", (_, Component, snippets, evening) => {
         const {week, ranges, line} = new Function("Week", "Chart", "RangeUI", "LineUI",
             snippets[0] + "\nreturn {week, ranges, line};")(Week, Component, RangeUI, LineUI);
         expect(ranges).not.toBe(line);
@@ -64,9 +71,9 @@ describe("one model, multiple presentations", () => {
             expect(week.getStateChangedListenerCount()).toBe(3);
             expect(summary.getModel()).toBe(week);
             const output = summary.getRoleTarget("reading");
-            expect(output.textContent).toContain("вечером 24 °C");
+            expect(output.textContent).toContain(evening + " 24 °C");
             line.getHtml().get().querySelector('[data-step="1"]').click();
-            expect(output.textContent).toContain("вечером 25 °C");
+            expect(output.textContent).toContain(evening + " 25 °C");
             expect(a).toHaveBeenCalledTimes(1);
             expect(b).toHaveBeenCalledTimes(1);
             frame.removeComponent(summary);

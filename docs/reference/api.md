@@ -33,6 +33,7 @@ const {frame, bus, config} = await app.start({
 - `frame.getChildComponents()` возвращает прямых детей окна. Для работы с ними используйте методы конкретного компонента, например [группы вкладок](../components/tabs.md).
 - `frame.toConfig()` собирает [снимок конфигурации](../guides/state.md).
 - `config.getJsonObject()` возвращает исходные настройки запуска. Для просмотра изменений используйте снимок окна.
+- `config.getLayoutDiagnostics()` показывает ошибки структуры и предупреждения о [командах интерфейса](config.md).
 - `bus.getSender().sendMessage(message)` отправляет [сообщение](../guides/messages.md).
 - `bus.getPluginInstanceResolver().resolve(target)` находит участника по адресу. У зарегистрированного через адаптер компонента метод `getComponent()` даёт сам компонент. У внешнего плагина есть собственный API.
 - `bus.getDeferredPluginRuntime()` даёт доступ к состоянию [лениво загружаемых плагинов](../guides/lazy-plugin.md). Вызовите `getByInstanceId(instanceId)` для проверки активации, `getBufferedMessages(target)` для просмотра ожидающих сообщений и `getBufferedSummary(target)` для счётчиков.
@@ -56,7 +57,7 @@ const {frame, bus, config} = await app.start({
 | `Yoomount.bus.createBusReplayPreflight(bus, records, options)` | Проверяет серию без отправки. Смотрите `ok`, `replayableCount`, `skipped`, `missingHandlers` и `validationErrors` |
 | `await Yoomount.bus.replayBusRecords(bus, records, options)` | Возвращает `ok`, `preflight`, `replayedCount` и `replayedNames`. Если проверка не прошла, число отправленных команд равно нулю |
 
-Для обновления списка шагов во время записи передайте функцию `onRecord` в `bus.setRecorderConfig` вместе с остальными параметрами записи. В [примере с вкладками](../../examples/replay/main.js) она получает управление после добавления записи в журнал.
+Для обновления списка шагов во время записи передайте функцию `onRecord` в `bus.setRecorderConfig` вместе с остальными параметрами записи. В [примере с вкладками](../../examples/replay/main.js) автоматическое сохранение выключено через `store: false`. Функция `onRecord` сама добавляет шаг в журнал, если пользователь выбрал другую вкладку.
 
 Для проверки и повтора можно опустить `options` и взять [настройки запуска](config.md) или передать одни и те же параметры обоим вызовам. Для разбора причин смотрите [журнал одного клика](../guides/messages.md), для автоматизации — [запись и повтор серии](../guides/replay.md).
 

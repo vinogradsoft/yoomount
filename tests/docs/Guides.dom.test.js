@@ -7,11 +7,6 @@ function read(file) {
     return readFileSync(new URL("../../" + file, import.meta.url), "utf8");
 }
 
-function code(page, index = 0) {
-    const matches = [...read("docs/" + page + ".md").matchAll(/```js\n([\s\S]+?)\n```/g)];
-    return matches[index][1];
-}
-
 // Execute the same snippets that readers copy, each in its own function scope.
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 function run(source) {
@@ -47,16 +42,25 @@ afterEach(() => {
     localStorage.clear();
 });
 
-describe("guides", () => {
-    it("starts without requesting a sample project or worker", async () => {
-        const result = await Yoomount.app.startDefaultYoomountApp();
-        expect(result.config.getQueueTransportConfig()).toEqual({type: "local"});
-        expect(result.frame.getChildComponents()).toHaveLength(0);
-        expect(document.querySelector('[data-ym-role="frame-root"]')).toBeTruthy();
-    });
+it("starts without requesting a sample project or worker", async () => {
+    const result = await Yoomount.app.startDefaultYoomountApp();
+    expect(result.config.getQueueTransportConfig()).toEqual({type: "local"});
+    expect(result.frame.getChildComponents()).toHaveLength(0);
+    expect(document.querySelector('[data-ym-role="frame-root"]')).toBeTruthy();
+});
+
+describe.each([
+    ["ru", "docs/", "Источники"],
+    ["en", "docs/en/", "Sources"]
+])("%s guides", (_language, directory, title) => {
+    const guide = page => read(directory + page + ".md");
+    function code(page, index = 0) {
+        const matches = [...guide(page).matchAll(/```js\n([\s\S]+?)\n```/g)];
+        return matches[index][1];
+    }
 
     it("renders the documented static configuration", async () => {
-        const json = read("docs/reference/config.md").match(/```json\n([\s\S]+?)\n```/)[1];
+        const json = guide("reference/config").match(/```json\n([\s\S]+?)\n```/)[1];
         const {frame} = await Yoomount.app.startYoomountApp(JSON.parse(json));
         expect(frame.getChildComponents()[0].getValue()).toBe(65);
     });
@@ -64,7 +68,7 @@ describe("guides", () => {
     it("opens and reorders the extra document from the tabs guide", async () => {
         const tabs = await run([notebook, code("components/tabs"), "return notebook;"].join("\n"));
         expect(tabs.getActiveContextId()).toBe("links");
-        expect(tabs.getContextDescriptors()[0]).toMatchObject({contextId: "links", label: "Источники"});
+        expect(tabs.getContextDescriptors()[0]).toMatchObject({contextId: "links", label: title});
     });
 
     it("delivers the message from the routing guide to the intended notebook", async () => {
@@ -180,7 +184,7 @@ describe("guides", () => {
     });
 
     it("renders the JSON selector map from the template reference", async () => {
-        const json = read("docs/reference/templates.md").match(/```json\n([\s\S]+?)\n```/)[1];
+        const json = guide("reference/templates").match(/```json\n([\s\S]+?)\n```/)[1];
         await checkThemedPage("return Yoomount.app.startYoomountApp(" + json + ");", ({frame}) => {
             const [toolbar] = frame.getChildrenInRole("top");
             expect(toolbar.getRoleTarget("controls").querySelector("input").value).toBe("42");
@@ -227,7 +231,7 @@ describe("guides", () => {
     });
 
     it("keeps live API references in the browser guide", () => {
-        for (const [, section, name] of read("docs/reference/api.md").matchAll(/Yoomount\.(\w+)\.(\w+)/g)) {
+        for (const [, section, name] of guide("reference/api").matchAll(/Yoomount\.(\w+)\.(\w+)/g)) {
             expect(Yoomount[section][name], section + "." + name).toBeDefined();
         }
     });

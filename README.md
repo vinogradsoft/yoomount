@@ -11,15 +11,15 @@
 
 **Yoomount** is a JavaScript library for building editors in the browser. Give it a container and a description of your workspace. It creates the tabs, split panes and tool panels. You bring the documents, data models and editing tools.
 
-[Get started](#a-notebook-with-two-tabs) · [15 examples](examples/README.md) · [Guides in Russian](docs/README.md) · [Public API](docs/reference/api.md) · [DevTools](docs/guides/devtools.md)
+[Get started](#a-notebook-with-two-tabs) · [15 examples](examples/README.en.md) · [Guides](docs/en/README.md) · [Public API](docs/en/reference/api.md) · [DevTools](docs/en/guides/devtools.md)
 
 ![A poster editor with a canvas, a movable divider and an inspector for the selected headline](docs/assets/editor.png)
 
-In the [poster editor](examples/layout/), select the striped planet. Change the color from `coral` to `mint` and click **Set**. The inspector sends a command to the selected canvas. Both panels can move or change independently.
+In the [poster editor](examples/layout/README.en.md), select the striped planet. Change the color from `coral` to `mint` and click **Set**. The inspector sends a command to the selected canvas. Both panels can move or change independently.
 
 ## Try it locally
 
-This branch contains the Yoomount 2 release candidate. If you use 1.x, [check the changes to imports, styles and startup](docs/guides/migration.md) before upgrading.
+This branch contains the Yoomount 2 release candidate. If you use 1.x, [check the changes to imports, styles and startup](docs/en/guides/migration.md) before upgrading.
 
 Use Node.js 22.22.2+ on the 22.x line or 24.15+ on the 24.x line, with npm.
 
@@ -30,7 +30,7 @@ npm ci
 npm run dev
 ```
 
-Open the **Loopback** URL printed by the server. Each [example](examples/README.md) is a standalone page. To read the guides alongside live examples and their source files, run `npm run docs:dev`. The documentation and demo interfaces are in Russian.
+Open the **Loopback** URL printed by the server. Each [example](examples/README.en.md) is a standalone page. To read the guides alongside live examples and their source files, run `npm run docs:dev` from the repository root. Follow the printed URL and select **English** in the language menu. The walkthroughs include translations of the Russian demo controls.
 
 ## A notebook with two tabs
 
@@ -76,7 +76,7 @@ Select **Notes** and drag it to the left of **Draft**. The tabs are empty until 
 
 ## Using a bundler
 
-Run `npm pack` in this repository and install the resulting archive in your application with `npm install /path/to/the-archive.tgz`. The package includes an ES module, [TypeScript declarations and JSON schemas](docs/guides/types.md). It has no runtime dependencies.
+Run `npm pack` in this repository and install the resulting archive in your application with `npm install /path/to/the-archive.tgz`. The package includes an ES module, [TypeScript declarations and JSON schemas](docs/en/guides/types.md). It has no runtime dependencies.
 
 ```js
 import {app} from "yoomount";
@@ -87,20 +87,20 @@ const editor = await app.mount("#workspace", {
 });
 ```
 
-Give the host element a height. Each mount owns its bus, theme and drag handlers. The [two-notebook example](examples/embedded/) shows how to take a snapshot with `editor.frame.toConfig()` and restore it on a later mount.
+Give the host element a height. See [JavaScript, React and Vue](docs/en/guides/frameworks.md) for mounting an editor in an existing application. Each mount owns its bus, theme and drag handlers. The [two-notebook example](examples/embedded/README.en.md) shows how to take a snapshot with `editor.frame.toConfig()` and restore it on a later mount.
 
 ## Explore the examples
 
 | If you want to… | Open |
 | --- | --- |
-| Render one data model through two independent views | [Temperature charts](examples/shared-model/) |
-| Reorder an item or turn it into a different component when dropped into a second container | [Film festival schedule](examples/dnd-conversion/) |
-| Create a component or change how a theme positions children | [Zoom control](examples/custom-component/) and [reading layout](examples/theme-layout/) |
-| Route commands and events to different sets of plugins | [Weather stations](examples/rooms/) |
-| Buffer commands while the plugin loads on demand | [Route planner](examples/lazy-plugin/) |
-| Record and replay a sequence using the local queue or a Worker | [Tab tour](examples/replay/) |
-| Inspect a component tree and trace a command through the bus | [Yoomount DevTools](examples/devtools/) |
+| Render one data model through two independent views | [Temperature charts](examples/shared-model/README.en.md) |
+| Reorder an item or turn it into a different component when dropped into a second container | [Film festival schedule](examples/dnd-conversion/README.en.md) |
+| Create a component or change how a theme positions children | [Zoom control](examples/custom-component/README.en.md) and [reading layout](examples/theme-layout/README.en.md) |
+| Route commands and events to different sets of plugins | [Weather stations](examples/rooms/README.en.md) |
+| Buffer commands while the plugin loads on demand | [Route planner](examples/lazy-plugin/README.en.md) |
+| Record and replay a sequence using the local queue or a Worker | [Tab tour](examples/replay/README.en.md) |
+| Inspect a component tree and trace a command through the bus | [Yoomount DevTools](examples/devtools/README.en.md) |
 
 The [IDE playground](playground/README.md) uses Monaco to exercise shared documents, moving tabs and splitting groups. Run `npm run dev:ide` to try it. Monaco is a development dependency and stays out of the package.
 
-[API stability](docs/reference/stability.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [ISC license](LICENSE)
+[API stability](docs/en/reference/stability.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [ISC license](LICENSE)

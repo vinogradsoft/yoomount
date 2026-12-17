@@ -18,7 +18,7 @@ function markdown(dir) {
 
 const documents = [
     "README.md", "README.ru.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", "src/themes/studio/README.md",
-    ...markdown("docs"), ...markdown("examples"), ...markdown("playground")
+    "site/README.md", ...markdown("docs"), ...markdown("examples"), ...markdown("playground")
 ];
 
 describe("published documentation", () => {
@@ -34,8 +34,8 @@ describe("published documentation", () => {
         }
     });
 
-    it("cross-checks template roles against the components, including button aliases", () => {
-        const rows = read("docs/reference/templates.md").split("\n");
+    it.each(["docs", "docs/en"])("cross-checks %s template roles against components and aliases", directory => {
+        const rows = read(directory + "/reference/templates.md").split("\n");
         for (const {typeName, roles} of [...createComponentTemplateCases(),
             {typeName: "BasicButton", roles: ["icon-button-root"]}]) {
             const row = rows.find(line => line.startsWith("| `" + typeName + "` |"));
@@ -44,14 +44,16 @@ describe("published documentation", () => {
         }
     });
 
-    it("links every standalone example from both catalogues", () => {
+    it("links every standalone example from the gallery and both catalogues", () => {
         const gallery = read("examples/index.html");
         const catalogue = read("examples/README.md");
+        const english = read("examples/README.en.md");
         for (const entry of fs.readdirSync(path.join(root, "examples"), {withFileTypes: true})) {
             if (!entry.isDirectory()) continue;
             expect(gallery).toContain("/examples/" + entry.name + "/");
             expect(catalogue).toContain("(" + entry.name + "/)");
-            for (const file of ["index.html", "main.js", "README.md"]) {
+            expect(english).toContain("(" + entry.name + "/README.en.md)");
+            for (const file of ["index.html", "main.js", "README.md", "README.en.md"]) {
                 expect(fs.existsSync(path.join(root, "examples", entry.name, file))).toBe(true);
             }
         }
