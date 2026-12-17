@@ -17,7 +17,8 @@
   [data-tone="coral"] { color: #ef5134 }
   [data-tone="mint"] { color: #118d78 }
   [data-tone="ink"] { color: #112f32 }
-  [data-ym-node-id] { cursor: pointer }
+  main > div:not([data-ym-node-id]), footer { pointer-events: none }
+  [data-ym-node-id] { cursor: pointer; pointer-events: auto }
   [data-ym-node-id]:hover { outline: 1px dashed currentColor; outline-offset: 3px }
 </style>
 <main>

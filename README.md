@@ -1,35 +1,47 @@
-# Yoomount
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/yoomount-dark.svg">
+  <img src="docs/assets/brand/yoomount.svg" alt="Yoomount" width="292">
+</picture>
 
-Библиотека на JavaScript для редакторов, которые работают в браузере. Вкладки, разделители, панели и перетаскивание уже есть в Yoomount. Вы решаете, что открывать в каждой вкладке и как инструменты будут работать вместе.
+[![CI](https://github.com/vinogradsoft/yoomount/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/vinogradsoft/yoomount/actions/workflows/ci.yml)
+[![ISC](https://img.shields.io/badge/license-ISC-2015ff)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-types_included-3178c6)](types/index.d.mts)
 
-[Первый редактор](docs/getting-started.md) · [Примеры](examples/README.md) · [Компоненты](docs/components/README.md) · [Справочник](docs/reference/api.md)
+**English** · [Русский](README.ru.md)
 
-![В редакторе афиши слева открыт макет выставки «Орбиты», справа видны свойства выбранного заголовка](docs/assets/editor.png)
+**Yoomount** is a JavaScript library for building editors in the browser. Give it a container and a description of your workspace. It creates the tabs, split panes and tool panels. You bring the documents, data models and editing tools.
 
-На снимке работает [редактор афиши](examples/layout/). Нажмите на планету, замените `coral` на `mint` в поле «Цвет» и нажмите **Set**. Планета изменит цвет. Панель свойств и холст обмениваются сообщениями, поэтому их можно перемещать независимо друг от друга.
+[Get started](#a-notebook-with-two-tabs) · [15 examples](examples/README.md) · [Guides in Russian](docs/README.md) · [Public API](docs/reference/api.md) · [DevTools](docs/guides/devtools.md)
 
-## Посмотреть в браузере
+![A poster editor with a canvas, a movable divider and an inspector for the selected headline](docs/assets/editor.png)
 
-В корне репозитория выполните две команды. Для разработки подойдёт Node.js 22.22.2+ в ветке 22 или 24.15+ в ветке 24, с npm.
+In the [poster editor](examples/layout/), select the striped planet. Change the color from `coral` to `mint` and click **Set**. The inspector sends a command to the selected canvas. Both panels can move or change independently.
+
+## Try it locally
+
+Use Node.js 22.22.2+ on the 22.x line or 24.15+ on the 24.x line, with npm.
 
 ```sh
+git clone https://github.com/vinogradsoft/yoomount.git
+cd yoomount
 npm ci
 npm run dev
 ```
 
-Откройте адрес из строки `Loopback` в терминале. Сервер сам выберет свободный порт. В [каталоге](examples/README.md) тринадцать примеров. Отдельный [стенд IDE](playground/README.md) проверяет перенос и разделение вкладок с Monaco.
+Open the **Loopback** URL printed by the server. Each [example](examples/README.md) is a standalone page. To read the guides alongside live examples and their source files, run `npm run docs:dev`. The documentation and demo interfaces are in Russian.
 
-## Добавить в свою страницу
+## A notebook with two tabs
 
-Выполните `npm run build` и скопируйте `dist/yoomount.js` и `dist/yoomount.css` в папку `dist` вашего сайта. Рядом с папкой сохраните этот файл как `index.html` и откройте страницу через локальный HTTP-сервер.
+Run `npm run build`. Copy `dist/yoomount.js` and `dist/yoomount.css` into a `dist` directory on your site. Save the following page next to that directory and serve it over HTTP.
 
 ```html
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
-<title>Моя записная книжка</title>
+<title>My notebook</title>
 <link rel="stylesheet" href="./dist/yoomount.css">
 <body>
+<div id="notebook" style="height: 360px"></div>
 <script src="./dist/yoomount.js"></script>
 <script type="module">
     const tabs = {
@@ -47,30 +59,46 @@ npm run dev
         state: {
             activeContextId: "draft",
             contexts: [
-                {contextId: "draft", title: "Черновик"},
-                {contextId: "notes", title: "Заметки"}
+                {contextId: "draft", title: "Draft"},
+                {contextId: "notes", title: "Notes"}
             ]
         }
     };
-    await Yoomount.app.startYoomountApp({layout: {children: [tabs]}});
+    const editor = await Yoomount.app.mount("#notebook", {layout: {children: [tabs]}});
 </script>
 </body>
 </html>
 ```
 
-Появятся две пустые вкладки. Переключитесь на «Заметки» и перетащите их влево. В [следующем шаге](docs/getting-started.md) добавим на вкладки содержимое.
+Select **Notes** and drag it to the left of **Draft**. The tabs are empty until you give each one a `content` component. See the [notebook source](examples/basic-editor/main.js) for two editable pages. Call `editor.destroy()` when you remove the editor from your application.
 
-## Что можно собрать
+## Using a bundler
 
-- [Редактор с панелью свойств](docs/guides/poster.md). Разделите окно на две части и свяжите выбор на холсте с инспектором.
-- [Макрос для редактора](docs/guides/replay.md). Запишите переходы по вкладкам и повторите их с [локальной очередью или Worker](docs/guides/queue.md).
-- [Плагин со счётчиком слов](docs/guides/plugins.md). Подключите свой интерфейс и сохраните текст при повторном подключении.
-- [Сеть метеостанций](docs/guides/rooms.md). Свяжите плагины через шину и выберите, кто получит сообщение из каждой комнаты.
-- [Карту с ленивой загрузкой плагина](docs/guides/lazy-plugin.md). Отправьте точки маршрута через Worker, пока код для расчёта пути ещё загружается.
-- [Собственный компонент](docs/guides/components.md). Добавьте ползунку масштаба кнопку сброса.
-- [Два графика на одной модели](docs/guides/shared-model.md). Исправьте одно показание и посмотрите, как оба представления обновляются по подписке.
-- [Ленту слайдов](docs/guides/custom-dnd.md). Настройте захват, покажите место вставки и закрепите обложку.
-- [Программу кинофестиваля](docs/guides/dnd-conversion.md). Перетащите фильм из каталога и создайте сеанс из двух полей карточки.
-- [Свою тему](docs/guides/themes.md). Замените разметку индикатора и [расположите панели в окне](docs/guides/theme-layout.md).
+Run `npm pack` in this repository and install the resulting archive in your application with `npm install /path/to/the-archive.tgz`. The package includes an ES module, [TypeScript declarations and JSON schemas](docs/guides/types.md). It has no runtime dependencies.
 
-[Вся документация](docs/README.md) · [Разработка библиотеки](CONTRIBUTING.md) · [История изменений](CHANGELOG.md) · [Лицензия ISC](LICENSE)
+```js
+import {app} from "yoomount";
+import "yoomount/yoomount.css";
+
+const editor = await app.mount("#workspace", {
+    layout: {children: [{component: "ProgressBar", role: "center", state: {value: 65}}]}
+});
+```
+
+Give the host element a height. Each mount owns its bus, theme and drag handlers. The [two-notebook example](examples/embedded/) shows how to take a snapshot with `editor.frame.toConfig()` and restore it on a later mount.
+
+## Explore the examples
+
+| If you want to… | Open |
+| --- | --- |
+| Render one data model through two independent views | [Temperature charts](examples/shared-model/) |
+| Reorder an item or turn it into a different component when dropped into a second container | [Film festival schedule](examples/dnd-conversion/) |
+| Create a component or change how a theme positions children | [Zoom control](examples/custom-component/) and [reading layout](examples/theme-layout/) |
+| Route commands and events to different sets of plugins | [Weather stations](examples/rooms/) |
+| Buffer commands while the plugin loads on demand | [Route planner](examples/lazy-plugin/) |
+| Record and replay a sequence using the local queue or a Worker | [Tab tour](examples/replay/) |
+| Inspect a component tree and trace a command through the bus | [Yoomount DevTools](examples/devtools/) |
+
+The [IDE playground](playground/README.md) uses Monaco to exercise shared documents, moving tabs and splitting groups. Run `npm run dev:ide` to try it. Monaco is a development dependency and stays out of the package.
+
+[API stability](docs/reference/stability.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md) · [ISC license](LICENSE)

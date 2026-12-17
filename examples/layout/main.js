@@ -1,3 +1,4 @@
+if (new URLSearchParams(location.search).has("compact")) document.body.classList.add("compact");
 const poster = await fetch("./poster.html").then(response => response.text());
 const target = {pluginId: "Poster", instanceId: "cover"};
 const room = "exhibition.design";
@@ -51,6 +52,11 @@ const properties = {
     }
 };
 
+const narrow = matchMedia("(max-width: 520px)");
+const orientation = () => narrow.matches ? "vertical" : "horizontal";
+const pagesSize = () => Math.round(narrow.matches
+    ? Math.min(innerHeight - (document.body.classList.contains("compact") ? 190 : 250), 390)
+    : Math.min(innerWidth - 238, innerWidth * 0.69));
 const split = {
     component: "SplitPane",
     role: "center",
@@ -58,11 +64,19 @@ const split = {
         pluginId: "Workspace", instanceId: "workspace",
         transport: {accept: {SPLIT_PANE_RESIZE: {family: "command"}}}
     },
-    state: {panes: [{id: "pages", sizePx: Math.round(innerWidth * 0.69), minSizePx: 220}, {id: "properties", minSizePx: 200}]},
+    state: {
+        orientation: orientation(),
+        panes: [{id: "pages", sizePx: Math.max(200, pagesSize()), minSizePx: 200}, {id: "properties", minSizePx: 164}]
+    },
     children: [documents, properties]
 };
 
-const {bus} = await Yoomount.app.startYoomountApp({layout: {children: [split]}});
+const {bus, frame} = await Yoomount.app.startYoomountApp({layout: {children: [split]}});
+const [workspace] = frame.getChildComponents();
+narrow.addEventListener("change", () => {
+    workspace.setOrientation(orientation());
+    workspace.setPaneSizePx("pages", pagesSize());
+});
 document.querySelector("#restore").addEventListener("click", () => location.reload());
 const surface = bus.getPluginInstanceResolver().resolve(target);
 surface.getComponent().selectNodeById("headline");

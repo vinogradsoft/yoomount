@@ -85,6 +85,7 @@ export class ModalDialog extends Container {
 export class SplitPane extends Container {
     getOrientation(): "horizontal" | "vertical";
     setOrientation(orientation: "horizontal" | "vertical"): boolean;
+    setPaneSizePx(paneId: string, sizePx: number | null): boolean;
 }
 export class TabbedPane extends Container {
     getActiveContextId(): string | null;

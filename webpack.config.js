@@ -94,7 +94,10 @@ module.exports = (env = {}, option = {}) => {
             port: 0,
             static: env.target === "ide"
                 ? {directory: path.resolve(__dirname, "playground"), publicPath: ["/", "/playground"]}
-                : {directory: path.resolve(__dirname, "examples"), publicPath: ["/", "/examples"]},
+                : [
+                    {directory: path.resolve(__dirname, "examples"), publicPath: ["/", "/examples"]},
+                    {directory: path.resolve(__dirname, "docs/assets/brand"), publicPath: "/docs/assets/brand"}
+                ],
             hot: true,
             open: false,
         },

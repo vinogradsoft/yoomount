@@ -14,7 +14,6 @@ header, header a { display: flex; align-items: center; gap: 10px; color: #fff }
 header { padding: 0 20px; height: 60px; border-bottom: 1px solid var(--border) }
 header a { font-size: 17px; font-weight: 650; text-decoration: none }
 header span { border-left: 1px solid var(--border); padding-left: 20px; margin-left: 10px; color: #c6ccdb }
-header i { font: bold 18px/28px system-ui; background: #a4efd3; color: #192a31; text-align: center; width: 28px; border-radius: 8px }
 header button { font: inherit; padding: 7px 12px; color: var(--text); background: none; border: 1px solid var(--border); border-radius: 5px; margin-left: auto; cursor: pointer }
 header button:hover { background: var(--bg-tab-active) }
 .studio-page__frame { min-height: 0; height: calc(100vh - 60px); padding: 10px 12px 14px }
@@ -28,6 +27,22 @@ header button:hover { background: var(--bg-tab-active) }
 .studio-html-selection-inspector__fields { border-top: 1px solid var(--border); padding-top: 16px }
 .studio-html-selection-inspector [hidden] { display: none }
 @media (max-width: 600px) { header span {display:none} }
+@media (max-width: 480px) { header { padding: 0 8px } header button { padding: 7px; font-size: 12px } }
+body.compact header { display: none }
+body.compact .studio-page__frame { height: 100vh }
+body.compact .studio-html-selection-inspector__field:nth-child(n+3) { display: none }
+
+@media (max-width: 520px) {
+  .studio-page__frame { padding: 6px }
+  .studio-html-selection-inspector__content { display: flex; flex-direction: column; gap: 8px }
+  .studio-html-selection-inspector__summary { flex-shrink: 0; font-size: 14px; line-height: 18px; padding: 2px 0 6px }
+  .studio-html-selection-inspector__patch { grid-template-columns: minmax(0, 1fr) auto; align-items: center }
+  .studio-html-selection-inspector__patch::after { grid-column: 1 / -1 }
+  .studio-html-selection-inspector__patch-controls { gap: 5px }
+  .studio-html-selection-inspector__patch-control { grid-template-columns: 78px minmax(0, 1fr) }
+  .studio-html-selection-inspector__patch-apply { margin: 0; height: 36px }
+  .studio-html-selection-inspector__fields { display: none }
+}
 
 .studio-html-selection-inspector__patch::after {
   content: "Цвета афиши — ink, coral, mint";

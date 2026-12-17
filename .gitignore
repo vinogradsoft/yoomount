@@ -25,3 +25,8 @@ coverage/
 *.mp4
 /test-results/
 /playwright-report/
+
+# Generated documentation and VitePress caches
+/site/content/
+/site/.vitepress/cache/
+/site/.vitepress/.temp/

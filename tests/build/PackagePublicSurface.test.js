@@ -25,6 +25,7 @@ const expectedPublishedFiles = [
     "types/config.d.mts",
     "types/style.d.ts",
     "README.md",
+    "README.ru.md",
     "LICENSE"
 ];
 

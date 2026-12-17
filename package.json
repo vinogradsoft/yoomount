@@ -67,6 +67,7 @@
         "types/config.d.mts",
         "types/style.d.ts",
         "README.md",
+        "README.ru.md",
         "LICENSE"
     ],
     "sideEffects": true,
@@ -75,6 +76,11 @@
         "build:dev": "webpack --mode production --env target=dev",
         "dev": "webpack serve --mode development --env target=examples",
         "dev:ide": "webpack serve --mode development --env target=ide",
+        "docs:dev": "npm run build && node scripts/prepare-docs.mjs && vitepress dev site --host 127.0.0.1",
+        "docs:build": "npm run build && npm run docs:render",
+        "docs:render": "node scripts/prepare-docs.mjs && vitepress build site && node scripts/check-docs.mjs",
+        "docs:preview": "node scripts/serve-preview.mjs",
+        "test:docs": "playwright test --config playwright.docs.config.mjs",
         "smoke:ide": "node scripts/run-smoke.js --ide",
         "test": "vitest run",
         "test:browser": "playwright test",
@@ -122,12 +128,17 @@
         "style-loader": "^4.0.0",
         "ts-json-schema-generator": "^2.10.0",
         "typescript": "^7.0.2",
+        "vitepress": "^1.6.4",
         "vitest": "^4.1.12",
+        "vue": "^3.5.47",
         "webpack": "^5.113.0",
         "webpack-cli": "^7.3.3",
         "webpack-dev-server": "^6.4.1"
     },
     "overrides": {
+        "vitepress": {
+            "vite": "^6.4.6"
+        },
         "monaco-editor": {
             "dompurify": "^3.5.1"
         }

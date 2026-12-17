@@ -227,8 +227,8 @@ function assertEqualArray(actual, expected, label) {
     }
 }
 
-function createConsumerHtml(installedPackageDir) {
-    const readme = fs.readFileSync(path.join(installedPackageDir, "README.md"), "utf8");
+function createConsumerHtml(installedPackageDir, name = "README.md") {
+    const readme = fs.readFileSync(path.join(installedPackageDir, name), "utf8");
     const example = readme.match(/```html\r?\n([\s\S]*?)\r?\n```/);
     if (!example) throw new Error("Missing runnable HTML in README");
     return example[1].replace("</body>", `
@@ -378,10 +378,11 @@ async function main() {
         const site = path.join(consumerDir, "site");
         fs.cpSync(path.join(installedPackageDir, "dist"), path.join(site, "dist"), {recursive: true});
         fs.writeFileSync(path.join(site, "index.html"), createConsumerHtml(installedPackageDir));
+        fs.writeFileSync(path.join(site, "ru.html"), createConsumerHtml(installedPackageDir, "README.ru.md"));
         await buildModuleConsumers(consumerDir, site);
         serverRef = await createStaticServer(site);
         const checks = {};
-        for (const name of ["index", "esm", "webpack"]) {
+        for (const name of ["index", "ru", "esm", "webpack"]) {
             const result = await runChrome(serverRef.origin + "/" + name + ".html", args.chromePath);
             const {status, report} = parseBrowserReport(result.dom);
             if (status !== "ok" || report.ok !== true) {
@@ -397,6 +398,7 @@ async function main() {
             entryCount: installedFiles.length,
             gzipBytes: measureBundles(site),
             browser: checks.index,
+            russian: checks.ru,
             esm: checks.esm,
             webpack: checks.webpack
         }, null, 2) + "\n");

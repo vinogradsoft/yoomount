@@ -17,14 +17,14 @@ function markdown(dir) {
 }
 
 const documents = [
-    "README.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", "src/themes/studio/README.md",
+    "README.md", "README.ru.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", "src/themes/studio/README.md",
     ...markdown("docs"), ...markdown("examples"), ...markdown("playground")
 ];
 
 describe("published documentation", () => {
     it.each(documents)("resolves local links, images and JSON in %s", file => {
         const text = read(file);
-        for (const [, href] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+        for (const [, href] of text.matchAll(/(?:\]\(|<(?:source|img)\b[^>]*?\s(?:src|srcset)=")([^)"\s]+)[)"]/g)) {
             if (/^(https?:|mailto:|#)/.test(href)) continue;
             const target = path.resolve(root, path.dirname(file), decodeURIComponent(href.split("#")[0]));
             expect(target.startsWith(root) && fs.existsSync(target), file + " → " + href).toBe(true);

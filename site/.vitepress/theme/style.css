@@ -1,0 +1,249 @@
+:root {
+  --vp-c-brand-1: #251aff;
+  --vp-c-brand-2: #473eff;
+  --vp-c-brand-3: #2015ff;
+  --vp-c-brand-soft: #2015ff0d;
+  --vp-c-text-1: #191a32;
+  --vp-c-text-2: #555970;
+  --vp-c-bg-soft: #f6f6fb;
+  --vp-c-divider: #e3e3ed;
+  --vp-font-family-base: Inter, "Inter var", system-ui, sans-serif;
+  --vp-font-family-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --vp-layout-max-width: 1504px;
+  --ym-orange: #ff580b;
+  --ym-tint: #ecebff;
+}
+.dark {
+  --vp-c-brand-1: #a39fff;
+  --vp-c-brand-2: #c1beff;
+  --vp-c-brand-3: #827bff;
+  --vp-c-brand-soft: #827bff21;
+  --vp-c-text-1: #f2f2fd;
+  --vp-c-text-2: #b3b5cb;
+  --vp-c-bg: #12121d;
+  --vp-c-bg-soft: #1e1e2d;
+  --vp-c-divider: #303043;
+  --ym-orange: #ff783a;
+  --ym-tint: #24223e;
+}
+.VPNavBarTitle .title .logo { height: 35px; width: auto; margin: 0 }
+.VPNavBarTitle .title { flex-shrink: 0 }
+.VPNavBar .VPNavBarMenuLink { font-weight: 550 }
+.VPNavBar .VPNavBarMenuLink.active { color: var(--vp-c-brand-1) }
+.VPNav .VPNavBar { border-bottom: 1px solid var(--vp-c-divider) }
+.VPDocAsideOutline .outline-link { white-space: normal; line-height: 1.35; padding: 6px 0; overflow-wrap: anywhere }
+.vp-doc :is(h1, h2, h3) { text-wrap: balance }
+.vp-doc h1 { letter-spacing: -.034em; line-height: 1.16 }
+.vp-doc p { line-height: 1.72 }
+.vp-doc table { font-variant-numeric: tabular-nums }
+.vp-doc img { border-radius: 12px }
+.vp-doc :not(pre) > code { overflow-wrap: anywhere }
+.ym-page {
+  max-width: 1260px;
+  padding: 0 40px 80px;
+  margin: 0 auto;
+  color: var(--vp-c-text-1);
+}
+.ym-page h1, .ym-page h2, .ym-card h3 { letter-spacing: -.034em; font-weight: 680; line-height: 1.1 }
+.ym-page h1 { font-size: clamp(36px, 4.1vw, 58px) }
+.ym-page h2 { font-size: clamp(29px, 3vw, 39px) }
+.ym-page a:focus-visible, .ym-page button:focus-visible { outline: 3px solid var(--vp-c-brand-1); outline-offset: 3px }
+.ym-page button, .ym-demo-link button { cursor: pointer }
+.ym-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  align-items: center;
+  gap: clamp(30px, 4vw, 64px);
+  padding: clamp(60px, 6vw, 88px) 0 68px;
+}
+.ym-eyebrow {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 570;
+  letter-spacing: -.01em;
+  color: var(--vp-c-text-2);
+  margin: 0 0 20px;
+}
+.ym-eyebrow i { width: 10px; height: 10px; border-radius: 50%; background: var(--ym-orange) }
+.ym-intro h1 { font-size: clamp(44px, 4.86vw, 67px); letter-spacing: -.039em; line-height: 1.055 }
+.ym-intro h1 span { color: var(--vp-c-brand-1) }
+.ym-intro-copy { color: var(--vp-c-text-2); font-size: 18px; line-height: 1.58; margin: 17px 0 0; max-width: 740px }
+.ym-intro .ym-intro-copy { max-width: 450px; margin-top: 24px }
+.ym-actions, .ym-heading, .ym-workspace-links, .ym-trail { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.ym-actions { margin-top: 32px }
+.ym-primary, .ym-secondary {
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  padding: 12px 18px;
+  transition: background .16s;
+}
+.ym-primary { color: white; background: #2015ff }
+.ym-primary span { margin-left: 10px; font-size: 18px }
+.ym-primary:hover { background: #4036ff }
+.ym-secondary { border-color: var(--vp-c-divider); background: var(--vp-c-bg-soft) }
+.ym-secondary:hover { background: var(--ym-tint) }
+.dark .ym-primary { color: #131329; background: #a19bff }
+.ym-showcase { min-width: 0; margin: 0; container-type: inline-size }
+.ym-canvas {
+  position: relative;
+  background: #202533;
+  border-radius: 17px;
+  overflow: hidden;
+  box-shadow: 0 20px 44px -20px #1b19414a, 0 3px 10px #2015ff12;
+}
+.ym-canvas iframe, .ym-preview iframe { display: block; width: 100%; border: 0 }
+.ym-canvas iframe { height: clamp(356px, 30.2vw, 395px) }
+.ym-showcase figcaption {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--vp-c-text-2);
+}
+.ym-showcase figcaption code { color: var(--vp-c-text-1); font-weight: 600 }
+.ym-showcase a, .ym-heading a, .ym-paths a, .ym-workspace-links a, .ym-controls a,
+.ym-files a, .ym-trail a, .ym-empty button { font-weight: 570; color: var(--vp-c-brand-1) }
+.ym-page a:not(.ym-card, .ym-primary, .ym-secondary):hover { text-decoration: underline; text-underline-offset: 4px }
+.ym-featured { padding: 46px 0 68px; border-top: 1px solid var(--vp-c-divider) }
+.ym-heading, .ym-workspace-links { justify-content: space-between }
+.ym-heading { margin-bottom: 28px }
+.ym-heading a { font-size: 15px }
+.ym-cards { display: grid; gap: 22px; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.ym-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color .18s, box-shadow .18s;
+}
+.ym-card:hover { border-color: var(--vp-c-brand-1); box-shadow: 0 10px 30px -8px #2115ff14 }
+.ym-illustration { background: #e7e6ff }
+.ym-illustration.dnd-conversion { background: #ffe5d2 }
+.ym-illustration.lazy-plugin { background: #d2f0e9 }
+.ym-illustration svg { display: block; height: 138px; width: 100% }
+.ym-card-copy { padding: 22px 24px 26px }
+.ym-topic {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  overflow-wrap: anywhere;
+  font: 13px/1.4 var(--vp-font-family-mono);
+  color: var(--vp-c-brand-1);
+}
+.ym-topic span { font-size: 19px; line-height: 1 }
+.ym-card h3 { font-size: 23px; line-height: 1.18; letter-spacing: -.025em; margin: 14px 0 9px }
+.ym-card p, .ym-paths p { color: var(--vp-c-text-2); line-height: 1.57 }
+.ym-card p { font-size: 15px }
+.ym-paths { display: grid; grid-template-columns: 1.15fr 1fr; gap: 9%; padding-top: 55px; border-top: 1px solid var(--vp-c-divider) }
+.ym-paths p { margin: 18px 0 }
+.ym-paths nav a { display: flex; color: inherit; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid var(--vp-c-divider) }
+.ym-paths span { color: var(--vp-c-brand-1) }
+
+.ym-gallery, .ym-workspace { padding-top: 46px }
+.ym-gallery .ym-eyebrow { margin-bottom: 16px }
+.ym-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin: 30px 0 }
+.ym-filters div { display: flex; gap: 5px; flex-wrap: wrap }
+.ym-filters button, .ym-filters input { padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 520 }
+.ym-filters button { color: var(--vp-c-text-2) }
+.ym-filters button:hover, .ym-filters button[aria-pressed="true"] { color: var(--vp-c-brand-1); background: var(--ym-tint) }
+.ym-filters input { min-width: 250px; border: 1px solid var(--vp-c-divider); background: var(--vp-c-bg-soft) }
+.ym-filters input:focus { outline: 2px solid var(--vp-c-brand-1) }
+.ym-empty { padding: 60px 0; text-align: center }
+.ym-empty button { margin: 16px 0 }
+.ym-trail { margin-bottom: 18px; font-size: 14px; gap: 18px }
+.ym-trail span { padding-left: 16px; border-left: 1px solid var(--vp-c-divider); color: var(--vp-c-text-2); font: 13px var(--vp-font-family-mono) }
+.ym-workspace h1 { font-size: clamp(32px, 4vw, 48px) }
+.ym-workspace .ym-intro-copy { font-size: 17px; margin-top: 13px; max-width: 880px }
+.ym-workbench { margin-top: 26px; border-radius: 14px; border: 1px solid var(--vp-c-divider); overflow: hidden }
+.ym-toolbar, .ym-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--vp-c-divider);
+  gap: 8px;
+  padding: 0 17px;
+}
+.ym-tabs, .ym-controls { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 570 }
+.ym-tabs button { padding: 13px 11px; border-bottom: 3px solid transparent; color: var(--vp-c-text-2) }
+.ym-tabs button[aria-selected="true"] { color: var(--vp-c-brand-1); border-color: currentColor }
+.ym-tabs button:hover { color: var(--vp-c-brand-1) }
+.ym-controls { gap: 16px }
+.ym-controls button { color: var(--vp-c-text-2); font-size: 21px }
+.ym-preview { overflow-x: auto; background: var(--vp-c-bg-soft) }
+.ym-files { justify-content: flex-start; padding: 10px; gap: 3px; font: 13px/1.65 var(--vp-font-family-mono) }
+.ym-files button { padding: 3px 8px; border-radius: 5px; overflow-wrap: anywhere }
+.ym-files button[aria-pressed="true"], .ym-files button:hover { color: var(--vp-c-brand-1); background-color: var(--ym-tint) }
+.ym-files a { margin: 0 7px 0 auto }
+.ym-source.vp-doc div[class*="language-"] { margin: 0; border-radius: 0 }
+.ym-source pre { max-height: min(75vh, 780px) }
+.ym-explanation { max-width: 815px; padding: clamp(18px,4vw,40px); margin: 0 auto }
+.ym-explanation.vp-doc h2 { font-size: 24px; letter-spacing: -.02em }
+.ym-explanation.vp-doc h2:first-child { padding: 0; margin: 0; border: none }
+.ym-workspace-links { margin-top: 23px; font-size: 15px }
+.ym-demo-link { border-radius: 12px; background: var(--vp-c-bg-soft); margin: 22px 0; overflow: hidden }
+.ym-demo-link > div:first-child { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px 16px; justify-content: space-between }
+.ym-demo-link button {
+  background-color: var(--vp-c-brand-1);
+  color: var(--vp-c-bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.7;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.ym-demo-link button span { font-size: 11px; vertical-align: 1px; margin-right: 6px }
+.ym-demo-link a { font-size: 14px }
+
+@media (max-width: 1060px) {
+  .ym-page { padding-inline: 28px }
+  .ym-cards { gap: 16px }
+  .ym-intro { grid-template-columns: 40fr minmax(490px, 60fr); gap: 24px }
+  .ym-intro-copy { font-size: 16px }
+  .ym-card-copy { padding: 18px }
+  .ym-primary, .ym-secondary { font-size: 14px; padding: 10px 13px }
+}
+@media (max-width: 920px) {
+  .ym-intro, .ym-paths { grid-template-columns: minmax(0, 1fr); gap: 34px }
+  .ym-intro { padding: 48px 0 }
+  .ym-intro h1 { font-size: clamp(44px, 8vw, 64px) }
+  .ym-intro .ym-intro-copy { max-width: 590px; margin-top: 18px }
+  .ym-actions { margin-top: 24px }
+  .ym-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .ym-canvas iframe { height: 420px }
+}
+@media (max-width: 640px) {
+  .VPNavBarTitle .title .logo { height: 30px }
+  .ym-page { padding-inline: 18px; padding-bottom: 52px }
+  .ym-intro, .ym-gallery, .ym-workspace { padding-top: 30px }
+  .ym-intro h1 { font-size: clamp(36px, 10vw, 52px); letter-spacing: -.035em }
+  .ym-eyebrow { margin-bottom: 16px }
+  .ym-actions { gap: 8px }
+  .ym-primary, .ym-secondary { font-size: 13px; padding: 10px 11px }
+  .ym-primary span { font-size: 15px; margin-left: 3px }
+  .ym-canvas { border-radius: 12px }
+  .ym-showcase figcaption { margin-top: 16px }
+  .ym-cards { grid-template-columns: minmax(0, 1fr) }
+  .ym-featured { padding: 32px 0 }
+  .ym-paths { padding-top: 34px }
+  .ym-toolbar { padding: 0 11px; gap: 0; flex-wrap: wrap }
+  .ym-tabs { gap: 4px; font-size: 13px }
+  .ym-tabs button { padding: 11px 5px }
+  .ym-controls { width: 100%; justify-content: end; gap: 10px; padding: 6px 0; font-size: 12px }
+  .ym-filters div { gap: 2px }
+  .ym-filters button { padding: 7px; font-size: 13px }
+  .ym-filters input { width: 100% }
+  .ym-workspace-links, .ym-demo-link > div:first-child { flex-direction: column; align-items: start }
+}
+@container (max-width: 520px) {
+  .ym-canvas iframe { height: 460px }
+}
