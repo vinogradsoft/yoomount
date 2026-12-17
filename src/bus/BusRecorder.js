@@ -435,6 +435,7 @@ function buildRecord(cfg, phase, payload, context = {}) {
 }
 
 function emit(phase, payload, context = {}) {
+    context?.bus?.notifyMessageObservers?.(phase, payload);
     let cfg = resolveContextConfig(context);
     if (cfg == null) {
         return;

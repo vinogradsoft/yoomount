@@ -15,6 +15,11 @@ const expectedPublishedFiles = [
     "dist/yoomount.css",
     "dist/yoomount.schema.json",
     "dist/plugin.schema.json",
+    "dist/devtools/index.mjs",
+    "dist/devtools/session.mjs",
+    "dist/devtools/views.mjs",
+    "dist/devtools/devtools.css",
+    "types/devtools.d.mts",
     "types/index.d.mts",
     "types/components.d.mts",
     "types/config.d.mts",
@@ -29,7 +34,11 @@ const generatedDistFiles = new Set([
     "dist/queue-worker.js",
     "dist/yoomount.css",
     "dist/yoomount.schema.json",
-    "dist/plugin.schema.json"
+    "dist/plugin.schema.json",
+    "dist/devtools/index.mjs",
+    "dist/devtools/session.mjs",
+    "dist/devtools/views.mjs",
+    "dist/devtools/devtools.css"
 ]);
 
 function toRepositoryPath(value) {
@@ -74,6 +83,12 @@ describe("package public surface", () => {
             "./yoomount.css": {types: "./types/style.d.ts", default: "./dist/yoomount.css"},
             "./yoomount.schema.json": "./dist/yoomount.schema.json",
             "./plugin.schema.json": "./dist/plugin.schema.json",
+            "./devtools": {
+                types: "./types/devtools.d.mts",
+                import: "./dist/devtools/index.mjs",
+                default: "./dist/devtools/index.mjs"
+            },
+            "./devtools.css": {types: "./types/style.d.ts", default: "./dist/devtools/devtools.css"},
             "./queue-worker.js": "./dist/queue-worker.js"
         });
         expect(packageJson.sideEffects).toBe(true);

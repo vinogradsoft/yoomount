@@ -150,10 +150,14 @@ export interface RouteSummary {
 export interface BusRecord {
     phase: string;
     normalizedName: string;
-    raw: Job | Message;
+    raw?: Job;
+    payload: Job | Message;
     causality?: MessageMeta;
     [key: string]: unknown;
 }
+export type MessageObservation =
+    | {phase: "send"; ts: number; payload: Job}
+    | {phase: "dispatch"; ts: number; payload: Message};
 export interface ReplayPreview {
     ok: boolean;
     replayableCount: number;
@@ -193,6 +197,7 @@ export namespace bus {
         getDispatchErrorLog(): unknown[];
         setRecorderConfig(config: RecorderConfig & {onRecord?: (record: BusRecord) => void} | null): void;
         getRecorderConfig(): RecorderConfig | null;
+        observeMessages(listener: (observation: MessageObservation) => void): () => boolean;
         setReplayConfig(config: ReplayConfig): void;
         getReplayConfig(): ReplayConfig | null;
         getRecordReplayLog(key?: string): BusRecord[] | null;

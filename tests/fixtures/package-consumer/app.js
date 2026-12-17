@@ -1,5 +1,7 @@
 import {app, bootstrap} from "yoomount";
 import "yoomount/yoomount.css";
+import {attachDevTools} from "yoomount/devtools";
+import "yoomount/devtools.css";
 
 const workerUrl = new URL("yoomount/queue-worker.js", import.meta.url);
 async function verify() {
@@ -21,11 +23,17 @@ async function verify() {
         });
         const styled = getComputedStyle(root).display === "flex";
         const value = frame.getChildComponents()[0].getValue();
+        const inspector = document.createElement("aside");
+        document.body.append(inspector);
+        const tools = await attachDevTools(editor, inspector);
+        const attached = inspector.textContent.includes("ProgressBar") &&
+            getComputedStyle(inspector.querySelector(".ymdt")).display === "grid";
         const isolated = host.contains(root) && !window.__YM_DEBUG_BUS__ && !window.__YM_BOOTSTRAP_DEBUG__;
         editor.destroy();
-        const ok = isolated && !host.children.length && !window.Yoomount &&
+        const detached = !inspector.children.length && !tools.destroy();
+        const ok = attached && detached && isolated && !host.children.length && !window.Yoomount &&
             manifest.identity.id === "Notes" && styled && value === 65 && echo === "probe";
-        return {ok, styled, value, echo, plugin: manifest.identity.id};
+        return {ok, attached, detached, styled, value, echo, plugin: manifest.identity.id};
     } finally {
         worker.terminate();
         editor.destroy();

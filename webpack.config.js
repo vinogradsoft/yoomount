@@ -99,13 +99,19 @@ module.exports = (env = {}, option = {}) => {
             open: false,
         },
         plugins: [
-            function studioStyles(compiler) {
-                compiler.hooks.thisCompilation.tap("StudioStyles", (compilation) => {
-                    const file = path.resolve(__dirname, "src/themes/studio/style.css");
-                    compilation.fileDependencies.add(file);
-                    compilation.hooks.processAssets.tap("StudioStyles", () => {
-                        const css = new compiler.webpack.sources.RawSource(fs.readFileSync(file));
-                        compilation.emitAsset("yoomount.css", css);
+            function standaloneFiles(compiler) {
+                compiler.hooks.thisCompilation.tap("StandaloneFiles", compilation => {
+                    const assets = [
+                        ["src/themes/studio/style.css", "yoomount.css"],
+                        ...["index.mjs", "session.mjs", "views.mjs", "devtools.css"]
+                            .map(name => ["devtools/" + name, "devtools/" + name])
+                    ];
+                    compilation.hooks.processAssets.tap("StandaloneFiles", () => {
+                        for (const [source, output] of assets) {
+                            const file = path.resolve(__dirname, source);
+                            compilation.fileDependencies.add(file);
+                            compilation.emitAsset(output, new compiler.webpack.sources.RawSource(fs.readFileSync(file)));
+                        }
                     });
                 });
             }

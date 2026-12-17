@@ -38,6 +38,15 @@ async function run() {
     await until(() => element(selected), "restore a route");
     if (!other?.isConnected || frame.contentWindow.__YM_DEBUG_BUS__) throw new Error("editor isolation");
 
+    await open("/examples/devtools/", "#toggle:enabled");
+    element("#receive").click();
+    await until(() => element(".receive output").textContent.includes("сигнал 1"), "receive a signal");
+    const tabs = [...frame.contentDocument.querySelectorAll('#tools [role="tab"]')];
+    tabs.find(tab => tab.textContent === "Timeline").click();
+    await until(() => element(".ymdt-list").textContent.includes("RECEIVE_SIGNAL"), "inspect the signal");
+    element("#toggle").click();
+    await until(() => !element("#tools [data-ym-editor]"), "disconnect DevTools");
+
     await open("/examples/layout/", '[data-ym-selected-node-id="headline"]');
     const poster = () => element("iframe").contentDocument;
     await until(() => poster().querySelector(".planet"), "poster frame");

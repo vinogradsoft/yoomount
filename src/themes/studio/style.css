@@ -1083,6 +1083,9 @@ html:where([data-ym-page]),
   position: relative;
   z-index: 1;
   padding-left: 7px;
+}
+
+:is(.studio-tabbed-pane__header, .studio-tabbed-pane__tabs-row)[data-ym-scroll-right="true"] .studio-tabs__overflow-space {
   background: var(--bg-editor);
 }
 

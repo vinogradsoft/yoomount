@@ -62,6 +62,7 @@ export default class Bus {
         this.recordReplayDebugConfig = null;
         this.deferredEndpointInspector = null;
         this.recordReplayLogs = new Map();
+        this.messageObservers = new Set();
         this.recorderContributionState = new Map();
         this.busMessageIdCounter = 0;
         this.currentBusMessageCausalityStack = [];
@@ -129,6 +130,7 @@ export default class Bus {
     dispose() {
         if (this.disposed) return false;
         this.disposed = true;
+        this.messageObservers.clear();
         const errors = [];
         const release = callback => {
             try {
@@ -237,6 +239,26 @@ export default class Bus {
 
     getRecorderConfig() {
         return this.recorderConfig;
+    }
+
+    // Diagnostics must neither replace a user's recorder nor mutate a message in flight.
+    observeMessages(listener) {
+        if (typeof listener !== "function") throw new TypeError("Expected a message listener");
+        if (!this.disposed) this.messageObservers.add(listener);
+        return () => this.messageObservers.delete(listener);
+    }
+
+    notifyMessageObservers(phase, payload) {
+        if (!this.messageObservers.size) return;
+        const ts = Date.now();
+        for (const listener of [...this.messageObservers]) {
+            try {
+                listener({phase, ts, payload: structuredClone(payload)});
+            } catch (error) {
+                // Non-cloneable local messages and broken inspectors must not block delivery.
+                console.warn("Yoomount message observation failed", error);
+            }
+        }
     }
 
     setRecordReplayDebugConfig(recordReplayDebugConfig) {

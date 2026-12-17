@@ -45,6 +45,7 @@ const {frame, bus, config} = await app.start({
 | --- | --- |
 | `Yoomount.bus.createJobMessage(name, {family, room, meta})` | Создаёт сообщение с `head: "job"` и полем `body`. Отправка выполняется отдельно |
 | `bus.registerPlugin(plugin)`, `bus.unregisterPlugin(plugin)` | Подключают и отключают экземпляр. [Как тип плагина влияет на подписки](../guides/rooms.md) |
+| `bus.observeMessages(listener)` | Передаёт копии сообщений `{phase, ts, payload}` на этапах `send` и `dispatch` независимо от записи макроса. Возвращает функцию отписки. [Пример](../guides/devtools.md) |
 | `bus.getMessageDiagnostics(message.body).routeSummary` | Проверяет маршрут без отправки. Для команды смотрите `owner`, для факта или события — `subscriberCount` и `deliveryScopes` |
 | `config.getQueueTransportConfig()` | Настройки выбранной [очереди](../guides/queue.md) |
 | `bus.getDispatchErrorLog()` | Последние ошибки обработки сообщений |
@@ -110,8 +111,10 @@ const {frame, bus, config} = await app.start({
 | Файл | Назначение |
 | --- | --- |
 | `dist/yoomount.js` | Браузерная сборка, создающая `window.Yoomount` |
+| `dist/yoomount.mjs` | ES-модуль для браузера и сборщиков |
 | `dist/yoomount.css` | Оформление компонентов Studio |
 | `dist/queue-worker.js` | Необязательный обработчик очереди для `Worker` |
-| `dist/yoomount.js.LICENSE.txt` | Лицензионные уведомления внутри сборки |
+| `dist/devtools/` | Необязательная [панель диагностики](../guides/devtools.md). Копируйте каталог целиком |
+| `types/`, `dist/yoomount.schema.json`, `dist/plugin.schema.json` | [Типы и проверка JSON](../guides/types.md) |
 
-Для инструментов сборки определены пути `yoomount/yoomount.css` и `yoomount/queue-worker.js`. Способ копирования статических файлов в каталог сайта зависит от вашего сборщика. Основной браузерный файл подключайте через `script`.
+В проекте со сборщиком используйте `import {app} from "yoomount"` и `import "yoomount/yoomount.css"`. Для Worker предусмотрен путь `yoomount/queue-worker.js`. [Подробнее о подключении](../getting-started.md).

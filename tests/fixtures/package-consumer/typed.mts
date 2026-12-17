@@ -1,5 +1,7 @@
 import {app, bootstrap, bus, components, type ComponentNode, type PluginManifest, type YoomountConfig} from "yoomount";
 import "yoomount/yoomount.css";
+import {attachDevTools} from "yoomount/devtools";
+import "yoomount/devtools.css";
 
 declare module "yoomount" {
     interface ComponentStates {
@@ -19,6 +21,11 @@ const settings = {
     ]}
 } satisfies YoomountConfig;
 const editor = await application.start(settings);
+const tools = await attachDevTools(editor, "#tools", {limit: 100, section: "Rooms", allowReplay: ["READ"]});
+tools.show("Messages");
+// @ts-expect-error Unrecognized inspector panel.
+tools.show("Inbox");
+tools.destroy();
 const saved: YoomountConfig = editor.frame.toConfig();
 const first = editor.frame.getChildComponents()[0];
 if (first instanceof components.Slider) first.setValue(42);

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сигналы с орбиты · Yoomount DevTools</title>
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="/dist/devtools/devtools.css">
+    <link rel="stylesheet" href="./station.css">
+</head>
+<body>
+    <main>
+        <nav><a href="/examples/">← Примеры</a><span>Yoomount DevTools</span></nav>
+        <h1>Сигналы с орбиты</h1>
+        <p>Переключите вкладку, примите сигнал и откройте <b>Timeline</b>. Проследите путь команды от отправки до ответа приёмника.</p>
+        <div class="laboratory">
+            <section class="receiver">
+                <div id="editor"></div>
+                <div class="receive">
+                    <button type="button" id="receive" disabled>Принять сигнал</button>
+                    <output>Ожидание сигнала</output>
+                </div>
+                <div class="guide">
+                    <h2>Что ещё попробовать</h2>
+                    <p>В <b>Components</b> выберите Tab. Контур покажет, где вкладка находится в редакторе.</p>
+                    <p>В <b>DnD</b> передвиньте вкладку за соседнюю. Посмотрите, какая зона приняла её.</p>
+                    <p>В <b>Replay</b> отметьте переходы по вкладкам и повторите их. Приём сигнала в список не попадёт.</p>
+                </div>
+            </section>
+            <aside>
+                <div id="tools"></div>
+                <button type="button" id="toggle" aria-controls="tools" disabled>Отключить DevTools</button>
+            </aside>
+        </div>
+    </main>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

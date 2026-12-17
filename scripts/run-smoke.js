@@ -37,7 +37,7 @@ function getMimeType(filePath) {
     if (ext === '.html') {
         return 'text/html; charset=utf-8';
     }
-    if (ext === '.js') {
+    if (ext === '.js' || ext === '.mjs') {
         return 'application/javascript; charset=utf-8';
     }
     if (ext === '.css') {

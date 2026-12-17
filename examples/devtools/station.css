@@ -1,0 +1,46 @@
+body {
+    margin: 0;
+    background: #f5f5fb;
+    color: #171928;
+    font: 16px/1.48 system-ui, sans-serif;
+}
+
+main { width: min(94%, 1320px); margin: 0 auto 32px }
+main > nav { display: flex; align-items: center; justify-content: space-between; padding: 17px 0; border-bottom: 1px solid #d7d7e6 }
+nav a { color: inherit; text-underline-offset: 4px; font-size: 14px }
+nav span { font: 600 13px ui-monospace, monospace }
+h1 { font-size: clamp(30px, 4vw, 48px); margin: 20px 0 7px; letter-spacing: -.05em; line-height: 1.1 }
+main > p, .guide p { margin: 0 0 20px; color: #505366; max-width: 800px }
+.laboratory { display: grid; grid-template-columns: minmax(344px, 1fr) minmax(0, 1.8fr); gap: 20px }
+#editor, #tools { border-radius: 15px; overflow: hidden; box-shadow: 0 4px 14px #0f113611 }
+#editor { height: 270px; background: #161527 }
+#editor [data-ym-role="frame-root"] { background: #292839 }
+#editor [data-ym-role="tab-root"] { color: #e2e1f0; font: 600 14px system-ui, sans-serif }
+#editor [data-ym-role="tab-root"][data-ym-state-selected] { background: #494668; color: white }
+#tools { height: 584px }
+#tools:empty { background: #e9e9f2; display: grid; place-items: center }
+#tools:empty::before { content: "Инспектор отключён"; color: #464962 }
+.receive { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 }
+#receive, #toggle { border: 0; border-radius: 9px; padding: 10px 13px; font: 600 14px/1.4 system-ui, sans-serif; cursor: pointer }
+#receive { background: #281eff; color: white }
+#receive:hover { background: #1711ac }
+#toggle { margin-top: 9px; background: transparent; color: #545773; text-decoration: underline; text-underline-offset: 3px }
+#toggle:hover { color: #1911c4 }
+.receive output { font: 13px/1.4 ui-monospace, monospace }
+.guide { border-top: 1px solid #d7d7e6; margin: 20px 0 0 }
+.guide h2 { font-size: 19px; letter-spacing: -.025em }
+.guide p { font-size: 15px; margin-bottom: 13px }
+@media (max-width: 1000px) {
+    .laboratory { grid-template-columns: minmax(0, 1fr); gap: 12px }
+    .receiver { display: contents }
+    aside { grid-row: 3 }
+    .receive { margin: 0 }
+    .guide { margin: 0 }
+    #tools { height: 540px }
+}
+@media (max-width: 650px) {
+    #tools { height: 630px }
+    main > p { font-size: 15px }
+    .receive output { font-size: 12px }
+    #receive { padding: 9px; font-size: 13px }
+}
