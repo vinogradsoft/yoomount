@@ -162,6 +162,10 @@ describe("webpack config", () => {
         expect(Object.keys(examples.entry).sort()).toEqual(["queue-worker", "yoomount"]);
         expect(ide.entry["dev-monaco-plugin"]).toBe("./playground/monaco/MonacoMarkdownPlugin.js");
         expect(ide.entry["dev-local"]).toBeUndefined();
+        for (const config of [ide, examples]) {
+            expect(config.devServer.host).toBe("127.0.0.1");
+            expect(config.devServer.port).toBe(0);
+        }
     });
 
     it("does not build the legacy extracted app stylesheet", () => {

@@ -84,6 +84,8 @@ module.exports = (env = {}, option = {}) => {
             ]
         },
         devServer: {
+            host: "127.0.0.1",
+            port: 0,
             static: env.target === "ide"
                 ? {directory: path.resolve(__dirname, "playground"), publicPath: ["/", "/playground"]}
                 : {directory: path.resolve(__dirname, "examples"), publicPath: ["/", "/examples"]},

@@ -63,7 +63,8 @@ function getMimeType(filePath) {
 
 function resolvePath(rootDir, requestUrl) {
     let requestPath = decodeURIComponent(new URL(requestUrl, 'http://127.0.0.1').pathname);
-    let relativePath = requestPath.endsWith('/') ? requestPath + 'index.html' : requestPath;
+    let relativePath = requestPath === '/' ? '/smoke/runner.html' : requestPath;
+    if (relativePath.endsWith('/')) relativePath += 'index.html';
     let filePath = path.normalize(path.join(rootDir, relativePath));
     if (!filePath.startsWith(rootDir)) {
         return null;
