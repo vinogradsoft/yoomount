@@ -137,6 +137,8 @@ export {
 } from "../components/HtmlSurfaceIntentNames";
 export {default as HorizontalDndItem} from "../components/HorizontalDndItem";
 export {default as HorizontalDndStrip} from "../components/HorizontalDndStrip";
+export {default as DraggableProgram} from "../dnd/DraggableProgram";
+export {default as DropZoneProgram} from "../dnd/DropZoneProgram";
 export {
     cloneDndCapabilities,
     createDndDraggableCapability,

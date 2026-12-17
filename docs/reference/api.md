@@ -51,6 +51,12 @@ const {frame, bus, config} = await app.start({
 
 Для проверки и повтора можно опустить `options` и взять [настройки запуска](config.md) или передать одни и те же параметры обоим вызовам. Для разбора причин смотрите [журнал одного клика](../guides/messages.md), для автоматизации — [запись и повтор серии](../guides/replay.md).
 
+## Перетаскивание своих компонентов
+
+Подключите наследника `Yoomount.components.DraggableProgram` к перемещаемому элементу через `setDraggableProgram`. На стороне контейнера зарегистрируйте наследника `Yoomount.components.DropZoneProgram` через `setDropZoneProgram`. Функция `Yoomount.components.createDndTemplateDiagnostics(component)` поможет сверить программы с разметкой.
+
+[Пример с лентой слайдов](../guides/custom-dnd.md) · [Методы, аргументы и состояния DnD](dnd.md)
+
 ## Разделы Yoomount
 
 | Раздел | Основные точки входа |

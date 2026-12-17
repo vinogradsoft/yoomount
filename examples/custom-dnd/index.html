@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Порядок слайдов · Yoomount</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/dist/yoomount.css">
+    <link rel="stylesheet" href="./slides.css">
+</head>
+<body>
+    <header><a href="/examples/">← Примеры</a><a href="./">Сбросить порядок ↻</a></header>
+    <main>
+        <h1>Порядок слайдов</h1>
+        <p>Перетащите слайд за рисунок или нажмите на стрелку под ним. Обложка всегда остаётся первой.</p>
+    </main>
+    <footer>
+        <section>
+            <h2>Порядок в модели</h2>
+            <output id="order"></output>
+        </section>
+        <section>
+            <h2>События перетаскивания</h2>
+            <ol id="history" aria-live="polite"><li>Перетащите «Луну» за «Марс» или попробуйте поставить её перед обложкой.</li></ol>
+        </section>
+    </footer>
+    <script src="/dist/yoomount.js"></script>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

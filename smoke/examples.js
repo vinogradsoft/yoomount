@@ -61,7 +61,52 @@ async function run() {
     element("input").dispatchEvent(new Event("change", {bubbles: true}));
     await until(() => element('[data-ym-role="file-drop-zone-files"]').textContent.includes("draft.md"), "file selection");
 
+    await checkSlides();
     for (const queue of ["local", "worker"]) await checkReplay(queue);
+}
+
+async function checkSlides() {
+    await open("/examples/custom-dnd/", "#moon .picture");
+    const {DataTransfer, DragEvent, MouseEvent} = frame.contentWindow;
+    const track = element('[data-dnd-dropzone="items"]');
+    const start = id => {
+        const slide = element("#" + id);
+        const dataTransfer = new DataTransfer();
+        slide.querySelector(".picture").dispatchEvent(new MouseEvent("mousedown", {bubbles: true}));
+        function send(type, target = slide, offset = 0.5) {
+            const rect = target.getBoundingClientRect();
+            return target.dispatchEvent(new DragEvent(type, {
+                bubbles: true, cancelable: true, dataTransfer,
+                clientX: rect.left + rect.width * offset, clientY: rect.top + rect.height / 2
+            }));
+        }
+        return send("dragstart") ? send : null;
+    };
+    if (start("cover")) throw new Error("cover should be pinned");
+    const drag = start("moon");
+    await until(() => element(".slide-preview"), "show original position");
+    const ghost = element(".slide-preview");
+    drag("dragover", element("#cover"), 0.1);
+    if (track.dataset.ymDndState !== "rejected") throw new Error("missing rejection feedback");
+    drag("dragover", element("#mars"), 0.95);
+    if (track.dataset.ymDndState || track.dataset.preview !== "2" || ghost !== element(".slide-preview") ||
+        element("#order").textContent !== "Обложка → Луна → Марс → Сатурн") {
+        throw new Error("preview changed the model or retained the rejection");
+    }
+    drag("drop", track, 0.65);
+    drag("dragend");
+    const moved = "Обложка → Марс → Луна → Сатурн";
+    if (element("#order").textContent !== moved) throw new Error("commit new slide order");
+    const cancel = start("saturn");
+    await until(() => element(".slide-preview"), "show next drag");
+    cancel("dragover", element("#mars"), 0.1);
+    cancel("dragend");
+    if (element(".slide-preview, [data-preview], [data-ym-dnd-current-draggable], [data-ym-dnd-state]") ||
+        element("#order").textContent !== moved || track.lastElementChild.id !== "saturn") {
+        throw new Error("cancel must restore the slide and clear feedback");
+    }
+    element('#moon button[data-shift="-1"]').click();
+    if (track.children[1].id !== "moon") throw new Error("move with the slide button");
 }
 
 async function checkReplay(queue) {

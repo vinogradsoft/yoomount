@@ -49,8 +49,8 @@ export default class DraggableProgram {
      * draggableComponent.getName() - component acceptance identity.
      *
      * По умолчанию не дает стартовать перетаскиванию.
-     * @param draggableHtmlElement html за который тащат
-     * @param draggableComponent перетаскиваемы компонент
+     * @param draggableHtmlElement корневой DOM-элемент компонента
+     * @param draggableComponent перетаскиваемый компонент
      * @returns {boolean} true - можно тащить, иначе false
      */
     dragCondition(draggableHtmlElement, draggableComponent) {
@@ -99,17 +99,11 @@ export default class DraggableProgram {
      * Значение, которое попадет в dataTransfer под format.
      * Для сортировки по умолчанию возвращается сам компонент.
      * Для browser-native форматов вроде text/plain или text/html следует
-     * возвращать строку.
+     * возвращать строку. Верните null, чтобы пропустить формат.
      * @param draggableComponent
      * @param format
      */
     convertFormat(draggableComponent, format) {
-        /**
-         * Пример того как можно конвертировать компонент в нужный формат
-         */
-        /* if (format === 'text/plane') {
-             return component.getModel().get('content');
-         }*/
         return draggableComponent;
     }
 

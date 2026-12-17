@@ -19,7 +19,7 @@
 | Выбрать цвет | `ColorPicker` | `value`, `alpha`, `label` |
 | Принять файлы с компьютера | [FileDropZone](../guides/drag-and-drop.md) | `accept`, `multiple`, `maxSizeBytes` |
 | Перетащить фрагмент разметки | `HtmlSnippet` | `label`, `html`, `text` |
-| Менять порядок карточек в строке | `HorizontalDndStrip` и `HorizontalDndItem` | Вложите карточки в полосу |
+| Менять порядок карточек в строке | `HorizontalDndStrip` и `HorizontalDndItem` | [Задайте правила переноса и подсветки](../guides/custom-dnd.md) |
 | Запросить подтверждение | `ModalDialog` | Заголовок, текст и доступные действия |
 
 ## Как читать описания

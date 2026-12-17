@@ -109,6 +109,44 @@ describe("guides", () => {
         expect(frame.getChildComponents()[0].getActiveContextId()).toBe("notes");
     });
 
+    it("runs the slide guide and keeps the preview separate from the saved order", async () => {
+        const strip = await run([
+            ...[0, 1, 2, 3].map(index => code("guides/custom-dnd", index)), "return strip;"
+        ].join("\n"));
+        const [cover, moon] = strip.getItems();
+        const zone = strip.getDropZoneProgram("items");
+        const drag = moon.getDraggableProgram();
+        const order = () => strip.toConfig().state.items.map(item => item.id);
+        const position = index => [moon, strip, 1, "items", strip, index, "items"];
+        const output = {table: vi.fn(), log: vi.fn()};
+        new Function("Yoomount", "strip", "console", code("reference/dnd"))(Yoomount, strip, output);
+        expect(output.table.mock.calls[0][0]).toMatchObject([{componentName: "Slide", programName: "slide-card"}]);
+        expect(output.table.mock.calls[1][0]).toMatchObject([{
+            programName: "items", accepts: ["Slide"], direction: "horizontal"
+        }]);
+        expect(output.log.mock.calls.map(([, issues]) => issues)).toEqual([[], []]);
+        expect(zone.getAcceptable()).toContain(moon.getName());
+        expect(drag.dragCondition(cover.getHtml().get(), cover)).toBe(false);
+        expect(drag.dragCondition(moon.getHtml().get(), moon)).toBe(true);
+        expect(zone.dropCondition(...position(0))).toBe(false);
+        expect(zone.drop(...position(0))).toBe(false);
+        expect(zone.dropCondition(...position(2))).toBe(true);
+        const ghost = drag.createGhost(moon);
+        expect(ghost.draggable).not.toBe(moon.getHtml().get());
+        expect(ghost.draggable.id).toBe("");
+        const track = strip.getHtml().get().querySelector('[data-dnd-dropzone="items"]');
+        ghost.dropzoneElement = track;
+        zone.insertGhost(...position(2), ghost, 3);
+        expect(track.dataset.preview).toBe("2");
+        expect(track.children[3]).toBe(ghost.draggable);
+        expect(order()).toEqual(["cover", "moon", "mars", "saturn"]);
+        zone.removeGhostFeedback(...position(2), ghost);
+        expect(track.hasAttribute("data-preview")).toBe(false);
+        ghost.draggable.remove();
+        expect(zone.drop(...position(2))).toBe(true);
+        expect(order()).toEqual(["cover", "mars", "moon", "saturn"]);
+    });
+
     it("keeps live API references in the browser guide", () => {
         for (const [, section, name] of read("docs/reference/api.md").matchAll(/Yoomount\.(\w+)\.(\w+)/g)) {
             expect(Yoomount[section][name], section + "." + name).toBeDefined();

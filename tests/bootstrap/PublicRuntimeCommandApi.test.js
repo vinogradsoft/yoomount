@@ -108,6 +108,8 @@ describe("public runtime command API", () => {
         expect(api.components.PALETTES_INTENTS.RESIZE_PANEL).toBe("PALETTES_RESIZE_PANEL");
         expect(api.components.PALETTES_INTENTS.TRANSFER_SLOT).toBe("PALETTES_TRANSFER_SLOT");
         expect(api.components.DND_CAPABILITY_TYPES.DRAGGABLE).toBe("draggable");
+        expect(api.components.DockItemDraggableProgram.prototype).toBeInstanceOf(api.components.DraggableProgram);
+        expect(api.components.DockAreaDropZone.prototype).toBeInstanceOf(api.components.DropZoneProgram);
         expect(typeof api.components.createDndDraggableCapability).toBe("function");
         expect(api.components.DND_TEMPLATE_DIAGNOSTIC_CODES.DROPZONE_PROGRAM_NOT_FOUND)
             .toBe("DND_DROPZONE_PROGRAM_NOT_FOUND");

@@ -252,8 +252,8 @@ export default class DropZoneProgram {
     }
 
     /**
-     * Reserved hook для visual feedback, когда dropCondition() == false.
-     * Не должен менять model/component tree.
+     * Показывает отказ без изменения модели. Чтобы сохранить стандартные
+     * атрибуты зоны, вызовите super.insertProhibitedFeedback при переопределении.
      * @param draggableComponent
      * @param fromDropzoneComponent
      * @param oldIndex
@@ -261,7 +261,7 @@ export default class DropZoneProgram {
      * @param toDropzoneComponent
      * @param newIndex
      * @param newRole
-     * @param ghost на счет него есть сомнения нужно не нужно мне кажется что будет так что реагировать просто не будут да и все или оверлэй какой-то может всплыть над дропзоной, ну хз
+     * @param ghost объект с элементами копии и ссылкой на зону в dropzoneElement
      * @param targetIndexHtml
      * @param context runtime DnD context
      * @param event browser DragEvent, если feedback вызван из DOM-события

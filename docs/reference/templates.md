@@ -38,4 +38,4 @@
 | `HtmlSurface` | `html-surface-root`, `html-surface-frame`, `html-surface-overlay`, `html-surface-selection` |
 | `BasicButton` | `icon-button-root` |
 
-[Пример замены разметки](../guides/themes.md) · [Области перетаскивания](../guides/drag-and-drop.md)
+[Пример замены разметки](../guides/themes.md) · [Области перетаскивания](../guides/drag-and-drop.md) · [Ручка и кнопки на одной карточке](../guides/custom-dnd.md)
