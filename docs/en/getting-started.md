@@ -60,7 +60,13 @@ Run `npm run build`. Copy `dist/yoomount.js` and `dist/yoomount.css` to a direct
 
 ## Use the package with a bundler
 
-Run `npm pack` in the library checkout. In your application, run `npm install /path/to/the-archive.tgz` with the path to the file npm printed. Import the module and stylesheet from your entry point. This small check should display a progress bar at 65%.
+This example uses Yoomount 2. In your application directory, install the release candidate with the `next` tag. Without the tag, npm still installs 1.x.
+
+```sh
+npm install yoomount@next
+```
+
+Import the module and stylesheet from your entry point. This small check should display a progress bar at 65%.
 
 ```js
 import {app} from "yoomount";

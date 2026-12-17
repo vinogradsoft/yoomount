@@ -11,7 +11,15 @@
 
 **Yoomount** is a JavaScript library for building editors in the browser. Give it a container and a description of your workspace. It creates the tabs, split panes and tool panels. You bring the documents, data models and editing tools.
 
-[Get started](#a-notebook-with-two-tabs) · [15 examples](examples/README.en.md) · [Guides](docs/en/README.md) · [Public API](docs/en/reference/api.md) · [DevTools](docs/en/guides/devtools.md)
+[Documentation](https://vinogradsoft.github.io/yoomount/en/) · [15 live examples](https://vinogradsoft.github.io/yoomount/en/examples/) · [Get started](#a-notebook-with-two-tabs) · [Public API](docs/en/reference/api.md) · [DevTools](docs/en/guides/devtools.md)
+
+Install the [Yoomount 2 release candidate](https://www.npmjs.com/package/yoomount/v/2.0.0-rc.0) in your application, then [import the module and CSS](#using-a-bundler).
+
+```sh
+npm install yoomount@next
+```
+
+The default `npm install yoomount` still installs 1.x. If you are upgrading, [check the changes to imports, styles and startup](docs/en/guides/migration.md).
 
 ![A poster editor with a canvas, a movable divider and an inspector for the selected headline](docs/assets/editor.png)
 
@@ -19,9 +27,7 @@ In the [poster editor](examples/layout/README.en.md), select the striped planet.
 
 ## Try it locally
 
-This branch contains the Yoomount 2 release candidate. If you use 1.x, [check the changes to imports, styles and startup](docs/en/guides/migration.md) before upgrading.
-
-Use Node.js 22.22.2+ on the 22.x line or 24.15+ on the 24.x line, with npm.
+To run the examples locally, use Node.js 22.22.2+ on the 22.x line or 24.15+ on the 24.x line, with npm.
 
 ```sh
 git clone https://github.com/vinogradsoft/yoomount.git
@@ -76,7 +82,7 @@ Select **Notes** and drag it to the left of **Draft**. The tabs are empty until 
 
 ## Using a bundler
 
-Run `npm pack` in this repository and install the resulting archive in your application with `npm install /path/to/the-archive.tgz`. The package includes an ES module, [TypeScript declarations and JSON schemas](docs/en/guides/types.md). It has no runtime dependencies.
+After installing `yoomount@next`, import the module and stylesheet in your application's entry point. The package includes [TypeScript declarations and JSON schemas](docs/en/guides/types.md). It has no runtime dependencies.
 
 ```js
 import {app} from "yoomount";
